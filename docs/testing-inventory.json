@@ -8,7 +8,7 @@
     "handlers": 451,
     "components": 761,
     "hooks": 29,
-    "specs": 658
+    "specs": 659
   },
   "dashboardTabs": [
     "pro_tools",
@@ -91290,6 +91290,15 @@
         {
           "line": 34,
           "title": "'place photos: owner publishes, customer pending → staff approves → visible; gallery + lightbox'"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-dir-place-extras.spec.ts",
+      "cases": [
+        {
+          "line": 10,
+          "title": "`place page extras: similar businesses nearby and share sheet [${language}]`"
         }
       ]
     },
