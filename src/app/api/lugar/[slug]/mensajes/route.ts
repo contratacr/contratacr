@@ -1,0 +1,44 @@
+import {createAdminClient} from '@/lib/supabase/admin';
+import {createClient} from '@/lib/supabase/server';
+import {safeGetUser} from '@/lib/supabase/get-user';
+import {enforceRateLimit} from '@/lib/rate-limit';
+import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {placeSlugSchema} from '@/lib/directory/schemas';
+import {MESSAGE_REFUSED,messageTextOk,placeMessageSendSchema} from '@/lib/directory/place-messages';
+import {dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
+
+// Yelp parity Y20/Y21 (migration 581): a signed-in person writes to a claimed business, or asks it for a quote and
+// optionally sends the same request to up to 4 more businesses THEY pick from the candidates (same section, nearest
+// first, never ordered by payment).
+//  GET  → {candidates:[{slug,name,area,distanceKm}]} (quote candidates; signed in)
+//  POST {actionId, kind:'message'|'quote', subject?, body, alsoSlugs?} → {threads:[{threadId,slug,name}], replayed}
+// In-app notices only (push suppressed in SQL). Each new conversation also counts once in the owner's statistics.
+async function signedIn(){const user=await safeGetUser(await createClient());return user;}
+export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
+ const off=dirEnabledOnly();if(off)return off;
+ const limited=await enforceRateLimit(req,'dir-message-candidates',30,60_000);if(limited)return limited;
+ const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
+ const user=await signedIn();if(!user)return dirFail(401,'login','Inicie sesión.');
+ const r=await createAdminClient().rpc('dir_place_quote_candidates',{p_slug:slug,p_actor:user.id});
+ return r.error?dirDbError(r.error):dirOk({candidates:r.data??[]});
+}
+export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
+ const off=dirEnabledOnly();if(off)return off;
+ if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
+ const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
+ const user=await signedIn();if(!user)return dirFail(401,'login','Inicie sesión.');
+ const limited=await enforceRateLimit(req,'dir-message-send-'+user.id,10,60_000);if(limited)return limited;
+ let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
+ const body=placeMessageSendSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid','Revise el mensaje.');
+ if(!messageTextOk(body.data.body,body.data.subject))return Response.json({error:MESSAGE_REFUSED.es,errorEn:MESSAGE_REFUSED.en,reason:'offensive'},{status:422,headers:{'Cache-Control':'no-store, private'}});
+ const db=createAdminClient();
+ const r=await db.rpc('dir_place_message_send',{p_actor:user.id,p_input:{...body.data,slug}});
+ if(r.error)return dirDbError(r.error);
+ const data=r.data as {replayed:boolean;threads:{threadId:string;slug:string;name:string}[]};
+ const pepper=dirPepper('DIR_VISITOR_PEPPER');
+ if(!data.replayed&&pepper){
+  const visitor=await hmacHex(pepper,'activity:'+(await dirDeviceId(true))!);
+  await Promise.all(data.threads.map(t=>db.rpc('dir_place_activity_record',{p_slug:t.slug,p_metric:body.data.kind,p_visitor:visitor,p_actor:user.id}))).catch(()=>{});
+ }
+ return dirOk(data);
+}

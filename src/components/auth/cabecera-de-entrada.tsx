@@ -40,6 +40,7 @@ function fraseDelDestino(destino: string): Frase | null {
   if (ruta.startsWith("/dashboard")) return ["usar Mi panel", "use My panel"];
   if (ruta === "/listas" || ruta.startsWith("/lista/")) return ["usar Guardados", "use Saved"];
   if (ruta === "/mis-reservas" || ruta.startsWith("/reserva/")) return ["ver Mis reservas", "see My reservations"];
+  if (ruta === "/mis-mensajes") return ["ver sus mensajes con negocios", "see your messages with businesses"];
   if (ruta === "/yo") return ["usar Mi cuenta", "use My account"];
   if (ruta === "/mensajes") return ["ver Mensajes", "see Messages"];
   if (ruta === "/notificaciones") return ["ver Notificaciones", "see Notifications"];

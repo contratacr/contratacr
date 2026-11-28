@@ -13,6 +13,10 @@ import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-ro
 //  POST {actionId, placeId, revision, action:'hours', hours:[{weekday 0-6 (0 = domingo), opens HH:MM, closes HH:MM}]}
 const uuid=z.string().uuid(),text=(max:number)=>z.string().trim().max(max).nullable();
 const hhmm=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+// 2026-11-28 (Yelp parity Y35, migration 581): «Sobre el negocio», a separate CAS (dir_owner_place_about_write).
+//  GET ?placeId=<uuid>&parte=descripcion → {about, revision}
+//  POST {actionId, placeId, revision, action:'about', about}   ('' removes it; 1-1500 characters, no links)
+const aboutSchema=z.object({action:z.literal('about'),actionId:uuid,placeId:uuid,revision:z.number().int().min(0),about:z.string().max(1500)}).strict();
 const ownerPlaceSchema=z.discriminatedUnion('action',[
  z.object({action:z.literal('contact'),actionId:uuid,placeId:uuid,revision:z.number().int().min(1),
   place:z.object({phone:text(30).optional(),website:text(500).optional(),email:text(254).optional(),addressLine:text(300).optional()}).strict()}).strict(),
@@ -26,6 +30,10 @@ export async function GET(req:Request){
  const placeId=new URL(req.url).searchParams.get('placeId');
  if(!placeId)return dirOk({places:await businessPlaces(db,actor)});
  if(!uuid.safeParse(placeId).success)return dirFail(400,'invalid');
+ if(new URL(req.url).searchParams.get('parte')==='descripcion'){
+  const a=await db.rpc('dir_owner_place_about_read',{p_actor:actor,p_member:null,p_place:placeId});
+  return a.error?dirDbError(a.error):dirOk(a.data);
+ }
  const r=await db.rpc('dir_owner_place_read',{p_actor:actor,p_member:null,p_place:placeId});
  return r.error?dirDbError(r.error):dirOk(r.data);
 }
@@ -35,6 +43,12 @@ export async function POST(req:Request){
  const c=await businessContext(req);if(c.error)return c.error;const {db,actor}=c.ctx;
  const limited=await enforceRateLimit(req,'dir-business-profile-'+actor,30,60_000);if(limited)return limited;
  let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
+ const about=aboutSchema.safeParse(raw);
+ if(about.success){
+  const {action:_action,...input}=about.data;void _action;
+  const a=await db.rpc('dir_owner_place_about_write',{p_actor:actor,p_member:null,p_input:input});
+  return a.error?dirDbError(a.error):dirOk(a.data);
+ }
  const body=ownerPlaceSchema.safeParse(raw);if(!body.success)return dirFail(400,'invalid');
  const r=await db.rpc('dir_owner_place_update',{p_actor:actor,p_member:null,p_input:JSON.parse(JSON.stringify(body.data))});
  return r.error?dirDbError(r.error):dirOk(r.data);

@@ -20,6 +20,10 @@ const pageRules = [
   // Place features round (2026-11-17): owner bookings screen and the place tools (events, «Pedir», brand info).
   [/^\/\[locale\]\/dashboard\/pro\/reservas-mesa$/, "pro-dir-reservations.spec.ts"],
   [/^\/\[locale\]\/dashboard\/pro\/lugar$/, "pro-dir-events.spec.ts"],
+  // Yelp parity (2026-11-28, migrations 580/581): «Mi negocio» statistics, reviews inbox and messages; «Mis mensajes».
+  [/^\/\[locale\]\/dashboard\/negocio\/(?:estadisticas|resenas)$/, "pro-dir-owner-insights.spec.ts"],
+  [/^\/\[locale\]\/dashboard\/negocio\/mensajes$/, "pro-dir-messages.spec.ts"],
+  [/^\/\[locale\]\/mis-mensajes$/, "pro-dir-messages.spec.ts"],
   [/^\/\[locale\]\/dashboard(?:\/|$)/, "dashboard-surfaces.spec.ts"],
   // The editors (publish, edit, owner managers) are exercised through their real screens.
   [/^\/\[locale\]\/(?:empleos|promociones)\/(?:publicar|\[id\]\/editar|mis-empleos|mis-promociones)$/, "marketplace-editors.spec.ts"],
@@ -80,6 +84,9 @@ const handlerRules = [
   // Importar desde Instagram (sandbox adapter): connect, OAuth callback, connection, media list/item and import.
   [/^\/api\/integrations\/instagram\/(?:callback|connect|connection|import|media(?:\/\[id\])?)$/, "pro-instagram-import.spec.ts"],
   [/^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas))?$/, "pro-dir-business-tools.spec.ts"],
+  // Yelp parity (580/581): page activity counter, messages and quote requests (both sides), private message to a reviewer.
+  [/^\/api\/lugar\/\[slug\]\/actividad$/, "pro-dir-owner-insights.spec.ts"],
+  [/^\/api\/(?:lugar\/\[slug\]\/mensajes|mis-mensajes|negocio\/mensajes)$/, "pro-dir-messages.spec.ts"],
   [/^\/api\/negocio\/(?:buscar|solicitud)$/, "pro-dir-business-signup.spec.ts"],
   [/^\/api\/directorio\/(?:search|facets)$/, "pro-dir-search.spec.ts"],
   // M1: staff queue (+ private claim documents), claim documents upload, user price reports, review flags, owner replies.

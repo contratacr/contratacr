@@ -41,6 +41,11 @@ export const TRANSLATED_NOTIFICATION_TYPES = new Set([
   // «Agregar mi empresa» decided by the team (2026-11-27, place-request-notice.ts).
   "place_request_published",
   "place_request_rejected",
+  // Owner tools of the directory (Yelp parity, migrations 580/581; in-app only).
+  "dir_review_received",
+  "dir_review_replied",
+  "dir_message_received",
+  "dir_quote_received",
 ]);
 
 type NotificationCopyInput = {
@@ -68,6 +73,9 @@ const TITLES: Record<string, Record<NotificationLocale, string>> = {
   suggestion_rejected: { es: "Sugerencia rechazada", en: "Suggestion rejected" },
   place_request_published: { es: "Su negocio ya está en ContrataCR", en: "Your business is on ContrataCR" },
   place_request_rejected: { es: "Solicitud de negocio no aprobada", en: "Business request not approved" },
+  dir_review_received: { es: "Nueva reseña de su negocio", en: "New review of your business" },
+  dir_review_replied: { es: "El negocio respondió su reseña", en: "The business replied to your review" },
+  dir_quote_received: { es: "Nueva solicitud de cotización", en: "New quote request" },
   direct_message: { es: "Nuevo mensaje", en: "New message" },
   verification_outreach: { es: "Terminemos su verificación", en: "Let's finish your verification" },
   counterparty_account_deleted: { es: "Cuenta eliminada", en: "Account deleted" },
@@ -347,6 +355,18 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     return { title, message: notification.type === "place_request_published"
       ? (en ? `"${place}" is now published on ContrataCR. Claim it to manage its page.` : `"${place}" ya está publicado en ContrataCR. Reclámelo para administrar su ficha.`)
       : (en ? `Your request to add "${place}" was not approved. If you think this is a mistake, write to support.` : `Su solicitud para agregar "${place}" no fue aprobada. Si cree que es un error, escriba a soporte.`) };
+  }
+
+  if (notification.type.startsWith("dir_") && ["dir_review_received", "dir_review_replied", "dir_message_received", "dir_quote_received"].includes(notification.type)) {
+    const place = stringData(data, "place_name") || quotedValue(normalizedMessage) || (en ? "your business" : "su negocio");
+    if (notification.type === "dir_review_received") return { title, message: en ? `"${place}" received a new review.` : `"${place}" recibió una reseña nueva.` };
+    if (notification.type === "dir_review_replied") return { title, message: en ? `"${place}" replied to your review.` : `"${place}" respondió su reseña.` };
+    if (notification.type === "dir_quote_received") return { title, message: en ? `"${place}" received a quote request.` : `"${place}" recibió una solicitud de cotización.` };
+    const toBusiness = stringData(data, "audience") === "business";
+    return {
+      title: toBusiness ? (en ? "New message from a customer" : "Nuevo mensaje de un cliente") : (en ? "New message from a business" : "Nuevo mensaje de un negocio"),
+      message: toBusiness ? (en ? `"${place}" received a message.` : `"${place}" recibió un mensaje.`) : (en ? `"${place}" replied to you.` : `"${place}" le respondió.`),
+    };
   }
 
   if (notification.type === "suggestion_approved" || notification.type === "suggestion_rejected") {

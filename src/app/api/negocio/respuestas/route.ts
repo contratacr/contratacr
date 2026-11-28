@@ -4,6 +4,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
+import {notifyReviewReplied} from '@/lib/directory/owner-notices';
 import {businessContext} from '@/lib/directory/business-access';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
@@ -30,5 +31,7 @@ export async function POST(req:Request){
   }
  }
  const result=await db.rpc('dir_review_reply_write',{p_actor:actor,p_member:member,p_input:body.data});
- return result.error?dirDbError(result.error):dirOk(result.data);
+ if(result.error)return dirDbError(result.error);
+ await notifyReviewReplied(db,body.data.reviewId);
+ return dirOk(result.data);
 }

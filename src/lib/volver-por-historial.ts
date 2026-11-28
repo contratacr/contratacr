@@ -180,7 +180,7 @@ const RUTA_DEL_FLUJO = /^(?:\/(?:es|en))?\/(?:login|registro(?!\/empresa)|olvide
 // Addresses that send a signed-out person to sign-in: when one of them is the `?redirect=`, it may sit in the history
 // (a client push that then bounced) and must be skipped too. A public page that asked to sign in for an action (a
 // brand, a place, a claim) is where the person WAS: X returns to it.
-const RUTA_PROTEGIDA = /^\/(?:dashboard|listas|mis-reservas|yo|herramientas|mensajes|notificaciones|continuar-perfil|publicar-solicitud|cotizar|empleos\/publicar|promociones\/publicar)(?:[/?]|$)/;
+const RUTA_PROTEGIDA = /^\/(?:dashboard|listas|mis-reservas|mis-mensajes|yo|herramientas|mensajes|notificaciones|continuar-perfil|publicar-solicitud|cotizar|empleos\/publicar|promociones\/publicar)(?:[/?]|$)/;
 const sinIdiomaNiBarra = (r: string) => (r.replace(/^\/(?:es|en)(?=\/|\?|$)/, "") || "/").replace(/\/(?=\?|$)/, "") || "/";
 
 /**

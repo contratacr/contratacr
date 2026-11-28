@@ -6,6 +6,7 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {guestReviewDbInputSchema,reviewCursorSchema,reviewSubmitSchema} from '@/lib/directory/review-schemas';
+import {notifyReviewReceived} from '@/lib/directory/owner-notices';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reviewsOn} from '@/lib/directory/place-verticals';
 import {dirContactId,dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
@@ -48,7 +49,9 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
    rating:body.data.rating,comment:body.data.comment,authorName:(profile.data?.full_name as string|null)?.trim()||(await getTranslations({locale,namespace:'directoryRoutes'}))('reviewAuthorFallback')});
   if(!parsed.success)return Response.json({error:parsed.error.issues[0]?.message??'Revise la reseña.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
   const result=await db.rpc('dir_review_submit',{p_actor:user.id,p_input:parsed.data});
-  return result.error?dirDbError(result.error):dirOk(result.data);
+  if(result.error)return dirDbError(result.error);
+  await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);
+  return dirOk(result.data);
  }
  const contactId=await dirContactId(slug),device=await dirDeviceId(false),pepper=dirPepper('DIR_VISITOR_PEPPER');
  if(!contactId||!device)return dirFail(403,'review_contact_required','Para reseñar sin cuenta, contacte primero al negocio desde ContrataCR.');
@@ -59,5 +62,7 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
   authorName:body.data.authorName??'',contactId,visitorHash:await hmacHex(pepper,'device:'+device)});
  if(!guest.success)return dirFail(400,guest.error.issues[0]?.path[0]==='authorName'?'name_required':'invalid');
  const result=await db.rpc('dir_review_submit',{p_actor:null,p_input:guest.data});
- return result.error?dirDbError(result.error):dirOk(result.data);
+ if(result.error)return dirDbError(result.error);
+ await notifyReviewReceived(db,(result.data as {reviewId:string}).reviewId);
+ return dirOk(result.data);
 }

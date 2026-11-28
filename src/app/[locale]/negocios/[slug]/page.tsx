@@ -43,6 +43,8 @@ import {BIZ} from '@/components/directory/biz-ui';
 import {proMoney} from '@/lib/pro/money';
 import {placeStreetViews} from '@/lib/directory/street-view-server';
 import {PlaceStreetView} from '@/components/directory/place-street-view';
+import {PlaceActivityBeacon} from '@/components/directory/place-activity-beacon';
+import {PlaceMessageBox} from '@/components/directory/place-message-box';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
 // Only published (or permanently closed) places; every pharmacy since the owner decision of 2026-11-17 (its permit
@@ -115,7 +117,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const en=locale==='en',prefix=en?'/en':'',db=createAdminClient(),vertical=place.vertical.id;
  // Classified listings are OFF by owner decision: dealers/agencies show as places only (no listings block).
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
- const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation]=await Promise.all([
+ const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout]=await Promise.all([
   db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle(),
   db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}),
   db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}),
@@ -127,6 +129,8 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   db.rpc('dir_order_link_public',{p_slug:slug}),
   db.rpc('dir_place_brand_public',{p_slug:slug}),
   (RESERVATION_VERTICALS as readonly string[]).includes(vertical)?db.rpc('dir_reservation_public_config',{p_slug:slug}):Promise.resolve(null),
+  // 581: the owner's «Sobre el negocio».
+  db.rpc('dir_place_about_public',{p_slug:slug}),
  ]);
  const upcoming=events.error?[]:(events.data as PlaceEvent[]|null)??[];
  const orderLink=order.error?null:order.data as OrderLink|null,placeBrand=brand.error?null:brand.data as PlaceBrand|null;
@@ -174,6 +178,9 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   :(en?'Reviews may only describe attention and service (punctuality, treatment, cleanliness, waiting time). They are not about diagnoses, treatments or results, and ContrataCR gives no medical advice.'
    :'Las reseñas solo pueden describir la atención y el servicio (puntualidad, trato, limpieza, tiempo de espera). No tratan sobre diagnósticos, tratamientos ni resultados, y ContrataCR no da consejo médico.');
  const published=place.status==='published';
+ // 581: claimed places with an active manager take messages and quote requests (the SQL checks it again on send).
+ const takesMessages=published&&claim.data?.claim_status==='claimed'&&!managesHere&&!!placeId&&!!(await db.rpc('dir_place_messaging_ok',{p_place:placeId})).data;
+ const aboutText=ownerAbout&&!ownerAbout.error&&typeof ownerAbout.data==='string'?ownerAbout.data:null;
  // «Desde» slot of the contact card: the lowest current fuel price per litre of a gas station (price data only, never invented).
  const fuelPrices=vertical==='fuel'&&prices.data&&!prices.error?(prices.data as PublicPriceCurrent).items.filter(i=>i.current&&i.item.unitBase==='l').map(i=>i.current!):[];
  const priceNote=fuelPrices.length?`${en?'From':'Desde'} ${proMoney(Math.min(...fuelPrices.map(o=>o.price)),en)} /${en?'liter':'litro'}`:null;
@@ -189,6 +196,11 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   saveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} chipClass={PAGE_CHIP}/>:null}
   slots={{
    ...streetViewSlot,
+   ownerAbout:aboutText?<section aria-labelledby="place-owner-about" data-place-owner-about className="space-y-2">
+     <h2 id="place-owner-about" className={BIZ.h2}>{en?'About the business':'Sobre el negocio'}</h2>
+     <p className="max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155]">{aboutText}</p>
+     <p className="text-xs text-[#68778d]">{en?'Written by the business.':'Escrito por el negocio.'}</p></section>:null,
+   message:takesMessages?<PlaceMessageBox slug={slug} placeName={place.name} locale={locale} signedIn={!!user} loginHref={loginHref}/>:null,
    top:managesHere?<div data-place-manage className="flex flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-[#F7FAFC] p-4 text-[#162543] sm:flex-row sm:items-center sm:justify-between">
      <p className="text-sm">{en?'You manage this page. Update contact details, hours, menu, reservations and events for free.':'Usted administra esta ficha. Actualice gratis el contacto, el horario, el menú, las reservas y los eventos.'}</p>
      <a data-place-manage-link href={`${prefix}/dashboard/negocio`} className={cn(BIZ.primary,'shrink-0 text-sm')}>{en?'Manage this page':'Administrar esta ficha'}</a>
@@ -209,5 +221,5 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    similar:similar.length&&searchVertical?<PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:cardExtras[item.slug]?.photo??null,streetView:cardExtras[item.slug]?.streetView??null}))}
     title={loc?(en?'Similar businesses nearby':'Negocios similares cerca'):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
     moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${place.vertical.pathEs}`}/>:null,
-  }}/></DirectoryShell>;
+  }}/>{published&&!managesHere&&<PlaceActivityBeacon slug={slug}/>}</DirectoryShell>;
 }

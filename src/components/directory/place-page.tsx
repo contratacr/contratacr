@@ -73,6 +73,8 @@ export type PlacePageSlots={
  /** Reservations form, after location, hours and amenities (the «Reservar» chip jumps to it). */reservation?:ReactNode;
  /** Menu link, prices, price report, dealer/agency listings («Menú» / «Precios» tab). */offer?:ReactNode;
  events?:ReactNode;questions?:ReactNode;reviews?:ReactNode;
+ /** Owner text «Sobre el negocio» (581), after the summary in «Información». */ownerAbout?:ReactNode;
+ /** «Escribir al negocio» (messages and quote requests, 581), after the contact rows. Claimed places only. */message?:ReactNode;
  /** «Otras sucursales» of the same brand. */branches?:ReactNode;
  /** «Lugares similares cerca» (same section, nearest first), after the tabs. */similar?:ReactNode;
 };
@@ -248,7 +250,9 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const infoTab=<div className="space-y-6">
   {slots.top&&<div className="space-y-4">{slots.top}</div>}
   {about}
+  {slots.ownerAbout}
   {contactRows}
+  {slots.message}
   {hoursTable&&<section id="horario" aria-label={t('Horario','Opening hours')} className="scroll-mt-32">{hoursTable}</section>}
   {amenities.length>0&&<section id="comodidades" aria-labelledby="place-amenities" data-place-amenities={amenities.length} className="scroll-mt-32 space-y-3">
    <h2 id="place-amenities" className={H2}>{t('Comodidades y más','Amenities and more')}</h2>
