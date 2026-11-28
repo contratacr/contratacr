@@ -293,3 +293,12 @@ jobs:
             test -n "$PRO_DEMO_TEST_PASSWORD" || { echo "::error::Missing test PRO_DEMO_TEST_PASSWORD."; exit 1; }
             node scripts/pro/demo/seed-pro-demo.mjs test --apply
           fi
+
+      - name: Verify the Pro demo over HTTP (test)
+        if: ${{ inputs.pro_demo == true && inputs.target == 'test' && inputs.dry_run == false }}
+        # Logs in as the demo accounts on test.contratacr.com and checks that every Pro section returns data (GET only).
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          PRO_DEMO_TEST_PASSWORD: ${{ secrets.PRO_DEMO_TEST_PASSWORD }}
+        run: node scripts/pro/demo/verify-demo-http.mjs https://test.contratacr.com

@@ -1,5 +1,5 @@
 // Pro demo seed (2026-11-28): shared guards and helpers. TEST or LOCAL LOOPBACK only, never production.
-// The demo account is fictitious: demo-pro@contratacr.test, no phone, every contact uses example.com.
+// All demo accounts and contacts are fictitious: @contratacr.test addresses (never deliverable), no phone numbers.
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
@@ -9,7 +9,28 @@ export const TEST_REF='oqheayqqprpciqdvdaqo';
 export const PRODUCTION_REF='kskueodxaksxvjrysouw';
 export const LOCAL_URL='http://127.0.0.1:54321';
 export const DEMO_EMAIL='demo-pro@contratacr.test';
-export const DEMO_NAME='Constructora Ejemplo Valle Central';
+// Private demo on test only (owner decision 2026-11-28): the owner's own name as the company owner's display name.
+export const DEMO_OWNER_NAME='Isaac Sánchez Monge';
+export const DEMO_NAME='Sánchez Monge Construcción y Remodelación';
+// The ONE discreet demo marker (besides the reserved @contratacr.test addresses).
+export const DEMO_MARKER='Cuenta de demostración del entorno de pruebas.';
+// Fictitious accounts (reserved .test domain, confirmed through the admin API: no mail is ever sent).
+// Passwords come from ONE secret, PRO_DEMO_TEST_PASSWORD: a JSON object {owner,gerencia,administracion,supervisor,diseno,lectura,cliente}.
+export const ACCOUNTS=[
+ {key:'owner',email:DEMO_EMAIL,name:DEMO_OWNER_NAME,kind:'owner'},
+ {key:'gerencia',email:'daniela.araya.demo@contratacr.test',name:'Daniela Araya Castro',kind:'member',role:'Gerencia'},
+ {key:'administracion',email:'pablo.jimenez.demo@contratacr.test',name:'Pablo Jiménez Rojas',kind:'member',role:'Administración'},
+ {key:'supervisor',email:'esteban.vargas.demo@contratacr.test',name:'Esteban Vargas Solano',kind:'member',role:'Supervisor de obra'},
+ {key:'diseno',email:'valeria.mora.demo@contratacr.test',name:'Valeria Mora Céspedes',kind:'member',role:'Diseño'},
+ {key:'lectura',email:'kevin.chaves.demo@contratacr.test',name:'Kevin Chaves Ulate',kind:'member',role:'Solo lectura'},
+ {key:'cliente',email:'gabriela.rojas.demo@contratacr.test',name:'Gabriela Rojas Vargas',kind:'client'},
+];
+/** Passwords by account key; a plain (non-JSON) value is the owner's password only. Never printed. */
+export function demoPasswords(){
+ const raw=(process.env.PRO_DEMO_TEST_PASSWORD||'').trim();if(!raw)return {};
+ if(!raw.startsWith('{'))return {owner:raw};
+ try{const v=JSON.parse(raw);return v&&typeof v==='object'?v:{};}catch{fail('PRO_DEMO_TEST_PASSWORD is not valid JSON.');}
+}
 export const ROOT=fileURLToPath(new URL('../../../',import.meta.url));
 export const fail=message=>{console.error(`ABORTED: ${message}`);process.exit(2);};
 
