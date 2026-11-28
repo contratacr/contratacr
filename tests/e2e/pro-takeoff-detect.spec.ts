@@ -85,7 +85,8 @@ for(const language of ['es','en'] as const)test(`Takeoffs: detect a room on the 
   await viewer.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`takeoff-detect-proposed-${suffix}.png`),fullPage:true});
   await finish.click();
   const form=viewer.locator('[data-takeoff-form="measurement"]');await expect(form).toBeVisible();
-  await expect(form.locator('[data-takeoff-field="kind"]')).toHaveValue('area');// a detected outline is saved as an area
+  // A detected outline is saved as an area: drawn measurements name their kind in the heading (no kind select, that is for written values).
+  await expect(form.getByRole('heading',{level:5})).toHaveText(en?'New measurement · Area':'Nueva medición · Área');await expect(form.locator('[data-takeoff-field="kind"]')).toHaveCount(0);
   await form.locator('[data-takeoff-field="name"]').fill(en?'Bedroom floor':'Piso dormitorio');
   await expect(form.locator('[data-takeoff-preview]')).toContainText('m²');
   await form.getByRole('button',{name:en?'Save measurement':'Guardar medición'}).click();
