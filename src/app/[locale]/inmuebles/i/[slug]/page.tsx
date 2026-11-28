@@ -2,7 +2,8 @@ import type {Metadata} from 'next';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {codeFromSegment,formatMoney,listingPath,mapPublicListing,PROPERTY_TYPE_LABELS,type PublicPropertyListing} from '@/lib/directory/listing-public';
+import {codeFromSegment,formatMoney,listingPath,mapPublicListing,mapPublicPhotos,PROPERTY_TYPE_LABELS,type PublicPropertyListing} from '@/lib/directory/listing-public';
+import {listingPhotoUrl} from '@/lib/directory/listing-photo-url';
 import {ListingClient} from '@/components/directory/listing-client';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 
@@ -11,8 +12,8 @@ async function load(segment:string){
  const code=codeFromSegment(segment);if(!code)return null;
  const result=await createAdminClient().rpc('dir_listing_public',{p_code:code});
  if(result.error||!result.data)return null;
- // Photos: the public photo reader (bucket dir-listing-photos is private) is still pending, so no URLs yet.
- const listing=mapPublicListing(result.data as Record<string,unknown>);
+ // Photos: the private bucket is served by /api/anuncios/foto/<id> (only while the listing is public).
+ const listing=mapPublicListing(result.data as Record<string,unknown>,mapPublicPhotos((result.data as Record<string,unknown>).photos,listingPhotoUrl));
  return listing?.vertical==='inmuebles'?listing as PublicPropertyListing:null;
 }
 export const dynamic='force-dynamic';

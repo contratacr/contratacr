@@ -1,4 +1,5 @@
-import {test,expect} from 'playwright/test';
+import {test,expect,type Page} from 'playwright/test';
+import sharp from 'sharp';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
 import {headersFor,local,login,origin,ownerFixture} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
@@ -121,4 +122,94 @@ test('V2: Pro inventory, module gate and 4-photo rule',async({page,context},info
    listing:{vertical:'vehiculos',sellerKind:'business',placeId:foreign.placeId,title:`No es mi agencia ${tag}`,priceMinor:1000000000,currency:'CRC'},vehicle:{...hilux,year:2018,condition:'used'}}});
   expect(linked.status()).toBe(403);expect((await linked.json()).reason).toBe('listing_place_not_managed');
  }finally{await f.cleanup();}
+});
+
+// V3 + V5 (2026-11-28): real photo upload from the inventory editor (browser-made variants, private bucket), public
+// gallery served by /api/anuncios/foto/<id> only while the listing is public, and buyer requests (test drive /
+// interest) with the seller's inbox in the inventory. ES flow end to end; the EN request page is checked too.
+// Random colour per photo: the anti-fraud rule flags a photo whose sha256 matches another seller's (earlier runs).
+const rnd=()=>Math.floor(Math.random()*256);
+const jpeg=(_hint:string)=>sharp({create:{width:1200,height:900,channels:3,background:{r:rnd(),g:rnd(),b:rnd()}}}).jpeg().toBuffer();
+const imageLoaded=(page:Page,selector:string)=>expect.poll(()=>page.locator(selector).first().evaluate(img=>(img as HTMLImageElement).complete&&(img as HTMLImageElement).naturalWidth>0),{timeout:45000}).toBe(true);
+test('V3/V5: inventory photo upload, public gallery and buyer requests',async({page,context,browser},info)=>{
+ test.skip(!listingsOn,'Classified listings are OFF by owner decision.');
+ test.setTimeout(420000);local(info.project.use.baseURL);
+ const tag=label(),f=await ownerFixture(context,'dirp-'+tag),errors=collectPageErrors(page);
+ const buyer=await createDisposableAccount({prefix:'dir-buyer'}),buyerContext=await browser.newContext({baseURL:origin}),anon=await browser.newContext({baseURL:origin});
+ try{
+  const db=f.db,owner=f.owner,headers=headersFor(owner),hilux=await vehicleModel(db);
+  await chooseEdition(db,owner.id,'autos');
+  const listingId=uid(),title=`Hilux con fotos ${tag}`;
+  const created=await context.request.post(`${origin}/api/pro/dir-listings`,{headers,data:{action:'create',actionId:uid(),listingId,revision:0,
+   listing:{vertical:'vehiculos',sellerKind:'private',title,description:'Bien cuidado, revisión técnica al día y llantas nuevas.',priceMinor:1500000000,currency:'CRC',adminArea1:'San José',adminArea2:'Escazú'},
+   vehicle:{...hilux,year:2019,condition:'used'}}});
+  expect(created.status(),await created.text()).toBe(200);const code=(await created.json()).code as string;expect(code).toMatch(/^[2-9a-hjkmnp-z]{6}$/);
+  // Upload 4 photos from the editor.
+  await gotoOK(page,'/dashboard/pro/inventario/vehiculos');
+  const row=page.locator(`[data-inventory-item="${code}"]`);await expect(row).toBeVisible({timeout:45000});
+  await row.getByRole('button',{name:/^Editar/}).click();
+  const editor=page.locator('[data-inventory-editor="edit"]');await expect(editor.locator('[data-inventory-photos="0"]')).toBeVisible();
+  await editor.locator('[data-inventory-photo-input]').setInputFiles(await Promise.all(['#264653','#2a9d8f','#e9c46a','#f4a261'].map(async(c,i)=>({name:`foto-${i+1}.jpg`,mimeType:'image/jpeg',buffer:await jpeg(c)}))));
+  await expect(editor.locator('[data-inventory-photos="4"]')).toBeVisible({timeout:120000});
+  await expect(editor.locator('[data-inventory-photo-error]')).toHaveCount(0);
+  await imageLoaded(page,'[data-inventory-photo] img');
+  await expectNoHorizontalOverflow(page);
+  // Remove one, add it back: still 4.
+  await editor.locator('[data-inventory-photo-remove]').last().click();await expect(editor.locator('[data-inventory-photos="3"]')).toBeVisible({timeout:45000});
+  await editor.locator('[data-inventory-photo-input]').setInputFiles({name:'foto-5.jpg',mimeType:'image/jpeg',buffer:await jpeg('#e76f51')});
+  await expect(editor.locator('[data-inventory-photos="4"]')).toBeVisible({timeout:60000});
+  const media=(await db.from('dir_listing_media').select('id,exif_stripped').eq('listing_id',listingId).eq('status','active')).data??[];
+  expect(media).toHaveLength(4);expect(media.every(m=>m.exif_stripped===true)).toBe(true);
+  // Draft photos are private: anonymous 404, the seller 200.
+  expect((await anon.request.get(`/api/anuncios/foto/${media[0].id}?s=320`)).status()).toBe(404);
+  expect((await context.request.get(`${origin}/api/anuncios/foto/${media[0].id}?s=320`)).status()).toBe(200);
+  await editor.getByRole('button',{name:'Cancelar'}).click();
+  await row.locator('[data-inventory-action="published"]').click();
+  await expect(row).toHaveAttribute('data-status','published',{timeout:45000});
+  // Public gallery with real images.
+  const pub=await anon.newPage();
+  await gotoOK(pub,`/vehiculos/v/x-${code}`);
+  await expect(pub.locator('[data-listing-gallery="4"]')).toBeVisible();await imageLoaded(pub,'[data-listing-gallery] img');
+  const big=await anon.request.get(`/api/anuncios/foto/${media[0].id}?s=1600`);expect(big.status()).toBe(200);expect(big.headers()['content-type']).toMatch(/^image\/(webp|jpeg)$/);
+  // Requests: anonymous → login; own listing refused; buyer sends a test-drive request once.
+  const reqPath=`/vehiculos/v/x-${code}/solicitar?accion=prueba`;
+  const loginRedirect=await anon.request.get(reqPath,{maxRedirects:0});expect([302,303,307,308]).toContain(loginRedirect.status());
+  expect(loginRedirect.headers()['location']).toContain('/login?redirect=');
+  expect((await anon.request.post(`/api/anuncios/${code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'interest',name:'Anónimo'}})).status()).toBe(401);
+  const own=await context.request.post(`${origin}/api/anuncios/${code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'interest',name:'Yo mismo'}});
+  expect(own.status()).toBe(409);expect((await own.json()).reason).toBe('own_listing');
+  await login(buyerContext,buyer);const bp=await buyerContext.newPage();
+  await gotoOK(bp,`/vehiculos/v/x-${code}`);
+  await bp.locator('[data-listing-schedule]').click();await expect(bp).toHaveURL(/\/solicitar\?accion=prueba$/);
+  const form=bp.locator('[data-listing-request-form="test_drive"]');await expect(form).toBeVisible();
+  await expect(form.getByRole('heading',{level:1})).toHaveText('Agendar prueba de manejo');
+  await form.getByLabel('Nombre').fill('Comprador E2E '+tag);await form.getByLabel('Teléfono (opcional)').fill('8888 1234');
+  await form.locator('[data-listing-request-slot]').selectOption('morning');
+  await form.getByLabel('Mensaje (opcional, sin enlaces)').fill('Vea www.ejemplo.com');await form.locator('[data-listing-request-send]').click();
+  await expect(form.locator('[data-listing-request-error]')).toContainText('enlaces');
+  await form.getByLabel('Mensaje (opcional, sin enlaces)').fill('¿Puedo verlo el sábado?');await form.locator('[data-listing-request-send]').click();
+  await expect(bp.locator('[data-listing-request-done="sent"]')).toBeVisible({timeout:45000});
+  await expectNoHorizontalOverflow(bp);
+  const again=await buyerContext.request.post(`${origin}/api/anuncios/${code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'test_drive',name:'Comprador E2E'}});
+  expect(again.status()).toBe(200);expect((await again.json()).duplicate).toBe(true);
+  expect((await buyerContext.request.post(`${origin}/api/anuncios/${code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'visit',name:'Comprador E2E'}})).status()).toBe(400);
+  // EN request page.
+  await gotoOK(bp,`/en/vehiculos/v/x-${code}/solicitar?accion=interes`);
+  await expect(bp.locator('[data-listing-request-form="interest"]').getByRole('heading',{level:1})).toHaveText('I am interested in this listing');
+  // Seller inbox in the inventory.
+  await gotoOK(page,'/dashboard/pro/inventario/vehiculos');
+  const inbox=page.locator('[data-listing-requests]');const item=inbox.locator('[data-listing-request]').filter({hasText:'Comprador E2E '+tag});
+  await expect(item).toBeVisible({timeout:45000});await expect(item).toContainText('Prueba de manejo');await expect(item).toContainText(buyer.email);await expect(item).toContainText('8888 1234');
+  await item.locator('[data-listing-request-seen]').click();await expect(item).toHaveAttribute('data-status','seen',{timeout:45000});
+  await item.locator('[data-listing-request-close]').click();await expect(inbox.locator('[data-listing-request]').filter({hasText:'Comprador E2E '+tag})).toHaveCount(0,{timeout:45000});
+  // Another account cannot change it.
+  const requestId=(await db.from('dir_listing_requests').select('id').eq('listing_id',listingId).limit(1).single()).data!.id;
+  expect((await buyerContext.request.post(`${origin}/api/pro/dir-listing-requests`,{headers:{Origin:origin},data:{requestId,status:'seen'}})).status()).not.toBe(200);
+  // Archived → photos stop being public and the request page is gone.
+  await row.locator('[data-inventory-action="archived"]').click();await page.getByRole('button',{name:'Confirmar'}).click();
+  await expect(page.locator('[data-inventory-item]').filter({hasText:title})).toHaveCount(0,{timeout:45000});
+  expect((await anon.request.get(`/api/anuncios/foto/${media[0].id}?s=800`)).status()).toBe(404);
+  expect((await buyerContext.request.get(`${origin}${reqPath}`)).status()).toBe(404);
+  expect(errors()).toEqual([]);
+ }finally{await buyerContext.close();await anon.close();await cleanupDisposableAccount(buyer);await f.cleanup();}
 });

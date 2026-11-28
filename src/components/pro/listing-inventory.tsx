@@ -8,12 +8,14 @@ import {LISTING_TTL_DAYS,PROPERTY_AMENITIES,PROPERTY_TYPES,canTransition,listing
 import {AMENITY_LABELS,CR_PROVINCES,DRIVETRAIN_LABELS,FUEL_LABELS,PROPERTY_TYPE_LABELS,TRANSMISSION_LABELS,formatDate,formatMoney,listingPath} from '@/lib/directory/listing-public';
 import {MIN_PHOTOS_TO_PUBLISH,inventoryErrorText,inventoryPageSchema,listingAssignAgentSchema,listingMutationResultSchema,type InventoryItem,type InventoryPage} from '@/lib/directory/listing-inventory';
 import {idiomaDe} from '@/lib/prefijo-de-idioma';
+import {ListingPhotos} from '@/components/pro/listing-photos';
+import {ListingRequestsPanel} from '@/components/pro/listing-requests-panel';
 
 /**
  * LOCAL PRO ONLY (multivertical V2 Pro Autos / R2 Pro Bienes raíces): generic inventory of vehicle or property
- * listings — list, editor, draft/publish/reserve/sold|rented/archive/renew, photo placeholder (min 4 to publish),
- * friendly limits (54000) and conflicts (40001), agent assignment for properties. Not mounted anywhere yet; talks
- * to the route /api/pro/dir-listings.
+ * listings — list, editor, draft/publish/reserve/sold|rented/archive/renew, photos (ListingPhotos, min 4 to publish),
+ * friendly limits (54000) and conflicts (40001), agent assignment for properties. Mounted at
+ * /dashboard/pro/inventario/(vehiculos|inmuebles); talks to /api/pro/dir-listings and /api/pro/dir-listing-photos.
  */
 const api='/api/pro/dir-listings';
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
@@ -202,6 +204,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   {page&&<LimitBanner page={page} t={t}/>}
   {notice&&<p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
   {actionError&&<p role="alert" data-inventory-error className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{actionError}</p>}
+  {page&&<ListingRequestsPanel vertical={vertical} locale={locale} actor={actor}/>}
 
   {editor&&page&&<form onSubmit={save} noValidate aria-labelledby="inventory-editor-title" data-inventory-editor={editor.mode} className="space-y-5 rounded-2xl border border-[#d7e1ea] p-4 sm:p-6">
    <h3 id="inventory-editor-title" className="text-lg font-bold">{editor.mode==='create'?t('Nuevo anuncio','New listing'):t('Editar anuncio','Edit listing')}</h3>
@@ -268,11 +271,12 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
       <option value="">{t('Sin vincular','Not linked')}</option>{page.places.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></Field>}
     </Group>
     <Group legend={t('Fotos','Photos')}>
-     <div className="flex items-start gap-3 rounded-xl border border-dashed border-[#9fb3c8] bg-[#f6f9fc] p-4 sm:col-span-2" data-inventory-photos={editor.mode==='edit'?editor.item.photoCount:0}>
-      <Camera aria-hidden className="mt-0.5 size-5 shrink-0"/>
-      <p className="text-sm">{t(`La carga de fotos llega pronto. Se necesitan al menos ${MIN_PHOTOS_TO_PUBLISH} para publicar; puede guardar el borrador mientras tanto.`,`Photo upload is coming soon. At least ${MIN_PHOTOS_TO_PUBLISH} are needed to publish; you can save the draft meanwhile.`)}
-       {editor.mode==='edit'&&<> {t('Fotos actuales','Current photos')}: <strong>{editor.item.photoCount}</strong>.</>}</p>
-     </div>
+     {editor.mode==='edit'
+      ?<ListingPhotos key={editor.item.id} item={editor.item} locale={locale} actor={actor} disabled={!editable||saving} onChanged={()=>void load()}/>
+      :<div className="flex items-start gap-3 rounded-xl border border-dashed border-[#9fb3c8] bg-[#f6f9fc] p-4 sm:col-span-2" data-inventory-photos={0}>
+       <Camera aria-hidden className="mt-0.5 size-5 shrink-0"/>
+       <p className="text-sm">{t(`Guarde el borrador y luego agregue las fotos desde "Editar". Se necesitan al menos ${MIN_PHOTOS_TO_PUBLISH} para publicar.`,`Save the draft, then add the photos from "Edit". At least ${MIN_PHOTOS_TO_PUBLISH} are needed to publish.`)}</p>
+      </div>}
     </Group>
    </fieldset>
    {formError&&<p role="alert" data-inventory-form-error className="text-sm text-red-700">{formError}</p>}

@@ -5,9 +5,9 @@ import {VehicleListingPage} from '@/components/directory/vehicle-listing-page';
 import {PropertyListingPage} from '@/components/directory/property-listing-page';
 import type {DeclaredFinancing,PublicListing} from '@/lib/directory/listing-public';
 
-// LOCAL PRO ONLY (V4/R1): client bridge so the server page can hand callbacks to the detail components. Until V5
-// (requests and test drives) exists, both actions go to «<url>/solicitar?accion=…» (page still pending, see the
-// wiring report). Shared by /vehiculos/v/[slug] and /inmuebles/i/[slug].
+// Multivertical V4/R1: client bridge so the server page can hand callbacks to the detail components. Both actions go to
+// «<url>/solicitar?accion=interes|prueba|visita» (V5 request form, listing-request-page.tsx). Shared by /vehiculos/v/[slug]
+// and /inmuebles/i/[slug].
 export function ListingClient({listing,locale,path,financing}:{listing:PublicListing;locale:string;path:string;financing:DeclaredFinancing|null}){
  const router=useRouter();
  const go=(action:'interes'|'prueba'|'visita')=>router.push(`${path}/solicitar?accion=${action}`);
