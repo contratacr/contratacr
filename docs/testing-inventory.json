@@ -8,7 +8,7 @@
     "handlers": 451,
     "components": 761,
     "hooks": 29,
-    "specs": 659
+    "specs": 660
   },
   "dashboardTabs": [
     "pro_tools",
@@ -93596,6 +93596,15 @@
         {
           "line": 6,
           "title": "`Public profile routes preserve the profile and query without capturing reserved routes (${locale})`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-progress-invoice-vat.spec.ts",
+      "cases": [
+        {
+          "line": 9,
+          "title": "`Progress invoice from the agreed amount keeps the agreed total with the project IVA [${language}]`"
         }
       ]
     },
