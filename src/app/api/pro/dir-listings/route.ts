@@ -35,7 +35,7 @@ const verticalSchema=z.enum(['vehiculos','inmuebles']);
 const moduleOf=(v:'vehiculos'|'inmuebles')=>v==='vehiculos'?'auto_inventory' as const:'property_inventory' as const;
 
 export async function GET(req:Request){
- if(process.env.NODE_ENV!=='development'||!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
+ if(!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
  try{
   const a=await proActor(req);if(a.error)return a.error;
   const q=new URL(req.url).searchParams;if([...q.keys()].length!==1)return fail(400,'invalid','Consulta inválida.');
@@ -50,7 +50,7 @@ export async function GET(req:Request){
 }
 
 export async function POST(req:Request){
- if(process.env.NODE_ENV!=='development'||!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
+ if(!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
  if(!proSameOrigin(req))return fail(403,'origin','Origen no autorizado.');
  try{
   const a=await proActor(req);if(a.error)return a.error;

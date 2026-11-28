@@ -8,8 +8,9 @@ import type {PublicPlace} from './types';
 
 // LOCAL PRO ONLY (multivertical A1/A2): server backend of the assistant directory tools. Calls the same server functions
 // as the public pages (dir_search through loadDirectorySearch, dir_place_public, public_price_search/compare), never the
-// HTTP API. Development only, like the directory pages it links to.
-export const DIRECTORY_ASSISTANT_ENABLED=process.env.NODE_ENV==='development';
+// HTTP API. Server flag DIR_ASSISTANT_TOOLS_ENABLED (feature-flags.ts): ON in development and on the test Worker, OFF in
+// production by default.
+import {DIR_ASSISTANT_TOOLS_ENABLED as DIRECTORY_ASSISTANT_ENABLED} from './feature-flags';
 
 export const directoryToolBackend:DirectoryToolBackend={
  async searchPlaces({vertical,province,openNow,q,limit}){

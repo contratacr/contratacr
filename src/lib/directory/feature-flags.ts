@@ -3,6 +3,10 @@
 // inventory and their API routes answer 404, and no search, navigation or sitemap entry points to them. Dealers and
 // real-estate agencies still appear as places. Turn on only with the explicit server variable
 // DIRECTORY_LISTINGS_ENABLED=true (never NEXT_PUBLIC_: the decision is made on the server).
+// 2026-11-28: the variable is set to true ONLY on the isolated test Worker (cloudflare-compatibility.yml passes it with
+// the same expression as PRO_ENABLED) and in the Pro CI build; production keeps it unset, so listings stay OFF there.
+// The Pro inventory API and pages used to be locked to NODE_ENV==='development' as well; that lock is gone so the
+// flag alone decides (docs/pro/verticales-estado-local.md).
 export const DIRECTORY_LISTINGS_ENABLED=process.env.DIRECTORY_LISTINGS_ENABLED==='true';
 export const isListingSearchVertical=(v:string)=>v==='vehiculos'||v==='inmuebles';
 
@@ -48,3 +52,10 @@ export function placeIndexable(p:{verificationLevel:string;claimed?:boolean;hasP
  if(p.claimed||!['imported','unverified'].includes(p.verificationLevel))return true;
  return DIR_INDEX_IMPORTED&&(p.hasPhone||p.hasHours||p.hasWebsite);
 }
+
+// Assistant directory tools (multivertical A1/A2, 2026-11-28): the public assistant answers place and price questions
+// with the deterministic directory tools (assistant-tools-server.ts). Server variable DIR_ASSISTANT_TOOLS_ENABLED
+// ('true' | 'false', never NEXT_PUBLIC_). Unset: ON in local development, OFF in any production build. The test Worker
+// gets true from cloudflare-compatibility.yml (same expression as PRO_ENABLED); production stays OFF until the
+// assistant rate limit lives in the database (the in-memory limiter does not hold across Worker isolates).
+export const DIR_ASSISTANT_TOOLS_ENABLED=process.env.DIR_ASSISTANT_TOOLS_ENABLED==='true'||(process.env.DIR_ASSISTANT_TOOLS_ENABLED!=='false'&&process.env.NODE_ENV==='development');

@@ -274,8 +274,11 @@ jobs:
           {
             echo "PRO_ENABLED=true"; echo "NEXT_PUBLIC_PRO_ENABLED=true"
             echo "DIR_ENABLED=true"; echo "NEXT_PUBLIC_DIR_ENABLED=true"; echo "DIR_TEST_MAILBOX=1"
+            # Same as the test Worker: listings and assistant directory tools ON (the specs read them too).
+            echo "DIRECTORY_LISTINGS_ENABLED=true"; echo "DIR_ASSISTANT_TOOLS_ENABLED=true"
           } >> "$GITHUB_ENV"
           export PRO_ENABLED=true NEXT_PUBLIC_PRO_ENABLED=true DIR_ENABLED=true NEXT_PUBLIC_DIR_ENABLED=true DIR_TEST_MAILBOX=1
+          export DIRECTORY_LISTINGS_ENABLED=true DIR_ASSISTANT_TOOLS_ENABLED=true
           npx next build --webpack > server.log 2>&1 || { tail -n 120 server.log; exit 1; }
           # No -H: Next's middleware sees every loopback host as «localhost» (NextURL normalizes 127.0.0.1), while
           # `-H 127.0.0.1` makes the router compare rewrites against 127.0.0.1. The origins then differ, so every

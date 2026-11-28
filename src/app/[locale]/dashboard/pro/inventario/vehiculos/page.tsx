@@ -10,7 +10,7 @@ import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 export const dynamic='force-dynamic';
 export default async function InventoryRoute({params}:{params:Promise<{locale:string}>}){
  // Classified listings are OFF by owner decision (feature-flags.ts): 404 while the flag is off.
- if(process.env.NODE_ENV!=='development'||!DIRECTORY_LISTINGS_ENABLED)notFound();
+ if(!DIRECTORY_LISTINGS_ENABLED)notFound();
  const {locale}=await params,prefix=prefijoDeIdioma(locale),user=await safeGetUser(await createClient());
  if(!user)redirect(prefix+'/login?redirect='+encodeURIComponent(prefix+'/dashboard/pro/inventario/vehiculos'));
  return <main id="contenido" className="mx-auto max-w-4xl px-4 py-6 sm:py-10"><ListingInventory vertical="vehiculos"/></main>;

@@ -129,6 +129,10 @@ jobs:
           DIR_ENABLED: "true"
           PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
           NEXT_PUBLIC_PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          # Vehicle/property listings and the assistant directory tools: ON only where Pro is ON (the isolated test
+          # Worker); production keeps them OFF (src/lib/directory/feature-flags.ts).
+          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
         run: npm run cloudflare:build
 
       - name: Smoke public pages in the Worker runtime
@@ -149,7 +153,7 @@ jobs:
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED"
+        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED"
 
       - name: Sync Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
@@ -273,7 +277,7 @@ jobs:
           # desplegar deja la última versión en línea y el segundo intento pasa.
           if ! npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"; then
             echo "Los secretos no entraron; se vuelve a desplegar la última versión y se reintenta."
-            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED"
+            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED"
             npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"
           fi
 

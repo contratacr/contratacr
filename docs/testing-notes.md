@@ -381,6 +381,11 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Previsualizaciones de enlaces: una sola tarjeta de marca, logo único (`og-logos` íntegros).
 - [ ] Aviso de cookies compacto (~30 % del iPhone), un botón Continuar, X. (2026-11-28, reemplaza la nota anterior: la prueba automática vuelve a medirlo en todos los proyectos. En una ventana de computadora con barra de desplazamiento clásica, Linux/Windows, el aviso queda 15 px más angosto; el título "Cookies y píxeles de seguimiento" ahora cabe en una línea también a 375 px, iPhone SE/mini, porque su margen derecho solo deja libre la X. Revisar: título en una línea a 375 px y la X no tapa texto.)
 
+## 14. Verticales: vehículos, inmuebles, precios y asistente (`docs/pro/verticales-estado-local.md`)
+
+- [ ] Banderas (2026-11-28): `DIRECTORY_LISTINGS_ENABLED` y `DIR_ASSISTANT_TOOLS_ENABLED` llegan en `true` solo al Worker de test (`contratacr-preview`, misma expresión que `PRO_ENABLED` en `cloudflare-compatibility.yml`) y al build de la CI Pro; producción las deja sin poner (apagadas). Ya no hay candado `NODE_ENV==='development'` en `/api/pro/dir-listings`, `/api/pro/dir-listing-photos` ni en `/dashboard/pro/inventario/vehiculos|inmuebles`. Comprobar en test.contratacr.com: `/vehiculos`, `/inmuebles` y `/en/...` responden 200; el inventario Pro abre con la edición Autos o Bienes raíces y responde "Sin acceso" con otra edición.
+- [ ] Asistente con herramientas del directorio en test (A1/A2): "¿Qué farmacias hay en Heredia?" responde con lugares y enlaces; "¿Cuánto cuesta el arroz?" cita fuente y fecha de cada precio; una pregunta por un medicamento con receta se rechaza sin precio. En producción el asistente sigue igual que hoy (bandera apagada).
+
 ## Pendiente de activar / requiere a Isaac
 
 - [ ] App de Instagram en Meta (para el enlace de redes / campañas).

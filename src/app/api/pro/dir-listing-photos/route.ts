@@ -50,7 +50,7 @@ async function ownListing(db:Db,actor:string,listingId:string){
 }
 
 export async function POST(req:Request){
- if(process.env.NODE_ENV!=='development'||!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
+ if(!DIRECTORY_LISTINGS_ENABLED)return new Response(null,{status:404,headers:proRouteHeaders});
  if(!proSameOrigin(req))return fail(403,'origin','Origen no autorizado.');
  const locale=req.headers.get('accept-language')?.toLowerCase().startsWith('en')?'en':'es';
  try{
