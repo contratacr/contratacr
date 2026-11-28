@@ -6,6 +6,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reservationRequestSchema} from '@/lib/directory/place-features';
 import {sendReservationNoticeMock} from '@/lib/directory/reservation-notify';
+import {notifyReservationReceived} from '@/lib/directory/owner-notices';
 import {reservationAccessHash,reservationAccessToken,reservationLink} from '@/lib/directory/reservation-access';
 import {dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
 
@@ -50,6 +51,8 @@ export async function POST(req:Request,{params}:{params:Promise<{slug:string}>})
  if(result.error)return dirDbError(result.error);
  const data=result.data as {reservationId:string;reference:string;status:string;day?:string;time?:string;partySize?:number;position?:number;notice?:{kind:'received';channel:'email'|'sms'}};
  const link=new URL(reservationLink(accessToken,en?'en':'es'),req.url).toString();
+ // Yelp parity Y40 (582): the business hears it in the app (push suppressed; no e-mail or SMS from here).
+ if(data.status!=='replayed')await notifyReservationReceived(db,{slug,reservationId:data.reservationId??rest.reservationId,waitlist:kind!=='booking',day:data.day??null,time:data.time??null,partySize:data.partySize??null});
  let notice=null;
  if(data.notice){
   const place=await db.from('dir_places').select('name').eq('slug',slug).maybeSingle();

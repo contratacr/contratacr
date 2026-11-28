@@ -30,6 +30,7 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
     <ul className="flex flex-wrap gap-2">
      <li><a className={chip} data-business-link="stats" href={`${base}/estadisticas?lugar=${p.slug}`}>{t('Estadísticas','Statistics')}</a></li>
      <li><a className={chip} data-business-link="reviews" href={`${base}/resenas?lugar=${p.slug}`}>{t('Reseñas','Reviews')}</a></li>
+     <li><a className={chip} data-business-link="photos" href={`${base}/fotos?lugar=${p.slug}`}>{t('Fotos','Photos')}</a></li>
      <li><a className={chip} data-business-link="messages" href={`${base}/mensajes?lugar=${p.slug}`}>{t('Mensajes y cotizaciones','Messages and quotes')}</a></li>
      <li><a className={chip} href={`${base}/perfil?lugar=${p.slug}`}>{t('Contacto, horario y descripción','Contact, hours and description')}</a></li>
      {dining&&<li><a className={chip} href={`${base}/menu?lugar=${p.slug}`}>{t('Menú','Menu')}</a></li>}

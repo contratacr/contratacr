@@ -15,6 +15,8 @@ const FLAGS:[string,string,string,string][]=[
  ['acceptsPrescriptions','FileText','Recibe recetas','Accepts prescriptions'],['pool','Waves','Piscina','Pool'],['wifi','Wifi','Wifi','Wi-Fi'],
  ['parking','CircleParking','Parqueo','Parking'],['breakfast','Coffee','Desayuno incluido','Breakfast'],['petFriendly','PawPrint','Acepta mascotas','Pet friendly'],
  ['emergency','Siren','Atiende emergencias','Emergency care'],['atm','Banknote','Cajero automático','ATM'],['byAppointment','CalendarClock','Con cita previa','By appointment'],
+ // Yelp parity Y35 (582): facts the owner (or staff) can now state for the section, same labels as the community questions.
+ ['terrace','Store','Terraza o mesas afuera','Outdoor seating'],['accessible','Accessibility','Acceso para silla de ruedas','Wheelchair accessible'],
  ['newVehicles','Car','Vehículos nuevos','New vehicles'],['usedVehicles','Car','Vehículos usados','Used vehicles'],['financing','Landmark','Financiamiento','Financing'],['workshop','Wrench','Taller','Workshop'],
 ];
 export function placeAmenities(attributes:Record<string,unknown>,{open24}:{open24?:boolean}={}):Amenity[]{

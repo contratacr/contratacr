@@ -53,7 +53,7 @@ export const RUTAS_DEL_SITIO = new Set([
   // listas compartidas (/lista/<token>).
   "eventos", "marca", "listas", "lista",
   // Arreglos pendientes (2026-11-17, solo desarrollo): enlace privado de una reserva (/reserva/<token>) y «Mis reservas».
-  "reserva", "mis-reservas", "mis-mensajes",
+  "reserva", "mis-reservas", "mis-mensajes", "pautas-de-resenas",
   // enlaces cortos de campañas y archivos servidos desde la raíz
   "ig", "tt", "fb", "wa", "pro",
   // enlaces cortos de ficha: /o/<oferta>, /e/<empleo>, /c/<cotización>

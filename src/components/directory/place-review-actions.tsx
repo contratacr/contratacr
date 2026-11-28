@@ -78,6 +78,7 @@ export function FlagReview({slug,reviewId,locale}:{slug:string;reviewId:string;l
    <label className="flex flex-col gap-1 font-medium">{reason==='other'?t('Detalle (obligatorio)','Details (required)'):t('Detalle (opcional)','Details (optional)')}
     <textarea name="message" rows={2} maxLength={500} required={reason==='other'} minLength={reason==='other'?5:undefined} onChange={()=>{flagId.current='';}} className={`${field} py-2`}/></label>
    <button type="submit" disabled={state==='sending'} className={`inline-flex min-h-11 items-center rounded-full bg-[#162543] px-4 font-semibold text-white disabled:opacity-60 ${ring}`}>{t('Enviar reporte','Send report')}</button>
+   {/* Yelp parity Y11: the public rules the report is checked against. */}<p className="text-xs text-slate-600"><a data-review-guidelines-link href={`${en?'/en':''}/pautas-de-resenas`} className={`font-semibold underline ${ring}`}>{t('Pautas de las reseñas','Review guidelines')}</a></p>
    {state==='error'&&<p role="alert" className="font-semibold text-red-800">{t('No se pudo enviar. Intente de nuevo.','Could not send. Please try again.')}</p>}
    {state==='limit'&&<p role="alert" className="font-semibold text-red-800">{t('Alcanzó el máximo de reportes por hoy.','You reached the daily limit of reports.')}</p>}
    {state==='own'&&<p role="alert" className="font-semibold text-red-800">{t('No puede reportar su propia reseña.','You cannot report your own review.')}</p>}

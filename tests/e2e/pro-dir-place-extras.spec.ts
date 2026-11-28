@@ -1,9 +1,9 @@
 import {test,expect} from 'playwright/test';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
 import {local} from './pro-round2-fixture';
-import {dirDb,hideSeededPlaces,label,seedPlace} from './pro-dir-fixture';
+import {dirDb,hideSeededPlaces,label,openPlaceTab,seedPlace} from './pro-dir-fixture';
 
-// Yelp parity Y06: «Negocios similares cerca» (same section, nearest first, only published places) and «Compartir»
+// Yelp parity Y04/Y06: the place map (preview, big map, Escape) and the map of a section's results; «Negocios similares cerca» (same section, nearest first, only published places) and «Compartir»
 // (copy link / send to friends / suggest an edit) on a place page. The hidden place never shows as similar.
 test.afterEach(()=>hideSeededPlaces());
 
@@ -32,8 +32,20 @@ for(const language of ['es','en'] as const)test(`place page extras: similar busi
   await expect(sheet.locator('[data-share-suggest]')).toHaveAttribute('href','#sugerir-cambio');
   await page.keyboard.press('Escape');await expect(sheet).toHaveCount(0);
  }
+ // Y04: the place's map in «Ubicación» opens big and closes with Escape (one pin: the place).
+ await openPlaceTab(page,'location');
+ await expect(page.locator('[data-place-location] [data-places-map="1"]')).toBeAttached({timeout:30000});
+ await page.locator('[data-place-map-open]').filter({visible:true}).first().click();
+ const big=page.locator('[data-place-map-dialog]');await expect(big).toBeVisible();
+ await expect(big.locator('[data-places-map="1"]')).toBeAttached();
+ await page.keyboard.press('Escape');await expect(big).toHaveCount(0);
+ await expect(page).toHaveURL(new RegExp(`/negocios/${a}`));
  await similar.locator(`[data-similar-place="${b}"]`).click();
  await expect(page).toHaveURL(new RegExp(`/negocios/${b}$`));
+ // Y04: the section list draws its results on a map (the two published places, never the draft one).
+ await gotoOK(page,`${prefix}/restaurantes?q=${tag}`);
+ await expect(page.locator(`[data-search-item="p:${a}"]`).filter({visible:true})).toHaveCount(1);
+ await expect(page.locator('[data-places-map="2"]').first()).toBeAttached({timeout:30000});
  await expectNoHorizontalOverflow(page);
  expect(errors()).toEqual([]);
 });

@@ -36,7 +36,7 @@ import { SectionBoundary } from "@/components/dashboard/section-boundary";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { Herramientas } from "@/components/dashboard/herramientas";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
-import { PanelMisListas, PanelMisReservas } from "@/components/dashboard/panel-directorio";
+import { PanelMisListas, PanelMisMensajes, PanelMisReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
 import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
@@ -109,7 +109,9 @@ type Tab =
   | "sent_projects" | "applications" | "saved" | "connections" | "appointments"
   | "chat" | "notifications" | "soporte" | "cuenta" | "guides" | "statistics" | "cv" | "carta" | "tools"
   // Directory on only (owner, 2026-11-27): the old /mis-reservas page as a section of the panel.
-  | "mis_reservas";
+  | "mis_reservas"
+  // Yelp parity (2026-11-28, migration 581): conversations with businesses of the directory (same as /mis-mensajes).
+  | "mis_mensajes";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type ProData = Record<string, any>;
@@ -121,10 +123,10 @@ type ProData = Record<string, any>;
 const ALL_TABS = new Set<Tab>([
   "pro_tools", "pro_payments", "pro_expenses", "pro_billing", "pro_agenda", "pro_clients", "pro_inventory", "pro_social", "pro", "home", "profile", "services", "photos", "quotes", "verificacion",
   "jobs", "offers", "publicaciones", "completion", "sent_projects", "applications", "saved", "connections", "appointments",
-  "chat", "notifications", "soporte", "cuenta", "guides", "statistics", "cv", "carta", "tools", "mis_reservas",
+  "chat", "notifications", "soporte", "cuenta", "guides", "statistics", "cv", "carta", "tools", "mis_reservas", "mis_mensajes",
 ]);
 // Sections that exist only while the directory is on (production: an unknown ?tab=, which falls back to the panel home).
-const DIRECTORY_TABS = new Set<Tab>(["mis_reservas"]);
+const DIRECTORY_TABS = new Set<Tab>(["mis_reservas", "mis_mensajes"]);
 
 const PRO_SALES_TABS = new Set<Tab>(["quotes","pro_billing","pro_payments"]);
 const LOCAL_APPOINTMENT_TABS=PRO_UI_ENABLED?['appointments']:[];
@@ -152,6 +154,7 @@ const TAB_ICONS: Record<Tab, React.ReactNode> = {
   applications: <BriefcaseBusiness className="h-4 w-4" />,
   saved: <Bookmark className="h-4 w-4" />,
   mis_reservas: <CalendarCheck className="h-4 w-4" />,
+  mis_mensajes: <MessageSquareMore className="h-4 w-4" />,
   connections: <Users className="h-4 w-4" />,
   chat: <MessageSquareMore className="h-4 w-4" />,
   notifications: <Bell className="h-4 w-4" />,
@@ -233,7 +236,7 @@ const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"
   // Herramientas: documentos que uno arma y descarga, cada una en su pantalla.
   { grupo: "tools", tabs: ["tools"] },
   { grupo: "work", tabs: ["photos", "services", "statistics", "profile", "completion"] },
-  { grupo: "saved", tabs: ["saved", "mis_reservas"] },
+  { grupo: "saved", tabs: ["saved", "mis_reservas", "mis_mensajes"] },
   { grupo: "account", tabs: ["soporte", "guides"] },
 ];
 function agruparPestanas(tabs: Tab[]): Tab[][] {
@@ -265,6 +268,7 @@ const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = {
   services: { es: "Servicios", en: "Services" },
   saved: { es: "Favoritos", en: "Favorites" },
   mis_reservas: { es: "Mis reservas", en: "My reservations" },
+  mis_mensajes: { es: "Mensajes con negocios", en: "Messages with businesses" },
   soporte: { es: "Soporte", en: "Support" },
   profile: { es: "Mi perfil", en: "My profile" },
   publicaciones: { es: "Mis publicaciones", en: "My posts" },
@@ -1829,7 +1833,7 @@ export default function DashboardPage() {
   // notifications and support stay routable from the navbar or direct links
   // instead of competing with the core panel tasks.
   // Directory on: «Mis reservas» goes right after Guardados (the old /mis-reservas page, owner 2026-11-27).
-  const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn ? ["saved", "mis_reservas"] : [tab]);
+  const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn ? ["saved", "mis_reservas", "mis_mensajes"] : [tab]);
   const proCoreTabs:Tab[]=["home","pro_agenda"];
   // Keep the existing publication order and place tools immediately before profile.
   const proRemainingTabs=modeTabs.filter(tab=>!["quotes","statistics","photos","services"].includes(tab)&&!proCoreTabs.includes(tab));
@@ -2612,6 +2616,7 @@ export default function DashboardPage() {
                             sección vacía, para no romper enlaces viejos. */}
                         {activeTab === "saved" && (savedListsOpen ? <PanelMisListas /> : <ClientActivity section="saved" alAbrirListas={directoryOn ? () => requestUnsavedAction(() => pushPantallaDelPanel(`${window.location.pathname}?tab=saved&vista=listas`)) : undefined} />)}
                         {activeTab === "mis_reservas" && directoryOn && <PanelMisReservas />}
+                        {activeTab === "mis_mensajes" && directoryOn && <PanelMisMensajes />}
                         {activeTab === "tools" && PRO_UI_ENABLED && <HerramientasCatalogo grupo={toolsGroup} esProfesional={esProfesional} alAbrirGrupo={openToolsGroup} alAbrirSeccion={openToolsSection} alVolver={() => volverEnElPanel(`${window.location.pathname}?tab=tools`)} />}
                         {activeTab === "tools" && !PRO_UI_ENABLED && <Herramientas esProfesional={esProfesional} alAbrir={(destino) => requestUnsavedAction(() => setTab(destino))} />}
                         {activeTab === "cv" && <CvBuilder pro={pro} documento="cv" alCambiarEditor={setCvEditorAbierto} />}

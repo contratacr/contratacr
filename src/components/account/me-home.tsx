@@ -119,6 +119,7 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
 
   <section data-me-community aria-labelledby="me-community"><h2 id="me-community" className={h2}>{t('Comunidad','Community')}</h2>
    <Row href={`${prefix}/mensajes`} icon={MessageSquareText} label={t('Mensajes','Messages')} right={<Badge n={mensajes}/>}/>
+   {/* Yelp parity (581): conversations with businesses of the directory. */}<Row href={`${prefix}/dashboard/profesional?tab=mis_mensajes`} icon={Store} label={t('Mensajes con negocios','Messages with businesses')}/>
    <Row href={`${prefix}/eventos`} icon={Calendar} label={t('Eventos','Events')}/>
    <Row href={`${prefix}/notificaciones`} icon={Activity} label={t('Actividad','Activity')}/></section>
 

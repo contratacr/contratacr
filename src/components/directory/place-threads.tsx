@@ -14,12 +14,12 @@ const primary=`inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 
 const secondary=`inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-[#162543] hover:border-[#009FD9] ${ring}`;
 const fmt=(iso:string,en:boolean)=>new Date(iso).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 
-export function PlaceThreads({locale,side,listUrl,expectedActor,initialThread}:{locale:string;side:'customer'|'business';listUrl:string;expectedActor:string;initialThread?:string|null}){
+export function PlaceThreads({locale,side,listUrl,expectedActor,initialThread}:{locale:string;side:'customer'|'business';listUrl:string;expectedActor?:string;initialThread?:string|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const [threads,setThreads]=useState<PlaceThreadSummary[]|null>(null),[open,setOpen]=useState<PlaceThread|null>(null),[openId,setOpenId]=useState<string|null>(initialThread??null);
  const [error,setError]=useState<string|null>(null),[sending,setSending]=useState(false),[draft,setDraft]=useState('');
  const action=useRef<{id:string;text:string}|null>(null);
- const headers=useCallback((json=false)=>({...(json?{'content-type':'application/json'}:{}),'x-pro-expected-actor':expectedActor}),[expectedActor]);
+ const headers=useCallback((json=false)=>({...(json?{'content-type':'application/json'}:{}),...(expectedActor?{'x-pro-expected-actor':expectedActor}:{})}),[expectedActor]);
  // Fetchers return the data; state is set in the promise callbacks (never synchronously inside an effect).
  const fetchList=useCallback(async():Promise<PlaceThreadSummary[]|null>=>{
   const r=await fetch(listUrl,{cache:'no-store',headers:headers()}).catch(()=>null);

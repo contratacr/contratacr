@@ -4,6 +4,7 @@ import { useLocale } from "next-intl";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import { MyListsTabs, type ListSuggestion } from "@/components/directory/my-lists-tabs";
 import { MyReservationsList } from "@/components/directory/my-reservations-list";
+import { PlaceThreads } from "@/components/directory/place-threads";
 import type { SavedList } from "@/lib/directory/place-features";
 import type { MyReservationRow } from "@/lib/directory/my-reservations";
 
@@ -53,6 +54,18 @@ export function PanelMisReservas() {
     <div data-my-reservations data-panel-reservations className="space-y-4 text-[#162543]">
       <p className="text-[15px] text-slate-700">{en ? "Table reservations and waitlist entries you made with your account. Open one to see its status or cancel it." : "Reservas de mesa y listas de espera que pidió con su cuenta. Abra una para ver su estado o cancelarla."}</p>
       {carga.estado === "cargando" ? <PanelListSkeleton rows={2} /> : <MyReservationsList rows={carga.estado === "listo" ? carga.datos : null} failed={carga.estado === "error"} en={en} />}
+    </div>
+  );
+}
+
+// Yelp parity (2026-11-28, migration 581): «Mensajes con negocios», the same conversations as /mis-mensajes.
+export function PanelMisMensajes() {
+  const locale = useLocale();
+  const en = locale === "en";
+  return (
+    <div data-panel-my-messages className="space-y-4 text-[#162543]">
+      <p className="text-[15px] text-slate-700">{en ? "Your messages and quote requests to businesses of the directory, and their replies." : "Sus mensajes y solicitudes de cotización a negocios del directorio, y sus respuestas."}</p>
+      <PlaceThreads locale={locale} side="customer" listUrl="/api/mis-mensajes" />
     </div>
   );
 }

@@ -46,6 +46,7 @@ export const TRANSLATED_NOTIFICATION_TYPES = new Set([
   "dir_review_replied",
   "dir_message_received",
   "dir_quote_received",
+  "dir_reservation_received",
 ]);
 
 type NotificationCopyInput = {
@@ -357,10 +358,16 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
       : (en ? `Your request to add "${place}" was not approved. If you think this is a mistake, write to support.` : `Su solicitud para agregar "${place}" no fue aprobada. Si cree que es un error, escriba a soporte.`) };
   }
 
-  if (notification.type.startsWith("dir_") && ["dir_review_received", "dir_review_replied", "dir_message_received", "dir_quote_received"].includes(notification.type)) {
+  if (notification.type.startsWith("dir_") && ["dir_review_received", "dir_review_replied", "dir_message_received", "dir_quote_received", "dir_reservation_received"].includes(notification.type)) {
     const place = stringData(data, "place_name") || quotedValue(normalizedMessage) || (en ? "your business" : "su negocio");
     if (notification.type === "dir_review_received") return { title, message: en ? `"${place}" received a new review.` : `"${place}" recibió una reseña nueva.` };
     if (notification.type === "dir_review_replied") return { title, message: en ? `"${place}" replied to your review.` : `"${place}" respondió su reseña.` };
+    if (notification.type === "dir_reservation_received") {
+      const party = typeof data?.party_size === "number" ? data.party_size : null;
+      const when = [stringData(data, "day"), stringData(data, "time")].filter(Boolean).join(" ");
+      if (data?.waitlist === true) return { title: en ? "New person on the waitlist" : "Nueva persona en la lista de espera", message: en ? `"${place}": party of ${party ?? ""} on the waitlist.` : `"${place}": ${party ?? ""} personas en la lista de espera.` };
+      return { title: en ? "New table reservation" : "Nueva reserva de mesa", message: en ? `"${place}": reservation for ${party ?? ""}${when ? ` on ${when}` : ""}.` : `"${place}": reserva para ${party ?? ""} personas${when ? ` el ${when}` : ""}.` };
+    }
     if (notification.type === "dir_quote_received") return { title, message: en ? `"${place}" received a quote request.` : `"${place}" recibió una solicitud de cotización.` };
     const toBusiness = stringData(data, "audience") === "business";
     return {

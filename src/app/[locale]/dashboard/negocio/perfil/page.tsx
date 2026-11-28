@@ -3,6 +3,7 @@ import {businessPage} from '@/lib/directory/business-page';
 import {BusinessNav} from '@/components/directory/business-nav';
 import {BusinessProfileEditor} from '@/components/directory/business-profile-editor';
 import {BusinessAboutEditor} from '@/components/directory/business-about-editor';
+import {BusinessAttributesEditor} from '@/components/directory/business-attributes-editor';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
 
 // Launch without Pro (2026-11-18): contact data and opening hours of a claimed place (owner/managers, free).
@@ -19,7 +20,8 @@ export default async function BusinessProfileRoute({params,searchParams}:{params
   <h1 className="text-2xl font-bold">{en?'Contact, hours and description':'Contacto, horario y descripción'}</h1>
   <p className="text-slate-700">{en?'What you save here appears on your public page right away. To change the name, section or location, use "Report a problem" on your page.':'Lo que guarde aquí aparece de inmediato en su ficha pública. Para cambiar el nombre, la sección o la ubicación, use "Reportar un problema" en su ficha.'}</p>
   {place?<><BusinessProfileEditor key={place.id} locale={locale} expectedActor={user.id} places={places.map(p=>({id:p.id,slug:p.slug,name:p.name}))} placeId={place.id}/>
-   <BusinessAboutEditor key={'about-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/></>
+   <BusinessAboutEditor key={'about-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/>
+   <BusinessAttributesEditor key={'attrs-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/></>
    :<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Primero reclame su negocio. Luego podrá editar su contacto y horario aquí.',en:'First claim your business. Then you can edit its contact details and hours here.'}}/></div>}
  </main>;
 }

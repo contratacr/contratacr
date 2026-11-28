@@ -33,6 +33,7 @@ export default async function BusinessReviewsRoute({params,searchParams}:{params
   <div className="space-y-2">
    <h1 className="text-2xl font-bold">{t('Reseñas','Reviews')}</h1>
    <p className="text-slate-700">{t('Responda en público a cada reseña o escriba en privado a quien la escribió. Las reseñas no se pueden borrar ni ocultar desde aquí; si una incumple las reglas, repórtela desde su ficha.','Reply in public to each review or write privately to its author. Reviews cannot be deleted or hidden from here; if one breaks the rules, report it from your page.')}</p>
+   <p className="text-sm"><a data-review-guidelines-link className={`font-semibold text-[#0083b0] underline ${ring}`} href={`${prefix}/pautas-de-resenas`}>{t('Pautas de las reseñas','Review guidelines')}</a></p>
   </div>
   {!place?<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Primero reclame su negocio. Luego verá aquí sus reseñas.',en:'First claim your business. Then you will see its reviews here.'}}/></div>:<>
    <BusinessPlaceSwitch locale={locale} places={places} current={place.slug} base={base}/>

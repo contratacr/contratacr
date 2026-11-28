@@ -23,6 +23,8 @@ const pageRules = [
   // Yelp parity (2026-11-28, migrations 580/581): «Mi negocio» statistics, reviews inbox and messages; «Mis mensajes».
   [/^\/\[locale\]\/dashboard\/negocio\/(?:estadisticas|resenas)$/, "pro-dir-owner-insights.spec.ts"],
   [/^\/\[locale\]\/dashboard\/negocio\/mensajes$/, "pro-dir-messages.spec.ts"],
+  [/^\/\[locale\]\/dashboard\/negocio\/fotos$/, "pro-dir-owner-extras.spec.ts"],
+  [/^\/\[locale\]\/pautas-de-resenas$/, "pro-dir-owner-extras.spec.ts"],
   [/^\/\[locale\]\/mis-mensajes$/, "pro-dir-messages.spec.ts"],
   [/^\/\[locale\]\/dashboard(?:\/|$)/, "dashboard-surfaces.spec.ts"],
   // The editors (publish, edit, owner managers) are exercised through their real screens.

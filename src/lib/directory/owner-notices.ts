@@ -43,3 +43,19 @@ export async function notifyReviewReplied(db:Db,reviewId:string){
    data:{link:`/negocios/${encodeURIComponent(slug)}#resenas`,place_name:name,place_slug:slug,review_id:reviewId,push_suppressed:true}},{onConflict:'id',ignoreDuplicates:true});
  }catch(e){console.error('[owner-notices] review replied',e instanceof Error?e.message:'error');}
 }
+
+/** A new table reservation or waitlist entry (migration 582 type): every active manager hears it once, in the app only. */
+export async function notifyReservationReceived(db:Db,input:{slug:string;reservationId:string;waitlist:boolean;day?:string|null;time?:string|null;partySize?:number|null}){
+ try{
+  const place=await db.from('dir_places').select('id,name').eq('slug',input.slug).maybeSingle();
+  if(!place.data)return;
+  const managers=await db.from('dir_place_managers').select('user_id').eq('place_id',place.data.id).eq('status','active');
+  const name=place.data.name as string,when=[input.day,input.time].filter(Boolean).join(' ');
+  const rows=await Promise.all((managers.data??[]).map(async m=>({
+   id:await derivedId(`dir-reservation-received:${input.reservationId}:${m.user_id}`),user_id:m.user_id as string,type:'dir_reservation_received',
+   title:input.waitlist?'Nueva persona en la lista de espera':'Nueva reserva de mesa',
+   message:input.waitlist?`"${name}": ${input.partySize??''} personas en la lista de espera.`:`"${name}": reserva para ${input.partySize??''} personas${when?` el ${when}`:''}.`,
+   data:{link:'/dashboard/negocio/reservas',place_name:name,place_slug:input.slug,reservation_id:input.reservationId,waitlist:input.waitlist,day:input.day??null,time:input.time??null,party_size:input.partySize??null,push_suppressed:true}})));
+  if(rows.length)await db.from('notifications').upsert(rows,{onConflict:'id',ignoreDuplicates:true});
+ }catch(e){console.error('[owner-notices] reservation received',e instanceof Error?e.message:'error');}
+}
