@@ -137,7 +137,7 @@ function LanguageMenu() {
       onPointerEnter={switchLang.precargar}
       onFocus={switchLang.precargar}
       aria-label={locale === "en" ? "Cambiar a español" : "Switch to English"}
-      className="relative z-[70] inline-flex h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-[12px] font-bold uppercase tracking-[0.04em] text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]"
+      className="relative z-[70] inline-flex min-h-10 min-w-10 shrink-0 items-center justify-center rounded-full px-2 text-[12px] font-bold uppercase tracking-[0.04em] text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]"
     >
       {label}
     </button>
@@ -2665,7 +2665,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         {CATEGORY_GROUPS.filter((g) => g.id !== "otro" && g.id !== "restaurantes").slice(0, 6).map((g) => {
                           return (
                             <button key={g.id} type="button" data-search-pro-group={g.id} onClick={() => { closeNativeSearch(); router.push(`/profesionales?grupo=${g.id}`); }}
-                              className="flex h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]">
+                              className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]">
                               <CategoryIcon group={g.id} size="sm" />
                               <span className="min-w-0 break-words">{(locale === "en" && CATEGORY_GROUP_LABELS_EN[g.id]) || g.label}</span>
                             </button>
@@ -2689,7 +2689,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               type="button"
                               data-search-place-chip={id}
                               onClick={() => { closeNativeSearch(); router.push(`/${id}`); }}
-                              className="flex h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]"
+                              className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]"
                             >
                               <SectionIcon id={id} size="sm" />
                               <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{(DIRECTORY_SECTION_LABELS[id] as Record<string, string>)[locale] ?? DIRECTORY_SECTION_LABELS[id].es}</span>

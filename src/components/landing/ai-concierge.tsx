@@ -331,7 +331,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                     type="button"
                     disabled={message.suggestionSent || suggestingIndex === index}
                     onClick={() => onSuggest(index, message.suggestedService!)}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#009FD9] px-3 text-xs font-extrabold text-white transition hover:bg-[#008fca] disabled:bg-[#dce8ed] disabled:text-[#718096]"
+                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#009FD9] px-3 text-xs font-extrabold text-white transition hover:bg-[#008fca] disabled:bg-[#dce8ed] disabled:text-[#718096]"
                   >
                     {suggestingIndex === index ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : message.suggestionSent ? <BadgeCheck className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
                     {message.suggestionSent ? copy.suggested : suggestingIndex === index ? copy.suggesting : copy.suggest}
@@ -824,7 +824,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
               value={draft}
               onChange={(event) => setDraft(event.target.value.slice(0, 240))}
               placeholder={lang === "en" ? "Ask anything..." : "Escriba una pregunta..."}
-              className="h-12 min-w-0 flex-1 rounded-2xl border-2 border-[#0585a0] bg-white px-4 text-[15px] font-medium text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
+              className="min-h-12 min-w-0 flex-1 rounded-2xl border-2 border-[#0585a0] bg-white px-4 text-[15px] font-medium text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
             <button
               type="submit"

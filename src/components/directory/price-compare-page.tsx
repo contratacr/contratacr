@@ -168,8 +168,8 @@ function FiltersForm({query,base,keep,t}:{query:PriceQuery;base:string;keep:Reco
     <input type="number" inputMode="numeric" name="precioMax" min={0} max={99999999} step={1} defaultValue={query.priceMax??''} className={input} data-price-max/></label>
   </fieldset>
   <div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-[#eef2f6] bg-white px-4 pb-4 pt-3">
-   <a href={hrefWith(base,{producto:keep.producto,q:keep.q,categoria:keep.categoria})} className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Limpiar','Clear')}</a>
-   <button type="submit" className="inline-flex h-11 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162543]">{t('Aplicar filtros','Apply filters')}</button>
+   <a href={hrefWith(base,{producto:keep.producto,q:keep.q,categoria:keep.categoria})} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Limpiar','Clear')}</a>
+   <button type="submit" className="inline-flex min-h-11 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162543]">{t('Aplicar filtros','Apply filters')}</button>
   </div>
  </form>;
 }

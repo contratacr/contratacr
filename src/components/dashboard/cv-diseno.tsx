@@ -150,7 +150,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
         titulo={t("Plantillas", "Templates")}
         ayuda={esCarta ? t("Cambian el aspecto; lo que escribió queda igual.", "They change the look; what you wrote stays the same.") : t("Cambian el aspecto; lo que escribió queda igual. Para postular en línea, mejor una apta para ATS.", "They change the look; what you wrote stays the same. To apply online, prefer an ATS-friendly one.")}
         accion={retocada ? (
-          <button type="button" onClick={() => setCv({ diseno: aplicarPlantilla(d.plantilla) })} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+          <button type="button" onClick={() => setCv({ diseno: aplicarPlantilla(d.plantilla) })} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
             <RotateCcw className="h-4 w-4" />{t("Deshacer retoques", "Reset tweaks")}
           </button>
         ) : undefined}
@@ -188,7 +188,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                       type="button"
                       aria-pressed={dentro}
                       onClick={() => cambiar({ lateral: dentro ? d.lateral.filter((x) => x !== id) : [...d.lateral, id] })}
-                      className={cn("inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors", dentro ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:border-[#b9c8d6]")}
+                      className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold transition-colors", dentro ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#d7e1ea] bg-white text-[#52627a] hover:border-[#b9c8d6]")}
                     >
                       {dentro && <Check className="h-3.5 w-3.5" />}{tituloDeSeccion(cv, id)}
                     </button>

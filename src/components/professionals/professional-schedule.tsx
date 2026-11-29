@@ -534,7 +534,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
 
   // Directory on (owner 2026-11-26): the profile's sticky strip uses the same brand chips as the result card —
   // WhatsApp, Llamar, Reseñar — 40 px tall and sharing the row, instead of the two 48 px buttons.
-  const barChip = "!h-11 min-w-0 flex-1 !rounded-full !border-0 !bg-[#eaf7fd] !px-3 !text-[13.5px] !font-bold !text-[#0083b0] hover:!bg-[#d9f0fb]";
+  const barChip = "!min-h-11 min-w-0 flex-1 !rounded-full !border-0 !bg-[#eaf7fd] !px-3 !text-[13.5px] !font-bold !text-[#0083b0] hover:!bg-[#d9f0fb]";
   // 2026-11-26 redesign: WhatsApp is the solid brand pill (the action that converts); Llamar and Reseñar stay soft.
   const barChipPrimary = `${barChip} !bg-[#009FD9] !text-white hover:!bg-[#0089bb] [&_svg]:!text-white`;
   const profileChips = (

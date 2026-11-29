@@ -7,7 +7,7 @@ import { SupportLink } from "@/components/support/support-link";
 import { Check, X } from "lucide-react";
 import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guard";
 
-export const verificationActionButtonClass = "inline-flex h-10 w-full items-center justify-center rounded-full border px-4 text-sm font-bold transition-colors sm:w-56";
+export const verificationActionButtonClass = "inline-flex min-h-10 w-full items-center justify-center rounded-full border px-4 text-sm font-bold transition-colors sm:w-56";
 
 export function VerificationDocuments({ legal, preview = false, onVerified }: { legal: boolean; preview?: boolean; onVerified?: () => void }) {
   const en = useLocale() === "en";

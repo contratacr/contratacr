@@ -233,7 +233,7 @@ function AdminShellContent({
           <Link href="/admin" className="flex items-center gap-2">
             <ContrataCRLogo tone="dark" />
           </Link>
-          <Link href="/" className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/20 hover:text-white">
+          <Link href="/" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-xs font-semibold text-white/85 transition-colors hover:bg-white/20 hover:text-white">
             <ArrowLeft className="h-4 w-4" /> Volver a ContrataCR
           </Link>
         </div>

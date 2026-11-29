@@ -927,7 +927,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   if (assistantReturn) window.dispatchEvent(new Event("contratacr:open-ai"));
                 }}
                 ref={(node) => { volverRef.current = node ? () => node.click() : null; }}
-                className="inline-flex h-10 min-w-0 items-center gap-1.5 text-sm font-semibold text-[#374151] transition-colors hover:text-[#009FD9] lg:rounded-lg lg:px-2 lg:font-extrabold lg:text-[#162543] lg:hover:bg-[#eaf6fc]"
+                className="inline-flex min-h-10 min-w-0 items-center gap-1.5 text-sm font-semibold text-[#374151] transition-colors hover:text-[#009FD9] lg:rounded-lg lg:px-2 lg:font-extrabold lg:text-[#162543] lg:hover:bg-[#eaf6fc]"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
                 <span className="break-words">{rotuloDeRegreso}</span>

@@ -835,7 +835,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
           type="button"
           onClick={cancelChanges}
           disabled={!sectionActive || saving || photoUploading}
-          className="hidden h-10 rounded-xl px-4 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-45 sm:inline-flex sm:items-center sm:justify-center"
+          className="hidden min-h-10 rounded-xl px-4 text-sm font-semibold text-[#374151] transition-colors hover:bg-[#f3f4f6] disabled:cursor-not-allowed disabled:opacity-45 sm:inline-flex sm:items-center sm:justify-center"
         >
           {locale === "en" ? "Cancel" : "Cancelar"}
         </button>

@@ -97,14 +97,14 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
             cliente ya se hablan. */}
         {wa && !vencida && (
           <div className="print:hidden border-t border-[#eef2f6] bg-white px-6 py-5">
-            <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">{t("publicWhatsApp")}</a>
+            <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-5 text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">{t("publicWhatsApp")}</a>
           </div>
         )}
       </article>
 
       <div className="print:hidden mt-4 flex flex-col gap-2 sm:flex-row">
-        {pro.profileUrl && <a href={pro.profileUrl} className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-5 text-[14px] font-bold text-[#162543] hover:bg-[#f6f9fb]">{t("publicViewProfile")}</a>}
-        <button type="button" onClick={() => window.print()} className="hidden h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-5 text-[14px] font-bold text-[#162543] hover:bg-[#f6f9fb] sm:inline-flex"><Printer className="h-4 w-4" />{t("publicPrint")}</button>
+        {pro.profileUrl && <a href={pro.profileUrl} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-5 text-[14px] font-bold text-[#162543] hover:bg-[#f6f9fb]">{t("publicViewProfile")}</a>}
+        <button type="button" onClick={() => window.print()} className="hidden min-h-11 flex-1 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-5 text-[14px] font-bold text-[#162543] hover:bg-[#f6f9fb] sm:inline-flex"><Printer className="h-4 w-4" />{t("publicPrint")}</button>
       </div>
 
       <p className="print:hidden mt-8 text-center text-[13px] leading-6 text-[#68778d]">

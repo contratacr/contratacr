@@ -242,7 +242,7 @@ function MultiFilterSheetContent({
               </button>
             );
           })}
-          <button type="button" onClick={() => onApply(draftValues)} className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white">
+          <button type="button" onClick={() => onApply(draftValues)} className="mt-4 inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white">
             {t("filters.showResults")}
           </button>
         </div>
@@ -296,7 +296,7 @@ function DesktopMultiSelect({
         type="button"
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          "flex h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-4 py-2.5 text-left text-sm transition-all duration-150 outline-none",
+          "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-4 py-2.5 text-left text-sm transition-all duration-150 outline-none",
           open
             ? "border-[#009FD9]"
             : "border-[#e5e7eb] hover:border-[#8ccfe8] hover:bg-[#fbfdff]",

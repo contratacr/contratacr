@@ -145,7 +145,7 @@ export function CategorySearch({
       {/* Trigger controls are siblings so a selected service never creates a button inside a button. */}
       <div
         className={cn(
-          "w-full flex items-center justify-between h-11 px-3.5 rounded-xl border text-sm text-left transition-all bg-white shadow-sm",
+          "w-full flex items-center justify-between min-h-11 px-3.5 rounded-xl border text-sm text-left transition-all bg-white shadow-sm",
           error ? "border-red-400" : "border-[#e5e7eb]",
           open ? "border-[#009FD9] ring-2 ring-[#009FD9]/20" : "hover:border-[#009FD9]/50"
         )}

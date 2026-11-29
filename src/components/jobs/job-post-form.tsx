@@ -245,7 +245,7 @@ function JobTitleInput({ defaultValue, error, locale, copy, alCambiar }: { defau
       <RequiredLabel>{copy.position}</RequiredLabel>
       <div className="relative mt-1.5">
         {completion && (
-          <div aria-hidden data-autocompletado-puesto className="ccr-calca-campo pointer-events-none absolute inset-0 flex h-11 items-center overflow-hidden rounded-xl border border-transparent px-3 text-sm text-[#a8b4c4]">
+          <div aria-hidden data-autocompletado-puesto className="ccr-calca-campo pointer-events-none absolute inset-0 flex min-h-11 items-center overflow-hidden rounded-xl border border-transparent px-3 text-sm text-[#a8b4c4]">
             <span className="invisible whitespace-pre">{value}</span>
             <span className="whitespace-pre">{completion}</span>
           </div>
@@ -318,7 +318,7 @@ function EditableList({
               maxLength={180}
               placeholder={placeholder}
               aria-label={`${title} ${index + 1}`}
-              className="h-11 min-w-0 flex-1 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none transition-colors focus:border-[#009fd9]"
+              className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none transition-colors focus:border-[#009fd9]"
             />
             <button type="button" onClick={() => remove(index)} aria-label={`${removeLabel} ${title.toLowerCase()}`} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#64748b] transition-colors hover:bg-red-50 hover:text-red-600">
               <Trash2 className="h-4 w-4" />
@@ -326,7 +326,7 @@ function EditableList({
           </div>
         ))}
       </div>
-      <button type="button" onClick={() => onChange([...values, ""])} className="mt-2 inline-flex h-10 items-center gap-2 rounded-full px-2 text-sm font-bold text-[#008fc3] hover:bg-[#f2fbfe]">
+      <button type="button" onClick={() => onChange([...values, ""])} className="mt-2 inline-flex min-h-10 items-center gap-2 rounded-full px-2 text-sm font-bold text-[#008fc3] hover:bg-[#f2fbfe]">
         <Plus className="h-4 w-4" /> {addLabel}
       </button>
       <FieldError>{error}</FieldError>

@@ -160,7 +160,7 @@ function AdminDialog({
         </div>
         <div className="flex flex-col-reverse gap-2 border-t border-[#eef2f6] bg-white p-4 sm:flex-row sm:justify-end">
           {dialog.cancelLabel && (
-            <button type="button" onClick={onClose} disabled={busy} className="inline-flex h-10 items-center justify-center rounded-lg border border-[#d7e1ea] bg-white px-4 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:opacity-50">
+            <button type="button" onClick={onClose} disabled={busy} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#d7e1ea] bg-white px-4 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:opacity-50">
               {dialog.cancelLabel}
             </button>
           )}
@@ -1060,11 +1060,11 @@ export function AdminCategories() {
                               setDialog({ title: "Usar servicio existente", description: `Se avisará a quienes lo solicitaron que pueden completar "${target.label}". No se publicará en sus perfiles hasta que guarden.`, confirmLabel: "Confirmar servicio", onConfirm: () => applySuggestionDecision(i, "rejected", undefined, undefined, undefined, undefined, undefined, target.id) });
                             }} className="rounded-lg border border-[#d7e3ee] px-3 py-2 text-sm font-semibold text-[#162543] disabled:opacity-50">Ya existe → ofrecer este servicio</button>
                           </div>
-                          <button onClick={() => requestClarification(i)} disabled={busy !== null} className="inline-flex h-9 items-center rounded-lg border border-[#009FD9] px-3 text-sm font-semibold text-[#007a9f] disabled:opacity-50">Solicitar aclaración</button>
-                          <button onClick={() => decide(i, "approved")} disabled={busy !== null} className="inline-flex h-9 items-center gap-1 rounded-lg bg-[#16a34a] px-3 text-sm font-medium text-white hover:bg-[#15803d] disabled:opacity-50">
+                          <button onClick={() => requestClarification(i)} disabled={busy !== null} className="inline-flex min-h-9 items-center rounded-lg border border-[#009FD9] px-3 text-sm font-semibold text-[#007a9f] disabled:opacity-50">Solicitar aclaración</button>
+                          <button onClick={() => decide(i, "approved")} disabled={busy !== null} className="inline-flex min-h-9 items-center gap-1 rounded-lg bg-[#16a34a] px-3 text-sm font-medium text-white hover:bg-[#15803d] disabled:opacity-50">
                             {busy === i.id ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />} Aprobar
                           </button>
-                          <button onClick={() => decide(i, "rejected")} disabled={busy !== null} className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm font-medium text-[#374151] hover:bg-gray-50 disabled:opacity-50">
+                          <button onClick={() => decide(i, "rejected")} disabled={busy !== null} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm font-medium text-[#374151] hover:bg-gray-50 disabled:opacity-50">
                             <X className="h-4 w-4" /> Rechazar
                           </button>
                         </div>
@@ -1131,7 +1131,7 @@ export function AdminCategories() {
               <div className="flex flex-wrap items-center gap-2">
                 <Toggle checked={newServiceFlags.esSalud} label="Salud" onChange={(v) => setNewServiceFlags((p) => ({ ...p, esSalud: v }))} />
                 <Toggle checked={newServiceFlags.supportsVideoconsulta} label="Video" onChange={(v) => setNewServiceFlags((p) => ({ ...p, supportsVideoconsulta: v }))} />
-                <button type="submit" disabled={(!newServiceName.trim() && !newServiceNameEn.trim()) || busy === "new-service"} className="inline-flex h-10 items-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
+                <button type="submit" disabled={(!newServiceName.trim() && !newServiceNameEn.trim()) || busy === "new-service"} className="inline-flex min-h-10 items-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
                   {busy === "new-service" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                   Agregar
                 </button>
@@ -1235,11 +1235,11 @@ export function AdminCategories() {
                   </div>
                   <div className="flex flex-wrap justify-end gap-2">
                     {hasDraftChanges(item) && (
-                      <button type="button" onClick={() => saveCatalogItem(item)} disabled={busy === item.id} className="inline-flex h-9 items-center gap-1 rounded-full bg-[#009FD9] px-3 text-xs font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
+                      <button type="button" onClick={() => saveCatalogItem(item)} disabled={busy === item.id} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#009FD9] px-3 text-xs font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
                         <Save className="h-3.5 w-3.5" /> Guardar
                       </button>
                     )}
-                    <button type="button" onClick={() => deleteService(item)} disabled={busy === item.id} className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-50">
+                    <button type="button" onClick={() => deleteService(item)} disabled={busy === item.id} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-50">
                       <Trash2 className="h-3.5 w-3.5" /> Eliminar
                     </button>
                     {busy === item.id && <Loader2 className="h-4 w-4 animate-spin text-[#009FD9]" />}
@@ -1287,7 +1287,7 @@ export function AdminCategories() {
                   className="h-10 w-full rounded-lg border border-[#e5e7eb] bg-white px-3 text-sm outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/15"
                 />
               </div>
-              <button type="submit" disabled={(!newGroupName.trim() && !newGroupNameEn.trim()) || busy === "new-group"} className="inline-flex h-10 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
+              <button type="submit" disabled={(!newGroupName.trim() && !newGroupNameEn.trim()) || busy === "new-group"} className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
                 {busy === "new-group" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                 Agregar categoría
               </button>
@@ -1316,11 +1316,11 @@ export function AdminCategories() {
                     />
                     <div className="flex justify-end gap-2">
                       {hasGroupChanges(group) && (
-                        <button type="button" onClick={() => saveGroup(group)} disabled={busy === `group-${group.id}`} className="inline-flex h-9 items-center gap-1 rounded-full bg-[#009FD9] px-3 text-xs font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
+                        <button type="button" onClick={() => saveGroup(group)} disabled={busy === `group-${group.id}`} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#009FD9] px-3 text-xs font-semibold text-white hover:bg-[#0089bb] disabled:opacity-50">
                           <Save className="h-3.5 w-3.5" /> Guardar
                         </button>
                       )}
-                      <button type="button" onClick={() => deleteGroup(group)} disabled={busy === `group-${group.id}`} className="inline-flex h-9 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-50">
+                      <button type="button" onClick={() => deleteGroup(group)} disabled={busy === `group-${group.id}`} className="inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-50">
                         <Trash2 className="h-3.5 w-3.5" /> Eliminar
                       </button>
                     </div>

@@ -676,7 +676,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
                     const points = mobileSheetSnapPoints();
                     setHeightFr(heightFr > points[0] + 0.05 ? points[0] : points[points.length - 1]);
                   }}
-                  className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[13px] font-bold text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[13px] font-bold text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]"
                 >
                   <MapIcon className="h-4 w-4 text-[#009FD9]" aria-hidden />{heightFr > MAP_PEEK + 0.05 ? titleRow.mapLabel : titleRow.listLabel}
                 </button>

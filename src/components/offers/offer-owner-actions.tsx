@@ -43,14 +43,14 @@ export function OfferOwnerActions({ offer, professionalId, serviceOptions, fromP
         <button
           type="button"
           onClick={() => setEditing(true)}
-          className="hidden h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3] lg:inline-flex"
+          className="hidden min-h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3] lg:inline-flex"
         >
           <span className="break-words">{copy.editCorto}</span>
         </button>
-        <Link href={editHref} className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3] sm:px-4 lg:hidden">
+        <Link href={editHref} className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3] sm:px-4 lg:hidden">
           <span className="break-words">{copy.editCorto}</span>
         </Link>
-        <Link href="/dashboard/profesional?mode=offer&tab=offers" className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:px-4">
+        <Link href="/dashboard/profesional?mode=offer&tab=offers" className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:px-4">
           {/* Siempre en corto: comparte fila con «Editar», y «Administrar
               promoción» no cabe en media columna. Sale de la tabla de copy
               —como en Empleos y Proyectos— y no escrito a mano aquí. */}

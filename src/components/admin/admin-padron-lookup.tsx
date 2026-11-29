@@ -46,8 +46,8 @@ export function AdminPadronLookup({ standalone = false }: { standalone?: boolean
       <div className="mt-2 flex flex-col gap-2 sm:flex-row">
         <input id="admin-padron-cedula" value={cedula} onChange={event => { setCedula(event.target.value); setResult(null); setError(""); }}
           inputMode="numeric" autoComplete="off" maxLength={16} required disabled={loading} placeholder="1-2345-6789"
-          className="h-11 min-w-0 flex-1 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm text-[#162543] outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#bfefff] disabled:opacity-60" />
-        <button type="submit" disabled={loading || !cedula.trim()} className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-[#009FD9] px-5 text-sm font-semibold text-white disabled:opacity-50">
+          className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm text-[#162543] outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#bfefff] disabled:opacity-60" />
+        <button type="submit" disabled={loading || !cedula.trim()} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#009FD9] px-5 text-sm font-semibold text-white disabled:opacity-50">
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}{loading ? "Consultando…" : "Consultar"}
         </button>
       </div>

@@ -144,7 +144,7 @@ export function WhatsAppReviewFollowUp() {
   const method = followUp?.contact_method ?? "whatsapp";
   const title = followUp ? t("titulo", { nombre: followUp.professional_name }) : "";
   const subtitle = followUp ? [t("comoContactaste", { metodo: t(`metodo.${method}`) }), service].filter(Boolean).join(" · ") : "";
-  const boton = "inline-flex h-11 w-full items-center justify-center rounded-full px-3 text-sm font-bold leading-none transition-colors disabled:opacity-60";
+  const boton = "inline-flex min-h-11 w-full items-center justify-center rounded-full px-3 text-sm font-bold leading-none transition-colors disabled:opacity-60";
   const botonSecundario = "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]";
   const pendingLabel = pendingCount > 1 ? t("pendientes", { n: pendingCount }) : "";
 

@@ -175,7 +175,7 @@ export function AdminQueue() {
           onClick={() => void contactPending()}
           disabled={outreachBusy}
           title="Procesa los mismos avisos automáticos: primer correo y un recordatorio a los 30 días. Respeta el historial, la cola y los intervalos entre correos. Máximo 25 por pulsada."
-          className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-60"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-[#e5e7eb] bg-white px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-60"
         >
           {outreachBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />} Avisar por app y correo
         </button>

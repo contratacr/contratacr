@@ -202,10 +202,10 @@ export function AdminCampaigns() {
             <label className="block"><span className="mb-1 block text-xs font-bold uppercase tracking-wide text-[#68778d]">Ruta del botón</span><input value={ctaPath} onChange={(e) => setCtaPath(e.target.value)} placeholder="/servicios/electricidad" className={campo} /></label>
           </div>
           <div className="flex flex-col gap-2 border-t border-[#eef2f6] pt-4 sm:flex-row">
-            <button type="button" disabled={!!enviando} onClick={() => void enviar("test")} className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60">
+            <button type="button" disabled={!!enviando} onClick={() => void enviar("test")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60">
               {enviando === "test" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}Enviarme una prueba{adminEmail ? ` (${adminEmail})` : ""}
             </button>
-            <button type="button" disabled={!!enviando || !clientes || tanda.restantes === 0 || tanda.horasParaLaProxima > 0} onClick={() => void enviar("all")} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition hover:bg-[#0089bb] disabled:opacity-60">
+            <button type="button" disabled={!!enviando || !clientes || tanda.restantes === 0 || tanda.horasParaLaProxima > 0} onClick={() => void enviar("all")} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition hover:bg-[#0089bb] disabled:opacity-60">
               {enviando === "all" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Megaphone className="h-4 w-4" />}{tanda.horasParaLaProxima > 0 ? `Disponible en ${tanda.horasParaLaProxima} h` : tanda.restantes === 0 ? "Sin destinatarios pendientes" : `Enviar a ${Math.min(tanda.porTanda, tanda.restantes)} (quedan ${tanda.restantes})`}
             </button>
           </div>
@@ -255,7 +255,7 @@ export function AdminCampaigns() {
                     } catch { setRescate("No se pudo consultar a Brevo."); }
                     setRescatando(false);
                   }}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60"
+                  className="inline-flex min-h-10 items-center justify-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60"
                 >
                   {rescatando ? <Loader2 className="h-4 w-4 animate-spin" /> : <History className="h-4 w-4" />}
                   Traer resultados de lo ya enviado
@@ -273,7 +273,7 @@ export function AdminCampaigns() {
             <div className="mt-3 space-y-3 text-[14px] leading-6 text-[#162543]">
               {body.split(/\n{2,}/).map((p, i) => <p key={i} className="whitespace-pre-line">{p}</p>)}
             </div>
-            {ctaLabel && ctaPath && <span className="mt-4 inline-flex h-10 items-center rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white">{ctaLabel}</span>}
+            {ctaLabel && ctaPath && <span className="mt-4 inline-flex min-h-10 items-center rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white">{ctaLabel}</span>}
             <p className="mt-5 text-[11px] leading-5 text-[#68778d]">Recibe este correo porque tiene una cuenta en ContrataCR. <span className="underline">No quiero recibir novedades</span>.</p>
           </div>
         </div>
@@ -307,7 +307,7 @@ export function AdminCampaigns() {
             type="button"
             disabled={invitando || !resena || !!resenaError || resena.restantes === 0}
             onClick={() => void invitarResenas()}
-            className="mt-3 inline-flex h-10 items-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] disabled:opacity-60"
+            className="mt-3 inline-flex min-h-10 items-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] disabled:opacity-60"
           >
             {invitando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Star className="h-4 w-4" />}
             {invitando

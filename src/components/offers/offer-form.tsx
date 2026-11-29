@@ -483,7 +483,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
       </header>
       <div className={presentation === "modal" ? "mx-auto max-w-3xl px-4 pt-5 pb-5 sm:pb-0" : "mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0"}>
         <div className={presentation === "modal" ? "hidden" : "mb-4 hidden items-center justify-between gap-4 rounded-lg border border-[#e5e7eb] bg-white px-4 py-3 shadow-sm lg:flex"}>
-          <Link href={backHref} aria-label={copy.backToOffers} className="inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-extrabold text-[#162543] transition hover:bg-[#f1f9fc] hover:text-[#008fc3]"><ArrowLeft className="h-5 w-5 stroke-[2.4]" />{copy.backToOffers}</Link>
+          <Link href={backHref} aria-label={copy.backToOffers} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-extrabold text-[#162543] transition hover:bg-[#f1f9fc] hover:text-[#008fc3]"><ArrowLeft className="h-5 w-5 stroke-[2.4]" />{copy.backToOffers}</Link>
           <div className="min-w-0 flex-1 text-center"><h1 className="break-words text-xl font-extrabold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="break-words text-sm text-[#65758c]">{copy.subtitle}</p></div>
           <div className="h-10 w-[128px]" aria-hidden="true" />
         </div>
@@ -612,7 +612,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                   <p className="font-medium">{copy.pareceEmpleo}</p>
                   <Link
                     href="/empleos/publicar" prefetch={false}
-                    className="inline-flex h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]"
+                    className="inline-flex min-h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]"
                   >
                     {copy.pareceEmpleoCta}
                   </Link>

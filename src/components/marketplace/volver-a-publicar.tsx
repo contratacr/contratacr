@@ -74,7 +74,7 @@ export function VolverAPublicar({ tipo, id, className }: { tipo: Tipo; id: strin
         type="button"
         disabled={enviando}
         onClick={() => void publicar()}
-        className="mt-3 inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] disabled:opacity-60"
+        className="mt-3 inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] disabled:opacity-60"
       >
         <RotateCcw className="h-4 w-4" />
         {enviando ? copia.publicando : copia.boton}

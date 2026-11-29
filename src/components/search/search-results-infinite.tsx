@@ -263,7 +263,7 @@ export function SearchResultsInfinite({
           <button
             type="button"
             onClick={() => { attempts.current = 0; setFailed(false); void loadMore(); }}
-            className="mt-3 inline-flex h-11 items-center justify-center rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition hover:bg-[#008dbf]"
+            className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition hover:bg-[#008dbf]"
           >
             {retryLabel}
           </button>

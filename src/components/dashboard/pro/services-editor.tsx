@@ -687,7 +687,7 @@ export function ServicesEditor({
     <button
       type="button"
       onClick={() => { setPickerMode("add"); setPickerQuery(""); setActivePickerGroupId(null); }}
-      className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6"
+      className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6"
     >
       <Plus className="h-4 w-4" /> {t("addProfession")}
     </button>
@@ -867,7 +867,7 @@ export function ServicesEditor({
               <button
                 type="button"
                 onClick={() => { setPickerMode("change"); setPickerQuery(""); setActivePickerGroupId(null); }}
-                className="flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#e5e7eb] bg-white px-4 text-left transition-colors hover:border-[#b9d9e8] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+                className="flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#e5e7eb] bg-white px-4 text-left transition-colors hover:border-[#b9d9e8] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
               >
                 <span className="min-w-0 break-words text-[15px] font-semibold text-[#162543]">
                   {editCategory ? getCategoryLabel(editCategory, locale) : t("pickerSearch")}

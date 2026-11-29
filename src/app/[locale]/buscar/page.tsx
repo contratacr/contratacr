@@ -753,12 +753,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       <div aria-hidden className="-mx-4 mb-4 h-1 bg-[#f6f8fb] shadow-[inset_0_1px_0_rgba(226,232,240,0.58)] lg:hidden" />
                       <div className="flex items-center justify-between gap-3 sm:hidden">
                         {currentPage > 1 ? (
-                          <Link href={pageHref(currentPage - 1)} prefetch aria-label={t("pagination.prev")} className="inline-flex h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#d7e2ea] bg-white px-4 text-sm font-bold text-[#1A2744] transition hover:border-[#009FD9] hover:text-[#009FD9]">
+                          <Link href={pageHref(currentPage - 1)} prefetch aria-label={t("pagination.prev")} className="inline-flex min-h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#d7e2ea] bg-white px-4 text-sm font-bold text-[#1A2744] transition hover:border-[#009FD9] hover:text-[#009FD9]">
                             <ChevronLeft className="h-4 w-4" />
                             <span>{t("pagination.prev")}</span>
                           </Link>
                         ) : (
-                          <span aria-hidden className="inline-flex h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e5e7eb] bg-white px-4 text-sm font-bold text-[#cbd5e1]">
+                          <span aria-hidden className="inline-flex min-h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e5e7eb] bg-white px-4 text-sm font-bold text-[#cbd5e1]">
                             <ChevronLeft className="h-4 w-4" />
                             <span>{t("pagination.prev")}</span>
                           </span>
@@ -767,12 +767,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                           {currentPage} / {totalPages}
                         </span>
                         {currentPage < totalPages ? (
-                          <Link href={pageHref(currentPage + 1)} prefetch aria-label={t("pagination.next")} className="inline-flex h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#0089BB]">
+                          <Link href={pageHref(currentPage + 1)} prefetch aria-label={t("pagination.next")} className="inline-flex min-h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#0089BB]">
                             <span>{t("pagination.next")}</span>
                             <ChevronRight className="h-4 w-4" />
                           </Link>
                         ) : (
-                          <span aria-hidden className="inline-flex h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e5e7eb] bg-white px-4 text-sm font-bold text-[#cbd5e1]">
+                          <span aria-hidden className="inline-flex min-h-11 min-w-24 shrink-0 items-center justify-center gap-1.5 rounded-full border border-[#e5e7eb] bg-white px-4 text-sm font-bold text-[#cbd5e1]">
                             <span>{t("pagination.next")}</span>
                             <ChevronRight className="h-4 w-4" />
                           </span>
@@ -811,7 +811,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                           )}
                         </div>
                         {currentPage < totalPages && (
-                          <Link href={pageHref(currentPage + 1)} prefetch className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition hover:bg-[#008dbf]">
+                          <Link href={pageHref(currentPage + 1)} prefetch className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-5 text-sm font-bold text-white transition hover:bg-[#008dbf]">
                             <span className="leading-none">{t("pagination.next")}</span>
                             <ChevronRight className="h-4 w-4 shrink-0" />
                           </Link>

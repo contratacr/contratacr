@@ -26,7 +26,7 @@ export { MAX_TEXTO_VACANTE, textoDeLaVacante, type VacanteParaCurriculum } from 
 
 type Vacante = Pick<JobPost, "title" | "description" | "requirements" | "responsibilities" | "employer_name">;
 
-const boton = "inline-flex h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors";
+const boton = "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors";
 
 export function PrepararCurriculum({ job }: { job: Vacante }) {
   const en = useLocale() === "en";

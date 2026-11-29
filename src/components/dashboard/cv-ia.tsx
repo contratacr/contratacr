@@ -20,8 +20,8 @@ import { aplicarSugerencias, LIMITE_DIARIO, MAX_OFERTA, type AccionIa, type Cart
  */
 
 const campo = "w-full rounded-xl border border-[#d7e1ea] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] outline-none transition-colors placeholder:text-[#98a2b3] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/15";
-const pastilla = "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
-const enlace = "inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb] disabled:opacity-50";
+const pastilla = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
+const enlace = "inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb] disabled:opacity-50";
 
 type Fallo = "sesion" | "limite" | "no_disponible" | "respuesta" | "invalido" | "red";
 type Resultado<T> = { ok: true; datos: T } | { ok: false; fallo: Fallo };
@@ -202,8 +202,8 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
                   <p className="min-w-0 flex-1 basis-[11rem] text-[13px] font-black leading-5 text-[#162543]">{nombreDeSugerencia(s, en)}</p>
                   {estados[i] === "pendiente" ? (
                     <span className="ml-auto flex gap-2">
-                      <button type="button" onClick={() => marcar(i, "descartada")} className="inline-flex h-9 items-center gap-1 rounded-full border border-[#d7e1ea] px-3 text-[13px] font-bold text-[#52627a] hover:bg-[#f6f9fb]"><X className="h-3.5 w-3.5" />{en ? "Discard" : "Descartar"}</button>
-                      <button type="button" onClick={() => marcar(i, "aceptada")} className="inline-flex h-9 items-center gap-1 rounded-full bg-[#162543] px-3 text-[13px] font-bold text-white hover:bg-[#0f1b33]"><Check className="h-3.5 w-3.5" />{en ? "Accept" : "Aceptar"}</button>
+                      <button type="button" onClick={() => marcar(i, "descartada")} className="inline-flex min-h-9 items-center gap-1 rounded-full border border-[#d7e1ea] px-3 text-[13px] font-bold text-[#52627a] hover:bg-[#f6f9fb]"><X className="h-3.5 w-3.5" />{en ? "Discard" : "Descartar"}</button>
+                      <button type="button" onClick={() => marcar(i, "aceptada")} className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#162543] px-3 text-[13px] font-bold text-white hover:bg-[#0f1b33]"><Check className="h-3.5 w-3.5" />{en ? "Accept" : "Aceptar"}</button>
                     </span>
                   ) : (
                     <span className="ml-auto flex items-center gap-1">
@@ -302,7 +302,7 @@ export function MejorarConIa({ texto, tipo, idioma, contexto, en, alElegir }: {
               {tipo === "logros"
                 ? <ul className="grid gap-1 text-[13px] leading-5 text-[#162543]">{o.split("\n").map((l, j) => <li key={j} className="flex gap-1.5"><span aria-hidden="true">•</span>{l}</li>)}</ul>
                 : <p className="text-[13px] leading-5 text-[#162543]">{o}</p>}
-              <button type="button" onClick={() => { alElegir(o); setOpciones(null); }} className="inline-flex h-9 items-center gap-1 justify-self-end rounded-full bg-[#162543] px-3 text-[13px] font-bold text-white hover:bg-[#0f1b33]"><Check className="h-3.5 w-3.5" />{en ? "Use this one" : "Usar esta"}</button>
+              <button type="button" onClick={() => { alElegir(o); setOpciones(null); }} className="inline-flex min-h-9 items-center gap-1 justify-self-end rounded-full bg-[#162543] px-3 text-[13px] font-bold text-white hover:bg-[#0f1b33]"><Check className="h-3.5 w-3.5" />{en ? "Use this one" : "Usar esta"}</button>
             </div>
           ))}
           <button type="button" onClick={() => setOpciones(null)} className={cn(enlace, "justify-self-end")}>{en ? "Keep mine" : "Quedarme con la mía"}</button>

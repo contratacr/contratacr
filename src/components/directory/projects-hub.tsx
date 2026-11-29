@@ -241,7 +241,7 @@ export function ProjectsHub({ proyectos = [] }: { proyectos?: ProyectoPublico[] 
         </div>
       </header>
 
-      <div className="-mt-2 px-4">
+      <div className="px-4 pt-1">
         <p className="text-[32px] font-extrabold leading-9 tracking-tight" data-hub-title>{titulo}</p>
       </div>
 
@@ -251,7 +251,7 @@ export function ProjectsHub({ proyectos = [] }: { proyectos?: ProyectoPublico[] 
             <li key={categoria}>
               <Link href={buscar(categoria)} className="flex flex-col items-center gap-1.5 text-center active:scale-95">
                 <CategoryIconBadge icon={Icono} size="xl" />
-                <span className="text-[12px] font-semibold leading-tight text-[#162543]">{label[lang]}</span>
+                <span className="w-full text-[12px] font-semibold leading-tight text-[#162543] hyphens-auto [overflow-wrap:anywhere]">{label[lang]}</span>
               </Link>
             </li>
           ))}
@@ -274,13 +274,13 @@ export function ProjectsHub({ proyectos = [] }: { proyectos?: ProyectoPublico[] 
                   <CategoryIconBadge icon={Icono} size="lg" />
                   <p className="text-[17px] font-extrabold">{label[lang]}</p>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
+                <div className="mt-3 flex flex-wrap gap-2.5">
                   <Link href={`/publicar-solicitud?categoria=${encodeURIComponent(categoria)}`} data-hub-iniciar
-                    className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-3 text-[15px] font-bold text-white transition active:scale-[0.98] hover:bg-[#008fca]">
+                    className="inline-flex min-h-11 flex-1 basis-[9.5rem] items-center justify-center rounded-full bg-[#009FD9] px-3 py-2 text-center text-[15px] font-bold leading-5 text-white transition active:scale-[0.98] hover:bg-[#008fca]">
                     {t.iniciar}
                   </Link>
                   <button type="button" data-hub-agregar aria-pressed={agregado} onClick={() => alternarPlan(categoria)}
-                    className={cn("inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-3 text-[15px] font-bold transition active:scale-[0.98]",
+                    className={cn("inline-flex min-h-11 flex-1 basis-[9.5rem] items-center justify-center gap-1.5 rounded-full px-3 py-2 text-center text-[15px] font-bold leading-5 transition active:scale-[0.98]",
                       agregado ? "bg-[#e8f6fc] text-[#007bab]" : "bg-[#eceff3] text-[#162543] hover:bg-[#e2e6eb]")}>
                     {agregado && <Check className="h-4 w-4" />}{agregado ? t.enPlan : t.agregar}
                   </button>

@@ -17,7 +17,7 @@ const SelectTrigger = React.forwardRef<
     ref={ref}
     data-ui="select-trigger"
     className={cn(
-      "flex h-10 w-full items-center justify-between rounded-xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm text-[#162543]",
+      "flex min-h-10 w-full items-center justify-between rounded-xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm text-[#162543]",
       // focus-VISIBLE only: a mouse click that returns focus to the trigger (Radix
       // does this after picking an option) must NOT leave a stuck ring; keyboard
       // users still get a clear brand-blue ring.

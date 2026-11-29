@@ -406,7 +406,7 @@ function GuidesBody({
         {isProvider ? t("providerNoteBody") : t("clientNoteBody")}
       </p>
 
-      <div className="mt-4 flex h-11 items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3">
+      <div className="mt-4 flex min-h-11 items-center gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3">
         <Search className="h-4 w-4 shrink-0 text-[#9aa8b9]" />
         <input
           value={busqueda}
@@ -491,7 +491,7 @@ function GuidesBody({
             onClose?.();
             onGo({ id: "supportGuide", section: "shared", actionTab: "soporte", stepCount: 3 });
           }}
-          className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb]"
+          className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb]"
         >
           {t("supportCta")}
           <ArrowRight className="h-4 w-4" />
@@ -2395,7 +2395,7 @@ export default function DashboardPage() {
                     <button
                       type="button"
                       onClick={() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=soporte`)}
-                      className="mt-2 inline-flex h-9 items-center rounded-lg bg-[#b91c1c] px-3 text-xs font-bold text-white hover:bg-[#991b1b]"
+                      className="mt-2 inline-flex min-h-9 items-center rounded-lg bg-[#b91c1c] px-3 text-xs font-bold text-white hover:bg-[#991b1b]"
                     >
                       {copy.cta}
                     </button>

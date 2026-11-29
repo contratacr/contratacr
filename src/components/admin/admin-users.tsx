@@ -273,7 +273,7 @@ export function AdminUsers() {
               type="button"
               onClick={() => setPage((current) => Math.max(1, current - 1))}
               disabled={pagination.page <= 1}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-50"
             >
               <ChevronLeft className="h-4 w-4" />
               Anterior
@@ -285,7 +285,7 @@ export function AdminUsers() {
               type="button"
               onClick={() => setPage((current) => Math.min(pagination.pages, current + 1))}
               disabled={pagination.page >= pagination.pages}
-              className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:cursor-not-allowed disabled:opacity-50"
             >
               Siguiente
               <ChevronRight className="h-4 w-4" />

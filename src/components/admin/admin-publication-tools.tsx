@@ -90,8 +90,8 @@ export function PublicationEditor({ kind, id, title, description, onSaved, onCan
       {error && <p role="alert" className="text-xs font-semibold text-[#b91c1c]">{error}</p>}
       <p className="text-[11px] text-[#68778d]">El cambio se publica de inmediato y queda en la bitácora con el texto anterior.</p>
       <div className="flex flex-wrap justify-end gap-2">
-        <button type="button" disabled={saving} onClick={onCancel} className="inline-flex h-9 items-center rounded-lg border border-[#e5e7eb] bg-white px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-60">Cancelar</button>
-        <button type="submit" disabled={saving} className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#009FD9] px-4 text-xs font-semibold text-white hover:bg-[#0089bb] disabled:opacity-60">
+        <button type="button" disabled={saving} onClick={onCancel} className="inline-flex min-h-9 items-center rounded-lg border border-[#e5e7eb] bg-white px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-60">Cancelar</button>
+        <button type="submit" disabled={saving} className="inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-[#009FD9] px-4 text-xs font-semibold text-white hover:bg-[#0089bb] disabled:opacity-60">
           {saving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}Guardar cambios
         </button>
       </div>
@@ -101,7 +101,7 @@ export function PublicationEditor({ kind, id, title, description, onSaved, onCan
 
 export function EditPublicationButton({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
   return (
-    <button type="button" disabled={disabled} onClick={onClick} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-60">
+    <button type="button" disabled={disabled} onClick={onClick} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb] disabled:opacity-60">
       <Pencil className="h-3.5 w-3.5" /> Editar texto
     </button>
   );

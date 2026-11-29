@@ -303,7 +303,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           <button type="button" onClick={() => setPublishOpen(true)} className="hidden h-11 items-center justify-center whitespace-nowrap rounded-full bg-[#009fd9] px-6 text-sm font-bold text-white transition hover:bg-[#008fc3] lg:inline-flex">
             {copy.publishJob}
           </button>
-          <Link href="/empleos/publicar" prefetch={false} className="inline-flex h-9 items-center justify-center rounded-full bg-[#009fd9] px-3 text-[13px] font-bold text-white transition hover:bg-[#008fc3] lg:hidden">
+          <Link href="/empleos/publicar" prefetch={false} className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#009fd9] px-3 text-[13px] font-bold text-white transition hover:bg-[#008fc3] lg:hidden">
             {copy.publishJob}
           </Link>
         </>
@@ -311,11 +311,11 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         // Con sesión pero sin perfil profesional: no le falta una cuenta, le
         // falta el perfil. Mandarlo al login —como se hacía— era mandarlo a una
         // pantalla que ya pasó, sin decirle por qué no podía publicar.
-        <button type="button" onClick={() => void avisar("empleo", "/empleos/publicar")} className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:h-10 lg:px-5 lg:text-sm">
+        <button type="button" onClick={() => void avisar("empleo", "/empleos/publicar")} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm">
           {copy.publishJob}
         </button>
       ) : (
-        <Link href="/empleos/publicar" prefetch={false} className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:h-10 lg:px-5 lg:text-sm">
+        <Link href="/empleos/publicar" prefetch={false} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm">
           {copy.publishJob}
         </Link>
       )}
@@ -480,8 +480,8 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
                 columna y la fila parecía cortada. */}
             {selected.employer_id === currentProfessionalId ? (
               <div className="grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => setEditingJob(selected)} className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"><span className="break-words">{copy.editShort}</span></button>
-                <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${selected.id}`} className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="break-words">{copy.manageShort}</span></Link>
+                <button type="button" onClick={() => setEditingJob(selected)} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"><span className="break-words">{copy.editShort}</span></button>
+                <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${selected.id}`} className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="break-words">{copy.manageShort}</span></Link>
               </div>
             ) : (
               <div className="space-y-2">
@@ -696,8 +696,8 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
       <div style={{ top: -28 }} className="sticky z-10 -mx-7 mt-4 flex items-center gap-2 border-b border-[#eef2f6] bg-white px-7 py-3">
         {isOwner ? (
           <>
-            <button type="button" onClick={onEdit} className="inline-flex h-12 items-center justify-center rounded-full bg-[#009fd9] px-6 text-base font-semibold text-white transition hover:bg-[#008fc3]">{copy.editJob}</button>
-            <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${job.id}`} className="inline-flex h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]">{copy.manageJob}</Link>
+            <button type="button" onClick={onEdit} className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#009fd9] px-6 text-base font-semibold text-white transition hover:bg-[#008fc3]">{copy.editJob}</button>
+            <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${job.id}`} className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]">{copy.manageJob}</Link>
           </>
         ) : (
           <JobContactActions job={job} isOwner={false} userId={userId} escritorio />
@@ -708,8 +708,8 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
       // Lo del dueño va en la MISMA franja fija de abajo que el contacto: era lo
       // único que en el teléfono quedaba suelto dentro de la ficha.
       <AccionesAlPie className="mt-5 grid grid-cols-2 gap-3 sm:max-w-sm">
-        <button type="button" onClick={onEdit} className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-4 text-sm font-bold text-white transition hover:bg-[#008fc3] sm:w-auto sm:px-6">{copy.editJob}</button>
-        <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${job.id}`} className="inline-flex h-11 w-full items-center justify-center rounded-full border border-[#b9d9e8] px-4 text-center text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:w-auto sm:px-6">{copy.manageJob}</Link>
+        <button type="button" onClick={onEdit} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-4 text-sm font-bold text-white transition hover:bg-[#008fc3] sm:w-auto sm:px-6">{copy.editJob}</button>
+        <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${job.id}`} className="inline-flex min-h-11 w-full items-center justify-center rounded-full border border-[#b9d9e8] px-4 text-center text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:w-auto sm:px-6">{copy.manageJob}</Link>
       </AccionesAlPie>
     ) : (
       // Una acción por línea, del mismo ancho, en el orden en que se usan.

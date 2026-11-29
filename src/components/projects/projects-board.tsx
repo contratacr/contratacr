@@ -222,7 +222,7 @@ function BotonEscribir({ proyecto, className = "" }: { proyecto: ProyectoPublico
       disabled={cargando}
       // 48 px de alto: el botón vive en la franja del fondo y ahí mide lo
       // mismo que «Publicar» en Crear proyecto.
-      className={cn("inline-flex h-12 w-full items-center justify-center gap-1.5 ccr-boton-whatsapp rounded-full px-4 text-base font-semibold text-white transition disabled:opacity-60", !proyecto.allow_phone_contact && className)}
+      className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 ccr-boton-whatsapp rounded-full px-4 text-base font-semibold text-white transition disabled:opacity-60", !proyecto.allow_phone_contact && className)}
     >
       {cargando ? <Loader2 className="h-4 w-4 animate-spin" /> : <WhatsAppLogo />}
       {copy.escribir}
@@ -243,7 +243,7 @@ function BotonEscribir({ proyecto, className = "" }: { proyecto: ProyectoPublico
           type="button"
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); void abrir("llamada"); }}
           disabled={cargando}
-          className="inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-base font-semibold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60"
+          className="inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-base font-semibold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60"
         >
           <Phone className="h-4 w-4" />
           {copy.llamar}
@@ -801,7 +801,7 @@ export function ProjectsBoard({
                         {misProyectos.includes(ficha.id) ? (
                           <Link
                             href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}
-                            className="inline-flex h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]"
+                            className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]"
                           >
                             {copy.administrar}
                           </Link>
@@ -862,7 +862,7 @@ export function ProjectsBoard({
                         {misProyectos.includes(ficha.id) ? (
                           <Link
                             href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}
-                            className="inline-flex h-12 w-full items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]"
+                            className="inline-flex min-h-12 w-full items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]"
                           >
                             {copy.administrar}
                           </Link>
@@ -897,13 +897,13 @@ export function ProjectsBoard({
                         <button
                           type="button"
                           onClick={() => setEditando(ficha)}
-                          className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"
+                          className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"
                         >
                           <span className="break-words">{copy.editar}</span>
                         </button>
                         <Link
                           href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}
-                          className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"
+                          className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"
                         >
                           <span className="break-words">{copy.administrarCorto}</span>
                         </Link>

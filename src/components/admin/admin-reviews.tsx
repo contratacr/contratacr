@@ -124,7 +124,7 @@ export function AdminReviews() {
           </div>
         </div>
 
-        <label className="mt-5 flex h-11 items-center gap-2 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm text-[#64748b]">
+        <label className="mt-5 flex min-h-11 items-center gap-2 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm text-[#64748b]">
           <Search className="h-4 w-4" />
           <input
             value={query}

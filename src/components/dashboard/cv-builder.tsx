@@ -75,7 +75,7 @@ function datosDelPerfil(pro: ProData, nombreCuenta: string, correo: string, idio
 }
 
 const campo = "w-full rounded-xl border border-[#d7e1ea] bg-white px-3.5 py-2.5 text-[15px] text-[#162543] outline-none transition-colors placeholder:text-[#98a2b3] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/15";
-const pastilla = "inline-flex h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
+const pastilla = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
 
 function Tarjeta({ titulo, ayuda, children, accion }: { titulo: string; ayuda?: string; children: ReactNode; accion?: ReactNode }) {
   return (
@@ -773,8 +773,8 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
             </div>
           </div>
           <div className="flex flex-wrap gap-2 pl-[52px]">
-            <button type="button" onClick={() => void copiarEnlace()} className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb]"><Copy className="h-4 w-4" />{en ? "Copy link" : "Copiar enlace"}</button>
-            {publico && <button type="button" disabled={cambiandoPublico} onClick={() => void hacerPublico(null)} className="inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-[#475467] hover:bg-white disabled:opacity-60"><EyeOff className="h-4 w-4" />{en ? "Stop showing" : "Dejar de mostrar"}</button>}
+            <button type="button" onClick={() => void copiarEnlace()} className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] hover:bg-[#f5f8fb]"><Copy className="h-4 w-4" />{en ? "Copy link" : "Copiar enlace"}</button>
+            {publico && <button type="button" disabled={cambiandoPublico} onClick={() => void hacerPublico(null)} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-4 text-[13px] font-bold text-[#475467] hover:bg-white disabled:opacity-60"><EyeOff className="h-4 w-4" />{en ? "Stop showing" : "Dejar de mostrar"}</button>}
           </div>
           {avisoPublico && <p role="status" className="pl-[52px] text-[13px] font-semibold text-[#344054]">{avisoPublico}</p>}
         </div>
@@ -931,7 +931,7 @@ function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Part
   const cerrar = (clave: string) => setAbiertas((a) => { const n = new Set(a); n.delete(clave); return n; });
   const cambiarRef = (i: number, cambio: Partial<Referencia>) => setCv({ referencias: referencias.map((r, j) => (j === i ? { ...r, ...cambio } : r)) });
   const cambiarSec = (i: number, cambio: Partial<SeccionLibre>) => setCv({ secciones: secciones.map((x, j) => (j === i ? { ...x, ...cambio } : x)) });
-  const quitar = "inline-flex h-9 items-center gap-1.5 justify-self-start rounded-full px-2 text-[13px] font-semibold text-[#b42318] hover:bg-[#fef3f2]";
+  const quitar = "inline-flex min-h-9 items-center gap-1.5 justify-self-start rounded-full px-2 text-[13px] font-semibold text-[#b42318] hover:bg-[#fef3f2]";
   const sumar = cn(pastilla, "border border-dashed border-[#b9c8d6] bg-white text-[#162543] hover:border-[#009FD9] hover:text-[#007fae]");
   // Quitar una sección pide confirmación si tiene algo escrito (20-nov-2026).
   const [quitando, setQuitando] = useState<string | null>(null);
@@ -1037,7 +1037,7 @@ function Pasos<T extends PasoCv | PasoCarta>({ pasos, actual, hechos, alElegir, 
               onClick={() => alElegir(paso)}
               aria-current={paso === actual ? "step" : undefined}
               className={cn(
-                "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-full border px-0 text-[13px] font-semibold transition-colors @[640px]:w-auto @[640px]:px-3",
+                "inline-flex min-h-9 w-full items-center justify-center gap-1.5 rounded-full border px-0 text-[13px] font-semibold transition-colors @[640px]:w-auto @[640px]:px-3",
                 paso === actual ? "border-[#009FD9] bg-[#eef8fd] text-[#007fae]" : "border-[#e5e7eb] bg-white text-[#52627a] hover:text-[#162543]",
               )}
             >
@@ -1384,7 +1384,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       <Tarjeta
         titulo={en ? "Your details" : "Sus datos"}
         ayuda={en ? "They go in the body of the document, where screening systems read them." : "Van en el cuerpo del documento, donde los filtros automáticos sí los leen."}
-        accion={<button type="button" onClick={() => setConfirmarRecarga(true)} className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]"><RotateCcw className="h-4 w-4" />{en ? "Reload from profile" : "Cargar de mi perfil"}</button>}
+        accion={<button type="button" onClick={() => setConfirmarRecarga(true)} className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]"><RotateCcw className="h-4 w-4" />{en ? "Reload from profile" : "Cargar de mi perfil"}</button>}
       >
         {confirmarRecarga && (
           <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fffaeb] px-3 py-2.5 text-[13px] text-[#93370d]">
@@ -1462,7 +1462,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       <Tarjeta titulo={tituloCv.resumen} ayuda={en ? "2–3 lines at the top of your CV: what you do, your experience and your strengths." : "2 o 3 líneas que van arriba en su CV: qué hace, su experiencia y en qué es fuerte."}>
         <TextoConFormato etiqueta={en ? "Summary" : "Resumen"} en={en} filas={5} max={600} valor={cv.resumen} alCambiar={(resumen) => setCv({ resumen })} />
         <div className="mt-1 flex items-center justify-between gap-2">
-          <button type="button" onClick={() => setCv({ resumen: baseDelPerfil() })} className="inline-flex h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+          <button type="button" onClick={() => setCv({ resumen: baseDelPerfil() })} className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
             <Lightbulb className="h-4 w-4" />{en ? "Start from a template" : "Empezar con una base"}
           </button>
           <span className="text-xs text-[#98a2b3]">{cv.resumen.length}/600</span>
@@ -1483,7 +1483,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
           <Input label={en ? "Position" : "Puesto"} value={carta.puesto} maxLength={120} onChange={(e) => setCarta({ puesto: e.target.value })} />
           <Input label={en ? "Company" : "Empresa"} value={carta.empresa} maxLength={120} onChange={(e) => setCarta({ empresa: e.target.value })} />
         </div>
-        <button type="button" onClick={() => setCarta(cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa }))} className="mt-3 inline-flex h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
+        <button type="button" onClick={() => setCarta(cartaInicial(cv, { puesto: carta.puesto, empresa: carta.empresa }))} className="mt-3 inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb]">
           <RotateCcw className="h-4 w-4" />{en ? "Rewrite with this position" : "Rehacer con este puesto"}
         </button>
       </Tarjeta>

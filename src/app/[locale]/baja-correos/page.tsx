@@ -34,7 +34,7 @@ export default async function BajaCorreosPage({
             title={listo ? t("listoTitulo") : t("falloTitulo")}
             description={listo ? t("listoCuerpo") : t("falloCuerpo")}
             action={(
-              <Link href="/" className="inline-flex h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#0089bb]">
+              <Link href="/" className="inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-[14px] font-bold text-white transition-colors hover:bg-[#0089bb]">
                 {t("volver")}
               </Link>
             )}

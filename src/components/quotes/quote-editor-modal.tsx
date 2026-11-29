@@ -343,7 +343,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
               })}
             </div>
             {rows.length < QUOTE_MAX_ITEMS && (
-              <button type="button" onClick={() => setRows((prev) => [...prev, nuevaFila()])} className="mt-2.5 inline-flex h-10 items-center gap-1.5 rounded-full border border-dashed border-[#c7d5e2] px-4 text-[13px] font-bold text-[#0089bb] transition-colors hover:border-[#009FD9] hover:bg-[#f2fbfe]"><Plus className="h-4 w-4" />{t("addItem")}</button>
+              <button type="button" onClick={() => setRows((prev) => [...prev, nuevaFila()])} className="mt-2.5 inline-flex min-h-10 items-center gap-1.5 rounded-full border border-dashed border-[#c7d5e2] px-4 text-[13px] font-bold text-[#0089bb] transition-colors hover:border-[#009FD9] hover:bg-[#f2fbfe]"><Plus className="h-4 w-4" />{t("addItem")}</button>
             )}
           </div>
 

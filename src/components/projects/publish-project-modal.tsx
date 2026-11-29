@@ -383,7 +383,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
                       <p className="font-medium">{t("avisoAnuncio")}</p>
                       <Link
                         href={yaEsProfesional ? "/dashboard/profesional?tab=profile&mode=offer" : "/registro/profesional"}
-                        className="inline-flex h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]"
+                        className="inline-flex min-h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]"
                       >
                         {yaEsProfesional ? t("avisoAnuncioCta") : t("avisoAnuncioCtaNew")}
                       </Link>

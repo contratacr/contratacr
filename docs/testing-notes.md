@@ -444,3 +444,10 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Portada: si fallan los conteos por provincia, la franja de zonas sale sin números y el fallo ya no se guarda en caché 10 minutos como ceros.
 - [ ] Ficha `/negocios/<slug>`: si la base falla, sale la página de error (5xx), no «Lugar no disponible» (404).
 - [ ] Secciones: con la base caída sale el aviso «La búsqueda no está disponible en este momento».
+
+## `/solicitudes` en el teléfono (QA ronda 2, R2-2 a R2-4) y píldoras de alto fijo
+
+- [ ] 320 y 360 px: «Reparación de electrodomésticos» parte la palabra dentro de su columna; la página no se desplaza de lado (`scrollWidth` = ancho de la pantalla).
+- [ ] 320 px: «Iniciar proyecto» y «Agregar al plan» se ponen uno debajo del otro a todo el ancho; si el texto envuelve, la píldora crece y nada queda cortado. A 390 px siguen lado a lado.
+- [ ] 360 px ES/EN: el título grande «Proyectos» / «Projects» se ve completo, sin la parte de arriba tapada por la barra.
+- [ ] Botones y enlaces en forma de píldora con alto fijo (`h-9` a `h-12`) pasan a alto mínimo (`min-h-*`) en todo `src`: con una línea se ven igual; si el texto envuelve a 320 px, la píldora crece en vez de cortar la segunda línea. Revisar sobre todo empleos, ofertas, CV, panel de administración y filtros de búsqueda.

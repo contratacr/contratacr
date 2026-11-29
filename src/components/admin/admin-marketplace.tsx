@@ -353,7 +353,7 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
                   <CreatorCard creator={item.creator} />
                 </div>
                 <div className="flex flex-wrap gap-2 lg:flex-col lg:items-stretch">
-                  <Link href={item.href} className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb]">
+                  <Link href={item.href} className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-[#e5e7eb] px-3 text-xs font-semibold text-[#374151] hover:bg-[#f9fafb]">
                     <ExternalLink className="h-3.5 w-3.5" /> Ver publicación
                   </Link>
                   {!item.moderationHidden && <EditPublicationButton disabled={busy === item.id} onClick={() => setEditingId(editingId === item.id ? null : item.id)} />}
@@ -364,7 +364,7 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
                       disabled={busy === item.id}
                       onClick={() => void setStatus(item, action.status)}
                       className={cn(
-                        "inline-flex h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold transition disabled:opacity-60",
+                        "inline-flex min-h-9 items-center justify-center rounded-lg px-3 text-xs font-semibold transition disabled:opacity-60",
                         action.tone === "danger" ? "border border-[#fecaca] text-[#b91c1c] hover:bg-[#fef2f2]" : "bg-[#009FD9] text-white hover:bg-[#0089bb]",
                       )}
                     >
@@ -375,7 +375,7 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
                     type="button"
                     disabled={busy === item.id}
                     onClick={() => void remove(item)}
-                    className="inline-flex h-9 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-60"
+                    className="inline-flex min-h-9 items-center justify-center gap-1 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2] disabled:opacity-60"
                   >
                     <Trash2 className="h-3.5 w-3.5" /> Retirar de publicación
                   </button>
@@ -407,11 +407,11 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-[#6b7280]">
           <span>Mostrando {showingFrom}-{showingTo} de {pagination.total.toLocaleString("es-CR")}</span>
           <div className="flex items-center gap-2">
-            <button type="button" disabled={busy !== null || pagination.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e5e7eb] bg-white px-3 font-semibold disabled:opacity-50">
+            <button type="button" disabled={busy !== null || pagination.page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#e5e7eb] bg-white px-3 font-semibold disabled:opacity-50">
               <ChevronLeft className="h-4 w-4" /> Anterior
             </button>
             <span className="text-xs">Página {pagination.page} de {pagination.pages}</span>
-            <button type="button" disabled={busy !== null || pagination.page >= pagination.pages} onClick={() => setPage((p) => p + 1)} className="inline-flex h-9 items-center gap-1 rounded-lg border border-[#e5e7eb] bg-white px-3 font-semibold disabled:opacity-50">
+            <button type="button" disabled={busy !== null || pagination.page >= pagination.pages} onClick={() => setPage((p) => p + 1)} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-[#e5e7eb] bg-white px-3 font-semibold disabled:opacity-50">
               Siguiente <ChevronRight className="h-4 w-4" />
             </button>
           </div>

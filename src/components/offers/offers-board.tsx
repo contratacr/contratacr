@@ -350,7 +350,7 @@ export function OffersBoard({
           </button>
           <Link
             href="/promociones/publicar" prefetch={false}
-            className="inline-flex h-9 items-center justify-center rounded-full bg-[#009fd9] px-3 text-[13px] font-bold text-white transition hover:bg-[#008fc3] lg:hidden"
+            className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#009fd9] px-3 text-[13px] font-bold text-white transition hover:bg-[#008fc3] lg:hidden"
           >
             {copy.publishOffer}
           </Link>
@@ -358,13 +358,13 @@ export function OffersBoard({
       ) : currentUserId ? (
         // Ver la nota de Empleos: con sesión y sin perfil profesional se
         // explica qué falta, no se manda al login.
-        <button type="button" onClick={() => void avisar("promocion", "/promociones/publicar")} className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:h-10 lg:px-5 lg:text-sm">
+        <button type="button" onClick={() => void avisar("promocion", "/promociones/publicar")} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm">
           {copy.publishOffer}
         </button>
       ) : (
         <Link
           href="/promociones/publicar" prefetch={false}
-          className="inline-flex h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:h-10 lg:px-5 lg:text-sm"
+          className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm"
         >
           {copy.publishOffer}
         </Link>
@@ -681,7 +681,7 @@ export function OfferContactActions({
             offerId={offer.id}
             offerType={offer.offer_type}
             categoryId={offer.service_category_id}
-            className="h-12 min-w-fit flex-1 basis-0 rounded-full px-3 text-base font-semibold"
+            className="min-h-12 min-w-fit flex-1 basis-0 rounded-full px-3 text-base font-semibold"
           />
         )}
         <SaveItemButton grande className="min-w-fit flex-1 basis-0 px-3" itemType="offer" itemId={offer.id} snapshot={offerSaveSnapshot(offer, locale)} userId={userId} />
@@ -887,13 +887,13 @@ function OfferPreview({
                 <button
                   type="button"
                   onClick={onEdit}
-                  className="inline-flex h-12 items-center justify-center rounded-full bg-[#009fd9] px-6 text-base font-semibold text-white transition hover:bg-[#008fc3]"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full bg-[#009fd9] px-6 text-base font-semibold text-white transition hover:bg-[#008fc3]"
                 >
                   {copy.editOffer}
                 </button>
                 <Link
                   href={`/dashboard/profesional?mode=offer&tab=offers&offer=${offer.id}`}
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]"
+                  className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#b9d9e8] px-6 text-base font-semibold text-[#007fae] transition hover:bg-[#f1f9fc]"
                 >
                   {copy.manageOffer}
                 </Link>

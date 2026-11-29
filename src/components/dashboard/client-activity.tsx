@@ -347,7 +347,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
               <button
                 type="button"
                 onClick={() => setShowPublish(true)}
-                className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6 max-sm:[&>svg]:hidden"
+                className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6 max-sm:[&>svg]:hidden"
               >
                 <Plus className="h-4 w-4" />
                 {t("publishProject")}
@@ -495,7 +495,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
                               <button
                                 type="button"
                                 onClick={() => void publicarEnTablero(project.id)}
-                                className="mt-3 inline-flex h-10 items-center justify-center rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb]"
+                                className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb]"
                               >
                                 {t("publicarEnTablero")}
                               </button>

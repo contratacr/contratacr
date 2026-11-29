@@ -616,7 +616,7 @@ export function SupportTickets({
           carga ni en el estado vacío, que ya trae su propio botón. */}
       <SectionHeadline subtitulo={tSub("soporte")}>
         {!loading && items.length > 0 && (
-          <button onClick={openNewTicket} className="flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white sm:w-auto sm:px-6 transition-colors hover:bg-[#0089bb] max-sm:[&>svg]:hidden">
+          <button onClick={openNewTicket} className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white sm:w-auto sm:px-6 transition-colors hover:bg-[#0089bb] max-sm:[&>svg]:hidden">
             <Plus className="h-4 w-4" /> {t("newTicket")}
           </button>
         )}

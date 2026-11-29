@@ -146,8 +146,8 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
   </>;return panel?<div className="space-y-4">{fields}</div>:<FiltersDisclosure en={en} active={activeFilters}>{fields}</FiltersDisclosure>;})()}
   {panel
    ?<div className="sticky bottom-0 -mx-4 flex gap-2 border-t border-[#eef2f6] bg-white px-4 pb-1 pt-3">
-    <a href={action} className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Limpiar','Clear')}</a>
-    <button type="submit" className="inline-flex h-11 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162543]">{t('Aplicar filtros','Apply filters')}</button>
+    <a href={action} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Limpiar','Clear')}</a>
+    <button type="submit" className="inline-flex min-h-11 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#162543]">{t('Aplicar filtros','Apply filters')}</button>
    </div>
    :<div className="flex flex-col gap-2 sm:flex-row lg:flex-col">
    <button type="submit" className="min-h-11 rounded-xl bg-[#162543] px-5 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b7fab]">{t('Aplicar filtros','Apply filters')}</button>

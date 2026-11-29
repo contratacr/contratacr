@@ -220,7 +220,7 @@ export function AdminSupport() {
               <button
                 type="button"
                 onClick={() => void removeTicket()}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold text-[#b91c1c] hover:bg-[#fef2f2]"
               >
                 <Trash2 className="h-3.5 w-3.5" /> Eliminar caso
               </button>
@@ -266,10 +266,10 @@ export function AdminSupport() {
                 />
                 {cierreError && <p className="mt-2 text-xs font-semibold text-[#b91c1c]">{cierreError}</p>}
                 <div className="mt-3 flex items-center gap-2">
-                  <button type="button" onClick={() => void cerrarCaso()} disabled={!motivo || cerrandoEnCurso} className="inline-flex h-9 items-center rounded-lg bg-[#0f172a] px-3.5 text-sm font-semibold text-white disabled:opacity-50">
+                  <button type="button" onClick={() => void cerrarCaso()} disabled={!motivo || cerrandoEnCurso} className="inline-flex min-h-9 items-center rounded-lg bg-[#0f172a] px-3.5 text-sm font-semibold text-white disabled:opacity-50">
                     {cerrandoEnCurso ? "Cerrando…" : "Cerrar caso"}
                   </button>
-                  <button type="button" onClick={() => { setCerrando(false); setCierreError(""); }} className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-[#374151] hover:bg-[#f3f4f6]">
+                  <button type="button" onClick={() => { setCerrando(false); setCierreError(""); }} className="inline-flex min-h-9 items-center rounded-lg px-3 text-sm font-medium text-[#374151] hover:bg-[#f3f4f6]">
                     Cancelar
                   </button>
                 </div>

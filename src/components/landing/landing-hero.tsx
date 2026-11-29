@@ -788,7 +788,7 @@ export function LandingHero() {
       <div className="mx-auto max-w-3xl lg:mx-0 lg:max-w-none">
         {heroButtons && (
           <div className="flex justify-center lg:hidden" data-hero-buttons>
-            <Link href={HERO_SLIDES[slide]?.href ?? "/buscar"} className="inline-flex h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 text-[15px] font-bold text-white">
+            <Link href={HERO_SLIDES[slide]?.href ?? "/buscar"} className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-[#009FD9] px-5 text-[15px] font-bold text-white">
               <Search className="h-[18px] w-[18px]" strokeWidth={2.4} aria-hidden />{t(`slides.${HERO_SLIDES[slide]?.clave ?? "electricidad"}.boton`)}
             </Link>
           </div>

@@ -77,7 +77,7 @@ export function FirmaDibujada({ valor, alCambiar, en }: { valor?: string; alCamb
     setTocado(false);
   };
 
-  const boton = "inline-flex h-10 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors disabled:opacity-50";
+  const boton = "inline-flex min-h-10 items-center justify-center gap-1.5 rounded-full px-4 text-[13px] font-bold transition-colors disabled:opacity-50";
 
   if (!dibujando) {
     return (
