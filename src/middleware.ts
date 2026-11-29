@@ -697,13 +697,15 @@ const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
     "object-src 'none'",
     "form-action 'self'",
     "frame-ancestors 'self'",
-    `img-src 'self' data: blob: https://res.cloudinary.com https://assets.contratacr.com https://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com https://www.facebook.com https://*.fbcdn.net ${ORIGENES_DE_MAPA}`, // *.fbcdn.net: Mapillary thumbs behind /api/vista-calle (302)
+    `img-src 'self' data: blob: https://res.cloudinary.com https://assets.contratacr.com https://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com https://www.facebook.com https://*.fbcdn.net https://images.unsplash.com https://flagcdn.com ${ORIGENES_DE_MAPA}`, // *.fbcdn.net: Mapillary thumbs behind /api/vista-calle (302); images.unsplash.com: approved section photos (section-visuals.ts, category-images.ts); flagcdn.com: phone-input flags
     // cdn.jsdelivr.net: el lector de fotos de vacantes (tesseract.js) baja de ahí
     // su motor y el modelo de idioma; la imagen se lee en el dispositivo.
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://accounts.google.com https://connect.facebook.net https://cdn.jsdelivr.net",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    // static.cloudflareinsights.com: the Cloudflare Web Analytics beacon the edge injects (it reports to cloudflareinsights.com).
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://accounts.google.com https://connect.facebook.net https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
+    // accounts.google.com: the Google Identity button loads its stylesheet from /gsi/style.
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
     "font-src 'self' data: https://fonts.gstatic.com",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com https://places.googleapis.com https://translation.googleapis.com https://api.cloudinary.com https://www.facebook.com https://cdn.jsdelivr.net ${ORIGENES_DE_MAPA}`,
+    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com https://places.googleapis.com https://translation.googleapis.com https://api.cloudinary.com https://www.facebook.com https://cdn.jsdelivr.net https://cloudflareinsights.com https://accounts.google.com ${ORIGENES_DE_MAPA}`,
     "frame-src 'self' https://accounts.google.com https://www.facebook.com",
     // MapLibre 6 arranca su worker desde un archivo propio del build (mismo
     // origen, 'self'); `blob:` se queda por tesseract.js (lector de vacantes),
