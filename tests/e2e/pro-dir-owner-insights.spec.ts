@@ -34,7 +34,8 @@ for(const language of ['es','en'] as const)test(`Mi negocio insights: statistics
   const guest=await browser.newContext({baseURL:origin});const g=await guest.newPage();
   const view=g.waitForResponse(r=>r.url().endsWith(`/api/lugar/${slug}/actividad`)&&r.request().method()==='POST');
   await gotoOK(g,`${prefix}/negocios/${slug}`);
-  const viewRes=await view;expect(viewRes.status()).toBe(200);expect(await viewRes.json()).toEqual({counted:true});
+  // Status only: reading the body of a request the page made can hang under request interception; the count is checked below.
+  expect((await view).status()).toBe(200);
   expect((await postJson(guest,`/api/lugar/${slug}/actividad`,{metric:'call'})).body).toEqual({counted:true});
   expect((await postJson(guest,`/api/lugar/${slug}/actividad`,{metric:'call'})).body).toEqual({counted:false});
   expect((await postJson(guest,`/api/lugar/${slug}/actividad`,{metric:'view'})).body).toEqual({counted:false});
