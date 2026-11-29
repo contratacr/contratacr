@@ -1,5 +1,5 @@
 import "server-only";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { publicRpc } from "@/lib/edge-cache/public-rpc";
 import { parseSearchParams, type DirectorySearchResult, type SearchVertical } from "@/lib/directory/search-schemas";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { placeCardExtras } from "@/lib/directory/card-extras";
@@ -22,10 +22,11 @@ export async function loadTopPlaces(only?: string): Promise<TopPlace[]> {
   const work = (async () => {
     const parsed = parseSearchParams(new URLSearchParams({ vertical: section, sort: sectionRatingSort(section) ? "best_rated" : "relevance", limit: "10" }));
     if (!parsed.ok) return [];
-    const { data, error } = await createAdminClient().rpc("dir_search", {
+    // IO budget (2026-11-29): same Top 10 for every visitor → edge cache (public-rpc.ts).
+    const { data, error } = await publicRpc("dir_search", {
       p_vertical: parsed.vertical, p_q: parsed.q, p_filters: parsed.filters, p_lat: parsed.lat, p_lng: parsed.lng,
       p_radius_km: parsed.radiusKm, p_sort: parsed.sort, p_cursor: parsed.cursor, p_limit: 10,
-    });
+    }, { freshSeconds: 300 });
     if (error || !data) return [];
     const items = (data as DirectorySearchResult).items.flatMap((i) => (i.kind === "place" && i.rating.count > 0 && i.rating.average != null ? [i] : []));
     if (!items.length) return [];

@@ -20,6 +20,14 @@ let openUntil = 0;
 // Set when the breaker opens, cleared by the first answer: while set, one timeout is enough to reopen.
 let tripped = false;
 
+// IO budget (2026-11-29): the Worker's anonymous page cache (src/lib/edge-cache/page-cache.ts) must never store a page
+// rendered while Supabase was failing. Every failure stamps the time on the isolate's global scope (shared by the
+// Worker wrapper and the Next handler); a page whose render overlapped a failure is served but not stored.
+export const SUPABASE_FAILURE_STAMP = "__ccrSupabaseLastFailureAt";
+function stampFailure(now: number) {
+  (globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] = now;
+}
+
 function abortError(message: string): Error {
   const error = new Error(message);
   error.name = "AbortError";
@@ -45,7 +53,10 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fet
   return async (input, init) => {
     if (unbounded(input)) return fetch(input, init);
     const now = Date.now();
-    if (now < openUntil) throw abortError("supabase-unavailable");
+    if (now < openUntil) {
+      stampFailure(now);
+      throw abortError("supabase-unavailable");
+    }
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -60,10 +71,13 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fet
     }
     try {
       const response = await fetch(input, { ...init, signal: controller.signal });
+      // Any 5xx (also a 500 from a statement timeout) marks the render as degraded for the page cache.
+      if (response.status >= 500) stampFailure(Date.now());
       if (response.status === 503 || response.status === 504 || response.status >= 520) noteTimeout(Date.now());
       else tripped = false;
       return response;
     } catch (error) {
+      stampFailure(Date.now());
       if (timedOut) {
         noteTimeout(Date.now());
         throw abortError("supabase-timeout");

@@ -1,6 +1,7 @@
 import 'server-only';
 import type {SearchSort} from './search-schemas';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {parseSearchParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
 import {DIR_HEALTH_ENABLED,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
@@ -26,11 +27,15 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  if(!parsed.ok)return {ok:false,values,reason:parsed.reason};
  // Launch flag: the health section is off (feature-flags.ts) → the page itself answers 404; never query it here.
  if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return {ok:false,values,reason:'invalid'};
- const db=createAdminClient();
+ const searchArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
+  p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit};
+ const facetArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
+ // IO budget (2026-11-29): same answer for every viewer → edge cache (public-rpc.ts). A search near the person's own
+ // location (lat/lng in the URL) is not shared: it goes straight to the database.
+ const db=createAdminClient(),near=parsed.lat!=null;
  const [search,facets]=await Promise.all([
-  db.rpc('dir_search',{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
-   p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit}),
-  db.rpc('dir_facets',{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm}),
+  near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:60}),
+  near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:120}),
  ]);
  if(search.error){
   if((search.error as {code?:string}).code==='22023')return {ok:false,values,reason:'invalid'};
@@ -61,7 +66,8 @@ export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPage
   const parsed=parseSearchParams(params,{facets:true});
   if(!parsed.ok)return null;
   if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return null;
-  const {data,error}=await createAdminClient().rpc('dir_facets',{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm});
+  const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
+  const {data,error}=parsed.lat!=null?await createAdminClient().rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
   if(error)return null;
   const total=(data as DirectoryFacets|null)?.total;
   return typeof total==='number'?total:null;

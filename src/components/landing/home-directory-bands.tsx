@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { MapPin, Star } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { publicRpc } from "@/lib/edge-cache/public-rpc";
 import { parseSearchParams, type DirectorySearchResult, type SearchVertical } from "@/lib/directory/search-schemas";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
@@ -19,10 +19,11 @@ async function nearbyPlaces() {
   try {
     const parsed = parseSearchParams(new URLSearchParams({ vertical: section, limit: "6" }));
     if (!parsed.ok) return null;
-    const { data, error } = await createAdminClient().rpc("dir_search", {
+    // IO budget (2026-11-29): the same six cards for every visitor of the home → edge cache (public-rpc.ts).
+    const { data, error } = await publicRpc("dir_search", {
       p_vertical: parsed.vertical, p_q: parsed.q, p_filters: parsed.filters, p_lat: parsed.lat, p_lng: parsed.lng,
       p_radius_km: parsed.radiusKm, p_sort: parsed.sort, p_cursor: parsed.cursor, p_limit: 6,
-    });
+    }, { freshSeconds: 300 });
     if (error || !data) return null;
     const items = (data as DirectorySearchResult).items.flatMap((i) => (i.kind === "place" ? [i] : []));
     return items.length ? { section, items } : null;

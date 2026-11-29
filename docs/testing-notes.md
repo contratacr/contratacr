@@ -451,3 +451,15 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] 320 px: «Iniciar proyecto» y «Agregar al plan» se ponen uno debajo del otro a todo el ancho; desde 360 px van lado a lado. Si el texto envuelve, la píldora crece y nada queda cortado.
 - [ ] 360 px ES/EN: el título grande «Proyectos» / «Projects» se ve completo, sin la parte de arriba tapada por la barra.
 - [ ] Botones y enlaces en forma de píldora con alto fijo (`h-9` a `h-12`) pasan a alto mínimo (`min-h-*`) en todo `src`: con una línea se ven igual; si el texto envuelve a 320 px, la píldora crece en vez de cortar la segunda línea. Revisar sobre todo empleos, ofertas, CV, panel de administración y filtros de búsqueda.
+
+## Presupuesto de disco de Supabase (2026-11-29, `docs/infra/supabase-io-budget.md`)
+
+- [ ] Sin cookies (`curl -s -o /dev/null -D - https://test.contratacr.com/restaurantes` dos veces): la primera dice `X-CCR-Edge-Cache: MISS`, la segunda `HIT`; pasado 1 minuto, `STALE` una vez y luego `HIT` de nuevo. Lo mismo en `/en/restaurantes`, `/lugares`, otras secciones y `/negocios/<slug>` (y `/menu`). El HTML es el mismo que sin caché (mismo listado, mismo «Abierto ahora» con hasta 1 minuto de atraso).
+- [ ] Con cualquier cookie (sesión, idioma, aviso de la app, dispositivo) la página dice `BYPASS` y es la de siempre: el menú con sesión, el aviso de descarga y la elección de idioma no salen nunca de la caché.
+- [ ] iPhone Safari, Android y computadora reciben cada uno su versión (aviso de la App Store / descarga Android / ninguno): la clave de la caché separa esos tres casos.
+- [ ] Con la base caída no se guarda ninguna página: después de la caída, la sección sale con resultados, no con «La búsqueda no está disponible» guardado.
+- [ ] `/api/directorio/search` y `/api/directorio/facets` sin ubicación: la segunda llamada igual dice `X-CCR-Edge-Cache: HIT` y no gasta los límites (que escriben en la base); con `lat`/`lng` dicen `BYPASS` y van siempre a la base.
+- [ ] Portada (lugares destacados), Top 10 de la app, «Mis listas» (sugerencias) y «Lugares similares cerca» de la ficha salen iguales; sus datos se renuevan a los 5–10 minutos.
+- [ ] Ficha: el contador de visitas del dueño («Mi negocio › Estadísticas») sigue contando 1 por dispositivo, lugar y día; recargar la ficha muchas veces no suma ni escribe en la base (marca en la caché del Worker); más de 30 eventos por minuto del mismo dispositivo responden 429. Una persona sin sesión ya no consulta la sesión.
+- [ ] Migración 597: `dir_search` y `dir_facets` con `work_mem` 16 MB (sin archivos temporales en las secciones). Aplicarla en test con el workflow «Supabase migrations».
+- [ ] Workflow «Supabase migrations» con `io_diagnostic=true`, `target=test`, `dry_run=true`: imprime el informe de solo lectura (consultas que más leen del disco, tamaños, lecturas secuenciales, caché, trabajos de pg_cron) en el resumen de la corrida; rechaza producción.

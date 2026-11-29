@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {cn} from '@/lib/utils';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -157,8 +158,10 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const [distribution,brandFull,nearby]=await Promise.all([
   reviewData&&reviewData.summary.count>0&&claim.data?.id?reviewDistribution(db,claim.data.id as string):Promise.resolve(null),
   placeBrand&&placeBrand.branches>1?db.rpc('dir_brand_public',{p_slug:placeBrand.slug}):Promise.resolve(null),
-  place.status==='published'&&searchVertical?db.rpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
-   p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11}):Promise.resolve(null),
+  // IO budget (2026-11-29): «Lugares similares cerca» is a full section search keyed only by the place (its own
+  // location, never the visitor's) → edge cache (public-rpc.ts), 10 minutes.
+  place.status==='published'&&searchVertical?publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
+   p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:600}):Promise.resolve(null),
  ]);
  const branches=brandFull&&!brandFull.error&&brandFull.data&&!('mergedInto' in (brandFull.data as object))?nearestBranches((brandFull.data as PublicBrand).branches,slug,place.location,4):[];
  const similar=nearby&&!nearby.error&&nearby.data?((nearby.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10):[];

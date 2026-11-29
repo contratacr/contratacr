@@ -30,6 +30,11 @@ on:
         required: false
         type: boolean
         default: false
+      io_diagnostic:
+        description: "SOLO TEST y SOLO LECTURA: consumo de disco de la base (pg_stat_statements, tamaños, lecturas secuenciales, caché) con scripts/ci/supabase-io-diagnostic.sql. No cambia nada; usar con dry_run=true."
+        required: false
+        type: boolean
+        default: false
       pro_demo:
         description: "SOLO TEST: crea o actualiza la cuenta ficticia demo-pro@contratacr.test (Pro activo) y la llena con datos de ejemplo de cada sección Pro (scripts/pro/demo/seed-pro-demo.mjs). Con dry_run solo cuenta. Repetirlo es seguro."
         required: false
@@ -71,6 +76,10 @@ jobs:
           fi
           if [ "${{ inputs.directory_data }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
             echo "::error::directory_data only runs against test."
+            exit 1
+          fi
+          if [ "${{ inputs.io_diagnostic }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
+            echo "::error::io_diagnostic only runs against test."
             exit 1
           fi
           if [ "${{ inputs.pro_demo }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
@@ -243,6 +252,34 @@ jobs:
           else
             node scripts/directory/run-test-data.mjs test --pois "$out/osm-pois.json" --admin-areas "$out/osm-admin-areas.json" --apply
           fi
+
+      # Disk IO diagnostic on TEST only (2026-11-29, docs/infra/supabase-io-budget.md): READ ONLY. The session is forced
+      # read only (default_transaction_read_only=on), every statement has a 60 s limit, statistics are never reset and no
+      # extension is created. Same guard as directory_data: test target, test branch, test project URL.
+      - name: IO diagnostic guard (test only)
+        if: ${{ inputs.io_diagnostic == true }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET_ENV" != "test" ] || [ "${{ github.ref }}" != "refs/heads/test" ]; then
+            echo "::error::io_diagnostic only runs against test, from the test branch."; exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            *"$PRODUCTION_SUPABASE_PROJECT_REF"*) echo "::error::The database URL names the production project."; exit 1 ;;
+            *"$TEST_SUPABASE_PROJECT_REF"*) ;;
+            *) echo "::error::The database URL is not the test project."; exit 1 ;;
+          esac
+          node scripts/ci/validate-supabase-target.mjs db SUPABASE_DB_URL "$TEST_SUPABASE_PROJECT_REF"
+
+      - name: IO diagnostic (test, read only)
+        if: ${{ inputs.io_diagnostic == true && inputs.target == 'test' }}
+        env:
+          PGOPTIONS: "-c default_transaction_read_only=on -c statement_timeout=60000 -c lock_timeout=5000"
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/supabase-io-diagnostic.sql | tee io-diagnostic.txt
+          { echo '```'; cat io-diagnostic.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # Pro demo company on TEST only (2026-11-28): the fictitious account demo-pro@contratacr.test (reserved .test domain,
       # confirmed through the admin API, so no mail is sent) gets an active Pro grant and example data («Ejemplo») for each

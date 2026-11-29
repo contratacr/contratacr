@@ -1,6 +1,7 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_HEALTH_ENABLED,isHealthSearchVertical,isListingSearchVertical,withoutDisabledVerticals,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
+import {peekPublicRpc,publicRpc,type EdgeCacheState} from '@/lib/edge-cache/public-rpc';
 import {encodeCursor,parseSearchParams,type DirectorySearchResult} from '@/lib/directory/search-schemas';
 
 // Multivertical F6 (LOCAL development only): GET /api/directorio/search → dir_search (service role, server side).
@@ -14,8 +15,15 @@ const fail=(status:number,reason:string,error:string)=>Response.json({error,reas
 
 export async function GET(req:Request){
  if(!DIR_ENABLED)return new Response(null,{status:404,headers:base});
- const limited=await enforceRateLimit(req,'dir-search',60,60_000);if(limited)return limited;
  const parsed=parseSearchParams(new URL(req.url).searchParams);
+ // IO budget (2026-11-29, docs/infra/supabase-io-budget.md): a cached answer (Cloudflare Cache API, public-rpc.ts) is
+ // served before the limits, which only protect the database (each limit is a database write). Never for a search near
+ // the person's own location (lat/lng).
+ const args=parsed.ok?{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
+  p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit}:null;
+ const shared=!!parsed.ok&&parsed.lat==null&&(DIRECTORY_LISTINGS_ENABLED||!isListingSearchVertical(parsed.vertical))&&(DIR_HEALTH_ENABLED||!isHealthSearchVertical(parsed.vertical));
+ if(shared&&args){const hit=await peekPublicRpc<DirectorySearchResult>('dir_search',args,{freshSeconds:60});if(hit?.data)return ok(hit.data,parsed.ok?parsed.q:null,hit.cache);}
+ const limited=await enforceRateLimit(req,'dir-search',60,60_000);if(limited)return limited;
  if(!parsed.ok){
   const msg={vertical:'Elija una sección.',location:'Revise la ubicación o la distancia.',cursor:'La página solicitada ya no es válida. Vuelva a buscar.',sort:'Ese orden no está disponible aquí.',product:'Escriba un producto para filtrar u ordenar por precio.',invalid:'Revise los filtros.'}[parsed.reason];
   return fail(400,parsed.reason,msg);
@@ -25,15 +33,18 @@ export async function GET(req:Request){
  if(!DIRECTORY_LISTINGS_ENABLED&&isListingSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  const global=await enforceRateLimitKey('dir-search:'+parsed.vertical,1200,60_000);if(global)return global;
- const {data,error}=await createAdminClient().rpc('dir_search',{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
-  p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit});
+ const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:60}):{...await createAdminClient().rpc('dir_search',args!),cache:'BYPASS' as const};
+ const {data,error}=r;
  if(error){
   const code=(error as {code?:string}).code;
   if(code==='22023')return fail(400,'invalid','Revise los filtros.');
   console.error('[directorio/search] failed',code);
   return fail(503,'unavailable','La búsqueda no está disponible en este momento.');
  }
- const raw=data as DirectorySearchResult,result={...raw,items:withoutDisabledVerticals(raw.items)};
- return Response.json({...result,q:parsed.q,nextCursor:result.nextCursor?encodeCursor(result.nextCursor):null},
-  {headers:{...base,'Cache-Control':'public, max-age=30, s-maxage=60, stale-while-revalidate=60'}});
+ return ok(data as DirectorySearchResult,parsed.q,r.cache);
+}
+function ok(raw:DirectorySearchResult,q:string|null,cache:EdgeCacheState){
+ const result={...raw,items:withoutDisabledVerticals(raw.items)};
+ return Response.json({...result,q,nextCursor:result.nextCursor?encodeCursor(result.nextCursor):null},
+  {headers:{...base,'Cache-Control':'public, max-age=30, s-maxage=60, stale-while-revalidate=60','X-CCR-Edge-Cache':cache}});
 }
