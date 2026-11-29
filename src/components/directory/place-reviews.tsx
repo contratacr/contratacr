@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
+import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {useRouter} from 'next/navigation';
 import {Camera} from 'lucide-react';
 import {PhotoPicker,PlacePhotoUpload,uploadPlacePhotos} from './place-photo-upload';
@@ -33,24 +33,38 @@ const REASONS:Record<string,[string,string]>={
 const noSubscribe=()=>()=>{};
 /** dir_place_reviews_sorted item (migration 604): the public item + «Útil» count and the visitor's own state. */
 type VotedReview=PublicPlaceReview&{helpful:number;votedByMe:boolean;mine:boolean};
+/** The page's list when it came from dir_place_reviews_sorted('recientes') (it carries canVote); null for the plain list. */
+type VotedState={items:VotedReview[];canVote:boolean};
+function seeded(initial:PublicPlaceReviews&{canVote?:boolean}):VotedState|null{
+ return typeof initial.canVote==='boolean'?{items:initial.items as VotedReview[],canVote:initial.canVote}:null;
+}
 
-export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,distribution=null,placeName,vertical,questions=[]}:{/** 548: open «¿Sabe si este lugar…?» keys, asked after the review is posted. */questions?:string[];/** 547: section of the place (photo categories of the «¿Tiene fotos?» prompt). */vertical?:string;slug:string;locale:string;initial:PublicPlaceReviews;signedIn:boolean;manage?:ReplyTarget[]|null;note?:string;distribution?:number[]|null;placeName?:string}){
+export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,distribution=null,placeName,vertical,questions=[]}:{/** 548: open «¿Sabe si este lugar…?» keys, asked after the review is posted. */questions?:string[];/** 547: section of the place (photo categories of the «¿Tiene fotos?» prompt). */vertical?:string;slug:string;locale:string;initial:PublicPlaceReviews&{/** Present when the page read dir_place_reviews_sorted (items then carry helpful/votedByMe/mine). */canVote?:boolean};signedIn:boolean;manage?:ReplyTarget[]|null;note?:string;distribution?:number[]|null;placeName?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const router=useRouter();
  const [askPhotos,setAskPhotos]=useState(false),[posted,setPosted]=useState(false),[photos,setPhotos]=useState<File[]>([]),[photoNote,setPhotoNote]=useState<string|null>(null),[rights,setRights]=useState(false);
  const sectionRef=useRef<HTMLElement>(null),action=useRef('');
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
- // Yelp parity Y12/Y13 (migration 604): sort + «Útil» votes. The page renders the newest-first list; the sorted list with
- // counts (and the visitor's own votes) is read after mount, again on every sort change and after router.refresh().
- const [sort,setSort]=useState<ReviewSortKey>('recientes'),[voted,setVoted]=useState<{items:VotedReview[];canVote:boolean}|null>(null),[sorting,setSorting]=useState(false);
- const request=useRef(0);
- useEffect(()=>{
+ // Yelp parity Y12/Y13 (migration 604): sort + «Útil» votes.
+ // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the list used to be fetched again after mount and after every
+ // router.refresh(), and the «Útil» counts and the visitor's votes appeared late (count stays null until then). The
+ // page now sends the newest-first list WITH counts and votes, so it is used as is; the list is read again only when
+ // the person changes the sort, or after a refresh while another sort is chosen.
+ const [sort,setSort]=useState<ReviewSortKey>('recientes'),[voted,setVoted]=useState<VotedState|null>(()=>seeded(initial)),[sorting,setSorting]=useState(false);
+ const request=useRef(0),sortRef=useRef(sort);
+ const load=useCallback((next:ReviewSortKey)=>{
   const n=++request.current;
-  fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas?orden=${sort}`,{cache:'no-store'})
+  fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas?orden=${next}`,{cache:'no-store'})
    .then(r=>r.ok?r.json():null)
    .then((data:{items?:VotedReview[];canVote?:boolean}|null)=>{if(n!==request.current)return;if(data&&Array.isArray(data.items))setVoted({items:data.items,canVote:!!data.canVote});setSorting(false);})
    .catch(()=>{if(n===request.current)setSorting(false);});
- },[slug,sort,initial]);
+ },[slug]);
+ // A new server list (router.refresh() after the person's own review): on «Más recientes» it is the list, already with
+ // counts; on another sort the sorted list is read again (also when the page sent the plain list without counts).
+ const [shown,setShown]=useState(initial);
+ if(shown!==initial){setShown(initial);const fresh=seeded(initial);if(sort==='recientes'&&fresh)setVoted(fresh);}
+ useEffect(()=>{if(sortRef.current==='recientes'&&seeded(initial))return;load(sortRef.current);},[initial,load]);
+ const changeSort=(next:ReviewSortKey)=>{sortRef.current=next;setSorting(true);setSort(next);load(next);};
  const toggleHelpful=async(review:VotedReview):Promise<'limit'|'error'|'login'|null>=>{
   try{
    const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas/votos`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({reviewId:review.id,helpful:!review.votedByMe})});
@@ -118,7 +132,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   </div>
   {/* Flat list with thin dividers (owner 2026-11-27, «en plano y con divisiones»): the production professional profile's
       review rows (ReviewCard classic), one under the other. */}
-  {initial.items.length>1&&<ReviewSortControl value={sort} onChange={v=>{setSorting(true);setSort(v);}} busy={sorting}/>}
+  {initial.items.length>1&&<ReviewSortControl value={sort} onChange={changeSort} busy={sorting}/>}
   <div className="flex flex-col" data-review-list={sort}>
    {items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
     <ReviewCard directory={false} wrap name={r.name} rating={r.rating} createdAt={r.createdAt} comment={r.comment}

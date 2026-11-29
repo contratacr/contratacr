@@ -573,7 +573,7 @@ export async function middleware(request: NextRequest) {
     return typeof e?.status === "number" && (e.status === 401 || e.status === 403);
   };
   try {
-    const { data, error } = await withPromiseTimeout(supabase.auth.getUser(), 6_000, "proxy-auth-timeout");
+    const { data, error } = await withPromiseTimeout(supabase.auth.getUser(), 3_000, "proxy-auth-timeout");
     if (error) sesionSinComprobar = !rechazoDefinitivo(error);
     else user = data.user ?? null;
   } catch (error) {

@@ -134,8 +134,12 @@ export default async function LocaleLayout({
   const messages = await getMessages();
   if (process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) await ensureServerCategoryCatalog();
   const operationalStatus = getOperationalStatusBanner(locale);
-  const supabase = hasSupabaseServerConfig() ? await createClient() : null;
-  const initialUser = supabase ? await safeGetUser(supabase) : null;
+  // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the layout waits for all of this before the first
+  // byte of every page. Without a Supabase session cookie there is nobody to look up, so anonymous visitors skip auth
+  // entirely; with one, the check and the navbar seed below are bounded and the browser provider reconciles afterwards.
+  const tieneSesion = (await cookies()).getAll().some((c) => c.name.startsWith("sb-") && c.name.includes("-auth-token"));
+  const supabase = hasSupabaseServerConfig() && tieneSesion ? await createClient() : null;
+  const initialUser = supabase ? await safeGetUser(supabase, 3_000) : null;
   const initialMfa = initialUser ? await getSessionMfa() : { userId: null, authenticated: false, isAdmin: false, enrolled: false, required: false };
   let initialAvatarUrl: string | null | undefined;
   // El nombre que va en la barra: si es profesional, el de su negocio. Se pide
@@ -172,7 +176,7 @@ export default async function LocaleLayout({
         // nazcan en su estado de verdad (ver `savedKeys` en use-auth).
         supabase.from("saved_items").select("item_type, item_id").eq("user_id", initialUser.id).limit(500),
         supabase.from("saved_professionals").select("professional_id").eq("client_id", initialUser.id).limit(500),
-      ]), 6_000, "layout-account-bootstrap-timeout");
+      ]), 2_500, "layout-account-bootstrap-timeout");
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;
       initialAccountName = String((professionalRow as { business_name?: string } | null)?.business_name ?? "").trim() || null;
       initialHasProfessionalProfile = !!professionalRow;

@@ -19,6 +19,7 @@ import {FileBulkBar,FilePurgePanel,useFileBulk} from './file-bulk';
 import {FileAnnotations} from './file-annotations';
 import {FileConvertButton} from './file-transfers';
 import {FileTypeIcon} from './file-type-icon';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 8 + Ronda F2-D: «Archivos» of a job. Folders and subfolders (up to 5 levels), move (drag a
@@ -156,7 +157,8 @@ export function WorkFileOrganizer({workId}:{workId:string}){
   {files.length>0&&<FileBulkBar bulk={bulk} scope="work" view={view==='trash'?'trash':'active'} all={files.map(f=>({id:f.id,revision:f.metaRevision,name:f.name}))} folders={folderOptions()} onSelectAll={()=>bulk.replace(files.map(f=>({id:f.id,revision:f.metaRevision,name:f.name})))}/>}
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  {!page?(failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar los archivos.','Could not load the files.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<p role="status">{t('Cargando archivos…','Loading files…')}</p>)
+  {/* Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the file list used plain «Cargando archivos…» text; it now shows the panel list skeleton. */}
+  {!page?(failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar los archivos.','Could not load the files.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3}/>)
    :folders.length+files.length===0?<p className="rounded-xl bg-[#f3f8fb] p-4 text-sm text-[#52627a]">{view==='trash'?t('La papelera está vacía.','The trash is empty.'):view==='favorites'?t('Todavía no hay favoritos.','No favorites yet.'):view==='search'?t('No hay archivos con ese nombre.','No files with that name.'):t('Esta carpeta está vacía. Suba archivos o cree una carpeta.','This folder is empty. Upload files or create a folder.')}</p>
    :<ul data-file-layout-list={layout} className={layout==='grid'?'grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3':'space-y-2'}>{folders.map(folderItem)}{files.map(fileItem)}</ul>}
   {preview&&<ProFilePreview target={preview} onClose={()=>setPreview(null)}/>}

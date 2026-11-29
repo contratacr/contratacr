@@ -7,6 +7,7 @@ import {CustomRolesPanel} from './custom-roles';
 import {ModulePermissionsPanel} from './module-permissions';
 import {parseTransactionalEmailView,transactionalEmailNotice,type TransactionalEmailView} from '@/lib/pro/transactional-email-copy';
 import {capabilities,capabilityLabel,companyRoles,companyTeamSchema,newCompanyInviteCode,roleLabel,type CompanyRole,type CompanyTeam,type CompanyTeamMutation} from '@/lib/pro/team-roles';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const card='rounded-2xl border border-[#d7e1ea] bg-white p-4 space-y-3';
 const control='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
@@ -35,7 +36,8 @@ export function CompanyTeamPanel({proShell=false}:{proShell?:boolean}={}){
  function invite(event:FormEvent){event.preventDefault();const value=newCompanyInviteCode(),target=email.trim().toLowerCase();void run({action:'invite',actionId:crypto.randomUUID(),email:target,role,code:value,locale:en?'en':'es'},body=>{const draft=(body.invite as {draft:{subject:string;body:string}}).draft;setIssued({code:value,email:target,subject:draft.subject,body:draft.body,mail:parseTransactionalEmailView(body.email)});setEmail('');});}
  async function enter(ownerId:string){await run({action:'enter',ownerId},()=>window.location.assign((en?'/en':'')+'/dashboard/pro'));}
  async function copy(text:string){try{await navigator.clipboard.writeText(text);setMessage(en?'Copied.':'Copiado.');}catch{setMessage(en?'Could not copy; select the text instead.':'No se pudo copiar; seleccione el texto.');}}
- if(loading&&!team)return <p role="status">{en?'Loading company roles…':'Cargando roles de la empresa…'}</p>;
+  // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): plain «Cargando roles de la empresa…» text → panel list skeleton.
+ if(loading&&!team)return <PanelListSkeleton compacto rows={3}/>;
  if(error||!team)return <p role="alert">{en?'Could not load company roles.':'No se pudieron cargar los roles de la empresa.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>;
  const manages=team.isOwner&&(!team.workspace||team.workspace.role==='admin');
  const joinForm=<form data-company-join className={card} onSubmit={event=>{event.preventDefault();void run({action:'accept',actionId:crypto.randomUUID(),code},()=>{setCode('');void showMessage({title:en?'You joined the company':'Se unió a la empresa',description:en?'Choose "Work in this company" to open it.':'Elija "Trabajar en esta empresa" para abrirla.',tone:'success'});});}}><h3 className="font-semibold">{en?'Join a company':'Unirse a una empresa'}</h3><p className="text-sm text-[#52627a]">{en?'Use this code only if a company invited you to its whole team. For access to a single job, use "Use code" in Team.':'Use este código solo si una empresa le invitó a todo su equipo. Para el acceso a un solo trabajo, use "Usar código" en Equipo.'}</p><label className="block text-sm font-semibold">{en?'Invitation code':'Código de invitación'}<input aria-label={en?'Company invitation code':'Código de invitación de la empresa'} className={control+' font-mono uppercase'} value={code} maxLength={24} onChange={event=>setCode(event.target.value)} autoComplete="off"/></label><Button disabled={busy||code.trim().length<16}>{en?'Join':'Unirme'}</Button></form>;

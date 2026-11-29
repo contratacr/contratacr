@@ -9,9 +9,13 @@ import {emptyReceiverFiscal,type FiscalReceiver} from '@/lib/pro/client-fiscal';
 import {clientFiscalSettingsSchema} from '@/lib/pro/client-fiscal';
 import {InvoiceReceiverFields} from './invoice-receiver-fields';
 import {registerProTraversalGuard} from './use-pro-search-params';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 export function ClientFiscalSettings({clientId}:{clientId:string}){
- const [mounted,setMounted]=useState(false);useEffect(()=>{const timer=setTimeout(()=>setMounted(true),0);return()=>clearTimeout(timer);},[]);
- return mounted?<ClientFiscalForm clientId={clientId}/>:null;
+ // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): this used to return null until a setTimeout(0) «mounted» flag
+ // was set, then render the form with its own «Cargando datos…» line (blank, then text, then content). The gate is gone:
+ // Modal already waits for the <body> itself (useSyncExternalStore in modal.tsx), so there is no hydration mismatch, and
+ // the first paint of the dialog is the panel list skeleton until the details arrive.
+ return <ClientFiscalForm clientId={clientId}/>;
 }
 function ClientFiscalForm({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=useCallback((es:string,eng:string)=>en?eng:es,[en]);
@@ -32,7 +36,7 @@ function ClientFiscalForm({clientId}:{clientId:string}){
  lock.current=true;setSaving(true);setError('');setNotice('');try{const response=await fetch('/api/pro/client-fiscal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(checked.data)}),body=await response.json();if(!response.ok)throw Error(response.status===409?t('Los datos para facturas cambiaron. Recárguelos antes de guardar.','Invoice details changed. Reload before saving.'):t('No se pudieron guardar los datos. Revise los datos.','Could not save settings. Check invoice details.'));setReceiver(body.receiver);setRevision(body.revision);setDirty(false);setNotice(t('Datos guardados. Se usarán en los borradores nuevos; los anteriores no cambiaron.','Details saved. New drafts will use them; existing drafts are unchanged.'));}catch(e){setError(e instanceof TypeError?t('No se pudo confirmar el guardado. Recargue para comprobarlo antes de repetir.','Could not confirm the save. Reload to check before retrying.'):(e as Error).message);}finally{lock.current=false;setSaving(false);}}
  return <><Modal title={t('Datos para facturas','Customer invoice details')} ariaLabel={t('Datos para facturas','Customer invoice details')} mobilePresentation="fullscreen" closeLabel={t('Volver al cliente','Back to customer')} onClose={()=>void close()} footer={<Button type="submit" form="pro-client-fiscal-settings" disabled={!ready||loading||saving}>{saving?t('Guardando…','Saving…'):t('Guardar datos para facturas','Save invoice details')}</Button>} footerNotice={error?<p role="alert" className="text-sm text-red-700">{error}</p>:undefined}>
  <div className="space-y-4"><p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Se reutilizan al preparar facturas para este cliente. Puede usar una razón social y un correo distintos a los de contacto. Los cambios no modifican sus facturas anteriores ni el contacto del cliente.','Used when preparing invoices for this customer. You may use a business name and email different from their contact details. Changes do not modify existing invoices or the customer contact.')}</p>
- {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}{loading&&<p role="status">{t('Cargando datos…','Loading details…')}</p>}
+ {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}{loading&&(ready?<p role="status">{t('Cargando datos…','Loading details…')}</p>:<PanelListSkeleton compacto rows={3}/>)}
  {error&&<Button type="button" variant="secondary" disabled={loading||saving} onClick={async()=>{if(await discard())void load();}}>{t('Recargar datos','Reload details')}</Button>}
  {ready&&<form id="pro-client-fiscal-settings" onSubmit={save}><fieldset disabled={loading||saving}><InvoiceReceiverFields value={receiver} onChange={value=>change({...receiver,...value})} includeName/></fieldset></form>}
  <p className="text-xs text-[#68778d]">{t('Puede completar los campos pendientes después. La identificación, actividad y domicilio requieren revisión antes de una futura emisión fiscal.','You may complete missing fields later. Identification, activity and address require review before any future fiscal issuance.')}</p></div>

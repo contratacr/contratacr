@@ -1,0 +1,69 @@
+"use client";
+
+import { Menu } from "lucide-react";
+import { useLocale } from "next-intl";
+import { usePathname, useSearchParams } from "next/navigation";
+import { SectionBrand } from "@/components/layout/section-brand";
+import { CABECERA_BOTON, CABECERA_FILA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
+import { MarketplaceRowSkeleton } from "@/components/marketplace/feed-loading";
+import { Skeleton } from "@/components/ui/content-loading";
+import { useSiteFeatures } from "@/components/site-features";
+
+const TITLES: Record<string, { es: string; en: string }> = {
+  solicitudes: { es: "Solicitudes", en: "Requests" },
+  promociones: { es: "Promociones", en: "Promotions" },
+  empleos: { es: "Empleos", en: "Jobs" },
+};
+
+/**
+ * loading.tsx of /solicitudes, /promociones and /empleos (instant load, 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md).
+ * The section layout (navbar) is already on screen. Before, a refresh waited for the whole list on the server and
+ * painted nothing. Now the board's own frame paints at once, built from the same pieces the boards use: the real
+ * title (SectionBrand on phones, CABECERA_TITULO on computers), and the search, button and rows as the prod
+ * marketplace skeleton (MarketplaceRowSkeleton). The rows only show after 180 ms (ccr-delayed-loading), so a fast
+ * answer shows no skeleton at all.
+ * Detail, publish and edit pages under these sections keep their own behaviour: nothing here.
+ * The phone /solicitudes hub (directory on, no search) has another shape, so on phones it waits as before.
+ */
+export function MarketplaceListLoading({ section }: { section: keyof typeof TITLES }) {
+  const pathname = usePathname();
+  const search = useSearchParams();
+  const locale = useLocale();
+  const directory = useSiteFeatures().directorySections.length > 0;
+  if (!new RegExp(`^(?:/en)?/${section}/?$`).test(pathname)) return null;
+  const title = TITLES[section]![locale === "en" ? "en" : "es"];
+  const hub = section === "solicitudes" && directory && search.get("vista") !== "comunidad" && !search.get("q") && !search.get("location");
+  const rows = Array.from({ length: 6 }, (_, i) => <MarketplaceRowSkeleton key={i} />);
+  return (
+    <main aria-busy="true" className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden">
+      {!hub && (
+        <section className="lg:hidden">
+          <div className={CABECERA_FILA}>
+            <span className={`${CABECERA_BOTON} order-last`} aria-hidden><Menu className={CABECERA_GLIFO} strokeWidth={2.5} /></span>
+            <SectionBrand title={title} />
+            <span className="ml-auto" />
+          </div>
+          <div className="px-4 pb-3"><Skeleton className="h-11 w-full rounded-full" /></div>
+          <div className="px-4 pb-3"><Skeleton className="h-9 w-full rounded-full" /></div>
+          <div className="border-t border-[#e5e7eb]">{rows}</div>
+        </section>
+      )}
+      <div className="relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white lg:block">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
+          <h1 className={CABECERA_TITULO}>{title}</h1>
+          <Skeleton className="h-11 w-44 rounded-full" />
+        </div>
+      </div>
+      <div className="mx-auto hidden w-full max-w-7xl lg:block lg:min-h-0 lg:flex-1 lg:px-6">
+        <div className="lg:grid lg:h-full lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
+          <section className="min-w-0 border-x border-[#e5e7eb] bg-white">{rows}</section>
+          <section className="hidden min-w-0 space-y-4 p-8 lg:block">
+            <Skeleton className="h-60 w-full rounded-2xl" />
+            <Skeleton className="h-7 w-2/3 rounded-full" />
+            <Skeleton className="h-5 w-1/3 rounded-full" />
+          </section>
+        </div>
+      </div>
+    </main>
+  );
+}

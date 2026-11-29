@@ -7,7 +7,10 @@ import { withPromiseTimeout } from "@/lib/promise-timeout";
 // React shares I/O only inside the current render/request. Never keep a pending
 // promise in module state: Workers cannot await another request's I/O safely.
 // R2 supplies cross-request caching; each new request sees admin publications.
-const catalogForRequest = cache(() => withPromiseTimeout(getApprovedCatalog(), 3_000, "catálogo de servicios: tiempo agotado"));
+// The root layout waits for this before the first byte of every page (instant load, 2026-11-29): an expired snapshot
+// is served at once (approved-catalog-cache.ts), so the bound only matters on a cold miss; then the page renders with
+// the last value or the built-in catalogue instead of waiting for the database.
+const catalogForRequest = cache(() => withPromiseTimeout(getApprovedCatalog(), 1_500, "catálogo de servicios: tiempo agotado"));
 let ultimoCatalogoEnTexto: string | null = null;
 
 function install(raw: string) {

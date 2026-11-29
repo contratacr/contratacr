@@ -123,13 +123,21 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const en=locale==='en',prefix=en?'/en':'',db=createAdminClient(),vertical=place.vertical.id;
  // Classified listings are OFF by owner decision: dealers/agencies show as places only (no listings block).
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
+ // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the reviews came from dir_place_reviews_public (no «Útil»
+ // counts, no vote state) and PlaceReviews fetched the sorted list again after mount, so the counts and the visitor's
+ // votes popped in late. The page now reads dir_place_reviews_sorted('recientes') — same items and order, plus helpful,
+ // votedByMe, mine and canVote for this visitor — the same RPC as GET /api/lugar/<slug>/resenas?orden=. It waits only
+ // for the session read, inside the same Promise.all.
+ const viewer=createClient().then(safeGetUser);
  const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes]=await Promise.all([
   db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle(),
   db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}),
-  db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}),
+  // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
+  viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
+   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;}),
   vertical==='restaurant'||vertical==='cafe_bar'?db.rpc('dir_place_menu_public',{p_slug:slug}):Promise.resolve(null),
   listingView?db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6):Promise.resolve(null),
-  createClient().then(safeGetUser),
+  viewer,
   place.hours.length?db.rpc('dir_place_hours_source',{p_slug:slug}):Promise.resolve(null),
   db.rpc('dir_place_events_public',{p_slug:slug}),
   db.rpc('dir_order_link_public',{p_slug:slug}),
@@ -148,18 +156,25 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const menuData=menu&&!menu.error?menu.data as PublicMenu|null:null;
  const placeListings=(listings?.data??[]).map(r=>mapPublicListing(r as Record<string,unknown>)).filter((l):l is PublicListing=>!!l);
  const loginHref=user?null:`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}`)}`;
- const manage=user?await replyTargets(db,user.id,slug):null;
  const reportPrices=place.status==='published'&&vertical in PRICE_REPORT_KINDS;
  // The review reply editor posts to /api/pro/review-replies, so it is offered only while Pro is on.
  // «Mi empresa» shortcut (free, outside Pro): only the owner/managers of THIS claimed place see the shortcut (not Pro team members).
- const managesHere=!!user&&(await businessPlaces(db,user.id)).some(p=>p.slug===slug);
  const appUrl=(process.env.NEXT_PUBLIC_APP_URL||'https://contratacr.com').replace(/\/$/,'');
  const reviewData=reviews.data&&!reviews.error?reviews.data as PublicPlaceReviews:null;
  // Rating summary (Yelp model): counts per star, only when there are reviews; brand branches for «Otras sucursales».
  // «Lugares similares cerca» (2026-11-26 redesign): same section, nearest first (best rated when the place has no location).
  const section=placeSectionById(vertical),searchVertical=section&&(PLACE_SEARCH_VERTICALS as readonly string[]).includes(section.section)?section.section:null;
  const loc=place.location;
- const [distribution,brandFull,nearby]=await Promise.all([
+ // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): these reads used to go one after another (five
+ // waves before the first byte); everything that only needs the place, the claim or the person now goes out together.
+ const placeId=claim.data?.id as string|undefined;
+ const [manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,nearby]=await Promise.all([
+  user?replyTargets(db,user.id,slug):Promise.resolve(null),
+  user?businessPlaces(db,user.id):Promise.resolve([] as {slug:string}[]),
+  placeId?placePhotoMeta(db,placeId):Promise.resolve(undefined),
+  place.status==='published'?db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:user?.id??null}):Promise.resolve(null),
+  !placeId||place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeStreetViews([placeId],db),
+  place.status==='published'&&claim.data?.claim_status==='claimed'&&!!placeId?db.rpc('dir_place_messaging_ok',{p_place:placeId}):Promise.resolve(null),
   reviewData&&reviewData.summary.count>0&&claim.data?.id?reviewDistribution(db,claim.data.id as string):Promise.resolve(null),
   placeBrand&&placeBrand.branches>1?db.rpc('dir_brand_public',{p_slug:placeBrand.slug}):Promise.resolve(null),
   // IO budget (2026-11-29): «Lugares similares cerca» is a full section search keyed only by the place (its own
@@ -167,19 +182,18 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   place.status==='published'&&searchVertical?publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
    p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:600}):Promise.resolve(null),
  ]);
+ const manage=manageP;
+ const managesHere=!!user&&businessList.some(p=>p.slug===slug);
  const branches=brandFull&&!brandFull.error&&brandFull.data&&!('mergedInto' in (brandFull.data as object))?nearestBranches((brandFull.data as PublicBrand).branches,slug,place.location,4):[];
  const similar=nearby&&!nearby.error&&nearby.data?((nearby.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10):[];
  const cardExtras=branches.length||similar.length?await placeCardExtras([...branches.map(b=>b.slug),...similar.map(i=>i.slug)]):{};
  const branchExtras=cardExtras;
  // «Vista de la calle» (Mapillary, CC BY-SA 4.0): only when the place has no photo of its own (dir_place_street_view, 543).
- const placeId=claim.data?.id as string|undefined;
- const photoMeta=placeId?await placePhotoMeta(db,placeId):undefined;
  const photoVertical=menuSectionOf(vertical,place.attributes.kind)??vertical;
  // 548: «¿Sabe si este lugar…?» — community-confirmed attributes and what this person already answered.
- const attrRes=place.status==='published'?await db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:user?.id??null}):null;
  const attrState=attrRes&&!attrRes.error?attrRes.data as AttrState|null:null;
  const reviewQuestions=(()=>{const out:string[]=[];for(;;){const k=nextAttrQuestion(vertical,place.attributes,attrState,out);if(!k)break;out.push(k);}return out;})();
- const ownStreetView=!placeId||place.media.some(m=>m.kind==='photo')?null:(await placeStreetViews([placeId],db)).get(placeId)??null;
+ const ownStreetView=streetViews&&placeId?streetViews.get(placeId)??null:null;
  // Spread on purpose: PlacePage renders slots.streetView once place-page.tsx declares it (until then it is ignored).
  const streetViewSlot=ownStreetView?{streetView:<PlaceStreetView view={ownStreetView} en={en} placeName={place.name}/>}:{};
  const reviewNote=!isServiceReviewVertical(vertical)?undefined:vertical==='banking'
@@ -189,7 +203,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    :'Las reseñas solo pueden describir la atención y el servicio (puntualidad, trato, limpieza, tiempo de espera). No tratan sobre diagnósticos, tratamientos ni resultados, y ContrataCR no da consejo médico.');
  const published=place.status==='published';
  // 581: claimed places with an active manager take messages and quote requests (the SQL checks it again on send).
- const takesMessages=published&&claim.data?.claim_status==='claimed'&&!managesHere&&!!placeId&&!!(await db.rpc('dir_place_messaging_ok',{p_place:placeId})).data;
+ const takesMessages=published&&claim.data?.claim_status==='claimed'&&!managesHere&&!!placeId&&!!messagingOk?.data;
  const aboutText=ownerAbout&&!ownerAbout.error&&typeof ownerAbout.data==='string'?ownerAbout.data:null;
  // «Desde» slot of the contact card: the lowest current fuel price per litre of a gas station (price data only, never invented).
  const fuelPrices=vertical==='fuel'&&prices.data&&!prices.error?(prices.data as PublicPriceCurrent).items.filter(i=>i.current&&i.item.unitBase==='l').map(i=>i.current!):[];

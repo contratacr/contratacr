@@ -494,4 +494,11 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] `/dashboard/pro` al refrescar: un solo esqueleto, sin la línea de texto "Cargando…" antes.
 - [ ] Enlaces viejos `/dashboard/cliente?tab=...` llevan directo a Mi panel (con la pestaña correcta), sin la rueda que gira.
 - [ ] Con el directorio apagado (producción) la portada se ve igual que antes.
+- [ ] Con la base de test caída o lenta, cualquier página manda su primer byte sin esperar varios segundos (antes ~4 s). Sin sesión no se consulta la sesión en el servidor.
+- [ ] Visitante sin cookies: la segunda visita a `/`, `/restaurantes` o `/negocios/<slug>` responde `X-CCR-Edge-Cache: HIT` (antes siempre MISS). Con sesión iniciada sigue siendo BYPASS y la página es la personal.
+- [ ] `/solicitudes`, `/promociones`, `/empleos` al refrescar: el título real de la sección aparece de inmediato y, si la lista tarda, filas en gris del mismo tamaño. El detalle, publicar y editar no cambian (un empleo inexistente sigue dando 404).
+- [ ] `/yo` sin sesión lleva al login (307). Con sesión: la barra real y luego la lista, sin pantalla en blanco.
+- [ ] Ficha de negocio: los votos "Útil" y el estado de su voto vienen con la página, sin aparecer después. Cambiar el orden de las reseñas sí vuelve a pedirlas.
+- [ ] `/categorias?vista=negocios` abre directo en la pestaña Negocios, sin pasar por Servicios.
+- [ ] Panel Pro (equipo, tareas, solicitudes de anuncios, archivos): esqueleto de lista en vez del texto "Cargando...". Las tarjetas de inicio de Clientes potenciales no aparecen de golpe empujando la lista.
 - [ ] En computadora (directorio encendido) no se descarga ninguna foto `/hero/slides/`. En el iPhone, la diapositiva siguiente baja una sola vez y en vertical (`-p-`), sin bajar también la horizontal `-l-`.

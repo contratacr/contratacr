@@ -1,5 +1,5 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useState,useSyncExternalStore} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 
@@ -8,9 +8,17 @@ import {Button} from '@/components/ui/button';
  * The person can hide it; that choice is a per-viewer convenience kept in the browser.
  */
 const storeKey='contratacr-pro-lead-onboarding-hidden-v1';
+// Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): `hidden` used to start true (nothing rendered) and a
+// setTimeout(0) effect read localStorage and then showed the strip, so the lead list jumped down after the first
+// paint. The stored choice is now read during render through useSyncExternalStore. The server snapshot is «not
+// hidden», the state of a first-time visitor (the most common case and the strip's purpose); only someone who
+// already pressed «Ocultar» and lands on this strip during hydration sees it once before it goes away. When the strip
+// mounts after hydration (the usual case: the lead list loads on the client), the real value is used from the start.
+function subscribeHidden(change:()=>void){window.addEventListener('storage',change);return()=>window.removeEventListener('storage',change);}
+function readHidden(){try{return localStorage.getItem(storeKey)==='1';}catch{return false;}}
+const serverHidden=()=>false;
 export function LeadOnboardingTiles({disabled,onCreate,onImport,onContactForm}:{disabled?:boolean;onCreate:()=>void;onImport:()=>void;onContactForm:()=>void}){
- const en=useLocale()==='en',[hidden,setHidden]=useState(true);
- useEffect(()=>{const timer=setTimeout(()=>{try{setHidden(localStorage.getItem(storeKey)==='1');}catch{setHidden(false);}},0);return()=>clearTimeout(timer);},[]);
+ const en=useLocale()==='en',stored=useSyncExternalStore(subscribeHidden,readHidden,serverHidden),[dismissed,setHidden]=useState(false),hidden=dismissed||stored;
  if(hidden)return null;
  const tiles:[string,string,string,()=>void][]=[
   ['create',en?'Create lead':'Crear solicitud',en?'Add one by hand with its customer, source and forecast.':'Agregue una a mano con su cliente, origen y previsión.',onCreate],

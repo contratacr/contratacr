@@ -53,6 +53,11 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
     generation.current++;controller.current?.abort();busy.current=false;
     if(feedbackTimer.current)clearTimeout(feedbackTimer.current);
     const epoch=generation.current;
+    // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the boards seed q/location (and the job filters) from the URL,
+    // so on the first render key===initialKey and nothing refetches. This microtask still re-set an identical state
+    // (an extra render of the whole list); it now leaves the state alone when it already holds the server page.
+    const s0=stateRef.current;
+    if(key===initialKey&&s0.key===key&&s0.page===initial&&!s0.loading&&!s0.error&&!s0.replacing)return;
     queueMicrotask(()=>{if(mounted.current&&generation.current===epoch)setState(key===initialKey?{contacts:contactSnapshots(initial),key,page:initial,loading:false,feedback:false,error:false,replacing:false}:{key,page:undefined,loading:true,feedback:false,error:false,replacing:true});});
     if(key===initialKey)return;
     const scroll=sentinel.current?.closest<HTMLElement>(".ccr-lista-tablero");if(scroll)scroll.scrollTop=0;

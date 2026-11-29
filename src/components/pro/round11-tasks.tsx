@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {teamTaskFileManageResultSchema,teamTaskFilesPageSchema,type TeamTaskFile} from '@/lib/pro/team-task-discussion';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 11 (row 16): manage a task attachment — change the name shown, send it to the task trash and
@@ -55,9 +56,10 @@ export function TaskFileTrash({context,accountId,canWrite,refreshKey,onChanged}:
  }
  return <section data-task-file-trash-list className="space-y-2">
   <Button type="button" variant="outline" className="min-h-11" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?(en?'Hide task trash':'Ocultar papelera de la tarea'):(en?'Task trash':'Papelera de la tarea')}</Button>
+  {/* Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the task trash list used plain «Cargando…» text; it now shows the panel list skeleton. */}
   {open&&<div className="space-y-2">
    {error&&<p role="alert" className="text-sm text-[#8a2a1b]">{error}</p>}
-   {items===null&&!error?<p role="status" className="text-sm text-slate-600">{en?'Loading…':'Cargando…'}</p>:items?.length===0?<p className="text-sm text-slate-600">{en?'The task trash is empty.':'La papelera de la tarea está vacía.'}</p>:
+   {items===null&&!error?<PanelListSkeleton compacto rows={3}/>:items?.length===0?<p className="text-sm text-slate-600">{en?'The task trash is empty.':'La papelera de la tarea está vacía.'}</p>:
     <ul className="space-y-2">{items?.map(file=><li key={file.id} data-task-trashed-file={file.id} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d7e1ea] bg-white p-3"><span className="min-w-0 break-all text-sm font-semibold">{file.displayName??file.name}<span className="block text-xs font-normal text-slate-600">{file.actorName}</span></span>
      {canWrite&&(file.actorId===accountId||context.ownerId===accountId)&&<Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void restore(file)}>{en?'Restore':'Restaurar'}</Button>}</li>)}</ul>}
    <p className="text-xs text-slate-600">{en?'Files in the trash are kept; they are only hidden from the task list.':'Los archivos de la papelera se conservan; solo se ocultan de la lista de la tarea.'}</p>

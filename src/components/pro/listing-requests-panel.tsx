@@ -3,6 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {Inbox,Mail,Phone} from 'lucide-react';
 import {formatDate} from '@/lib/directory/listing-public';
 import {listingRequestKindLabel,listingRequestPageSchema,listingRequestSlotLabel,type ListingRequest,type ListingRequestPage} from '@/lib/directory/listing-requests';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Multivertical V5 (2026-11-28): requests on the seller's listings ("Me interesa", test drive, visit) inside the Pro
@@ -43,7 +44,8 @@ export function ListingRequestsPanel({vertical,locale,actor}:{vertical:'vehiculo
    <button type="button" className={btn} aria-pressed={showClosed} onClick={()=>setShowClosed(v=>!v)}>{showClosed?t('Ver abiertas','Show open'):t('Ver cerradas','Show closed')}</button>
   </header>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  {!page&&!error?<p role="status" className="text-sm">{t('Cargando…','Loading…')}</p>
+  {/* Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the requests list used plain «Cargando…» text; it now shows the panel list skeleton. */}
+  {!page&&!error?<PanelListSkeleton compacto rows={3}/>
    :!items.length?<p className="text-sm text-slate-700" data-listing-requests-empty>{showClosed?t('No hay solicitudes cerradas.','No closed requests.'):t('Aún no tiene solicitudes. Aparecen aquí cuando alguien pulsa "Me interesa" o pide una cita en uno de sus anuncios.','No requests yet. They appear here when someone presses "I am interested" or asks for an appointment on one of your listings.')}</p>
    :<ul className="space-y-3">{items.map(item=><li key={item.requestId} data-listing-request={item.requestId} data-status={item.status} className="space-y-2 rounded-xl bg-[#f6f9fc] p-3">
     <div className="flex flex-wrap items-center gap-2">

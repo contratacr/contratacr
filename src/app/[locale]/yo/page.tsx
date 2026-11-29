@@ -47,9 +47,9 @@ export default async function MeRoute({params}:{params:Promise<{locale:string}>}
  const {locale}=await params,en=locale==='en',prefix=en?'/en':'';
  const user=await safeGetUser(await createClient());
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(prefix+'/yo')}`);
- const [reviews,photos]=await Promise.all([count('dir_reviews','author_id',user.id,{col:'moderation_status',value:'published'}),count('dir_place_media','uploader_id',user.id,{col:'status',value:'active'})]);
+ // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the four reads go out together (they were two waves).
+ const [reviews,photos,myPhotos,reviewsList]=await Promise.all([count('dir_reviews','author_id',user.id,{col:'moderation_status',value:'published'}),count('dir_place_media','uploader_id',user.id,{col:'status',value:'active'}),latestPhotos(user.id),myReviews(user.id)]);
  const counts:MeCounts={reviews,photos,added:null};
- const [myPhotos,reviewsList]=await Promise.all([latestPhotos(user.id),myReviews(user.id)]);
  const meta=user.user_metadata??{},name=String(meta.full_name??meta.name??user.email?.split('@')[0]??(en?'Me':'Yo')).trim()||(en?'Me':'Yo');
  const isPro=canOffer(user),h=await headers(),host=h.get('host')??'localhost',proto=h.get('x-forwarded-proto')??'http';
  return <DirectoryShell><main id="contenido">

@@ -34,11 +34,16 @@ const professionalsTotal = unstable_cache(async () => {
   return error ? null : count;
 }, ["servicios-professionals-total-v1"], { revalidate: 600 });
 
-export default async function ServiciosPage() {
+export default async function ServiciosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): `?vista=negocios` used to be read only in the browser, so the
+  // page hydrated on the "Servicios" tab and then switched to "Negocios". The server reads it now and the client starts
+  // on the right tab (this makes the page dynamic; the catalogue and counts stay in unstable_cache).
+  const vista = (await searchParams).vista;
+  const vistaInicial = vista === "negocios" ? "negocios" : null;
   const [catalogoInicial, placeTotalsBySection, prosTotal] = await Promise.all([
     catalogoParaElCliente(),
     DIR_ENABLED ? placeTotals().catch(() => ({} as Record<string, number | null>)) : Promise.resolve({} as Record<string, number | null>),
     DIR_ENABLED ? professionalsTotal().catch(() => null) : Promise.resolve(null),
   ]);
-  return <ServiciosClient catalogoInicial={catalogoInicial} placeTotals={placeTotalsBySection} prosTotal={prosTotal} />;
+  return <ServiciosClient catalogoInicial={catalogoInicial} placeTotals={placeTotalsBySection} prosTotal={prosTotal} vistaInicial={vistaInicial} />;
 }

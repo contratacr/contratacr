@@ -21,23 +21,35 @@ const localCatalog = unstable_cache(async (project: string) => {
   return buildApprovedCatalog();
 }, ["approved-public-catalog-v1"], { revalidate: TTL_MS / 1000, tags: [LOCAL_TAG] });
 
-async function bucket(): Promise<Bucket | null> {
-  if (usesLocalProNodeCache(process.env.NODE_ENV, process.env.NEXT_PUBLIC_SUPABASE_URL)) return null;
+type Platform = { r2: Bucket | null; waitUntil: ((promise: Promise<unknown>) => void) | null };
+async function platform(): Promise<Platform> {
+  if (usesLocalProNodeCache(process.env.NODE_ENV, process.env.NEXT_PUBLIC_SUPABASE_URL)) return { r2: null, waitUntil: null };
   try {
     const { getCloudflareContext } = await import("@opennextjs/cloudflare");
     const context = await getCloudflareContext({ async: true });
-    return (context.env as { NEXT_INC_CACHE_R2_BUCKET?: Bucket }).NEXT_INC_CACHE_R2_BUCKET ?? null;
+    const ctx = context.ctx as { waitUntil?: (promise: Promise<unknown>) => void } | undefined;
+    return {
+      r2: (context.env as { NEXT_INC_CACHE_R2_BUCKET?: Bucket }).NEXT_INC_CACHE_R2_BUCKET ?? null,
+      waitUntil: ctx?.waitUntil ? ctx.waitUntil.bind(ctx) : null,
+    };
   } catch {
-    return null; // Node development and tests use completed values, never shared I/O.
+    return { r2: null, waitUntil: null }; // Node development and tests use completed values, never shared I/O.
   }
 }
+// Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): every page's root layout reads this catalogue, and
+// once the 20 s snapshot expired each request waited for the database before its first byte (about 4 s on test while
+// its database was down). Now an expired snapshot is served at once and refreshed after the response (waitUntil);
+// only a request with no snapshot at all waits, and the layout bounds that wait. One refresh per isolate at a time
+// (a timestamp, never a pending promise: Workers must not await another request's I/O).
+const REFRESH_GAP_MS = 10_000;
+let lastBackgroundRefresh = 0;
 function valid(value: Snapshot | null): value is Snapshot {
   return !!value && Number.isFinite(value.expiresAt) && Array.isArray(value.catalog?.categories)
     && Array.isArray(value.catalog?.groups) && Array.isArray(value.catalog?.categoryFlags);
 }
 
 export async function getApprovedCatalog({ refresh = false } = {}): Promise<ApprovedCatalog> {
-  const r2 = await bucket();
+  const { r2, waitUntil } = await platform();
   const project = new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname;
   const key = `public-catalog/v1/${project}.json`;
   if (!r2) {
@@ -50,6 +62,17 @@ export async function getApprovedCatalog({ refresh = false } = {}): Promise<Appr
       previous = await withPromiseTimeout(r2.get(key), 1500, "catalog-cache-read-timeout");
       const snapshot = previous ? await previous.json() : null;
       if (!refresh && valid(snapshot) && snapshot.expiresAt > Date.now()) return snapshot.catalog;
+      if (!refresh && valid(snapshot) && waitUntil) {
+        if (Date.now() - lastBackgroundRefresh > REFRESH_GAP_MS) {
+          lastBackgroundRefresh = Date.now();
+          const etag = previous!.etag;
+          waitUntil((async () => {
+            const catalog = await buildApprovedCatalog();
+            await r2.put(key, JSON.stringify({ catalog, expiresAt: Date.now() + TTL_MS }), { onlyIf: { etagMatches: etag } });
+          })().catch(() => undefined));
+        }
+        return snapshot.catalog;
+      }
     } catch { /* A cache outage must not prevent a fresh database read. */ }
   }
 

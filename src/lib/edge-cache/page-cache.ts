@@ -9,11 +9,13 @@ import { SUPABASE_FAILURE_STAMP } from "../supabase/bounded-fetch";
 //
 // Only these requests are served from or stored in the cache, everything else goes straight to Next:
 // - GET (or HEAD, read only) of a directory section (/restaurantes, /en/restaurantes, /lugares…) or a place page (/negocios/<slug>, /menu);
+// - the home (/, /en) too since 2026-11-29;
 // - with NO Cookie header at all (no session, no device cookie, no language/banner/consent choice: the layout reads
 //   those) and no Authorization header; never an RSC/prefetch/server-action request;
 // - the key is the full URL plus the user-agent bucket the layout renders differently (Android / iOS / other and the
 //   Safari smart-banner case).
-// A response is stored only when it is a 200 text/html page without Set-Cookie, and no Supabase call failed in this
+// A response is stored only when it is a 200 text/html page whose only Set-Cookie (if any) is NEXT_LOCALE for the URL's
+// language (stripped from the stored copy), and no Supabase call failed in this
 // isolate while it was being rendered (bounded-fetch.ts stamps every failure): an outage is never frozen in the cache.
 // Fresh 60 s («Abierto ahora» changes with the clock), then served at most 10 more minutes while one background render
 // refreshes it. The X-CCR-Edge-Cache header says HIT, STALE, MISS or BYPASS. Signed-in people always get a live page.
@@ -26,8 +28,9 @@ export const EDGE_CACHE_HEADER = "X-CCR-Edge-Cache";
 
 const SECTION_SEGMENTS = Array.from(new Set(["lugares", ...PLACE_SECTIONS.flatMap((s) => [s.section, s.pathEn])]));
 const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The home ("/", "/en") joined on 2026-11-29 (instant load, docs/qa/carga-inmediata-2026-11-29.md): same rules.
 const PUBLIC_DIRECTORY_PATH = new RegExp(
-  `^(?:/en)?/(?:(?:${SECTION_SEGMENTS.map(escapeRe).join("|")})|negocios/[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?(?:/menu)?)/?$`,
+  `^(?:/en)?(?:/|/(?:(?:${SECTION_SEGMENTS.map(escapeRe).join("|")})|negocios/[a-z0-9](?:[a-z0-9-]{0,78}[a-z0-9])?(?:/menu)?)/?)$|^/en$`,
 );
 
 type Ctx = { waitUntil(promise: Promise<unknown>): void };
@@ -86,8 +89,27 @@ function withState(response: Response, state: string, restoreCacheControl = fals
   return out;
 }
 
-function storable(response: Response): boolean {
-  return response.status === 200 && !response.headers.has("set-cookie") && (response.headers.get("content-type") ?? "").includes("text/html") && !!response.body;
+/**
+ * Pure (exported for tests): the Set-Cookie lines a response carries. The middleware writes `NEXT_LOCALE=<locale>` on
+ * every request without that cookie, so every anonymous page answered with it and NOTHING was ever stored (all MISS,
+ * found 2026-11-29). That one cookie only remembers the language of the URL being read; it is not a session and the
+ * body does not depend on it, so it alone does not make a page personal. Any other cookie still does.
+ */
+export function onlyLocaleCookie(setCookies: string[], pathname: string): boolean {
+  const locale = /^\/en(?:\/|$)/.test(pathname) ? "en" : "es";
+  return setCookies.every((line) => new RegExp(`^NEXT_LOCALE=${locale};`).test(line.trim()));
+}
+
+function setCookieLines(headers: Headers): string[] {
+  const all = (headers as Headers & { getSetCookie?: () => string[] }).getSetCookie?.();
+  if (all) return all;
+  const one = headers.get("set-cookie");
+  return one ? [one] : [];
+}
+
+function storable(response: Response, pathname: string): boolean {
+  return response.status === 200 && onlyLocaleCookie(setCookieLines(response.headers), pathname)
+    && (response.headers.get("content-type") ?? "").includes("text/html") && !!response.body;
 }
 
 /** Buffers the second copy of the body and stores it unless a Supabase call failed after `startedAt`. */
@@ -99,13 +121,15 @@ async function store(cache: Cache, key: Request, response: Response, body: Reada
   headers.set("Cache-Control", `public, max-age=${KEEP_SECONDS}`);
   headers.set(STORED_AT, String(Date.now()));
   headers.delete(EDGE_CACHE_HEADER);
+  // The stored copy never carries a cookie (storable() allowed only NEXT_LOCALE for the URL's own language).
+  headers.delete("set-cookie");
   await cache.put(key, new Response(buffered, { status: 200, headers }));
 }
 
 async function renderAndStore<E, C extends Ctx>(cache: Cache, key: Request, request: Request, env: E, ctx: C, handle: Handle<E, C>) {
   const startedAt = Date.now() - 1;
   const response = await handle(request, env, ctx);
-  if (!storable(response)) return response;
+  if (!storable(response, new URL(request.url).pathname)) return response;
   const [forClient, forCache] = response.body!.tee();
   ctx.waitUntil(store(cache, key, response, forCache, startedAt).catch(() => undefined));
   return new Response(forClient, response);
@@ -134,7 +158,7 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
         const refresh = (async () => {
           const startedAt = Date.now() - 1;
           const fresh = await handle(new Request(request.url, { method: "GET", headers: request.headers }), env, ctx);
-          if (storable(fresh)) await store(cache, key, fresh, fresh.body!, startedAt);
+          if (storable(fresh, new URL(request.url).pathname)) await store(cache, key, fresh, fresh.body!, startedAt);
         })().catch(() => undefined).finally(() => refreshing.delete(key.url));
         ctx.waitUntil(refresh);
       }

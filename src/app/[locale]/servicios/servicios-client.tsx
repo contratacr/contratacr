@@ -64,7 +64,7 @@ const DIRECTORY_GROUP_LABELS: Record<string, { es: string; en: string }> = {
   profesional: { es: "Servicios para empresas", en: "Business services" },
 };
 
-export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalogoInicial: string | null; placeTotals?: Record<string, number | null>; prosTotal?: number | null }) {
+export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicial = null }: { catalogoInicial: string | null; placeTotals?: Record<string, number | null>; prosTotal?: number | null; /** `?vista` read on the server (page.tsx). */ vistaInicial?: "negocios" | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
   // pre-renderiza en una capa de módulos donde el registro de servicios está
   // vacío: pintaba el catálogo fijo y, al hidratar, los diez grupos cambiaban de
@@ -241,7 +241,10 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
   // Owner, 2026-11-26: Categorías has two tabs, "Servicios" (open by default) and "Negocios", on phones and computers.
   // `?vista=negocios` opens the Negocios tab (used by the home "Negocios" buttons).
   const [vistaElegida, setVista] = useState<"servicios" | "negocios" | null>(null);
-  const vistaDeLaUrl = useSyncExternalStore(sinSuscripcion, () => new URLSearchParams(window.location.search).get("vista"), () => null);
+  // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the server snapshot was null, so /servicios?vista=negocios
+  // hydrated on "Servicios" and switched afterwards. The server snapshot is now the `?vista` the page read on the server,
+  // so the first paint already shows the right tab; the browser keeps reading the URL as before.
+  const vistaDeLaUrl = useSyncExternalStore(sinSuscripcion, () => new URLSearchParams(window.location.search).get("vista"), () => vistaInicial);
   const vista = vistaElegida ?? (vistaDeLaUrl === "negocios" ? "negocios" : "servicios");
   // The navbar "Explorar" menu can switch the tab while this page is already open (same URL path, no remount).
   useEffect(() => {

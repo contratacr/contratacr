@@ -11,9 +11,9 @@ import { withPromiseTimeout } from "@/lib/promise-timeout";
  * generic "Algo salió mal" screen. Here we treat any auth failure as
  * "logged out" (return null) so the page renders normally for that user.
  */
-export async function safeGetUser(supabase: SupabaseClient): Promise<User | null> {
+export async function safeGetUser(supabase: SupabaseClient, timeoutMs = 6_000): Promise<User | null> {
   try {
-    const { data, error } = await withPromiseTimeout(supabase.auth.getUser(), 6_000, "server-auth-timeout");
+    const { data, error } = await withPromiseTimeout(supabase.auth.getUser(), timeoutMs, "server-auth-timeout");
     if (error) return null;
     return data.user ?? null;
   } catch {
