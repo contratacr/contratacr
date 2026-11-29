@@ -6,6 +6,9 @@
 //   BREAKER_OPEN_MS. Then it is half-open: requests go through again, a single further timeout reopens it and the
 //   first answer closes it. A page with ten sequential waves then costs one timeout, not ten, and a dead database
 //   is not hammered by requests nobody waits for. Module state holds only timestamps (never a pending promise).
+// * A 503/504/52x answer (PGRST002 "Could not query the database for the schema cache" while the database is down)
+//   counts like a timeout: postgrest-js retries GETs on 503 three times with 1-4 s pauses, and an open breaker cuts
+//   those retries short.
 // * Storage and Edge Function calls (uploads, long jobs) keep the unbounded platform fetch.
 const REQUEST_TIMEOUT_MS = 5_000;
 const BREAKER_TIMEOUTS = 3;
@@ -57,7 +60,8 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fet
     }
     try {
       const response = await fetch(input, { ...init, signal: controller.signal });
-      tripped = false;
+      if (response.status === 503 || response.status === 504 || response.status >= 520) noteTimeout(Date.now());
+      else tripped = false;
       return response;
     } catch (error) {
       if (timedOut) {
