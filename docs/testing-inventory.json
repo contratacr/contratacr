@@ -56351,7 +56351,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 43,
+          "line": 44,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setDraft(layout);setEditing(true);setSaved('');}}",
@@ -56359,7 +56359,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 47,
+          "line": 48,
           "tag": "input",
           "label": "\"overview-scope\"",
           "handler": "{()=>setScope(value)}",
@@ -56367,7 +56367,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 50,
+          "line": 51,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>toggle(name)}",
@@ -56375,7 +56375,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 51,
+          "line": 52,
           "tag": "Button",
           "label": "{t(`Subir ${titles[name]}`,`Move ${titles[name]} up`)}",
           "handler": "{()=>move(name,-1)}",
@@ -56383,7 +56383,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 52,
+          "line": 53,
           "tag": "Button",
           "label": "{t(`Bajar ${titles[name]}`,`Move ${titles[name]} down`)}",
           "handler": "{()=>move(name,1)}",
@@ -56391,7 +56391,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 56,
+          "line": 57,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void save('save')}",
@@ -56399,7 +56399,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 57,
+          "line": 58,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void save('reset')}",
@@ -56407,7 +56407,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 58,
+          "line": 59,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setEditing(false);setError('');}}",
@@ -92174,11 +92174,11 @@
           "title": "'Pro editions: owner chooses (CAS + idempotent), member reads only, Menú empty state links to the picker'"
         },
         {
-          "line": 89,
+          "line": 90,
           "title": "'Equipo is a section of the Pro space (same document and chrome)'"
         },
         {
-          "line": 117,
+          "line": 118,
           "title": "'Company members use «Menú» for the workspace restaurant; only admin/manager publish prices'"
         }
       ]
