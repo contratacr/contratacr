@@ -1,7 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useTranslations } from "next-intl";
 import { usePathname, useSearchParams } from "next/navigation";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
@@ -9,11 +9,8 @@ import { MarketplaceRowSkeleton } from "@/components/marketplace/feed-loading";
 import { Skeleton } from "@/components/ui/content-loading";
 import { useSiteFeatures } from "@/components/site-features";
 
-const TITLES: Record<string, { es: string; en: string }> = {
-  solicitudes: { es: "Solicitudes", en: "Requests" },
-  promociones: { es: "Promociones", en: "Promotions" },
-  empleos: { es: "Empleos", en: "Jobs" },
-};
+// The same section names as the site header (messages: header.*).
+const TITLE_KEYS = { solicitudes: "requests", promociones: "promotions", empleos: "jobs" } as const;
 
 /**
  * loading.tsx of /solicitudes, /promociones and /empleos (instant load, 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md).
@@ -25,13 +22,13 @@ const TITLES: Record<string, { es: string; en: string }> = {
  * Detail, publish and edit pages under these sections keep their own behaviour: nothing here.
  * The phone /solicitudes hub (directory on, no search) has another shape, so on phones it waits as before.
  */
-export function MarketplaceListLoading({ section }: { section: keyof typeof TITLES }) {
+export function MarketplaceListLoading({ section }: { section: keyof typeof TITLE_KEYS }) {
   const pathname = usePathname();
   const search = useSearchParams();
-  const locale = useLocale();
+  const t = useTranslations("header");
   const directory = useSiteFeatures().directorySections.length > 0;
   if (!new RegExp(`^(?:/en)?/${section}/?$`).test(pathname)) return null;
-  const title = TITLES[section]![locale === "en" ? "en" : "es"];
+  const title = t(TITLE_KEYS[section]);
   const hub = section === "solicitudes" && directory && search.get("vista") !== "comunidad" && !search.get("q") && !search.get("location");
   const rows = Array.from({ length: 6 }, (_, i) => <MarketplaceRowSkeleton key={i} />);
   return (
