@@ -436,3 +436,11 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - «Negocios» como nombre único: el directorio dice «Empresas» en unos lugares y «Negocios» en pestañas/botones; revisar consistencia de vocabulario en cada pantalla.
 
 - 2026-11-28: `catalog-list-columns.tsx` (selector de columnas del catálogo) agregado a la lista revisada de `audit-browser-storage`: solo guarda en el dispositivo qué columnas se ven; sin datos de cuenta.
+
+## Caída de test 2026-11-29 (Error 1102): consultas a Supabase con tiempo máximo
+
+- [ ] Con la base lenta o caída, `/`, `/restaurantes`, `/negocios/<slug>` y `/promociones` responden en pocos segundos (antes: 503 "error code: 1102" tras ~35 s y «Algo salió mal» en la portada).
+- [ ] Cada consulta del servidor (REST, RPC y sesión) se corta a los 8 s (`src/lib/supabase/bounded-fetch.ts`); tras 3 cortes en 30 s, las siguientes fallan al instante durante 15 s. Storage y Edge Functions quedan sin tope.
+- [ ] Portada: si fallan los conteos por provincia, la franja de zonas sale sin números y el fallo ya no se guarda en caché 10 minutos como ceros.
+- [ ] Ficha `/negocios/<slug>`: si la base falla, sale la página de error (5xx), no «Lugar no disponible» (404).
+- [ ] Secciones: con la base caída sale el aviso «La búsqueda no está disponible en este momento».

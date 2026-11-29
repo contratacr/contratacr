@@ -123,33 +123,31 @@ async function HomeZoneCoverage() {
   return <FindByZone coverage={coverage} companies={companies} pros={pros} />;
 }
 
-const companiesByProvince = unstable_cache(async (): Promise<Record<string, number> | null> => {
-  try {
-    const db = createAdminClient();
-    const entries = await Promise.all(PROVINCES.map(async (p) => {
-      const { count, error } = await db.from("dir_places").select("id", { count: "exact", head: true }).eq("status", "published").eq("admin_area_1", p.name);
-      return [p.id, error ? 0 : count ?? 0] as const;
-    }));
-    return Object.fromEntries(entries);
-  } catch {
-    return null;
-  }
+// A failed count throws inside the cache, so an outage is never cached as zeros for ten minutes; the caller renders
+// the zones block without counts instead (outage 2026-11-29).
+const companiesByProvinceCached = unstable_cache(async (): Promise<Record<string, number>> => {
+  const db = createAdminClient();
+  const entries = await Promise.all(PROVINCES.map(async (p) => {
+    const { count, error } = await db.from("dir_places").select("id", { count: "exact", head: true }).eq("status", "published").eq("admin_area_1", p.name);
+    if (error) throw new Error("home companies count failed");
+    return [p.id, count ?? 0] as const;
+  }));
+  return Object.fromEntries(entries);
 }, ["home-companies-by-province-v1"], { revalidate: 600 });
+const companiesByProvince = () => companiesByProvinceCached().catch(() => null);
 
 /** Published professionals whose base province is each province (same visibility rule as the public listings). */
-const prosByProvince = unstable_cache(async (): Promise<Record<string, number> | null> => {
-  try {
-    const db = createAdminClient();
-    const entries = await Promise.all(PROVINCES.map(async (p) => {
-      const { count, error } = await db.from("professionals").select("id", { count: "exact", head: true })
-        .eq("is_banned", false).eq("oculto_del_buscador", false).neq("verification_status", "rejected").eq("provincia_id", p.id);
-      return [p.id, error ? 0 : count ?? 0] as const;
-    }));
-    return Object.fromEntries(entries);
-  } catch {
-    return null;
-  }
+const prosByProvinceCached = unstable_cache(async (): Promise<Record<string, number>> => {
+  const db = createAdminClient();
+  const entries = await Promise.all(PROVINCES.map(async (p) => {
+    const { count, error } = await db.from("professionals").select("id", { count: "exact", head: true })
+      .eq("is_banned", false).eq("oculto_del_buscador", false).neq("verification_status", "rejected").eq("provincia_id", p.id);
+    if (error) throw new Error("home pros count failed");
+    return [p.id, count ?? 0] as const;
+  }));
+  return Object.fromEntries(entries);
 }, ["home-pros-by-province-v1"], { revalidate: 600 });
+const prosByProvince = () => prosByProvinceCached().catch(() => null);
 
 export default async function HomePage({
   searchParams,

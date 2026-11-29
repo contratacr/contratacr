@@ -2,6 +2,7 @@ import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog"
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { assertSafeSupabaseRuntime } from "@/lib/security/supabase-target";
+import { boundedSupabaseFetch } from "@/lib/supabase/bounded-fetch";
 
 export function hasSupabaseServerConfig() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
@@ -22,6 +23,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: boundedSupabaseFetch() },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -61,6 +63,7 @@ export async function createPublicClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: boundedSupabaseFetch() },
       cookies: {
         getAll() {
           return [];

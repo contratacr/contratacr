@@ -94,7 +94,10 @@ async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:st
 async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
  const result=await createAdminClient().rpc('dir_place_public',{p_slug:slug});
- if(result.error||!result.data)return null;
+ // A database failure or timeout (bounded-fetch.ts) is not «Lugar no disponible»: it throws to the error page (5xx,
+ // retried later by crawlers) instead of a 404 that would drop the place from the index.
+ if(result.error)throw new Error('dir_place_public failed');
+ if(!result.data)return null;
  const place=result.data as PublicPlace;
  // Launch flag: a health place does not exist publicly while the section is off.
  return !DIR_HEALTH_ENABLED&&place.vertical?.id==='health'?null:place;
