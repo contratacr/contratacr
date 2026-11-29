@@ -415,6 +415,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Tipo de cocina con su nombre (QA 2026-11-28, error 8): en la ficha (`/negocios/pan-e-vino-d34f70`: "Restaurantes · Escazú · Italiana", EN "Italian") y en las filas de resultados se usa la etiqueta de `CUISINE_LABELS`; una cocina desconocida sale con mayúscula inicial. `node --test scripts/directory/cuisine-label.test.mjs`.
 - [ ] CSP en modo de informe (QA 2026-11-28, observaciones): `img-src` permite `images.unsplash.com` (fotos aprobadas de sección) y `flagcdn.com` (banderas del teléfono); `script-src` y `connect-src`, el beacon de Cloudflare (`static.cloudflareinsights.com`, `cloudflareinsights.com`); `style-src`, `accounts.google.com` (estilo del botón de Google). En la consola de Safari ya no deben aparecer esos avisos en portada, `/categorias`, inicio de sesión y registro.
 - [ ] Aviso de cookies en el teléfono (QA 2026-11-28): más compacto, cerca del 30 % del alto en 375x667 (antes 38 %) y del 25 % en 390x844, con todo el texto visible (12.5 px en el teléfono, 14 px desde sm). A 320 px el título cabe en una línea. `tests/e2e/cookie-preferences.spec.ts`.
+- [ ] Comillas rectas (2026-11-28): el aviso vacío de facturas de un proyecto dice "Use "Facturar desde el trabajo" en Costos y pagos" con comillas rectas. `node scripts/verify-display-quotes.mjs` pasa; ignora la sintaxis de objetos PDF (`<< /Type ... >>`, `%PDF-`) de los archivos generados, que no es texto para personas.
 
 ## Pendiente de activar / requiere a Isaac
 
