@@ -7,8 +7,8 @@
 //   first answer closes it. A page with ten sequential waves then costs one timeout, not ten, and a dead database
 //   is not hammered by requests nobody waits for. Module state holds only timestamps (never a pending promise).
 // * A 503/504/52x answer (PGRST002 "Could not query the database for the schema cache" while the database is down)
-//   counts like a timeout: postgrest-js retries GETs on 503 three times with 1-4 s pauses, and an open breaker cuts
-//   those retries short.
+//   counts like a timeout. The clients also pass `db: { retry: false }`: postgrest-js otherwise retries GETs on 503
+//   three times with 1-4 s pauses (about 11 s per query on a cold isolate).
 // * Storage and Edge Function calls (uploads, long jobs) keep the unbounded platform fetch.
 const REQUEST_TIMEOUT_MS = 5_000;
 const BREAKER_TIMEOUTS = 3;

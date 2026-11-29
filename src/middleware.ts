@@ -17,6 +17,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
 import { isUnsafeLocalProductionWrite, unsafeLocalProductionWriteResponse } from "./lib/security/write-guard";
 import { PromiseTimeoutError, withPromiseTimeout } from "./lib/promise-timeout";
+import { boundedSupabaseFetch } from "./lib/supabase/bounded-fetch";
 
 const handleI18n = createIntlMiddleware(routing);
 
@@ -540,6 +541,8 @@ export async function middleware(request: NextRequest) {
     supabaseUrl,
     supabaseAnonKey,
     {
+      // Same 5 s bound and breaker as the page clients (outage 2026-11-29); an abort is "could not check", never a sign-out.
+      global: { fetch: boundedSupabaseFetch() },
       cookies: {
         getAll() {
           return request.cookies.getAll();

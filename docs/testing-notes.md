@@ -440,7 +440,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 ## Caída de test 2026-11-29 (Error 1102): consultas a Supabase con tiempo máximo
 
 - [ ] Con la base lenta o caída, `/`, `/restaurantes`, `/negocios/<slug>` y `/promociones` responden en pocos segundos (antes: 503 "error code: 1102" tras ~35 s y «Algo salió mal» en la portada).
-- [ ] Cada consulta del servidor (REST, RPC y sesión) se corta a los 5 s (`src/lib/supabase/bounded-fetch.ts`); tras 3 cortes en 30 s, las siguientes fallan al instante durante 30 s; después basta un corte más para volver a cerrar y la primera respuesta lo normaliza. Una respuesta 503/504/52x (PGRST002, base caída) cuenta como corte. Storage y Edge Functions quedan sin tope.
+- [ ] Cada consulta del servidor (REST, RPC y sesión) se corta a los 5 s (`src/lib/supabase/bounded-fetch.ts`); tras 3 cortes en 30 s, las siguientes fallan al instante durante 30 s; después basta un corte más para volver a cerrar y la primera respuesta lo normaliza. Una respuesta 503/504/52x (PGRST002, base caída) cuenta como corte. Los clientes del servidor ya no reintentan los GET ante un 503 (`db: { retry: false }`), y el middleware usa el mismo tope: con la base caída una persona con sesión entra igual y no se le borran las cookies. Storage y Edge Functions quedan sin tope.
 - [ ] Portada: si fallan los conteos por provincia, la franja de zonas sale sin números y el fallo ya no se guarda en caché 10 minutos como ceros.
 - [ ] Ficha `/negocios/<slug>`: si la base falla, sale la página de error (5xx), no «Lugar no disponible» (404).
 - [ ] Secciones: con la base caída sale el aviso «La búsqueda no está disponible en este momento».
@@ -448,6 +448,6 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 ## `/solicitudes` en el teléfono (QA ronda 2, R2-2 a R2-4) y píldoras de alto fijo
 
 - [ ] 320 y 360 px: «Reparación de electrodomésticos» parte la palabra dentro de su columna; la página no se desplaza de lado (`scrollWidth` = ancho de la pantalla).
-- [ ] 320 px: «Iniciar proyecto» y «Agregar al plan» se ponen uno debajo del otro a todo el ancho; si el texto envuelve, la píldora crece y nada queda cortado. A 390 px siguen lado a lado.
+- [ ] 320 px: «Iniciar proyecto» y «Agregar al plan» se ponen uno debajo del otro a todo el ancho; desde 360 px van lado a lado. Si el texto envuelve, la píldora crece y nada queda cortado.
 - [ ] 360 px ES/EN: el título grande «Proyectos» / «Projects» se ve completo, sin la parte de arriba tapada por la barra.
 - [ ] Botones y enlaces en forma de píldora con alto fijo (`h-9` a `h-12`) pasan a alto mínimo (`min-h-*`) en todo `src`: con una línea se ven igual; si el texto envuelve a 320 px, la píldora crece en vez de cortar la segunda línea. Revisar sobre todo empleos, ofertas, CV, panel de administración y filtros de búsqueda.

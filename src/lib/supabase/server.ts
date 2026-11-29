@@ -24,6 +24,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       global: { fetch: boundedSupabaseFetch() },
+      db: { retry: false },
       cookies: {
         getAll() {
           return cookieStore.getAll();
@@ -64,6 +65,7 @@ export async function createPublicClient() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       global: { fetch: boundedSupabaseFetch() },
+      db: { retry: false },
       cookies: {
         getAll() {
           return [];
