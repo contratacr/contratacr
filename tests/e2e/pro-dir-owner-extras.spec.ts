@@ -38,9 +38,9 @@ for(const language of ['es','en'] as const)test(`Mi negocio extras: amenities, r
   // Y35: owner amenities, shown on the public page; keys outside the section are refused; stale revision → 409.
   await gotoOK(page,`${prefix}/dashboard/negocio/perfil?lugar=${slug}`);
   const attrs=page.locator('[data-business-attributes-form][data-ready]');await expect(attrs).toBeVisible({timeout:30000});
-  await attrs.locator('[data-business-attr="wifi"] label:has([data-business-attr-option="wifi:true"])').click();
-  await attrs.locator('[data-business-attr="sinpe"] label:has([data-business-attr-option="sinpe:true"])').click();
-  await attrs.locator('[data-business-attr="terrace"] label:has([data-business-attr-option="terrace:true"])').click();
+  await attrs.locator('[data-business-attr="wifi"] label:has([data-business-attr-option="wifi:yes"])').click();
+  await attrs.locator('[data-business-attr="sinpe"] label:has([data-business-attr-option="sinpe:yes"])').click();
+  await attrs.locator('[data-business-attr="terrace"] label:has([data-business-attr-option="terrace:yes"])').click();
   await attrs.getByRole('button',{name:t('Guardar comodidades','Save amenities')}).click();
   await expect(attrs.locator('[data-business-attributes-msg="ok"]')).toBeVisible();
   const stored=(await db.from('dir_places').select('attributes,revision').eq('id',placeId).single()).data as {attributes:Record<string,unknown>;revision:number};
