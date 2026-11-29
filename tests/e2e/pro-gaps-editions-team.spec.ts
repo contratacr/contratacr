@@ -50,7 +50,8 @@ test('Pro editions: owner chooses (CAS + idempotent), member reads only, Menú e
    const settings=page.locator('[data-edition-settings]');await expect(settings).toBeVisible({timeout:90000});
    await expect(page.getByRole('heading',{level:1,name:en?'Pro edition':'Edición de Pro',exact:true})).toBeVisible();
    await expect(settings).toContainText(en?'During the launch every feature':'Durante el lanzamiento todas');
-   await expect(settings.locator('[data-edition-option]')).toHaveCount(4);
+   // Four launch editions; Bienes raíces is a fifth only where classified listings are ON (DIRECTORY_LISTINGS_ENABLED).
+   await expect(settings.locator('[data-edition-option]')).toHaveCount(process.env.DIRECTORY_LISTINGS_ENABLED==='true'?5:4);
    if(en)await settings.locator('[data-edition-option="servicios"] input').check();
    else await expect(settings.locator('[data-edition-option="restaurantes"] input')).toBeChecked();
    await shots(page,`editions-${language}`);

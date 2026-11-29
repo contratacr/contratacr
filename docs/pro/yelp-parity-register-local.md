@@ -76,7 +76,7 @@ Estados (mismas reglas que el [registro de Houzz](houzz-parity-register-local.md
 
 ## Verticales
 
-Detalle, banderas y razones de cada E: [verticales-estado-local.md](verticales-estado-local.md) (revisión 2026-11-28). Totales Verticales (2026-11-29): 12 filas, **8 V** (3 con E), **4 P** (2 con E), 0 F. Antes de esta ronda: 4 V, 6 P, 2 F. Referencia: [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) (Pro CI con `DIRECTORY_LISTINGS_ENABLED` y `DIR_ASSISTANT_TOOLS_ENABLED` encendidas).
+Detalle, banderas y razones de cada E: [verticales-estado-local.md](verticales-estado-local.md) (revisión 2026-11-28). Totales Verticales (2026-11-29): 12 filas, **11 V** (4 con E), **1 P** (con E), 0 F. Antes de esta ronda: 4 V, 6 P, 2 F. Referencia: [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) (Pro CI con `DIRECTORY_LISTINGS_ENABLED` y `DIR_ASSISTANT_TOOLS_ENABLED` encendidas).
 
 | ID | Capacidad | Estado | Evidencia / brecha |
 |---|---|---|---|
@@ -84,9 +84,9 @@ Detalle, banderas y razones de cada E: [verticales-estado-local.md](verticales-e
 | YV2 | Fotos de anuncios con antifraude (V3) | V | Antes F (sin carga ni lector público: nada podía publicarse). `listing-photos.tsx`, `/api/anuncios/foto/<id>`. CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V3/V5: inventory photo upload, public gallery and buyer requests". |
 | YV3 | Páginas públicas de vehículos e inmuebles (V4, R1) | V | Galería real, placa/VIN/plano/folio nunca públicos, ubicación difuminada. CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V/R…" [es/en] y "V3/V5…". |
 | YV4 | Solicitudes: me interesa, prueba de manejo, visita (V5) | V | Antes F (los botones daban 404). Migración 590 (aplicada en test), `…/solicitar`, bandeja en el inventario. CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V3/V5…". Aviso dentro de la aplicación al vendedor (migración 598, sin correo ni push). |
-| YV5 | Particulares (V6, R3) | P + E | Desde 2026-11-29 una persona sin Pro publica como particular (tope 2 activos) y pide visitas con aviso antiestafa; prueba `pro-dir-listings` "V6/R1/R2/R3…" pendiente de CI. Avisos antiestafa: E (abogado). |
+| YV5 | Particulares (V6, R3) | V + E | Desde 2026-11-29 una persona sin Pro publica como particular (tope 2 activos) y pide visitas con aviso antiestafa; prueba `pro-dir-listings` "V6/R1/R2/R3…", CI [46242635387](https://github.com/contratacr/contratacr/actions/runs/46242635387). Avisos antiestafa: E (abogado). |
 | YV6 | Calculadora de cuota y métricas por anuncio (V7) | P + E | Calculadora con financiamiento declarado; sin pantalla para declararlo ni métricas. Texto: E (abogado). |
-| YV7 | Inventario Pro inmobiliaria con agentes (R2) | P | Edición Bienes raíces elegible con anuncios encendidos; asignar agente solo a miembros del equipo. Prueba "V6/R1/R2/R3…" pendiente de CI. |
+| YV7 | Inventario Pro inmobiliaria con agentes (R2) | V | Edición Bienes raíces elegible con anuncios encendidos; asignar agente solo a miembros del equipo. Prueba "V6/R1/R2/R3…", CI [46242635387](https://github.com/contratacr/contratacr/actions/runs/46242635387). |
 | YV8 | Combustibles con precio nacional ARESEP (P1) | V + E | CI 46170673728 `pro-dir-price-filters` (gasolineras). En test: RE-0059-IE-2026. Licencia ARESEP: E. |
 | YV9 | Menús con precio final (P2) | V | CI 46170673728 `pro-dir-menu`. |
 | YV10 | Comparador por GTIN en farmacias y supermercados (P3) | V + E | CI 46170673728 `pro-dir-prices-compare`. Datos reales MEIC, GS1 y precios de venta libre: E. Nunca medicamentos con receta. |
