@@ -10,9 +10,13 @@ import {notifyReviewReceived} from '@/lib/directory/owner-notices';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {reviewsOn} from '@/lib/directory/place-verticals';
 import {dirContactId,dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} from '@/lib/directory/public-route';
+import {reviewSortSchema} from '@/lib/directory/review-votes';
 
 // LOCAL PRO ONLY (multivertical F5, development only): reviews of a place.
 //  GET  ?cursor=<base64url {at,id}> → dir_place_reviews_public (published reviews only).
+//  GET  ?orden=recientes|mejor|peor|utiles[&cursor=<base64url {offset}>] (Yelp parity Y12/Y13, migration 601) →
+//       dir_place_reviews_sorted: same items + «Útil» count, votedByMe and mine for the signed-in person. Without
+//       ?orden the answer is exactly the one above.
 //  POST {actionId, rating, comment, authorName?} → dir_review_submit. Signed in: name = profile name (snapshot);
 //       one review per person and place (a second POST edits it, CAS by revision). Without an account: only after
 //       contacting the place from this device (contact cookie + visitorHash), otherwise reason review_contact_required.
@@ -20,7 +24,18 @@ const postSchema=z.object({actionId:z.string().uuid(),rating:z.number(),comment:
 export async function GET(req:Request,{params}:{params:Promise<{slug:string}>}){
  const off=dirEnabledOnly();if(off)return off;
  const {slug}=await params;if(!placeSlugSchema.safeParse(slug).success)return dirFail(404,'not_found');
- const raw=new URL(req.url).searchParams.get('cursor');let after:unknown=null;
+ const query=new URL(req.url).searchParams,orden=query.get('orden');
+ if(orden!==null){
+  const sort=reviewSortSchema.safeParse(orden);if(!sort.success)return dirFail(400,'invalid');
+  const rawOffset=query.get('cursor');let offset:unknown=null;
+  if(rawOffset){try{offset=z.object({offset:z.number().int().min(0).max(10000)}).strict().parse(JSON.parse(atob(rawOffset.replace(/-/g,'+').replace(/_/g,'/'))));}catch{return dirFail(400,'invalid');}}
+  const user=await safeGetUser(await createClient());
+  const sorted=await createAdminClient().rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:sort.data,p_after:offset,p_actor:user?.id??null});
+  if(sorted.error)return dirDbError(sorted.error);
+  if(!sorted.data)return dirFail(404,'not_found');
+  return dirOk(sorted.data);
+ }
+ const raw=query.get('cursor');let after:unknown=null;
  if(raw){try{after=reviewCursorSchema.parse(JSON.parse(atob(raw.replace(/-/g,'+').replace(/_/g,'/'))));}catch{return dirFail(400,'invalid');}}
  const result=await createAdminClient().rpc('dir_place_reviews_public',{p_slug:slug,p_after:after});
  if(result.error)return dirDbError(result.error);

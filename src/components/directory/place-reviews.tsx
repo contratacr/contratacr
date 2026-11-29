@@ -4,9 +4,10 @@ import {useRouter} from 'next/navigation';
 import {Camera} from 'lucide-react';
 import {PhotoPicker,PlacePhotoUpload,uploadPlacePhotos} from './place-photo-upload';
 import {PlaceAttributeQuestion} from './place-attribute-question';
-import type {PublicPlaceReviews,ReplyTarget} from '@/lib/directory/review-schemas';
+import type {PublicPlaceReview,PublicPlaceReviews,ReplyTarget} from '@/lib/directory/review-schemas';
 import {FlagReview,OwnerReplyEditor} from './place-review-actions';
-import {ReviewCard,ReviewsEmpty,ReviewsSummary} from '@/components/professionals/review-section';
+import {ReviewCard,ReviewHelpfulButton,ReviewSortControl,ReviewsEmpty,ReviewsSummary,type ReviewSortKey} from '@/components/professionals/review-section';
+import type {ReviewVoteResult} from '@/lib/directory/review-votes';
 import {LeaveReviewModal} from '@/components/professionals/leave-review-modal';
 
 /**
@@ -30,6 +31,8 @@ const REASONS:Record<string,[string,string]>={
  unavailable:['No se pudo enviar. Intente de nuevo.','Could not send. Please try again.'],
 };
 const noSubscribe=()=>()=>{};
+/** dir_place_reviews_sorted item (migration 601): the public item + «Útil» count and the visitor's own state. */
+type VotedReview=PublicPlaceReview&{helpful:number;votedByMe:boolean;mine:boolean};
 
 export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,distribution=null,placeName,vertical,questions=[]}:{/** 548: open «¿Sabe si este lugar…?» keys, asked after the review is posted. */questions?:string[];/** 547: section of the place (photo categories of the «¿Tiene fotos?» prompt). */vertical?:string;slug:string;locale:string;initial:PublicPlaceReviews;signedIn:boolean;manage?:ReplyTarget[]|null;note?:string;distribution?:number[]|null;placeName?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
@@ -37,6 +40,28 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
  const [askPhotos,setAskPhotos]=useState(false),[posted,setPosted]=useState(false),[photos,setPhotos]=useState<File[]>([]),[photoNote,setPhotoNote]=useState<string|null>(null),[rights,setRights]=useState(false);
  const sectionRef=useRef<HTMLElement>(null),action=useRef('');
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
+ // Yelp parity Y12/Y13 (migration 601): sort + «Útil» votes. The page renders the newest-first list; the sorted list with
+ // counts (and the visitor's own votes) is read after mount, again on every sort change and after router.refresh().
+ const [sort,setSort]=useState<ReviewSortKey>('recientes'),[voted,setVoted]=useState<{items:VotedReview[];canVote:boolean}|null>(null),[sorting,setSorting]=useState(false);
+ const request=useRef(0);
+ useEffect(()=>{
+  const n=++request.current;
+  fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas?orden=${sort}`,{cache:'no-store'})
+   .then(r=>r.ok?r.json():null)
+   .then((data:{items?:VotedReview[];canVote?:boolean}|null)=>{if(n!==request.current)return;if(data&&Array.isArray(data.items))setVoted({items:data.items,canVote:!!data.canVote});setSorting(false);})
+   .catch(()=>{if(n===request.current)setSorting(false);});
+ },[slug,sort,initial]);
+ const toggleHelpful=async(review:VotedReview):Promise<'limit'|'error'|'login'|null>=>{
+  try{
+   const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas/votos`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({reviewId:review.id,helpful:!review.votedByMe})});
+   if(r.status===401)return 'login';if(r.status===429)return 'limit';
+   const data=await r.json().catch(()=>null) as ReviewVoteResult|null;
+   if(!r.ok||!data)return 'error';
+   setVoted(prev=>prev&&{...prev,items:prev.items.map(x=>x.id===data.reviewId?{...x,helpful:data.helpful,votedByMe:data.votedByMe}:x)});
+   return null;
+  }catch{return 'error';}
+ };
+ const items:(PublicPlaceReview&Partial<VotedReview>)[]=voted?.items??initial.items;
  // «Reseñar» (#escribir-resena, bottom bar) brings the write card into view.
  useEffect(()=>{
   const fromHash=()=>{if(window.location.hash!=='#escribir-resena')return;
@@ -93,11 +118,14 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   </div>
   {/* Flat list with thin dividers (owner 2026-11-27, «en plano y con divisiones»): the production professional profile's
       review rows (ReviewCard classic), one under the other. */}
-  <div className="flex flex-col">
-   {initial.items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
+  {initial.items.length>1&&<ReviewSortControl value={sort} onChange={v=>{setSorting(true);setSort(v);}} busy={sorting}/>}
+  <div className="flex flex-col" data-review-list={sort}>
+   {items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
     <ReviewCard directory={false} wrap name={r.name} rating={r.rating} createdAt={r.createdAt} comment={r.comment}
      subtitle={r.guest?t('Sin cuenta, contactó a la empresa','No account, contacted the business'):null}
-     report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}>
+     report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
+     helpful={<ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}
+      blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onToggle={()=>toggleHelpful(r as VotedReview)}/>}>
      {r.ownerReply&&<div className="mt-3 rounded-xl border-l-[3px] border-[#009FD9] bg-[#f5fafd] px-4 py-3 text-sm" data-owner-reply>
       <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[#0083b0]">{t('Respuesta de la empresa','Reply from the business')}</p>
       <p className="break-words leading-6 text-[#1f2937]">{r.ownerReply.text}</p>

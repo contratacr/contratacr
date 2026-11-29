@@ -650,6 +650,17 @@
     "contactThisProfessional": "Contacte a este profesional",
     "ratingsByStars": "Calificaciones por estrellas",
     "starsCount": "{count, plural, one {# estrella} other {# estrellas}}",
+    "reviewSortLabel": "Ordenar reseñas",
+    "reviewSort": {
+      "recientes": "Más recientes",
+      "mejor": "Mejor calificadas",
+      "peor": "Peor calificadas",
+      "utiles": "Más útiles"
+    },
+    "helpful": "Útil",
+    "helpfulAria": "Útil, {count, plural, =0 {sin votos} one {# voto} other {# votos}}",
+    "helpfulLimit": "Alcanzó el máximo de votos por hoy.",
+    "helpfulError": "No se pudo guardar su voto. Intente de nuevo.",
     "statYears": "años de exp.",
     "from": "Desde",
     "email": "Contactar por correo",

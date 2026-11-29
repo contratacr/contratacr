@@ -12,6 +12,7 @@ type Block={id:string;title:[string,string];body:([string,string]|{listings:true
 const BLOCKS:Block[]=[
  {id:'pagos',title:['El orden no se compra','Order cannot be bought'],body:[
   ['Ningún pago, plan Pro, suscripción ni anuncio cambia el lugar en que aparece un profesional, un negocio o un anuncio en los resultados.','No payment, Pro plan, subscription or advertising changes where a professional, a business or a listing appears in the results.'],
+  ['Las promociones que publica un negocio, las estadísticas de su ficha, los mensajes, los check-ins y los votos "Útil" de las reseñas tampoco cambian su posición. El filtro "Promociones" solo muestra los negocios con una promoción vigente, en el mismo orden.','Promotions a business publishes, the statistics of its page, messages, check-ins and "Helpful" votes on reviews do not change its position either. The "Promotions" filter only shows businesses with a current promotion, in the same order.'],
   ['Tampoco existe la posición "destacada" pagada. Si algún día se muestra publicidad, estará separada de los resultados y marcada claramente como publicidad.','There is no paid "featured" position either. If advertising is ever shown, it will be kept apart from the results and clearly labelled as advertising.'],
  ]},
  {id:'profesionales',title:['Profesionales','Professionals'],body:[

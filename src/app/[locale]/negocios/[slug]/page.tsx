@@ -46,6 +46,8 @@ import {placeStreetViews} from '@/lib/directory/street-view-server';
 import {PlaceStreetView} from '@/components/directory/place-street-view';
 import {PlaceActivityBeacon} from '@/components/directory/place-activity-beacon';
 import {PlaceMessageBox} from '@/components/directory/place-message-box';
+import {PlaceCheckin} from '@/components/directory/place-checkin';
+import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
 // Only published (or permanently closed) places; every pharmacy since the owner decision of 2026-11-17 (its permit
@@ -121,7 +123,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const en=locale==='en',prefix=en?'/en':'',db=createAdminClient(),vertical=place.vertical.id;
  // Classified listings are OFF by owner decision: dealers/agencies show as places only (no listings block).
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
- const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout]=await Promise.all([
+ const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes]=await Promise.all([
   db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle(),
   db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}),
   db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}),
@@ -135,6 +137,8 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   (RESERVATION_VERTICALS as readonly string[]).includes(vertical)?db.rpc('dir_reservation_public_config',{p_slug:slug}):Promise.resolve(null),
   // 581: the owner's «Sobre el negocio».
   db.rpc('dir_place_about_public',{p_slug:slug}),
+  // 600: active offers of the business.
+  db.rpc('dir_place_offers_public',{p_slug:slug}),
  ]);
  const upcoming=events.error?[]:(events.data as PlaceEvent[]|null)??[];
  const orderLink=order.error?null:order.data as OrderLink|null,placeBrand=brand.error?null:brand.data as PlaceBrand|null;
@@ -206,6 +210,8 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
      <h2 id="place-owner-about" className={BIZ.h2}>{en?'About the business':'Sobre el negocio'}</h2>
      <p className="max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155]">{aboutText}</p>
      <p className="text-xs text-[#68778d]">{en?'Written by the business.':'Escrito por el negocio.'}</p></section>:null,
+   offers:published&&offersRes&&!offersRes.error&&Array.isArray(offersRes.data)&&offersRes.data.length?<PlaceOffers offers={offersRes.data as PublicOffer[]} locale={locale}/>:null,
+   checkin:published&&!managesHere?<PlaceCheckin slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref}/>:null,
    message:takesMessages?<PlaceMessageBox slug={slug} placeName={place.name} locale={locale} signedIn={!!user} loginHref={loginHref}/>:null,
    top:managesHere?<div data-place-manage className="flex flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-[#F7FAFC] p-4 text-[#162543] sm:flex-row sm:items-center sm:justify-between">
      <p className="text-sm">{en?'You manage this page. Update contact details, hours, menu, reservations and events for free.':'Usted administra esta ficha. Actualice gratis el contacto, el horario, el menú, las reservas y los eventos.'}</p>

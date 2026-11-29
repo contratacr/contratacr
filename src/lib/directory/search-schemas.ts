@@ -53,13 +53,21 @@ const csv=<T extends z.ZodType<string,string>>(item:T)=>z.string().max(400).tran
 const int=(min:number,max:number)=>z.coerce.number().int().min(min).max(max);
 const flag=z.enum(['1','true','0','false']).transform(v=>v==='1'||v==='true');
 
+/** «4+ estrellas»: minimum average rating (places with at least one review), dir_search_candidates 599. */
+export const RATING_MIN_VALUES=['3','3.5','4','4.5'] as const;
+/** Distance selector of the place sections (km, sets radiusKm with the person's position). */
+export const RADIUS_KM_OPTIONS=[1,3,5,10,25] as const;
 const placeShape={vertical:csv(z.enum(PLACE_VERTICAL_IDS)).optional(),province:area.optional(),canton:area.optional(),district:area.optional(),
  openNow:flag.optional(),open24h:flag.optional(),
  // Subtype of a 2026-11-17 section (attributes.kind); checked against the section's kinds in parseSearchParams.
  kind:csv(z.string().regex(/^[a-z_]{2,30}$/)).optional(),
  // 2026-11-27 (migration 546): section filters with data; each section accepts only its own (SECTION_EXTRA_FILTERS).
  cuisine:csv(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(40)).optional(),brand:csv(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(40)).optional(),
- soda:flag.optional(),reservations:flag.optional(),atm:flag.optional(),public:flag.optional()};
+ soda:flag.optional(),reservations:flag.optional(),atm:flag.optional(),public:flag.optional(),
+ // 2026-11-29 (migration 599, Yelp Y02): every place section. They only narrow the results; the order never changes.
+ ratingMin:z.enum(RATING_MIN_VALUES).transform(Number).optional(),
+ priceLevel:csv(z.enum(['1','2','3','4'])).transform(a=>[...new Set(a)].map(Number).sort((x,y)=>x-y)).optional(),
+ offers:flag.optional()};
 const placeFilters=z.object(placeShape).strict();
 // Whole colones (₡); the SQL compares céntimos (×100) and refuses the same ranges with 22023.
 const placePrice={priceMin:int(0,1e9).optional(),priceMax:int(0,1e9).optional()};

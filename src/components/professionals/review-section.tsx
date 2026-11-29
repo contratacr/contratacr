@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
-import { Star } from "lucide-react";
+import { Star, ThumbsUp } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -14,6 +14,7 @@ import { getInitials, formatRelativeTime } from "@/lib/utils";
 import { nombreCorto } from "@/lib/nombre-corto";
 import { ALL_CATEGORIES, getCategoryLabel } from "@/lib/data/categories";
 import type { Review } from "@/lib/queries/professionals";
+import type { ProReviewVoteState, ReviewVoteResult } from "@/lib/directory/review-votes";
 
 interface ReviewSectionProps {
   professionalId: string;
@@ -108,6 +109,38 @@ export function ReviewSection({
     return () => { active = false; };
   }, [commentsToTranslate, locale]);
 
+  // Yelp parity Y12/Y13 (directory on only): «Útil» votes + sort. The review list is the cached public one; the
+  // visitor's vote state comes from /api/reviews/votos and the list is sorted here (every review is loaded).
+  const [sort, setSort] = useState<ReviewSortKey>("recientes");
+  const [votes, setVotes] = useState<ProReviewVoteState | null>(null);
+  const reviewIdsKey = reviews.map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!directory) return;
+    let active = true;
+    fetch(`/api/reviews/votos?professionalId=${encodeURIComponent(professionalId)}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: ProReviewVoteState | null) => { if (active && data && typeof data.counts === "object") setVotes(data); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [directory, professionalId, reviewIdsKey, isAuthenticated]);
+  const toggleHelpful = async (reviewId: string): Promise<"limit" | "error" | "login" | null> => {
+    const helpful = !(votes?.voted.includes(reviewId) ?? false);
+    try {
+      const res = await fetch("/api/reviews/votos", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ reviewId, helpful }) });
+      if (res.status === 401) return "login";
+      if (res.status === 429) return "limit";
+      const data = (await res.json().catch(() => null)) as ReviewVoteResult | null;
+      if (!res.ok || !data) return "error";
+      setVotes((prev) => prev && {
+        ...prev,
+        counts: { ...prev.counts, [reviewId]: data.helpful },
+        voted: data.votedByMe ? [...prev.voted.filter((id) => id !== reviewId), reviewId] : prev.voted.filter((id) => id !== reviewId),
+      });
+      return null;
+    } catch { return "error"; }
+  };
+  const shownReviews = directory ? sortReviews(reviews, sort, (id) => votes?.counts[id] ?? 0) : reviews;
+
   const reviewRedirectPath =
     typeof window === "undefined"
       ? `${prefijoDeIdioma(locale)}/profesionales`
@@ -148,8 +181,9 @@ export function ReviewSection({
         />
       </div>
 
-      <div className={directory ? "flex flex-col gap-3" : "flex flex-col gap-5"}>
-        {reviews.map((review) => {
+      {directory && reviews.length > 1 && <ReviewSortControl value={sort} onChange={setSort} />}
+      <div className={directory ? "flex flex-col gap-3" : "flex flex-col gap-5"} data-review-list={directory ? sort : undefined}>
+        {shownReviews.map((review) => {
           const clientName = nombreCorto(review.clientName === "Cliente" && locale === "en" ? "Client" : review.clientName);
           const jobTitle = localizedReviewJobTitle(review.jobTitle, locale);
           return (
@@ -163,6 +197,17 @@ export function ReviewSection({
               subtitle={jobTitle ? t("reviewOf", { title: jobTitle }) : null}
               comment={locale === "en" ? translatedComments[review.id] ?? review.comment : review.comment}
               report={<button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration("reportReview")}</button>}
+              helpful={directory ? (
+                <ReviewHelpfulButton
+                  reviewId={review.id}
+                  count={votes ? votes.counts[review.id] ?? 0 : null}
+                  voted={votes?.voted.includes(review.id) ?? false}
+                  signedIn={isAuthenticated}
+                  blocked={!!votes && (votes.self || votes.own.includes(review.id))}
+                  onToggle={() => toggleHelpful(review.id)}
+                  loginReturn={() => `${window.location.pathname}?tab=resenas#resenas`}
+                />
+              ) : undefined}
             />
           );
         })}
@@ -213,9 +258,11 @@ export function ReviewsSummary({ reviewCount, ratingAvg, distribution, note, hoo
   );
 }
 
-export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subtitle, comment, report, children, wrap = false }: {
+export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subtitle, comment, report, children, helpful, wrap = false }: {
   directory: boolean; name: string; avatarUrl?: string | null; rating: number; createdAt: string; subtitle?: React.ReactNode;
   comment: string; report?: React.ReactNode; children?: React.ReactNode;
+  /** «Útil» button (directory on only, ReviewHelpfulButton); absent = the card renders exactly as before. */
+  helpful?: React.ReactNode;
   /** Place page (owner 2026-11-27, «los textos nunca se deben cortar»): the name wraps instead of being cut. The
    *  professional profile keeps its one-line name, unchanged. */
   wrap?: boolean;
@@ -239,10 +286,90 @@ export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subt
         {subtitle && <p className="text-xs text-[#68778d] mt-0.5">{subtitle}</p>}
         <p className={wrap ? "break-words text-sm text-[#374151] leading-relaxed mt-1" : "text-sm text-[#374151] leading-relaxed mt-1"}>{comment}</p>
         {children}
+        {helpful && <div className="mt-3">{helpful}</div>}
         {report}
       </div>
     </div>
   );
+}
+
+/** Sort keys of the Reseñas tab (Yelp parity Y13, migration 601). "recientes" keeps the list order unchanged. */
+export type ReviewSortKey = "recientes" | "mejor" | "peor" | "utiles";
+const REVIEW_SORT_KEYS: ReviewSortKey[] = ["recientes", "mejor", "peor", "utiles"];
+
+/** Sort control shared by the place page and the professional profile (directory on only). */
+export function ReviewSortControl({ value, onChange, busy = false }: { value: ReviewSortKey; onChange: (value: ReviewSortKey) => void; busy?: boolean }) {
+  const t = useTranslations("profile");
+  return (
+    <label className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm font-semibold text-[#334155]" data-review-sort={value} data-busy={busy || undefined}>
+      <span>{t("reviewSortLabel")}</span>
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as ReviewSortKey)}
+        className="min-h-11 rounded-xl border border-[#d7e0e8] bg-white px-3 text-sm font-medium text-[#162543] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]"
+      >
+        {REVIEW_SORT_KEYS.map((key) => <option key={key} value={key}>{t(`reviewSort.${key}`)}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/**
+ * «Útil» button under a review (Yelp parity Y12), shared by the place page and the professional profile. count null =
+ * still loading. Signed out: the button leads to sign in and back to the reviews. blocked: own review, or the
+ * business/professional itself (shown, not clickable). onToggle answers an error code or null.
+ */
+export function ReviewHelpfulButton({ reviewId, count, voted, signedIn, blocked = false, onToggle, loginReturn }: {
+  reviewId: string; count: number | null; voted: boolean; signedIn: boolean; blocked?: boolean;
+  onToggle: () => Promise<"limit" | "error" | "login" | null>; loginReturn?: () => string;
+}) {
+  const t = useTranslations("profile");
+  const locale = useLocale();
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<"limit" | "error" | null>(null);
+  const goLogin = () => {
+    const back = loginReturn?.() ?? `${window.location.pathname}${window.location.search}#resenas`;
+    router.push(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(back)}`);
+  };
+  const click = async () => {
+    if (!signedIn) { goLogin(); return; }
+    setBusy(true); setError(null);
+    const result = await onToggle();
+    setBusy(false);
+    if (result === "login") goLogin();
+    else setError(result);
+  };
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <button
+        type="button"
+        data-review-helpful={reviewId}
+        data-helpful-count={count ?? undefined}
+        data-ready={count !== null || undefined}
+        aria-pressed={signedIn && !blocked ? voted : undefined}
+        aria-label={count === null ? t("helpful") : t("helpfulAria", { count })}
+        disabled={busy || count === null || blocked}
+        onClick={() => void click()}
+        className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9] disabled:cursor-default ${voted ? "border-[#009FD9] bg-[#e6f6fc] text-[#0b5f86]" : "border-[#d7e0e8] bg-white text-[#334155] hover:bg-[#f3f9fc]"} ${blocked ? "opacity-70" : ""}`}
+      >
+        <ThumbsUp aria-hidden="true" className={`h-4 w-4 shrink-0 ${voted ? "fill-[#009FD9] text-[#0b5f86]" : ""}`} />
+        <span>{t("helpful")}</span>
+        {count !== null && <span className="tabular-nums">{count}</span>}
+      </button>
+      {error && <p role="alert" className="text-xs font-semibold text-red-800">{t(error === "limit" ? "helpfulLimit" : "helpfulError")}</p>}
+    </div>
+  );
+}
+
+/** Sorts loaded reviews on the client; "recientes" returns the list as it came. */
+export function sortReviews<T extends { id: string; rating: number; createdAt: string }>(items: T[], sort: ReviewSortKey, helpful: (id: string) => number): T[] {
+  if (sort === "recientes") return items;
+  const newest = (a: T, b: T) => Date.parse(b.createdAt) - Date.parse(a.createdAt);
+  return [...items].sort((a, b) =>
+    sort === "mejor" ? b.rating - a.rating || newest(a, b)
+    : sort === "peor" ? a.rating - b.rating || newest(a, b)
+    : helpful(b.id) - helpful(a.id) || newest(a, b));
 }
 
 export function ReviewsEmpty() {

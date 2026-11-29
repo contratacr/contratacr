@@ -1,7 +1,7 @@
 // Launch without Pro (2026-11-18): navigation between the «Mi negocio» tools (/dashboard/negocio/*). Server component,
 // plain anchors with the locale prefix. Entries follow the sections that apply to the claimed places (menu and table
 // reservations only for restaurants/cafés). Always offers the way back to the account panel.
-export type BusinessNavCurrent='hub'|'stats'|'reviews'|'messages'|'photos'|'profile'|'menu'|'reservations'|'place';
+export type BusinessNavCurrent='hub'|'stats'|'reviews'|'messages'|'photos'|'offers'|'profile'|'menu'|'reservations'|'place';
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 export function BusinessNav({locale,current,sections}:{locale:string;current:BusinessNavCurrent;sections:{profile:boolean;menu:boolean;reservations:boolean;place:boolean}}){
  const en=locale==='en',p=(en?'/en':'')+'/dashboard/negocio';
@@ -12,6 +12,7 @@ export function BusinessNav({locale,current,sections}:{locale:string;current:Bus
   ['reviews','/resenas',en?'Reviews':'Reseñas',sections.profile],
   ['messages','/mensajes',en?'Messages':'Mensajes',sections.profile],
   ['photos','/fotos',en?'Photos':'Fotos',sections.profile],
+  ['offers','/ofertas',en?'Promotions':'Promociones',sections.profile],
   ['profile','/perfil',en?'Contact, hours and description':'Contacto, horario y descripción',sections.profile],
   ['menu','/menu',en?'Menu':'Menú',sections.menu],
   ['reservations','/reservas',en?'Table reservations':'Reservas de mesa',sections.reservations],

@@ -42,7 +42,8 @@ export const cuisineLabels=(slugs:string[],en:boolean)=>[...new Set(slugs.map(s=
 
 /** dir_section_filter_stats (546): places, places with hours and the value lists of one section. */
 export type SectionFilterStats={total:number;withHours:number;cuisines:{value:string;count:number}[];
- brands:{value:string;label:string;count:number}[];soda:number;atm:number;public:number;reservations:number};
+ brands:{value:string;label:string;count:number}[];soda:number;atm:number;public:number;reservations:number;
+ /** Places with attributes.priceLevel (599); absent in an older cached answer. */priceLevel?:number};
 
 /** Values offered in a list need at least this many places (fewer would mostly lead to empty or one-result pages). */
 export const MIN_VALUE_PLACES=5;

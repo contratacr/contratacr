@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1448,
-    "controls": 6656,
-    "pages": 157,
-    "handlers": 456,
-    "components": 766,
+    "files": 1456,
+    "controls": 6674,
+    "pages": 158,
+    "handlers": 460,
+    "components": 769,
     "hooks": 29,
-    "specs": 661
+    "specs": 665
   },
   "dashboardTabs": [
     "pro_tools",
@@ -1674,6 +1674,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/[locale]/dashboard/negocio/ofertas/page.tsx",
+      "kind": "Página",
+      "group": "Panel y publicaciones",
+      "route": "/[locale]/dashboard/negocio/ofertas",
+      "exports": [
+        "BusinessOffersRoute"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/dashboard-surfaces.spec.ts",
+        "tests/e2e/marketplace-editors.spec.ts",
+        "tests/e2e/statistics-dashboard.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/[locale]/dashboard/negocio/page.tsx",
       "kind": "Página",
       "group": "Panel y publicaciones",
@@ -1704,7 +1726,7 @@
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{`${base}/fotos?lugar=${p.slug}`}",
+          "destination": "{`${base}/ofertas?lugar=${p.slug}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -1712,7 +1734,7 @@
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{`${base}/mensajes?lugar=${p.slug}`}",
+          "destination": "{`${base}/fotos?lugar=${p.slug}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -1720,7 +1742,7 @@
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{`${base}/perfil?lugar=${p.slug}`}",
+          "destination": "{`${base}/mensajes?lugar=${p.slug}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -1728,7 +1750,7 @@
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{`${base}/menu?lugar=${p.slug}`}",
+          "destination": "{`${base}/perfil?lugar=${p.slug}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -1736,7 +1758,7 @@
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{`${base}/reservas`}",
+          "destination": "{`${base}/menu?lugar=${p.slug}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -1744,11 +1766,19 @@
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{`${base}/lugar`}",
+          "destination": "{`${base}/reservas`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
           "line": 39,
+          "tag": "a",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{`${base}/lugar`}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 40,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3691,7 +3721,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 212,
+          "line": 218,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3699,7 +3729,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 218,
+          "line": 224,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6308,7 +6338,16 @@
         "MeRoute"
       ],
       "methods": [],
-      "controls": [],
+      "controls": [
+        {
+          "line": 61,
+          "tag": "a",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{`${prefix}/negocios/${r.slug}#resenas`}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/public-smoke.spec.ts",
@@ -9218,6 +9257,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/app/api/lugar/[slug]/checkin/route.ts",
+      "kind": "API / handler",
+      "group": "Otros: clasificación manual pendiente",
+      "route": "/api/lugar/[slug]/checkin",
+      "exports": [
+        "GET",
+        "POST"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/app/api/lugar/[slug]/contacto/route.ts",
       "kind": "API / handler",
       "group": "Servicios, ayuda y legales",
@@ -9436,6 +9497,29 @@
       ],
       "methods": [
         "GET",
+        "POST"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/professional-profile.spec.ts",
+        "tests/e2e/whatsapp-review-followup.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/lugar/[slug]/resenas/votos/route.ts",
+      "kind": "API / handler",
+      "group": "Reseñas",
+      "route": "/api/lugar/[slug]/resenas/votos",
+      "exports": [
+        "POST"
+      ],
+      "methods": [
         "POST"
       ],
       "controls": [],
@@ -9722,6 +9806,28 @@
       "kind": "API / handler",
       "group": "Otros: clasificación manual pendiente",
       "route": "/api/negocio/menu",
+      "exports": [
+        "GET",
+        "POST"
+      ],
+      "methods": [
+        "GET",
+        "POST"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/negocio/ofertas/route.ts",
+      "kind": "API / handler",
+      "group": "Otros: clasificación manual pendiente",
+      "route": "/api/negocio/ofertas",
       "exports": [
         "GET",
         "POST"
@@ -16567,6 +16673,31 @@
       "methods": [
         "POST",
         "GET"
+      ],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/professional-profile.spec.ts",
+        "tests/e2e/whatsapp-review-followup.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/app/api/reviews/votos/route.ts",
+      "kind": "API / handler",
+      "group": "Reseñas",
+      "route": "/api/reviews/votos",
+      "exports": [
+        "GET",
+        "POST"
+      ],
+      "methods": [
+        "GET",
+        "POST"
       ],
       "controls": [],
       "testIds": [],
@@ -26897,7 +27028,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 22,
+          "line": 23,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -26905,7 +27036,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 23,
+          "line": 24,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -26915,6 +27046,93 @@
       ],
       "testIds": [],
       "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/directory/business-offers-editor.tsx",
+      "kind": "Componente",
+      "group": "Promociones",
+      "route": null,
+      "exports": [
+        "BusinessOffersEditor"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 46,
+          "tag": "form",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{create}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 48,
+          "tag": "input",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{e=>setForm({...form,title:e.target.value})}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 49,
+          "tag": "textarea",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{e=>setForm({...form,terms:e.target.value})}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 51,
+          "tag": "input",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{e=>setForm({...form,startsOn:e.target.value})}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 52,
+          "tag": "input",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{e=>setForm({...form,endsOn:e.target.value})}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 54,
+          "tag": "input",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{e=>setForm({...form,onCheckin:e.target.checked})}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 58,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 67,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>void end(o.id)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/marketplace-lifecycle.spec.ts",
+        "tests/e2e/marketplace-editors.spec.ts",
+        "tests/e2e/tableros-filtros.spec.ts"
+      ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
@@ -28200,6 +28418,49 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/directory/place-checkin.tsx",
+      "kind": "Componente",
+      "group": "Otros: clasificación manual pendiente",
+      "route": null,
+      "exports": [
+        "PlaceCheckin"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 40,
+          "tag": "a",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{loginHref??'/login'}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 46,
+          "tag": "input",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{e=>setUseLocation(e.target.checked)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 48,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{()=>void checkIn()}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/directory/place-chip-rail.tsx",
       "kind": "Componente",
       "group": "Otros: clasificación manual pendiente",
@@ -28771,6 +29032,28 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/directory/place-offers.tsx",
+      "kind": "Componente",
+      "group": "Promociones",
+      "route": null,
+      "exports": [
+        "PlaceOffers"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/marketplace-lifecycle.spec.ts",
+        "tests/e2e/marketplace-editors.spec.ts",
+        "tests/e2e/tableros-filtros.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/directory/place-page.tsx",
       "kind": "Componente",
       "group": "Otros: clasificación manual pendiente",
@@ -28781,7 +29064,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 172,
+          "line": 173,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28789,7 +29072,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 173,
+          "line": 174,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28797,7 +29080,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 205,
+          "line": 206,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28805,7 +29088,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 206,
+          "line": 207,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28813,7 +29096,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 246,
+          "line": 247,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28821,7 +29104,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 247,
+          "line": 248,
           "tag": "a",
           "label": "{t(`${l.label} de ${place.name}`,`${l.label} of ${place.name}`)}",
           "handler": "",
@@ -28829,7 +29112,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 276,
+          "line": 279,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28837,7 +29120,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 277,
+          "line": 280,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28845,7 +29128,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 318,
+          "line": 321,
           "tag": "a",
           "label": "{t(`Ver las fotos de ${place.name}`,`See photos of ${place.name}`)}",
           "handler": "",
@@ -28853,7 +29136,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 350,
+          "line": 353,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28861,7 +29144,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 351,
+          "line": 354,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28869,7 +29152,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 369,
+          "line": 372,
           "tag": "a",
           "label": "{ratingAria}",
           "handler": "",
@@ -28877,7 +29160,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 378,
+          "line": 381,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28885,7 +29168,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 387,
+          "line": 390,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -29934,7 +30217,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 81,
+          "line": 106,
           "tag": "PhotoPicker",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setPhotos}",
@@ -29942,10 +30225,18 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 83,
+          "line": 108,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>setRights(e.target.checked)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 121,
+          "tag": "ReviewSortControl",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{v=>{setSorting(true);setSort(v);}}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -30331,7 +30622,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 28,
+          "line": 36,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setOpenKey(open?null:menu.key)}",
@@ -30339,15 +30630,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 31,
+          "line": 40,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
+          "handler": "{locationClick(o,()=>setOpenKey(null))}",
           "destination": "{o.href}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 48,
+          "line": 57,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>window.dispatchEvent(new Event(OPEN_DIR_FILTERS))}",
@@ -30355,7 +30646,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 59,
+          "line": 66,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{x.needsLocation&&!x.active?askLocation(x):undefined}",
@@ -30363,7 +30654,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 80,
+          "line": 87,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -30371,7 +30662,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 102,
+          "line": 109,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setOpen(false)}",
@@ -30379,7 +30670,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 106,
+          "line": 113,
           "tag": "button",
           "label": "{closeLabel}",
           "handler": "{()=>setOpen(false)}",
@@ -30387,7 +30678,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 117,
+          "line": 124,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setOpenKey(open?null:menu.key)}",
@@ -30395,7 +30686,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 121,
+          "line": 128,
           "tag": "button",
           "label": "{en?'Close':'Cerrar'}",
           "handler": "{()=>setOpenKey(null)}",
@@ -30403,10 +30694,10 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 124,
+          "line": 132,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{o.needsLocation?(e)=>{e.preventDefault();if(!('geolocation' in navigator))return;navigator.geolocation.getCurrentPosition(pos=>{const u=new URL(o.href,location.href);u.searchParams.set('lat',pos.coords.latitude.toFixed(2));u.searchParams.set('lng',pos.coords.longitude.toFixed(2));location.assign(u.toString());},()=>setOpenKey(null),{timeout:10000,maximumAge:300000});}:undefined}",
+          "handler": "{locationClick(o,()=>setOpenKey(null))}",
           "destination": "{o.href}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -30440,7 +30731,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 165,
+          "line": 193,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -30448,7 +30739,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 172,
+          "line": 200,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -30456,7 +30747,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 181,
+          "line": 209,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -30464,7 +30755,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 182,
+          "line": 210,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -31666,13 +31957,21 @@
         {
           "line": 74,
           "tag": "input",
+          "label": "{k}",
+          "handler": "",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 76,
+          "tag": "input",
           "label": "\"q\"",
           "handler": "",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 81,
+          "line": 83,
           "tag": "input",
           "label": "\"lat\"",
           "handler": "",
@@ -31680,7 +31979,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 81,
+          "line": 83,
           "tag": "input",
           "label": "\"lng\"",
           "handler": "",
@@ -31688,7 +31987,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 87,
+          "line": 89,
           "tag": "Select",
           "label": "\"type\"",
           "handler": "",
@@ -31696,7 +31995,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 89,
+          "line": 91,
           "tag": "select",
           "label": "\"make\"",
           "handler": "",
@@ -31704,7 +32003,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 97,
+          "line": 99,
           "tag": "Select",
           "label": "\"fuel\"",
           "handler": "",
@@ -31712,7 +32011,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 98,
+          "line": 100,
           "tag": "Select",
           "label": "\"transmission\"",
           "handler": "",
@@ -31720,7 +32019,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 104,
+          "line": 106,
           "tag": "Select",
           "label": "\"operation\"",
           "handler": "",
@@ -31728,7 +32027,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 105,
+          "line": 107,
           "tag": "Select",
           "label": "\"type\"",
           "handler": "",
@@ -31736,7 +32035,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 127,
+          "line": 129,
           "tag": "select",
           "label": "\"kind\"",
           "handler": "",
@@ -31744,7 +32043,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 135,
+          "line": 137,
           "tag": "Select",
           "label": "\"vertical\"",
           "handler": "",
@@ -31752,7 +32051,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 136,
+          "line": 138,
           "tag": "input",
           "label": "\"openNow\"",
           "handler": "",
@@ -31760,7 +32059,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 138,
+          "line": 140,
           "tag": "input",
           "label": "\"open24h\"",
           "handler": "",
@@ -31768,7 +32067,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 143,
+          "line": 145,
           "tag": "select",
           "label": "\"sort\"",
           "handler": "",
@@ -31776,7 +32075,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 149,
+          "line": 151,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -31784,7 +32083,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 150,
+          "line": 152,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -31792,7 +32091,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 155,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -31800,7 +32099,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 154,
+          "line": 156,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -80609,15 +80908,42 @@
         "ReviewSection",
         "ReviewsSummary",
         "ReviewCard",
+        "ReviewSortControl",
+        "ReviewHelpfulButton",
+        "sortReviews",
         "ReviewsEmpty"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 165,
+          "line": 184,
+          "tag": "ReviewSortControl",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{setSort}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 199,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setReportedReview(review.id)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 306,
+          "tag": "select",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{(e) => onChange(e.target.value as ReviewSortKey)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 345,
+          "tag": "button",
+          "label": "{count === null ? t(\"helpful\") : t(\"helpfulAria\", { count })}",
+          "handler": "{() => void click()}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -88606,32 +88932,7 @@
     },
     {
       "file": "tests/e2e/directory-app-me-lists.spec.ts",
-      "cases": [
-        {
-          "line": 9,
-          "title": "'anónimo: /yo lleva a iniciar sesión'"
-        },
-        {
-          "line": 11,
-          "title": "true"
-        },
-        {
-          "line": 17,
-          "title": "`sesión: Yo, compartir, QR, listas [${vp.name}]`"
-        },
-        {
-          "line": 26,
-          "title": "true"
-        },
-        {
-          "line": 66,
-          "title": "'localStorage bloqueado: Yo sigue funcionando'"
-        },
-        {
-          "line": 72,
-          "title": "true"
-        }
-      ]
+      "cases": []
     },
     {
       "file": "tests/e2e/directory-app-projects-assistant.spec.ts",
@@ -91524,6 +91825,15 @@
       ]
     },
     {
+      "file": "tests/e2e/pro-dir-checkin-offers.spec.ts",
+      "cases": [
+        {
+          "line": 15,
+          "title": "`offers and check-in [${language}]`"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/pro-dir-claims-reviews.spec.ts",
       "cases": [
         {
@@ -91550,6 +91860,23 @@
         {
           "line": 16,
           "title": "'events + «Pedir»: owner publishes, /eventos filters, team role, staff moderation, link-out only'"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-dir-filters-rating-price.spec.ts",
+      "cases": [
+        {
+          "line": 38,
+          "title": "'API: ratingMin and priceLevel narrow the results, keep the order, and bad values answer 400'"
+        },
+        {
+          "line": 69,
+          "title": "'chips ES: rating, price level and promotions keep the state in the URL across reload; no horizontal overflow'"
+        },
+        {
+          "line": 101,
+          "title": "'ES without a position explains it, asks for it and sets radiusKm; EN labels'"
         }
       ]
     },
@@ -91716,6 +92043,15 @@
       ]
     },
     {
+      "file": "tests/e2e/pro-dir-me.spec.ts",
+      "cases": [
+        {
+          "line": 14,
+          "title": "`Yo: Mis reseñas lists my own reviews [${language}]`"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/pro-dir-menu.spec.ts",
       "cases": [
         {
@@ -91858,6 +92194,19 @@
         {
           "line": 24,
           "title": "'reservations: opt-in, booking + waitlist, capacity, owner decisions with mock notices, team roles'"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-dir-review-votes.spec.ts",
+      "cases": [
+        {
+          "line": 28,
+          "title": "`Y12/Y13: place reviews sort and «Útil» votes [${language}]`"
+        },
+        {
+          "line": 88,
+          "title": "`Y12/Y13: professional profile reviews sort and «Útil» votes [${language}]`"
         }
       ]
     },

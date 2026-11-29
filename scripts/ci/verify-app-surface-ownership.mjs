@@ -24,6 +24,7 @@ const pageRules = [
   [/^\/\[locale\]\/dashboard\/negocio\/(?:estadisticas|resenas)$/, "pro-dir-owner-insights.spec.ts"],
   [/^\/\[locale\]\/dashboard\/negocio\/mensajes$/, "pro-dir-messages.spec.ts"],
   [/^\/\[locale\]\/dashboard\/negocio\/fotos$/, "pro-dir-owner-extras.spec.ts"],
+  [/^\/\[locale\]\/dashboard\/negocio\/ofertas$/, "pro-dir-checkin-offers.spec.ts"],
   [/^\/\[locale\]\/pautas-de-resenas$/, "pro-dir-owner-extras.spec.ts"],
   [/^\/\[locale\]\/mis-mensajes$/, "pro-dir-messages.spec.ts"],
   [/^\/\[locale\]\/dashboard(?:\/|$)/, "dashboard-surfaces.spec.ts"],
@@ -88,6 +89,8 @@ const handlerRules = [
   [/^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas))?$/, "pro-dir-business-tools.spec.ts"],
   // Yelp parity (580/581): page activity counter, messages and quote requests (both sides), private message to a reviewer.
   [/^\/api\/lugar\/\[slug\]\/actividad$/, "pro-dir-owner-insights.spec.ts"],
+  // Yelp parity (600): check-ins and owner offers.
+  [/^\/api\/(?:lugar\/\[slug\]\/checkin|negocio\/ofertas)$/, "pro-dir-checkin-offers.spec.ts"],
   [/^\/api\/(?:lugar\/\[slug\]\/mensajes|mis-mensajes|negocio\/mensajes)$/, "pro-dir-messages.spec.ts"],
   [/^\/api\/negocio\/(?:buscar|solicitud)$/, "pro-dir-business-signup.spec.ts"],
   [/^\/api\/directorio\/(?:search|facets)$/, "pro-dir-search.spec.ts"],
@@ -96,6 +99,8 @@ const handlerRules = [
   [/^\/api\/lugar\/\[slug\]\/reclamo\/documentos$/, "pro-dir-admin.spec.ts"],
   [/^\/api\/lugar\/\[slug\]\/precios\/reporte$/, "pro-dir-prices-report.spec.ts"],
   [/^\/api\/lugar\/\[slug\]\/resenas\/reporte$/, "pro-dir-replies.spec.ts"],
+  // Yelp parity Y12/Y13 (migration 601): «Útil» votes on place and professional reviews (sorting rides on GET ?orden=).
+  [/^\/api\/(?:lugar\/\[slug\]\/resenas|reviews)\/votos$/, "pro-dir-review-votes.spec.ts"],
   [/^\/api\/pro\/review-replies$/, "pro-dir-replies.spec.ts"],
   [/^\/api\/lugar\/\[slug\]\/reporte$/, "pro-dir-places.spec.ts"],
   [/^\/api\/lugar\/\[slug\]\/(?:reclamo|contacto|resenas)$/, "pro-dir-claims-reviews.spec.ts"],

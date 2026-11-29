@@ -23,6 +23,16 @@ async function count(table:string,col:string,id:string,extra?:{col:string;value:
   const r=await q;return r.error?null:(r.count??0);
  }catch{return null;}
 }
+/** Yelp parity Y19: the person's own published place reviews, newest first (place name and link, stars, text, date). */
+type MyReview={id:string;rating:number;comment:string;createdAt:string;edited:boolean;placeName:string;slug:string;replied:boolean};
+async function myReviews(id:string):Promise<MyReview[]|null>{
+ try{
+  const r=await createAdminClient().from('dir_reviews').select('id,rating,comment,created_at,revision,owner_reply,owner_reply_status,dir_places(name,slug)').eq('author_id',id).eq('moderation_status','published').order('created_at',{ascending:false}).limit(50);
+  if(r.error)return null;
+  return (r.data??[]).flatMap(x=>{const p=(Array.isArray(x.dir_places)?x.dir_places[0]:x.dir_places) as {name?:string;slug?:string}|null;
+   return p?.slug?[{id:x.id as string,rating:Number(x.rating),comment:x.comment as string,createdAt:x.created_at as string,edited:Number(x.revision)>1,placeName:p.name??p.slug,slug:p.slug,replied:!!x.owner_reply&&x.owner_reply_status==='published'}]:[];});
+ }catch{return null;}
+}
 /** 547: the person's 12 latest place photos (any state but removed) with the place, for «Impacto · Fotos». */
 async function latestPhotos(id:string):Promise<MePhoto[]>{
  try{
@@ -39,10 +49,18 @@ export default async function MeRoute({params}:{params:Promise<{locale:string}>}
  if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(prefix+'/yo')}`);
  const [reviews,photos]=await Promise.all([count('dir_reviews','author_id',user.id,{col:'moderation_status',value:'published'}),count('dir_place_media','uploader_id',user.id,{col:'status',value:'active'})]);
  const counts:MeCounts={reviews,photos,added:null};
- const myPhotos=await latestPhotos(user.id);
+ const [myPhotos,reviewsList]=await Promise.all([latestPhotos(user.id),myReviews(user.id)]);
  const meta=user.user_metadata??{},name=String(meta.full_name??meta.name??user.email?.split('@')[0]??(en?'Me':'Yo')).trim()||(en?'Me':'Yo');
  const isPro=canOffer(user),h=await headers(),host=h.get('host')??'localhost',proto=h.get('x-forwarded-proto')??'http';
  return <DirectoryShell><main id="contenido">
   <MeHome locale={locale} name={name} counts={counts} isPro={isPro} empleos={EMPLEOS_VISIBLE} shareUrl={`${proto}://${host}${prefix}/`} dashboardHref={isPro?'/dashboard/profesional?mode=offer':'/dashboard/profesional?mode=use'} beenCount={null} myPhotos={myPhotos}/>
+  {reviewsList&&<section aria-labelledby="me-reviews-title" data-me-reviews={reviewsList.length} className="mx-auto max-w-2xl space-y-3 px-4 pb-24 text-[#162543]">
+   <h2 id="me-reviews-title" className="text-xl font-extrabold">{en?'My reviews':'Mis reseñas'}</h2>
+   {reviewsList.length===0?<p data-me-reviews-empty className="text-[15px] text-slate-700">{en?'You have not reviewed any business yet. Open a business and write your first review.':'Todavía no ha reseñado ningún negocio. Abra un negocio y escriba su primera reseña.'}</p>
+   :<ul className="space-y-2">{reviewsList.map(r=><li key={r.id} data-me-review={r.id} className="rounded-2xl border border-[#e5e9ee] bg-white px-4 py-3">
+    <a href={`${prefix}/negocios/${r.slug}#resenas`} className="block font-bold text-[#162543] underline-offset-2 hover:underline [overflow-wrap:anywhere]">{r.placeName}</a>
+    <p className="text-sm text-[#526277]"><span aria-label={en?`${r.rating} out of 5`:`${r.rating} de 5`}>{r.rating} ★</span> · {new Date(r.createdAt).toLocaleDateString(en?'en-US':'es-CR',{day:'numeric',month:'long',year:'numeric',timeZone:'America/Costa_Rica'})}{r.edited?(en?' · edited':' · editada'):''}{r.replied?(en?' · the business replied':' · el negocio respondió'):''}</p>
+    <p className="mt-1 whitespace-pre-line text-[15px] text-[#334155] [overflow-wrap:anywhere]">{r.comment}</p></li>)}</ul>}
+  </section>}
  </main></DirectoryShell>;
 }

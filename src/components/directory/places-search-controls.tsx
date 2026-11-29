@@ -13,7 +13,8 @@ import {CAPA_HOJA} from '@/lib/capas';
 export const OPEN_DIR_FILTERS='ccr:dir-open-filters';
 export type ChipOption={value:string;label:string;href:string;current:boolean;
  /** «Más cercanos» without a position: ask for it, then open the href with lat/lng (2 decimals, like the professionals search). */needsLocation?:boolean};
-export type ChipMenu={key:string;label:string;active:boolean;options:ChipOption[]};
+export type ChipMenu={key:string;label:string;active:boolean;options:ChipOption[];
+ /** One line above the options (2026-11-29: the distance menu says it needs the position when there is none). */note?:string};
 export type ChipToggle={key:string;label:string;href:string;active:boolean;
  /** «Cerca de mí» without a position: ask for it, then open the href with lat/lng (2 decimals). */needsLocation?:boolean;
  /** Short notice when the position cannot be read. */locationFailed?:string};
@@ -22,13 +23,21 @@ const pill='ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center j
 const idle=`${pill} border-[#d7e1ea] text-[#162543] hover:border-[#009FD9]`;
 const on=`${pill} border-[#009FD9] bg-[#EBF5FB] text-[#007fae]`;
 
+/** Asks for the position, then opens `href` with lat/lng (2 decimals, like the professionals search); `fail` otherwise. */
+function goWithLocation(href:string,fail:()=>void){
+ if(!('geolocation' in navigator))return fail();
+ navigator.geolocation.getCurrentPosition(pos=>{const u=new URL(href,location.href);u.searchParams.set('lat',pos.coords.latitude.toFixed(2));u.searchParams.set('lng',pos.coords.longitude.toFixed(2));location.assign(u.toString());},fail,{timeout:10000,maximumAge:300000});
+}
+const locationClick=(o:ChipOption,fail:()=>void)=>o.needsLocation?(e:React.MouseEvent)=>{e.preventDefault();goWithLocation(o.href,fail);}:undefined;
+
 function Menu({menu,openKey,setOpenKey}:{menu:ChipMenu;openKey:string|null;setOpenKey:(k:string|null)=>void}){
  const open=openKey===menu.key;
  return <div className="relative" data-chip-menu={menu.key}>
   <button type="button" aria-expanded={open} aria-haspopup="true" onClick={()=>setOpenKey(open?null:menu.key)} className={menu.active?on:idle}>
    <span>{menu.label}</span><ChevronDown className={`h-3.5 w-3.5 shrink-0 transition-transform ${open?'rotate-180':''}`} aria-hidden="true"/></button>
   {open&&<ul className="absolute left-0 top-full z-[60] mt-1.5 max-h-80 min-w-[13rem] overflow-y-auto rounded-2xl border border-[#e5e7eb] bg-white p-1.5 shadow-[0_18px_40px_-18px_rgba(15,23,42,0.45)]">
-   {menu.options.map(o=><li key={o.value}><a href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined}
+   {menu.note&&<li className="px-3 pb-1.5 pt-1 text-[12.5px] font-medium leading-snug text-[#526277]" data-chip-note={menu.key}>{menu.note}</li>}
+   {menu.options.map(o=><li key={o.value}><a href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined} onClick={locationClick(o,()=>setOpenKey(null))}
     className={`flex min-h-10 items-center rounded-xl px-3 text-[13px] ${o.current?'bg-[#EBF5FB] font-bold text-[#007fae]':'font-semibold text-[#162543] hover:bg-[#f4f7fa]'}`}>{o.label}</a></li>)}
   </ul>}
  </div>;
@@ -52,9 +61,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
  const [failedKey,setFailedKey]=useState<string|null>(null);
  const askLocation=(x:ChipToggle)=>(e:React.MouseEvent)=>{
   e.preventDefault();
-  const fail=()=>{setFailedKey(x.key);window.setTimeout(()=>setFailedKey(null),3500);};
-  if(!('geolocation' in navigator))return fail();
-  navigator.geolocation.getCurrentPosition(pos=>{const u=new URL(x.href,location.href);u.searchParams.set('lat',pos.coords.latitude.toFixed(2));u.searchParams.set('lng',pos.coords.longitude.toFixed(2));location.assign(u.toString());},fail,{timeout:10000,maximumAge:300000});
+  goWithLocation(x.href,()=>{setFailedKey(x.key);window.setTimeout(()=>setFailedKey(null),3500);});
  };
  const toggleChips=toggles.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active} onClick={x.needsLocation&&!x.active?askLocation(x):undefined} className={x.active?`${pill} border-[#009FD9] !bg-[#009FD9] text-white`:idle}>{x.active?<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>:x.needsLocation?<Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:null}{failedKey===x.key&&x.locationFailed?x.locationFailed:x.label}</a>);
  const nearChip=toggles[0]?.key==='near-me'?toggleChips[0]:null;
@@ -121,7 +128,8 @@ function SheetMenu({menu,openKey,setOpenKey,en}:{menu:ChipMenu;openKey:string|nu
    <button type="button" aria-label={en?'Close':'Cerrar'} className="absolute inset-0 bg-black/30" onClick={()=>setOpenKey(null)}/>
    <div className="absolute inset-x-0 bottom-0 max-h-[70dvh] overflow-y-auto rounded-t-2xl bg-white px-2 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-2 shadow-2xl">
     <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-[#d1d5db]" aria-hidden="true"/>
-    <ul>{menu.options.map(o=><li key={o.value}><a href={o.href} aria-current={o.current?'true':undefined} onClick={o.needsLocation?(e)=>{e.preventDefault();if(!('geolocation' in navigator))return;navigator.geolocation.getCurrentPosition(pos=>{const u=new URL(o.href,location.href);u.searchParams.set('lat',pos.coords.latitude.toFixed(2));u.searchParams.set('lng',pos.coords.longitude.toFixed(2));location.assign(u.toString());},()=>setOpenKey(null),{timeout:10000,maximumAge:300000});}:undefined} className={`flex min-h-12 items-center justify-between rounded-xl px-4 text-[15px] ${o.current?'font-bold text-[#007fae]':'font-semibold text-[#162543]'}`}>{o.label}{o.current&&<span aria-hidden="true">✓</span>}</a></li>)}</ul>
+    {menu.note&&<p className="px-4 pb-2 text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={menu.key}>{menu.note}</p>}
+    <ul>{menu.options.map(o=><li key={o.value}><a href={o.href} aria-current={o.current?'true':undefined} onClick={locationClick(o,()=>setOpenKey(null))} className={`flex min-h-12 items-center justify-between rounded-xl px-4 text-[15px] ${o.current?'font-bold text-[#007fae]':'font-semibold text-[#162543]'}`}>{o.label}{o.current&&<span aria-hidden="true">✓</span>}</a></li>)}</ul>
    </div>
   </div>,document.body)}
  </>;

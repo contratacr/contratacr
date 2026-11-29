@@ -3,7 +3,7 @@ import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import {Check} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {placeSection,sectionRatingSort} from '@/lib/directory/place-verticals';
-import {encodeCursor,placePriceMode,type SearchSort} from '@/lib/directory/search-schemas';
+import {encodeCursor,placePriceMode,RADIUS_KM_OPTIONS,RATING_MIN_VALUES,type SearchSort} from '@/lib/directory/search-schemas';
 import {searchProblemText,type DirectorySearchPage} from '@/lib/directory/search-server';
 import {LandingNavbar} from '@/components/landing/landing-navbar';
 import {LandingFooter} from '@/components/landing/landing-footer';
@@ -112,6 +112,31 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   const [label,all]=section==='bancos'?[t('Banco','Bank'),t('Todos los bancos','All banks')]:section==='supermercados'?[t('Cadena','Chain'),t('Todas las cadenas','All chains')]:[t('Marca','Brand'),t('Todas las marcas','All brands')];
   const m=listMenu('brand',label,all,stats?.brands??[]);if(m)extraMenus.push(m);}
  menus.splice(2,0,...extraMenus);// after Ordenar and Provincia, before Tipo
+ // 2026-11-29 (Yelp Y02, migration 599): distance, minimum rating and price level. They only narrow the results (the order
+ // stays the chosen one). Distance sets radiusKm around the shared position; without one, the menu says so and each
+ // option asks for it first (same flow as «Más cercanos»).
+ const hasPoint=!!values.lat&&!!values.lng,radius=values.radiusKm;
+ const kmLabel=(n:string|number)=>`${t('Hasta','Within')} ${n} km`;
+ const yelpMenus:ChipMenu[]=[{key:'distance',label:radius&&hasPoint?kmLabel(radius):t('Distancia','Distance'),active:!!radius&&hasPoint,
+  ...(hasPoint?{}:{note:t('Para filtrar por distancia necesitamos su ubicación; se la pediremos al elegir una opción.','To filter by distance we need your location; we will ask for it when you pick an option.')}),
+  options:[{value:'distance-all',label:t('Cualquier distancia','Any distance'),href:link({radiusKm:undefined}),current:!radius},
+   ...RADIUS_KM_OPTIONS.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n)}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
+ // Sections whose places take no reviews (sectionRatingSort false) get no rating filter.
+ if(rated){const r=values.ratingMin,stars=(v:string)=>t(`${v}+ estrellas`,`${v}+ stars`);
+  yelpMenus.push({key:'rating',label:r?stars(r):t('Calificación','Rating'),active:!!r,
+   options:[{value:'rating-all',label:t('Cualquier calificación','Any rating'),href:link({ratingMin:undefined}),current:!r},
+    ...RATING_MIN_VALUES.map(v=>({value:`rating-${v}`,label:stars(v),href:link({ratingMin:v}),current:r===v}))]});}
+ // Price level only where enough places of the section have one (dir_section_filter_stats.priceLevel), or when it is on.
+ const levels=String(values.priceLevel??'').split(',').filter(x=>/^[1-4]$/.test(x));
+ if((stats?.priceLevel??0)>=MIN_VALUE_PLACES||levels.length){
+  const names=[t('Económico','Inexpensive'),t('Moderado','Moderate'),t('Caro','Pricey'),t('Muy caro','Very pricey')];
+  const sign=(n:number)=>'₡'.repeat(n);
+  yelpMenus.push({key:'price-level',label:levels.length?levels.map(Number).sort().map(sign).join(' · '):t('Nivel de precio','Price level'),active:levels.length>0,
+   options:[{value:'price-level-all',label:t('Cualquier precio','Any price'),href:link({priceLevel:undefined}),current:!levels.length},
+    ...[1,2,3,4].map(n=>{const has=levels.includes(String(n)),next=has?levels.filter(x=>x!==String(n)):[...levels,String(n)];
+     return {value:`price-level-${n}`,label:`${sign(n)} ${names[n-1]}`,href:link({priceLevel:next.map(Number).sort().join(',')||undefined}),current:has};})]});
+ }
+ menus.splice(2+extraMenus.length,0,...yelpMenus);
  const flag=(key:'soda'|'reservations'|'atm'|'public',label:string,count:number,min=MIN_VALUE_PLACES):ChipToggle[]=>
   extra.includes(key)&&(count>=min||on(key))?[{key,label,href:link({[key]:on(key)?undefined:'1'}),active:on(key)}]:[];
  const toggles:ChipToggle[]=[
@@ -123,6 +148,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   ...flag('reservations',t('Acepta reservas','Takes reservations'),stats?.reservations??0,1),
   ...flag('atm',t('Con cajero','With ATM'),stats?.atm??0),
   ...flag('public',section==='educacion'?t('Pública (MEP)','Public (MEP)'):t('CCSS','CCSS (public)'),stats?.public??0),
+  // 2026-11-29: places with an active promotion today (dir_place_offers, migration 600); every place section. Named
+  // «Promociones» like the rest of the app (verify-vocabulario: Ofertas → Promociones).
+  {key:'offers',label:t('Promociones','Promotions'),href:link({offers:on('offers')?undefined:'1'}),active:on('offers')},
  ];
  // The map's floating pill is «Abierto ahora» (not the first chip: «Cerca de mí» needs the position flow of the chip row).
  const openNowToggle=toggles.find(x=>x.key==='open-now');

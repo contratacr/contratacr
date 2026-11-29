@@ -76,6 +76,7 @@ export type PlacePageSlots={
  events?:ReactNode;questions?:ReactNode;reviews?:ReactNode;
  /** Owner text «Sobre el negocio» (581), after the summary in «Información». */ownerAbout?:ReactNode;
  /** «Escribir al negocio» (messages and quote requests, 581), after the contact rows. Claimed places only. */message?:ReactNode;
+ /** Active offers (600), after «Sobre el negocio»; «Estoy aquí» check-in (600), after the message box. */offers?:ReactNode;checkin?:ReactNode;
  /** «Otras sucursales» of the same brand. */branches?:ReactNode;
  /** «Lugares similares cerca» (same section, nearest first), after the tabs. */similar?:ReactNode;
 };
@@ -252,8 +253,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {slots.top&&<div className="space-y-4">{slots.top}</div>}
   {about}
   {slots.ownerAbout}
+  {slots.offers}
   {contactRows}
   {slots.message}
+  {slots.checkin}
   {hoursTable&&<section id="horario" aria-label={t('Horario','Opening hours')} className="scroll-mt-32">{hoursTable}</section>}
   {amenities.length>0&&<section id="comodidades" aria-labelledby="place-amenities" data-place-amenities={amenities.length} className="scroll-mt-32 space-y-3">
    <h2 id="place-amenities" className={H2}>{t('Comodidades y más','Amenities and more')}</h2>
@@ -303,7 +306,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    <PlacePhotoGallery en={en} placeName={place.name} photos={photos} variant={photos.length>1?'cases':'grid'}/></section>}]:[]),
   // «Ubicación» then «Información» (owner 2026-11-27); old #mas/#contacto links land in «Información».
   {id:'location',label:t('Ubicación','Location'),anchors:['ubicacion','mapa'],content:locationTab},
-  {id:'info',label:t('Información','Information'),anchors:['informacion','sugerir-cambio','contacto','horario','comodidades','acerca','eventos','sucursales','place-reservations','mas','reportar'],content:infoTab},
+  {id:'info',label:t('Información','Information'),anchors:['informacion','ofertas','sugerir-cambio','contacto','horario','comodidades','acerca','eventos','sucursales','place-reservations','mas','reportar'],content:infoTab},
  ];
  // Like the professional profile, the page opens on its first tab: Menú/Precios when there is one, else Reseñas, else Información.
  const defaultTab=tabs[0]!.id;
