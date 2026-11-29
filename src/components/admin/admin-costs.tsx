@@ -180,8 +180,8 @@ function Summary({ data }: { data: Payload }) {
             {recurring.map((s) => (
               <li key={s.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-[#0f172a]">{s.name}</p>
-                  <p className="truncate text-xs text-[#64748b]">{s.plan}</p>
+                  <p className="break-words font-semibold text-[#0f172a]">{s.name}</p>
+                  <p className="break-words text-xs text-[#64748b]">{s.plan}</p>
                 </div>
                 <p className="shrink-0 tabular-nums text-[#0f172a]">
                   {[s.monthlyUsd > 0 ? `${usd(s.monthlyUsd)}/mes` : null, (s.monthlyCrc ?? 0) > 0 ? `${crc(s.monthlyCrc ?? 0)}/mes` : null, s.annualUsd > 0 ? `${usd(s.annualUsd)}/año` : null].filter(Boolean).join(" · ")}
@@ -416,8 +416,8 @@ function Ledger({ entries, apply }: { entries: CostEntry[]; apply: (work: () => 
             {filtered.map((entry) => (
               <li key={entry.id} className="flex items-center gap-3 px-4 py-3 text-sm">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-[#0f172a]">{entry.description}</p>
-                  <p className="truncate text-xs text-[#64748b]">{dateLabel(entry.spentOn)} · {entry.vendor} · {KIND_LABELS[entry.kind]}{entry.quantity ? ` · ${entry.quantity} pieza${entry.quantity === 1 ? "" : "s"}` : ""}{entry.notes ? ` · ${entry.notes}` : ""}</p>
+                  <p className="break-words font-semibold text-[#0f172a]">{entry.description}</p>
+                  <p className="break-words text-xs text-[#64748b]">{dateLabel(entry.spentOn)} · {entry.vendor} · {KIND_LABELS[entry.kind]}{entry.quantity ? ` · ${entry.quantity} pieza${entry.quantity === 1 ? "" : "s"}` : ""}{entry.notes ? ` · ${entry.notes}` : ""}</p>
                 </div>
                 <p className="shrink-0 tabular-nums font-semibold text-[#0f172a]">{money(entry.amount, entry.currency)}</p>
                 <button type="button" onClick={() => remove(entry)} disabled={deleting === entry.id} aria-label={`Eliminar ${entry.description}`} className="shrink-0 rounded-lg p-1.5 text-[#94a3b8] hover:bg-red-50 hover:text-red-600 disabled:opacity-50">

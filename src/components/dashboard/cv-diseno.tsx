@@ -106,7 +106,7 @@ function Plantillas({ cv, carta, d, en, alElegir }: { cv: CvDocumento; carta?: C
                 {maquetas[i] ? <Paginas maqueta={maquetas[i]!} soloPrimera /> : <HojaCargando />}
               </span>
               <span className="flex min-h-6 items-center justify-between gap-1 px-1">
-                <span className="truncate text-[13px] font-black text-[#162543]">{p.nombre[en ? "en" : "es"]}</span>
+                <span className="break-words text-[13px] font-black text-[#162543]">{p.nombre[en ? "en" : "es"]}</span>
                 {elegida && <Check className="h-4 w-4 shrink-0 text-[#009FD9]" />}
               </span>
               {!carta && (
@@ -291,7 +291,7 @@ export function PanelDiseno({ cv, carta, setCv, en, disenoDelCv }: {
                   const nivel = cv.niveles?.[h] ?? 0;
                   return (
                     <li key={h} className="flex min-h-11 items-center justify-between gap-3 rounded-xl bg-[#f6f8fb] px-3">
-                      <span className="min-w-0 truncate text-[14px] font-semibold text-[#162543]">{h}</span>
+                      <span className="min-w-0 break-words text-[14px] font-semibold text-[#162543]">{h}</span>
                       <span role="radiogroup" aria-label={`${t("Nivel de", "Level of")} ${h}`} className="flex shrink-0 items-center">
                         {[1, 2, 3, 4, 5].map((n) => (
                           <button

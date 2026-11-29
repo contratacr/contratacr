@@ -127,7 +127,7 @@ export function ContactButton({
           className={cn("inline-flex items-center justify-center gap-2 tabular-nums", className)}
         >
           <Icon className="h-4 w-4 shrink-0" />
-          <span className="min-w-0 truncate">{numeroLegible}</span>
+          <span className="min-w-0 break-words">{numeroLegible}</span>
         </a>
         {modals}
       {dialogNode}
@@ -148,7 +148,7 @@ export function ContactButton({
         className={cn("inline-flex items-center justify-center gap-2", className)}
       >
         {loading ? <Loader2 className="h-4 w-4 shrink-0 animate-spin" /> : (showIcon || iconOnly) && <Icon className="h-4 w-4 shrink-0" />}
-        {!iconOnly && <span className="min-w-0 truncate">{label ?? (method === "phone" ? t("call") : t("sendEmail"))}</span>}
+        {!iconOnly && <span className="min-w-0 break-words">{label ?? (method === "phone" ? t("call") : t("sendEmail"))}</span>}
       </button>
       {modals}
     </>

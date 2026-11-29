@@ -740,7 +740,7 @@ function OfferRow({
           <OfferThumbnail offer={offer} priority={imagePriority} eager={imageEager} />
           <div className="min-w-0 flex-1">
             <div className="flex min-w-0 items-center gap-2">
-              <h2 className="min-w-0 flex-1 line-clamp-2 text-[14px] font-extrabold leading-5 text-[#005eaa] sm:text-[15px] lg:text-base">
+              <h2 className="min-w-0 flex-1 text-[14px] font-extrabold leading-5 text-[#005eaa] sm:text-[15px] lg:text-base">
                 <Link href={rutaPromocion(offer)} className="after:absolute after:inset-0 lg:pointer-events-none">{offer.title}</Link>
               </h2>
               {discount && (
@@ -753,7 +753,7 @@ function OfferRow({
             {/* En computadora, un solo azul por fila: el del título, que es lo
                 que se abre. El precio va en azul marino y fuerte —es dinero—, y
                 tipo, servicio y lugar comparten un renglón gris. */}
-            <p className="truncate text-[13px] font-extrabold leading-5 text-[#007fae] sm:text-sm lg:text-[#162543]">
+            <p className="break-words text-[13px] font-extrabold leading-5 text-[#007fae] sm:text-sm lg:text-[#162543]">
                {formatOfferPrice(offer, locale)}
             </p>
             {/* CUÁNDO SE PUBLICÓ, como en Proyectos y Empleos. Sin esto se podía
@@ -775,14 +775,14 @@ function OfferRow({
                   <span aria-hidden="true" className="text-[#c0cad5]">
                     ·
                   </span>
-                  <span className="min-w-0 truncate font-semibold text-[#008fc3]">
+                  <span className="min-w-0 break-words font-semibold text-[#008fc3]">
                     {offer.service_label}
                   </span>
                 </>
               )}
             </div>
             {(offer.location_label || cuandoSePublico(offer.created_at, locale === "en")) && (
-              <p className="truncate text-[11px] leading-4 text-[#68778d] sm:text-xs lg:hidden">
+              <p className="break-words text-[11px] leading-4 text-[#68778d] sm:text-xs lg:hidden">
                 {offer.location_label}
                 {offer.location_label && cuandoSePublico(offer.created_at, locale === "en") && <span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>}
                 {cuandoSePublico(offer.created_at, locale === "en")}

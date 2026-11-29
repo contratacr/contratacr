@@ -30,7 +30,7 @@ export function NombreQueCabe({ nombre, className }: { nombre: string; className
   }, [nombre]);
 
   return (
-    <span ref={ref} title={nombre} className={cn("block min-w-0 truncate", className)}>
+    <span ref={ref} title={nombre} className={cn("block min-w-0 break-words", className)}>
       {formas[indice] ?? nombre}
     </span>
   );

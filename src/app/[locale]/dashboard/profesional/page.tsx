@@ -441,7 +441,7 @@ function GuidesBody({
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-bold leading-snug text-[#162543]">{t(`items.${guide.id}.title`)}</span>
                       {!abierta && (
-                        <span className="mt-0.5 block truncate text-[13px] text-[#6b7280]">{t(`items.${guide.id}.body`)}</span>
+                        <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{t(`items.${guide.id}.body`)}</span>
                       )}
                     </span>
                     <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#9aa8b9] transition-transform", abierta && "rotate-180")} />
@@ -1944,7 +1944,7 @@ export default function DashboardPage() {
             </span>
           )}
         </span>
-        <span className={cn("min-w-0 flex-1", directoryOn ? "break-words" : "truncate")}>{label}</span>
+        <span className={"min-w-0 flex-1 break-words"}>{label}</span>
       </button>
     );
   }
@@ -2020,7 +2020,7 @@ export default function DashboardPage() {
         <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#52627a] [&>svg]:h-5 [&>svg]:w-5">
           {TAB_ICONS[tab]}
         </span>
-        <span className={cn("min-w-0 flex-1", directoryOn ? "break-words" : "truncate")}>{label}</span>
+        <span className={"min-w-0 flex-1 break-words"}>{label}</span>
         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
       </button>
     );
@@ -2366,7 +2366,7 @@ export default function DashboardPage() {
                   </button>
                   {supportThreadTitle ? (
                     <h2 className={cn(tituloCabecera, "flex items-baseline justify-center gap-1.5 px-1 text-center")}>
-                      <span className={cn("min-w-0", directoryOn ? "break-words" : "truncate")}>{supportThreadTitle}</span>
+                      <span className={"min-w-0 break-words"}>{supportThreadTitle}</span>
                       {supportThreadRef && <span className="shrink-0 text-[11px] font-semibold text-[#6b7280]">#{supportThreadRef}</span>}
                     </h2>
                   ) : (
@@ -2465,7 +2465,7 @@ export default function DashboardPage() {
                                       <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#64748b]">
                                         <LogOut className="h-5 w-5" />
                                       </span>
-                                      <span className="min-w-0 flex-1 truncate">{pc("signOut")}</span>
+                                      <span className="min-w-0 flex-1 break-words">{pc("signOut")}</span>
                                     </button>
                                   </div>
                                 </div>

@@ -34,7 +34,7 @@ export function MasLinks({ className }: { className?: string }) {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#009FD9]/10 text-[#009FD9]"><Icon className="h-5 w-5" aria-hidden /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold leading-tight">{en ? nameEn : es}</span>
-              <span className="block truncate text-[13px] leading-snug text-[#162543]/60">{en ? descEn : descEs}</span>
+              <span className="block break-words text-[13px] leading-snug text-[#162543]/60">{en ? descEn : descEs}</span>
             </span>
             <ChevronRight className="h-5 w-5 shrink-0 text-[#162543]/40" aria-hidden />
           </Link>

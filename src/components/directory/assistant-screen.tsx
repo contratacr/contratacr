@@ -330,7 +330,7 @@ function AssistantScreenContent() {
               {historial.length === 0 && <li className="px-3 py-4 text-sm text-[#5b6b80]">{t.sinHistorial}</li>}
               {historial.map((c) => (
                 <li key={c.id} className="flex items-center rounded-xl hover:bg-[#f3f8fb]">
-                  <button type="button" onClick={() => abrirConversacion(c)} className="min-h-12 min-w-0 flex-1 truncate px-3 text-left text-[15px] font-semibold">{c.titulo}</button>
+                  <button type="button" onClick={() => abrirConversacion(c)} className="min-h-12 min-w-0 flex-1 break-words px-3 text-left text-[15px] font-semibold">{c.titulo}</button>
                   <button type="button" onClick={() => borrarConversacion(c.id)} aria-label={t.borrar} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#7b8da7] hover:bg-[#eef7fb]"><Trash2 className="h-4 w-4" /></button>
                 </li>
               ))}

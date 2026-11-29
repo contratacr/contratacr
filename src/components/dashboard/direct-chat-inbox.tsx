@@ -1392,7 +1392,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           <div className="mx-auto h-1 w-10 rounded-full bg-[#dbe5ee]" />
         </div>
         <div className="flex items-center gap-2 px-5 pb-2">
-          <p className="min-w-0 flex-1 truncate text-[15px] font-extrabold text-[#162543]">{personaDeLaHoja?.name ?? ""}</p>
+          <p className="min-w-0 flex-1 break-words text-[15px] font-extrabold text-[#162543]">{personaDeLaHoja?.name ?? ""}</p>
           <button type="button" onClick={() => { setHojaDeFila(null); setConfirmaEliminar(null); }} aria-label={tChat("cancel")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#eef2f6] text-[#526277] transition hover:bg-[#e2e9f0]">
             <X className="h-4 w-4" />
           </button>
@@ -1551,7 +1551,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 return (
                   <div key={item.id} className="flex items-center gap-3 border-b border-[#eef2f6] bg-white p-4 last:border-b-0">
                     <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="bg-[#e8f8ff] font-bold text-[#009FD9]">{getInitials(person.name)}</AvatarFallback></Avatar>
-                    <strong className="min-w-0 flex-1 truncate text-sm text-[#162543]">{person.name}</strong>
+                    <strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong>
                     <button
                       type="button"
                       disabled={desbloqueando === item.id}
@@ -1591,7 +1591,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           {!vistaBloqueados && filtered.map((item) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
             <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
               <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="bg-[#e8f8ff] font-bold text-[#009FD9]">{getInitials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 truncate text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 truncate text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
+              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
             </button>);
             if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
             const desktopActions = [
@@ -1695,7 +1695,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           <div className="min-w-0 flex-1">
             {activePerson?.profileHref ? (
               <button type="button" onClick={openActiveProfile} className={cn(CABECERA_TITULO, "flex !min-h-0 max-w-full items-center gap-0.5 text-left transition hover:text-[#009FD9]")}>
-                <span className="min-w-0 truncate">{compactPersonName(activePerson.name)}</span>
+                <span className="min-w-0 break-words">{compactPersonName(activePerson.name)}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#8ea0b5]" />
               </button>
             ) : (
@@ -1794,8 +1794,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                         className={cn("mb-1.5 block w-full min-w-0 rounded-md border-l-[3px] px-2.5 py-1.5 text-left", mine ? "border-white/40 bg-white/15" : "border-[#009FD9] bg-[#f2f9fd]")}
                         data-cita
                       >
-                        <span className={cn("block truncate text-[12px] font-extrabold", mine ? "text-white" : "text-[#009FD9]")}>{autorDeMensaje(citada) || tChat("originalMessage")}</span>
-                        {citada && <span className={cn("block truncate text-[12.5px] font-medium", mine ? "text-white/85" : "text-[#526277]")}>{resumenDeMensaje(citada)}</span>}
+                        <span className={cn("block break-words text-[12px] font-extrabold", mine ? "text-white" : "text-[#009FD9]")}>{autorDeMensaje(citada) || tChat("originalMessage")}</span>
+                        {citada && <span className={cn("block break-words text-[12.5px] font-medium", mine ? "text-white/85" : "text-[#526277]")}>{resumenDeMensaje(citada)}</span>}
                       </button>
                     );
                   })()}
@@ -1855,7 +1855,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                               {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileText className="h-5 w-5" />}
                             </span>
                             <span className="min-w-0 flex-1">
-                              <span className="block truncate text-xs font-extrabold">{attachment.name}</span>
+                              <span className="block break-words text-xs font-extrabold">{attachment.name}</span>
                               <span className={cn("block text-[10px]", mine ? "text-white/75" : "text-[#6b7a90]")}>PDF · {attachmentLabel(attachment.size)}</span>
                             </span>
                             <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-full", mine ? "bg-white/15" : "bg-white")}>
@@ -1949,7 +1949,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                       <span className="grid h-11 w-11 place-items-center rounded-lg bg-[#e8f8ff] text-[#009FD9]"><FileText className="h-5 w-5" /></span>
                     )}
                     <span className="min-w-0">
-                      <span className="block truncate text-xs font-extrabold text-[#162543]">{attachment.file.name}</span>
+                      <span className="block break-words text-xs font-extrabold text-[#162543]">{attachment.file.name}</span>
                       <span className="block text-[10px] font-semibold text-[#6b7a90]">{attachmentLabel(attachment.file.size)}</span>
                     </span>
                     <button type="button" onClick={() => removeAttachment(attachment.id)} className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white text-[#526277] shadow-sm hover:text-red-600" aria-label={isEn ? "Remove attachment" : "Quitar adjunto"}>
@@ -1966,7 +1966,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   <Reply className="h-4 w-4 shrink-0 text-[#009FD9]" aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block text-xs font-extrabold text-[#009FD9]">{tChat("replyingTo", { name: autorDeMensaje(citada) })}</span>
-                    <span className="block truncate text-[13px] text-[#526277]">{resumenDeMensaje(citada)}</span>
+                    <span className="block break-words text-[13px] text-[#526277]">{resumenDeMensaje(citada)}</span>
                   </span>
                   <button type="button" onClick={() => setRespondiendoA(null)} aria-label={tChat("cancelReply")} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#526277] hover:bg-white">
                     <X className="h-4 w-4" />
@@ -1981,7 +1981,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <Pencil className="h-4 w-4 shrink-0 text-[#009FD9]" aria-hidden />
                 <span className="min-w-0 flex-1">
                   <span className="block text-xs font-extrabold text-[#009FD9]">{tChat("editingMessage")}</span>
-                  <span className="block truncate text-[13px] text-[#526277]">{editando.original}</span>
+                  <span className="block break-words text-[13px] text-[#526277]">{editando.original}</span>
                 </span>
               </div>
             )}
@@ -2072,7 +2072,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               <X className="h-6 w-6" />
             </button>
             <div className="min-w-0 flex-1">
-              <strong className="block truncate text-sm">{imagePreview.name}</strong>
+              <strong className="block break-words text-sm">{imagePreview.name}</strong>
               <span className="text-xs text-white/65">{attachmentLabel(imagePreview.size)}</span>
             </div>
             {imagePreview.path && (

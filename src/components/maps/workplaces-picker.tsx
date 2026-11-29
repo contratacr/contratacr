@@ -464,7 +464,7 @@ export function WorkplacesPicker({ value, onChange, apiKey, mapHeight = 200, ext
                           className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm text-[#374151] hover:bg-[#EBF5FB]"
                         >
                           <MapPin className="h-4 w-4 shrink-0 text-[#009FD9]" />
-                          <span className="truncate">{a.label}</span>
+                          <span className="break-words">{a.label}</span>
                         </button>
                       </li>
                     ))}
@@ -482,7 +482,7 @@ export function WorkplacesPicker({ value, onChange, apiKey, mapHeight = 200, ext
               {draftPin && (
                 <div className="flex items-center gap-2 rounded-xl border border-[#bbf7d0] bg-[#f0fdf4] px-3 py-2 text-xs text-[#166534]">
                   <Check className="h-3.5 w-3.5 shrink-0" />
-                  <span className="flex-1 min-w-0 truncate">{draftPin.address || t("pinPlaced")}</span>
+                  <span className="flex-1 min-w-0 break-words">{draftPin.address || t("pinPlaced")}</span>
                   <button type="button" onClick={() => setDraftPin(null)} className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-white px-2.5 font-semibold text-[#b91c1c] shadow-sm ring-1 ring-[#fecaca] transition-colors hover:bg-red-50 hover:ring-red-200">
                     <X className="h-3.5 w-3.5" />
                     {t("clearPin")}
@@ -535,8 +535,8 @@ export function WorkplacesPicker({ value, onChange, apiKey, mapHeight = 200, ext
                 {place.icon ?? <MapPin className="h-4 w-4" />}
               </span>
               <div className="flex-1 min-w-0">
-                <p className="truncate text-sm font-bold text-[#162543]">{place.label}</p>
-                {place.description && <p className="mt-0.5 truncate text-xs font-medium text-[#64748b]">{place.description}</p>}
+                <p className="break-words text-sm font-bold text-[#162543]">{place.label}</p>
+                {place.description && <p className="mt-0.5 break-words text-xs font-medium text-[#64748b]">{place.description}</p>}
               </div>
               {place.onRemove && (
                 <button

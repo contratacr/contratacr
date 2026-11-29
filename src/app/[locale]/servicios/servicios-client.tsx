@@ -521,7 +521,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
                 <div className="min-w-0 p-4">
                   <div className="mb-3 flex items-end justify-between gap-3">
                     <div className="min-w-0">
-                      <h2 className="truncate text-lg font-extrabold leading-tight text-[#162543]">
+                      <h2 className="break-words text-lg font-extrabold leading-tight text-[#162543]">
                         {serviceResultsTitle}
                       </h2>
                       <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">
@@ -600,7 +600,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
                   <div className="min-w-0 p-4">
                     <div className="mb-3 flex items-end justify-between gap-3">
                       <div className="min-w-0">
-                        <h2 className="truncate text-lg font-extrabold leading-tight text-[#162543]">
+                        <h2 className="break-words text-lg font-extrabold leading-tight text-[#162543]">
                           {activeGroup.label}
                         </h2>
                         <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">

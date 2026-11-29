@@ -120,7 +120,7 @@ function Ranked({ items, color }: { items: Count[]; color: string }) {
       {items.map((it) => (
         <div key={it.label}>
           <div className="flex items-center justify-between gap-2 text-sm">
-            <span className="truncate text-[#334155]">{it.label}</span>
+            <span className="break-words text-[#334155]">{it.label}</span>
             <span className="shrink-0 font-semibold tabular-nums text-[#0f172a]">{fmt(it.value)}</span>
           </div>
           <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
@@ -183,7 +183,7 @@ function Acquisition({ data }: { data: AdminAcquisition }) {
           <ul className="divide-y divide-[#eef2f6]">
             {data.campaigns.map((c) => (
               <li key={`${c.source}|${c.label}`} className="flex items-center justify-between gap-3 py-1.5 text-sm">
-                <span className="min-w-0 truncate font-semibold text-[#0f172a]">{c.label} <span className="font-normal text-[#64748b]">· {c.source}</span></span>
+                <span className="min-w-0 break-words font-semibold text-[#0f172a]">{c.label} <span className="font-normal text-[#64748b]">· {c.source}</span></span>
                 <span className="shrink-0 text-xs tabular-nums text-[#64748b]"><strong className="text-[#0f172a]">{c.pros}</strong> prof. · <strong className="text-[#0f172a]">{c.clients}</strong> clientes</span>
               </li>
             ))}
@@ -303,7 +303,7 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
               <ul className="divide-y divide-[#eef2f6]">
                 {insights.searchQuality.topEmpty.map((row) => (
                   <li key={row.label} className="flex items-center justify-between gap-3 py-1.5 text-sm">
-                    <span className="min-w-0 truncate text-[#334155]">{row.label}</span>
+                    <span className="min-w-0 break-words text-[#334155]">{row.label}</span>
                     <span className="shrink-0 font-semibold tabular-nums text-[#0f172a]">{fmt(row.count)}</span>
                   </li>
                 ))}
@@ -325,7 +325,7 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
               {insights.demand.map((row) => (
                 <li key={row.id} className="flex items-center justify-between gap-3 py-2 text-sm">
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-[#0f172a]">{row.label}</p>
+                    <p className="break-words font-semibold text-[#0f172a]">{row.label}</p>
                     <p className="text-[11px] text-[#64748b]">{row.searches} búsquedas · {row.projects} proyectos</p>
                   </div>
                   <div className="shrink-0 text-right">

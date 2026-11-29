@@ -161,7 +161,7 @@ export function AdaptarConIa({ cv, en, puedeCrear, alAplicar, ofertaInicial }: {
           {ofertaInicial?.texto && ofertaInicial.texto === oferta && (
             <p className="min-w-0 rounded-xl bg-[#f2fafe] px-3 py-2 text-[13px] leading-5 text-[#334155]" data-testid="cv-ia-del-empleo">
               <span className="font-bold text-[#162543]">{en ? "From the job you were reading" : "Del empleo que estaba mirando"}</span>
-              {[ofertaInicial.puesto, ofertaInicial.empresa].map((x) => x?.trim()).filter(Boolean).length > 0 && <span className="block truncate">{[ofertaInicial.puesto, ofertaInicial.empresa].map((x) => x?.trim()).filter(Boolean).join(" · ")}</span>}
+              {[ofertaInicial.puesto, ofertaInicial.empresa].map((x) => x?.trim()).filter(Boolean).length > 0 && <span className="block break-words">{[ofertaInicial.puesto, ofertaInicial.empresa].map((x) => x?.trim()).filter(Boolean).join(" · ")}</span>}
               <span className="block">{en ? "Read the post, fix anything that looks off and tap Tailor my resume. Nothing changes until you accept it." : "Lea el anuncio, corrija lo que no calce y toque Adaptar mi CV. Nada cambia hasta que usted lo acepte."}</span>
             </p>
           )}

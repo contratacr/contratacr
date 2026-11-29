@@ -61,7 +61,7 @@ export function HomeHeroSlides({ slides }: { slides: HeroSlide[]; searchLabel?: 
       </div>
 
       <div key={slide.key} className="absolute inset-x-0 bottom-0 z-10 px-5 pb-7 animate-[ccr-hero-text_600ms_ease-out]">
-        <h1 className="truncate text-[clamp(1.25rem,5.6vw,2.2rem)] font-extrabold leading-[1.15] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]" data-titular-portada="">{slide.title}</h1>
+        <h1 className="break-words text-[clamp(1.25rem,5.6vw,2.2rem)] font-extrabold leading-[1.15] tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]" data-titular-portada="">{slide.title}</h1>
         <Link href={slide.href} prefetch={false} data-hero-slide-search={slide.key} className="mt-3 inline-flex h-11 items-center gap-2 rounded-full bg-[#009FD9] px-5 text-[15px] font-bold text-white shadow-[0_8px_22px_rgba(0,159,217,0.35)]">
           <Search className="h-4 w-4" strokeWidth={2.4} aria-hidden />{slide.button}
         </Link>

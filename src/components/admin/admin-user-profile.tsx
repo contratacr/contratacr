@@ -125,9 +125,9 @@ function Section({ icon: Icon, title, count, sub, children, action }: { icon: Re
       <div className="flex items-center justify-between gap-3 border-b border-[#eef2f6] px-4 py-3">
         <div className="flex min-w-0 items-center gap-2">
           <Icon className="h-4 w-4 shrink-0 text-[#009FD9]" />
-          <h2 className="truncate text-sm font-semibold text-[#162543]">{title}</h2>
+          <h2 className="break-words text-sm font-semibold text-[#162543]">{title}</h2>
           {count != null && <span className="text-xs text-[#68778d]">({count})</span>}
-          {sub && <span className="hidden truncate text-xs text-[#68778d] sm:inline">· {sub}</span>}
+          {sub && <span className="hidden break-words text-xs text-[#68778d] sm:inline">· {sub}</span>}
         </div>
         {action}
       </div>
@@ -154,11 +154,11 @@ function Row({ title, meta, status, href, external }: { title: string; meta?: st
     <li className="flex items-center justify-between gap-3 px-4 py-2.5">
       <div className="min-w-0">
         {href ? (
-          <Link href={href} className="block truncate text-sm font-medium text-[#162543] hover:text-[#009FD9]">{title}</Link>
+          <Link href={href} className="block break-words text-sm font-medium text-[#162543] hover:text-[#009FD9]">{title}</Link>
         ) : (
-          <p className="truncate text-sm font-medium text-[#162543]">{title}</p>
+          <p className="break-words text-sm font-medium text-[#162543]">{title}</p>
         )}
-        {meta && <p className="truncate text-xs text-[#68778d]">{meta}</p>}
+        {meta && <p className="break-words text-xs text-[#68778d]">{meta}</p>}
       </div>
       <div className="flex shrink-0 items-center gap-2">
         {status && <StatusPill status={status} />}
@@ -304,8 +304,8 @@ export function AdminUserProfile({
               </div>
             )}
             <div className="mt-3 grid grid-cols-1 gap-x-6 gap-y-1 text-sm text-[#374151] sm:grid-cols-2">
-              <p className="flex min-w-0 items-center gap-2"><Mail className="h-3.5 w-3.5 shrink-0 text-[#68778d]" /> <span className="truncate">{profile.email ?? "—"}</span></p>
-              <p className="flex min-w-0 items-center gap-2"><Phone className="h-3.5 w-3.5 shrink-0 text-[#68778d]" /> <span className="truncate">{wa ? fmtPhone(wa) : "—"}{call && call !== wa ? ` · llamadas: ${fmtPhone(call)}` : ""}</span></p>
+              <p className="flex min-w-0 items-center gap-2"><Mail className="h-3.5 w-3.5 shrink-0 text-[#68778d]" /> <span className="break-words">{profile.email ?? "—"}</span></p>
+              <p className="flex min-w-0 items-center gap-2"><Phone className="h-3.5 w-3.5 shrink-0 text-[#68778d]" /> <span className="break-words">{wa ? fmtPhone(wa) : "—"}{call && call !== wa ? ` · llamadas: ${fmtPhone(call)}` : ""}</span></p>
               <p className="flex items-center gap-2"><IdCard className="h-3.5 w-3.5 shrink-0 text-[#68778d]" /> {profile.cedula ?? "Sin identificación"}</p>
               <p className="flex items-center gap-2"><CalendarDays className="h-3.5 w-3.5 shrink-0 text-[#68778d]" /> Registro: {fmtDate(profile.created_at)}{pro ? ` · perfil profesional: ${fmtDate(pro.created_at)}` : ""}</p>
             </div>
@@ -467,7 +467,7 @@ export function AdminUserProfile({
                           <p className="inline-flex items-center gap-1 text-sm font-semibold text-[#162543]"><Star className="h-3.5 w-3.5 text-amber-500" /> {r.rating} · {formatFullPersonName(r.client_name_snapshot) || "Cliente"}</p>
                           {r.moderation_status && r.moderation_status !== "published" && <StatusPill status={r.moderation_status} />}
                         </div>
-                        {r.comment && <p className="mt-0.5 line-clamp-2 text-xs text-[#6b7280]">{r.comment}</p>}
+                        {r.comment && <p className="mt-0.5 text-xs text-[#6b7280]">{r.comment}</p>}
                         <p className="text-[11px] text-[#68778d]">{fmt(r.created_at)}</p>
                       </li>
                     ))}

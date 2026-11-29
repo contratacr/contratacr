@@ -33,7 +33,7 @@ export function TaskCenterViews({accountId,current,disabled,onApply}:{accountId:
  return <div data-task-center-views className="flex min-w-0 flex-wrap items-center gap-2">
   <span className="text-sm font-semibold text-[#52627a]">{t('Vistas guardadas','Saved views')}</span>
   {views?.items.map(view=><span key={view.id} className="inline-flex min-w-0 items-center rounded-full border border-[#d7e1ea] bg-white">
-   <button type="button" data-task-view={view.name} aria-pressed={active?.id===view.id} disabled={disabled||busy} onClick={()=>onApply(view.filters)} className={`min-h-11 max-w-[14rem] truncate rounded-full px-3 text-sm font-semibold disabled:opacity-50 ${active?.id===view.id?'text-[#008bb5]':'text-[#162543]'}`}>{view.name}</button>
+   <button type="button" data-task-view={view.name} aria-pressed={active?.id===view.id} disabled={disabled||busy} onClick={()=>onApply(view.filters)} className={`min-h-11 max-w-[14rem] break-words rounded-full px-3 text-sm font-semibold disabled:opacity-50 ${active?.id===view.id?'text-[#008bb5]':'text-[#162543]'}`}>{view.name}</button>
    <button type="button" data-task-view-delete={view.name} aria-label={t('Borrar vista ','Delete view ')+'"'+view.name+'"'} disabled={disabled||busy} onClick={()=>void send({action:'delete',viewId:view.id})} className="flex h-11 w-9 items-center justify-center rounded-full text-[#68778d] hover:text-[#9b1c1c] disabled:opacity-50"><X aria-hidden="true" className="h-4 w-4"/></button>
   </span>)}
   {views&&!views.items.length&&naming===null&&<span className="text-sm text-[#68778d]">{t('Todavía no tiene vistas.','No views yet.')}</span>}

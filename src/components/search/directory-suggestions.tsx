@@ -54,8 +54,8 @@ export function DirectorySuggestionRows({
           >
             <SectionIcon id={item.section} size="md" />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[16px] font-bold text-[#1A2744]">{item.label}</span>
-              <span className="block truncate text-[12px] font-semibold text-[#6b7280]">{en ? "See on the map" : "Ver en el mapa"}</span>
+              <span className="block break-words text-[16px] font-bold text-[#1A2744]">{item.label}</span>
+              <span className="block break-words text-[12px] font-semibold text-[#6b7280]">{en ? "See on the map" : "Ver en el mapa"}</span>
             </span>
           </button>
         ) : (
@@ -70,7 +70,7 @@ export function DirectorySuggestionRows({
             className={cn("flex w-full items-center gap-3 px-4 py-2.5 text-left transition-colors", active ? "bg-[#EBF5FB]" : "hover:bg-[#EBF5FB]")}
           >
             <SectionIcon id={item.section} size="sm" className="h-7 w-7" />
-            <span className="min-w-0 flex-1 truncate text-sm font-medium text-[#1a2744]">{item.label}</span>
+            <span className="min-w-0 flex-1 break-words text-sm font-medium text-[#1a2744]">{item.label}</span>
             {/* The header dropdown is as narrow as its field: the hint only where it fits. */}
             <span className="hidden shrink-0 text-[11px] text-gray-400 @sm:inline">{en ? "See all" : "Ver todos"}</span>
           </button>

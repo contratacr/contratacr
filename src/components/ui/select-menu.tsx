@@ -164,7 +164,7 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
           disabled && "opacity-50 cursor-not-allowed"
         )}
       >
-        <span className={cn("block min-w-0 flex-1 overflow-hidden truncate whitespace-nowrap leading-normal", selected ? "text-[#162543]" : "text-[#68778d]")}>
+        <span className={cn("block min-w-0 flex-1 break-words leading-normal", selected ? "text-[#162543]" : "text-[#68778d]")}>
           {selected?.label ?? placeholder ?? ""}
         </span>
         <ChevronDown className={cn("pointer-events-none absolute right-3 h-4 w-4 text-[#68778d] transition-transform", open && "rotate-180")} />

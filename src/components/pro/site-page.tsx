@@ -20,7 +20,7 @@ export function SitePage({site,preview=false}:{site:PublicSite;preview?:boolean}
   <a href="#contenido" className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-3 focus:py-2 focus:text-[#162543]">{t('Saltar al contenido','Skip to content')}</a>
   <header className="border-b" style={{borderColor:tk.border,background:tk.surface}}>
    <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3">
-    <p className="min-w-0 truncate text-base font-bold">{business}</p>
+    <p className="min-w-0 break-words text-base font-bold">{business}</p>
     {contact&&<a href="#contacto" className="inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" style={{background:tk.accent,color:tk.accentInk,outlineColor:tk.accent}}>{hero?.cta||t('Pedir cotización','Request a quote')}</a>}
    </div>
   </header>

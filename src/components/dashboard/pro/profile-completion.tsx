@@ -113,7 +113,7 @@ export function ProfileCompletion({
             <span className="flex h-1.5 overflow-hidden rounded-full bg-[#edf4f8]">
               <span className="block h-full rounded-full bg-[#009FD9]" style={{ width: `${percent}%` }} />
             </span>
-            <span className="mt-1.5 block truncate text-xs font-bold text-[#526277]">{t("stepsLeft", { count: missing.length })}</span>
+            <span className="mt-1.5 block break-words text-xs font-bold text-[#526277]">{t("stepsLeft", { count: missing.length })}</span>
           </span>
           <ChevronRight className="h-4 w-4 shrink-0 text-[#8aa0b4]" />
         </span>
@@ -132,8 +132,8 @@ export function ProfileCompletion({
           {percent}%
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13px] font-extrabold leading-tight text-[#162543]">{t("title")}</span>
-          <span className="mt-0.5 block truncate text-[11px] font-semibold leading-tight text-[#64748b]">
+          <span className="block break-words text-[13px] font-extrabold leading-tight text-[#162543]">{t("title")}</span>
+          <span className="mt-0.5 block break-words text-[11px] font-semibold leading-tight text-[#64748b]">
             {t("stepsLeft", { count: missing.length })} · {t("subtitle")}
           </span>
         </span>
@@ -149,8 +149,8 @@ export function ProfileCompletion({
             <ListChecks className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-extrabold text-[#162543]">{t("title")}</p>
-            <p className="truncate text-xs font-semibold text-[#64748b]">{t("compactProgress", { percent })}</p>
+            <p className="break-words text-sm font-extrabold text-[#162543]">{t("title")}</p>
+            <p className="break-words text-xs font-semibold text-[#64748b]">{t("compactProgress", { percent })}</p>
           </div>
           <button
             type="button"

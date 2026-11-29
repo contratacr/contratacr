@@ -117,7 +117,7 @@ export function AppHome({ topPlaces }: { topPlaces: TopPlace[] }) {
         <div className="mt-3 flex h-[52px] items-center rounded-full border border-[#d7e1ea] bg-white pl-1.5 pr-1 shadow-[0_6px_18px_-10px_rgba(22,37,67,0.45)]" data-home-search>
           <button type="button" onClick={() => setEntry("text")} data-home-search-open aria-label={t("Buscar", "Search")} className="flex h-full min-w-0 flex-1 items-center gap-3 rounded-full text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]">
             <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#009FD9] text-white"><Search className="h-5 w-5" aria-hidden /></span>
-            <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#5b6b82]" data-home-placeholder>{en ? PLACEHOLDERS[idx].en : PLACEHOLDERS[idx].es}</span>
+            <span className="min-w-0 flex-1 break-words text-[15px] font-semibold text-[#5b6b82]" data-home-placeholder>{en ? PLACEHOLDERS[idx].en : PLACEHOLDERS[idx].es}</span>
           </button>
         </div>
 
@@ -146,9 +146,9 @@ export function AppHome({ topPlaces }: { topPlaces: TopPlace[] }) {
                       <span className="absolute left-2 top-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#162543] px-1.5 text-[13px] font-extrabold text-white">{count - i}</span>
                     </span>
                     <span className="block p-2.5">
-                      <span className="block truncate text-[14px] font-bold">{p.name}</span>
+                      <span className="block break-words text-[14px] font-bold">{p.name}</span>
                       <span className="mt-0.5 flex items-center gap-1 text-[12.5px] font-semibold"><Star className="h-3.5 w-3.5 fill-[#009FD9] text-[#009FD9]" aria-hidden />{(p.average ?? 0).toLocaleString(en ? "en-US" : "es-CR", { maximumFractionDigits: 1, minimumFractionDigits: 1 })} <span className="font-medium text-[#5b6b82]">({nf.format(p.count)})</span></span>
-                      {p.area && <span className="block truncate text-[12px] text-[#5b6b82]">{p.area}</span>}
+                      {p.area && <span className="block break-words text-[12px] text-[#5b6b82]">{p.area}</span>}
                     </span>
                   </Link>
                   <SaveBookmark slug={p.slug} name={p.name} locale={locale} />

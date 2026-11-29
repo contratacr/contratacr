@@ -484,7 +484,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
       <div className={presentation === "modal" ? "mx-auto max-w-3xl px-4 pt-5 pb-5 sm:pb-0" : "mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0"}>
         <div className={presentation === "modal" ? "hidden" : "mb-4 hidden items-center justify-between gap-4 rounded-lg border border-[#e5e7eb] bg-white px-4 py-3 shadow-sm lg:flex"}>
           <Link href={backHref} aria-label={copy.backToOffers} className="inline-flex h-10 items-center gap-2 rounded-lg px-2 text-sm font-extrabold text-[#162543] transition hover:bg-[#f1f9fc] hover:text-[#008fc3]"><ArrowLeft className="h-5 w-5 stroke-[2.4]" />{copy.backToOffers}</Link>
-          <div className="min-w-0 flex-1 text-center"><h1 className="truncate text-xl font-extrabold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="truncate text-sm text-[#65758c]">{copy.subtitle}</p></div>
+          <div className="min-w-0 flex-1 text-center"><h1 className="break-words text-xl font-extrabold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="break-words text-sm text-[#65758c]">{copy.subtitle}</p></div>
           <div className="h-10 w-[128px]" aria-hidden="true" />
         </div>
         <form
@@ -523,7 +523,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                   onClick={() => { setServiceInput(""); setServiceSuggestionsOpen((open) => !open); }}
                   className={`flex h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-3 text-left text-sm font-medium outline-none transition-colors ${serviceSuggestionsOpen ? "border-[#009fd9]" : "border-[#d7e1ea] hover:border-[#b8cad9]"}`}
                 >
-                  <span className={selectedServiceOption ? "truncate text-[#162543]" : "truncate text-[#68778d]"}>
+                  <span className={selectedServiceOption ? "break-words text-[#162543]" : "break-words text-[#68778d]"}>
                     {selectedServiceOption?.label ?? copy.selectService}
                   </span>
                   <ChevronDown className={`h-4 w-4 shrink-0 text-[#7b8ba1] transition-transform ${serviceSuggestionsOpen ? "rotate-180" : ""}`} aria-hidden="true" />

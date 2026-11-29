@@ -296,7 +296,7 @@ export function AdminProjects() {
                         <Avatar name={project.client.name} src={project.client.avatar_url} />
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="min-w-0 truncate text-sm font-semibold text-[#162543]">{project.title}</p>
+                            <p className="min-w-0 break-words text-sm font-semibold text-[#162543]">{project.title}</p>
                             <span className={cn("shrink-0 rounded-md border px-2 py-1 text-xs font-semibold", meta.className)}>
                               {meta.label}
                             </span>
@@ -306,7 +306,7 @@ export function AdminProjects() {
                             </span>
                             )}
                           </div>
-                          <p className="mt-1 line-clamp-2 text-sm text-[#4b5563]">{project.description || "Sin descripcion."}</p>
+                          <p className="mt-1 text-sm text-[#4b5563]">{project.description || "Sin descripcion."}</p>
                           <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-[#6b7280]">
                             <span>{project.category_label || "Sin servicio"}</span>
                             <span>{project.location_label || "Sin ubicacion"}</span>
@@ -326,8 +326,8 @@ export function AdminProjects() {
                     <div className="grid gap-3 rounded-xl border border-[#eef2f6] bg-white p-3 text-sm sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
                       <div className="min-w-0">
                         <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68778d]">Cliente</p>
-                        <p className="mt-0.5 truncate"><PersonLink id={project.client.id} name={project.client.name} /></p>
-                        <p className="mt-0.5 truncate text-xs text-[#6b7280]">{project.client.email || "Sin correo"}</p>
+                        <p className="mt-0.5 break-words"><PersonLink id={project.client.id} name={project.client.name} /></p>
+                        <p className="mt-0.5 break-words text-xs text-[#6b7280]">{project.client.email || "Sin correo"}</p>
                         {project.client.cedula && <p className="mt-0.5 text-xs text-[#6b7280]">{formatId(project.client.cedula)}</p>}
                       </div>
                       <div className="min-w-0">
@@ -335,8 +335,8 @@ export function AdminProjects() {
                         <PublicationStatsLine stats={project.stats} showPhone />
                         {project.accepted_professional ? (
                           <>
-                            <p className="mt-1 truncate text-xs text-[#6b7280]">Aceptada:</p>
-                            <p className="truncate text-xs">
+                            <p className="mt-1 break-words text-xs text-[#6b7280]">Aceptada:</p>
+                            <p className="break-words text-xs">
                               <PersonLink id={project.accepted_professional.profile_id} name={project.accepted_professional.name} />
                             </p>
                           </>

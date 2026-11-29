@@ -187,7 +187,7 @@ function AdminShellContent({
           </span>
         )}
       </span>
-      <span className="truncate">{it.label}</span>
+      <span className="break-words">{it.label}</span>
       {active !== it.id && <PendingMark variant={variant} />}
     </Link>
   );
@@ -222,7 +222,7 @@ function AdminShellContent({
           ))}
         </nav>
         <div className="border-t border-white/10 p-3">
-          <p className="truncate text-sm font-semibold leading-tight">{shortAdminName}</p>
+          <p className="break-words text-sm font-semibold leading-tight">{shortAdminName}</p>
           <p className="text-[11px] text-white/50">Administrador</p>
         </div>
       </aside>

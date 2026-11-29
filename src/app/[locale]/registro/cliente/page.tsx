@@ -287,7 +287,7 @@ export default function RegisterClientPage() {
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="text-xs text-[#009FD9] font-semibold">{t("identityConfirmed")}</p>
-                  <p className="text-sm font-bold text-[#162543] truncate">{formatFullPersonName(fullName) || user.email}</p>
+                  <p className="text-sm font-bold text-[#162543] break-words">{formatFullPersonName(fullName) || user.email}</p>
                 </div>
                 <CheckCircle2 className="h-5 w-5 text-[#009FD9] shrink-0" />
               </div>

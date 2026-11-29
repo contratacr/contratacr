@@ -798,8 +798,8 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
                       {topicIcon(topic.icon)}
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block truncate text-[14px] font-extrabold leading-tight text-[#173052]">{topic.label}</span>
-                      <span className="mt-0.5 block truncate text-[12px] font-medium leading-tight text-[#7b8da7]">{topic.example}</span>
+                      <span className="block break-words text-[14px] font-extrabold leading-tight text-[#173052]">{topic.label}</span>
+                      <span className="mt-0.5 block break-words text-[12px] font-medium leading-tight text-[#7b8da7]">{topic.example}</span>
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#a8b7c9]" />
                   </button>

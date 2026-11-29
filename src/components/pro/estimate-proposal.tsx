@@ -110,7 +110,7 @@ function ProposalDesigner({actor,estimateId,focusPublicationId,onClose}:{actor:s
    {/* eslint-disable-next-line @next/next/no-img-element -- owner thumbnail of the current file. */}
    {i.available?<img src={draftUrl(i)} alt={i.caption||i.name} className="aspect-[4/3] w-28 rounded-lg border border-[#e5e7eb] object-cover"/>
     :<span className="flex aspect-[4/3] w-28 items-center justify-center rounded-lg bg-[#fdf1ef] p-1 text-center text-xs text-[#8b1c1c]">{c.unavailable}</span>}
-   <p className="truncate text-xs text-[#52627a]" title={i.caption||i.name}>{i.caption||i.name}</p>
+   <p className="break-words text-xs text-[#52627a]" title={i.caption||i.name}>{i.caption||i.name}</p>
    <div className="flex gap-1">{list.length>1&&<><button type="button" className="min-h-7 min-w-7 rounded-md border border-[#d7e1ea] px-2 text-xs disabled:opacity-40" aria-label={c.up} disabled={busy||n===0} onClick={()=>void send({action:'move_image',imageId:i.id,direction:-1})}>←</button>
     <button type="button" className="min-h-7 min-w-7 rounded-md border border-[#d7e1ea] px-2 text-xs disabled:opacity-40" aria-label={c.down} disabled={busy||n===list.length-1} onClick={()=>void send({action:'move_image',imageId:i.id,direction:1})}>→</button></>}
     <button type="button" data-proposal-remove={i.id} className="min-h-7 rounded-md border border-[#f3c4bd] px-2 text-xs text-[#8b1c1c]" disabled={busy} onClick={()=>void send({action:'remove_image',imageId:i.id})}>{c.remove}</button></div></div>)}
@@ -151,7 +151,7 @@ function FilePicker({actor,estimateId,label,onClose,onPick}:{actor:string;estima
     className={`w-full min-w-0 overflow-hidden rounded-xl border-2 text-left ${chosen?.fileId===f.fileId?'border-[#008bb5]':'border-[#eef2f6]'}`}>
     {/* eslint-disable-next-line @next/next/no-img-element -- owner thumbnail of the current file. */}
     <img src={api+'?'+new URLSearchParams({view:'draft-image',estimateId,source:f.source,fileId:f.fileId})} alt="" loading="lazy" className="aspect-[4/3] w-full bg-[#f3f8fb] object-cover"/>
-    <span className="block truncate px-2 pt-1 text-xs font-semibold">{f.name}</span><span className="block truncate px-2 pb-1.5 text-xs text-[#52627a]">{f.source==='company'?c.company:`${c.work}: ${f.place??'—'}`}</span></button></li>)}</ul>}
+    <span className="block break-words px-2 pt-1 text-xs font-semibold">{f.name}</span><span className="block break-words px-2 pb-1.5 text-xs text-[#52627a]">{f.source==='company'?c.company:`${c.work}: ${f.place??'—'}`}</span></button></li>)}</ul>}
    {chosen&&<div className="flex flex-wrap items-end gap-2 border-t border-[#eef2f6] pt-3"><label className="block min-w-0 flex-1 text-sm font-semibold">{c.caption}<input data-proposal-caption className={field+' min-h-11'} maxLength={160} value={caption} onChange={e=>setCaption(e.target.value)}/></label>
     <Button type="button" data-proposal-pick-confirm onClick={()=>onPick(chosen,caption.trim())}>{c.addPhoto}</Button></div>}
   </section>

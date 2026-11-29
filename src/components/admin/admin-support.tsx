@@ -352,8 +352,8 @@ export function AdminSupport() {
                       <span className="flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#fee2e2] text-[#b91c1c]"><span className="h-1.5 w-1.5 rounded-full bg-[#b91c1c]" />Espera respuesta</span>
                     )}
                   </div>
-                  <p className="text-xs text-[#68778d] truncate mt-0.5">{t.name || "Sin nombre"} · {t.email} · {fmt(t.last_reply_at || t.created_at)}</p>
-                  <p className="text-sm text-[#6b7280] line-clamp-1 mt-1">{t.message}</p>
+                  <p className="text-xs text-[#68778d] break-words mt-0.5">{t.name || "Sin nombre"} · {t.email} · {fmt(t.last_reply_at || t.created_at)}</p>
+                  <p className="text-sm text-[#6b7280] mt-1">{t.message}</p>
                 </div>
               </div>
             </button>

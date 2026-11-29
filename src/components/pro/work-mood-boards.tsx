@@ -253,7 +253,7 @@ function BoardsSession({accountId,workId,onStateChange,onOpenClientView}:{accoun
    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{list.items.map(board=><li key={board.id} data-mood-board-card={board.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#d7e1ea] bg-white">
     <div className="bg-[#f7f9fc] p-3">{board.cover?<MoodCanvas thumbnail format={board.pageFormat} background={board.cover.background} items={canvasItems(board.cover.elements,c)} label={board.name}/>:null}</div>
     <div className="flex flex-1 flex-col gap-2 p-4">
-     <div className="min-w-0"><h4 className="truncate font-semibold">{board.name}</h4>{board.room&&<p className="truncate text-sm text-[#52627a]">{board.room}</p>}</div>
+     <div className="min-w-0"><h4 className="break-words font-semibold">{board.name}</h4>{board.room&&<p className="break-words text-sm text-[#52627a]">{board.room}</p>}</div>
      <p className="text-xs text-[#52627a]">{c.modified(stamp(board.updatedAt,en))} · {c.pages(board.pageCount)}</p>
      <div className="flex flex-wrap gap-1.5 text-xs font-semibold">
       <span className={`rounded-full px-2 py-1 ${board.publishedVersion?'bg-[#e7f6fb] text-[#006f91]':'bg-[#eef2f6] text-[#52627a]'}`}>{board.publishedVersion?c.shared(board.publishedVersion):c.notShared}</span>
@@ -407,7 +407,7 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
   {presenting&&<MoodPresenter format={board.pageFormat} title={board.name} pages={presenterPages} start={index} en={en} onClose={()=>setPresenting(false)}/>}
   <nav aria-label={c.backToBoards} className="flex flex-wrap items-center gap-1 text-sm text-[#52627a]">
    <button type="button" className="min-h-11 font-semibold text-[#008bb5] underline-offset-2 hover:underline disabled:opacity-50" disabled={dirty||busy} onClick={onBack}>{c.title}</button>
-   <span aria-hidden="true">›</span>{board.room&&<><span>{board.room}</span><span aria-hidden="true">›</span></>}<span aria-current="page" className="min-w-0 truncate font-semibold text-[#162543]">{board.name}</span>
+   <span aria-hidden="true">›</span>{board.room&&<><span>{board.room}</span><span aria-hidden="true">›</span></>}<span aria-current="page" className="min-w-0 break-words font-semibold text-[#162543]">{board.name}</span>
   </nav>
   <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:justify-between">
    <div className="min-w-0"><h3 className="break-words text-lg font-bold">{board.name}</h3>
@@ -438,7 +438,7 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
    <ol className="flex gap-2 overflow-x-auto pb-1">{detail.pages.map((p,i)=><li key={p.id} className="w-28 shrink-0 sm:w-32">
     <button type="button" aria-current={i===index?'page':undefined} data-mood-page-thumb={i+1} disabled={busy} onClick={()=>goTo(i)} className={`block w-full rounded-xl border-2 p-1 text-left ${i===index?'border-[#0089bb]':'border-transparent hover:border-[#d7e1ea]'}`}>
      <MoodCanvas thumbnail format={board.pageFormat} background={i===index?current.background:p.background} items={canvasItems(i===index?current.elements:p.elements,c)} label={c.pageN(i+1)}/>
-     <span className="mt-1 block truncate px-1 text-xs font-semibold text-[#52627a]">{i+1}. {(i===index?current.name.trim():p.name)||c.pageN(i+1)}</span>
+     <span className="mt-1 block break-words px-1 text-xs font-semibold text-[#52627a]">{i+1}. {(i===index?current.name.trim():p.name)||c.pageN(i+1)}</span>
     </button>
    </li>)}</ol>
    {detail.pages.length>=MOOD_MAX_PAGES&&<p className="text-xs text-[#52627a]">{c.limitPages}</p>}
@@ -482,7 +482,7 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
      {current.elements.length===0?<p className="text-sm text-[#52627a]">{c.noElements}</p>:
       <ol className="space-y-1.5">{[...items].reverse().map(item=><li key={item.id}>
        <button type="button" aria-pressed={item.id===selected} onClick={()=>setSelected(item.id)} className={`flex min-h-11 w-full min-w-0 flex-col rounded-xl border px-3 py-2 text-left text-sm ${item.id===selected?'border-[#0089bb] bg-[#eef6fb]':'border-[#d7e1ea] bg-white'}`}>
-        <span className="truncate font-semibold">{item.label}</span>
+        <span className="break-words font-semibold">{item.label}</span>
         <span className="text-xs text-[#52627a]">X {percent(item.x,en)} % · Y {percent(item.y,en)} % · {percent(item.w,en)} × {percent(item.h,en)} %{item.rotation?` · ${c.rotation(item.rotation)}`:''}</span>
        </button>
       </li>)}</ol>}
@@ -599,7 +599,7 @@ function AddPanel({kind,c,accountId,workId,disabled,onAdd,onClose,drawColor,onDr
    {products&&products.length>0&&<ul className="space-y-1.5">{products.map(item=><li key={item.id}>
     <button type="button" disabled={disabled} data-mood-product={item.id} aria-label={c.addItem(item.name)} onClick={()=>onAdd({kind:'product',id:crypto.randomUUID(),x:3500,y:3000,w:2500,h:productPhoto?4000:2000,...box,productId:item.id,fileId:productPhoto||null,showPrice,name:item.name,unit:item.unit,priceCents:item.priceCents})}
      className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-left text-sm hover:border-[#0089bb]">
-     <span className="min-w-0"><span className="block truncate font-semibold">{item.name}</span>{(item.sku||item.category)&&<span className="block truncate text-xs text-[#52627a]">{[item.sku,item.category].filter(Boolean).join(' · ')}</span>}<CatalogSpecsLine specs={productSpecs[item.id]} className="block truncate text-xs text-[#52627a]"/></span>
+     <span className="min-w-0"><span className="block break-words font-semibold">{item.name}</span>{(item.sku||item.category)&&<span className="block break-words text-xs text-[#52627a]">{[item.sku,item.category].filter(Boolean).join(' · ')}</span>}<CatalogSpecsLine specs={productSpecs[item.id]} className="block break-words text-xs text-[#52627a]"/></span>
      <span className="shrink-0 text-[#52627a]">{proMoney(item.priceCents/100)}{item.unit?` / ${item.unit}`:''}</span>
     </button></li>)}</ul>}
   </>}

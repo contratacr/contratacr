@@ -31,7 +31,7 @@ export function PlaceMobileBar({actions,slug,locale,label,open}:{actions:PlaceAc
      className={cn('relative flex min-h-[56px] w-full min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-1 text-[12px] font-bold leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]',
       i===0?'bg-[#009FD9] text-white hover:bg-[#0089bb]':'border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]')}>
      {actionIcon(a.id,'h-5 w-5 shrink-0')}
-     <span className="max-w-full truncate">{a.short}</span>
+     <span className="max-w-full break-words">{a.short}</span>
      {a.id==='hours'&&open&&<span aria-hidden="true" className={cn('absolute right-2 top-2 h-2 w-2 rounded-full',open==='open'?'bg-emerald-500':'bg-red-500')}/>}
     </ActionButton></li>)}
   </ul>

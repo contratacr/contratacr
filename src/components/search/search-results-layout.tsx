@@ -668,7 +668,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             </div>
             {titleRow && (
               <div data-results-title-row className="flex items-center gap-3 px-4 pb-1 pt-0.5">
-                <p className="min-w-0 flex-1 truncate text-[17px] font-extrabold leading-6 text-[#162543]">{titleRow.title}{titleRow.subtitle && <span className="ml-2 text-[14px] font-semibold text-[#6b7280]">{titleRow.subtitle}</span>}</p>
+                <p className="min-w-0 flex-1 break-words text-[17px] font-extrabold leading-6 text-[#162543]">{titleRow.title}{titleRow.subtitle && <span className="ml-2 text-[14px] font-semibold text-[#6b7280]">{titleRow.subtitle}</span>}</p>
                 <button
                   type="button"
                   data-results-map-toggle

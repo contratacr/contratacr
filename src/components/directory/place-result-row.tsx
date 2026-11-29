@@ -59,7 +59,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
   </div>
   <p className="mt-1 flex min-w-0 items-center gap-1.5 text-[14px] text-[#334155]" data-row-meta>
    <MapPin className="h-4 w-4 shrink-0 text-[#009FD9]" aria-hidden="true"/>
-   <span className="truncate">{[area,price].filter(Boolean).join(' • ')}
+   <span className="break-words">{[area,price].filter(Boolean).join(' • ')}
     {item.open24h?<>{area||price?' • ':''}<b className="font-extrabold text-[#17803d]" data-open="24h">{t('Abierto 24 horas','Open 24 hours')}</b></>
      :item.openNow===true?<>{area||price?' • ':''}<b className="font-extrabold text-[#17803d]" data-open="now">{t('Abierto','Open')}</b></>
      :item.openNow===false?<>{area||price?' • ':''}<b className="font-extrabold text-[#c0392b]" data-open="closed">{t('Cerrado','Closed')}</b></>:null}

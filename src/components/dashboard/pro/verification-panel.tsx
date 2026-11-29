@@ -379,7 +379,7 @@ function CurrentIdentificationPanel({
             <div className="mt-2 inline-flex max-w-full items-center gap-1">
               {value ? (
                 <>
-                  <p className="min-w-0 truncate font-mono text-base font-extrabold tracking-wide text-[#162543]">{value}</p>
+                  <p className="min-w-0 break-words font-mono text-base font-extrabold tracking-wide text-[#162543]">{value}</p>
                 </>
               ) : (
                 <p className="min-w-0 text-sm font-semibold leading-snug text-[#64748b]">{emptyLabel}</p>

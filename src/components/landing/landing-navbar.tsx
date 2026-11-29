@@ -486,7 +486,7 @@ function GemeloDelBuscador({ pathname }: { pathname: string | null }) {
         <Search className="h-5 w-5 shrink-0 text-[#162543]" />
         <div className="relative min-w-0 flex-[1.85]">
           {/* Recorta, sin puntos suspensivos: así recorta un <input> su texto de
-              ayuda. Con `truncate` el gemelo decía «busca…» y el campo de
+              ayuda. Con `break-words` el gemelo decía «busca…» y el campo de
               verdad «buscas?», 67 píxeles de diferencia al montarse. Y recorta
               en el borde del CONTENIDO, no del relleno: un <input> no deja ver
               texto bajo su pr-9, un <span> con overflow-hidden sí (en una barra
@@ -1788,7 +1788,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         <span className="flex-1" aria-hidden />
                       </>
                     ) : (
-                      <p data-ccr-section-title="" className={cn(directoryOn ? tituloSinCorte : CABECERA_TITULO, sectionVolver ? (directoryOn ? "mr-auto min-w-0" : "mr-auto min-w-0 truncate") : "flex-1 text-center")}>{sectionTitle}</p>
+                      <p data-ccr-section-title="" className={cn(directoryOn ? tituloSinCorte : CABECERA_TITULO, sectionVolver ? (directoryOn ? "mr-auto min-w-0" : "mr-auto min-w-0 break-words") : "flex-1 text-center")}>{sectionTitle}</p>
                     )}
                     {!sectionTitle && <span className="flex-1" aria-hidden />}
                   </>
@@ -1895,7 +1895,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       ) : (
                         directoryOn
                           ? <RotatingSearchHint />
-                          : <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#8f9aaa]">{unifiedSearchPlaceholder(locale, directoryOn)}</span>
+                          : <span className="min-w-0 flex-1 break-words text-[15px] font-semibold text-[#8f9aaa]">{unifiedSearchPlaceholder(locale, directoryOn)}</span>
                       )}
                     </button>
                     {showSearchViewToggle && (
@@ -2193,8 +2193,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 >
                                   <MapPin className="h-4 w-4 text-[#009FD9] shrink-0" />
                                   <span className="flex-1 min-w-0">
-                                    <span className="block text-sm font-medium text-[#1a2744] truncate">{s.label}</span>
-                                    {locationSuggestionContext(s) && <span className="block text-[11px] text-gray-400 truncate">{locationSuggestionContext(s)}</span>}
+                                    <span className="block text-sm font-medium text-[#1a2744] break-words">{s.label}</span>
+                                    {locationSuggestionContext(s) && <span className="block text-[11px] text-gray-400 break-words">{locationSuggestionContext(s)}</span>}
                                   </span>
                                 </button>
                               ))}
@@ -2505,10 +2505,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <Search className="h-5 w-5 text-[#009FD9]" />
                         </span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-[16px] font-bold text-[#1A2744]">
+                          <span className="block break-words text-[16px] font-bold text-[#1A2744]">
                             {getCategoryLabel(suggestion.id, locale)}
                           </span>
-                          <span className="block truncate text-[12px] font-semibold text-[#6b7280]">
+                          <span className="block break-words text-[12px] font-semibold text-[#6b7280]">
                             {getCategoryGroupLabel(suggestion.groupId, locale)}
                           </span>
                         </span>
@@ -2592,7 +2592,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               <span className="grid h-9 w-9 shrink-0 place-items-center">
                                 <Clock className="h-5 w-5 text-[#8b95a5]" />
                               </span>
-                              <span className="min-w-0 flex-1 truncate text-[16px] font-bold text-[#1A2744]">{reciente.busqueda.termino}</span>
+                              <span className="min-w-0 flex-1 break-words text-[16px] font-bold text-[#1A2744]">{reciente.busqueda.termino}</span>
                             </button>
                             <button
                               type="button"
@@ -2623,9 +2623,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 </span>
                               )}
                               <span className="min-w-0 flex-1">
-                                <span className="block truncate text-[15px] font-bold text-[#1A2744]">{reciente.visita!.titulo}</span>
+                                <span className="block break-words text-[15px] font-bold text-[#1A2744]">{reciente.visita!.titulo}</span>
                                 {reciente.visita!.subtitulo && (
-                                  <span className="block truncate text-[12px] font-semibold text-[#6b7280]">{reciente.visita!.subtitulo}</span>
+                                  <span className="block break-words text-[12px] font-semibold text-[#6b7280]">{reciente.visita!.subtitulo}</span>
                                 )}
                               </span>
                             </Link>
@@ -2665,7 +2665,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             <button key={g.id} type="button" data-search-pro-group={g.id} onClick={() => { closeNativeSearch(); router.push(`/profesionales?grupo=${g.id}`); }}
                               className="flex h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]">
                               <CategoryIcon group={g.id} size="sm" />
-                              <span className="min-w-0 truncate">{(locale === "en" && CATEGORY_GROUP_LABELS_EN[g.id]) || g.label}</span>
+                              <span className="min-w-0 break-words">{(locale === "en" && CATEGORY_GROUP_LABELS_EN[g.id]) || g.label}</span>
                             </button>
                           );
                         })}
@@ -2714,10 +2714,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             <Search className="h-5 w-5 text-[#009FD9]" />
                           </span>
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-[16px] font-bold text-[#1A2744]">
+                            <span className="block break-words text-[16px] font-bold text-[#1A2744]">
                               {getCategoryLabel(id, locale)}
                             </span>
-                            <span className="block truncate text-[12px] font-semibold text-[#6b7280]">
+                            <span className="block break-words text-[12px] font-semibold text-[#6b7280]">
                               {getCategoryGroupLabel(getCategoryGroupId(id) ?? "", locale)}
                             </span>
                           </span>
@@ -3047,7 +3047,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   className="inline-flex min-h-11 items-center gap-2 bg-white pr-3 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                 >
                   <Globe2 className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0 truncate">{alternateLanguageLabel}</span>
+                  <span className="min-w-0 break-words">{alternateLanguageLabel}</span>
                 </button>
                 {user && (
                   <button
@@ -3060,7 +3060,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     className="inline-flex min-h-11 items-center gap-2 bg-white pl-3 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#b4232a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 truncate">{locale === "en" ? "Sign out" : "Cerrar sesión"}</span>
+                    <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Cerrar sesión"}</span>
                   </button>
                 )}
                 </div>
@@ -3092,9 +3092,9 @@ function RotatingSearchHint() {
       <span className="shrink-0">{t("rotatingPrefix")}</span>
       <span className="relative grid h-[22px] min-w-0 flex-1 overflow-hidden leading-[22px] [&>*]:col-start-1 [&>*]:row-start-1">
         {ticked ? (
-          <span key={`out-${i}`} aria-hidden className="truncate font-semibold text-[#162543] opacity-0 animate-[ccr-word-out_450ms_cubic-bezier(.4,0,.2,1)]">{words[prev]}</span>
+          <span key={`out-${i}`} aria-hidden className="break-words font-semibold text-[#162543] opacity-0 animate-[ccr-word-out_450ms_cubic-bezier(.4,0,.2,1)]">{words[prev]}</span>
         ) : null}
-        <span key={`in-${i}`} className="truncate font-semibold text-[#162543] animate-[ccr-word-in_450ms_cubic-bezier(.2,.7,.2,1)]">{words[i]}</span>
+        <span key={`in-${i}`} className="break-words font-semibold text-[#162543] animate-[ccr-word-in_450ms_cubic-bezier(.2,.7,.2,1)]">{words[i]}</span>
       </span>
     </span>
   );

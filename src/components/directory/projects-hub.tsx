@@ -251,7 +251,7 @@ export function ProjectsHub({ proyectos = [] }: { proyectos?: ProyectoPublico[] 
             <li key={categoria}>
               <Link href={buscar(categoria)} className="flex flex-col items-center gap-1.5 text-center active:scale-95">
                 <CategoryIconBadge icon={Icono} size="xl" />
-                <span className="line-clamp-2 text-[12px] font-semibold leading-tight text-[#162543]">{label[lang]}</span>
+                <span className="text-[12px] font-semibold leading-tight text-[#162543]">{label[lang]}</span>
               </Link>
             </li>
           ))}

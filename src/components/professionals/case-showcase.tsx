@@ -216,7 +216,7 @@ export function CaseShowcase({
                 <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0089bb]">{profLabel(c.profession)}</p>
                 {c.title && <p className="mt-1 text-[18px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{c.title}</p>}
-                {c.description && <p className="mt-1.5 line-clamp-3 text-[14px] leading-relaxed text-[#6b7280] [overflow-wrap:anywhere]">{c.description}</p>}
+                {c.description && <p className="mt-1.5 text-[14px] leading-relaxed text-[#6b7280] [overflow-wrap:anywhere]">{c.description}</p>}
                 {(c.recipient || c.date) && (
                   <p className="mt-2.5 flex flex-wrap items-baseline gap-x-1.5 text-[12px] [overflow-wrap:anywhere]">
                     {c.recipient && <span className="font-medium text-[#374151]">{c.recipient}</span>}
@@ -282,7 +282,7 @@ export function CaseShowcase({
                 <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain px-5 pb-[max(env(safe-area-inset-bottom),1.25rem)] pt-4 sm:p-6">
                   <div className="flex items-start justify-between gap-3">
                     <span className="inline-flex min-w-0 max-w-full rounded-full bg-[#EBF5FB] px-3 py-1.5 text-[12px] font-bold text-[#0089bb]">
-                      <span className="truncate">{profLabel(c.profession)}</span>
+                      <span className="break-words">{profLabel(c.profession)}</span>
                     </span>
                   </div>
                   {c.title && <h3 className="text-[21px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:text-xl">{c.title}</h3>}

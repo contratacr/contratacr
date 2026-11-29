@@ -64,7 +64,7 @@ export function PlaceTiles({ sections, totals, locale, className, leading }: { s
                 <span className="text-[15px] font-extrabold leading-tight text-[#162543] group-hover:text-[#0083b0] [overflow-wrap:anywhere]">{pick(DIRECTORY_SECTION_LABELS[s], locale)}</span>
                 {typeof total === "number" && total > 0
                   ? <span data-place-tile-count={total} className="text-xs font-semibold text-[#0083b0]">{total.toLocaleString(en ? "en-US" : "es-CR")} {tp(total === 1 ? "businessOne" : "businessMany")}</span>
-                  : blurb && <span className="line-clamp-2 text-xs leading-snug text-[#64748b]">{pick(blurb, locale)}</span>}
+                  : blurb && <span className="text-xs leading-snug text-[#64748b]">{pick(blurb, locale)}</span>}
               </span>
             </Link>
           </li>

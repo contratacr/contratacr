@@ -160,7 +160,7 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
       {[null,...projectColors].map(color=><label key={color??'none'} className={`flex min-h-11 min-w-0 cursor-pointer items-center gap-2 rounded-xl border px-3 text-sm ${draft.color===color?'border-[#008bb5] bg-[#eaf7fb] font-semibold text-[#006f93]':'border-[#d7e1ea] text-[#162543]'}`}>
        <input type="radio" name={uid+'-color'} className="sr-only" checked={draft.color===color} onChange={()=>patch({color})}/>
        <span aria-hidden className="h-5 w-5 shrink-0 rounded-full border border-[#d7e1ea]" style={color?{background:projectColorHex[color]}:{background:'repeating-linear-gradient(45deg,#fff,#fff 3px,#d7e1ea 3px,#d7e1ea 5px)'}}/>
-       <span className="min-w-0 truncate">{color?projectColorNames[en?'en':'es'][color]:c.noColor}</span></label>)}
+       <span className="min-w-0 break-words">{color?projectColorNames[en?'en':'es'][color]:c.noColor}</span></label>)}
      </div>
     </fieldset>
     <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -171,7 +171,7 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
       <p id={uid+'-budget'} className="mt-1 text-xs text-[#52627a]">{read.details.budgetCents!==null?proMoney(read.details.budgetCents/100)+' · ':''}{c.budgetHelp}</p></div>
     </div>
     <div className="min-w-0"><label className={label} htmlFor={uid+'-tag'}>{c.tags}</label>
-     {draft.tags.length>0&&<ul className="mt-2 flex flex-wrap gap-2" data-project-detail-tags>{draft.tags.map(tag=><li key={tag} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-[#d7e1ea] bg-[#f7f9fc] pl-3 text-sm text-[#162543]"><span className="min-w-0 truncate">{tag}</span><button type="button" aria-label={c.removeTag(tag)} onClick={()=>patch({tags:draft.tags.filter(item=>item!==tag)})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#52627a] hover:bg-white">×</button></li>)}</ul>}
+     {draft.tags.length>0&&<ul className="mt-2 flex flex-wrap gap-2" data-project-detail-tags>{draft.tags.map(tag=><li key={tag} className="inline-flex min-h-9 max-w-full items-center gap-1 rounded-full border border-[#d7e1ea] bg-[#f7f9fc] pl-3 text-sm text-[#162543]"><span className="min-w-0 break-words">{tag}</span><button type="button" aria-label={c.removeTag(tag)} onClick={()=>patch({tags:draft.tags.filter(item=>item!==tag)})} className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#52627a] hover:bg-white">×</button></li>)}</ul>}
      <div className="mt-2 flex min-w-0 gap-2"><input id={uid+'-tag'} list={uid+'-tags'} value={tagInput} maxLength={40} placeholder={c.newTag} disabled={draft.tags.length>=PROJECT_TAG_LIMIT} onChange={event=>setTagInput(event.target.value)} onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();addTag();}}} className={field+' mt-0'}/>
       <Button className="min-h-11" type="button" variant="secondary" disabled={!tagInput.trim()||draft.tags.length>=PROJECT_TAG_LIMIT} onClick={addTag}>{c.addTag}</Button></div>
      <datalist id={uid+'-tags'}>{catalog.tags.filter(tag=>!draft.tags.includes(tag.name)).map(tag=><option key={tag.id} value={tag.name}/>)}</datalist>

@@ -127,7 +127,7 @@ export function QuoteBlock({ projectId, role, canCreate = false, defaultTitle, p
             <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-white text-[#009FD9]"><ReceiptText className="h-4 w-4" /></span>
             <span className="min-w-0 flex-1">
               {/* Una línea: qué pasó y cuánto. El número y la fecha viven adentro. */}
-              <span className="block truncate text-[13px] font-extrabold text-[#162543]">
+              <span className="block break-words text-[13px] font-extrabold text-[#162543]">
                 {resolvedStatus ?? (isQuoteExpired(conNombre) || conNombre.status === "withdrawn" ? `${t("rowQuote")} · ${estado(conNombre)}` : t("rowSentTitle"))} · {formatColones(conNombre.total)}
               </span>
             </span>

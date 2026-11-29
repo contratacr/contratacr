@@ -184,8 +184,8 @@ function ProductCard({item,href,t,en,searchItem}:{item:PriceSearchItem|PriceOver
   className={`group flex h-full min-h-[88px] items-center gap-3 ${card} p-3.5 transition-colors hover:border-[#009FD9] ${ring}`}>
   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EBF5FB] text-[#009FD9]"><KindIcon kind={item.kind} className="h-6 w-6"/></span>
   <span className="min-w-0 flex-1">
-   <span className="block truncate text-[15px] font-bold leading-tight">{item.name}</span>
-   <span className="mt-0.5 block truncate text-[13px] text-[#6b7280]">{[item.presentation,item.brand].filter(Boolean).join(' · ')||categoryLabel(item.category,en)}</span>
+   <span className="block break-words text-[15px] font-bold leading-tight">{item.name}</span>
+   <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{[item.presentation,item.brand].filter(Boolean).join(' · ')||categoryLabel(item.category,en)}</span>
    <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px]">
     {min!=null&&<span className="font-bold text-[#162543]">{t('Desde ','From ')}{money(min,'CRC',en)}</span>}
     <span className={item.offers>0?'font-semibold text-[#007fae]':'text-[#6b7280]'}>{item.offers===0?t('Sin precios todavía','No prices yet'):item.offers===1?t('1 comercio con precio vigente','1 store with a current price'):t(`${item.offers} comercios con precio vigente`,`${item.offers} stores with a current price`)}</span>
@@ -245,7 +245,7 @@ function Landing({overview,fuel,landing,link,t,en,prefix,reportHref}:{overview:P
      <a href={link({categoria:c.category,q:undefined})} data-price-category-chip={c.category} data-price-category-count={c.items}
       className={`flex h-full min-h-[60px] items-center gap-2.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2.5 hover:border-[#009FD9] ${ring}`}>
       <KindIcon kind={c.vertical} className="h-4 w-4 shrink-0 text-[#009FD9]"/>
-      <span className="min-w-0"><span className="block truncate text-[13px] font-bold leading-tight text-[#162543]">{categoryLabel(c.category,en)}</span>
+      <span className="min-w-0"><span className="block break-words text-[13px] font-bold leading-tight text-[#162543]">{categoryLabel(c.category,en)}</span>
        <span className="block text-[12px] text-[#6b7280]">{c.items===1?t('1 producto','1 product'):t(`${fmtInt(c.items,en)} productos`,`${fmtInt(c.items,en)} products`)}</span></span></a></li>)}</ul>}
     {/* Launch (no catalogue prices yet): the invitations fill the column next to the fuel card. */}
     {landing&&cats.length===0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
@@ -318,7 +318,7 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
     <div className="bg-white p-4" data-price-best>
      <p className="text-[12px] font-semibold text-[#6b7280]">{t('Mejor precio','Best price')}</p>
      {best?<><p className="mt-0.5 text-2xl font-extrabold leading-tight text-[#162543]">{money(best.observation.price,best.observation.currency,en)}</p>
-      <p className="truncate text-[12px] text-[#526277]">{best.place.name}</p></>
+      <p className="break-words text-[12px] text-[#526277]">{best.place.name}</p></>
       :<p className="mt-1 text-[13px] text-[#6b7280]">{t('Sin precios vigentes','No current prices')}</p>}
     </div>
     <div className="bg-white p-4" data-price-low30>
@@ -364,7 +364,7 @@ function OfferRow({o,idx,best,unit,t,en,prefix}:{o:PriceOffer;idx:number;best:bo
      <div className="min-w-0">
       {best&&<span className="mb-1 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 text-[11px] font-bold text-white" data-price-best-label>{t('Mejor precio','Best price')}</span>}
       <a href={`${prefix}/negocios/${o.place.slug}`} className={`block text-[15px] font-bold leading-snug text-[#162543] hover:underline ${ring}`}>{!ob.stale?<span className="sr-only">{idx+1}. </span>:null}{o.place.name}</a>
-      {where&&<p className="mt-0.5 flex items-center gap-1 text-[13px] text-[#526277]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden/><span className="truncate">{where}</span></p>}
+      {where&&<p className="mt-0.5 flex items-center gap-1 text-[13px] text-[#526277]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden/><span className="break-words">{where}</span></p>}
      </div>
      <div className="shrink-0 text-right">
       <p className={`text-xl font-extrabold leading-tight ${ob.stale?'text-[#6b7280]':'text-[#162543]'}`} data-price-value={ob.price}>{money(ob.price,ob.currency,en)}</p>

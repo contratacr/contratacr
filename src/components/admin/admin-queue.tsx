@@ -228,10 +228,10 @@ export function AdminQueue() {
                     )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-medium leading-snug text-[#162543] sm:truncate">
+                    <p className="text-sm font-medium leading-snug text-[#162543] sm:break-words">
                       {formatFullPersonName(r.profiles?.full_name) || "Sin nombre"}
                     </p>
-                    <p className="line-clamp-2 text-xs text-[#6b7280] sm:truncate">
+                    <p className="text-xs text-[#6b7280] sm:break-words">
                       {r.profiles?.cedula ? `${formatId(r.profiles.cedula)} · ` : ""}
                       {r.role_label ?? "Cuenta"}
                       {r.category_id ? ` · ${getCategoryLabel(r.category_id)}` : ""}

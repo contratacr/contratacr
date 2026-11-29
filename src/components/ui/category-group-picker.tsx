@@ -69,7 +69,7 @@ export function CategoryGroupPicker({
           className="mb-1 flex w-full items-center gap-1.5 rounded-lg px-2 py-2.5 text-left transition-colors hover:bg-[#EBF5FB]"
         >
           <ChevronLeft className="h-5 w-5 shrink-0 text-[#009FD9]" />
-          <span className="min-w-0 truncate text-[15px] font-bold text-[#162543]">
+          <span className="min-w-0 break-words text-[15px] font-bold text-[#162543]">
             {activeGroup.label ?? getCategoryGroupLabel(activeGroup.id, locale)}
           </span>
         </button>}

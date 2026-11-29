@@ -106,7 +106,7 @@ function StageStyleDialog({actor,initial,onClose,onSaved,onManageStages}:{actor:
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-pipeline-style-notice className="text-sm text-[#1f6f43]">{notice}</p>}
    <ul className="space-y-3">{settings.stages.map(s=>{const d=draft(s),dirty=d.color!==s.color||d.probability!==String(s.probability),invalid=!/^\d{1,3}$/.test(d.probability)||Number(d.probability)>100,name=stageLabel(s,en);
     return <li key={s.id} data-pipeline-style-stage={s.id} className="min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-3" style={{borderLeft:`6px solid ${stageColorTokens[d.color].bar}`}}>
-     <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex min-w-0 items-center gap-2 font-semibold"><Dot color={d.color}/><span className="truncate">{name}</span>{s.hidden&&<span className="rounded-full bg-[#eef2f6] px-2 text-xs font-normal">{c.hidden}</span>}</p>
+     <div className="flex flex-wrap items-center justify-between gap-2"><p className="flex min-w-0 items-center gap-2 font-semibold"><Dot color={d.color}/><span className="break-words">{name}</span>{s.hidden&&<span className="rounded-full bg-[#eef2f6] px-2 text-xs font-normal">{c.hidden}</span>}</p>
       <span className="text-xs text-[#52627a]">{s.customized?c.custom:c.suggested}</span></div>
      <fieldset className="mt-2 min-w-0"><legend className="text-xs font-semibold text-[#52627a]">{c.color}</legend>
       <div className="mt-1 flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${c.color}: ${name}`}>{stageColors.map(k=><button key={k} type="button" role="radio" aria-checked={d.color===k} aria-label={colorNames[lang][k]} title={colorNames[lang][k]} data-pipeline-color={k}
@@ -166,7 +166,7 @@ export function StageFunnelDialog({actor,onClose}:{actor:string;onClose:()=>void
      <div key={k as string} data-stage-funnel-total={k as string} className="rounded-xl bg-[#f7f9fc] px-3 py-2"><p className="text-xs font-semibold text-[#52627a]">{l}</p><p className="text-xl font-bold text-[#162543]">{v}</p></div>)}</div>
     <ol className="space-y-2" aria-label={c.funnelTitle}>{report.stages.map(s=>{const st=stage(s.stageId),color=st?.color??'slate',w=Math.max(s.reached?6:0,s.reached*100/max);
      return <li key={s.stageId} data-stage-funnel-row={s.stageId} className="min-w-0 rounded-xl border border-[#eef2f6] p-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><p className="flex min-w-0 items-center gap-2 font-semibold"><Dot color={color}/><span className="truncate">{st?stageLabel(st,en):s.stageId}</span></p>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1"><p className="flex min-w-0 items-center gap-2 font-semibold"><Dot color={color}/><span className="break-words">{st?stageLabel(st,en):s.stageId}</span></p>
        <p className="text-sm"><span data-stage-funnel-reached className="font-bold">{s.reached}</span> <span className="text-[#52627a]">{c.reached.toLowerCase()} · {pct(s.fromStart,en)}</span></p></div>
       <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#eef2f6]"><div className="h-full rounded-full" style={{width:`${w}%`,background:stageColorTokens[color].bar}}/></div>
       <dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-1 text-xs text-[#52627a] sm:grid-cols-4"><div><dt>{c.fromPrevious}</dt><dd data-stage-funnel-previous className="font-semibold text-[#162543]">{pct(s.fromPrevious,en)}</dd></div>

@@ -93,10 +93,10 @@ function ProCard({ p, locale }: { p: ProfessionalCardData; locale: string }) {
         <Link href={`/profesionales/${p.slug}`} prefetch={false} data-home-feed-pro className="flex items-center gap-3.5 rounded-2xl border border-[#e5e9ee] bg-white p-4">
           <CategoryIcon id={p.categoryId} size="lg" className="h-12 w-12" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="line-clamp-1 text-[16px] font-extrabold text-[#162543]">{p.fullName}</span>
-            <span className="line-clamp-1 text-[13px] font-semibold text-[#526277]">{getCategoryLabel(p.categoryId, locale)}</span>
+            <span className="text-[16px] font-extrabold text-[#162543]">{p.fullName}</span>
+            <span className="text-[13px] font-semibold text-[#526277]">{getCategoryLabel(p.categoryId, locale)}</span>
             <Rating avg={p.ratingAvg} count={p.reviewCount} en={locale === "en"} />
-            {p.provinceName && <span className="flex items-center gap-1 text-[12.5px] text-[#6b7a8f]"><MapPin className="h-3 w-3" aria-hidden /><span className="line-clamp-1">{p.cantonName || p.provinceName}</span></span>}
+            {p.provinceName && <span className="flex items-center gap-1 text-[12.5px] text-[#6b7a8f]"><MapPin className="h-3 w-3" aria-hidden /><span className="">{p.cantonName || p.provinceName}</span></span>}
           </span>
         </Link>
       </article>
@@ -111,10 +111,10 @@ function ProCard({ p, locale }: { p: ProfessionalCardData; locale: string }) {
           {photos.length > 0 && <span className="absolute bottom-3 left-3 h-14 w-14 overflow-hidden rounded-full border-[3px] border-white bg-white shadow-md">{avatar}</span>}
         </span>
         <span className="flex flex-col gap-0.5 px-4 py-3">
-          <span className="line-clamp-1 text-[17px] font-extrabold text-[#162543]">{p.fullName}</span>
-          <span className="line-clamp-1 text-[13.5px] font-semibold text-[#526277]">{getCategoryLabel(p.categoryId, locale)}</span>
+          <span className="text-[17px] font-extrabold text-[#162543]">{p.fullName}</span>
+          <span className="text-[13.5px] font-semibold text-[#526277]">{getCategoryLabel(p.categoryId, locale)}</span>
           <Rating avg={p.ratingAvg} count={p.reviewCount} en={locale === "en"} />
-          {p.provinceName && <span className="flex items-center gap-1 text-[12.5px] text-[#6b7a8f]"><MapPin className="h-3 w-3" aria-hidden /><span className="line-clamp-1">{p.cantonName || p.provinceName}</span></span>}
+          {p.provinceName && <span className="flex items-center gap-1 text-[12.5px] text-[#6b7a8f]"><MapPin className="h-3 w-3" aria-hidden /><span className="">{p.cantonName || p.provinceName}</span></span>}
         </span>
       </Link>
     </article>
@@ -134,16 +134,16 @@ function PlaceCard({ p, en, rank }: { p: FeedPlace; en: boolean; rank: number })
             {/* eslint-disable-next-line @next/next/no-img-element -- place photo served by our own photo route */}
             <img src={p.photo} alt="" className="aspect-[16/10] w-full object-cover" loading="lazy" />
             <span className="flex flex-1 flex-col gap-0.5 px-3 py-2.5">
-              <span className="line-clamp-1 text-[15px] font-extrabold text-[#162543]">{rank}. {p.name}</span>
+              <span className="text-[15px] font-extrabold text-[#162543]">{rank}. {p.name}</span>
               <Rating avg={p.average} count={p.count} en={en} />
-              <span className="line-clamp-1 text-[12.5px] text-[#6b7a8f]">{where}</span>
+              <span className="text-[12.5px] text-[#6b7a8f]">{where}</span>
             </span>
           </>
         ) : (
           <span className="flex flex-1 flex-col gap-1.5 p-3.5">
-            <span className="line-clamp-2 text-[15.5px] font-extrabold leading-snug text-[#162543]">{rank}. {p.name}</span>
+            <span className="text-[15.5px] font-extrabold leading-snug text-[#162543]">{rank}. {p.name}</span>
             <Rating avg={p.average} count={p.count} en={en} />
-            {where && <span className="flex items-center gap-1 text-[12.5px] text-[#6b7a8f]"><MapPin className="h-3 w-3 shrink-0" aria-hidden /><span className="line-clamp-1">{where}</span></span>}
+            {where && <span className="flex items-center gap-1 text-[12.5px] text-[#6b7a8f]"><MapPin className="h-3 w-3 shrink-0" aria-hidden /><span className="">{where}</span></span>}
           </span>
         )}
       </Link>

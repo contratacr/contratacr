@@ -29,7 +29,7 @@ export function AvisoFlotante({ texto, onFin }: { texto: string; onFin: () => vo
     >
       <span className="inline-flex max-w-[92vw] items-center gap-2 rounded-full bg-[#162543] px-4 py-2.5 text-[14px] font-bold text-white shadow-[0_18px_38px_-18px_rgba(15,23,42,0.75)]">
         <Check className="h-4 w-4 shrink-0 text-[#4ade80]" strokeWidth={3} />
-        <span className="truncate">{texto}</span>
+        <span className="break-words">{texto}</span>
       </span>
     </div>,
     document.body,

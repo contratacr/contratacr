@@ -142,13 +142,13 @@ function CreatorCard({ creator }: { creator: Creator | null }) {
       </div>
       <div className="min-w-0">
         {creator.profileId ? (
-          <Link href={`/admin/usuarios/${creator.profileId}`} className="block truncate text-sm font-semibold text-[#162543] hover:text-[#009FD9]">
+          <Link href={`/admin/usuarios/${creator.profileId}`} className="block break-words text-sm font-semibold text-[#162543] hover:text-[#009FD9]">
             {creator.name}
           </Link>
         ) : (
-          <p className="truncate text-sm font-semibold text-[#162543]">{creator.name}</p>
+          <p className="break-words text-sm font-semibold text-[#162543]">{creator.name}</p>
         )}
-        <p className="truncate text-xs text-[#6b7280]">
+        <p className="break-words text-xs text-[#6b7280]">
           {creator.personName && creator.personName !== creator.name ? `${creator.personName} · ` : ""}
           {creator.email ?? "Sin correo"}
           {creator.verified ? " · Verificado" : ""}
@@ -323,7 +323,7 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
                   )}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Link href={item.href} className="line-clamp-2 text-sm font-bold text-[#162543] hover:text-[#009FD9]">{item.title}</Link>
+                      <Link href={item.href} className="text-sm font-bold text-[#162543] hover:text-[#009FD9]">{item.title}</Link>
                       <StatusPill item={item} />
                     </div>
                     <p className="mt-0.5 text-xs text-[#6b7280]">

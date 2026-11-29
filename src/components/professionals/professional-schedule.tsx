@@ -361,7 +361,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           <p className={`flex min-w-0 items-center gap-x-1.5 gap-y-1 text-[12px] font-semibold leading-5 text-[#6b7280] ${alLadoDeLaZona ? "flex-1 flex-nowrap" : "flex-wrap"}`} aria-label={t("location")}>
             <span className="inline-flex min-w-0 items-center gap-1">
               {sinIcono ? null : zonaPrincipalEsVideo ? <Video className="h-3 w-3 shrink-0" /> : <MapPin className="h-3 w-3 shrink-0" />}
-              <span className={alLadoDeLaZona ? "min-w-0 truncate" : "min-w-0"}>{locTabLabel(primaryLocationTabs[0].label)}</span>
+              <span className={alLadoDeLaZona ? "min-w-0 break-words" : "min-w-0"}>{locTabLabel(primaryLocationTabs[0].label)}</span>
             </span>
             {marcaPrincipal && (
               <span data-testid="professional-card-location-mark" data-mark={marcaPrincipal} className="inline-flex shrink-0 items-center gap-1 text-[11px] font-medium leading-5 text-[#6b7280] before:content-['·'] before:mr-1">

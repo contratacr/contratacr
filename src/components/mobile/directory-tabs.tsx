@@ -61,7 +61,7 @@ export function DirectoryTabs({
                   <span data-directory-badge="" className="absolute -right-2.5 -top-1.5 flex h-[16px] min-w-[16px] items-center justify-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold leading-none text-white ring-2 ring-white">{texto}</span>
                 )}
               </span>
-              <span className={cn("max-w-full truncate text-[11px] leading-none", encendida ? "font-extrabold" : "font-medium")}>{directoryTabLabel(id, locale)}</span>
+              <span className={cn("max-w-full break-words text-[11px] leading-none", encendida ? "font-extrabold" : "font-medium")}>{directoryTabLabel(id, locale)}</span>
             </Link>
           );
         })}

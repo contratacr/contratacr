@@ -141,8 +141,8 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
                   <span className="min-w-0 flex-1">
                     {q.client_name
                       ? <NombreQueCabe nombre={q.client_name} className="text-[15px] font-extrabold text-[#162543]" />
-                      : <span className="block truncate text-[15px] font-extrabold text-[#162543]">{q.title || t("noClientName")}</span>}
-                    {q.client_name && q.title && <span className="block truncate text-[13px] text-[#52627a]">{q.title}</span>}
+                      : <span className="block break-words text-[15px] font-extrabold text-[#162543]">{q.title || t("noClientName")}</span>}
+                    {q.client_name && q.title && <span className="block break-words text-[13px] text-[#52627a]">{q.title}</span>}
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
                   <span className="shrink-0 text-right">

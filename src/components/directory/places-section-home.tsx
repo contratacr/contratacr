@@ -152,7 +152,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
     <div className="flex items-center gap-2.5">
      <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden/>
      <div className="flex min-w-0 shrink items-baseline gap-x-2">
-      <h1 className="truncate text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
+      <h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
       {count&&<p className="shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {count}</p>}
      </div>
      <div className="ml-4 min-w-0 flex-1">{chips('bar')}</div>

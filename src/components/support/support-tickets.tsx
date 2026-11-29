@@ -520,7 +520,7 @@ export function SupportTickets({
                     <h3 className={`${CABECERA_TITULO} flex-1`}>{ticketSubject(ticket)}</h3>
                     <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${STATUS_COLOR[ticket.status] ?? ""}`}>{statusLabel(ticket.status)}</span>
                   </div>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-[#6b7280]">{t("caseRef", { ref: supportTicketRef(ticket.id, ticket.created_at, ticket.case_number) })}</p>
+                  <p className="mt-0.5 break-words text-xs font-semibold text-[#6b7280]">{t("caseRef", { ref: supportTicketRef(ticket.id, ticket.created_at, ticket.case_number) })}</p>
                 </div>
               </div>
             </header>
@@ -691,7 +691,7 @@ export function SupportTickets({
                       <Clock3 className="h-3.5 w-3.5" />
                       {t("updated", { date: fmt(tk.last_reply_at || tk.created_at) })}
                     </p>
-                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{tk.message}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{tk.message}</p>
                   </div>
                 </div>
               </button>

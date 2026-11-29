@@ -391,7 +391,7 @@ export function LeaveReviewModal({
     <form onSubmit={handleSubmit} className={`flex flex-col ${embedded ? "gap-3 rounded-2xl border border-[#dbe7ef] bg-white p-3.5 shadow-[0_10px_26px_-24px_rgba(15,23,42,0.55)] sm:p-4" : "gap-4 px-6 py-5"}`}>
       {embedded && (
         <div className="min-w-0">
-          <p className="truncate text-sm font-extrabold text-[#162543]">
+          <p className="break-words text-sm font-extrabold text-[#162543]">
             {isEditing ? t("titleEdit") : pregunta ?? t("embeddedPrompt")}
           </p>
         </div>

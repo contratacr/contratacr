@@ -480,8 +480,8 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
                 columna y la fila parecía cortada. */}
             {selected.employer_id === currentProfessionalId ? (
               <div className="grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => setEditingJob(selected)} className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"><span className="truncate">{copy.editShort}</span></button>
-                <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${selected.id}`} className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="truncate">{copy.manageShort}</span></Link>
+                <button type="button" onClick={() => setEditingJob(selected)} className="inline-flex h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"><span className="break-words">{copy.editShort}</span></button>
+                <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${selected.id}`} className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="break-words">{copy.manageShort}</span></Link>
               </div>
             ) : (
               <div className="space-y-2">
@@ -608,28 +608,28 @@ function JobRow({ job, selected, onSelect }: { job: JobPost; selected: boolean; 
       <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
         <EmployerAvatar job={job} />
         <div className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 text-[15px] font-extrabold leading-tight text-[#005eaa] lg:text-base"><Link href={rutaEmpleo(job)} className="after:absolute after:inset-0 lg:pointer-events-none">{job.title}</Link></h2>
+          <h2 className="text-[15px] font-extrabold leading-tight text-[#005eaa] lg:text-base"><Link href={rutaEmpleo(job)} className="after:absolute after:inset-0 lg:pointer-events-none">{job.title}</Link></h2>
           <InlineIdentityName className="mt-0.5 text-sm font-semibold text-[#101d35]" name={formatPersonDisplayName(job.employer_name || "", "mobile")} badge={job.employer_verified ? <VerificationInfo /> : null} />
           {/* TELÉFONO: dónde y cuándo; modalidad y experiencia; salario. */}
-          <JobMetaLine job={job} showApplicants={false} className="mt-0.5 truncate text-sm text-[#52627a] lg:hidden" />
+          <JobMetaLine job={job} showApplicants={false} className="mt-0.5 break-words text-sm text-[#52627a] lg:hidden" />
           {/* SIN LOS AÑOS DE EXPERIENCIA. En la tarjeta de una lista el dato no
               ayuda a elegir —nadie descarta una vacante por «2+ años» de un
               vistazo— y era lo único que obligaba a recortar la línea. Se lee
               en la ficha, dentro del bloque de datos, y se filtra arriba. */}
-          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#60708a] lg:hidden"><span className="truncate">{workplaceTypeLabel(job.workplace_type, locale)}</span></div>
-          <div className="mt-0.5 truncate text-xs font-bold text-[#008fc3] lg:hidden">{formatJobSalary(job, locale)}</div>
+          <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#60708a] lg:hidden"><span className="break-words">{workplaceTypeLabel(job.workplace_type, locale)}</span></div>
+          <div className="mt-0.5 break-words text-xs font-bold text-[#008fc3] lg:hidden">{formatJobSalary(job, locale)}</div>
           {/* COMPUTADORA: cuatro renglones en vez de cinco, y un solo azul por
               fila. Dónde, modalidad y experiencia comparten línea; el salario
               va en azul marino —el azul de enlace queda solo para el título,
               que es lo único que se abre— y la fecha, que es lo menos
               importante, se va a la derecha en gris. */}
-          <p className="mt-0.5 hidden truncate text-[13px] text-[#52627a] lg:block">
+          <p className="mt-0.5 hidden break-words text-[13px] text-[#52627a] lg:block">
             {jobLocationText(job, locale)}
             <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
             {workplaceTypeLabel(job.workplace_type, locale)}
           </p>
           <div className="mt-1 hidden items-baseline justify-between gap-3 lg:flex">
-            <span className="min-w-0 truncate text-[13px] font-extrabold text-[#162543]">{formatJobSalary(job, locale)}</span>
+            <span className="min-w-0 break-words text-[13px] font-extrabold text-[#162543]">{formatJobSalary(job, locale)}</span>
             <span className="shrink-0 text-xs text-[#8794a7]">{relativeDate(job.created_at, locale)}</span>
           </div>
         </div>

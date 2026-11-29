@@ -221,9 +221,9 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
                         primero, que es lo que uno busca al recorrer la lista. */}
                     {/* Sin rotulo de estado, como en Empleos y Proyectos: la
                         pestana «Inactivas» ya lo dice y solo hay «Cerrar». */}
-                    <h2 className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{offer.title}</h2>
+                    <h2 className="mt-0.5 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{offer.title}</h2>
                     {offer.service_label && (
-                      <p className="mt-1 line-clamp-2 text-xs font-bold leading-4 text-[#008fc3]" title={offer.service_label}>{offer.service_label}</p>
+                      <p className="mt-1 text-xs font-bold leading-4 text-[#008fc3]" title={offer.service_label}>{offer.service_label}</p>
                     )}
                     <p className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold text-[#65758c]">
                       <span className="min-w-0 whitespace-nowrap">{offerTypeLabel(offer.offer_type, locale)}</span>

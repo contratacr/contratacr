@@ -102,7 +102,7 @@ export function RunningTimerIndicator(){
  const label=timer.status==='running'?t('Cronómetro en marcha','Timer running'):t('Tiempo por revisar','Time to review');
  return <div data-running-timer={timer.status} role="status" aria-label={label} className="flex items-center gap-2 rounded-full border border-[#bfe6f2] bg-[#eaf7fb] py-1 pl-3 pr-1 text-sm">
   <span aria-hidden className={'inline-block h-2.5 w-2.5 rounded-full '+(timer.status==='running'?'animate-pulse bg-[#1d8a52]':'bg-[#c58a00]')}/>
-  <span className="max-w-[10rem] truncate font-semibold sm:max-w-[14rem]">{timer.service??label}</span>
+  <span className="max-w-[10rem] break-words font-semibold sm:max-w-[14rem]">{timer.service??label}</span>
   <span className="tabular-nums text-[#3d5068]">{clock(elapsed)}</span>
   <span className="sr-only">{proCount(Math.max(1,Math.ceil(elapsed/60)),en,['minuto','minutos'],['minute','minutes'])}</span>
   <Button type="button" variant="secondary" disabled={busy} className="h-9 min-h-9 px-3" onClick={async()=>{if(timer.status==='stopped'){setReview(true);return;}setBusy(true);try{await send({action:'stop',actionId:crypto.randomUUID(),timerId:timer.id,revision:timer.revision});await load();setReview(true);}catch{await load();}finally{setBusy(false);}}}>{timer.status==='running'?t('Detener','Stop'):t('Revisar','Review')}</Button>

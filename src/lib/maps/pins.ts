@@ -27,7 +27,7 @@ export const PIN_CSS =
   ".ccr-av{position:relative;width:42px;height:42px;border-radius:9999px;overflow:hidden;background:#EBF5FB;color:#009FD9;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;flex-shrink:0;}" +
   ".ccr-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}" +
   ".ccr-pop-name{font-weight:700;color:#111827;font-size:14px;line-height:1.2;padding-right:18px;display:flex;align-items:center;gap:4px;min-width:0;}" +
-  ".ccr-pop-name-text{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}" +
+  ".ccr-pop-name-text{min-width:0;overflow-wrap:anywhere;}" +
   ".ccr-ver{display:inline-flex;flex:none;width:24px;height:24px;color:#009FD9;border:0;background:transparent;align-items:center;justify-content:center;cursor:pointer;}" +
   ".ccr-ver svg{display:block;width:14px;height:14px;}" +
   ".ccr-pop-prof{display:flex;align-items:center;gap:4px;color:#6b7280;font-size:12px;margin-top:2px;line-height:1.3;}" +
@@ -36,7 +36,7 @@ export const PIN_CSS =
   ".ccr-pop-rate .star{color:#f59e0b;font-weight:800;}" +
   ".ccr-pop-rate .score{color:#162543;font-weight:800;}" +
   ".ccr-pop-rate .count{color:#5f6f86;font-weight:600;}" +
-  ".ccr-pop-price{font-size:12.5px;font-weight:700;color:" + PIN_BASE + ";margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:-0.01em;}" +
+  ".ccr-pop-price{font-size:12.5px;font-weight:700;color:" + PIN_BASE + ";margin-top:6px;overflow-wrap:anywhere;letter-spacing:-0.01em;}" +
   ".ccr-pop-price.is-compact{margin-top:3px;}" +
   // MapLibre attribution: compact «i» that keeps OpenStreetMap/OpenFreeMap credit readable.
   ".ccr-map .maplibregl-ctrl-attrib,.ccr-pmap .maplibregl-ctrl-attrib{font:11px/1.4 Inter,system-ui,sans-serif;}" +

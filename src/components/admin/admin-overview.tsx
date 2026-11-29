@@ -142,8 +142,8 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
               <div key={`${s.role}-${s.id}`} className="flex items-center gap-3 py-2.5">
                 <Initials name={s.name} role={s.role} />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold text-[#0f172a]">{s.name}</p>
-                  {s.meta && <p className="truncate text-xs text-[#64748b]">{s.meta}</p>}
+                  <p className="break-words text-sm font-semibold text-[#0f172a]">{s.name}</p>
+                  {s.meta && <p className="break-words text-xs text-[#64748b]">{s.meta}</p>}
                 </div>
                 <span className={`shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold ${s.role === "professional" ? "bg-[#e0f2fe] text-[#0369a1]" : "bg-[#dcfce7] text-[#15803d]"}`}>
                   {s.role === "professional" ? "Profesional" : "Cliente"}
@@ -164,8 +164,8 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
                 <Link href={item.href} className="flex items-center gap-3 py-2.5 hover:text-[#008ce0]">
                   <span className={`grid h-8 min-w-8 place-items-center rounded-lg px-1.5 text-sm font-bold tabular-nums ${item.count > 0 ? "bg-[#fff7ed] text-[#c2410c]" : "bg-[#f1f5f9] text-[#94a3b8]"}`}>{item.count}</span>
                   <span className="min-w-0">
-                    <span className="block truncate text-sm font-semibold text-[#0f172a]">{item.label}</span>
-                    <span className="block truncate text-[11px] text-[#94a3b8]">{item.hint}</span>
+                    <span className="block break-words text-sm font-semibold text-[#0f172a]">{item.label}</span>
+                    <span className="block break-words text-[11px] text-[#94a3b8]">{item.hint}</span>
                   </span>
                 </Link>
               </li>
@@ -184,8 +184,8 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
                 <div key={p.id} className="flex items-center gap-3">
                   <Initials name={p.name} role="professional" />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-[#0f172a]">{p.name}</p>
-                    <p className="truncate text-xs text-[#64748b]">{p.category}</p>
+                    <p className="break-words text-sm font-semibold text-[#0f172a]">{p.name}</p>
+                    <p className="break-words text-xs text-[#64748b]">{p.category}</p>
                   </div>
                   <Link href="/admin/verificacion" className="shrink-0 rounded-lg bg-[#008ce0] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0077c0]">Revisar</Link>
                 </div>
@@ -205,8 +205,8 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
                   <div key={event.id} className="flex items-center gap-3 py-2">
                     <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full ${meta.bg} ${meta.fg}`}><meta.icon className="h-4 w-4" /></span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-[#0f172a]">{event.title}</p>
-                      <p className="truncate text-xs text-[#64748b]">{event.sub}</p>
+                      <p className="break-words text-sm font-semibold text-[#0f172a]">{event.title}</p>
+                      <p className="break-words text-xs text-[#64748b]">{event.sub}</p>
                     </div>
                     <span className="shrink-0 text-[11px] text-[#94a3b8]">{formatRelativeTime(event.createdAt, "es")}</span>
                   </div>

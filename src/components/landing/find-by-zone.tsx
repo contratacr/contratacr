@@ -258,7 +258,7 @@ export function FindByZone({ coverage, companies = null, pros = null }: { covera
                       <button key={id} type="button" onClick={() => router.push(`/${id}?province=${encodeURIComponent(province.name)}`)}
                         className="flex min-w-0 items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2 text-left text-sm font-medium leading-tight text-[#374151] hover:border-[#009FD9] hover:bg-[#EBF5FB] hover:text-[#0089bb] transition-colors">
                         <Icon className="h-4 w-4 shrink-0 text-[#009FD9]" aria-hidden />
-                        <span className="truncate">{(DIRECTORY_SECTION_LABELS[id] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id]?.es}</span>
+                        <span className="break-words">{(DIRECTORY_SECTION_LABELS[id] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id]?.es}</span>
                       </button>
                     );
                   })}

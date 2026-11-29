@@ -703,7 +703,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
                     (HOY, AYER) queda a 16 px del navbar, como abre toda pantalla. */}
                 {abreGrupo && (
                   <div className="flex items-center justify-between gap-2 bg-white px-4 pb-1 pt-[9px]">
-                    <p className="min-w-0 truncate text-[11px] font-extrabold uppercase tracking-wide text-[#8b95a5]">
+                    <p className="min-w-0 break-words text-[11px] font-extrabold uppercase tracking-wide text-[#8b95a5]">
                       {t(grupo)}
                     </p>
                     {indice === 0 && (titulo ? <div className="lg:hidden">{menuGeneral}</div> : menuGeneral)}
@@ -775,7 +775,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
-                        <p className={cn("min-w-0 truncate text-[15px] leading-snug", !esNueva(n) ? "font-bold text-[#374151]" : "font-extrabold text-[#162543]")}>
+                        <p className={cn("min-w-0 break-words text-[15px] leading-snug", !esNueva(n) ? "font-bold text-[#374151]" : "font-extrabold text-[#162543]")}>
                           {notificationTitle(n)}
                         </p>
                         <p className={cn("shrink-0 text-[12px] font-semibold", !esNueva(n) ? "text-[#94a3b8]" : "text-[#0089bb]")}>
@@ -783,7 +783,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
                         </p>
                       </div>
                       {message && message !== notificationTitle(n) && (
-                        <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm leading-snug text-[#52627a] [overflow-wrap:anywhere]">
+                        <p className="mt-0.5 whitespace-pre-line text-sm leading-snug text-[#52627a] [overflow-wrap:anywhere]">
                           {message}
                         </p>
                       )}

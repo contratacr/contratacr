@@ -45,7 +45,7 @@ export function SugerenciaDeServicio({
   return (
     <p className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-[#374151]" data-sugerencia-servicio={sugerido}>
       <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#009FD9]" aria-hidden />
-      <span className="min-w-0 truncate">{frase}</span>
+      <span className="min-w-0 break-words">{frase}</span>
       <button
         type="button"
         onClick={() => onUsar(sugerido)}

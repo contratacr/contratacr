@@ -68,8 +68,8 @@ export function BusinessSignup({locale,signedIn,redirect}:{locale:string;signedI
        <a href={`${prefix}/negocios/${h.slug}/reclamar`} data-business-claim={h.slug} className={`flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-[#f7fafc] ${ring}`}>
         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0]"><Store aria-hidden className="h-5 w-5"/></span>
         <span className="min-w-0 flex-1">
-         <span className="block truncate text-[15px] font-bold">{h.name}</span>
-         <span className="flex items-center gap-1 truncate text-[13px] text-[#68778d]">{h.section}{h.area&&<><span aria-hidden>·</span><MapPin aria-hidden className="h-3.5 w-3.5 shrink-0"/>{h.area}</>}</span>
+         <span className="block break-words text-[15px] font-bold">{h.name}</span>
+         <span className="flex items-center gap-1 break-words text-[13px] text-[#68778d]">{h.section}{h.area&&<><span aria-hidden>·</span><MapPin aria-hidden className="h-3.5 w-3.5 shrink-0"/>{h.area}</>}</span>
         </span>
         <span className="inline-flex shrink-0 items-center gap-0.5 text-[13px] font-bold text-[#007fae]">{t('Reclamar','Claim')}<ChevronRight aria-hidden className="h-4 w-4"/></span>
        </a></li>)}

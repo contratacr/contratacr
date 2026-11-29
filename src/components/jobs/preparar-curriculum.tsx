@@ -53,17 +53,17 @@ export function PrepararCurriculum({ job }: { job: Vacante }) {
               ? "We tailor your resume and your cover letter to this job using your profile data. You review every change before accepting it."
               : "Adaptamos su currículum y su carta a este puesto con los datos de su perfil. Usted revisa cada cambio antes de aceptarlo."}
           </p>
-          {para && <p className="mt-1.5 truncate text-[12px] font-semibold text-[#007fae]">{para}</p>}
+          {para && <p className="mt-1.5 break-words text-[12px] font-semibold text-[#007fae]">{para}</p>}
         </div>
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
         <Link href="/dashboard/profesional?tab=cv" onClick={() => guardar("cv")} data-testid="preparar-cv"
           className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
-          <Sparkles className="h-4 w-4 shrink-0" /><span className="truncate">{en ? "Tailor my resume" : "Adaptar mi currículum"}</span>
+          <Sparkles className="h-4 w-4 shrink-0" /><span className="break-words">{en ? "Tailor my resume" : "Adaptar mi currículum"}</span>
         </Link>
         <Link href="/dashboard/profesional?tab=carta" onClick={() => guardar("carta")} data-testid="preparar-carta"
           className={cn(boton, "border border-[#b9d9e8] bg-white text-[#007fae] hover:bg-[#f0f8fc]")}>
-          <Mail className="h-4 w-4 shrink-0" /><span className="truncate">{en ? "Write my letter" : "Escribir mi carta"}</span>
+          <Mail className="h-4 w-4 shrink-0" /><span className="break-words">{en ? "Write my letter" : "Escribir mi carta"}</span>
         </Link>
       </div>
     </section>

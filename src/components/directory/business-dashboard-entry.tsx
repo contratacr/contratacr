@@ -15,7 +15,7 @@ export function BusinessDashboardEntry({locale}:{locale:string}){
  return <div data-business-entry className="flex w-full flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-[#F7FAFC] p-4 text-[#162543] sm:flex-row sm:items-center sm:justify-between">
   <div className="min-w-0">
    <p className="font-bold">{en?'My business in the directory':'Mi negocio en el directorio'}</p>
-   <p className="truncate text-sm text-[#52627a]">{first}{more>0?(en?` and ${more} more`:` y ${more} más`):''} · {en?'contact, hours, menu, reservations and events, free':'contacto, horario, menú, reservas y eventos, gratis'}</p>
+   <p className="break-words text-sm text-[#52627a]">{first}{more>0?(en?` and ${more} more`:` y ${more} más`):''} · {en?'contact, hours, menu, reservations and events, free':'contacto, horario, menú, reservas y eventos, gratis'}</p>
   </div>
   <a href={(en?'/en':'')+'/dashboard/negocio'} data-business-entry-link className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-[#162543] px-5 text-sm font-semibold text-white hover:bg-[#22355c] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">{en?'Open My business':'Abrir Mi negocio'}</a>
  </div>;

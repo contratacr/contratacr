@@ -231,7 +231,7 @@ export function AdminUsers() {
                     </div>
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-2">
-                        <p className="truncate text-sm font-semibold text-[#162543]">{formatFullPersonName(user.full_name) || "Sin nombre"}</p>
+                        <p className="break-words text-sm font-semibold text-[#162543]">{formatFullPersonName(user.full_name) || "Sin nombre"}</p>
                         <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-semibold", KIND_CLASS[user.kind])}>
                           {KIND_LABEL[user.kind]}
                         </span>
@@ -242,7 +242,7 @@ export function AdminUsers() {
                           </span>
                         )}
                       </div>
-                      <p className="mt-0.5 truncate text-xs text-[#6b7280]">
+                      <p className="mt-0.5 break-words text-xs text-[#6b7280]">
                         {user.business_name ? `${user.business_name} · ` : ""}
                         {user.cedula ? `${formatId(user.cedula)} · ` : ""}
                         {user.email ?? "Sin correo"}

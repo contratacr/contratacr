@@ -869,7 +869,7 @@ export function ServicesEditor({
                 onClick={() => { setPickerMode("change"); setPickerQuery(""); setActivePickerGroupId(null); }}
                 className="flex h-12 w-full items-center justify-between gap-3 rounded-xl border border-[#e5e7eb] bg-white px-4 text-left transition-colors hover:border-[#b9d9e8] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
               >
-                <span className="min-w-0 truncate text-[15px] font-semibold text-[#162543]">
+                <span className="min-w-0 break-words text-[15px] font-semibold text-[#162543]">
                   {editCategory ? getCategoryLabel(editCategory, locale) : t("pickerSearch")}
                 </span>
                 <span className="inline-flex shrink-0 items-center gap-1 text-[12px] font-bold text-[#009FD9]">

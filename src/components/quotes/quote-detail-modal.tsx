@@ -106,7 +106,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
   // Recién creada o reabierta, la cabecera dice lo mismo: el número, que es lo
   // que identifica el documento. «Lista para enviar» + dos renglones de
   // explicación eran tres líneas de cabecera, y hablaban de citas que ya no hay.
-  const titulo = <span className="block truncate">{quote.quote_number ? `${t("rowQuote")} ${qc("numberAbbr")} ${numeroCotizacion(quote)}` : (quote.title || t("detailTitle"))}</span>;
+  const titulo = <span className="block break-words">{quote.quote_number ? `${t("rowQuote")} ${qc("numberAbbr")} ${numeroCotizacion(quote)}` : (quote.title || t("detailTitle"))}</span>;
   // La cabecera decía número + cliente + trabajo, y en el teléfono se comía tres
   // renglones. El profesional ya sabe de quién es (la abrió desde su lista) y el
   // trabajo se lee en las líneas; al cliente sí le hace falta de quién viene.

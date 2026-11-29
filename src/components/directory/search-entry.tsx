@@ -112,7 +112,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
               {suggestions.map((s) => (
                 <li key={s.key}>
                   <button type="button" onClick={() => go(s.q, s.mod)} data-suggestion={s.key} className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 text-left text-[15px] font-semibold hover:bg-[#f4f7fa]">
-                    <Search className="h-[18px] w-[18px] shrink-0 text-[#009FD9]" aria-hidden /><span className="min-w-0 flex-1 truncate">{s.label}</span>
+                    <Search className="h-[18px] w-[18px] shrink-0 text-[#009FD9]" aria-hidden /><span className="min-w-0 flex-1 break-words">{s.label}</span>
                   </button>
                 </li>
               ))}
@@ -156,7 +156,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
                       <Link href={v.href} onClick={onClose} className="flex min-h-14 items-center gap-3 rounded-xl py-1.5 hover:bg-[#f4f7fa]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         {v.imagen ? <img src={v.imagen} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" /> : <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EBF5FB] text-[13px] font-extrabold text-[#007fae]">{v.iniciales ?? <Store className="h-5 w-5" aria-hidden />}</span>}
-                        <span className="min-w-0 flex-1"><span className="block truncate text-[15px] font-bold">{v.titulo}</span>{v.subtitulo && <span className="block truncate text-[13px] text-[#5b6b82]">{v.subtitulo}</span>}</span>
+                        <span className="min-w-0 flex-1"><span className="block break-words text-[15px] font-bold">{v.titulo}</span>{v.subtitulo && <span className="block break-words text-[13px] text-[#5b6b82]">{v.subtitulo}</span>}</span>
                       </Link>
                     </li>
                   ))}

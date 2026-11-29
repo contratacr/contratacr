@@ -930,7 +930,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 className="inline-flex h-10 min-w-0 items-center gap-1.5 text-sm font-semibold text-[#374151] transition-colors hover:text-[#009FD9] lg:rounded-lg lg:px-2 lg:font-extrabold lg:text-[#162543] lg:hover:bg-[#eaf6fc]"
               >
                 <ArrowLeft className="h-4 w-4 shrink-0" />
-                <span className="truncate">{rotuloDeRegreso}</span>
+                <span className="break-words">{rotuloDeRegreso}</span>
               </Link>
 
             </div>
@@ -981,7 +981,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     <button type="button" onClick={() => setActiveTab("resenas")} data-profile-featured-review
                       className="block w-full rounded-2xl bg-[#f5f8fb] px-4 py-3 text-left">
                       <span className="flex items-center gap-1 text-[13px] text-[#ff9b32]" aria-hidden>{"★".repeat(Math.round(destacada.rating))}</span>
-                      <span className="mt-1 line-clamp-2 text-[14px] leading-snug text-[#334155]">{`"${destacada.comment.trim()}"`}</span>
+                      <span className="mt-1 text-[14px] leading-snug text-[#334155]">{`"${destacada.comment.trim()}"`}</span>
                       <span className="mt-1 block text-[12.5px] font-semibold text-[#68778d]">{destacada.clientName}</span>
                     </button>
                   );
@@ -1265,7 +1265,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                     <div className="mt-2.5">
                                       {description ? (
                                         <>
-                                        <p className="line-clamp-2 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{description}</p>
+                                        <p className="text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{description}</p>
                                           <button
                                             type="button"
                                             onClick={() => hasFullDescription && setServiceDescriptionOpen({ title, description })}
@@ -1356,13 +1356,13 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                 )}
                               </span>
                               <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
-                                <span className="line-clamp-2 text-[15px] font-extrabold leading-5 text-[#162543]">{offer.title}</span>
+                                <span className="text-[15px] font-extrabold leading-5 text-[#162543]">{offer.title}</span>
                                 <span className="flex flex-wrap items-baseline gap-2">
                                   <span className="text-[17px] font-extrabold leading-6 text-[#007fae]">{formatOfferPrice(offer)}</span>
                                   {antes && <span className="text-[13px] font-semibold text-[#8794a7] line-through">{antes}</span>}
                                 </span>
                                 {offer.service_label && (
-                                  <span className="mt-auto truncate pt-1 text-[13px] font-semibold leading-5 text-[#008fc3]">{offer.service_label}</span>
+                                  <span className="mt-auto break-words pt-1 text-[13px] font-semibold leading-5 text-[#008fc3]">{offer.service_label}</span>
                                 )}
                               </span>
                             </Link>
@@ -1404,7 +1404,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               <span className="mt-2 flex min-w-0 flex-wrap items-center gap-1.5">
                                 <span className="rounded-md bg-[#eef3f8] px-2 py-0.5 text-[12px] font-bold leading-5 text-[#52627a]">{WORKPLACE_TYPES[job.workplace_type]}</span>
                                 {job.location_label && (
-                                  <span className="min-w-0 truncate rounded-md bg-[#eef3f8] px-2 py-0.5 text-[12px] font-bold leading-5 text-[#52627a]">{job.location_label}</span>
+                                  <span className="min-w-0 break-words rounded-md bg-[#eef3f8] px-2 py-0.5 text-[12px] font-bold leading-5 text-[#52627a]">{job.location_label}</span>
                                 )}
                               </span>
                             </span>

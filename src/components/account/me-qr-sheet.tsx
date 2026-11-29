@@ -41,7 +41,7 @@ export function MeQrSheet({open,onClose,url,name,avatarUrl,locale,onShareFallbac
       {src?/* eslint-disable-next-line @next/next/no-img-element -- data URL generated here */<img data-me-qr-image src={src} alt={t('Código QR de su perfil','QR code of your profile')} className="h-full w-full"/>:<div className="grid h-full w-full place-items-center rounded-2xl bg-slate-100 text-sm text-slate-600">{t('Generando…','Generating…')}</div>}
       <span className="absolute left-1/2 top-1/2 grid h-14 w-14 -translate-x-1/2 -translate-y-1/2 place-items-center overflow-hidden rounded-full border-4 border-white bg-[#eaf6fb] text-xl font-extrabold text-[#0089bb]">
        {avatarUrl?/* eslint-disable-next-line @next/next/no-img-element -- avatar small fixed */<img src={avatarUrl} alt="" className="h-full w-full object-cover"/>:name.trim().charAt(0).toUpperCase()}</span></div>}
-    <p className="mt-3 truncate text-lg font-extrabold">{name}</p></div>
+    <p className="mt-3 break-words text-lg font-extrabold">{name}</p></div>
    {found&&<p role="status" className="break-all rounded-xl bg-[#eaf6fb] p-3 text-sm">{safeLink?<a className="font-semibold text-[#0089bb] underline" href={safeLink} target="_blank" rel="noopener noreferrer">{safeLink}</a>:found}</p>}
    {camError&&<p role="alert" className="text-sm font-semibold text-red-800">{t('No se pudo abrir la cámara.','The camera could not be opened.')}</p>}
    <div className="flex gap-2">

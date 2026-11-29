@@ -483,7 +483,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
                 </Button>
                 <Button asChild size="lg" className="h-12 w-full sm:w-auto sm:px-8">
                   <Link href="/dashboard/profesional?tab=sent_projects" onClick={onClose}>
-                    <span className="truncate">{t("successGoToProjects")}</span>
+                    <span className="break-words">{t("successGoToProjects")}</span>
                   </Link>
                 </Button>
               </div>

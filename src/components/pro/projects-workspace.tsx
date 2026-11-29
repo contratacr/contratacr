@@ -47,7 +47,7 @@ function ProjectSwatch({project,en}:{project:ProjectHubRow;en:boolean}){
 function ProjectTypeTags({project,en,empty}:{project:ProjectHubRow;en:boolean;empty:string}){
  const type=projectTypeLabel(project.type,en);
  if(!type&&!project.tags.length)return <span className="text-[#68778d]">{empty}</span>;
- return <span className="block min-w-0">{type&&<span className="block break-words text-[#162543]">{type}</span>}{project.tags.length>0&&<span className="mt-1 flex flex-wrap gap-1">{project.tags.map(tag=><span key={tag.id} className="max-w-full truncate rounded-md bg-[#f1f3f6] px-1.5 py-0.5 text-xs text-[#52627a]">{tag.name}</span>)}</span>}</span>;
+ return <span className="block min-w-0">{type&&<span className="block break-words text-[#162543]">{type}</span>}{project.tags.length>0&&<span className="mt-1 flex flex-wrap gap-1">{project.tags.map(tag=><span key={tag.id} className="max-w-full break-words rounded-md bg-[#f1f3f6] px-1.5 py-0.5 text-xs text-[#52627a]">{tag.name}</span>)}</span>}</span>;
 }
 
 export function ProjectsWorkspace({disabled=false}:{disabled?:boolean}){const {user,loading}=useAuth();if(loading||!user)return null;return <ProjectsSession key={user.id} accountId={user.id} disabled={disabled}/>;}
@@ -95,7 +95,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
   <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] sm:items-end">
    <label className="block text-sm font-semibold">{c.search}<input type="search" data-projects-search disabled={disabled} placeholder={c.searchHint} value={search} onChange={event=>setSearch(event.target.value)} className={field}/></label>
    <div className="relative text-sm font-semibold"><span id="projects-status-label">{c.status}</span>
-    <button type="button" data-projects-status-toggle aria-labelledby="projects-status-label" aria-expanded={statusOpen} disabled={disabled} onClick={()=>{setDraftStatuses(statuses);setStatusOpen(value=>!value);}} className={field+' truncate text-left'}>{statusSummary}</button>
+    <button type="button" data-projects-status-toggle aria-labelledby="projects-status-label" aria-expanded={statusOpen} disabled={disabled} onClick={()=>{setDraftStatuses(statuses);setStatusOpen(value=>!value);}} className={field+' break-words text-left'}>{statusSummary}</button>
     {statusOpen&&<fieldset data-projects-status-panel className="absolute left-0 right-0 z-20 mt-1 min-w-0 space-y-1 rounded-xl border border-[#d7e1ea] bg-white p-3 shadow-lg sm:min-w-[16rem]"><legend className="sr-only">{c.status}</legend>
      {projectStatuses.map(state=><label key={state} className="flex min-h-11 items-center gap-2 font-normal"><input type="checkbox" data-projects-status-option={state} className="h-5 w-5" checked={draftStatuses.includes(state)} onChange={event=>setDraftStatuses(old=>event.target.checked?[...old,state]:old.filter(value=>value!==state))}/><span className="min-w-0 flex-1">{c.states[state]}</span>{counts&&<span className="text-xs text-[#52627a]">{counts[state]}</span>}</label>)}
      <div className="flex gap-2 pt-1"><Button type="button" data-projects-status-apply onClick={()=>{const next=projectStatuses.filter(state=>draftStatuses.includes(state));setStatuses(next);setSelected([]);setStatusOpen(false);}}>{c.applyFilter}</Button><Button type="button" variant="secondary" data-projects-status-clear onClick={()=>setDraftStatuses([])}>{c.clearFilter}</Button></div>

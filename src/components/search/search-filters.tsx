@@ -302,7 +302,7 @@ function DesktopMultiSelect({
             : "border-[#e5e7eb] hover:border-[#8ccfe8] hover:bg-[#fbfdff]",
         )}
       >
-        <span className={cn("min-w-0 truncate", values.length ? "font-semibold text-[#162543]" : "text-[#68778d]")}>{summary}</span>
+        <span className={cn("min-w-0 break-words", values.length ? "font-semibold text-[#162543]" : "text-[#68778d]")}>{summary}</span>
         <span className="flex shrink-0 items-center gap-1.5">
           {values.length > 1 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#EBF5FB] px-1 text-[11px] font-extrabold text-[#008fbe]">{values.length}</span>}
           <ChevronDown className={cn("h-4 w-4 text-[#64748b] transition-transform", open && "rotate-180")} />
@@ -1224,7 +1224,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
                         className={`flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left text-sm transition-colors ${i === searchActive ? "bg-[#EBF5FB]" : "hover:bg-[#f9fafb]"}`}
                       >
                         <Search className="h-4 w-4 shrink-0 text-[#009FD9]" />
-                        <span className="truncate text-[#374151]">{getCategoryLabel(s.id, locale)}</span>
+                        <span className="break-words text-[#374151]">{getCategoryLabel(s.id, locale)}</span>
                       </button>
                     </li>
                   ))}

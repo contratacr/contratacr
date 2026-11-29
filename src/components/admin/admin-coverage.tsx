@@ -263,7 +263,7 @@ export function AdminCoverage() {
                             <InlineIdentityName name={pro.name} href={`/admin/proveedores/${pro.id}`} badge={pro.verified ? <VerifiedSeal label="Verificado" className="h-4 w-4 text-[#009FD9]" /> : null} />
                             {pro.personName && pro.personName !== pro.name && <span className="ml-1 text-xs font-normal text-[#6b7280]">· {pro.personName}</span>}
                           </p>
-                          <p className="truncate text-xs text-[#6b7280]">
+                          <p className="break-words text-xs text-[#6b7280]">
                             {[pro.category, pro.services > 1 ? `${pro.services} servicios` : null, [pro.canton, pro.province].filter(Boolean).join(", ") || "Sin ubicación"].filter(Boolean).join(" · ")}
                           </p>
                         </div>
@@ -340,7 +340,7 @@ export function AdminCoverage() {
                         className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left hover:bg-[#f9fafb]"
                       >
                         <span className="min-w-0">
-                          <span className="block truncate text-sm font-bold text-[#162543]">{section.label}</span>
+                          <span className="block break-words text-sm font-bold text-[#162543]">{section.label}</span>
                           <span className="block text-xs text-[#6b7280]">{withSupply}/{section.items.length} servicios con profesionales</span>
                         </span>
                         <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#68778d] transition-transform", open && "rotate-180")} />
@@ -353,11 +353,11 @@ export function AdminCoverage() {
                         <div className="flex items-center justify-between gap-3">
                           <button type="button" onClick={() => { setServiceFilter(service.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="min-w-0 text-left hover:text-[#009FD9]" title="Ver profesionales de este servicio">
                           <div className="min-w-0">
-                            <p className="truncate text-sm font-semibold text-[#162543]">
+                            <p className="break-words text-sm font-semibold text-[#162543]">
                               {service.label}
                               {service.source === "custom" && <span className="ml-1.5 rounded bg-[#f1f5f9] px-1.5 py-0.5 text-[10px] font-semibold text-[#64748b]">agregado</span>}
                             </p>
-                            <p className="truncate text-xs text-[#6b7280]">{service.groupLabel}</p>
+                            <p className="break-words text-xs text-[#6b7280]">{service.groupLabel}</p>
                           </div>
                           </button>
                           <p className={cn("shrink-0 text-sm font-bold tabular-nums", service.professionals === 0 ? "text-[#b91c1c]" : "text-[#0f172a]")}>
@@ -381,7 +381,7 @@ export function AdminCoverage() {
                   {data.groups.map((group) => (
                     <li key={group.id}>
                       <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="truncate text-[#334155]">{group.label}</span>
+                        <span className="break-words text-[#334155]">{group.label}</span>
                         <span className="shrink-0 text-xs font-semibold text-[#6b7280]">{group.withProfessionals}/{group.services} servicios · <span className="text-[#0f172a]">{group.professionals.toLocaleString("es-CR")}</span></span>
                       </div>
                       <div className="mt-1"><Bar value={group.withProfessionals} max={Math.max(1, group.services)} color="#16a34a" /></div>
@@ -419,7 +419,7 @@ export function AdminCoverage() {
                         {province.cantons.length === 0 && <li className="px-4 py-3 text-sm text-[#68778d]">Sin cantones con ese filtro.</li>}
                         {province.cantons.map((canton) => (
                           <li key={canton.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2 sm:grid-cols-[minmax(0,1fr)_120px_auto]">
-                            <button type="button" onClick={() => { setProvinceFilter(province.id); setCantonFilter(canton.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="truncate text-left text-sm text-[#334155] hover:text-[#009FD9]" title="Ver profesionales de este cantón">{canton.name}</button>
+                            <button type="button" onClick={() => { setProvinceFilter(province.id); setCantonFilter(canton.id); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="break-words text-left text-sm text-[#334155] hover:text-[#009FD9]" title="Ver profesionales de este cantón">{canton.name}</button>
                             <div className="hidden sm:block"><Bar value={canton.based} max={maxCanton} /></div>
                             <p className="shrink-0 text-xs font-semibold text-[#6b7280]">
                               <span className={cn("text-sm font-bold tabular-nums", canton.based === 0 ? "text-[#b91c1c]" : "text-[#0f172a]")}>{canton.based}</span> con sede · {canton.serving} atienden

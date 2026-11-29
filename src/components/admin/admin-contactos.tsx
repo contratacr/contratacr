@@ -125,7 +125,7 @@ export function AdminContactos() {
                 {pro.contactos}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-[14px] font-bold text-[#0f172a]">{pro.nombre}</p>
+                <p className="break-words text-[14px] font-bold text-[#0f172a]">{pro.nombre}</p>
                 <p className="mt-0.5 text-[12px] text-[#64748b]">
                   {pro.vistas} visitas · último {fecha(pro.ultimo)}
                   {pro.conCuenta > 0 ? ` · ${pro.conCuenta} con cuenta` : ""}

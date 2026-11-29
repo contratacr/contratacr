@@ -40,9 +40,9 @@ export function BranchCard({branch,locale,rank,distanceKm,extra}:{branch:BrandBr
    <div className="flex min-w-0 flex-1 flex-col gap-1">
     <h3 className="min-w-0 text-[15px] font-bold leading-[1.15] text-[#111827]">
      <a href={href} className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline">{branch.name}</a></h3>
-    {tag&&<p className="truncate text-[12px] font-semibold leading-snug text-[#6b7280]">{tag}</p>}
+    {tag&&<p className="break-words text-[12px] font-semibold leading-snug text-[#6b7280]">{tag}</p>}
     {branch.ratingCount>0&&branch.rating!=null&&<div className="mt-0.5"><RatingLine average={branch.rating} count={branch.ratingCount} en={en} compact/></div>}
-    {(branch.area||distance)&&<p data-brand-branch-area className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/><span className="truncate">{branch.area}{branch.area&&distance?' · ':''}{distance&&<span data-branch-distance>{distance}</span>}</span></p>}
+    {(branch.area||distance)&&<p data-brand-branch-area className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/><span className="break-words">{branch.area}{branch.area&&distance?' · ':''}{distance&&<span data-branch-distance>{distance}</span>}</span></p>}
     <ResultPhotoStrip className="mt-1" photos={(extra?.photos??[]).slice(1,4).map(u=>placePhotoSrc(u,320))}/>
    </div>
   </div>

@@ -141,7 +141,7 @@ export function CompositorDeSoporte({
                 ? <img src={e.vista} alt={e.file.name} className="h-11 w-11 shrink-0 rounded-lg object-cover" />
                 : <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-[#e8f8ff] text-[#009FD9]"><FileText className="h-5 w-5" /></span>}
               <span className="min-w-0">
-                <span className="block truncate text-xs font-extrabold text-[#162543]">{e.file.name}</span>
+                <span className="block break-words text-xs font-extrabold text-[#162543]">{e.file.name}</span>
                 <span className="block text-[10px] font-semibold text-[#6b7a90]">{tamano(e.file.size)}</span>
               </span>
               <button type="button" onClick={() => quitar(e.id)} className="absolute right-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full bg-white text-[#526277] shadow-sm hover:text-red-600" aria-label={en ? "Remove attachment" : "Quitar adjunto"}>
@@ -211,7 +211,7 @@ export function AdjuntosDelMensaje({ adjuntos, propio }: { adjuntos?: AdjuntoDeS
           <a key={a.path} href={a.url ?? undefined} target="_blank" rel="noopener noreferrer" className={`flex max-w-full items-center gap-2 rounded-xl px-3 py-2 ${propio ? "bg-white/15 text-white" : "bg-white text-[#162543]"}`}>
             <FileText className="h-5 w-5 shrink-0" />
             <span className="min-w-0">
-              <span className="block truncate text-[13px] font-bold">{a.name}</span>
+              <span className="block break-words text-[13px] font-bold">{a.name}</span>
               <span className={`block text-[11px] ${propio ? "text-white/70" : "text-[#6b7a90]"}`}>{tamano(a.size)}</span>
             </span>
           </a>

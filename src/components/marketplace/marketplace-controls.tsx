@@ -371,7 +371,7 @@ export function MarketplaceSearch({
                   <div key={recent} className="group flex items-center gap-2 px-2 hover:bg-[#f1f9fc]">
                     <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => choosePrimarySuggestion(recent)} className="flex min-w-0 flex-1 items-center gap-3 px-2 py-2.5 text-left text-sm font-semibold text-[#162543] focus:outline-none">
                       <Clock3 className="h-4 w-4 shrink-0 text-[#7b8ba1]" />
-                      <span className="truncate">{recent}</span>
+                      <span className="break-words">{recent}</span>
                     </button>
                     <button type="button" onMouseDown={(event) => event.preventDefault()} onClick={() => removeRecent(recent)} aria-label={copy.removeRecent(recent)} className="grid h-8 w-8 shrink-0 place-items-center rounded-full text-[#94a3b8] hover:bg-[#e3edf4] hover:text-[#162543]">
                       <X className="h-4 w-4" />
@@ -483,8 +483,8 @@ export function MarketplaceSearch({
                   <button key={suggestion} type="button" onClick={() => chooseSecondarySuggestion(lugarPorClave.get(suggestion)?.valor ?? suggestion)} className="flex min-h-14 w-full items-center gap-4 rounded-xl px-1 text-left transition hover:bg-[#f4f8fb]">
                     <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#f4f8fb] text-[#162543]"><SecondaryIcon className="h-5 w-5" /></span>
                     <span className="min-w-0">
-                      <span className="block truncate text-base font-bold">{lugarPorClave.get(suggestion)?.etiqueta ?? suggestion}</span>
-                      {lugarPorClave.get(suggestion)?.sub && <span className="block truncate text-[12px] font-semibold text-[#6b7280]">{lugarPorClave.get(suggestion)?.sub}</span>}
+                      <span className="block break-words text-base font-bold">{lugarPorClave.get(suggestion)?.etiqueta ?? suggestion}</span>
+                      {lugarPorClave.get(suggestion)?.sub && <span className="block break-words text-[12px] font-semibold text-[#6b7280]">{lugarPorClave.get(suggestion)?.sub}</span>}
                     </span>
                   </button>
                 ))
@@ -501,7 +501,7 @@ export function MarketplaceSearch({
                         <Search className="h-5 w-5" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-base font-bold">{lugarPorClave.get(suggestion)?.etiqueta ?? suggestion}</span>
+                        <span className="block break-words text-base font-bold">{lugarPorClave.get(suggestion)?.etiqueta ?? suggestion}</span>
                         <span className="block text-sm font-semibold text-[#7a8798]">{copy.country}</span>
                       </span>
                     </button>
@@ -512,7 +512,7 @@ export function MarketplaceSearch({
                         <Search className="h-5 w-5" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-base font-bold">{value}</span>
+                        <span className="block break-words text-base font-bold">{value}</span>
                         <span className="block text-sm font-semibold text-[#7a8798]">{copy.searchInCountry}</span>
                       </span>
                     </button>
@@ -544,9 +544,9 @@ export function MarketplaceSearch({
                             )}
                           </span>
                           <span className="min-w-0">
-                            <span className="block truncate text-base font-bold">{visita.titulo}</span>
+                            <span className="block break-words text-base font-bold">{visita.titulo}</span>
                             {visita.subtitulo && (
-                              <span className="block truncate text-sm font-semibold text-[#7a8798]">{visita.subtitulo}</span>
+                              <span className="block break-words text-sm font-semibold text-[#7a8798]">{visita.subtitulo}</span>
                             )}
                           </span>
                         </Link>
@@ -560,7 +560,7 @@ export function MarketplaceSearch({
                           <Clock3 className="h-5 w-5" />
                         </span>
                         <span className="min-w-0">
-                          <span className="block truncate text-base font-bold">{recent}</span>
+                          <span className="block break-words text-base font-bold">{recent}</span>
                           <span className="block text-sm font-semibold text-[#7a8798]">{copy.country}</span>
                         </span>
                       </button>
@@ -679,7 +679,7 @@ export function MarketplaceFilterChip({ label, value, options, onChange }: { lab
         title={active ? selectedLabel : label}
         className={`inline-flex h-9 max-w-[calc(100vw-2rem)] items-center gap-1 rounded-full border px-2.5 text-[13px] font-bold sm:gap-1.5 sm:px-3.5 lg:max-w-[18rem] ${active ? "border-[#009fd9] bg-[#eaf7fc] text-[#007fae]" : "border-[#cbd7e2] bg-white text-[#24344d]"}`}
       >
-        <span className="truncate">{active ? selectedLabel : label}</span>
+        <span className="break-words">{active ? selectedLabel : label}</span>
         <ChevronDown className="h-3.5 w-3.5 shrink-0" />
       </button>
       {open && (

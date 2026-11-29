@@ -253,7 +253,7 @@ export function StatusFilterTabs({
                     : "border-[#e5e7eb] bg-white text-[#526277] hover:border-[#c3d2de]",
                 )}
               >
-                <span className="max-w-[14rem] truncate">{label(tab.id)}</span>
+                <span className="max-w-[14rem] break-words">{label(tab.id)}</span>
                 {/* El conteo va en el chip: dice qué hay en cada tipo sin tener
                     que entrar a mirarlo. */}
                 {typeof counts?.[tab.id] === "number" && (
@@ -314,7 +314,7 @@ export function StatusFilterTabs({
                 className={cn(
                   "inline-flex min-h-10 max-w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-[13px] font-semibold leading-tight transition-all",
                   usePillSegmentedLayout
-                    ? cn("min-w-0", enDosRenglones ? "whitespace-normal [text-wrap:balance]" : "truncate whitespace-nowrap")
+                    ? cn("min-w-0", enDosRenglones ? "whitespace-normal [text-wrap:balance]" : "break-words")
                     : "min-w-[8.25rem] flex-none whitespace-nowrap",
                   active ? "bg-white text-[#009FD9] shadow-sm" : "text-[#6b7280] hover:text-[#374151]"
                 )}
@@ -433,7 +433,7 @@ export function StatusFilterTabs({
             {/* En el riel del teléfono el rótulo va entero: recortarlo ahí era
                 justo lo que producía "Enviad…". El recorte se reserva para el
                 reparto de ancho, de 640 px en adelante. */}
-            <span className={cn("min-w-0 max-w-full", enDosRenglones ? "text-balance" : "truncate")}>
+            <span className={cn("min-w-0 max-w-full", enDosRenglones ? "text-balance" : "break-words")}>
               {label(tab.id)}
             </span>
             {count > 0 && (

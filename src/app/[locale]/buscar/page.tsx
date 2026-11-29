@@ -590,7 +590,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 a un segundo renglón y la franja crecía al doble. El que cede es
                 el título, que se recorta; el conteo es corto y se queda entero. */}
             <div className="flex min-w-0 items-baseline gap-x-2">
-              <h1 className="truncate text-lg font-bold leading-tight text-[#162543]">{pageTitle}</h1>
+              <h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{pageTitle}</h1>
               {/* On mobile the count is shown in the results panel (above the list); avoid
                   duplicating it here. Desktop keeps it in the header. */}
               <p className="hidden shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280] lg:block">

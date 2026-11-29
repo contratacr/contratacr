@@ -231,7 +231,7 @@ function QueueCard({ item, selected, onOpen }: { item: ReportCase; selected: boo
           {count > 1 && <span className="rounded-full bg-[#ede9fe] px-2 py-0.5 text-[11px] font-bold text-[#5b21b6]">{count} reportes relacionados</span>}
         </div>
         <h3 className="mt-2 break-words text-sm font-bold text-[#162543]">{item.primary.subject_name}</h3>
-        <p className="mt-0.5 line-clamp-2 break-words text-sm text-[#475569]">{item.primary.reason}</p>
+        <p className="mt-0.5 break-words text-sm text-[#475569]">{item.primary.reason}</p>
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-[#64748b]">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <time dateTime={item.createdAt} title={fullDate(item.createdAt)}>{relativeAge(item.createdAt)}</time>

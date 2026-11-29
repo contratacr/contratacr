@@ -153,9 +153,9 @@ function SavedGenericCard({ item, onRemove }: { item: SavedItem; onRemove: (item
       {/* Sin etiqueta EMPLEO / OFERTA: lo dice el botón («Ver empleo» / «Ver
           oferta»), que se lee igual con pestañas y sin ellas. */}
       <div className="min-w-0 flex-1">
-        <h3 className="line-clamp-2 text-sm font-extrabold text-[#162543]">{title}</h3>
-        <p className="mt-0.5 truncate text-sm font-semibold text-[#53657d]">{owner}</p>
-        {meta && <p className="mt-1 truncate text-xs font-semibold text-[#007fae]">{meta}</p>}
+        <h3 className="text-sm font-extrabold text-[#162543]">{title}</h3>
+        <p className="mt-0.5 break-words text-sm font-semibold text-[#53657d]">{owner}</p>
+        {meta && <p className="mt-1 break-words text-xs font-semibold text-[#007fae]">{meta}</p>}
       </div>
       <div className="col-span-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:shrink-0">
         <Button variant="outline" size="sm" className="min-w-0 flex-1 sm:flex-none" asChild>

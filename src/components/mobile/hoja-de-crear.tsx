@@ -95,8 +95,8 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
                 <Icono aria-hidden className={icono} strokeWidth={1.4} />
                 <CreateNavigationPending />
               </span>
-              <span className="mt-3 block truncate whitespace-nowrap text-center text-[15px] font-bold leading-tight text-[#162543]">{titulo}</span>
-              {linea && <span className="mt-1 block truncate whitespace-nowrap text-center text-[13px] font-semibold leading-snug text-[#009FD9]">{linea}</span>}
+              <span className="mt-3 block break-words text-center text-[15px] font-bold leading-tight text-[#162543]">{titulo}</span>
+              {linea && <span className="mt-1 block break-words text-center text-[13px] font-semibold leading-snug text-[#009FD9]">{linea}</span>}
             </Link>
           ))}
         </div>

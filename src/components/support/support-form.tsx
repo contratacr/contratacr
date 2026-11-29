@@ -298,7 +298,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
                 ) : (
                   <Paperclip className="h-3.5 w-3.5 text-[#009FD9] shrink-0" />
                 )}
-                <span className="max-w-[120px] truncate">{file.name}</span>
+                <span className="max-w-[120px] break-words">{file.name}</span>
                 <span className="text-[#68778d]">({(file.size / 1024).toFixed(0)}KB)</span>
                 <button type="button" onClick={() => removeAttachment(i)}
                   className="text-[#68778d] hover:text-red-500 transition-colors ml-1">

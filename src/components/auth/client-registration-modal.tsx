@@ -145,7 +145,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
     <div className="flex flex-col gap-5">
       <div>
         <p className="text-sm text-[#6b7280] mb-1">{t("codeSentTo")}</p>
-        <p className="font-semibold text-[#1a2744] text-sm truncate">{email}</p>
+        <p className="font-semibold text-[#1a2744] text-sm break-words">{email}</p>
       </div>
 
       {error && (

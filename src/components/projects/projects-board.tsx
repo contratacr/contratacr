@@ -335,11 +335,11 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
       <div className="flex min-w-0 items-start gap-3">
         <FotoDeQuienPublica proyecto={proyecto} />
         <div className="min-w-0 flex-1">
-          <h2 className="line-clamp-2 text-base font-extrabold leading-snug text-[#005eaa]"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
-          <p className="mt-0.5 truncate text-sm font-semibold text-[#101d35]">
+          <h2 className="text-base font-extrabold leading-snug text-[#005eaa]"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
+          <p className="mt-0.5 break-words text-sm font-semibold text-[#101d35]">
             {proyecto.category_name ?? copy.titulo}
           </p>
-          <p className="mt-0.5 truncate text-[13px] text-[#52627a]">
+          <p className="mt-0.5 break-words text-[13px] text-[#52627a]">
             {proyecto.location_label || copy.todoElPais}
           </p>
           <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-[#8794a7]">
@@ -899,13 +899,13 @@ export function ProjectsBoard({
                           onClick={() => setEditando(ficha)}
                           className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"
                         >
-                          <span className="truncate">{copy.editar}</span>
+                          <span className="break-words">{copy.editar}</span>
                         </button>
                         <Link
                           href={`/dashboard/profesional?tab=sent_projects&project=${ficha.id}`}
                           className="inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"
                         >
-                          <span className="truncate">{copy.administrarCorto}</span>
+                          <span className="break-words">{copy.administrarCorto}</span>
                         </Link>
                       </div>
                     ) : (

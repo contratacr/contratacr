@@ -110,7 +110,7 @@ function ElementBody({item,font}:{item:CanvasItem;font:(size:number)=>CSSPropert
  if(item.kind==='image')return item.src?<img src={item.src} alt={item.label} draggable={false} loading="lazy" className="pointer-events-none h-full w-full bg-[#eef2f6] object-cover"/>:<div className="h-full w-full bg-[#eef2f6]"/>;
  if(item.kind==='swatch')return <div className="flex h-full w-full flex-col overflow-hidden rounded-md border border-black/10 bg-white">
   <div className="min-h-0 flex-1" style={{background:item.color??'#ffffff'}}/>
-  {(item.title||item.color)&&<p className="truncate px-[4%] py-[3%] font-semibold leading-tight text-[#162543]" style={font(1.3)}>{item.title??item.color}</p>}
+  {(item.title||item.color)&&<p className="break-words px-[4%] py-[3%] font-semibold leading-tight text-[#162543]" style={font(1.3)}>{item.title??item.color}</p>}
  </div>;
  // Round 7C: free text (no card), arrow and freehand stroke (SVG scaled to the box).
  if(item.kind==='text')return <p data-mood-free-text className="h-full w-full overflow-hidden whitespace-pre-wrap break-words font-semibold leading-snug" style={{...font(2),color:item.color??'#162543'}}>{item.text}</p>;
@@ -125,8 +125,8 @@ function ElementBody({item,font}:{item:CanvasItem;font:(size:number)=>CSSPropert
  return <div className="flex h-full w-full flex-col overflow-hidden rounded-md border border-[#d7e1ea] bg-white">
   {item.src&&<img src={item.src} alt="" draggable={false} loading="lazy" className="pointer-events-none min-h-0 w-full flex-1 bg-[#eef2f6] object-cover"/>}
   <div className={`px-[5%] py-[4%] ${item.src?'':'flex flex-1 flex-col justify-center'}`}>
-   <p className="line-clamp-2 font-semibold leading-tight text-[#162543]" style={font(1.3)}>{item.title}</p>
-   {item.subtitle&&<p className="mt-[2%] truncate leading-tight text-[#52627a]" style={font(1.1)}>{item.subtitle}</p>}
+   <p className="font-semibold leading-tight text-[#162543]" style={font(1.3)}>{item.title}</p>
+   {item.subtitle&&<p className="mt-[2%] break-words leading-tight text-[#52627a]" style={font(1.1)}>{item.subtitle}</p>}
   </div>
  </div>;
  /* eslint-enable @next/next/no-img-element */
@@ -159,7 +159,7 @@ export function MoodPresenter({format,title,pages,start=0,onClose,en}:{
   onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();onClose();}else if(event.key==='ArrowRight'||event.key==='PageDown'){event.preventDefault();setIndex(i=>Math.min(pages.length-1,i+1));}else if(event.key==='ArrowLeft'||event.key==='PageUp'){event.preventDefault();setIndex(i=>Math.max(0,i-1));}}}
   className={`fixed inset-0 ${CAPA_HOJA} flex flex-col bg-[#0f1b2d] text-white`}>
   <div className="flex min-h-14 items-center gap-3 px-4 py-2">
-   <p className="min-w-0 flex-1 truncate text-sm font-semibold">{title}{page.name?` · ${page.name}`:''}</p>
+   <p className="min-w-0 flex-1 break-words text-sm font-semibold">{title}{page.name?` · ${page.name}`:''}</p>
    <p aria-live="polite" className="shrink-0 text-sm text-white/80">{t.page(index+1,pages.length)}</p>
    <button ref={close} type="button" onClick={onClose} className="min-h-11 shrink-0 rounded-xl bg-white/10 px-4 text-sm font-semibold hover:bg-white/20">{t.close}</button>
   </div>

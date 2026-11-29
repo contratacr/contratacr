@@ -153,9 +153,9 @@ export function CategorySearch({
         <button type="button" onClick={openDropdown} className="flex h-full min-w-0 flex-1 items-center gap-2 text-left">
           {!selectedLabel && <Search className="h-4 w-4 shrink-0 text-[#68778d]" />}
           {selectedLabel ? (
-            <span data-servicio-elegido className="truncate font-medium text-[#162543]">{selectedLabel}</span>
+            <span data-servicio-elegido className="break-words font-medium text-[#162543]">{selectedLabel}</span>
           ) : (
-            <span className="truncate text-[#68778d]">{placeholder ?? t("placeholderDefault")}</span>
+            <span className="break-words text-[#68778d]">{placeholder ?? t("placeholderDefault")}</span>
           )}
         </button>
         <div className="flex items-center gap-1 shrink-0 ml-2">
@@ -219,7 +219,7 @@ export function CategorySearch({
               >
                 <ArrowLeft className="h-5 w-5" />
               </button>
-              <p className="truncate text-center text-base font-bold text-[#162543]">{t("sheetTitle")}</p>
+              <p className="break-words text-center text-base font-bold text-[#162543]">{t("sheetTitle")}</p>
               <span />
             </div>
           )}

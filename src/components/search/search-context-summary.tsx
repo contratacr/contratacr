@@ -63,10 +63,10 @@ export function SearchContextSummary({
       ref={contenedorRef}
       data-testid={testId}
       data-lugar={lugarCompleto ? "completo" : "corto"}
-      className="relative flex min-w-0 flex-1 items-baseline gap-2 overflow-hidden whitespace-nowrap text-[15px]"
+      className="relative flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2 text-[15px]"
     >
-      <span className="min-w-0 truncate font-extrabold text-[#162543]">{service}</span>
-      <span className={`shrink-0 truncate font-medium text-[#8f9aaa] ${lugarCompleto ? "" : "max-w-[50%]"}`}>
+      <span className="min-w-0 break-words font-extrabold text-[#162543]">{service}</span>
+      <span className="min-w-0 break-words font-medium text-[#8f9aaa]">
         {lugarCompleto ? place : lugarCorto}
       </span>
       {/* Medidor: la fila entera sin recortar, para saber si el lugar cabe completo. */}

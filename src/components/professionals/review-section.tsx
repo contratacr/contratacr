@@ -230,7 +230,7 @@ export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subt
       <div className={wrap ? "min-w-0 flex-1" : "flex-1"}>
         {/* Nombre en UNA línea y la fecha junto a las estrellas: la fecha en
             su propia columna apretaba el nombre y lo partía en dos. */}
-        <span className={wrap ? "block break-words text-sm font-medium text-[#162543]" : "block truncate text-sm font-medium text-[#162543]"}>{name}</span>
+        <span className={wrap ? "block break-words text-sm font-medium text-[#162543]" : "block break-words text-sm font-medium text-[#162543]"}>{name}</span>
         <div className="my-1 flex items-center gap-2">
           <StarRating rating={rating} size="sm" />
           {/* "editada" is intentionally NOT shown publicly (item 4). */}

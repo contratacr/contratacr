@@ -209,12 +209,12 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                         «Inactivos» y la unica accion de cierre es «Cerrar»: dos
                         palabras que repetian la pestana y distinguian estados que
                         ya no se eligen. */}
-                    <h2 className="mt-0.5 line-clamp-2 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{job.title}</h2>
+                    <h2 className="mt-0.5 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{job.title}</h2>
                     {/* Sin la barrita: separaba el tipo de empleo del conteo de
                         postulaciones, y al irse el conteo quedó colgando sola. */}
                     <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-[#65758c]">
-                      <span className="truncate">{employmentTypeLabel(job.employment_type, locale)}</span>
-                      {job.location_label && <><span className="text-[#cbd5e1]">·</span><span className="truncate">{job.location_label}</span></>}
+                      <span className="break-words">{employmentTypeLabel(job.employment_type, locale)}</span>
+                      {job.location_label && <><span className="text-[#cbd5e1]">·</span><span className="break-words">{job.location_label}</span></>}
                     </div>
                   </div>
                   <div className="flex shrink-0 items-center gap-2">

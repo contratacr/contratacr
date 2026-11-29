@@ -293,7 +293,7 @@ export function WhatsAppReviewFollowUp() {
             className={`${boton} mt-4 gap-2 bg-[#009FD9] text-white hover:bg-[#0089bb]`}
           >
             <Search className="h-4 w-4 shrink-0" />
-            <span className="truncate">{t("verOtros")}</span>
+            <span className="break-words">{t("verOtros")}</span>
           </a>
         </section>
       )}

@@ -1186,7 +1186,7 @@ export function AdminCategories() {
                       className="flex w-full items-center justify-between gap-3 bg-white px-4 py-3 text-left hover:bg-[#f1f5f9]"
                     >
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-bold text-[#162543]">{section.label}</span>
+                        <span className="block break-words text-sm font-bold text-[#162543]">{section.label}</span>
                         <span className="block text-xs text-[#6b7280]">{section.items.length} servicios · {withSupply} con profesionales · {sectionPros.toLocaleString("es-CR")} profesionales</span>
                       </span>
                       <ChevronDown className={`h-4 w-4 shrink-0 text-[#68778d] transition-transform ${open ? "rotate-180" : ""}`} />

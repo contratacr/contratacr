@@ -490,8 +490,8 @@ export function PushTokenManager() {
                     <span>ContrataCR</span>
                     <span className="font-medium">{t("now")}</span>
                   </span>
-                  <span className="block truncate text-[13.5px] font-bold leading-tight text-[#162543]">{tarjeta.titulo}</span>
-                  <span className="block truncate text-[12.5px] leading-snug text-[#52627a]">{tarjeta.texto}</span>
+                  <span className="block break-words text-[13.5px] font-bold leading-tight text-[#162543]">{tarjeta.titulo}</span>
+                  <span className="block break-words text-[12.5px] leading-snug text-[#52627a]">{tarjeta.texto}</span>
                 </span>
               </div>
             ))}

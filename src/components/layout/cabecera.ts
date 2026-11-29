@@ -18,7 +18,7 @@ export const CABECERA_FILA_CENTRADA = "relative flex min-h-16 items-center justi
 export const CABECERA_BOTON =
   "grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9]";
 
-export const CABECERA_TITULO = "min-w-0 truncate text-[19px] font-extrabold leading-6 text-[#162543]";
+export const CABECERA_TITULO = "min-w-0 break-words text-[19px] font-extrabold leading-6 text-[#162543]";
 
 // El dibujo dentro del botón: 20 px. Con 24 o 28 la flecha pesaba más que el
 // título al que acompaña.
