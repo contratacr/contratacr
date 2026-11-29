@@ -149,11 +149,26 @@ jobs:
         if: ${{ env.EFFECTIVE_MODE == 'dry-run' }}
         run: npx wrangler deploy --dry-run
 
+      # Test Worker only (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): Workers Logs at 5 % head sampling and the
+      # Server-Timing header, to find where test spends its first-byte time. wrangler.jsonc (production) is not changed:
+      # this edits the runner's checkout copy just before the test deploy.
+      - name: Test Worker observability
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const text = fs.readFileSync("wrangler.jsonc", "utf8");
+            const next = text.replace(/"observability":\s*\{\s*"enabled":\s*false\s*\}/, `"observability": { "enabled": true, "head_sampling_rate": 0.05 }`);
+            if (next === text) { console.error("observability block not found in wrangler.jsonc"); process.exit(1); }
+            fs.writeFileSync("wrangler.jsonc", next);
+          '
+          echo "TEST_TIMING_VAR=--var CCR_SERVER_TIMING:1" >> "$GITHUB_ENV"
+
       - name: Deploy isolated preview Worker
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED"
+        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
@@ -277,7 +292,7 @@ jobs:
           # desplegar deja la última versión en línea y el segundo intento pasa.
           if ! npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"; then
             echo "Los secretos no entraron; se vuelve a desplegar la última versión y se reintenta."
-            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED"
+            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
             npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"
           fi
 
