@@ -414,6 +414,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Buscador de la barra en computadora (QA 2026-11-28, error 7): el texto de ayuda dice "Buscar" (EN "Search") y cabe entero de 1024 a 1440 px; antes se cortaba en "Profesionales o lug". El nombre accesible sigue siendo el completo. El buscador del teléfono no cambia.
 - [ ] Tipo de cocina con su nombre (QA 2026-11-28, error 8): en la ficha (`/negocios/pan-e-vino-d34f70`: "Restaurantes · Escazú · Italiana", EN "Italian") y en las filas de resultados se usa la etiqueta de `CUISINE_LABELS`; una cocina desconocida sale con mayúscula inicial. `node --test scripts/directory/cuisine-label.test.mjs`.
 - [ ] CSP en modo de informe (QA 2026-11-28, observaciones): `img-src` permite `images.unsplash.com` (fotos aprobadas de sección) y `flagcdn.com` (banderas del teléfono); `script-src` y `connect-src`, el beacon de Cloudflare (`static.cloudflareinsights.com`, `cloudflareinsights.com`); `style-src`, `accounts.google.com` (estilo del botón de Google). En la consola de Safari ya no deben aparecer esos avisos en portada, `/categorias`, inicio de sesión y registro.
+- [ ] Aviso de cookies en el teléfono (QA 2026-11-28): más compacto, cerca del 30 % del alto en 375x667 (antes 38 %) y del 25 % en 390x844, con todo el texto visible (12.5 px en el teléfono, 14 px desde sm). A 320 px el título cabe en una línea. `tests/e2e/cookie-preferences.spec.ts`.
 
 ## Pendiente de activar / requiere a Isaac
 

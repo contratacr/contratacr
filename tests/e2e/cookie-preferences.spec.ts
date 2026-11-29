@@ -139,7 +139,7 @@ test('withdrawing from the footer settings stops measurement and the notice does
  expect(await page.evaluate(()=>document.cookie)).toContain('ccr_ads_consent_v2=declined');
 });
 
-test('cookie notice stays compact on a phone: about a third of the screen at most, with a 44px close target', async ({ page }) => {
+test('cookie notice stays compact on a phone: about 30 % of the screen at most, with a 44px close target', async ({ page }) => {
  // Runs in every project. In desktop Chromium on Linux the page keeps a classic 15 px scrollbar gutter (html{scrollbar-gutter:stable}),
  // so the fixed sheet is 375 px wide at a 390 px window, the same width as a 375 px phone (iPhone SE / mini).
  await page.addInitScript(()=>{ if (!sessionStorage.getItem("consent-fixture-ready")) { localStorage.clear(); sessionStorage.setItem("consent-fixture-ready","1"); } });
@@ -151,11 +151,31 @@ test('cookie notice stays compact on a phone: about a third of the screen at mos
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
  await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.fonts.check('800 18px "Inter harness"'))).toBe(true);
  const box=(await banner.boundingBox())!;
- expect(box.height).toBeLessThanOrEqual(844*0.33);
+ // QA 2026-11-28: it took 38 % of a 375x667 phone; the copy is 12.5 px with tighter spacing on phones, about 25 % here.
+ expect(box.height).toBeLessThanOrEqual(844*0.30);
  // The title keeps one line at that width: its reserved right padding only clears the close button, no more.
  expect((await page.locator('#cookie-title').boundingBox())!.height).toBeLessThan(30);
  const close=(await page.locator('[data-cookie-close]').boundingBox())!;
  expect(close.width).toBeGreaterThanOrEqual(44);expect(close.height).toBeGreaterThanOrEqual(44);
  const continuar=(await banner.getByRole('button',{name:'Continuar',exact:true}).boundingBox())!;
  expect(continuar.height).toBeGreaterThanOrEqual(44);
+ // A short phone (667 px tall, the 38 % case of the QA): the notice stays near 30 % (about 205 px estimated with Inter metrics).
+ await page.setViewportSize({width:390,height:667});
+ expect((await banner.boundingBox())!.height).toBeLessThanOrEqual(667*0.32);
+});
+
+test('cookie notice title keeps one line on a 320 px phone', async ({ page }) => {
+ // QA 2026-11-28: at 320 px the 18 px title wrapped to two lines. Below 360 px it is 14 px, so it fits beside the close button
+ // even with desktop Chromium's 15 px scrollbar gutter (305 px sheet).
+ await page.addInitScript(()=>{ if (!sessionStorage.getItem("consent-fixture-ready")) { localStorage.clear(); sessionStorage.setItem("consent-fixture-ready","1"); } });
+ await page.setViewportSize({width:320,height:568});
+ await page.route('**/api/privacy/**',r=>r.fulfill({status:200,json:{ok:true}}));
+ await page.route('**/cookie-harness',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div></body></html>`}));
+ await page.goto('http://localhost/cookie-harness');
+ await page.addStyleTag({content:css}); await page.addScriptTag({content:script});
+ const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
+ await page.evaluate(()=>document.fonts.ready);
+ expect((await page.locator('#cookie-title').boundingBox())!.height).toBeLessThan(24);
+ await expect(banner).toContainText('Al navegar por nuestro sitio, usted acepta');
+ await expect(banner.getByRole('link',{name:'Política de cookies y Aviso de privacidad',exact:true})).toBeVisible();
 });

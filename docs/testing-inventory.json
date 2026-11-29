@@ -87860,7 +87860,11 @@
         },
         {
           "line": 142,
-          "title": "'cookie notice stays compact on a phone: about a third of the screen at most, with a 44px close target'"
+          "title": "'cookie notice stays compact on a phone: about 30 % of the screen at most, with a 44px close target'"
+        },
+        {
+          "line": 167,
+          "title": "'cookie notice title keeps one line on a 320 px phone'"
         }
       ]
     },
