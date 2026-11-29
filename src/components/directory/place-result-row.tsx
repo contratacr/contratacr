@@ -3,6 +3,7 @@ import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
 import type {CardExtra} from '@/lib/directory/card-extras';
 import {kindLabel} from '@/lib/directory/place-verticals';
 import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/place-amenities';
+import {cuisineLabels} from '@/lib/directory/section-filters';
 import {placeActionSpec,resolvePlaceActions,type PlaceActionId} from '@/lib/directory/place-actions';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {ActionButton,actionIcon} from './place-action-buttons';
@@ -39,7 +40,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
  const label=!first?t('Contactar','Contact'):first.id==='call'&&food?t('Llamar para pedir','Call to order'):first.label;
  const independent=!item.attributes.brand&&!item.attributes.chain&&(item.verificationLevel==='claimed'||item.verificationLevel==='verified'||item.verificationLevel==='license_verified');
  const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
- const chips=[...(food?placeCuisines(item.attributes).slice(0,2):[]),kind,en?item.vertical.nameEn:item.vertical.nameEs].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i).slice(0,2);
+ const chips=[...(food?cuisineLabels(placeCuisines(item.attributes),en).slice(0,2):[]),kind,en?item.vertical.nameEn:item.vertical.nameEs].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i).slice(0,2);
  const amenities=placeAmenities(item.attributes).filter(a=>a.key==='takeaway'||a.key==='delivery').map(a=>en?a.en:a.es);
  return <article data-search-item={item.key} data-place-row className="relative border-b border-[#eef2f6] py-4 text-[#162543]">
   {photos.length>0&&<ul className="scrollbar-none -mx-4 mb-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4" data-row-photos aria-label={t('Fotos','Photos')}>

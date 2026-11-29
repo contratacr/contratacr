@@ -30,6 +30,16 @@ export const CUISINE_LABELS:Record<string,{es:string;en:string}>={
  vegetariana:{es:'Vegetariana',en:'Vegetarian'},
 };
 
+/** Display label of a stored cuisine slug (QA 2026-11-28: the raw slug «italiana» showed in lowercase on the place page):
+ * the localized CUISINE_LABELS entry, else the slug with dashes as spaces and its first letter capitalized. */
+export function cuisineLabel(slug:string,en:boolean):string{
+ const key=slug.trim().toLowerCase(),known=CUISINE_LABELS[key];
+ if(known)return en?known.en:known.es;
+ const plain=key.replace(/[-_]+/g,' ');return plain.charAt(0).toLocaleUpperCase(en?'en-US':'es-CR')+plain.slice(1);
+}
+/** Labels of a place's cuisines, duplicates dropped. */
+export const cuisineLabels=(slugs:string[],en:boolean)=>[...new Set(slugs.map(s=>cuisineLabel(s,en)))];
+
 /** dir_section_filter_stats (546): places, places with hours and the value lists of one section. */
 export type SectionFilterStats={total:number;withHours:number;cuisines:{value:string;count:number}[];
  brands:{value:string;label:string;count:number}[];soda:number;atm:number;public:number;reservations:number};

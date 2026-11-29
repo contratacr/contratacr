@@ -20,6 +20,7 @@ import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {checkPlacePhone} from '@/lib/directory/phone';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
 import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/place-amenities';
+import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
 import {ProfileIdentityName,profileIdentityAvatarClass} from '@/components/professionals/profile-identity-name';
 import {PlaceTabs,type PlaceTab} from './place-tabs';
@@ -105,7 +106,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   ...Object.entries(attrState?.confirmed??{}).filter(([,v])=>v).map(([k])=>({key:'community:'+k,icon:attrIcon(k),es:attrValueText(k,true,false),en:attrValueText(k,true,true),community:true}))];
  // Questions still open for this viewer, in section order (one card shows them one at a time).
  const attrQueue=(()=>{const out:string[]=[];for(let n=0;n<(ATTR_QUESTION_KEYS[place.vertical.id]?.length??0);n++){const k=nextAttrQuestion(place.vertical.id,place.attributes,attrState,out);if(!k)break;out.push(k);}return out;})();
- const cuisines=placeCuisines(place.attributes),priceLevel=placePriceLevel(place.attributes);
+ const cuisines=cuisineLabels(placeCuisines(place.attributes),en),priceLevel=placePriceLevel(place.attributes);
  // 547: menu photos go last, so the hero, the avatar and the cards show the place itself whenever another photo exists.
  const photos=place.media.filter(m=>m.kind==='photo').map(m=>({url:m.url,caption:(en?m.altEn:m.altEs)??null,...photoMeta?.[m.url]}))
   .map((p,i)=>({p,i})).sort((a,b)=>Number(a.p.category==='menu')-Number(b.p.category==='menu')||a.i-b.i).map(x=>x.p);

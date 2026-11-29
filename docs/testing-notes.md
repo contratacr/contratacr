@@ -412,6 +412,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] «Ver menú» según el destino real (QA 2026-11-28, error 4): el texto y el ícono salen del dominio del enlace. Un sitio web que es una página de Facebook dice "Ver menú en Facebook" (EN "See the menu on Facebook"); Instagram, Google Maps y "en su sitio web" igual. Probar `/negocios/casa-huerta-40550f` → Menú.
 - [ ] `/promociones` en computadora (QA 2026-11-28, error 6): la línea gris de cada promoción (tipo · servicio · zona · cuándo) envuelve y siempre muestra la zona.
 - [ ] Buscador de la barra en computadora (QA 2026-11-28, error 7): el texto de ayuda dice "Buscar" (EN "Search") y cabe entero de 1024 a 1440 px; antes se cortaba en "Profesionales o lug". El nombre accesible sigue siendo el completo. El buscador del teléfono no cambia.
+- [ ] Tipo de cocina con su nombre (QA 2026-11-28, error 8): en la ficha (`/negocios/pan-e-vino-d34f70`: "Restaurantes · Escazú · Italiana", EN "Italian") y en las filas de resultados se usa la etiqueta de `CUISINE_LABELS`; una cocina desconocida sale con mayúscula inicial. `node --test scripts/directory/cuisine-label.test.mjs`.
 
 ## Pendiente de activar / requiere a Isaac
 
