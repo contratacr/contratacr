@@ -5,7 +5,7 @@ import {proSourceExtension,type ProDocMime} from './file-formats';
 /**
  * Ronda F2-D (row 28): server-side type detection for job files and the company library. The
  * decision comes from the bytes; the source extension only picks between formats that share a
- * container (CSV vs TXT, MP4 vs MOV is read from the ftyp brand). Nothing here executes or renders
+ * container (CSV vs TXT, MP4 vs MOV is read from the ftyp brand; WebM from its EBML DocType). Nothing here executes or renders
  * the file: it is a boundary check, not a sanitizer. Downloads stay attachments with nosniff and a
  * sandbox CSP. Photos are re-encoded (EXIF/GPS removed, orientation applied).
  */
@@ -53,6 +53,12 @@ export async function sniffProDocument(raw:Buffer,sourceName:string):Promise<{by
   if(brand==='qt  '||!brand)return{bytes:raw,mimeType:'video/quicktime'};
   if(/^(isom|iso2|iso4|iso5|iso6|mp41|mp42|avc1|M4V |M4VH|M4VP|dash|3gp4|3gp5|3gp6|MSNV|XAVC)$/.test(brand))return{bytes:raw,mimeType:ext==='mov'?'video/quicktime':'video/mp4'};
   throw new ProDocRejected('type');
+ }
+ // WebM (2026-11-29): EBML header 1A 45 DF A3 with DocType "webm" near the start. Matroska (.mkv) is not accepted.
+ if(raw[0]===0x1a&&raw[1]===0x45&&raw[2]===0xdf&&raw[3]===0xa3){
+  if(!latin(raw,4,64).includes('webm'))throw new ProDocRejected('type');
+  if(ext!=='webm')throw new ProDocRejected('mismatch');
+  return{bytes:raw,mimeType:'video/webm'};
  }
  if(head.startsWith('PK\u0003\u0004'))return{bytes:raw,mimeType:ooxml(raw,ext)};
  if(/^AC10[0-3][0-9]/.test(head)){if(ext!=='dwg')throw new ProDocRejected('mismatch');return{bytes:raw,mimeType:'image/vnd.dwg'};}

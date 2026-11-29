@@ -22,6 +22,7 @@ export const PRO_DOC_FORMATS={
  'image/heic':{ext:'heic',kind:'image',preview:null},
  'video/mp4':{ext:'mp4',kind:'video',preview:'video'},
  'video/quicktime':{ext:'mov',kind:'video',preview:'video'},
+ 'video/webm':{ext:'webm',kind:'video',preview:'video'},
 } as const;
 export type ProDocMime=keyof typeof PRO_DOC_FORMATS;
 export const PRO_DOC_MIMES=Object.keys(PRO_DOC_FORMATS) as [ProDocMime,...ProDocMime[]];
@@ -32,8 +33,8 @@ export const PRO_DOC_PATH=new RegExp('^[a-f0-9-]{36}/[a-f0-9-]{36}\\.('+PRO_DOC_
 export function proDocExtension(mime:ProDocMime){return '.'+PRO_DOC_FORMATS[mime].ext;}
 export function isProDocMime(value:string):value is ProDocMime{return Object.prototype.hasOwnProperty.call(PRO_DOC_FORMATS,value);}
 /** Extensions the picker and the drop zone accept (source extensions, before normalization). */
-const SOURCE_EXTENSIONS=['jpg','jpeg','png','webp','heic','heif','pdf','docx','xlsx','pptx','csv','txt','dwg','dxf','mp4','m4v','mov'];
-export const PRO_DOC_ACCEPT=SOURCE_EXTENSIONS.map(ext=>'.'+ext).join(',')+',image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime,text/csv,text/plain';
+const SOURCE_EXTENSIONS=['jpg','jpeg','png','webp','heic','heif','pdf','docx','xlsx','pptx','csv','txt','dwg','dxf','mp4','m4v','mov','webm'];
+export const PRO_DOC_ACCEPT=SOURCE_EXTENSIONS.map(ext=>'.'+ext).join(',')+',image/jpeg,image/png,image/webp,image/heic,application/pdf,video/mp4,video/quicktime,video/webm,text/csv,text/plain';
 export const PRO_DOC_BATCH_MAX=20;
 export function proSourceExtension(name:string){const match=/\.([^.]+)$/u.exec(name.trim());return match?match[1].toLowerCase():'';}
 export type ProDocCheck={ok:true}|{ok:false;reason:'type'|'size'|'empty'|'macro'};
@@ -56,8 +57,8 @@ export function proDocCheckMessage(reason:Exclude<ProDocCheck,{ok:true}>['reason
 }
 /** One wording everywhere for the accepted formats. */
 export function proDocLimitText(en:boolean){
- return en?`Photos (JPG, PNG, WebP, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, AutoCAD (DWG/DXF, download only) and short videos (MP4/MOV), up to ${PRO_FILE_MAX_MB} MB each. PNG, WebP and HEIC photos are saved as JPG when possible.`
-  :`Fotos (JPG, PNG, WebP, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, AutoCAD (DWG/DXF, solo descarga) y videos cortos (MP4/MOV), de hasta ${PRO_FILE_MAX_MB} MB cada uno. Las fotos PNG, WebP y HEIC se guardan como JPG cuando es posible.`;
+ return en?`Photos (JPG, PNG, WebP, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, AutoCAD (DWG/DXF, download only) and short videos (MP4/MOV/WebM), up to ${PRO_FILE_MAX_MB} MB each. PNG, WebP and HEIC photos are saved as JPG when possible.`
+  :`Fotos (JPG, PNG, WebP, HEIC), PDF, Word, Excel, PowerPoint, CSV, TXT, AutoCAD (DWG/DXF, solo descarga) y videos cortos (MP4/MOV/WebM), de hasta ${PRO_FILE_MAX_MB} MB cada uno. Las fotos PNG, WebP y HEIC se guardan como JPG cuando es posible.`;
 }
 const KIND_LABEL:{[K in ProDocKind]:[string,string]}={image:['Foto','Photo'],pdf:['PDF','PDF'],word:['Word','Word'],sheet:['Hoja de cálculo','Spreadsheet'],slides:['Presentación','Presentation'],text:['Texto','Text'],cad:['Plano AutoCAD','AutoCAD drawing'],video:['Video','Video']};
 export function proDocKindLabel(mime:string,en:boolean){

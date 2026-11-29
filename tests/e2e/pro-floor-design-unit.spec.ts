@@ -4,6 +4,7 @@ import {floorPlanContentSchema,extrudedFaces} from '../../src/lib/pro/floor-plan
 import {clipNear,floorPlanObj,parseDimensionsText,walkBlocked,walkStart,walkStep,walkthroughFaces} from '../../src/lib/pro/floor-walk';
 import {parseScanObj,parseScanUsda,parseScanUsdz} from '../../src/lib/pro/room-scan';
 import {readZipEntries} from '../../src/lib/pro/zip-lite';
+import {floorPlanGlb} from '../../src/lib/pro/floor-glb';
 
 // Rows 63/64/65: custom objects, walkthrough projector with near-plane clipping, OBJ export, scan units/axis, real USDZ (usda) reading.
 const room=floorPlanContentSchema.parse({walls:[{id:'a',a:[0,0],b:[4,0],thickness:0.15},{id:'b',a:[4,0],b:[4,3],thickness:0.15},{id:'c',a:[4,3],b:[0,3],thickness:0.15},{id:'d',a:[0,3],b:[0,0],thickness:0.15}],
@@ -30,6 +31,16 @@ test('Row 64: walkthrough projector clips at the near plane, walls block and doo
  expect(clipNear([[0,0,-1],[1,0,-1],[1,1,-1]])).toEqual([]);expect(clipNear([[0,0,-1],[1,0,1],[1,1,1]]).every(p=>p[2]>=0.08)).toBe(true);
  expect(walkBlocked(room,2,1.5)).toBe(false);expect(walkBlocked(room,0.1,2.5)).toBe(true);expect(walkBlocked(room,0.1,1.4)).toBe(false);
  const slide=walkStep(room,{...cam,x:2,y:0.4},0.35,-0.35);expect(slide.y).toBeGreaterThanOrEqual(0.4-0.35);expect(walkBlocked(room,slide.x,slide.y)).toBe(false);
+});
+test('Row 64: GLB export is valid binary glTF 2.0 with the same geometry as the OBJ (metres, Y up)',()=>{
+ const glb=floorPlanGlb({name:'Planta',unit:'ft',content:room}),dv=new DataView(glb.buffer,glb.byteOffset,glb.byteLength);
+ expect(dv.getUint32(0,true)).toBe(0x46546c67);expect(dv.getUint32(4,true)).toBe(2);expect(dv.getUint32(8,true)).toBe(glb.byteLength);
+ const jsonLen=dv.getUint32(12,true);expect(dv.getUint32(16,true)).toBe(0x4e4f534a);expect(jsonLen%4).toBe(0);
+ const json=JSON.parse(new TextDecoder().decode(glb.subarray(20,20+jsonLen)));
+ const obj=floorPlanObj({name:'Planta',unit:'ft',content:room}),vertices=obj.split('\n').filter(l=>l.startsWith('v ')).length;
+ expect(json.asset.version).toBe('2.0');expect(json.accessors[0].count).toBe(vertices);expect(json.accessors[1].count%3).toBe(0);
+ const binLen=dv.getUint32(20+jsonLen,true);expect(dv.getUint32(24+jsonLen,true)).toBe(0x004e4942);expect(binLen).toBeGreaterThanOrEqual(json.buffers[0].byteLength);
+ expect(json.accessors[0].max[1]).toBeGreaterThan(0);expect(json.materials[0].doubleSided).toBe(true);
 });
 test('Row 64: OBJ export has floor, walls and object boxes in metres',()=>{
  const obj=floorPlanObj({name:'Planta',unit:'ft',content:room});expect(obj).toContain('o floor_Sala');expect(obj).toContain('o Mesa_de_centro_1');

@@ -1,4 +1,5 @@
 'use client';
+import {floorPlanGlb} from '@/lib/pro/floor-glb';
 import {useCallback,useEffect,useMemo,useRef,useState,type PointerEvent as ReactPointerEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -232,6 +233,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
     <Button type="button" variant={view3d?'default':'secondary'} data-floor-3d aria-pressed={view3d} onClick={()=>setView3d(v=>!v)}>{view3d?t('Ver en 2D','Show 2D'):t('Vista 3D','3D view')}</Button>
     {view3d&&<Button type="button" variant={walk?'default':'secondary'} data-floor-walk aria-pressed={walk} onClick={()=>setWalk(v=>!v)}>{walk?t('Vista orbital','Orbit view'):t('Recorrido','Walkthrough')}</Button>}
     {view3d&&<Button type="button" variant="secondary" data-floor-obj onClick={()=>download(new Blob([floorPlanObj({name:name||t('Plano','Plan'),unit,content})],{type:'text/plain'}),fileBase+'.obj')}>{t('Exportar OBJ (3D)','Export OBJ (3D)')}</Button>}
+    {view3d&&<Button type="button" variant="secondary" data-floor-glb title={t('Modelo 3D estándar para visores 3D y de realidad aumentada','Standard 3D model for 3D and augmented reality viewers')} onClick={()=>download(new Blob([floorPlanGlb({name:name||t('Plano','Plan'),unit,content}) as Uint8Array<ArrayBuffer>],{type:'model/gltf-binary'}),fileBase+'.glb')}>{t('Exportar GLB (3D y realidad aumentada)','Export GLB (3D and augmented reality)')}</Button>}
     {view3d&&!walk&&canStack&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" data-floor-stack checked={stackLevels} onChange={e=>setStackLevels(e.target.checked)} className="h-5 w-5 accent-[#008bb5]"/>{t('Apilar todos los niveles','Stack all levels')}</label>}
    </div>
    {!view3d&&<p className="text-xs text-[#52627a]" aria-live="polite">{hint}</p>}

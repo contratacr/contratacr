@@ -35,6 +35,8 @@ const xlsx=()=>zip({'[Content_Types].xml':types,'xl/workbook.xml':'<workbook/>'}
 const pptx=()=>zip({'[Content_Types].xml':types,'ppt/presentation.xml':'<p:presentation/>'});
 const mp4=()=>{const ftyp=Buffer.alloc(24);ftyp.writeUInt32BE(24,0);ftyp.write('ftypisom',4,'latin1');ftyp.writeUInt32BE(512,12);ftyp.write('isommp41',16,'latin1');const mdat=Buffer.alloc(64);mdat.writeUInt32BE(64,0);mdat.write('mdat',4,'latin1');return Buffer.concat([ftyp,mdat]);};
 const DOCX='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+/** Minimal WebM: EBML header (1A 45 DF A3) with DocType "webm", enough for the server's sniffing (2026-11-29). */
+const webm=()=>Buffer.concat([Buffer.from([0x1a,0x45,0xdf,0xa3,0x9f,0x42,0x86,0x81,0x01,0x42,0xf7,0x81,0x01,0x42,0xf2,0x81,0x04,0x42,0xf3,0x81,0x08,0x42,0x82,0x84]),Buffer.from('webm','latin1'),Buffer.alloc(48)]);
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
  const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
@@ -121,6 +123,22 @@ for(const language of ['es','en'] as const)test(`Ronda F2-D: job files formats, 
   await openPro(page,`/${language}/dashboard/pro?tab=pro_files`,en);const lib=page.locator('[data-company-files]');await expect(lib.locator('[data-pro-drop-zone]')).toBeVisible({timeout:90000});
   await lib.getByLabel(tr('Elegir archivos','Choose files'),{exact:true}).setInputFiles([{name:'Plantilla de presupuesto.pptx',mimeType:'application/vnd.openxmlformats-officedocument.presentationml.presentation',buffer:pptx()},{name:'Manual de seguridad.txt',mimeType:'text/plain',buffer:Buffer.from(tr('Use casco.','Wear a helmet.'))}]);
   await expect(lib.getByRole('status').filter({hasText:tr('2 archivos subidos.','2 files uploaded.')})).toBeVisible({timeout:120000});
+  // Row 28 (2026-11-29): a batch of Office, CSV and video files (MP4, MOV, WebM) in the library, one at a time with
+  // progress; a file whose bytes are not what its name says is refused with its own reason and can be retried.
+  await lib.getByRole('button',{name:tr('Limpiar terminados','Clear finished'),exact:true}).click();
+  await lib.getByLabel(tr('Elegir archivos','Choose files'),{exact:true}).setInputFiles([
+   {name:'Contrato marco.docx',mimeType:DOCX,buffer:docx()},{name:'Costos.xlsx',mimeType:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',buffer:xlsx()},
+   {name:'Lista de precios.csv',mimeType:'text/csv',buffer:Buffer.from('item,precio\ncemento,7500\n')},{name:'Recorrido.mp4',mimeType:'video/mp4',buffer:mp4()},
+   {name:'Detalle.mov',mimeType:'video/quicktime',buffer:Buffer.concat([Buffer.from([0,0,0,20]),Buffer.from('ftypqt  ','latin1'),Buffer.alloc(8),Buffer.from([0,0,0,16]),Buffer.from('mdat','latin1'),Buffer.alloc(8)])},
+   {name:'Avance.webm',mimeType:'video/webm',buffer:webm()},{name:'Falso.webm',mimeType:'video/webm',buffer:Buffer.from('no es un video')}]);
+  const libUploads=lib.locator('[data-pro-upload-list]');
+  await expect(libUploads.getByRole('status')).toContainText(tr('Subidos 6 de 7.','Uploaded 6 of 7.'),{timeout:180000});
+  await expect(libUploads.locator('[data-upload-item="error"]')).toHaveCount(1);
+  await expect(libUploads.locator('[data-upload-item="error"]').filter({hasText:'Falso.webm'})).toBeVisible();
+  await expect(libUploads.getByRole('button',{name:tr('Reintentar Falso.webm','Retry Falso.webm'),exact:true})).toBeVisible();
+  const libStored=(await f.db.from('pro_company_files').select('name,mime_type').eq('owner_id',f.owner.id).in('name',['Contrato marco.docx','Costos.xlsx','Lista de precios.csv','Recorrido.mp4','Detalle.mov','Avance.webm'])).data!.map(r=>r.mime_type).sort();
+  expect(libStored).toEqual(['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',DOCX,'text/csv','video/mp4','video/quicktime','video/webm'].sort());
+  await expectNoHorizontalOverflow(page);await shot(page,'28-library-batch-'+language,project);
   const pptRow=lib.locator('article,li,div').filter({has:page.locator('[data-company-file-tags-open]')}).filter({hasText:'Plantilla de presupuesto.pptx'}).last();
   await pptRow.locator('[data-company-file-tags-open]').click();const editor=page.getByRole('dialog',{name:tr('Etiquetas','Tags'),exact:true});
   await editor.getByLabel(tr('Plantilla','Template'),{exact:true}).check();await editor.getByLabel(tr('Otra etiqueta','Other tag'),{exact:true}).fill(tr('Eléctrico','Electrical'));await editor.getByRole('button',{name:tr('Agregar','Add'),exact:true}).click();

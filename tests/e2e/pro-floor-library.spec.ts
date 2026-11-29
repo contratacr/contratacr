@@ -34,6 +34,7 @@ for(const language of ['es','en'] as const)test(`Rows 63/64: object library, cus
   await plans.locator('[data-floor-3d]').click();await plans.locator('[data-floor-walk]').click();await expect(plans.locator('[data-floor-walk-canvas]')).toBeVisible();
   await plans.locator('[data-floor-walk-move="forward"]').click();await plans.locator('[data-floor-walk-turn="right"]').click();
   const [objDownload]=await Promise.all([page.waitForEvent('download'),plans.locator('[data-floor-obj]').click()]);expect(objDownload.suggestedFilename()).toMatch(/\.obj$/);
+  const [glbDownload]=await Promise.all([page.waitForEvent('download'),plans.locator('[data-floor-glb]').click()]);expect(glbDownload.suggestedFilename()).toMatch(/\.glb$/);
   const [png]=await Promise.all([page.waitForEvent('download'),plans.locator('[data-floor-walk-render]').click()]);expect(png.suggestedFilename()).toMatch(/\.png$/);
   await expectNoHorizontalOverflow(page);expect(errors()).toEqual([]);
  }finally{await f.cleanup();}
