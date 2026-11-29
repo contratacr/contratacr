@@ -92,13 +92,12 @@ for(const language of ['es','en'] as const)test(`Y12/Y13: professional profile r
  const errors=collectPageErrors(page);
  let owner:DisposableAccount|undefined,voter:DisposableAccount|undefined;
  try{
-  owner=await createDisposableAccount({prefix:'pro-vote-owner'});voter=await createDisposableAccount({prefix:'pro-vote-voter'});
-  const slug='votos-'+owner.id;
-  // Same public professional row as pro-lan-and-contact-parity.spec.ts; reviews seeded BEFORE the first visit (the
-  // profile is cached).
-  const pro=await db.from('professionals').insert({profile_id:owner.id,category_id:'desarrollo_web',business_name:'Prueba de votos '+owner.id.slice(0,8),slug,whatsapp:'50680000000',
-   provincia_id:'al',canton_id:'al-at',verification_status:'pending',is_available:true,is_banned:false}).select('id').single().throwOnError();
-  await db.from('profiles').update({is_provider:true}).eq('id',owner.id).throwOnError();
+  // A real public professional (the same helper as pro-work-hours.spec.ts: professional row, public and discoverable);
+  // reviews are seeded BEFORE the first visit (the profile is cached).
+  owner=await createDisposableAccount({prefix:'pro-vote-owner',professional:true,publicDiscoverable:true});voter=await createDisposableAccount({prefix:'pro-vote-voter'});
+  await db.from('professionals').update({business_name:'Prueba de votos '+owner.id.slice(0,8),oculto_del_buscador:false}).eq('id',owner.professionalId!).throwOnError();
+  const slug=(await db.from('professionals').select('slug').eq('id',owner.professionalId!).single().throwOnError()).data!.slug as string;
+  const pro={data:{id:owner.professionalId!}};
   const day=(n:number)=>new Date(Date.now()-n*86400000).toISOString();
   const insert=async(row:Record<string,unknown>)=>(await db.from('reviews').insert({professional_id:pro.data!.id,moderation_status:'published',...row}).select('id').single().throwOnError()).data!.id as string;
   const best=await insert({client_id:null,rating:5,comment:'Excelente trabajo y muy puntual.',client_name_snapshot:'Laura Gómez',created_at:day(3)});

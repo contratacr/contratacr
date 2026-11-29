@@ -18,7 +18,7 @@ import {placeCardExtras} from '@/lib/directory/card-extras';
 import {SearchFilters,sortLabel} from './search-filters';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu,type ChipToggle} from './places-search-controls';
-import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters} from '@/lib/directory/section-filters';
+import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
 
 /**
@@ -101,7 +101,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const listMenu=(key:'cuisine'|'brand',label:string,all:string,list:{value:string;label:string;count:number}[]):ChipMenu|null=>{
   const current=values[key],shown=list.filter(x=>x.count>=MIN_VALUE_PLACES||x.value===current);
   if(!shown.length&&!current)return null;
-  if(current&&!shown.some(x=>x.value===current))shown.push({value:current,label:current,count:0});
+  // A value from the URL that the (cached, 10 min) section stats do not list yet keeps its proper label (QA 2026-11-28 bug 8).
+  if(current&&!shown.some(x=>x.value===current))shown.push({value:current,label:key==='cuisine'?cuisineLabel(current,en):current,count:0});
   return {key,label:shown.find(x=>x.value===current)?.label??label,active:!!current,
    options:[{value:`${key}-all`,label:all,href:link({[key]:undefined}),current:!current},...shown.map(x=>({value:`${key}-${x.value}`,label:x.label,href:link({[key]:x.value}),current:x.value===current}))]};
  };
