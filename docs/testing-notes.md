@@ -405,6 +405,10 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] `/pautas-de-resenas` (Y11, solo con directorio): quién puede reseñar, qué debe tener una reseña, qué puede hacer el negocio, reportes. Enlazada desde "Reportar reseña" y desde "Mi negocio › Reseñas".
 - [ ] "Mensajes con negocios": fila en "Yo" (después de Mensajes) y sección del panel junto a "Mis reservas" (`?tab=mis_mensajes`), con la misma lista que `/mis-mensajes`. (Reemplaza el pendiente conocido de la nota anterior.)
 
+### Correcciones de la QA del 2026-11-28 (`docs/qa/test-qa-2026-11-28.md`)
+
+- [ ] Tarjetas de resultados (QA 2026-11-28, error 1): a 360 y 390 px, en `/talleres`, `/bancos`, `/cafes`, `/atracciones` y `/tramites` (ES y EN), la línea de categoría («Talleres y servicios para vehículos · Taller …») y la de zona envuelven en varias líneas; ya no hay "…".
+
 ## Pendiente de activar / requiere a Isaac
 
 - [ ] App de Instagram en Meta (para el enlace de redes / campañas).
