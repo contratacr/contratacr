@@ -7,7 +7,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {reviewVoteDbError,reviewVoteSchema} from '@/lib/directory/review-votes';
 
-// Yelp parity Y12/Y13 (migration 601): «Útil» votes on the reviews of a professional profile. Only while the
+// Yelp parity Y12/Y13 (migration 604): «Útil» votes on the reviews of a professional profile. Only while the
 // directory flag is on (the profile shows the votes and the sort control only then).
 //  GET  ?professionalId=<uuid> → review_helpful_state: {counts, voted, own, self, canVote} for the visitor. The profile's
 //       review list itself stays the cached public one; the page sorts it with these counts.

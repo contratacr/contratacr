@@ -7,7 +7,7 @@ import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
-// Yelp parity Y18 (migration 600): «Estoy aquí» check-in of a signed-in person at a published place, once per place and
+// Yelp parity Y18 (migration 603): «Estoy aquí» check-in of a signed-in person at a published place, once per place and
 // Costa Rica day. Optional browser location: the coordinates go only to dir_place_checkin, which keeps the result
 // (within 200 m of the place) and never stores them. The page then adds the place to "He estado".
 //  GET  → {today:{at,verified}|null, count}

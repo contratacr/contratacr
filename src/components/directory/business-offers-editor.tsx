@@ -2,7 +2,7 @@
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 
 /**
- * Yelp parity Y39 (migration 600): «Mi negocio › Ofertas». The owner or a manager publishes an offer (title, terms,
+ * Yelp parity Y39 (migration 603): «Mi negocio › Ofertas». The owner or a manager publishes an offer (title, terms,
  * dates, optional "al hacer check-in") and ends it. At most 5 active. Offers show on the public page and in the
  * "Ofertas" filter of the sections; they never change the order of any list. Idempotent create (offerId kept while the
  * same form is retried).

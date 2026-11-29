@@ -76,7 +76,7 @@ export type PlacePageSlots={
  events?:ReactNode;questions?:ReactNode;reviews?:ReactNode;
  /** Owner text «Sobre el negocio» (581), after the summary in «Información». */ownerAbout?:ReactNode;
  /** «Escribir al negocio» (messages and quote requests, 581), after the contact rows. Claimed places only. */message?:ReactNode;
- /** Active offers (600), after «Sobre el negocio»; «Estoy aquí» check-in (600), after the message box. */offers?:ReactNode;checkin?:ReactNode;
+ /** Active offers (603), after «Sobre el negocio»; «Estoy aquí» check-in (603), after the message box. */offers?:ReactNode;checkin?:ReactNode;
  /** «Otras sucursales» of the same brand. */branches?:ReactNode;
  /** «Lugares similares cerca» (same section, nearest first), after the tabs. */similar?:ReactNode;
 };

@@ -1,4 +1,4 @@
--- 599 (Pro, 2026-11-29, Yelp parity row Y02): three more place-section filters, narrowing only (the order never changes).
+-- 602 (Pro, 2026-11-29, Yelp parity row Y02): three more place-section filters, narrowing only (the order never changes).
 --   ratingMin   3, 3.5, 4 or 4.5: rating_avg of the place at least that value, with at least one review.
 --   priceLevel  one or more of 1-4: dir_places.attributes->>'priceLevel' (place-amenities.ts placePriceLevel).
 --   offers      true: the place has an active offer today (Costa Rica date); public.dir_place_offers comes from 600

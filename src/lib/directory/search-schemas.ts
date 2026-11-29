@@ -64,7 +64,7 @@ const placeShape={vertical:csv(z.enum(PLACE_VERTICAL_IDS)).optional(),province:a
  // 2026-11-27 (migration 546): section filters with data; each section accepts only its own (SECTION_EXTRA_FILTERS).
  cuisine:csv(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(40)).optional(),brand:csv(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(40)).optional(),
  soda:flag.optional(),reservations:flag.optional(),atm:flag.optional(),public:flag.optional(),
- // 2026-11-29 (migration 599, Yelp Y02): every place section. They only narrow the results; the order never changes.
+ // 2026-11-29 (migration 602, Yelp Y02): every place section. They only narrow the results; the order never changes.
  ratingMin:z.enum(RATING_MIN_VALUES).transform(Number).optional(),
  priceLevel:csv(z.enum(['1','2','3','4'])).transform(a=>[...new Set(a)].map(Number).sort((x,y)=>x-y)).optional(),
  offers:flag.optional()};

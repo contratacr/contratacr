@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {dirDbError,dirFail} from '@/lib/directory/public-route';
 
-// Yelp parity Y12 + Y13 (migration 601): «Útil» votes and review sorting, shared by the place page and the
+// Yelp parity Y12 + Y13 (migration 604): «Útil» votes and review sorting, shared by the place page and the
 // professional profile (same components in review-section.tsx). Votes never feed search ranking or list order.
 export const REVIEW_SORTS=['recientes','mejor','peor','utiles'] as const;
 export type ReviewSort=typeof REVIEW_SORTS[number];

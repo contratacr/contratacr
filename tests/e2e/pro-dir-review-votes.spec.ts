@@ -4,7 +4,7 @@ import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {openPlaceTab,dirDb,hideSeededPlaces,label,postJson,seedPlace,uid} from './pro-dir-fixture';
 
-// Yelp parity Y12 + Y13 (migration 601, LOCAL Pro with the directory ON): «Útil» votes and review sorting, in the SAME
+// Yelp parity Y12 + Y13 (migration 604, LOCAL Pro with the directory ON): «Útil» votes and review sorting, in the SAME
 // components on a directory place (/negocios/<slug>, Reseñas tab) and on a professional profile (Reseñas tab).
 // Sort: "Más recientes" (default, unchanged order), "Mejor calificadas", "Peor calificadas", "Más útiles". One vote per
 // signed-in person per review, toggled on/off and kept across reloads; never on one's own review (403 vote_own);

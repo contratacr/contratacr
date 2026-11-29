@@ -7,7 +7,7 @@ import {placeSlugSchema} from '@/lib/directory/schemas';
 import {dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 import {reviewVoteDbError,reviewVoteSchema} from '@/lib/directory/review-votes';
 
-// Yelp parity Y12 (migration 601): «Útil» vote on a review of a place.
+// Yelp parity Y12 (migration 604): «Útil» vote on a review of a place.
 //  POST {reviewId, helpful} → dir_review_helpful_vote. Signed in only (401 vote_login); never on one's own review
 //       (403 vote_own) nor by a manager of the place (403 vote_self); 60 new votes per person per day in SQL
 //       (429 vote_cap) plus the request limits below. Idempotent: the same call twice changes nothing.

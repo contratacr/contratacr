@@ -1,5 +1,5 @@
 import {Tag} from 'lucide-react';
-// Yelp parity Y39 (migration 600): active offers of a place (today, Costa Rica date), written by the business. Server
+// Yelp parity Y39 (migration 603): active offers of a place (today, Costa Rica date), written by the business. Server
 // component. Offers never change the order of any list. Texts wrap; nothing is cut.
 export type PublicOffer={id:string;title:string;terms:string;startsOn:string;endsOn:string;onCheckin:boolean};
 export function PlaceOffers({offers,locale}:{offers:PublicOffer[];locale:string}){

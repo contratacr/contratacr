@@ -60,7 +60,7 @@ const HINT_STATUS:Record<string,number>={
  dir_order_section_off:400,dir_order_value:400,dir_event_fields:400,dir_event_date:400,dir_event_cap:429,dir_event_cancelled:409,dir_event_section_off:400,
  dir_brand_claimed:409,dir_brand_not_branch:400,
  // Yelp parity (580/581): messages, quote requests, private message to a reviewer.
- // Yelp parity (600): check-ins and owner offers.
+ // Yelp parity (603): check-ins and owner offers.
  dir_checkin_own_place:403,dir_checkin_limit:429,dir_offer_cap:409,dir_offer_dates:400,
  dir_message_unavailable:404,dir_message_own_place:403,dir_message_limit:429,dir_message_candidate:400,dir_message_not_party:403,dir_message_no_author:403,dir_message_wait:409,
 };

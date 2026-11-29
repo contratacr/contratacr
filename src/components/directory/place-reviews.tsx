@@ -31,7 +31,7 @@ const REASONS:Record<string,[string,string]>={
  unavailable:['No se pudo enviar. Intente de nuevo.','Could not send. Please try again.'],
 };
 const noSubscribe=()=>()=>{};
-/** dir_place_reviews_sorted item (migration 601): the public item + «Útil» count and the visitor's own state. */
+/** dir_place_reviews_sorted item (migration 604): the public item + «Útil» count and the visitor's own state. */
 type VotedReview=PublicPlaceReview&{helpful:number;votedByMe:boolean;mine:boolean};
 
 export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,distribution=null,placeName,vertical,questions=[]}:{/** 548: open «¿Sabe si este lugar…?» keys, asked after the review is posted. */questions?:string[];/** 547: section of the place (photo categories of the «¿Tiene fotos?» prompt). */vertical?:string;slug:string;locale:string;initial:PublicPlaceReviews;signedIn:boolean;manage?:ReplyTarget[]|null;note?:string;distribution?:number[]|null;placeName?:string}){
@@ -40,7 +40,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
  const [askPhotos,setAskPhotos]=useState(false),[posted,setPosted]=useState(false),[photos,setPhotos]=useState<File[]>([]),[photoNote,setPhotoNote]=useState<string|null>(null),[rights,setRights]=useState(false);
  const sectionRef=useRef<HTMLElement>(null),action=useRef('');
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
- // Yelp parity Y12/Y13 (migration 601): sort + «Útil» votes. The page renders the newest-first list; the sorted list with
+ // Yelp parity Y12/Y13 (migration 604): sort + «Útil» votes. The page renders the newest-first list; the sorted list with
  // counts (and the visitor's own votes) is read after mount, again on every sort change and after router.refresh().
  const [sort,setSort]=useState<ReviewSortKey>('recientes'),[voted,setVoted]=useState<{items:VotedReview[];canVote:boolean}|null>(null),[sorting,setSorting]=useState(false);
  const request=useRef(0);

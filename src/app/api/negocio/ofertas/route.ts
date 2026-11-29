@@ -5,7 +5,7 @@ import {businessContext} from '@/lib/directory/business-access';
 import {messageTextOk} from '@/lib/directory/place-messages';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
-// Yelp parity Y39 (migration 600): «Mi negocio › Ofertas». Owner/managers of a claimed place (as themselves).
+// Yelp parity Y39 (migration 603): «Mi negocio › Ofertas». Owner/managers of a claimed place (as themselves).
 //  GET ?placeId=<uuid> → {offers:[{id,title,terms,startsOn,endsOn,onCheckin,status}]}
 //  POST {op:'create', offerId, placeId, title, terms, startsOn, endsOn, onCheckin} | {op:'end', offerId, placeId}
 // Offers never change the order of any list (dir_search only filters by them with offers=1).

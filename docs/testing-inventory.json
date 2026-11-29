@@ -2,13 +2,13 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1456,
+    "files": 1457,
     "controls": 6674,
     "pages": 158,
     "handlers": 460,
-    "components": 769,
+    "components": 770,
     "hooks": 29,
-    "specs": 665
+    "specs": 666
   },
   "dashboardTabs": [
     "pro_tools",
@@ -34253,6 +34253,26 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/landing/home-hero-photos.ts",
+      "kind": "Componente",
+      "group": "Marca, portada y footer",
+      "route": null,
+      "exports": [],
+      "methods": [],
+      "controls": [],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/public-smoke.spec.ts",
+        "tests/e2e/navbar-brand-consistency.spec.ts",
+        "tests/e2e/portada-y-menu.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/landing/home-hero-slides.tsx",
       "kind": "Componente",
       "group": "Marca, portada y footer",
@@ -34263,15 +34283,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 51,
+          "line": 82,
           "tag": "button",
           "label": "{s.button}",
-          "handler": "{() => setCurrent(i)}",
+          "handler": "{() => go(i)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 65,
+          "line": 97,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -34411,12 +34431,13 @@
       "group": "Marca, portada y footer",
       "route": null,
       "exports": [
-        "HomeTopRated"
+        "HomeTopRated",
+        "HomeTopRatedSkeleton"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 38,
+          "line": 39,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -34569,7 +34590,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 256,
+          "line": 263,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onPick(s)}",
@@ -34577,7 +34598,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 317,
+          "line": 324,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNearMe}",
@@ -34585,7 +34606,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 330,
+          "line": 337,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onPick(s)}",
@@ -34593,7 +34614,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 352,
+          "line": 359,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onPickAddress(a)}",
@@ -34601,7 +34622,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 791,
+          "line": 798,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -34609,7 +34630,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 796,
+          "line": 803,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSearch}",
@@ -34617,7 +34638,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 817,
+          "line": 824,
           "tag": "input",
           "label": "{t(\"searchPlaceholderShort\")}",
           "handler": "{(e) => { recienElegidoRef.current = false; setService(e.target.value); setServiceSel(null); }}",
@@ -34625,7 +34646,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 850,
+          "line": 857,
           "tag": "input",
           "label": "{t(\"location\")}",
           "handler": "{(e) => handleLocationChange(e.target.value)}",
@@ -34633,7 +34654,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 869,
+          "line": 876,
           "tag": "button",
           "label": "{t(\"search\")}",
           "handler": "",
@@ -34641,7 +34662,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 883,
+          "line": 890,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -88305,6 +88326,39 @@
         {
           "line": 4,
           "title": "'card menus stay usable at viewport edges, in clipped cards and after scrolling'"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/carga-inmediata.spec.ts",
+      "cases": [
+        {
+          "line": 15,
+          "title": "\"home: hero photo, headline and button are in the first HTML and paint without JavaScript\""
+        },
+        {
+          "line": 45,
+          "title": "\"home: hero photo decoded and headline visible within budget, no flicker\""
+        },
+        {
+          "line": 56,
+          "title": "`${path}: no flicker, no skeleton re-entry, no empty-state flash`"
+        },
+        {
+          "line": 58,
+          "title": "head.status() >= 300"
+        },
+        {
+          "line": 63,
+          "title": "\"/negocios/<slug>: no flicker, no skeleton re-entry, no empty-state flash\""
+        },
+        {
+          "line": 64,
+          "title": "!(await directoryEnabled(request))"
+        },
+        {
+          "line": 67,
+          "title": "!slug"
         }
       ]
     },

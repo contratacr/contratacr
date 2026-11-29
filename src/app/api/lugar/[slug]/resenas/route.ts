@@ -14,7 +14,7 @@ import {reviewSortSchema} from '@/lib/directory/review-votes';
 
 // LOCAL PRO ONLY (multivertical F5, development only): reviews of a place.
 //  GET  ?cursor=<base64url {at,id}> → dir_place_reviews_public (published reviews only).
-//  GET  ?orden=recientes|mejor|peor|utiles[&cursor=<base64url {offset}>] (Yelp parity Y12/Y13, migration 601) →
+//  GET  ?orden=recientes|mejor|peor|utiles[&cursor=<base64url {offset}>] (Yelp parity Y12/Y13, migration 604) →
 //       dir_place_reviews_sorted: same items + «Útil» count, votedByMe and mine for the signed-in person. Without
 //       ?orden the answer is exactly the one above.
 //  POST {actionId, rating, comment, authorName?} → dir_review_submit. Signed in: name = profile name (snapshot);

@@ -70,7 +70,7 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
  return <form method="get" action={action} role="search" aria-label={t('Buscar y filtrar','Search and filter')} className={`space-y-4 text-[#162543] ${panel?'':'rounded-2xl border border-slate-200 bg-white p-4'}`} data-search-filters={vertical}>
   {/* 2026-11-27: the section chips (cuisine, brand, soda, ATM, CCSS/MEP, reservations) have no field here; kept as they are. */}
   {sectionExtraFilters(vertical).map(k=>values[k]?<input key={k} type="hidden" name={k} value={values[k]}/>:null)}
-  {/* 2026-11-29 (599): minimum rating, price level and offers are chips too; kept the same way. */}
+  {/* 2026-11-29 (602): minimum rating, price level and offers are chips too; kept the same way. */}
   {!listing&&(['ratingMin','priceLevel','offers'] as const).map(k=>values[k]?<input key={k} type="hidden" name={k} value={values[k]}/>:null)}
   <label className={field}>{t('¿Qué busca?','What are you looking for?')}
    <input type="search" name="q" maxLength={100} defaultValue={values.q??''} className={input} enterKeyHint="search"/></label>

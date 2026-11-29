@@ -4,7 +4,7 @@ import {MapPinCheck} from 'lucide-react';
 import {BEEN_NAME,setSystemList} from '@/components/saved/lists-client';
 
 /**
- * Yelp parity Y18 (migration 600): «Estoy aquí» in «Información». A signed-in person checks in once per place and day;
+ * Yelp parity Y18 (migration 603): «Estoy aquí» in «Información». A signed-in person checks in once per place and day;
  * optionally the browser location confirms it was within 200 m of the place (only the yes/no result is kept, never the
  * coordinates). The place is then added to "He estado". Offers "al hacer check-in" show right after. No browser storage.
  */

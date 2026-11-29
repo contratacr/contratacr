@@ -112,7 +112,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   const [label,all]=section==='bancos'?[t('Banco','Bank'),t('Todos los bancos','All banks')]:section==='supermercados'?[t('Cadena','Chain'),t('Todas las cadenas','All chains')]:[t('Marca','Brand'),t('Todas las marcas','All brands')];
   const m=listMenu('brand',label,all,stats?.brands??[]);if(m)extraMenus.push(m);}
  menus.splice(2,0,...extraMenus);// after Ordenar and Provincia, before Tipo
- // 2026-11-29 (Yelp Y02, migration 599): distance, minimum rating and price level. They only narrow the results (the order
+ // 2026-11-29 (Yelp Y02, migration 602): distance, minimum rating and price level. They only narrow the results (the order
  // stays the chosen one). Distance sets radiusKm around the shared position; without one, the menu says so and each
  // option asks for it first (same flow as «Más cercanos»).
  const hasPoint=!!values.lat&&!!values.lng,radius=values.radiusKm;
@@ -148,7 +148,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   ...flag('reservations',t('Acepta reservas','Takes reservations'),stats?.reservations??0,1),
   ...flag('atm',t('Con cajero','With ATM'),stats?.atm??0),
   ...flag('public',section==='educacion'?t('Pública (MEP)','Public (MEP)'):t('CCSS','CCSS (public)'),stats?.public??0),
-  // 2026-11-29: places with an active promotion today (dir_place_offers, migration 600); every place section. Named
+  // 2026-11-29: places with an active promotion today (dir_place_offers, migration 603); every place section. Named
   // «Promociones» like the rest of the app (verify-vocabulario: Ofertas → Promociones).
   {key:'offers',label:t('Promociones','Promotions'),href:link({offers:on('offers')?undefined:'1'}),active:on('offers')},
  ];

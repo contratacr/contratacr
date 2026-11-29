@@ -293,7 +293,7 @@ export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subt
   );
 }
 
-/** Sort keys of the Reseñas tab (Yelp parity Y13, migration 601). "recientes" keeps the list order unchanged. */
+/** Sort keys of the Reseñas tab (Yelp parity Y13, migration 604). "recientes" keeps the list order unchanged. */
 export type ReviewSortKey = "recientes" | "mejor" | "peor" | "utiles";
 const REVIEW_SORT_KEYS: ReviewSortKey[] = ["recientes", "mejor", "peor", "utiles"];
 

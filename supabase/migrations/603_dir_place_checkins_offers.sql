@@ -1,11 +1,11 @@
--- 600 (directory, 2026-11-29, Yelp parity rows Y18/Y39): check-ins and owner offers of a place.
+-- 603 (directory, 2026-11-29, Yelp parity rows Y18/Y39): check-ins and owner offers of a place.
 -- * dir_place_checkins: a signed-in person says "Estoy aquí" at a published place, at most once per place and Costa Rica
 --   day. Optional browser geolocation: the route sends the coordinates only to this function, which keeps ONLY the
 --   result (verified = within 200 m of the place's own location) — raw coordinates are never stored. The place's own
 --   managers cannot check in at it. The client then adds the place to "He estado" (existing saved lists).
 -- * dir_place_offers: owner/managers of a claimed place publish offers (title 3-80, terms 1-500, no links, dates,
 --   optional on_checkin = "al hacer check-in"). At most 5 active per place. Ending one is final. Public read: active
---   today (Costa Rica date). Offers never feed dir_search ordering; migration 599 only filters by them (ofertas=1).
+--   today (Costa Rica date). Offers never feed dir_search ordering; migration 602 only filters by them (offers=1).
 -- RLS on, service_role only, functions security invoker with a pinned search_path. Idempotent.
 begin;
 

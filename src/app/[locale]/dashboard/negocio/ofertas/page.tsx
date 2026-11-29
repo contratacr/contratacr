@@ -5,7 +5,7 @@ import {BusinessPlaceSwitch} from '@/components/directory/business-place-switch'
 import {BusinessOffersEditor} from '@/components/directory/business-offers-editor';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
 
-// Yelp parity Y39 (migration 600): «Mi negocio › Ofertas» of the claimed place (?lugar=<slug>). Free; never affects order.
+// Yelp parity Y39 (migration 603): «Mi negocio › Ofertas» of the claimed place (?lugar=<slug>). Free; never affects order.
 export const dynamic='force-dynamic';
 export const metadata:Metadata={robots:{index:false,follow:false}};
 export default async function BusinessOffersRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{lugar?:string}>}){

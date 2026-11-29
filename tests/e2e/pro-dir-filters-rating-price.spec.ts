@@ -3,7 +3,7 @@ import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
 import {local,origin} from './pro-round2-fixture';
 import {dirDb,hideSeededPlaces,label,seedPlace,uid,type Db} from './pro-dir-fixture';
 
-// 2026-11-29 (Yelp parity Y02, migration 599): place-section filters «minimum rating» (ratingMin 3/3.5/4/4.5, places
+// 2026-11-29 (Yelp parity Y02, migration 602): place-section filters «minimum rating» (ratingMin 3/3.5/4/4.5, places
 // with at least one review), «price level» (priceLevel 1-4, attributes.priceLevel) and the distance selector (radiusKm
 // 1/3/5/10/25 around the shared position). They only narrow the results: the order stays the same. Every check runs on
 // the places seeded here (unique tag, q=<tag>), so the real data of the database never matters.

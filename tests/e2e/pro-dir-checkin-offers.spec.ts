@@ -4,7 +4,7 @@ import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {openPlaceTab,claimByEmail,dirDb,hideSeededPlaces,label,postJson,seedPlace,uid} from './pro-dir-fixture';
 
-// Yelp parity Y18/Y39 (migration 600): the owner publishes offers in «Mi negocio › Ofertas» (one for everybody, one
+// Yelp parity Y18/Y39 (migration 603): the owner publishes offers in «Mi negocio › Ofertas» (one for everybody, one
 // "al hacer check-in"), they show on the place page and in the sections' "Ofertas" filter (offers=1) without changing
 // the order; a customer checks in with the browser location (within 200 m → verified; coordinates never stored), sees
 // the check-in offer, and the place lands in "He estado"; once per day; the owner cannot check in; ending an offer
