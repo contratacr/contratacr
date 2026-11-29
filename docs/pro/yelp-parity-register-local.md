@@ -76,14 +76,14 @@ Estados (mismas reglas que el [registro de Houzz](houzz-parity-register-local.md
 
 ## Verticales
 
-Detalle, banderas y razones de cada E: [verticales-estado-local.md](verticales-estado-local.md) (revisión 2026-11-28). No entran todavía en los totales de arriba: los "P (pendiente CI)" pasan a V cuando la CI Pro con `DIRECTORY_LISTINGS_ENABLED` y `DIR_ASSISTANT_TOOLS_ENABLED` encendidas quede verde.
+Detalle, banderas y razones de cada E: [verticales-estado-local.md](verticales-estado-local.md) (revisión 2026-11-28). Totales Verticales (2026-11-29): 12 filas, **8 V** (3 con E), **4 P** (2 con E), 0 F. Antes de esta ronda: 4 V, 6 P, 2 F. Referencia: [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) (Pro CI con `DIRECTORY_LISTINGS_ENABLED` y `DIR_ASSISTANT_TOOLS_ENABLED` encendidas).
 
 | ID | Capacidad | Estado | Evidencia / brecha |
 |---|---|---|---|
-| YV1 | Vehículos: anuncios, catálogo de marcas y modelos, inventario Pro Autos (V1, V2) | P | Migración 310; `/vehiculos`, `/dashboard/pro/inventario/vehiculos`. Encendido en test desde 2026-11-28 (antes la API estaba bloqueada a desarrollo). `pro-dir-listings` pendiente de CI con la bandera encendida. Falta enlace desde el panel Pro. |
-| YV2 | Fotos de anuncios con antifraude (V3) | P | Antes F (sin carga ni lector público: nada podía publicarse). `listing-photos.tsx`, `/api/anuncios/foto/<id>`. Pendiente de CI. |
-| YV3 | Páginas públicas de vehículos e inmuebles (V4, R1) | P | Galería real, placa/VIN/plano/folio nunca públicos, ubicación difuminada. Pendiente de CI. |
-| YV4 | Solicitudes: me interesa, prueba de manejo, visita (V5) | P | Antes F (los botones daban 404). Migración 590, `…/solicitar`, bandeja en el inventario. Sin aviso por correo al vendedor. Pendiente de CI. |
+| YV1 | Vehículos: anuncios, catálogo de marcas y modelos, inventario Pro Autos (V1, V2) | V | Migración 310; `/vehiculos`, `/dashboard/pro/inventario/vehiculos`. Encendido en test desde 2026-11-28 (antes la API estaba bloqueada a desarrollo). CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V/R: public listings…" [es/en] y "V2: Pro inventory, module gate and 4-photo rule". Falta enlace desde el panel Pro. |
+| YV2 | Fotos de anuncios con antifraude (V3) | V | Antes F (sin carga ni lector público: nada podía publicarse). `listing-photos.tsx`, `/api/anuncios/foto/<id>`. CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V3/V5: inventory photo upload, public gallery and buyer requests". |
+| YV3 | Páginas públicas de vehículos e inmuebles (V4, R1) | V | Galería real, placa/VIN/plano/folio nunca públicos, ubicación difuminada. CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V/R…" [es/en] y "V3/V5…". |
+| YV4 | Solicitudes: me interesa, prueba de manejo, visita (V5) | V | Antes F (los botones daban 404). Migración 590 (aplicada en test), `…/solicitar`, bandeja en el inventario. CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-listings` "V3/V5…". Sin aviso por correo al vendedor (pendiente). |
 | YV5 | Particulares (V6, R3) | P + E | El SQL los admite (tope 2); no hay editor fuera del inventario Pro. Avisos antiestafa: E (abogado). |
 | YV6 | Calculadora de cuota y métricas por anuncio (V7) | P + E | Calculadora con financiamiento declarado; sin pantalla para declararlo ni métricas. Texto: E (abogado). |
 | YV7 | Inventario Pro inmobiliaria con agentes (R2) | P | `/dashboard/pro/inventario/inmuebles`, asignar agente; sin prueba E2E del agente. |
@@ -91,7 +91,7 @@ Detalle, banderas y razones de cada E: [verticales-estado-local.md](verticales-e
 | YV9 | Menús con precio final (P2) | V | CI 46170673728 `pro-dir-menu`. |
 | YV10 | Comparador por GTIN en farmacias y supermercados (P3) | V + E | CI 46170673728 `pro-dir-prices-compare`. Datos reales MEIC, GS1 y precios de venta libre: E. Nunca medicamentos con receta. |
 | YV11 | Reportes de precio de usuarios (P4) | V | CI 46170673728 `pro-dir-prices-report`. |
-| YV12 | Asistente con herramientas del directorio (A1, A2) | P + E | Antes solo en desarrollo; ahora `DIR_ASSISTANT_TOOLS_ENABLED` (test sí, producción no). Pendiente de CI; límite de frecuencia en base de datos antes de producción; texto de salud: E. |
+| YV12 | Asistente con herramientas del directorio (A1, A2) | V + E | Antes solo en desarrollo; ahora `DIR_ASSISTANT_TOOLS_ENABLED` (test sí, producción no). CI [46233264777](https://github.com/contratacr/contratacr/actions/runs/46233264777) `pro-dir-assistant` "A2: assistant directory tools…" [es/en], ahora con las herramientas encendidas. Antes de producción: límite de frecuencia en base de datos; texto de salud: E. |
 
 ## Cómo se mantiene
 
