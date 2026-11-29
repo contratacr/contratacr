@@ -10,19 +10,24 @@ const isProEdition=(v:unknown):v is ProEdition=>typeof v==='string'&&(PRO_EDITIO
  * off (verticals plan 2026-11-16), so it is only shown when the workspace already has it (set by an administrator).
  */
 export const PRO_CHOOSABLE_EDITIONS=['servicios','autos','restaurantes','comercio'] as const satisfies readonly ProEdition[];
-export type ProChoosableEdition=typeof PRO_CHOOSABLE_EDITIONS[number];
+/** 2026-11-28: where the classified listings flag is ON (test Worker), real estate can be chosen too (R2). */
+export const PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS=['servicios','autos','restaurantes','bienes_raices','comercio'] as const satisfies readonly ProEdition[];
+export type ProChoosableEdition=typeof PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS[number];
 export const editionChoiceSchema=z.object({
  actionId:z.string().uuid(),
  edition:z.enum(PRO_CHOOSABLE_EDITIONS),
  revision:z.number().int().min(0).max(1_000_000),
 }).strict();
+export const editionChoiceWithListingsSchema=editionChoiceSchema.extend({edition:z.enum(PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS)}).strict();
+/** Inventory page of an edition with classified listings (Pro panel link), or null. */
+export const editionInventoryPath=(edition:ProEdition)=>edition==='autos'?'/dashboard/pro/inventario/vehiculos':edition==='bienes_raices'?'/dashboard/pro/inventario/inmuebles':null;
 export type EditionChoice=z.infer<typeof editionChoiceSchema>;
 
 /** Roles that may choose (SQL: settings.write). The SQL decides; this only drives the UI. */
 export const EDITION_CHOOSER_ROLES=['owner','admin'] as const;
 export type EditionSettingsView={
  ownerId:string;edition:ProEdition;active:boolean;implicit:boolean;revision:number;paywallEnabled:boolean;entitled:boolean;
- role:string|null;canChoose:boolean;modules:{module:string;inEdition:boolean;active:boolean}[];
+ role:string|null;canChoose:boolean;listingsEnabled?:boolean;modules:{module:string;inEdition:boolean;active:boolean}[];
 };
 const readSchema=z.object({
  ownerId:z.string().uuid(),edition:z.string(),active:z.boolean(),implicit:z.boolean(),revision:z.number().int().min(0),
@@ -39,7 +44,7 @@ export function editionSettingsView(raw:unknown,role:string|null):EditionSetting
 }
 export const editionViewSchema=z.object({
  ownerId:z.string().uuid(),edition:z.enum(PRO_EDITIONS),active:z.boolean(),implicit:z.boolean(),revision:z.number().int().min(0),
- paywallEnabled:z.boolean(),entitled:z.boolean(),role:z.string().nullable(),canChoose:z.boolean(),
+ paywallEnabled:z.boolean(),entitled:z.boolean(),role:z.string().nullable(),canChoose:z.boolean(),listingsEnabled:z.boolean().optional(),
  modules:z.array(z.object({module:z.string(),inEdition:z.boolean(),active:z.boolean()})),
 });
 

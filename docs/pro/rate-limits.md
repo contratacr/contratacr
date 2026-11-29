@@ -61,6 +61,9 @@ Window is fixed from the first hit.
 | `/api/admin/padron` | `admin-padron` | IP | 20 | 1 min | closed |
 | `/api/ai-assistant` | `ai-assistant-external` | IP | 3 | 1 min | closed |
 | `/api/ai-assistant` | `ai-assistant` | IP | 20 | 1 min | closed |
+| `/api/ai-assistant` (directory tools only) | `ai-assistant-directory` | IP | 10 | 1 min | closed: over the limit or store down, the tools are skipped and the regular assistant answers |
+| `/api/ai-assistant` (directory tools only) | `ai-assistant-directory-day` | IP | 200 | 1 day | closed (same) |
+| `/api/anuncios/<code>/solicitud` | key `dir-listing-request:<account>` | account | 20 | 1 min | closed (plus 10 requests per person per day in SQL, 54000) |
 | `/api/analytics/interaction` | `analytics` | IP | 60 | 1 min | open |
 | `/api/analytics/journey` | `analytics-journey` | IP | 30 | 1 min | open |
 | `/api/analytics/meta` | `minimal-meta` | IP | 15 | 1 min | open |

@@ -1,5 +1,5 @@
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
-import {editionSettingsPath,type ProChoosableEdition} from '@/lib/pro/edition-choice';
+import {EDITION_COPY,editionSettingsPath,type ProChoosableEdition} from '@/lib/pro/edition-choice';
 
 /**
  * LOCAL PRO ONLY (launch fixes 2026-11-17): actionable next step for the empty states of the directory modules
@@ -27,7 +27,7 @@ export function ClaimPlaceNextStep({locale,sections,intro,edition}:{locale:strin
 
 export function EditionNextStep({locale,text,edition='restaurantes'}:{locale:string;feature?:{es:string;en:string};text:{es:string;en:string};edition?:ProChoosableEdition}){
  const en=locale==='en';
- const name=en?{servicios:'Services',autos:'Cars',restaurantes:'Restaurants',comercio:'Retail'}[edition]:{servicios:'Servicios',autos:'Autos',restaurantes:'Restaurantes',comercio:'Comercio'}[edition];
+ const name=EDITION_COPY[edition][en?'en':'es'].name;
  return <div data-edition-next className="space-y-3 rounded-2xl bg-slate-50 p-5">
   <p>{en?text.en:text.es} {en?'The owner or an administrator of your company can choose it in Pro › Pro edition; it is free during the launch.':'El dueño o un administrador de su empresa puede elegirla en Pro › Edición de Pro; es gratis durante el lanzamiento.'}</p>
   <a data-edition-choose className={primary} href={editionSettingsPath(locale,edition)}>{en?`Choose the "${name}" edition`:`Elegir la edición "${name}"`}</a>

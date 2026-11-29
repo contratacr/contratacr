@@ -6,6 +6,7 @@ import {enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirFail,dirOk} from '@/lib/directory/public-route';
 import {listingCodeSchema} from '@/lib/directory/listing-schemas';
+import {notifyListingRequestReceived} from '@/lib/directory/listing-request-notice';
 import {LISTING_REQUEST_HINTS,listingRequestBodySchema,listingRequestSchema} from '@/lib/directory/listing-requests';
 
 // Multivertical V5 (2026-11-28): POST a request on a public listing — "Me interesa", test drive (vehicles) or visit
@@ -33,5 +34,7 @@ export async function POST(req:Request,{params}:{params:Promise<{code:string}>})
   }
  }
  const parsed=listingRequestSchema.safeParse(r.data);if(!parsed.success)return dirFail(503,'unavailable');
+ // In-app notice to the seller (idempotent per request; a replay or an already-open request does not notify again).
+ if(parsed.data.duplicate!==true)await notifyListingRequestReceived(createAdminClient(),parsed.data.requestId);
  return dirOk({requestId:parsed.data.requestId,kind:parsed.data.kind,status:parsed.data.status,duplicate:parsed.data.duplicate===true});
 }

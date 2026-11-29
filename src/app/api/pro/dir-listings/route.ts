@@ -40,11 +40,14 @@ export async function GET(req:Request){
   const a=await proActor(req);if(a.error)return a.error;
   const q=new URL(req.url).searchParams;if([...q.keys()].length!==1)return fail(400,'invalid','Consulta inválida.');
   const vertical=verticalSchema.safeParse(q.get('vertical'));if(!vertical.success)return fail(400,'invalid','Consulta inválida.');
-  if(!await proModuleAccess(a.db,a.user.id,moduleOf(vertical.data)))return fail(403,'module_unavailable','Sin acceso.');
+  const hasModule=await proModuleAccess(a.db,a.user.id,moduleOf(vertical.data));
   // Expiry: dir_listing_expire_due needs a staff actor; the owner reader reports published rows past expires_at as 'expired'.
   const result=await a.db.rpc('dir_listing_owner_list',{p_actor:a.user.id,p_vertical:vertical.data});
   if(result.error)return dbError(result.error);
   const page=inventoryPageSchema.safeParse(result.data);if(!page.success)return fail(503,'unavailable','Respuesta inválida.');
+  // V6/R3 (2026-11-29): without the module, a PRIVATE seller (no managed business page) still uses the inventory within
+  // the private limits of the SQL (dir_listing_limits); businesses need the edition module.
+  if(!hasModule&&page.data.sellerKind!=='private')return fail(403,'module_unavailable','Sin acceso.');
   return Response.json(page.data,{headers:proRouteHeaders});
  }catch{return fail(503,'unavailable','No se pudo cargar el inventario. Reintente.');}
 }
@@ -65,16 +68,17 @@ export async function POST(req:Request){
   const parsed=listingMutationSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise los datos del anuncio.');
   const input=parsed.data;
   // Module by vertical: create carries it; other actions read it from the owner's listing (P0002 if not theirs).
-  let vertical:'vehiculos'|'inmuebles';
-  if(input.action==='create')vertical=input.listing.vertical;
+  let vertical:'vehiculos'|'inmuebles',privateSeller:boolean;
+  if(input.action==='create'){vertical=input.listing.vertical;privateSeller=input.listing.sellerKind==='private'&&!input.listing.placeId;}
   else{
-   const own=await a.db.from('dir_listings').select('vertical,status,seller_profile_id').eq('id',input.listingId).maybeSingle();
+   const own=await a.db.from('dir_listings').select('vertical,status,seller_profile_id,seller_kind').eq('id',input.listingId).maybeSingle();
    if(own.error)return dbError(own.error);
    if(!own.data||own.data.seller_profile_id!==a.user.id)return fail(404,'not_found','El anuncio no está disponible.');
-   vertical=own.data.vertical as 'vehiculos'|'inmuebles';
+   vertical=own.data.vertical as 'vehiculos'|'inmuebles';privateSeller=own.data.seller_kind==='private';
    // The minimum of photos to publish is enforced by dir_listing_mutate (hint dir_listing_photos_missing → 422).
   }
-  if(!await proModuleAccess(a.db,a.user.id,moduleOf(vertical)))return fail(403,'module_unavailable','Sin acceso.');
+  // V6/R3: private listings (no business page) need no Pro module; the SQL applies the private limits.
+  if(!privateSeller&&!await proModuleAccess(a.db,a.user.id,moduleOf(vertical)))return fail(403,'module_unavailable','Sin acceso.');
   // place_id must be a place this seller actively manages: dir_listing_mutate checks it (42501 dir_listing_place_not_managed).
   const result=await a.db.rpc('dir_listing_mutate',{p_actor:a.user.id,p_input:input});
   if(result.error)return dbError(result.error);

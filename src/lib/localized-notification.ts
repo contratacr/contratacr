@@ -47,6 +47,8 @@ export const TRANSLATED_NOTIFICATION_TYPES = new Set([
   "dir_message_received",
   "dir_quote_received",
   "dir_reservation_received",
+  // Requests on vehicle/property listings (migration 598; in-app only).
+  "dir_listing_request_received",
 ]);
 
 type NotificationCopyInput = {
@@ -356,6 +358,13 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     return { title, message: notification.type === "place_request_published"
       ? (en ? `"${place}" is now published on ContrataCR. Claim it to manage its page.` : `"${place}" ya está publicado en ContrataCR. Reclámelo para administrar su ficha.`)
       : (en ? `Your request to add "${place}" was not approved. If you think this is a mistake, write to support.` : `Su solicitud para agregar "${place}" no fue aprobada. Si cree que es un error, escriba a soporte.`) };
+  }
+
+  if (notification.type === "dir_listing_request_received") {
+    const listing = stringData(data, "listing_title") || quotedValue(normalizedMessage) || (en ? "your listing" : "su anuncio");
+    const kind = stringData(data, "request_kind");
+    const head = kind === "test_drive" ? (en ? "Test drive request" : "Solicitud de prueba de manejo") : kind === "visit" ? (en ? "Visit request" : "Solicitud de visita") : (en ? "Someone is interested" : "Alguien está interesado");
+    return { title: head, message: en ? `"${listing}" received a request.` : `"${listing}" recibió una solicitud.` };
   }
 
   if (notification.type.startsWith("dir_") && ["dir_review_received", "dir_review_replied", "dir_message_received", "dir_quote_received", "dir_reservation_received"].includes(notification.type)) {

@@ -13,6 +13,8 @@ test('choose request: only the four launch editions, exact keys, non-negative in
  assert.ok(E.editionChoiceSchema.safeParse({actionId:action,edition:'restaurantes',revision:0}).success);
  for(const edition of ['servicios','autos','restaurantes','comercio'])assert.ok(E.editionChoiceSchema.safeParse({actionId:action,edition,revision:3}).success,edition);
  assert.equal(E.editionChoiceSchema.safeParse({actionId:action,edition:'bienes_raices',revision:0}).success,false,'property classifieds are flagged off');
+ assert.equal(E.editionChoiceWithListingsSchema.safeParse({actionId:action,edition:'bienes_raices',revision:0}).success,true,'real estate with listings ON');
+ assert.equal(E.editionInventoryPath('autos'),'/dashboard/pro/inventario/vehiculos');assert.equal(E.editionInventoryPath('servicios'),null);
  assert.equal(E.editionChoiceSchema.safeParse({actionId:action,edition:'autos',revision:0,tier:'plus'}).success,false,'no tier/billing fields');
  assert.equal(E.editionChoiceSchema.safeParse({actionId:action,edition:'autos',revision:-1}).success,false);
  assert.equal(E.editionChoiceSchema.safeParse({actionId:action,edition:'autos',revision:1.5}).success,false);

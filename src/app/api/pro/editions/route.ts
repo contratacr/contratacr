@@ -2,7 +2,8 @@ import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proRouteHeaders,proSameOrigin} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
-import {editionChoiceSchema,editionSettingsView} from '@/lib/pro/edition-choice';
+import {editionChoiceSchema,editionChoiceWithListingsSchema,editionSettingsView} from '@/lib/pro/edition-choice';
+import {DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // LOCAL PRO ONLY (gaps round 2026-11-17, development only): /api/pro/editions — the self-service edition picker.
@@ -37,7 +38,8 @@ export async function GET(req:Request){
   ]);
   if(read.error)return dbFail(read.error);
   if(role.error)return fail(503,'unavailable','No se pudo comprobar su rol.');
-  return Response.json(editionSettingsView(read.data,typeof role.data==='string'?role.data:null),{headers:proRouteHeaders});
+  // listingsEnabled: the picker offers real estate and links the vehicle/property inventory only where listings are ON.
+  return Response.json({...editionSettingsView(read.data,typeof role.data==='string'?role.data:null),listingsEnabled:DIRECTORY_LISTINGS_ENABLED},{headers:proRouteHeaders});
  }catch{return fail(503,'unavailable','No se pudo cargar la edición. Reintente.');}
 }
 export async function POST(req:Request){
@@ -47,7 +49,7 @@ export async function POST(req:Request){
   const c=await context(req);if(c.error)return c.error;
   const limited=await enforceRateLimit(req,'pro-editions-'+c.person,20,60000);if(limited)return limited;
   let raw:unknown;try{raw=await proBoundedJson(req,2048);}catch{return fail(400,'invalid','Revise la edición elegida.');}
-  const parsed=editionChoiceSchema.safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise la edición elegida.');
+  const parsed=(DIRECTORY_LISTINGS_ENABLED?editionChoiceWithListingsSchema:editionChoiceSchema).safeParse(raw);if(!parsed.success)return fail(400,'invalid','Revise la edición elegida.');
   const result=await c.db.rpc('pro_workspace_edition_mutate',{p_actor:c.person,p_input:{action:'choose_edition',actionId:parsed.data.actionId,edition:parsed.data.edition,ownerId:c.owner,revision:parsed.data.revision}});
   return result.error?dbFail(result.error):Response.json(result.data,{headers:proRouteHeaders});
  }catch(error){return error instanceof z.ZodError?fail(400,'invalid','Revise la edición elegida.'):fail(503,'unavailable','No se pudo comprobar el guardado. Reintente la misma operación.');}

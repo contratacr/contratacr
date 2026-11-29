@@ -2123,7 +2123,7 @@ export async function POST(req: Request) {
     // LOCAL PRO ONLY (multivertical A1/A2): directory questions (places by section/province/open now, place details,
     // price comparison) are answered with the directory tools over the same server functions as the public pages.
     // Neutral order, never prescription medicines, sources and dates in the answer. Safety guidance always wins.
-    const directoryResult = safetyPayload ? null : await directoryAssistantAnswer(typedMessage, locale);
+    const directoryResult = safetyPayload ? null : await directoryAssistantAnswer(typedMessage, locale, req);
     if (directoryResult) {
       void recordServerInteraction({
         type: "assistant_question",

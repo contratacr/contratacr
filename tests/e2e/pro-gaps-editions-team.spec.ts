@@ -64,7 +64,10 @@ test('Pro editions: owner chooses (CAS + idempotent), member reads only, Menú e
   const body={actionId:uid(),edition:'comercio',revision:2};
   const once=await postJson(context,'/api/pro/editions',body,headers);expect(once.status).toBe(200);expect(once.body).toMatchObject({edition:'comercio',revision:3,replayed:false});
   const twice=await postJson(context,'/api/pro/editions',body,headers);expect(twice.status).toBe(200);expect(twice.body).toMatchObject({edition:'comercio',revision:3,replayed:true});
-  expect((await postJson(context,'/api/pro/editions',{actionId:uid(),edition:'bienes_raices',revision:3},headers)).status).toBe(400);
+  // Real estate is choosable only where classified listings are ON (DIRECTORY_LISTINGS_ENABLED, test Worker and Pro CI):
+  // there a stale revision proves the schema accepts it (409) without changing the edition; elsewhere 400.
+  const listingsOn=process.env.DIRECTORY_LISTINGS_ENABLED==='true';
+  expect((await postJson(context,'/api/pro/editions',{actionId:uid(),edition:'bienes_raices',revision:listingsOn?0:3},headers)).status).toBe(listingsOn?409:400);
   expect((await postJson(context,'/api/pro/editions',{actionId:uid(),edition:'autos',revision:3,tier:'plus'},headers)).status).toBe(400);
   // Roles: a «member» reads (no button, POST 403); a company admin chooses.
   const m=await member(f.db,f.owner.id,'member',browser);people.push(m);

@@ -200,6 +200,7 @@ export function notificationActionLabel(n: NotificationLinkInput, role?: string,
   if (n.type === "dir_review_replied") return label("Ver la respuesta", "View the reply");
   if (n.type === "dir_message_received" || n.type === "dir_quote_received") return label("Abrir conversación", "Open conversation");
   if (n.type === "dir_reservation_received") return label("Ver reservas", "View reservations");
+  if (n.type === "dir_listing_request_received") return label("Ver solicitudes", "View requests");
   if (n.type.startsWith("verification")) return label("Revisar verificación", "Review verification");
   if (n.type === "suggestion_approved" || n.data?.suggestion_decision === "approved") return n.data?.category_id ? label("Completar servicio", "Complete service") : label("Ver servicios", "View services");
   if (tab === "soporte" || /\/soporte(?:\/|$)/.test(url.pathname)) return label("Abrir soporte", "Open support");

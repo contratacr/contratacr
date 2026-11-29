@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1440,
-    "controls": 6643,
+    "controls": 6644,
     "pages": 157,
     "handlers": 451,
     "components": 763,
@@ -48702,7 +48702,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 65,
+          "line": 66,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setLoadError(false);void load();}}",
@@ -48710,7 +48710,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 83,
+          "line": 82,
+          "tag": "a",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{(en?'/en':'')+inventory}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 90,
           "tag": "input",
           "label": "\"pro-edition\"",
           "handler": "{()=>{setSelected(edition);setMessage(null);}}",
@@ -48718,7 +48726,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 91,
+          "line": 98,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{choose}",
@@ -48726,7 +48734,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 96,
+          "line": 103,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void send(pending)}",
@@ -48734,7 +48742,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 97,
+          "line": 104,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{setSelected(null);setMessage(null);void load();}}",
@@ -48742,7 +48750,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 98,
+          "line": 105,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -48750,7 +48758,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 98,
+          "line": 105,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -91408,11 +91416,19 @@
           "title": "!listingsOn"
         },
         {
-          "line": 134,
+          "line": 145,
           "title": "'V3/V5: inventory photo upload, public gallery and buyer requests'"
         },
         {
-          "line": 135,
+          "line": 146,
+          "title": "!listingsOn"
+        },
+        {
+          "line": 235,
+          "title": "'V6/R1/R2/R3: private seller without Pro, property visit request and agent assignment'"
+        },
+        {
+          "line": 236,
           "title": "!listingsOn"
         }
       ]
@@ -92158,11 +92174,11 @@
           "title": "'Pro editions: owner chooses (CAS + idempotent), member reads only, Menú empty state links to the picker'"
         },
         {
-          "line": 86,
+          "line": 89,
           "title": "'Equipo is a section of the Pro space (same document and chrome)'"
         },
         {
-          "line": 114,
+          "line": 117,
           "title": "'Company members use «Menú» for the workspace restaurant; only admin/manager publish prices'"
         }
       ]

@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useProSearchParams} from './use-pro-search-params';
-import {EDITION_COPY,MODULE_COPY,PRO_CHOOSABLE_EDITIONS,editionViewSchema,type EditionSettingsView,type ProChoosableEdition} from '@/lib/pro/edition-choice';
+import {EDITION_COPY,MODULE_COPY,PRO_CHOOSABLE_EDITIONS,PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS,editionInventoryPath,editionViewSchema,type EditionSettingsView,type ProChoosableEdition} from '@/lib/pro/edition-choice';
 import {PRO_EDITION_DEFAULT_MODULES} from '@/lib/pro/editions';
 
 /**
@@ -33,7 +33,8 @@ export function EditionSettings(){
   if(!alive.current)return;
   if(!next){setLoadError(true);return;}
   setView(next);setLoadError(false);
-  setSelected(current=>current??((PRO_CHOOSABLE_EDITIONS as readonly string[]).includes(suggested??'')&&suggested!==next.edition?suggested as ProChoosableEdition:(PRO_CHOOSABLE_EDITIONS as readonly string[]).includes(next.edition)?next.edition as ProChoosableEdition:null));
+  const choosable:readonly string[]=next.listingsEnabled?PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS:PRO_CHOOSABLE_EDITIONS;
+  setSelected(current=>current??(choosable.includes(suggested??'')&&suggested!==next.edition?suggested as ProChoosableEdition:choosable.includes(next.edition)?next.edition as ProChoosableEdition:null));
  },[suggested]);
  const load=useCallback(()=>fetchEditionView().then(apply),[apply]);
  useEffect(()=>{alive.current=true;fetchEditionView().then(apply);return()=>{alive.current=false;};},[apply]);
@@ -65,7 +66,8 @@ export function EditionSettings(){
  if(loadError)return <section data-edition-settings className={card+' space-y-3'}><p role="alert">{t('No se pudo cargar su edición.','Your edition could not be loaded.')}</p><Button variant="secondary" onClick={()=>{setLoadError(false);void load();}}>{t('Reintentar','Retry')}</Button></section>;
  if(!view)return <p role="status" aria-busy="true">{t('Cargando ediciones…','Loading editions…')}</p>;
  const current=EDITION_COPY[view.edition][en?'en':'es'];
- const options=PRO_CHOOSABLE_EDITIONS;
+ const options:readonly ProChoosableEdition[]=view.listingsEnabled?PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS:PRO_CHOOSABLE_EDITIONS;
+ const inventory=view.listingsEnabled&&view.active?editionInventoryPath(view.edition):null;
  return <section data-edition-settings data-edition-current={view.edition} className="space-y-5">
   <div className={card+' space-y-2'}>
    <p className="text-sm font-semibold text-[#52627a]">{t('Edición actual','Current edition')}</p>
@@ -74,6 +76,11 @@ export function EditionSettings(){
    <p className="text-sm text-[#52627a]">{view.paywallEnabled?t('Las funciones dependen de su plan.','Features depend on your plan.'):t('Durante el lanzamiento todas las funciones de la edición elegida son gratis. No se le cobrará nada al cambiarla.','During the launch every feature of the chosen edition is free. Nothing is charged when you change it.')}</p>
    {!view.active&&<p role="alert" className="font-semibold text-[#9a3412]">{t('Su edición está suspendida. Escríbanos a soporte para reactivarla.','Your edition is suspended. Contact support to reactivate it.')}</p>}
   </div>
+  {inventory&&<div className={card+' space-y-2'} data-edition-inventory={view.edition}>
+   <p className="text-lg font-bold">{view.edition==='autos'?t('Inventario de vehículos','Vehicle inventory'):t('Inventario de propiedades','Property inventory')}</p>
+   <p className="text-sm text-[#52627a]">{t('Publique sus anuncios con fotos y atienda las solicitudes de prueba de manejo o de visita.','Publish your listings with photos and answer test-drive or visit requests.')}</p>
+   <a className="inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]" href={(en?'/en':'')+inventory}>{t('Abrir inventario','Open inventory')}</a>
+  </div>}
   {!view.canChoose&&view.active&&<p data-edition-readonly role="note" className="rounded-xl bg-[#eef3f8] p-3 text-sm">{t('Puede ver la edición de la empresa. Solo el dueño o un administrador puede cambiarla.','You can see the company edition. Only the owner or an administrator can change it.')}</p>}
   <fieldset className="space-y-3" disabled={!view.canChoose||busy}>
    <legend className="mb-2 text-lg font-bold">{t('Elegir edición','Choose an edition')}</legend>
