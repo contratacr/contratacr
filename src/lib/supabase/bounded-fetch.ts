@@ -3,16 +3,19 @@
 // * Each REST/RPC/auth request is aborted after REQUEST_TIMEOUT_MS. postgrest-js turns the AbortError into an ordinary
 //   `{error}` result (no retry), so pages render without the optional block instead of hanging.
 // * Circuit breaker: after BREAKER_TIMEOUTS timeouts within BREAKER_WINDOW_MS, new requests fail at once for
-//   BREAKER_OPEN_MS. A page with ten sequential waves then costs one timeout, not ten, and a dead database is not
-//   hammered by requests nobody waits for. Module state holds only timestamps (never a pending promise).
+//   BREAKER_OPEN_MS. Then it is half-open: requests go through again, a single further timeout reopens it and the
+//   first answer closes it. A page with ten sequential waves then costs one timeout, not ten, and a dead database
+//   is not hammered by requests nobody waits for. Module state holds only timestamps (never a pending promise).
 // * Storage and Edge Function calls (uploads, long jobs) keep the unbounded platform fetch.
-const REQUEST_TIMEOUT_MS = 8_000;
+const REQUEST_TIMEOUT_MS = 5_000;
 const BREAKER_TIMEOUTS = 3;
 const BREAKER_WINDOW_MS = 30_000;
-const BREAKER_OPEN_MS = 15_000;
+const BREAKER_OPEN_MS = 30_000;
 
 let recentTimeouts: number[] = [];
 let openUntil = 0;
+// Set when the breaker opens, cleared by the first answer: while set, one timeout is enough to reopen.
+let tripped = false;
 
 function abortError(message: string): Error {
   const error = new Error(message);
@@ -23,7 +26,8 @@ function abortError(message: string): Error {
 function noteTimeout(now: number) {
   recentTimeouts = recentTimeouts.filter((t) => now - t < BREAKER_WINDOW_MS);
   recentTimeouts.push(now);
-  if (recentTimeouts.length >= BREAKER_TIMEOUTS) {
+  if (tripped || recentTimeouts.length >= BREAKER_TIMEOUTS) {
+    tripped = true;
     openUntil = now + BREAKER_OPEN_MS;
     recentTimeouts = [];
   }
@@ -52,7 +56,9 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fet
       else outer.addEventListener("abort", onOuterAbort, { once: true });
     }
     try {
-      return await fetch(input, { ...init, signal: controller.signal });
+      const response = await fetch(input, { ...init, signal: controller.signal });
+      tripped = false;
+      return response;
     } catch (error) {
       if (timedOut) {
         noteTimeout(Date.now());
