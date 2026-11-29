@@ -2085,7 +2085,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               />
                             </div>
                             <div className="mx-2 my-3 hidden w-px shrink-0 self-stretch bg-[#dbe4ee] sm:block" />
-                            <div ref={compactLocRef} className="hidden h-full min-w-0 flex-[2_1_0%] items-center gap-2 sm:flex">
+                            {/* QA 2026-11-28: at 1024 px the 2/5 share left «Ubicación» clipped. This minimum (icon, gap, 76 px of text and a
+                                right inset) keeps the whole placeholder; the service side still fits «Buscar». */}
+                            <div ref={compactLocRef} className="hidden h-full min-w-[7.25rem] flex-[2_1_0%] items-center gap-2 pr-2 sm:flex">
                               <MapPin className="h-5 w-5 shrink-0 text-[#162543]" />
                               <input
                                 type="text"

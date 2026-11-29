@@ -417,6 +417,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Aviso de cookies en el teléfono (QA 2026-11-28): más compacto, cerca del 30 % del alto en 375x667 (antes 38 %) y del 25 % en 390x844, con todo el texto visible (12.5 px en el teléfono, 14 px desde sm). A 320 px el título cabe en una línea. `tests/e2e/cookie-preferences.spec.ts`.
 - [ ] Comillas rectas (2026-11-28): el aviso vacío de facturas de un proyecto dice "Use "Facturar desde el trabajo" en Costos y pagos" con comillas rectas. `node scripts/verify-display-quotes.mjs` pasa; ignora la sintaxis de objetos PDF (`<< /Type ... >>`, `%PDF-`) de los archivos generados, que no es texto para personas.
 - [ ] Textos nunca cortados en todo el sitio (2026-11-28): se quitaron `truncate` y `line-clamp` del texto visible en 115 archivos (tarjetas, listas, cabeceras, menús, paneles, administración, Pro), incluido el título de cada promoción en `/promociones`. El texto envuelve en varias líneas. También la ventana del pin del mapa (nombre y precio) y el resumen de búsqueda (servicio y lugar). Siguen recortados a propósito solo los gemelos del buscador que imitan un `<input>` y los textos con "Leer más" (reseñas en resultados, perfil del CV). Revisar a 320, 360 y 390 px y en computadora que nada termine en "…" ni se salga de su caja.
+- [ ] Buscador de la barra a 1024 px (2026-11-28): "Ubicación" (EN "Location") se ve entero; el campo de lugar tiene un ancho mínimo y el de búsqueda sigue mostrando "Buscar".
 
 ## Pendiente de activar / requiere a Isaac
 
