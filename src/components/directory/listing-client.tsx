@@ -1,6 +1,9 @@
 'use client';
 import {rutaConIdioma} from '@/lib/prefijo-de-idioma';
+import {useEffect} from 'react';
 import {useRouter} from 'next/navigation';
+import {esNavegadorAutomatizado} from '@/lib/analytics/trafico-automatizado';
+import {ListingSaveButton} from '@/components/directory/listing-save-button';
 import {VehicleListingPage} from '@/components/directory/vehicle-listing-page';
 import {PropertyListingPage} from '@/components/directory/property-listing-page';
 import type {DeclaredFinancing,PublicListing} from '@/lib/directory/listing-public';
@@ -12,7 +15,10 @@ export function ListingClient({listing,locale,path,financing}:{listing:PublicLis
  const router=useRouter();
  const go=(action:'interes'|'prueba'|'visita')=>router.push(`${path}/solicitar?accion=${action}`);
  const reportHref=rutaConIdioma(locale,`/ayuda?tema=reportar-anuncio&codigo=${listing.code}`);
+ // V7: one view per page load from a real browser (the route also refuses bots and counts once per device and day).
+ useEffect(()=>{if(esNavegadorAutomatizado())return;void fetch(`/api/anuncios/${encodeURIComponent(listing.code)}/vista`,{method:'POST'}).catch(()=>{});},[listing.code]);
+ const saveSlot=<ListingSaveButton code={listing.code} locale={locale} path={path}/>;
  return listing.vertical==='vehiculos'
-  ?<VehicleListingPage listing={listing} locale={locale} financing={financing} reportHref={reportHref} onInterest={()=>go('interes')} onScheduleTestDrive={()=>go('prueba')}/>
-  :<PropertyListingPage listing={listing} locale={locale} reportHref={reportHref} onInterest={()=>go('interes')} onScheduleVisit={()=>go('visita')}/>;
+  ?<VehicleListingPage listing={listing} locale={locale} financing={financing} reportHref={reportHref} saveSlot={saveSlot} onInterest={()=>go('interes')} onScheduleTestDrive={()=>go('prueba')}/>
+  :<PropertyListingPage listing={listing} locale={locale} reportHref={reportHref} saveSlot={saveSlot} onInterest={()=>go('interes')} onScheduleVisit={()=>go('visita')}/>;
 }

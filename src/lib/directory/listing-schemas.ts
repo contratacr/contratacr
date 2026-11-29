@@ -164,6 +164,7 @@ export const LISTING_ERROR_HINTS={
  dir_listing_media_duplicate:{code:'listing_media_duplicate',status:409},
  dir_listing_media_exif:{code:'listing_media_exif',status:422},
  dir_listing_financing_range:{code:'listing_financing_range',status:422},
+ dir_listing_financing_provider:{code:'listing_financing_provider',status:422},
  dir_listing_report_cap:{code:'rate_limited',status:429},
  dir_listing_cursor:{code:'invalid',status:400},
 } as const;

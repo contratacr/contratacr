@@ -113,8 +113,19 @@ export const listingFinancingSchema=z.object({
   annualRatePct:z.number().min(0).max(60).refine(twoDecimals,'Máximo dos decimales.'),
   maxTermMonths:z.number().int().min(1).max(120),
   minDownPaymentPct:z.number().min(0).max(90).refine(twoDecimals,'Máximo dos decimales.'),
- }).strict().nullable(),
+  /** V7 (migration 599): own financing or a bank / finance company (name required). Declared, never verified. */
+  providerKind:z.enum(['own','bank']).optional(),providerName:z.string().trim().min(2).max(80).optional(),
+ }).strict().refine(f=>(f.providerKind==='bank')===!!f.providerName,{message:'Indique el banco o financiera.',path:['providerName']}).nullable(),
 }).strict();
+/** GET /api/pro/dir-listing-financing: the dealer pages the actor manages, with their current declaration. */
+export const dealerFinancingSchema=z.object({items:z.array(z.object({placeId:z.string().uuid(),name:z.string(),slug:z.string(),
+ financing:z.object({revision:z.number().int(),status:z.enum(['active','withdrawn']),annualRatePct:z.number(),maxTermMonths:z.number().int(),
+  minDownPaymentPct:z.number(),providerKind:z.enum(['own','bank']),providerName:z.string().nullable(),declaredAt:z.string()}).nullable()}))});
+export type DealerFinancing=z.infer<typeof dealerFinancingSchema>;
+/** GET /api/pro/dir-listing-metrics: seller metrics per listing (aggregates only). */
+export const listingMetricsSchema=z.object({days:z.number().int(),from:z.string(),to:z.string(),items:z.array(z.object({listingId:z.string().uuid(),code:z.string(),
+ views:z.number().int(),requests:z.object({interest:z.number().int(),test_drive:z.number().int(),visit:z.number().int()}),saves:z.number().int()}))});
+export type ListingMetrics=z.infer<typeof listingMetricsSchema>;
 export type ListingFinancingInput=z.infer<typeof listingFinancingSchema>;
 
 export const listingMutationResultSchema=z.object({action:z.string(),listingId:z.string().uuid(),code:z.string(),revision:z.number().int(),status:z.enum(LISTING_STATUSES)}).passthrough();
@@ -122,7 +133,7 @@ export const listingMutationResultSchema=z.object({action:z.string(),listingId:z
 /** Stable API reasons (route → UI). Values of LISTING_ERROR_HINTS codes plus generic ones. */
 export type InventoryErrorReason='listing_limit_private'|'listing_limit_business_unverified'|'listing_invalid_transition'|'listing_incomplete'|
  'listing_under_moderation'|'listing_fx_missing'|'listing_locked'|'conflict'|'not_found'|'invalid'|'photos_missing'|'module_unavailable'|'unavailable'|
- 'listing_place_not_managed'|'listing_agent_not_member'|'listing_media_cap'|'listing_media_duplicate'|'listing_media_exif'|'listing_financing_range'|'rate_limited';
+ 'listing_place_not_managed'|'listing_agent_not_member'|'listing_media_cap'|'listing_media_duplicate'|'listing_media_exif'|'listing_financing_range'|'listing_financing_provider'|'rate_limited';
 
 export function inventoryErrorText(reason:string|undefined,locale:string,limits?:InventoryPage['limits']):string{
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
@@ -142,6 +153,7 @@ export function inventoryErrorText(reason:string|undefined,locale:string,limits?
   case 'listing_media_cap':return t(`Cada anuncio admite hasta ${MAX_LISTING_PHOTOS} fotos.`,`Each listing accepts up to ${MAX_LISTING_PHOTOS} photos.`);
   case 'listing_media_duplicate':return t('Esa foto ya está en este anuncio.','That photo is already in this listing.');
   case 'listing_media_exif':return t('No se pudo limpiar la información interna de la foto. Intente con otra imagen.','The photo metadata could not be removed. Try another image.');
+  case 'listing_financing_provider':return t('Indique el nombre del banco o financiera (2 a 80 caracteres), o elija financiamiento propio.','Enter the name of the bank or finance company (2 to 80 characters), or choose own financing.');
   case 'listing_financing_range':return t('Revise las condiciones: tasa entre 0 % y 60 %, plazo de 1 a 120 meses y prima entre 0 % y 90 % (máximo dos decimales).','Check the terms: rate 0–60 %, term 1–120 months and down payment 0–90 % (two decimals at most).');
   case 'rate_limited':return t('Recibimos muchos reportes. Intente más tarde.','Too many reports. Please try later.');
   case 'module_unavailable':return t('Esta herramienta no está activa en su cuenta.','This tool is not enabled for your account.');

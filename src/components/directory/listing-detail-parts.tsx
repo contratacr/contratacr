@@ -99,12 +99,13 @@ export function SafetyNotice({children,tone='info'}:{children:ReactNode;tone?:'i
 }
 
 /** Contact actions are callbacks: the route decides (login, V5 request form, etc.). */
-export function ContactActions({locale,onInterest,onSchedule,scheduleLabel,disabled}:{locale:string;onInterest:()=>void;onSchedule?:()=>void;scheduleLabel:string;disabled?:boolean}){
+export function ContactActions({locale,onInterest,onSchedule,scheduleLabel,disabled,extra}:{locale:string;onInterest:()=>void;onSchedule?:()=>void;scheduleLabel:string;disabled?:boolean;extra?:ReactNode}){
  const t=tr(locale);
  return <div className="grid gap-2" data-listing-actions>
   <button type="button" className={primaryButton} onClick={onInterest} disabled={disabled} data-listing-interest>{t('Me interesa','I am interested')}</button>
   {onSchedule&&<button type="button" className={secondaryButton} onClick={onSchedule} disabled={disabled} data-listing-schedule>{scheduleLabel}</button>}
   {disabled&&<p className="text-sm text-slate-700">{t('Este anuncio está reservado; el vendedor puede no aceptar nuevas solicitudes.','This listing is reserved; the seller may not accept new requests.')}</p>}
+  {extra}
  </div>;
 }
 

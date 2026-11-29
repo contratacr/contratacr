@@ -10,6 +10,8 @@ import {MIN_PHOTOS_TO_PUBLISH,inventoryErrorText,inventoryPageSchema,listingAssi
 import {idiomaDe} from '@/lib/prefijo-de-idioma';
 import {ListingPhotos} from '@/components/pro/listing-photos';
 import {ListingRequestsPanel} from '@/components/pro/listing-requests-panel';
+import {ListingFinancingPanel} from '@/components/pro/listing-financing-panel';
+import {listingMetricsSchema,type ListingMetrics} from '@/lib/directory/listing-inventory';
 
 /**
  * LOCAL PRO ONLY (multivertical V2 Pro Autos / R2 Pro Bienes raíces): generic inventory of vehicle or property
@@ -86,6 +88,10 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   finally{if(n===sequence.current)setLoading(false);}
  },[vertical,actor,locale,t]);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
+ // V7 (migration 599): views (never bots or the seller), requests by type and saves of the last 30 days, per listing.
+ const [metrics,setMetrics]=useState<ListingMetrics|null>(null);
+ useEffect(()=>{let alive=true;fetch('/api/pro/dir-listing-metrics?'+new URLSearchParams({vertical,days:'30'}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':actor}})
+  .then(r=>r.ok?r.json():null).then(j=>{const m=listingMetricsSchema.safeParse(j);if(alive&&m.success)setMetrics(m.data);}).catch(()=>{});return()=>{alive=false;};},[vertical,actor,loadedAt]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
 
  async function post(body:unknown):Promise<Result>{
@@ -205,6 +211,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   {notice&&<p role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-900">{notice}</p>}
   {actionError&&<p role="alert" data-inventory-error className="rounded-xl bg-red-50 px-4 py-3 text-sm text-red-800">{actionError}</p>}
   {page&&<ListingRequestsPanel vertical={vertical} locale={locale} actor={actor}/>}
+  {page&&vehicles&&page.sellerKind==='business'&&<ListingFinancingPanel locale={locale} actor={actor}/>}
 
   {editor&&page&&<form onSubmit={save} noValidate aria-labelledby="inventory-editor-title" data-inventory-editor={editor.mode} className="space-y-5 rounded-2xl border border-[#d7e1ea] p-4 sm:p-6">
    <h3 id="inventory-editor-title" className="text-lg font-bold">{editor.mode==='create'?t('Nuevo anuncio','New listing'):t('Editar anuncio','Edit listing')}</h3>
@@ -299,6 +306,9 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
       <p className="text-sm text-slate-700">{formatMoney(item.priceMinor,item.currency,locale)} · {t('Código','Code')} <span className="font-mono">{item.code.toUpperCase()}</span>
        {item.agentId&&page?.agents.find(a=>a.id===item.agentId)&&<> · {t('Agente','Agent')}: {page.agents.find(a=>a.id===item.agentId)?.name}</>}</p>
       {item.expiresAt&&(item.status==='published'||item.status==='reserved')&&<p className="text-xs text-slate-600">{t('Vence el','Expires on')} {formatDate(item.expiresAt,locale)}</p>}
+      {(()=>{const m=metrics?.items.find(x=>x.listingId===item.id);if(!m)return null;const req=m.requests.interest+m.requests.test_drive+m.requests.visit;
+       return <p className="text-xs text-slate-700" data-inventory-metrics={`${m.views}/${req}/${m.saves}`}>{t('Últimos 30 días','Last 30 days')}: {m.views} {m.views===1?t('vista','view'):t('vistas','views')} · {req} {req===1?t('solicitud','request'):t('solicitudes','requests')}
+        {req>0&&<> ({[m.requests.interest?`${m.requests.interest} ${t('me interesa','interested')}`:'',m.requests.test_drive?`${m.requests.test_drive} ${t('prueba de manejo','test drive')}`:'',m.requests.visit?`${m.requests.visit} ${t('visita','visit')}`:''].filter(Boolean).join(', ')})</>} · {m.saves} {m.saves===1?t('guardado','save'):t('guardados','saves')}</p>;})()}
       {item.moderationStatus==='review'&&<p className="text-xs text-amber-900">{t('En revisión por ContrataCR.','Under review by ContrataCR.')}</p>}
       {item.moderationStatus==='rejected'&&<p className="text-xs text-red-800">{t('Rechazado por moderación. Revise el contenido.','Rejected by moderation. Please review the content.')}</p>}
       {item.status==='draft'&&item.photoCount<MIN_PHOTOS_TO_PUBLISH&&<p className="text-xs text-slate-600">{t(`Fotos: ${item.photoCount} de ${MIN_PHOTOS_TO_PUBLISH} necesarias para publicar.`,`Photos: ${item.photoCount} of ${MIN_PHOTOS_TO_PUBLISH} needed to publish.`)}</p>}

@@ -26,6 +26,7 @@ export function FinanceCalculator({priceMinor,currency,financing,locale}:{priceM
   <div>
    <h2 id={id+'h'} className="text-lg font-bold">{t('Calcule una cuota aproximada','Estimate a monthly payment')}</h2>
    <p className="text-sm text-slate-700">{t('Tasa anual declarada por el vendedor','Annual rate declared by the seller')}: <strong>{financing.annualRatePct.toLocaleString({es:'es-CR',en:'en-US'}[idiomaDe(locale)])} %</strong> · {t('declarada el','declared on')} {formatDate(financing.declaredAt,locale)}</p>
+   <p className="text-sm text-slate-700" data-finance-provider={financing.providerKind??'own'}>{financing.providerKind==='bank'&&financing.providerName?t(`Financiamiento con ${financing.providerName}, según el vendedor.`,`Financing with ${financing.providerName}, as stated by the seller.`):t('Financiamiento propio del vendedor.','Financing offered by the seller.')}</p>
   </div>
   <div className="grid gap-3 sm:grid-cols-2">
    <label className="block text-sm font-medium" htmlFor={id+'d'}>{t('Prima','Down payment')} ({currency==='USD'?'US$':'₡'})

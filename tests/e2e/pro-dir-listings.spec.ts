@@ -289,3 +289,55 @@ test('V6/R1/R2/R3: private seller without Pro, property visit request and agent 
   await expectNoHorizontalOverflow(op);
  }finally{await sc.close();await bc.close();for(const a of [seller,buyer,outsider,agent])await cleanupDisposableAccount(a);await f.cleanup();}
 });
+
+// V7 (2026-11-29, migration 599): a dealer declares bank financing for its page, the public calculator names the bank;
+// listing views are counted once per device and day from a real browser request only (never a crawler, never the
+// seller, never Playwright's own page loads, which carry navigator.webdriver); a buyer saves the listing and finds it
+// in Mi panel › Guardados; the seller sees views, requests by type and saves in the inventory.
+test('V7: declared financing with provider, bot-free views, saves and seller metrics',async({context,browser},info)=>{
+ test.skip(!listingsOn,'Classified listings are OFF by owner decision.');
+ test.setTimeout(420000);local(info.project.use.baseURL);
+ const tag=label(),db=dirDb(),f=await ownerFixture(context,'dirv7-'+tag),buyer=await createDisposableAccount({prefix:'dir-saver'});
+ const ua='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+ const anon=await browser.newContext({baseURL:origin}),viewer=await browser.newContext({baseURL:origin,userAgent:ua}),crawler=await browser.newContext({baseURL:origin,userAgent:'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)'}),bc=await browser.newContext({baseURL:origin});
+ try{
+  const owner=f.owner,headers=headersFor(owner),hilux=await vehicleModel(db);
+  await chooseEdition(f.db,owner.id,'autos');
+  const slug=`agencia-v7-${tag}`,dealer=await seedPlace(db,{slug,vertical:'vehicle_dealer',name:`Agencia V7 ${tag}`});
+  await claimByEmail(context,slug,db);
+  const noName=await context.request.post(`${origin}/api/pro/dir-listing-financing`,{headers,data:{actionId:uid(),placeId:dealer.placeId,revision:0,financing:{annualRatePct:12.5,maxTermMonths:72,minDownPaymentPct:20,providerKind:'bank'}}});
+  expect(noName.status()).toBe(422);expect((await noName.json()).reason).toBe('listing_financing_provider');
+  // Declare it in the inventory screen.
+  const page=await context.newPage();await gotoOK(page,'/dashboard/pro/inventario/vehiculos');
+  const form=page.locator(`[data-listing-financing-place="${slug}"]`);await expect(form).toBeVisible({timeout:60000});
+  await form.getByLabel('Banco o financiera').check();await form.locator('[data-financing-provider-name]').fill('Banco Prueba E2E');
+  await form.locator('[data-financing-rate]').fill('12,5');await form.locator('[data-financing-term]').fill('72');await form.locator('[data-financing-down]').fill('20');
+  await form.locator('[data-financing-save]').click();await expect(form.locator('[data-financing-message="ok"]')).toBeVisible({timeout:45000});
+  await expectNoHorizontalOverflow(page);
+  const declared=(await db.from('dir_listing_financing').select('provider_kind,provider_name,annual_rate_pct,status').eq('place_id',dealer.placeId).single()).data;
+  expect(declared).toMatchObject({provider_kind:'bank',provider_name:'Banco Prueba E2E',status:'active'});expect(Number(declared!.annual_rate_pct)).toBe(12.5);
+  // A business listing that offers financing: the public calculator names the bank, as declared.
+  const v=await seedListing(db,owner.id,{listing:{vertical:'vehiculos',sellerKind:'business',placeId:dealer.placeId,title:`Hilux financiada ${tag}`,description:'Agencia con financiamiento bancario disponible.',priceMinor:2000000000,currency:'CRC',adminArea1:'San José',adminArea2:'San José'},
+   vehicle:{...hilux,year:2021,condition:'used',sellerFinancing:true}});
+  const ap=await anon.newPage();await gotoOK(ap,`/vehiculos/v/x-${v.code}`);
+  await expect(ap.locator('[data-finance-calculator]')).toBeVisible();await expect(ap.locator('[data-finance-provider="bank"]')).toContainText('Banco Prueba E2E');
+  // Views: a real browser request counts once per device and day; crawlers and the seller never count.
+  const view=(c:import('playwright/test').BrowserContext)=>c.request.post(`${origin}/api/anuncios/${v.code}/vista`,{headers:{Origin:origin}});
+  expect(await (await view(viewer)).json()).toEqual({counted:true});
+  expect(await (await view(viewer)).json()).toEqual({counted:false});
+  expect(await (await view(crawler)).json()).toEqual({counted:false});
+  expect(await (await context.request.post(`${origin}/api/anuncios/${v.code}/vista`,{headers:{Origin:origin,'user-agent':ua}})).json()).toEqual({counted:false});
+  // Saves: a signed-in buyer saves it; the seller cannot save its own listing.
+  await login(bc,buyer);
+  const saved=await bc.request.post(`${origin}/api/anuncios/${v.code}/guardar`,{headers:{Origin:origin},data:{saved:true}});expect(await saved.json()).toEqual({saved:true});
+  expect(await (await bc.request.get(`${origin}/api/anuncios/${v.code}/guardar`)).json()).toEqual({saved:true,signedIn:true});
+  expect((await context.request.post(`${origin}/api/anuncios/${v.code}/guardar`,{headers:{Origin:origin},data:{saved:true}})).status()).toBe(409);
+  const bp=await bc.newPage();await gotoOK(bp,`/vehiculos/v/x-${v.code}`);await expect(bp.locator('[data-listing-save="saved"]')).toBeVisible({timeout:45000});
+  await gotoOK(bp,'/dashboard/profesional?tab=saved&vista=listas');await expect(bp.locator(`[data-saved-listing="${v.code}"]`)).toBeVisible({timeout:60000});
+  // Seller metrics: exactly one view (Playwright page loads and the crawler did not count), no requests, one save.
+  const metrics=await (await context.request.get(`${origin}/api/pro/dir-listing-metrics?vertical=vehiculos&days=30`,{headers})).json();
+  expect(metrics.items.find((i:{code:string})=>i.code===v.code)).toMatchObject({views:1,saves:1,requests:{interest:0,test_drive:0,visit:0}});
+  await gotoOK(page,'/dashboard/pro/inventario/vehiculos');
+  await expect(page.locator(`[data-inventory-item="${v.code}"] [data-inventory-metrics="1/0/1"]`)).toBeVisible({timeout:60000});
+ }finally{for(const c of [anon,viewer,crawler,bc])await c.close();await cleanupDisposableAccount(buyer);await f.cleanup();}
+});

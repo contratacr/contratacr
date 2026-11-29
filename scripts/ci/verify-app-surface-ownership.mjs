@@ -100,8 +100,8 @@ const handlerRules = [
   [/^\/api\/lugar\/\[slug\]\/reporte$/, "pro-dir-places.spec.ts"],
   [/^\/api\/lugar\/\[slug\]\/(?:reclamo|contacto|resenas)$/, "pro-dir-claims-reviews.spec.ts"],
   [/^\/api\/reclamos\/\[id\]\/(?:codigo|verificar|buzon-prueba)$/, "pro-dir-claims-reviews.spec.ts"],
-  [/^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests)$/, "pro-dir-listings.spec.ts"],
-  [/^\/api\/anuncios\/(?:\[code\]\/solicitud|foto\/\[id\])$/, "pro-dir-listings.spec.ts"],
+  [/^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, "pro-dir-listings.spec.ts"],
+  [/^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/pro\/menu$/, "pro-dir-menu.spec.ts"],
   // Place features round (2026-11-17): reservations/waitlist, Q&A, saved lists, events + «Pedir», brands.
   [/^\/api\/lugar\/\[slug\]\/reservas$/, "pro-dir-reservations.spec.ts"],

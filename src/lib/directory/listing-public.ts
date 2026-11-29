@@ -46,6 +46,8 @@ export type PublicListing=PublicVehicleListing|PublicPropertyListing;
  * renders when the page receives this object, and it always shows FINANCE_DISCLAIMER.
  */
 export type DeclaredFinancing={annualRatePct:number;maxTermMonths:number;minDownPaymentPct:number;declaredAt:string;
+ /** V7 (migration 599): own financing of the dealer or a bank/finance company (with its name), as declared. */
+ providerKind?:'own'|'bank';providerName?:string|null;
  /** Always true: ContrataCR does not verify these terms; the page must say «declarada por el vendedor». */
  declaredBySeller:true};
 
@@ -58,7 +60,8 @@ export function mapDeclaredFinancing(raw:unknown):DeclaredFinancing|null{
  if(!raw||typeof raw!=='object')return null;
  const r=raw as Record<string,unknown>,rate=n(r.annualRatePct),term=n(r.maxTermMonths),down=n(r.minDownPaymentPct),at=s(r.declaredAt);
  if(rate==null||term==null||down==null||!at||r.declaredBySeller!==true)return null;
- return {annualRatePct:rate,maxTermMonths:term,minDownPaymentPct:down,declaredAt:at,declaredBySeller:true};
+ return {annualRatePct:rate,maxTermMonths:term,minDownPaymentPct:down,declaredAt:at,declaredBySeller:true,
+  providerKind:r.providerKind==='bank'?'bank':'own',providerName:r.providerKind==='bank'?s(r.providerName):null};
 }
 
 /**

@@ -92,10 +92,13 @@ export async function POST(req:Request){
   const extension=canonical.mimeType==='application/pdf'?'.pdf':'.jpg';
   if(reservation.objectPath.split('/')[1]!==input.fileId+extension||file.id!==input.fileId||file.taskId!==input.taskId||file.actorId!==a.user.id||file.name!==name||file.mimeType!==canonical.mimeType||file.sha256!==sha256||file.sizeBytes!==canonical.bytes.length)return fail(503,'No se pudo comprobar la reserva.');
   const bucket=a.db.storage.from(bucketName),uploaded=await bucket.upload(reservation.objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
-  if(uploaded.error&&String((uploaded.error as {statusCode?:string|number}).statusCode)!=='409')return fail(503,'No se pudo completar la subida. Reintente el mismo archivo.');
-  // A twin request with the same file id loses the upload race (409) while the winner is still writing the object: wait briefly for it instead of failing an exact retry.
+  // A twin request with the same file id loses the upload race while the winner is still writing the object. Storage
+  // does not always answer 409 for that race (CI run 46251486366: the twin got a 503 within 190 ms), so ANY upload
+  // error waits for the object instead of failing an exact retry; the sha256 check below still refuses other bytes,
+  // and a real storage failure leaves no object, so it still ends in 503 after the wait (about 5 s).
   let stored=await bucket.download(reservation.objectPath);
-  for(let attempt=0;attempt<8&&uploaded.error&&(stored.error||!stored.data||stored.data.size!==canonical.bytes.length);attempt++){await new Promise(resolve=>setTimeout(resolve,250));stored=await bucket.download(reservation.objectPath);}
+  for(let attempt=0;attempt<16&&uploaded.error&&(stored.error||!stored.data||stored.data.size!==canonical.bytes.length);attempt++){await new Promise(resolve=>setTimeout(resolve,attempt<4?250:400));stored=await bucket.download(reservation.objectPath);}
+  if(uploaded.error&&(stored.error||!stored.data))return fail(503,'No se pudo completar la subida. Reintente el mismo archivo.');
   if(stored.error||!stored.data||stored.data.size!==canonical.bytes.length)return fail(503,'No se pudo comprobar la subida.');
   if(digest(new Uint8Array(await stored.data.arrayBuffer()))!==sha256)return fail(503,'El archivo almacenado no coincide.');
   const ready=await a.db.rpc('pro_team_task_file_ready',{p_actor:a.user.id,p_grant:input.grantId,p_task:input.taskId,p_file:input.fileId,p_sha256:sha256});if(ready.error)return dbError(ready.error);

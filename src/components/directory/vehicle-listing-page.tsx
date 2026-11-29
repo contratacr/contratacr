@@ -11,11 +11,13 @@ import {ContactActions,ListingFooter,ListingGallery,LocationLine,PriceBlock,Safe
 export type VehicleListingPageProps={
  listing:PublicVehicleListing;locale:string;
  onInterest:()=>void;onScheduleTestDrive?:()=>void;
+ /** V7: "Guardar" button (client), placed under the contact actions. */
+ saveSlot?:import('react').ReactNode;
  /** Only dealers that declared terms; the calculator is hidden otherwise. */
  financing?:DeclaredFinancing|null;
  reportHref:string;
 };
-export function VehicleListingPage({listing,locale,onInterest,onScheduleTestDrive,financing,reportHref}:VehicleListingPageProps){
+export function VehicleListingPage({listing,locale,onInterest,onScheduleTestDrive,saveSlot,financing,reportHref}:VehicleListingPageProps){
  const t=tr(locale),en=locale==='en',section=en?'/en/vehiculos':'/vehiculos';
  const yesNo=(v:boolean|null)=>v==null?null:v?t('Sí (declarado)','Yes (declared)'):t('No (declarado)','No (declared)');
  const specs:Spec[]=[
@@ -68,7 +70,7 @@ export function VehicleListingPage({listing,locale,onInterest,onScheduleTestDriv
     <div className="space-y-4 rounded-2xl border border-[#d7e1ea] p-5 shadow-sm">
      <PriceBlock listing={listing} locale={locale}/>
      <LocationLine listing={listing} locale={locale}/>
-     <ContactActions locale={locale} onInterest={onInterest} onSchedule={onScheduleTestDrive} scheduleLabel={t('Agendar prueba de manejo','Book a test drive')} disabled={reserved}/>
+     <ContactActions locale={locale} onInterest={onInterest} onSchedule={onScheduleTestDrive} scheduleLabel={t('Agendar prueba de manejo','Book a test drive')} disabled={reserved} extra={saveSlot}/>
     </div>
     <SellerBlock listing={listing} locale={locale}/>
     <SafetyNotice><p>{t('Vea el vehículo en persona y revise los documentos antes de entregar dinero. No pague apartados por transferencia a desconocidos.','See the vehicle in person and check the papers before handing over money. Do not send holding deposits to strangers.')}</p></SafetyNotice>

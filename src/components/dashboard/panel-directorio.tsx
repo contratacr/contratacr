@@ -5,6 +5,7 @@ import { PanelListSkeleton } from "@/components/ui/content-loading";
 import { MyListsTabs, type ListSuggestion } from "@/components/directory/my-lists-tabs";
 import { MyReservationsList } from "@/components/directory/my-reservations-list";
 import { PlaceThreads } from "@/components/directory/place-threads";
+import { SavedListingsSection } from "@/components/directory/saved-listings-section";
 import type { SavedList } from "@/lib/directory/place-features";
 import type { MyReservationRow } from "@/lib/directory/my-reservations";
 
@@ -39,6 +40,7 @@ export function PanelMisListas() {
   return (
     <div data-lists-page data-panel-lists className="text-[#162543]">
       <MyListsTabs locale={locale} initial={carga.datos.items} origin={window.location.origin} suggestions={carga.datos.suggestions} embedded />
+      <SavedListingsSection locale={locale} />
     </div>
   );
 }

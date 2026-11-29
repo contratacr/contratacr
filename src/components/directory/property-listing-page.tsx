@@ -10,9 +10,11 @@ import {ContactActions,ListingFooter,ListingGallery,LocationLine,PriceBlock,Safe
 export type PropertyListingPageProps={
  listing:PublicPropertyListing;locale:string;
  onInterest:()=>void;onScheduleVisit?:()=>void;
+ /** V7: "Guardar" button (client), placed under the contact actions. */
+ saveSlot?:import('react').ReactNode;
  reportHref:string;
 };
-export function PropertyListingPage({listing,locale,onInterest,onScheduleVisit,reportHref}:PropertyListingPageProps){
+export function PropertyListingPage({listing,locale,onInterest,onScheduleVisit,saveSlot,reportHref}:PropertyListingPageProps){
  const t=tr(locale),en=locale==='en',section=en?'/en/inmuebles':'/inmuebles',rent=listing.operation==='rent';
  const yes=(v:boolean|null)=>v==null?null:v?t('Sí','Yes'):t('No','No');
  const type=PROPERTY_TYPE_LABELS[listing.propertyType]?.[en?'en':'es']??listing.propertyType;
@@ -64,7 +66,7 @@ export function PropertyListingPage({listing,locale,onInterest,onScheduleVisit,r
    <aside className="space-y-4 lg:sticky lg:top-6 lg:self-start" aria-label={t('Precio y contacto','Price and contact')}>
     <div className="space-y-4 rounded-2xl border border-[#d7e1ea] p-5 shadow-sm">
      <PriceBlock listing={listing} locale={locale} suffix={rent?t('al mes','per month'):undefined}/>
-     <ContactActions locale={locale} onInterest={onInterest} onSchedule={onScheduleVisit} scheduleLabel={t('Agendar visita','Book a visit')} disabled={reserved}/>
+     <ContactActions locale={locale} onInterest={onInterest} onSchedule={onScheduleVisit} scheduleLabel={t('Agendar visita','Book a visit')} disabled={reserved} extra={saveSlot}/>
     </div>
     <SellerBlock listing={listing} locale={locale}/>
     {rent
