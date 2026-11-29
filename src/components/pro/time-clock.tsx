@@ -6,6 +6,7 @@ import {formatMinutes} from '@/lib/pro/time-tracking';
 import {paymentToday} from '@/lib/pro/invoice-payments';
 import {PRO_TIMER_CHANGED} from '@/lib/pro/round8';
 import {timesheetCsv,timesheetDecisionResultSchema,timesheetSchema,weekStartOf,type Timesheet} from '@/lib/pro/operations';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-C (row 22): weekly timesheets of the team over the existing hours (timers, manual entries and the
@@ -53,7 +54,7 @@ export function WeeklyTimesheets(){
   </div>
   {error&&<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-700"><p>{error}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
   {notice&&<p role="status" className="text-sm text-[#0f7a3d]">{notice}</p>}
-  {loading&&!sheet&&<p role="status" className="text-sm text-[#52627a]">{t('Cargando hoja de horas…','Loading timesheet…')}</p>}
+  {loading&&!sheet&&<PanelListSkeleton compacto rows={3} />}
   {sheet&&<>
    {!!sheet.open.length&&<div data-time-clock-open className="space-y-2 rounded-xl bg-[#eaf7fb] p-3 text-sm"><p className="font-semibold text-[#162543]">{t('En jornada ahora','Clocked in now')}</p>
     <ul className="space-y-1">{sheet.open.map(o=><li key={o.personKey+o.startedAt} className="break-words text-[#3d5068]"><span className="font-semibold text-[#162543]">{o.personName}</span> · {o.workTitle??''}{o.taskTitle?' · '+o.taskTitle:''} · {o.status==='running'?t('desde las ','since ')+time(o.startedAt):t('por revisar','to review')}{o.location?' · '+t('con ubicación','with location'):''}</li>)}</ul></div>}

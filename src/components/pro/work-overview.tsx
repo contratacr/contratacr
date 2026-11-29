@@ -9,6 +9,7 @@ import {workOverviewSchemas,type WorkOverview as Part,type WorkOverviewPart} fro
 import {useProSearchParams} from './use-pro-search-params';
 import {defaultOverviewLayout,type OverviewLayout,type OverviewWidget} from '@/lib/pro/round8';
 import {OverviewLayoutBar} from './overview-layout';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 type View='estimates'|'contracts'|'schedule'|'costs'|'tasks'|'updates'|'changes'|'selections'|'allowances'|'client'|'time';
 type Facts={workId:string;phase:string;planStart:string|null;planEnd:string|null;contractStatus:'draft'|'shared'|'accepted'|'declined'|null;estimateAccepted:boolean;estimateAwaitingContinue?:boolean};
@@ -35,7 +36,7 @@ function Widget({name,legacy,title,state,children,footer,place}:{name:string;leg
  return <section data-work-overview-widget={name} data-work-summary-block={legacy} aria-label={title} className={card} style={place?{order:place.order}:undefined} hidden={place?.hidden||undefined}>
   <h3 className="font-semibold">{title}</h3>
   {failed&&loading?<div role="alert" data-work-overview-error className="space-y-2 text-sm"><p>{en?'This block could not be loaded.':'No se pudo cargar este bloque.'}</p><Button type="button" variant="outline" className="min-h-11" onClick={retry}>{en?'Retry':'Reintentar'}</Button></div>
-   :loading?<p role="status" className={muted}>{en?'Loading…':'Cargando…'}</p>:<div className="min-w-0 flex-1 space-y-2">{children}</div>}
+   :loading?<PanelListSkeleton compacto rows={3} />:<div className="min-w-0 flex-1 space-y-2">{children}</div>}
   {footer&&<div className="flex flex-wrap gap-2">{footer}</div>}
  </section>;
 }

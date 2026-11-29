@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {dailyLogCrewResultSchema,dailyLogCrewSchema,type DailyLogCrew} from '@/lib/pro/operations';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-C (row 20): crew present in one daily log entry, chosen from the team (owner and active company
@@ -31,7 +32,7 @@ export function DailyLogCrewPicker({workId,logId,onSaved,onCancel}:{workId:strin
  return <div data-daily-log-crew className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
   <p className="font-semibold text-[#162543]">{t('Personal presente (del equipo)','Crew present (from the team)')}</p>
   <p className="text-xs text-[#52627a]">{t('Marque quién estuvo en la obra y, si quiere, sus horas. El resumen de personas y horas de la entrada se actualiza solo.','Tick who was on site and, if you want, their hours. The entry’s people and hours summary updates automatically.')}</p>
-  {!data&&!failed&&<p role="status">{t('Cargando equipo…','Loading team…')}</p>}
+  {!data&&!failed&&<PanelListSkeleton compacto rows={3} />}
   {failed&&<div role="alert" className="space-y-2"><p>{t('No se pudo cargar el equipo.','Could not load the team.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
   {data&&<ul className="min-w-0 divide-y divide-[#eef2f6]">{rows.map(r=>{const gone=!data.people.some(p=>p.key===r.key);return <li key={r.key} data-daily-log-crew-person={r.name} className="flex min-w-0 flex-wrap items-center justify-between gap-2 py-1.5">
    <label className="flex min-h-11 min-w-0 flex-1 items-center gap-2"><input type="checkbox" className="h-5 w-5" checked={r.on} disabled={busy||gone} onChange={e=>setRows(old=>old.map(x=>x.key===r.key?{...x,on:e.target.checked}:x))}/><span className="min-w-0 break-words">{r.name}{gone?' · '+t('ya no está en el equipo','no longer on the team'):''}</span></label>

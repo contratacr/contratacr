@@ -8,6 +8,7 @@ import {proMoney} from '@/lib/pro/money';
 import {proCount} from '@/lib/pro/plural';
 import {formatMinutes} from '@/lib/pro/time-tracking';
 import {bpsLabel,percentToBps,shareCents,workBillingCreateSchema,workBillingSourcesSchema,type WorkBillingSources} from '@/lib/pro/work-billing';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 /** Round 7A: quantity ⇄ percentage of a quote line (the server still records the percentage). */
 const decimalText=(value:number,en:boolean)=>new Intl.NumberFormat(en?'en-US':'es-CR',{maximumFractionDigits:2,useGrouping:false}).format(Math.round(value*100)/100);
 
@@ -82,7 +83,7 @@ function WorkBillingDialog({accountId,workId,onClose}:{accountId:string;workId:s
   <div data-work-billing className="min-w-0 space-y-5">
    <p className="text-sm text-[#52627a]">{t('Prepara un borrador interno de factura. No se emite, no se envía ni se cobra nada. Lo que incluya queda marcado como facturado mientras el borrador esté activo; si lo archiva, vuelve a quedar disponible.','Prepares an internal invoice draft. Nothing is issued, sent or charged. What you include is marked as billed while the draft is active; archiving it makes it available again.')}</p>
    {loadError?<div role="alert" className="space-y-2"><p>{t('No se pudo cargar lo que se puede facturar.','Could not load what can be billed.')}</p><Button variant="outline" onClick={()=>void load(true)}>{t('Reintentar','Retry')}</Button></div>
-   :!data?<p role="status">{t('Cargando…','Loading…')}</p>:<>
+   :!data?<PanelListSkeleton compacto rows={3} />:<>
     <dl data-work-billing-summary className="grid min-w-0 gap-2 rounded-2xl bg-[#f3f8fb] p-4 text-sm sm:grid-cols-2">
      <div><dt className="text-[#52627a]">{t('Importe acordado','Agreed amount')}</dt><dd className="font-bold" data-work-billing-agreed>{data.agreedCents===null?t('Sin definir','Not set'):money(data.agreedCents)}</dd></div>
      <div><dt className="text-[#52627a]">{t('Ya facturado del contrato (borradores activos)','Contract already billed (active drafts)')}</dt><dd className="font-bold" data-work-billing-billed>{money(data.billedContractCents)}</dd></div>

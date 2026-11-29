@@ -5,6 +5,7 @@ import {proMoney} from '@/lib/pro/money';
 import {csvAmount,proCsv} from '@/lib/pro/reports';
 import {timeReportSchema,type TimeReport} from '@/lib/pro/round9';
 import {globalTrackerSchema,type GlobalRow} from '@/lib/pro/selection-boards';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Area E: three more report tabs. Time billing by team member and by project (same time ledger as the Hours view, through
@@ -23,7 +24,7 @@ function TimeBilling({actor,by,from,to,en}:{actor:string;by:'member'|'project';f
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch('/api/pro/time-report?'+new URLSearchParams({from:start,to:end}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':actor}});if(!r.ok)throw Error();setReport(timeReportSchema.parse(await r.json()));}catch{setFailed(true);}},[actor,start,end]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el reporte de horas.','Could not load the time report.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!report)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!report)return <PanelListSkeleton compacto rows={3} />;
  const rows=by==='member'?report.byPerson.map(x=>({key:x.key,name:x.name,minutes:x.minutes,cents:x.billableCents})):report.byWork.map(x=>({key:x.workId,name:x.title,minutes:x.minutes,cents:x.billableCents}));
  const hours=(m:number)=>(m/60).toFixed(2).replace(/\.00$/,'');
  return <div data-report-time={by} className="space-y-3">
@@ -41,7 +42,7 @@ function SelectionsReport({actor,from,to,en}:{actor:string;from:string;to:string
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  const shown=useMemo(()=>(rows??[]).filter(r=>{if(!from&&!to)return true;return [r.dueDate,r.orderedOn,r.deliveredOn].some(d=>!!d&&(!from||d>=from)&&(!to||d<=to));}),[rows,from,to]);
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el reporte.','Could not load the report.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!rows)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!rows)return <PanelListSkeleton compacto rows={3} />;
  const money=(c:number|null)=>c===null?'—':proMoney(c/100,en),approved=shown.filter(r=>r.state==='approved'),total=approved.reduce((s,r)=>s+(r.totalCents??0),0);
  return <div data-report-selections className="space-y-3">
   <p className="text-xs text-[#52627a]">{t('Todos los ítems de selección de todos sus trabajos. Con un período elegido, se incluyen los ítems con fecha límite, de pedido o de entrega dentro del período.','Every selection item of all your jobs. With a period chosen, items with a due, order or delivery date inside the period are included.')}</p>

@@ -6,6 +6,7 @@ import {proMoney} from '@/lib/pro/money';
 import {proCount} from '@/lib/pro/plural';
 import {proCsv,csvAmount} from '@/lib/pro/reports';
 import {financeReportSchema,paymentMethodLabel,poLinesFromSources,poSourcesSchema,vatRowLabel,type FinanceReport,type PoSourceLine,type PoSources} from '@/lib/pro/round11';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 11 (rows 23, 55): accounting reports — receivables aging per customer, payments received and the
@@ -29,7 +30,7 @@ export function FinanceReportTabs({actor,tab,from,to}:{actor:string;tab:FinanceT
  // Fix 13: financial reports are for the owner, Administrator and Manager.
  if(denied)return <p role="status" data-pro-report-denied className="text-sm text-[#52627a]">{t('Su rol en esta empresa no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>;
  if(error)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el reporte.','Could not load the report.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando reporte…','Loading report…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const stamp=data.today;
  if(tab==='customers'){
   const exportRows=()=>download(`cuentas-por-cobrar-${stamp}.csv`,[[t('Cliente','Customer'),t('Pendiente total','Total outstanding'),'0-30','31-60','61-90',t('Más de 90 días','Over 90 days'),t('Facturas con saldo','Open invoices'),t('Días de la más antigua','Oldest (days)')],
@@ -90,7 +91,7 @@ export function PoFromSources({actor,workId,disabled,onUse,onCancel}:{actor:stri
  return <section data-po-from-sources className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4">
   <div><h4 className="font-bold text-[#162543]">{t('Crear orden desde el trabajo','Create order from the job')}</h4><p className="text-sm text-[#52627a]">{t('Marque lo que desea pedir. Se abre el formulario de siempre con esas líneas; el precio del proveedor es su costo interno cuando lo registró.','Check what you want to order. The usual form opens with those lines; the supplier price is your internal cost when you recorded it.')}</p></div>
   {error?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar la cotización, las selecciones ni el presupuesto.','Could not load the quote, selections or budget.')}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>:<>
+  :!data?<PanelListSkeleton compacto rows={3} />:<>
    <fieldset className="space-y-2"><legend className="font-semibold">{t('Cotización aceptada','Accepted quote')}{data.quoteTitle?` · ${data.quoteTitle}`:''}</legend>
     {data.quoteLines.length===0?<p className="text-sm text-[#52627a]">{t('Este trabajo no tiene una cotización aceptada con líneas.','This job has no accepted quote with lines.')}</p>:data.quoteLines.map(line=><label key={line.key} className={row}><input type="checkbox" className={box} data-po-source={line.key} checked={picked.has(line.key)} disabled={disabled} onChange={()=>toggle(line.key)}/><span className="min-w-0"><span className="block font-semibold break-words">{line.description}</span><span className="block text-xs text-[#52627a]">{line.quantity.toLocaleString(en?'en-US':'es-CR')} {line.unit} · {t('costo interno','internal cost')}: {money(line.unitCostCents)}</span></span></label>)}</fieldset>
    <fieldset className="space-y-2"><legend className="font-semibold">{t('Selecciones aprobadas','Approved selections')}</legend>

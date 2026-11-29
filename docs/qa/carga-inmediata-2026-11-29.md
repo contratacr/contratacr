@@ -106,3 +106,20 @@ Local evidence (production build of `origin/test` f7b33be30 plus these changes, 
 - `verify-brand-wordmark` and `verify-instant-paint`: pass.
 - `search-first-paint-stable`, `services`, `marketplace-progressive-loading`, `public-smoke`, `un-solo-panel` and `home-return-performance`: 168 passed. The same 15 failed on a pristine `origin/test` build with the same environment, so those failures come from the directory-on environment and are not caused by this change.
 - Statuses: `/empleos/<missing>` 404, `/yo` without a session 307, `/vehiculos` 404 (listings off), `/dashboard/cliente` 307.
+
+## 7. Third pass: test first byte, Pro loading states
+
+**Where test's first byte goes.** A test-only `Server-Timing` header was added (`CCR_SERVER_TIMING`, set only by the test deploy; production config untouched). Workers Logs were turned on for the test Worker only, at 5 % head sampling.
+- `/api/health`: `worker;dur=1` but a first byte of 1.2-1.6 s. `/terminos`: `worker;dur=300` and 1.7 s.
+- The 300 ms is the root layout's bounded supply-count read (`src/app/layout.tsx`, 300 ms cap) while the test database is down. With the database up it is cached and costs nothing.
+- **Every request reports `isolate n=1`** (25 sequential requests, never a reused isolate). Each request on test starts a fresh Worker isolate. The roughly 1 s before the Worker runs is the isolate start-up, which Server-Timing cannot see.
+- Production answers `/api/health` in about 0.07 s with the same code, so its isolates are reused.
+- A test-only diagnostic step in the Cloudflare workflow now tails the Worker during each test deploy and prints each invocation's outcome, CPU and wall time, to show why the isolate is discarded (for example an exceeded memory limit). Results: see the report back for the run.
+
+**Pro loading states.** About 183 plain "Cargando..." / "Loading..." section states in 141 files under `src/components/pro` now use the prod `PanelListSkeleton compacto`. Kept on purpose:
+- button labels ("Guardando...", "Cargando..." on load-more buttons);
+- combined error-or-loading status lines that carry a retry (`leads-workspace`, `quote-choices`);
+- status strings that are not a body (`contact-form-builder`, `lead-log`);
+- copy dictionaries.
+
+Pro specs that asserted the old text now assert the skeleton (`[data-panel-loading]`): `pro-lazy-sections`, `pro-usability`, `pro-work-budget-journey`, `pro-manual-lead-work-journey`, `pro-private-estimates-journey`, `pro-header-parity`.

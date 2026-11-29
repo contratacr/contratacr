@@ -7,6 +7,7 @@ import {privateEstimateMoney} from './private-estimate-preview';
 import {ProposalClosing,ProposalGallery,useProposalPublication} from './estimate-proposal';
 import {QuoteLineResponse} from './quote-line-response';
 import type {LineResponse} from '@/lib/pro/quote-recorded-acceptance';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const api='/api/pro/quote-line-decisions';
 /**
@@ -43,7 +44,7 @@ export function QuoteLineDecisions({actor,publicationId}:{actor:string;publicati
   catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo; la misma decisión no se duplica.','Could not confirm the save. Try again; the same decision is not duplicated.'));}finally{setBusy(null);}
  }
  if(failed&&!view)return <div role="alert" className="space-y-2 rounded-2xl border border-[#d7e1ea] p-3 text-sm"><p>{t('No se pudo cargar la propuesta por partidas.','Could not load the item proposal.')}</p><Button type="button" variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!view)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando la propuesta por partidas…','Loading the item proposal…')}</p>;
+ if(!view)return <PanelListSkeleton compacto rows={3} />;
  if(!view.lines.length)return null;
  const money=(cents:number)=>privateEstimateMoney(cents,view.currency,en),client=view.side==='client',canDecide=view.canDecide&&!response;
  const qty=(line:QuoteLine)=>new Intl.NumberFormat(en?'en-US':'es-CR',{maximumFractionDigits:3}).format(line.qtyMilli/1000)+(line.unit?' '+line.unit:'');

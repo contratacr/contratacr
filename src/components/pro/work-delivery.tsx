@@ -12,6 +12,7 @@ import {useProServiceRefresh} from './use-pro-child-guard';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {deliveryContentSchema,emptyDelivery,type DeliveryContent,type DeliveryMutation,type DeliveryVersion,type DeliveryView} from '@/lib/pro/work-delivery';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 const api='/api/pro/work-delivery',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 export type WorkDeliveryState={dirty:boolean;busy:boolean};
 type StateCallback={onStateChange?:(state:WorkDeliveryState)=>void};
@@ -140,7 +141,7 @@ function DeliverySession({workId,requestId,onStateChange,accountId}:{workId?:str
   }finally{busy.current=false;if(active.current)setPhotoReading(false);}
  }
  if(view?.side==='client'&&!view.versions.length&&!error&&!loading)return null;
- if(loading&&!view)return <p role="status">{t('Cargando constancia…','Loading report…')}</p>;
+ if(loading&&!view)return <PanelListSkeleton compacto rows={3} />;
  return <section data-work-delivery className="space-y-4 rounded-2xl border border-[#d7e1ea] p-4">
   <h3 className="font-bold">{t('Constancia del trabajo','Work report')}</h3><p className="text-sm text-[#52627a]">{t('Resumen de lo realizado y recomendaciones para su próxima visita.','Work summary and recommendations for your next visit.')}</p>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="text-sm text-[#175b42]">{notice}</p>}

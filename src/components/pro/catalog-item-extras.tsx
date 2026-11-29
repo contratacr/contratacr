@@ -7,6 +7,7 @@ import {productDetailSchema,type ProductDetail} from '@/lib/pro/catalog-details'
 import {WORK_FILE_MAX_BYTES} from '@/lib/pro/work-files';
 import type {ExpenseSupplier} from '@/lib/pro/expenses';
 import {z} from 'zod';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Round 7C: image and preferred vendor (from the vendor directory) of one catalog item. */
 export function CatalogItemExtras({productId,disabled=false}:{productId:string;disabled?:boolean}){
@@ -16,7 +17,7 @@ export function CatalogItemExtras({productId,disabled=false}:{productId:string;d
  async function send(body:Record<string,unknown>){if(!detail||busy)return;setBusy(true);setError('');try{const response=await fetch('/api/pro/catalog-details',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({actionId:crypto.randomUUID(),productId,revision:detail.revision,...body})});const result=await response.json().catch(()=>({}));if(response.status===409){setError(en?'The item changed. It was refreshed; try again.':'El artículo cambió. Se actualizó; intente de nuevo.');await load();return;}if(!response.ok)throw Error(typeof result.error==='string'?result.error:'');setDetail(productDetailSchema.parse(result.detail));}catch(caught){setError(caught instanceof Error&&caught.message?caught.message:(en?'Could not save. Try again.':'No se pudo guardar. Intente de nuevo.'));}finally{setBusy(false);}}
  async function upload(file:File){if(file.size>WORK_FILE_MAX_BYTES){setError((en?'The image exceeds ':'La imagen supera ')+Math.round(WORK_FILE_MAX_BYTES/1048576)+' MB.');return;}const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>{const value=String(reader.result);resolve(value.slice(value.indexOf(',')+1));};reader.readAsDataURL(file);});await send({action:'upload_image',name:file.name.slice(0,160)||'imagen.jpg',data});}
  if(loadError)return <p role="alert" className="text-sm">{en?'Could not load image and vendor.':'No se pudieron cargar la imagen y el proveedor.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>;
- if(!detail)return <p role="status" className="text-sm text-[#52627a]">{en?'Loading image and vendor…':'Cargando imagen y proveedor…'}</p>;
+ if(!detail)return <PanelListSkeleton compacto rows={3} />;
  const selected=detail.vendorId&&detail.vendorName?{id:detail.vendorId,name:detail.vendorName} as ExpenseSupplier:undefined;
  return <section data-catalog-extras className="min-w-0 space-y-3 rounded-2xl border border-[#e5e7eb] p-4">
   <h4 className="font-bold text-[#162543]">{en?'Image and preferred vendor':'Imagen y proveedor preferido'}</h4>

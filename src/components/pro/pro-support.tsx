@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {SLA_TARGET_HOURS} from '@/lib/pro/help-content';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 74: Pro support. Writes a ticket in the platform's own support thread (topic "pro") and reads the thread and
@@ -49,12 +50,12 @@ export function ProSupport(){
   </section>
   <section className={card} aria-labelledby="ps-list"><h3 id="ps-list" className="font-bold">{t('Sus consultas','Your requests')}</h3>
    {failed?<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el soporte.','Could not load support.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-   :!tickets?<p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>
+   :!tickets?<PanelListSkeleton compacto rows={3} />
    :!tickets.length?<p className="text-sm text-[#52627a]">{t('Todavía no ha escrito a soporte.','You have not written to support yet.')}</p>
    :<ul className="divide-y divide-[#e6edf3]">{tickets.map(x=><li key={x.id} data-support-ticket={x.id} data-sla={x.sla} className="space-y-2 py-3">
     <button type="button" aria-expanded={openId===x.id} onClick={()=>void openThread(x.id)} className="min-h-11 w-full min-w-0 text-left"><div className="break-words text-sm font-semibold text-[#162543]">SUP-{x.caseNumber} · {x.subject}</div>
      <div className="text-xs text-[#52627a]">{statusText(x.status)} · {x.priority==='urgent'?t('Urgente','Urgent'):t('Normal','Normal')} · {fmt(x.createdAt)}</div><div data-sla-state className="text-xs text-[#52627a]">{slaText(x)}{x.sla==='pending'&&x.dueAt?t(`. Objetivo: ${fmt(x.dueAt)}`,`. Target: ${fmt(x.dueAt)}`):''}</div></button>
-    {openId===x.id&&<div className="space-y-2" data-support-thread>{thread===null?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>
+    {openId===x.id&&<div className="space-y-2" data-support-thread>{thread===null?<PanelListSkeleton compacto rows={3} />
      :<ul className="space-y-2">{thread.map(m=><li key={m.id} className={'min-w-0 rounded-xl p-3 text-sm '+(m.sender_role==='admin'?'bg-[#eaf7fb]':'bg-[#f3f6f9]')}><div className="text-xs font-semibold text-[#52627a]">{m.sender_role==='admin'?t('Soporte ContrataCR','ContrataCR Support'):t('Usted','You')} · {fmt(m.created_at)}</div><p className="whitespace-pre-wrap break-words">{m.body}</p></li>)}</ul>}
      {x.status!=='closed'&&<div className="space-y-2"><label className="block text-sm font-bold">{t('Responder','Reply')}<textarea maxLength={4000} value={reply} onChange={e=>setReply(e.target.value)} className={field+' min-h-20 py-2'}/></label><Button type="button" variant="secondary" disabled={busy||!reply.trim()} onClick={()=>void sendReply(x.id)}>{t('Enviar respuesta','Send reply')}</Button></div>}</div>}
    </li>)}</ul>}

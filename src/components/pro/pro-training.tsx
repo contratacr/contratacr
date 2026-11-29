@@ -5,6 +5,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {navigatePro} from '@/lib/pro/navigation';
 import {trainingLessons} from '@/lib/pro/help-content';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Row 74: short training lessons with progress saved per account. The person marks each lesson done or not done. */
 export function ProTraining(){
@@ -18,7 +19,7 @@ export function ProTraining(){
   catch{setError(t('No se pudo guardar su avance. Reintente.','Could not save your progress. Retry.'));}finally{setBusy(null);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar la formación.','Could not load the training.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!done)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!done)return <PanelListSkeleton compacto rows={3} />;
  const count=trainingLessons.filter(l=>done.has(l.key)).length;
  return <div data-training className="min-w-0 space-y-3">
   <p data-training-progress className="text-sm text-[#52627a]">{t(`${count} de ${trainingLessons.length} lecciones completadas.`,`${count} of ${trainingLessons.length} lessons completed.`)}</p>

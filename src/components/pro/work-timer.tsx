@@ -6,6 +6,7 @@ import {Modal} from '@/components/ui/modal';
 import {proCount} from '@/lib/pro/plural';
 import {PRO_TIMER_CHANGED,timerPageSchema,type WorkTimer} from '@/lib/pro/round8';
 import {timeClockOptionsSchema} from '@/lib/pro/operations';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 8: person timer. `WorkTimerControl` starts/stops the timer of one job (activity, billable,
@@ -73,7 +74,7 @@ export function WorkTimerControl({workId,disabled}:{workId:string;disabled?:bool
   if(await run({action:'clock_in',actionId:startId.current,workId,taskId:task||null,activityId:activity||null,billable,note:note.trim(),gps},'/api/pro/time-clock')){startId.current=null;setTask('');}
  }
  async function run(body:Record<string,unknown>,url?:string){setBusy(true);setError('');try{await send(body,url);window.dispatchEvent(new Event(PRO_TIMER_CHANGED));await load();return true;}catch(failure){setError((failure as Error).message||t('No se pudo comprobar el cronómetro. Reintente: no se duplicará.','Could not confirm the timer. Retry: it will not be duplicated.'));await load();return false;}finally{setBusy(false);}}
- if(!page)return <div data-work-timer className="space-y-2">{failed?<><p role="alert" className="text-sm">{t('No se pudo cargar el cronómetro.','Could not load the timer.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></>:<p role="status" className="text-sm text-[#68778d]">{t('Cargando cronómetro…','Loading timer…')}</p>}</div>;
+ if(!page)return <div data-work-timer className="space-y-2">{failed?<><p role="alert" className="text-sm">{t('No se pudo cargar el cronómetro.','Could not load the timer.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></>:<PanelListSkeleton compacto rows={3} />}</div>;
  const here=timer?.workId===workId;
  return <div data-work-timer className="space-y-2">
   {timer&&<div data-work-timer-open={timer.status} className="rounded-xl bg-[#eaf7fb] p-3 text-sm">

@@ -8,6 +8,7 @@ import {Button} from '@/components/ui/button';
 import {pushProParams} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import {workActivityPageSchema,type WorkActivityItem,type WorkActivityKind,type WorkActivityPage} from '@/lib/pro/work-activity';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const api='/api/pro/work-activity';
 const when=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));
@@ -93,7 +94,7 @@ function ActivitySession({accountId,workId,blocked}:{accountId:string;workId:str
    <Button type="button" variant="secondary" disabled={blocked||remote.loading} onClick={()=>void remote.load()}>{en?'Refresh':'Actualizar'}</Button>
   </header>
   {remote.error&&<div role="alert" data-work-activity-error className="space-y-2 rounded-xl bg-[#fdf1f0] p-3"><p className="text-sm text-[#7a1d14]">{en?'Could not load the activity. Please try again.':'No se pudo cargar la actividad. Intente de nuevo.'}</p><Button type="button" variant="secondary" disabled={blocked||remote.loading} onClick={()=>void remote.retry()}>{en?'Retry':'Reintentar'}</Button></div>}
-  {!remote.page&&remote.loading&&<p role="status" data-work-activity-loading className="text-sm text-[#52627a]">{en?'Loading activity…':'Cargando actividad…'}</p>}
+  {!remote.page&&remote.loading&&<PanelListSkeleton compacto rows={3} />}
   {remote.page&&items.length===0&&<p data-work-activity-empty className="rounded-xl bg-[#f5f8fb] p-4 text-sm text-[#52627a]">{en?'No activity yet. Quotes, changes, payments, files, tasks and daily logs of this job will appear here.':'Todavía no hay actividad. Aquí aparecerán las cotizaciones, cambios, pagos, archivos, tareas y bitácoras de este trabajo.'}</p>}
   {items.length>0&&<ol data-work-activity-list aria-label={en?'Job activity':'Actividad del trabajo'} className="divide-y divide-[#e6edf3]">{items.map(item=><Entry key={item.id} item={item} en={en} blocked={blocked}/>)}</ol>}
   {remote.page?.nextCursor&&<div className="flex justify-center"><Button type="button" variant="secondary" data-work-activity-more disabled={blocked||remote.loading} onClick={()=>void remote.load(remote.page!.nextCursor)}>{remote.loading?(en?'Loading…':'Cargando…'):(en?'Load more':'Cargar más')}</Button></div>}

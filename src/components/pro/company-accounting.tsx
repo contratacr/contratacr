@@ -6,6 +6,7 @@ import {useAppDialog} from '@/hooks/use-app-dialog';
 import {proCount} from '@/lib/pro/plural';
 import {vatCodes,vatLabel,type AccountingMapping} from '@/lib/pro/integrations/accounting/model';
 import {useProSearchParams} from './use-pro-search-params';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6B: Company › Contabilidad. QuickBooks Online (OAuth connect/disconnect, mapping of accounts and IVA
@@ -38,7 +39,7 @@ export function CompanyAccounting(){
  async function sync(){const body=await post('/api/pro/accounting',{action:'sync',actionId:crypto.randomUUID()});if(!body)return;const n=(key:string)=>Number(body[key]??0);
   setNotice((body.gaps as string[]).length?t('Complete el mapeo antes de sincronizar.','Complete the mapping before syncing.'):(en?'Synced: ':'Sincronizado: ')+[proCount(n('created'),en,['creado','creados'],['created','created']),proCount(n('updated'),en,['actualizado','actualizados'],['updated','updated']),proCount(n('remoteKept'),en,['conservado de QuickBooks','conservados de QuickBooks'],['kept from QuickBooks','kept from QuickBooks']),proCount(n('conflicts'),en,['conflicto','conflictos'],['conflict','conflicts']),proCount(n('errors'),en,['con error','con errores'],['with an error','with errors'])].join(', ')+'.');}
  if(failed&&!data)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar la contabilidad.','Could not load accounting.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const oauth=params.get('oauth'),mock=data.mode==='mock';
  const gapText=(gap:string)=>gap==='income'?t('Falta el artículo/cuenta de ingresos.','The income item/account is missing.'):gap==='deposit'?t('Falta la cuenta de depósito para pagos.','The deposit account for payments is missing.'):t('Falta el código de impuesto para ','The tax code is missing for ')+vatLabel(gap.slice(4),en);
  const entityLabel=(e:string)=>e==='customer'?t('Cliente','Customer'):e==='invoice'?t('Factura','Invoice'):t('Pago','Payment');

@@ -7,6 +7,7 @@ import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {pushProParams} from '@/lib/pro/navigation';
 import {deliveryContentSchema,type DeliveryContent} from '@/lib/pro/work-delivery';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const summarySchema=z.object({side:z.literal('provider'),workId:z.string().min(1).max(160),draft:deliveryContentSchema});
 type Checklist=DeliveryContent['checklist'];
@@ -41,7 +42,7 @@ function ChecklistSession({accountId,workId,blocked,hideEmpty}:{accountId:string
  if(hideEmpty&&state.status==='ready'&&!state.checklist.length)return null;
  return <section data-job-checklist-summary className="space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-4">
   <h3 className="font-semibold">{en?'Report checklist':'Lista de la constancia'}</h3>
-  {state.status==='loading'&&<p role="status" className="text-sm text-[#52627a]">{en?'Loading work checklist…':'Cargando lista de trabajo…'}</p>}
+  {state.status==='loading'&&<PanelListSkeleton compacto rows={3} />}
   {state.status==='error'&&<><p role="alert" className="text-sm text-[#52627a]">{en?'Could not load the work checklist.':'No se pudo cargar la lista de trabajo.'}</p><Button type="button" variant="secondary" disabled={blocked} onClick={()=>setAttempt(value=>value+1)}>{en?'Retry':'Reintentar'}</Button></>}
   {list&&<>
    {list.length?<><p className="text-sm font-semibold text-[#52627a]">{completed}/{list.length} {en?'completed':(list.length===1?'completada':'completadas')}</p><div role="progressbar" aria-label={en?'Work checklist progress':'Avance de la lista de trabajo'} aria-valuemin={0} aria-valuemax={list.length} aria-valuenow={completed} className="h-2 overflow-hidden rounded-full bg-[#e9eff5]"><div className="h-full rounded-full bg-[#00a1ce]" style={{width:`${completed/list.length*100}%`}}/></div>{pending.length?<ul className="space-y-2 text-sm text-[#52627a]">{pending.slice(0,3).map((item,index)=><li key={index} className="break-words">{item.label}</li>)}</ul>:<p className="text-sm text-[#52627a]">{en?'All items are complete.':'Todas las tareas están completas.'}</p>}</>:<p className="text-sm text-[#52627a]">{en?'No checklist yet. You can prepare it before the visit.':'Todavía no hay una lista. Puede prepararla antes de la visita.'}</p>}

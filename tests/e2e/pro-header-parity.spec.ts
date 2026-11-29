@@ -40,7 +40,7 @@ for(const language of ['es','en'] as const)test(`mobile panel keeps root notific
    if(tab==='quotes') await expect(page.getByRole('button',{name:language==='en'?'New quote':'Nueva cotización',exact:true})).toBeEnabled();
    if(tab==='pro_agenda') {
     await expect(page.getByRole('button',{name:language==='en'?'New appointment':'Nueva cita',exact:true})).toBeEnabled();
-    await expect(page.locator('[data-appointment-inbox]')).not.toContainText(language==='en'?'Loading appointments':'Cargando citas');
+    await expect(page.locator('[data-appointment-inbox] [data-panel-loading]')).toHaveCount(0);
    }
    if(['home','quotes','pro_agenda'].includes(tab)) await page.screenshot({path:testInfo.outputPath(`header-${language}-${tab}.png`)});
   }

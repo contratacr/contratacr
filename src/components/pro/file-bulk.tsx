@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {proFileSize} from '@/lib/pro/file-size';
 import {BULK_MAX,bulkErrorText,bulkResultSchema,purgeResultSchema,purgeStateSchema,type BulkItemError,type PurgeReceipt,type purgePreviewSchema} from '@/lib/pro/file-bulk';
 import type {z} from 'zod';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-E (row 29): shared selection bar for bulk operations (job files and company library) and the explicit
@@ -108,7 +109,7 @@ export function FilePurgePanel({scope,workId,actor,onDone}:{scope:BulkScope;work
  return <section data-file-purge={scope} aria-label={t('Eliminar lo vencido','Delete expired items')} className={card}>
   <h4 className="font-bold">{t('Eliminar lo vencido','Delete expired items')}</h4>
   <p className="text-sm text-[#52627a]">{t('Nada se borra solo. Lo que lleva más de 30 días en la papelera o archivado se puede eliminar de forma definitiva con su confirmación; recibirá un recibo con nombre, tamaño y huella, sin el contenido.','Nothing is deleted by itself. Items that have been in the trash or archived for more than 30 days can be deleted permanently with your confirmation; you get a receipt with name, size and fingerprint, never the contents.')}</p>
-  {!state?<p role="status" className="text-sm">{error||t('Cargando…','Loading…')}</p>:<>
+  {!state?(error?<p role="status" className="text-sm">{error}</p>:<PanelListSkeleton compacto rows={3} />):<>
    <p data-file-purge-preview className="text-sm">{t(`Vencidos: ${state.preview.expiredFiles} archivos y ${state.preview.expiredFolders} carpetas. Se pueden eliminar ${state.preview.deletableFiles} (${proFileSize(state.preview.bytes,false)}); ${state.preview.keptFiles} se conservan por estar compartidos o en uso.`,`Expired: ${state.preview.expiredFiles} files and ${state.preview.expiredFolders} folders. ${state.preview.deletableFiles} can be deleted (${proFileSize(state.preview.bytes,true)}); ${state.preview.keptFiles} are kept because they are shared or in use.`)}</p>
    <Button type="button" variant="outline" data-file-purge-run disabled={busy||state.preview.expiredFiles+state.preview.expiredFolders===0} onClick={()=>void purge()}>{busy?t('Eliminando…','Deleting…'):t('Eliminar lo vencido','Delete expired items')}</Button>
    {state.receipts.length>0&&<div data-file-purge-receipts className="space-y-1 text-sm"><p className="font-semibold">{t('Recibos','Receipts')}</p><ul className="space-y-1">{state.receipts.slice(0,5).map(rc=><li key={rc.id} className="break-words">{new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(rc.at))} · {t(`${rc.purgedFiles} archivos y ${rc.purgedFolders} carpetas eliminados, ${rc.keptFiles} conservados, ${proFileSize(rc.bytesFreed,false)} liberados`,`${rc.purgedFiles} files and ${rc.purgedFolders} folders deleted, ${rc.keptFiles} kept, ${proFileSize(rc.bytesFreed,true)} freed`)}</li>)}</ul></div>}</>}

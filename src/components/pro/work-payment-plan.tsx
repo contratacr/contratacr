@@ -9,6 +9,7 @@ import {proCount} from '@/lib/pro/plural';
 import {PaymentLinkPanel} from './payment-link-panel';
 import {PaymentPlanMora} from './payment-plan-mora';
 import {centsToColones,colonesToCents,paymentPlanDue,paymentPlanLabels,paymentPlanReadSchema,paymentPlanSplit,type PaymentPlanFrequency,type PaymentPlanItem,type PaymentPlanRead,type PaymentPlanState} from '@/lib/pro/payment-plan';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 5: «Plan de pagos» in the job's Costs & payments. The professional's OWN installment plan for
@@ -52,7 +53,7 @@ export function WorkPaymentPlan({accountId,workId,disabled=false}:{accountId:str
    {plan&&<a data-payment-plan-print className="inline-flex min-h-11 items-center rounded-xl border border-[#d7e1ea] px-4 text-sm font-semibold text-[#162543] hover:bg-[#f6f9fb]" target="_blank" rel="noopener" href={'/api/pro/payment-plan-print?'+new URLSearchParams({workId,lang:en?'en':'es'})}>{t('Imprimir plan','Print plan')}</a>}
   </div>
   {failed&&!data?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el plan de pagos.','Could not load the payment plan.')}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando plan de pagos…','Loading payment plan…')}</p>
+  :!data?<PanelListSkeleton compacto rows={3} />
   :!plan?<div data-payment-plan-empty className="space-y-2 text-sm">
    <p className="text-[#52627a]">{data.account.customerBalanceCents?t('Saldo del cliente en este trabajo: ','Customer balance on this job: ')+money(data.account.customerBalanceCents)+t('. Puede dividirlo en una prima y cuotas.','. You can split it into a down payment and installments.'):t('Defina el importe acordado para partir del saldo, o escriba el total del plan.','Set the agreed amount to start from the balance, or type the plan total.')}</p>
    {data.cancelledPlans.length>0&&<p className="text-xs text-[#52627a]">{proCount(data.cancelledPlans.length,en,['plan cancelado','planes cancelados'],['cancelled plan','cancelled plans'])}{data.cancelledPlans[0].reason?' · '+data.cancelledPlans[0].reason:''}</p>}

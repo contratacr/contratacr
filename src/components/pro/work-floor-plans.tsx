@@ -12,6 +12,7 @@ import {FloorObjectLibrary} from './floor-object-library';
 import {floorTemplate,floorTemplateKeys,floorTemplateName,type FloorTemplateKey} from '@/lib/pro/floor-templates';
 import {nativeRoomScanAvailable,RoomScan} from '@/lib/pro/room-scan-native';
 import {takeoffColors} from '@/lib/pro/takeoffs';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6D (rows 64/65): floor plans of the job, inside Measurements. 2D editor (walls, doors/windows, rooms with
@@ -179,7 +180,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
  }
  async function nativeScan(){try{const scan=await RoomScan.startScan({unit,language:en?'en':'es'});const result=await api({action:'import_scan',actionId:crypto.randomUUID(),id:crypto.randomUUID(),scanId:crypto.randomUUID(),workId,name:t('Escaneo del dispositivo','Device scan'),unit,fileName:scan.fileName.slice(0,160)||'roomplan.json',format:'native',data:scan.data,language:en?'en':'es'},t('Escaneo importado.','Scan imported.'));if(result){setScanNotes(result.notes??[]);await load(result.plan.id);}}catch{setError(t('El escaneo se canceló o no está disponible.','The scan was cancelled or is not available.'));}}
  if(failed)return <section className="rounded-2xl border border-[#d7e1ea] bg-white p-4"><div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar los planos.','Could not load the floor plans.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div></section>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando planos…','Loading floor plans…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const active=data.plans.filter(p=>!p.archived),editing=planId!==null||dirty;
  // Row 63: when two or more active plans name a level, the 3D view can stack them (lowest order first); the open plan uses its live content.
  const leveled=active.filter(p=>p.content.level),canStack=leveled.length>=2;

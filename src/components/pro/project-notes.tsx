@@ -10,6 +10,7 @@ import {
  type CallDirection,type NoteFilter,type NoteHistory,type NoteKind,type NoteMutation,type NotePage,type NoteState,type ProjectNote,
 } from '@/lib/pro/project-notes';
 import {useProChildGuard} from './use-pro-child-guard';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Notas y llamadas del proyecto: private log of the professional for one job.
@@ -206,7 +207,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
 }
 
 function HistoryList({history,c,en}:{history:NoteHistory|null|'error';c:Copy;en:boolean}){
- if(history===null)return <p role="status" className="mt-3 text-sm text-[#52627a]">{c.historyLoading}</p>;
+ if(history===null)return <PanelListSkeleton compacto rows={3} className="mt-3" />;
  if(history==='error')return <p role="alert" className="mt-3 text-sm text-[#9b2c2c]">{c.historyError}</p>;
  return <ol className="mt-3 space-y-2 border-l-2 border-[#d7e1ea] pl-3" data-project-note-history>{history.versions.map(version=><li key={version.actionId} className="min-w-0 text-sm">
   <p className="text-xs text-[#52627a]"><span className="font-semibold text-[#162543]">{c.actions[version.action]}</span> · {stamp(version.at,en)}</p>

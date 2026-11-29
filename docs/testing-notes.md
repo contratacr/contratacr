@@ -494,6 +494,7 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] `/dashboard/pro` al refrescar: un solo esqueleto, sin la línea de texto "Cargando…" antes.
 - [ ] Enlaces viejos `/dashboard/cliente?tab=...` llevan directo a Mi panel (con la pestaña correcta), sin la rueda que gira.
 - [ ] Con el directorio apagado (producción) la portada se ve igual que antes.
+- [ ] Panel Pro (todas las secciones, cajones y listas): mientras carga se ve el esqueleto de lista, nunca el texto "Cargando...". Los botones siguen diciendo "Guardando..." o "Cargando..." mientras trabajan.
 - [ ] Con la base de test caída o lenta, cualquier página manda su primer byte sin esperar varios segundos (antes ~4 s). Sin sesión no se consulta la sesión en el servidor.
 - [ ] Visitante sin cookies: la segunda visita a `/`, `/restaurantes` o `/negocios/<slug>` responde `X-CCR-Edge-Cache: HIT` (antes siempre MISS). Con sesión iniciada sigue siendo BYPASS y la página es la personal.
 - [ ] `/solicitudes`, `/promociones`, `/empleos` al refrescar: el título real de la sección aparece de inmediato y, si la lista tarda, filas en gris del mismo tamaño. El detalle, publicar y editar no cambian (un empleo inexistente sigue dando 404).

@@ -3,6 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {taskDetailSchema,type TaskDetail} from '@/lib/pro/task-center-detail';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Row 16: comments with explicit mentions and links to existing job files, from the global task center. */
 const control='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
@@ -31,7 +32,7 @@ export function TaskDetailPanel({accountId,workId,taskId,title,onClose}:{account
  const date=(v:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(v));
  return <section data-task-detail className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4" aria-label={t('Comentarios y archivos de la tarea','Task comments and files')}>
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{title}</h3><Button type="button" variant="secondary" onClick={onClose}>{t('Cerrar','Close')}</Button></div>
-  {failed?<p role="alert" className="text-sm">{t('No se pudo cargar. ','Could not load. ')}<Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>:!detail?<p role="status">{t('Cargando…','Loading…')}</p>:<>
+  {failed?<p role="alert" className="text-sm">{t('No se pudo cargar. ','Could not load. ')}<Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>:!detail?<PanelListSkeleton compacto rows={3} />:<>
    <div className="space-y-2"><h4 className="font-semibold">{t('Comentarios','Comments')}</h4>
     <label className="block text-sm font-semibold">{t('Nuevo comentario','New comment')}<textarea data-task-detail-text maxLength={1000} rows={3} value={text} onChange={e=>setText(e.target.value)} className={control+' mt-1'}/></label>
     <fieldset className="min-w-0"><legend className="text-sm font-semibold">{t('Mencionar (hasta 5, recibirán un aviso en la app)','Mention (up to 5, they get an in-app notice)')}</legend>

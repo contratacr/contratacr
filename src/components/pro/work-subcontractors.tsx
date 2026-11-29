@@ -3,6 +3,7 @@ import {SubCommentAttach,SubCommentFileLink,useSubCommentFiles} from './sub-comm
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 8: «Subcontratistas» of a job (owner). Invite a vendor of the directory by e-mail (a one-use
@@ -26,7 +27,7 @@ export function WorkSubcontractors({workId}:{workId:string}){
    if(!r.ok){if(r.status===409){pending.current=null;await load();}throw Error(r.status===403&&data?.code==='pro_role'?t('Su rol en esta empresa no permite administrar subcontratistas.','Your role in this company cannot manage subcontractors.'):typeof data?.error==='string'?data.error:t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));}
    pending.current=null;if(done)setNotice(done);await load();return data;}catch(failure){setError((failure as Error).message);return null;}finally{setBusy(false);}
  }
- if(!page)return failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar los subcontratistas.','Could not load the subcontractors.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<p role="status">{t('Cargando…','Loading…')}</p>;
+ if(!page)return failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar los subcontratistas.','Could not load the subcontractors.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3} />;
  const statusLabel=(a:Access)=>a.status==='active'?t('Con acceso','Has access'):a.status==='pending'?t('Invitación pendiente','Invitation pending'):a.status==='expired'?t('Código vencido','Code expired'):t('Acceso revocado','Access revoked');
  return <section data-work-subcontractors aria-label={t('Subcontratistas','Subcontractors')} className="min-w-0 space-y-5">
   <div><h3 className="text-lg font-bold">{t('Subcontratistas','Subcontractors')}</h3>

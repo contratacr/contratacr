@@ -4,6 +4,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {clientJournalSchema,crewSummary,workJournalSchema,type ClientJournal} from '@/lib/pro/work-journal';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 type JournalMap=Record<string,{clientVisible:boolean;crewCount:number|null;crewMinutes:number|null;fromUpdate:boolean}>;
 const field='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
@@ -53,7 +54,7 @@ export function ClientJournal({requestId,updates=true,dailyLogs=true}:{requestId
  const load=useCallback(async()=>{try{const response=await fetch('/api/pro/work-journal?'+new URLSearchParams({view:'client',requestId}),{cache:'no-store'});if(!response.ok)throw Error();setState({data:clientJournalSchema.parse(await response.json()),error:false});}catch{setState(old=>({...old,error:true}));}},[requestId]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  if(state.error)return <section data-client-journal className="space-y-2"><h3 className="font-semibold">{en?'Daily log':'Bitácora'}</h3><p role="alert">{en?'Could not load the daily log.':'No se pudo cargar la bitácora.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p></section>;
- if(!state.data)return <p role="status">{en?'Loading daily log…':'Cargando bitácora…'}</p>;
+ if(!state.data)return <PanelListSkeleton compacto rows={3} />;
  return <section data-client-journal className="min-w-0 space-y-3"><h3 className="font-semibold">{en?'Daily log':'Bitácora'}</h3>
   {items.length===0?<p className="text-sm text-[#52627a]">{en?'Your professional has not shared daily log entries yet.':'Su profesional todavía no ha compartido entradas de la bitácora.'}</p>:items.map(item=><article key={item.id} data-client-journal-entry={item.id} className="min-w-0 space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4">
    <p className="text-xs font-semibold uppercase tracking-wide text-[#52627a]">{date(item.date,en)}</p><h4 className="break-words font-semibold">{item.title}</h4>

@@ -15,13 +15,14 @@ import {DiscountPresetManager} from './discount-presets';
 import {TaskTemplates,type TaskTemplatesState} from './task-templates';
 import {ContractTemplates} from './contract-templates';
 import {CostCodeLibraryCard} from './cost-code-library';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Company hub: collaborators, library and marketing in one place. Each view reuses the
  * existing module (catalog, company files, templates, categories); only the vendor
  * directory is new. Round 6D: website, email campaigns and tracking replace the former «not available» states.
  */
-function ViewLoading(){const en=useLocale()==='en';return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{en?'Loading…':'Cargando…'}</p>;}
+function ViewLoading(){const en=useLocale()==='en';return <PanelListSkeleton compacto rows={3} />;}
 const CatalogWorkspace=dynamic(()=>reconnectingImport(()=>import('./catalog-workspace')).then(m=>m.CatalogWorkspace),{loading:ViewLoading});
 const CompanyFiles=dynamic(()=>reconnectingImport(()=>import('./company-files')).then(m=>m.CompanyFiles),{loading:ViewLoading});
 const CompanyVendors=dynamic(()=>reconnectingImport(()=>import('./company-vendors')).then(m=>m.CompanyVendors),{loading:ViewLoading});
@@ -150,7 +151,7 @@ const named=(body:unknown)=>{const page=body as {items?:{name?:unknown;recordCou
 
 function PreviewList({state,retry,empty,unit}:{state:PreviewState;retry:()=>void;empty:string;unit?:(n:number)=>string}){
  const en=useLocale()==='en';
- if(state===null)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{en?'Loading…':'Cargando…'}</p>;
+ if(state===null)return <PanelListSkeleton compacto rows={3} />;
  if(state==='error')return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{en?'Could not load this list.':'No se pudo cargar esta lista.'}</span><Button type="button" variant="secondary" onClick={retry}>{en?'Retry':'Reintentar'}</Button></div>;
  if(!state.items.length)return <p className="text-sm text-[#52627a]">{empty}</p>;
  return <div className="space-y-1"><ul className="space-y-1 text-sm">{state.items.slice(0,5).map((item,index)=><li key={item.name+index} className="flex min-w-0 justify-between gap-3"><span className="min-w-0 break-words">{item.name}</span>{unit&&item.count!==undefined&&<span className="shrink-0 text-[#52627a]">{unit(item.count)}</span>}</li>)}</ul>{(state.items.length>5||state.more)&&<p className="text-xs text-[#52627a]">{en?'Showing the first 5.':'Se muestran los primeros 5.'}</p>}</div>;

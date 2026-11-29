@@ -3,6 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {meetingLocationKinds,meetingTypesSchema,meetingVideoApps,type MeetingType} from '@/lib/pro/meeting-types';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area E (calendar): meeting types (name, length, where it happens, video app, description) the owner reuses when scheduling. */
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
@@ -22,7 +23,7 @@ export function MeetingTypes(){
   }catch{setError(t('No se pudo guardar. Reintente.','Could not save. Retry.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar los tipos de reunión.','Could not load the meeting types.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!types)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!types)return <PanelListSkeleton compacto rows={3} />;
  const minutes=Number(draft?.minutes),valid=!!draft&&draft.name.trim().length>0&&Number.isInteger(minutes)&&minutes>=5&&minutes<=480;
  return <section data-meeting-types className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5" aria-labelledby="meeting-types-title">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 id="meeting-types-title" className="font-bold">{t('Tipos de reunión','Meeting types')}</h3>

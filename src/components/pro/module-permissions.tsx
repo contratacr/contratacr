@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {roleLabel} from '@/lib/pro/team-roles';
 import {actionLabel,modulePermissionsResultSchema,modulePermissionsSchema,moduleLabel,normalizeDenies,PERMISSION_ACTIONS,type ModuleDenies,type ModulePermissions} from '@/lib/pro/module-permissions';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 17 (404): permissions by module and action. For each role (and custom role) the Administrator unticks what
@@ -18,7 +19,7 @@ export function ModulePermissionsPanel(){
  const load=useCallback(async()=>{try{const r=await fetch('/api/pro/team-roles/modules',{cache:'no-store'});if(!r.ok)throw Error();const v=modulePermissionsSchema.parse(await r.json());setData(v);setDraft(v.denies);setDirty(false);setFailed(false);}catch{setFailed(true);}},[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  if(failed)return <div className={card} role="alert"><p>{t('No se pudieron cargar los permisos por módulo.','Could not load module permissions.')}</p><Button variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando permisos por módulo…','Loading module permissions…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const current=draft[subject]??{},canManage=data.canManage;
  const toggle=(m:string,a:string,deny:boolean)=>{const list=new Set<string>((current as Record<string,string[]>)[m]??[]);if(deny)list.add(a);else list.delete(a);setDraft({...draft,[subject]:{...current,[m]:[...list]}} as ModuleDenies);setDirty(true);setMessage('');};
  async function save(){

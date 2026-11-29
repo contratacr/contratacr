@@ -7,6 +7,7 @@ import {Modal} from '@/components/ui/modal';
 import {proDocPreview} from '@/lib/pro/file-formats';
 import {proFileSize} from '@/lib/pro/file-size';
 import {CSV_PREVIEW_MAX_COLS,CSV_PREVIEW_MAX_ROWS,decodeTextPreview,formatDuration,parseCsvPreview,type TextPreview} from '@/lib/pro/text-preview';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-D (row 28): in-app preview of photos, PDF and short videos. The bytes come from the
@@ -39,8 +40,8 @@ export function ProFilePreview({target,onClose}:{target:PreviewTarget;onClose:()
   <div data-pro-file-preview={kind??'none'} className="space-y-3">
    <p className="text-xs text-[#52627a]">{proFileSize(target.sizeBytes,en)}</p>
    {failed?<div role="alert" className="space-y-2"><p className="text-sm">{en?'Could not open the preview. You can download the file.':'No se pudo abrir la vista previa. Puede descargar el archivo.'}</p><Button type="button" variant="secondary" onClick={()=>{setFailed(false);setUrl(null);setAttempt(n=>n+1);}}>{en?'Retry':'Reintentar'}</Button></div>
-    :kind==='text'?(text?<TextBody text={text} csv={target.mimeType==='text/csv'} en={en}/>:<p role="status" className="text-sm">{en?'Loading preview…':'Cargando vista previa…'}</p>)
-    :!url?<p role="status" className="text-sm">{en?'Loading preview…':'Cargando vista previa…'}</p>
+    :kind==='text'?(text?<TextBody text={text} csv={target.mimeType==='text/csv'} en={en}/>:<PanelListSkeleton compacto rows={3} />)
+    :!url?<PanelListSkeleton compacto rows={3} />
     :kind==='image'?<img src={url} alt={target.name} className="mx-auto max-h-[70vh] w-full rounded-lg object-contain"/>
     :kind==='video'?<VideoBody src={url} name={target.name} en={en}/>
     :kind==='pdf'?<iframe src={url} title={target.name} className="h-[70vh] w-full rounded-lg border border-[#d7e1ea]"/>

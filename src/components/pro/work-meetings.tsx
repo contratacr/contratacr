@@ -4,6 +4,7 @@ import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {AI_AUDIO_MAX_BYTES,meetingConsentText,type AiMeetingOutput,type AiSuggestion,type Transcript} from '@/lib/pro/ai/features';
 import {AiLabel,ConsentHint,aiPost,reviewSuggestion,useAiCopy} from './ai-assistant';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6C (row 76): meeting / call recordings of a job. Upload (or record in the browser) only after ticking
@@ -84,7 +85,7 @@ export function WorkMeetings({workId}:{workId:string}){
  const when=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'});
  const patchItem=(id:string,text:string)=>setEditor(old=>old?{...old,items:old.items.map(item=>item.id===id?{...item,text}:item)}:old);
  if(failed&&!data)return <div role="alert" className={card}><p className="text-sm">{t('No se pudieron cargar las reuniones.','Could not load meetings.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando reuniones…','Loading meetings…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <section data-work-meetings className={card} aria-labelledby={'meetings-'+workId}>
   <h3 id={'meetings-'+workId} className="font-bold">{t('Reuniones y llamadas grabadas','Recorded meetings and calls')}</h3>
   <p className="text-sm text-[#52627a]">{t('Suba o grabe el audio de una reunión. Con IA obtiene la transcripción, un resumen y los pendientes, que usted revisa antes de guardarlos. El audio es privado y puede borrarlo.','Upload or record a meeting. With AI you get the transcript, a summary and action items, which you review before saving. The audio is private and you can delete it.')}</p>

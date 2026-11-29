@@ -4,6 +4,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import type {ClientPendingPage,ClientPendingRow} from '@/lib/pro/client-pending';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 export function ClientPending({clientId,onWork,onQuote,onRequest}:{clientId:string;onWork:(id:string)=>void;onQuote:(id:string,legacy:boolean)=>void;onRequest:(id:string)=>void}){
  const en=useLocale()==='en';
@@ -30,7 +31,7 @@ export function ClientPending({clientId,onWork,onQuote,onRequest}:{clientId:stri
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold">{en?'What’s next':'Qué sigue con este cliente'}</h3><Button variant="secondary" disabled={loading} onClick={()=>void load()}>{en?'Refresh pending tasks':'Actualizar pendientes'}</Button></div>
   {data&&data.summary.review>0&&<p className="text-xs text-[#68778d]">{en?'Review appointments that have ended before marking them complete.':'Revise las citas cuya hora ya pasó antes de finalizarlas.'}</p>}
   {data&&total>0&&<details><summary className="min-h-11 cursor-pointer text-sm font-semibold">{en?'View task summary':'Ver resumen de pendientes'}</summary><ul className="flex flex-wrap gap-2 text-xs text-[#52627a]" aria-label={en?'Pending task totals':'Resumen de pendientes'}>{(Object.keys(labels) as ClientPendingRow['reason'][]).filter(key=>data.summary[key]>0).map(key=><li key={key} className="rounded-lg bg-[#f3f8fb] px-3 py-2">{labels[key]}: <strong>{data.summary[key]}</strong></li>)}</ul></details>}
-  {loading&&!data&&<p role="status">{en?'Loading pending tasks…':'Cargando pendientes…'}</p>}
+  {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
   {data&&!total&&!error&&<p className="text-sm text-[#52627a]">{en?'No pending requests, jobs or quotes.':'No hay solicitudes, trabajos ni cotizaciones pendientes.'}</p>}
   {data?.items.map(row=><button key={row.key} type="button" disabled={loading||changed||error} onClick={()=>row.kind==='request'?onRequest(row.id):row.kind==='work'?onWork(row.id):onQuote(row.id,row.legacy)} className="block min-h-11 w-full rounded-2xl border border-[#e5e7eb] p-4 text-left text-sm disabled:opacity-60">
    <span className="block font-semibold break-words">{row.title|| (en?'Quote':'Cotización')}</span>

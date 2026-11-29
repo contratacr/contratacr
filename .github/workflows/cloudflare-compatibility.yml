@@ -296,6 +296,34 @@ jobs:
             npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"
           fi
 
+      # Test Worker only, diagnostic, never fails the deploy (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): every
+      # request on test answered from a fresh isolate (Server-Timing n=1) with ~1.2 s before the first byte. This tails
+      # the Worker for a minute while a few requests go out and prints each invocation's outcome, CPU and wall time.
+      - name: Diagnose test Worker invocations
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' }}
+        continue-on-error: true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          (timeout 75 npx wrangler tail "$EFFECTIVE_WORKER_NAME" --format json > tail.json 2> tail.err &)
+          sleep 20
+          for i in 1 2 3 4 5 6; do curl -s -o /dev/null -D - -w "ttfb=%{time_starttransfer}\n" "https://test.contratacr.com/api/health?diag=$i" | grep -iE "server-timing|ttfb" | tr '\n' ' '; echo; sleep 2; done
+          sleep 45
+          tail -5 tail.err || true
+          node -e '
+            const text = require("fs").readFileSync("tail.json", "utf8"); let i = 0, n = 0; const d = new (require("util").TextDecoder)();
+            while (i < text.length) {
+              while (i < text.length && /\s/.test(text[i])) i++;
+              if (i >= text.length) break;
+              let depth = 0, j = i, str = false;
+              for (; j < text.length; j++) { const c = text[j]; if (str) { if (c === "\\") j++; else if (c === "\"") str = false; continue; } if (c === "\"") str = true; else if (c === "{") depth++; else if (c === "}" && --depth === 0) break; }
+              const o = JSON.parse(text.slice(i, j + 1)); i = j + 1; n++;
+              const url = o.event?.request?.url ?? (o.event?.cron ? "cron " + o.event.cron : "?");
+              console.log(JSON.stringify({ url: String(url).slice(0, 80), outcome: o.outcome, cpuTime: o.cpuTime, wallTime: o.wallTime, exceptions: (o.exceptions ?? []).map(e => String(e.message).slice(0, 160)), logs: (o.logs ?? []).slice(0, 3).map(l => String(l.message).slice(0, 160)) }));
+            }
+            console.log("invocations:", n);
+          ' || true
+
       - name: Route test traffic to Worker
         if: ${{ env.EFFECTIVE_MODE == 'test-cutover' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' }}
         env:

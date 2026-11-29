@@ -8,6 +8,7 @@ import {useProSearchParams} from './use-pro-search-params';
 import {CompanyAdsTracking} from './company-ads-tracking';
 import {LeadOriginMetrics} from './lead-origin-metrics';
 import {CompanyLeadInsights} from './company-lead-insights';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Area E: Marketing insights with sub-pages (Online exposure, Profile and reviews, Photos, Website, Leads, Campaigns).
@@ -24,7 +25,7 @@ export function CompanyInsights(){
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  const names:Record<InsightsPage,[string,string]>={exposure:['Presencia en línea','Online exposure'],profile:['Perfil y reseñas','Profile and reviews'],photos:['Fotos','Photos'],website:['Sitio web','Website'],leads:['Solicitudes','Leads'],campaigns:['Campañas','Campaigns']};
  const go=(p:InsightsPage)=>navigatePro('pro_company',{empresa:'insights',seccion:p});
- const loader=failed?<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar.','Could not load.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>:null;
+ const loader=failed?<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar.','Could not load.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:!data?<PanelListSkeleton compacto rows={3} />:null;
  const link=(label:string,tab:string,extra?:Record<string,string>)=><Button type="button" variant="secondary" className="min-h-11" onClick={()=>navigatePro('pro_company',{empresa:tab,...extra})}>{label}</Button>;
  let body:React.ReactNode;
  if(page==='campaigns')body=<CompanyAdsTracking/>;

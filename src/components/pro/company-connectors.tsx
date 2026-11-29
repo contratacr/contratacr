@@ -7,6 +7,7 @@ import {ProModal as Modal} from './modal';
 import {proCount} from '@/lib/pro/plural';
 import {useProSearchParams} from './use-pro-search-params';
 import {CompanyMailTools,TemplatePicker} from './company-mail-tools';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6B: Company › Correo, calendario y archivos. Google / Microsoft OAuth connections (PKCE; tokens only
@@ -46,7 +47,7 @@ export function CompanyConnectors(){
   if(answer.confirmed&&await post({action:'disconnect',actionId:crypto.randomUUID(),provider:conn.provider,revision:conn.revision}))setNotice(t('Cuenta desconectada.','Account disconnected.'));
  }
  if(failed&&!data)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar las conexiones.','Could not load the connections.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const connected=data.providers.filter(p=>p.id!=='quickbooks'&&p.connected).map(p=>p.id as Provider);
  const modeLabel=(mode:string)=>mode==='mock'?t('Simulación local','Local simulation'):mode==='sandbox'?t('Pruebas del proveedor','Provider test environment'):t('Producción','Production');
  const when=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'});

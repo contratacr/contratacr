@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {proMoney} from '@/lib/pro/money';
 import {navigatePro} from '@/lib/pro/navigation';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6B: «Firma electrónica» panel of a contract, a quote publication or a change order. The owner sends a
@@ -50,7 +51,7 @@ export function EsignRequests({kind,documentId,disabled=false}:{kind:Kind;docume
  }
  if(hidden)return null;
  if(failed&&!data)return <section className={card} role="alert" data-esign-load-error><p className="text-sm text-red-700">{t('No se pudo cargar la firma electrónica.','Could not load the electronic signature.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></section>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando firma electrónica…','Loading electronic signature…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const live=data.requests.find(r=>['created','sent','viewed','error'].includes(r.status));
  return <section data-esign={kind} data-esign-mode={data.mode} className={card} aria-labelledby={'esign-'+documentId}>
   <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><h3 id={'esign-'+documentId} className="font-bold">{t('Firma electrónica','Electronic signature')}</h3>

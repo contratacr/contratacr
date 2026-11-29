@@ -12,6 +12,7 @@ import {ListingPhotos} from '@/components/pro/listing-photos';
 import {ListingRequestsPanel} from '@/components/pro/listing-requests-panel';
 import {ListingFinancingPanel} from '@/components/pro/listing-financing-panel';
 import {listingMetricsSchema,type ListingMetrics} from '@/lib/directory/listing-inventory';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * LOCAL PRO ONLY (multivertical V2 Pro Autos / R2 Pro Bienes raíces): generic inventory of vehicle or property
@@ -297,7 +298,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
    {(['active','closed'] as const).map(f=><button key={f} type="button" role="tab" aria-selected={filter===f} onClick={()=>setFilter(f)}
     className={`${btn} ${filter===f?'bg-[#162543] text-white':'border border-[#d7e1ea] bg-white'}`}>{f==='active'?t('Activos','Active'):vehicles?t('Vendidos y archivados','Sold and archived'):t('Cerrados y archivados','Closed and archived')}</button>)}
   </div>
-  {loading&&!page?<p role="status" className="text-sm">{t('Cargando…','Loading…')}</p>
+  {loading&&!page?<PanelListSkeleton compacto rows={3} />
    :loadError?<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-4 text-sm text-red-800"><p>{loadError}</p><button type="button" className={secondary} onClick={()=>void load()}>{t('Reintentar','Retry')}</button></div>
    :!items.length?<p className="rounded-2xl border border-dashed border-[#d7e1ea] p-6 text-center text-sm" data-inventory-empty>{filter==='active'?t('Aún no tiene anuncios activos.','You have no active listings yet.'):t('No hay anuncios cerrados.','No closed listings.')}</p>
    :<ul className="space-y-3" data-inventory-list>{items.map(item=><li key={item.id} data-inventory-item={item.code} data-status={item.status} className="space-y-3 rounded-2xl border border-[#d7e1ea] p-4">

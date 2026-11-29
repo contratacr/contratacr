@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {ContrataCRLogo} from '@/components/brand/brand-logo';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 type State={business:string;confirmed:boolean;already:boolean;expired:boolean};
 /** Double opt-in: reads the token from the URL fragment (never sent in a URL), shows the business and confirms on click. */
@@ -13,7 +14,7 @@ export function MarketingConfirm(){
  return <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 px-4 py-10 text-[#162543]">
   <ContrataCRLogo/>
   <h1 className="text-2xl font-bold">{t('Confirmar suscripción','Confirm subscription')}</h1>
-  {state==='loading'&&<p role="status">{t('Cargando…','Loading…')}</p>}
+  {state==='loading'&&<PanelListSkeleton compacto rows={3} />}
   {state==='invalid'&&<p role="alert" data-confirm-state="invalid">{t('Este enlace no es válido o ya no existe.','This link is not valid or no longer exists.')}</p>}
   {state==='error'&&<p role="alert">{t('No se pudo completar. Reintente en un momento.','Could not complete. Retry in a moment.')}</p>}
   {typeof state==='object'&&(state.expired?<p role="alert" data-confirm-state="expired">{t('Este enlace venció o ya no aplica. Si aún desea recibir correos, vuelva a pedirlo en el sitio del negocio.','This link expired or no longer applies. If you still want emails, ask again on the business\'s website.')}</p>

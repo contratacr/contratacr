@@ -12,6 +12,7 @@ import {
 import {useProChildGuard} from './use-pro-child-guard';
 import {ClientPresentationEditor} from './client-presentation';
 import {BeforeAfterEditor} from './before-after-editor';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const api='/api/pro/client-dashboard',changedEvent='contratacr:client-dashboard-changed';
 type StateCallback={onStateChange?:(state:{dirty:boolean;busy:boolean})=>void};
@@ -181,7 +182,7 @@ function ClientDashboardSession({accountId,requestId,children}:{accountId:string
  useEffect(()=>{active.current=true;const timer=setTimeout(()=>void load(),0);return()=>{active.current=false;invalidate();clearTimeout(timer);};},[load,invalidate]);
  if(!view){
   if(error)return <div role="alert" data-client-dashboard-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{en?'Could not load the job information.':'No se pudo cargar la información del trabajo.'}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>;
-  return <p role="status" className="text-sm text-[#52627a]">{en?'Loading job information…':'Cargando información del trabajo…'}</p>;
+  return <PanelListSkeleton compacto rows={3} />;
  }
  return <>{view.welcomeText&&<ClientWelcome text={view.welcomeText} en={en}/>}{children(view)}</>;
 }

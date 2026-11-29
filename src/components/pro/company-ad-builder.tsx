@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {proMoney} from '@/lib/pro/money';
 import {adBuildProvinces,type AdBuild,type AdBuildStatus,type AdBuilderOverview} from '@/lib/pro/ad-builder';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Pro 29 (row 70): Company › Marketing › Ad builder. Plan an ad (segment, budget, dates, creative, tracking link),
@@ -30,7 +31,7 @@ export function CompanyAdBuilder(){
   }catch{setError(t('No se pudo completar. Reintente.','Could not complete it. Retry.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el constructor de campañas.','Could not load the campaign builder.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const money=(cents:number)=>proMoney(cents/100,en),daily=toCents(form.daily),total=toCents(form.total);
  const valid=form.name.trim().length>0&&daily>=100&&total>=daily&&form.endOn>=form.startOn;
  const act=(b:AdBuild,action:string,done:string)=>post({action,id:b.id,revision:b.revision},done);

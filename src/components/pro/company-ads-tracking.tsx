@@ -6,6 +6,7 @@ import {useAppDialog} from '@/hooks/use-app-dialog';
 import {proMoney} from '@/lib/pro/money';
 import {adChannelLabels,adChannels,trackingUrl,type AdChannel,type AdOverview} from '@/lib/pro/ads-tracking';
 import {navigatePro} from '@/lib/pro/navigation';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6D (row 70): Company › Marketing › Marketing insights. Tracking links (UTM + code) for the owner's own
@@ -29,7 +30,7 @@ export function CompanyAdsTracking(){
   }catch{setError(t('No se pudo completar. Reintente.','Could not complete it. Retry.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el seguimiento.','Could not load tracking.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const money=(cents:number|null)=>cents===null?'—':proMoney(cents/100,en),pct=(bps:number|null)=>bps===null?'—':(bps/100).toLocaleString(en?'en-US':'es-CR',{maximumFractionDigits:1})+(en?'%':' %');
  const origin=typeof window==='undefined'?'':window.location.origin,campaigns=data.campaigns,active=campaigns.filter(c=>!c.archived),name=(id:string|null)=>id?campaigns.find(c=>c.id===id)?.name??'—':t('Sitio web sin campaña','Website without campaign');
  const amountCents=Math.round(Number(cost.amount.replace(/\s/g,'').replace(',','.'))*100);

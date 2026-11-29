@@ -13,6 +13,7 @@ import {LeadOriginMetrics} from './lead-origin-metrics';
 import {ContactFormBuilder} from './contact-form-builder';
 import {businessCsv,downloadFile} from './exports';
 import {parseCatalogCsv} from '@/lib/pro/catalog-import';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 export const leadInboxApi='/api/pro/lead-inboxes';
 export type LeadInboxValue='active'|'snoozed'|'archived'|'imports'|`stage:${string}`;
@@ -172,7 +173,7 @@ export function LeadImportHistory({actor,blocked,onChanged,onBusy}:{actor:string
  return <section data-lead-import-history className="min-w-0 space-y-3">{dialogNode}
   <h3 className="text-lg font-semibold">{en?'Import history':'Historial de importación'}</h3>
   {notice&&<p role="status" className="text-sm">{notice}</p>}
-  {state.error?<p role="alert" className="text-sm">{en?'Could not load the import history.':'No se pudo cargar el historial de importación.'} <Button type="button" variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:state.loading&&state.items.length===0?<p role="status" className="text-sm">{en?'Loading imports…':'Cargando importaciones…'}</p>:state.items.length===0?<p className="text-sm">{en?'No imports yet. Use "Import from file".':'Todavía no hay importaciones. Use "Importar archivo".'}</p>:
+  {state.error?<p role="alert" className="text-sm">{en?'Could not load the import history.':'No se pudo cargar el historial de importación.'} <Button type="button" variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:state.loading&&state.items.length===0?<PanelListSkeleton compacto rows={3} />:state.items.length===0?<p className="text-sm">{en?'No imports yet. Use "Import from file".':'Todavía no hay importaciones. Use "Importar archivo".'}</p>:
    <div className="space-y-2">{state.items.map(item=><article key={item.id} data-lead-import={item.id} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
     <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-semibold">{item.fileName}</p><p className="text-xs text-[#52627a]">{formatStamp(item.createdAt,en)}</p></div>{item.undoneAt?<span className="rounded-lg bg-[#f7f9fc] px-2 py-1 text-xs font-semibold text-[#52627a]">{en?'Undone':'Deshecha'}</span>:<Button type="button" variant="outline" size="sm" disabled={busy||blocked} onClick={()=>void undo(item)}>{en?'Undo import':'Deshacer importación'}</Button>}</div>
     <dl data-lead-import-counts className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm sm:grid-cols-4">
@@ -204,7 +205,7 @@ export function LeadInsightsDialog({actor,onClose}:{actor:string;onClose:()=>voi
      <Button type="submit" disabled={!from||!to||from>to}>{en?'Apply period':'Aplicar período'}</Button>
     </form>
     <p className="text-xs text-[#52627a]">{en?'Leads received in the period (Costa Rica dates). Conversion counts only leads with a linked job that still exists and is not cancelled.':'Solicitudes recibidas en el período (fechas de Costa Rica). La conversión cuenta solo solicitudes con un trabajo vinculado que existe y no está cancelado.'}</p>
-    {state.error?<p role="alert" className="text-sm">{en?'Could not load the funnel.':'No se pudo cargar el embudo.'} <Button type="button" variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!value?<p role="status" className="text-sm">{en?'Loading insights…':'Cargando métricas…'}</p>:<>
+    {state.error?<p role="alert" className="text-sm">{en?'Could not load the funnel.':'No se pudo cargar el embudo.'} <Button type="button" variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!value?<PanelListSkeleton compacto rows={3} />:<>
      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
       {tile(en?'Received':'Recibidas',value.received,'received')}{tile(en?'Open':'Abiertas',value.open,'open')}{tile(en?'Converted to job':'Convertidas en trabajo',value.converted,'converted')}{tile(en?'Conversion rate':'Tasa de conversión',value.conversionRate===null?'—':pct(value.conversionRate),'rate')}
      </div>

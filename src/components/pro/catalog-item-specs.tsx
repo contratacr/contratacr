@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {z} from 'zod';
 import {Button} from '@/components/ui/button';
 import {productSpecsSchema,SPEC_FIELDS,type ProductSpecs} from '@/lib/pro/catalog-specs';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Family 59: brand, model, finish, color, material, dimensions and warranty of one catalog item (Pro space). */
 export function CatalogItemSpecs({productId,disabled=false}:{productId:string;disabled?:boolean}){
@@ -28,7 +29,7 @@ export function CatalogItemSpecs({productId,disabled=false}:{productId:string;di
   finally{setBusy(false);}
  }
  if(loadError)return <p role="alert" className="text-sm">{en?'Could not load the specifications.':'No se pudieron cargar las especificaciones.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>;
- if(!specs)return <p role="status" className="text-sm text-[#52627a]">{en?'Loading specifications…':'Cargando especificaciones…'}</p>;
+ if(!specs)return <PanelListSkeleton compacto rows={3} />;
  return <section data-catalog-specs className="min-w-0 space-y-3 rounded-2xl border border-[#e5e7eb] p-4">
   <h4 className="font-bold text-[#162543]">{en?'Specifications':'Especificaciones'}</h4>
   <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">

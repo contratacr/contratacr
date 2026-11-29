@@ -12,6 +12,7 @@ import {paymentMethodLabel} from '@/lib/pro/round11';
 import {cashFlowSchema,crToday,defaultCashWindow,defaultIncomeWindow,expensePayMethods,incomeStatementSchema,orderPayMethods,payableKindLabel,payableMutationResultSchema,payableStatusLabel,payablesPageSchema,
  type CashFlow,type IncomeStatement,type PayableRow,type PayablesPage} from '@/lib/pro/payables';
 
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 /**
  * Round F1-A (register row 55): «Cuentas por pagar», «Flujo de caja» and «Estado de resultados» tabs of
  * Statistics › Reports. Same period filter as the other reports (empty = a sensible default window), CRC,
@@ -48,7 +49,7 @@ function States({denied,error,data,load,children}:{denied:boolean;error:boolean;
  const {t}=useText();
  if(denied)return <p role="status" data-pro-report-denied className={'text-sm '+muted}>{t('Su rol en esta empresa no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>;
  if(error)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el reporte.','Could not load the report.')}</p><Button type="button" variant="secondary" onClick={load}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" className={'text-sm '+muted}>{t('Cargando reporte…','Loading report…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <>{children()}</>;
 }
 function Segmented<T extends string>({label,value,options,onChange,name}:{label:string;value:T;options:[T,string][];onChange:(v:T)=>void;name:string}){

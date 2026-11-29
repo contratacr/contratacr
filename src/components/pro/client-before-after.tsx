@@ -7,6 +7,7 @@ import {Button} from '@/components/ui/button';
 import {proFileSize} from '@/lib/pro/file-size';
 import {comparisonClientSchema,type ComparisonClient} from '@/lib/pro/file-comparisons';
 import {BeforeAfterSlider,type SliderLabels} from './before-after-slider';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 33, customer side: before/after comparisons the professional marked «Visible para el cliente» (only while «Archivos y
@@ -35,7 +36,7 @@ function Card({item,requestId,accountId,en}:{item:ComparisonClient['items'][numb
   <h4 className="break-words font-semibold">{name}</h4>{item.caption&&<p className="break-words text-sm text-[#52627a]">{item.caption}</p>}
   {b.failed||a.failed?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron abrir las fotos.','Could not open the photos.')}</p><Button type="button" variant="secondary" onClick={()=>{b.retry();a.retry();}}>{t('Reintentar','Retry')}</Button></div>
    :b.url&&a.url?<BeforeAfterSlider beforeSrc={b.url} afterSrc={a.url} beforeAlt={t('Antes: ','Before: ')+name} afterAlt={t('Después: ','After: ')+name} labels={comparisonLabels(en)}/>
-   :<p role="status" className="text-sm text-[#52627a]">{t('Cargando fotos…','Loading photos…')}</p>}
+   :<PanelListSkeleton compacto rows={3} />}
   <div className="flex flex-wrap gap-2">{(['before','after'] as const).map(s=><Button key={s} asChild variant="secondary"><a data-client-comparison-download={s} href={href(s)} download={item[s].name}>{s==='before'?t('Descargar antes','Download before'):t('Descargar después','Download after')} ({proFileSize(item[s].sizeBytes,en)})</a></Button>)}</div>
  </article>;
 }

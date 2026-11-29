@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {Modal} from '@/components/ui/modal';
 import {folderAccessMineSchema,folderAccessReadSchema,folderAccessResultSchema,type FolderAccessRead} from '@/lib/pro/company-folder-access-schemas';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 31 (Ronda F2-E): permissions per folder of the company library. Default: only the owner. The owner picks, for each current
@@ -41,7 +42,7 @@ export function FolderAccessModal({actor,folder,onClose}:{actor:string;folder:{i
   <div data-folder-access className="space-y-3">
    <p className="text-sm text-[#52627a]">{t('Por defecto solo usted ve la biblioteca. El permiso incluye las subcarpetas y sus archivos. Solo cuentan los integrantes vigentes del equipo; quitar a alguien del equipo le cierra el acceso de inmediato.','By default only you see the library. A permission includes subfolders and their files. Only current team members count; removing someone from the team closes their access at once.')}</p>
    {failed?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar los permisos.','Could not load the permissions.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-    :!data?<p role="status" className="text-sm">{t('Cargando…','Loading…')}</p>
+    :!data?<PanelListSkeleton compacto rows={3} />
     :data.members.length===0?<p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Todavía no tiene integrantes en el equipo. Invítelos desde Empresa > Equipo.','You have no team members yet. Invite them from Company > Team.')}</p>
     :<ul className="space-y-2">{data.members.map(m=><li key={m.userId} data-folder-access-member={m.userId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
       <div className="min-w-0"><p className="break-words font-semibold">{m.name}</p>{m.level===null&&m.effective&&<p className="text-xs text-[#52627a]">{t('Hereda de una carpeta superior: ','Inherited from a parent folder: ')}{m.effective==='edit'?t('puede editar','can edit'):t('solo ver','view only')}</p>}</div>

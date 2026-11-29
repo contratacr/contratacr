@@ -31,7 +31,7 @@ test('Pro usability: stable detail outside first page, recovery, secondary CSV a
   // Compile the cold dev API routes first (page.route does not intercept page.request).
   await warmLocalRoutes(page,['/api/pro/catalog?kind=clients','/api/pro/client-pending','/api/pro/client-operations']);
   await page.goto('/es/dashboard/profesional?tab=pro_clients&cliente=c-39');
-  const dialog=page.getByRole('dialog');await expect(dialog.getByRole('status')).toHaveText('Cargando registro…');await expect(dialog.getByRole('button',{name:'Editar',exact:true})).toBeDisabled();
+  const dialog=page.getByRole('dialog');await expect(dialog.locator('[data-panel-loading]')).toBeVisible();await expect(dialog.getByRole('button',{name:'Editar',exact:true})).toBeDisabled();
   releaseDetail();await expect(dialog).toContainText('Historial que debe conservarse 39');await expect(dialog.getByRole('button',{name:'Editar',exact:true})).toBeEnabled();
   releaseList();await expect.poll(()=>listReturned).toBe(true);const cards=page.locator('[data-business-panel] article');await expect(cards).toHaveCount(20);await expect(dialog).toContainText('Historial que debe conservarse 39');await expect(dialog.getByRole('heading',{name:'Cliente 39',exact:true})).toBeVisible();
   await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('preserved-customer-detail.png'),fullPage:true});

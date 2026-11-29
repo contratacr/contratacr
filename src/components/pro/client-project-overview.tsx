@@ -5,6 +5,7 @@ import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {CLIENT_SECTION_OPEN_EVENT,clientProjectOverviewSchema,clientSectionAnchor,type ClientProjectOverview} from '@/lib/pro/round12';
 import {privateEstimateMoney} from './private-estimate-preview';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const api='/api/pro/client-project-overview';
 type Section='messages'|'quotes'|'finances'|'payment-plan'|'selections'|'schedule'|'contracts'|'changes'|'files';
@@ -25,7 +26,7 @@ function OverviewSession({accountId,requestId}:{accountId:string;requestId:strin
  const load=useCallback(async()=>{const id=++sequence.current;setLoading(true);setError(false);try{const response=await fetch(api+'?'+new URLSearchParams({requestId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(response.status===404){if(active.current&&id===sequence.current)setView({visible:false});return;}if(!response.ok)throw Error();const body=clientProjectOverviewSchema.parse(await response.json());if(active.current&&id===sequence.current)setView(body);}catch{if(active.current&&id===sequence.current)setError(true);}finally{if(active.current&&id===sequence.current)setLoading(false);}},[accountId,requestId]);
  useEffect(()=>{active.current=true;const counter=sequence,timer=setTimeout(()=>void load(),0);return()=>{active.current=false;counter.current++;clearTimeout(timer);};},[load]);
  if(error&&!view)return <div role="alert" data-client-overview-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4 text-sm"><p>{t('No se pudo cargar el resumen de su proyecto.','Could not load your project summary.')}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!view)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando el resumen de su proyecto…','Loading your project summary…')}</p>;
+ if(!view)return <PanelListSkeleton compacto rows={3} />;
  if(!view.visible)return null;
  const money=(cents:number,currency:'CRC'|'USD'='CRC')=>privateEstimateMoney(cents,currency,en);
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'America/Costa_Rica'}).format(new Date(value.length===10?value+'T12:00:00-06:00':value));

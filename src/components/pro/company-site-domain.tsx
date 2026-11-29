@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Pro 29 (row 69): connect a custom domain to the website (Company › Website). TEST mode: it gives the DNS records and
@@ -24,7 +25,7 @@ export function CompanySiteDomain(){
   }catch{setError(t('No se pudo completar. Reintente.','Could not complete it. Retry.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el dominio.','Could not load the domain.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const d=data.domain;
  return <section data-site-domain={d?.status??'none'} className={card} aria-labelledby="site-domain-connect">{dialogNode}
   <div className="flex flex-wrap items-center gap-2"><h3 id="site-domain-connect" className="font-bold">{t('Conectar su dominio','Connect your domain')}</h3><span className="rounded-lg bg-[#fff6e5] px-2 py-0.5 text-xs font-semibold text-[#8a5300]">{t('Modo de prueba','Test mode')}</span></div>

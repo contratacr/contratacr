@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {selectionVisibilitySchema,type SelectionVisibility} from '@/lib/pro/round11';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 11 (row 62): per selection item, hide the price and/or the product link from the customer view.
@@ -35,7 +36,7 @@ function Panel({actor,workId}:{actor:string;workId:string}){
   {open&&<>
    {error&&<p role="alert" className="rounded-xl bg-[#fff4f2] p-3 text-sm text-[#8a2a1b]">{error}</p>}
    {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
-   {!data&&!error?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>:data&&data.items.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no hay selecciones.','No selections yet.')}</p>:data&&
+   {!data&&!error?<PanelListSkeleton compacto rows={3} />:data&&data.items.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no hay selecciones.','No selections yet.')}</p>:data&&
     <ul className="space-y-2">{data.items.map(item=><li key={item.itemId} data-selection-visibility-item={item.itemId} className="flex flex-col gap-2 rounded-xl border border-[#e5e7eb] p-3 sm:flex-row sm:items-center sm:justify-between">
      <span className="min-w-0 break-words text-sm"><span className="font-semibold text-[#162543]">{item.name}</span><span className="block text-xs text-[#52627a]">{item.areaName}{item.published?'':' · '+t('sin publicar','not published')}</span></span>
      <span className="flex flex-wrap gap-4 text-sm">

@@ -24,6 +24,7 @@ import type {Client} from '@/lib/pro/business';
 import {invoiceReceiverSchema} from '@/lib/pro/invoice-drafts';
 import type {InvoiceDraft,InvoiceSource,InvoiceSourceKind,InvoiceReceiver} from '@/lib/pro/invoice-drafts';
 import {formatQuantity} from '@/lib/pro/allowances';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 // Several «Prepare invoice draft» actions can be mounted at once (job dialog,
 // customer card, each connected quote). Only one may render the URL's editor:
@@ -115,7 +116,7 @@ function InvoiceDraftForm({kind='work',sourceId='',onSaved,onCreated}:DraftEdito
    <p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Solo borrador. No tiene validez fiscal, no genera deuda ni realiza cobros.','Draft only. It has no fiscal validity and does not create debt or charge payments.')}</p>
    {loading&&!content&&<p role="status">{t('Preparando datos…','Preparing details…')}</p>}
    {error&&<Button variant="secondary" disabled={loading||saving} onClick={()=>void load()}>{t('Volver a cargar','Reload')}</Button>}
-   {receiverLoading&&<p role="status">{t('Cargando datos para facturas…','Loading invoice details…')}</p>}{notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
+   {receiverLoading&&<PanelListSkeleton compacto rows={3} />}{notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
    {content&&<>
     {source?.multipleWorks?<p role="alert">{t('Esta cotización tiene varios trabajos. Prepare el borrador desde el trabajo correspondiente para elegir su importe y sus materiales.','This quote has several jobs. Prepare the draft from the relevant job to choose its amount and materials.')}</p>:null}
     {draft?.sourceChanged&&<div className="space-y-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm">

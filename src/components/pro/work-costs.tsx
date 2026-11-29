@@ -16,6 +16,7 @@ import {useProChildNavigationGuard} from './use-pro-child-guard';
 import {PagedSelect} from './paged-select';
 import {CostMetaFields,attachCostReceipt,costMetaPayload,emptyCostMeta,type CostMeta} from './cost-fields';
 import {registerProTraversalGuard,useProSearchParams} from './use-pro-search-params';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const field='mt-1 block min-h-11 w-full min-w-0 max-w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 const emptyForm=()=>({date:workCostToday(),hours:'1',minutes:'0',rate:'',note:'',concept:'',amount:'',reason:''});
@@ -138,7 +139,7 @@ function WorkCostsSession({clientId,workId,archived,sourceRevision,onSetAgreemen
    <p className="text-sm">{t('Tiempo registrado: ','Recorded time: ')}<strong>{duration(data.summary.minutes)}</strong></p>
    {data.summary.uncostedCount>0&&<p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{t('Falta valorar ','Hourly cost is missing for ')}{duration(data.summary.uncostedMinutes)}{t('. Corrija esos registros para completar el costo de mano de obra.','. Correct these entries to complete the labor cost.')}</p>}
   </>}
-  {loading&&!data&&<p role="status">{t('Cargando costos…','Loading costs…')}</p>}
+  {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
   {canAdd&&<div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={blocked||writeBlocked} data-work-cost-record-time data-pro-write="work.write" onClick={()=>{/* Round 7C: in the Pro space job, the one time form (Horas: activity, person, billable); elsewhere (no Horas section) the existing entry. */if(/^\/(?:es\/|en\/)?dashboard\/pro\?/.test(currentCanonicalProPath())&&new URL(currentCanonicalProPath(),window.location.origin).searchParams.has('cita'))pushProParams({vistaTrabajo:'time',registrarTiempo:'1'});else start('tiempo');}}>{t('Registrar tiempo','Record time')}</Button><Button type="button" variant="secondary" disabled={blocked||writeBlocked} data-pro-write="finance.write" onClick={()=>start('gasto')}>{t('Registrar costo','Record cost')}</Button><Button type="button" variant="secondary" disabled={blocked||writeBlocked} data-pro-write="finance.write" onClick={()=>start('vincular')}>{t('Vincular gasto existente','Link an existing expense')}</Button></div>}
   {data&&!canAdd&&<p className="text-xs text-[#52627a]">{t('Trabajo cancelado o cliente archivado: se conservan los costos y puede anular registros o desvincular gastos para corregirlos.','Cancelled job or archived customer: costs are preserved; entries can be voided or expenses unlinked for corrections.')}</p>}
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}

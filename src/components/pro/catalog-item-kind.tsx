@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
 import {ITEM_KINDS,ITEM_KIND_LABELS,assemblyCostCents,itemKindSchema,parseQtyMilli,type ItemKind} from '@/lib/pro/catalog-kind';
 import {CatalogSelect} from './catalog-select';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area D (price book): kind of one catalog item (standard, placeholder, assembly) and the parts of an assembly (Pro space). */
 type PartDraft={partId:string;name:string;qty:string;unitCostCents:number};
@@ -35,7 +36,7 @@ export function CatalogItemKind({productId,disabled=false}:{productId:string;dis
   finally{setBusy(false);}
  }
  if(loadError)return <p role="alert" className="text-sm">{t('No se pudo cargar el tipo de artículo.','Could not load the item kind.')} <Button variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>;
- if(!item)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando tipo de artículo…','Loading item kind…')}</p>;
+ if(!item)return <PanelListSkeleton compacto rows={3} />;
  const input='mt-1 block h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] px-3 text-sm font-normal',liveCost=assemblyCostCents(parts.map(part=>({unitCostCents:part.unitCostCents,qtyMilli:parseQtyMilli(part.qty)??0})));
  return <section data-catalog-kind className="min-w-0 space-y-3 rounded-2xl border border-[#e5e7eb] p-4">
   <h4 className="font-bold text-[#162543]">{t('Clase de artículo','Item kind')}</h4>

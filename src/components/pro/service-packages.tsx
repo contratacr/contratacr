@@ -16,6 +16,7 @@ import {CatalogSelect} from './catalog-select';
 import {PagedSelect} from './paged-select';
 import {registerProTraversalGuard,useProSearchParams} from './use-pro-search-params';
 import {formatQuantity} from '@/lib/pro/allowances';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 const lineBlank=():ServicePackageLine=>({kind:'service',description:'',quantity:'1',unitPrice:'0',sku:'',unit:'Sp',cabys:''});
@@ -161,7 +162,7 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
     <ProSearchField label={t('Buscar servicios frecuentes','Search frequent services')} value={search} onChange={value=>{resetPage();setSearch(value);}}/>
    </fieldset>
    {rows.map(row=><article key={row.id} className="space-y-2 rounded-xl border border-[#e5e7eb] p-4"><h3 className="break-words font-bold">{row.name}</h3><p className="text-sm text-[#52627a]">{row.lines.length} {row.lines.length===1?t('línea','line'):t('líneas','lines')}</p><p className="break-words text-sm">{row.lines.map(line=>line.description).join(' · ')}</p><div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!recoveryReady||recoveryBlocked||loading||saving||uncertain||revision===null} onClick={()=>void edit(row)}>{t('Editar servicio frecuente','Edit frequent service')}</Button><CardActionsMenu keyboardNavigation itemClassName="min-h-11" label={t('Acciones del servicio frecuente','Frequent service actions')} triggerClassName="border-0 hover:border-transparent" actions={!recoveryReady||recoveryBlocked||loading||saving||uncertain||revision===null?[]:[{label:row.archived?t('Restaurar','Restore'):t('Archivar','Archive'),onClick:()=>void mutate(row.archived?'restore':'archive',row.id)}]}/></div></article>)}
-   {!rows.length&&!error&&<p role="status">{loading?t('Cargando servicios frecuentes…','Loading frequent services…'):t('No hay servicios frecuentes en esta vista.','No frequent services in this view.')}</p>}
+   {!rows.length&&!error&&(loading?<PanelListSkeleton compacto rows={3} />:<p role="status">{t('No hay servicios frecuentes en esta vista.','No frequent services in this view.')}</p>)}
    {cursor&&<Button type="button" variant="secondary" disabled={loading||saving||uncertain} onClick={()=>void load(cursor)}>{t('Ver más servicios frecuentes','Show more frequent services')}</Button>}
   </>}
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}{error&&<div role="alert" className="space-y-2 text-sm text-red-700"><p>{error}</p>{uncertain&&!recoveryBlocked?<Button type="button" disabled={saving} onClick={()=>{const request=pending.current;if(request)void mutate(request.action,request.targetId);}}>{t('Reintentar guardado','Retry save')}</Button>:<Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>{if(recoveryBlocked)setRecoveryTick(value=>value+1);else void load();}}>{t('Actualizar servicios frecuentes','Refresh frequent services')}</Button>}</div>}

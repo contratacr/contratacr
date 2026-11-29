@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {pushProParams} from '@/lib/pro/navigation';
 import {ganttSchema,type Gantt} from '@/lib/pro/project-schedule';
 import {inRange,upcomingBounds,upcomingItems,type UpcomingRange,type UpcomingType} from '@/lib/pro/schedule-views';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Overview widget "Upcoming": open task due dates and schedule starts or key dates, split into
@@ -22,7 +23,7 @@ function UpcomingSession({accountId,workId,blocked}:{accountId:string;workId:str
  const all=useMemo(()=>data?upcomingItems(data.today,data.tasks,data.milestones):[],[data]);
  const bounds=useMemo(()=>data?upcomingBounds(data.today):null,[data]);
  if(failed&&!data)return <section data-work-upcoming className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4"><p role="alert" className="text-sm">{t('No se pudieron cargar los próximos eventos.','Could not load upcoming items.')}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>{setFailed(false);setAttempt(v=>v+1);}}>{t('Reintentar','Retry')}</Button></section>;
- if(!data||!bounds)return <p role="status" className="text-sm text-[#68778d]">{t('Cargando próximos eventos…','Loading upcoming items…')}</p>;
+ if(!data||!bounds)return <PanelListSkeleton compacto rows={3} />;
  const ranges:Array<[UpcomingRange,string]>=[['today',t('Hoy','Today')],['week',t('Esta semana','This week')],['next',t('Próxima semana','Next week')]];
  const rows=inRange(all,bounds[range],type);
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));

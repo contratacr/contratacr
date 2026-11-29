@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {featureReasonText,ORDER_SECTIONS,type OwnerEvent} from '@/lib/directory/place-features';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * LOCAL PRO ONLY (place features round, 2026-11-17): «Mi negocio en el directorio» (/dashboard/pro/lugar).
@@ -48,7 +49,7 @@ export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events
    setMsg(r.ok?{ok:true,text:okText}:{ok:false,text:featureReasonText(r.status===409&&!j.reason?'reload':j.reason,en)});return r.ok;
   }catch{setMsg({ok:false,text:featureReasonText('unavailable',en)});return false;}finally{setBusy(false);}
  };
- if(places===null)return <p role="status">{t('Cargando…','Loading…')}</p>;
+ if(places===null)return <PanelListSkeleton compacto rows={3} />;
  if(off)return <p className="rounded-2xl bg-slate-50 p-5">{off==='module_unavailable'?t('Active ContrataCR Pro (gratis durante el lanzamiento) para usar estas herramientas.','Activate ContrataCR Pro (free during the launch) to use these tools.'):featureReasonText(off,en)}</p>;
  const place=places.find(p=>p.id===placeId);
  return <div className="space-y-8" data-place-tools={placeId}>

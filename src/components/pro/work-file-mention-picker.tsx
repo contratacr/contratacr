@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useId,useRef,useState,type KeyboardEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {FILE_MENTION_MAX,fileCommentMentionsSchema,fileMentionTargetsSchema,mentionSegments,mentionsInText,type FileMentionSnapshot,type FileMentionTarget} from '@/lib/pro/file-mentions';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 /* Fila 30: @menciones del equipo en el hilo privado de un archivo del trabajo. The picker lists
    only active collaborators of THIS job (server-verified again on save). Mentioned members get
    an internal notice in Equipo; nothing is sent and they never get access to the file. */
@@ -98,7 +99,7 @@ export function MentionTextarea({id,value,onChange,chosen,onChosenChange,disable
   {open&&<div ref={panel} data-file-mention-picker className="z-10 min-w-0 rounded-xl border border-[#d7e1ea] bg-white p-1 shadow-lg">
    {targets.error?<div role="alert" className="flex flex-wrap items-center gap-2 p-2 text-sm"><span>{t('No se pudo cargar el equipo.','Could not load the team.')}</span>
     <button type="button" className="min-h-11 rounded-lg px-3 font-semibold text-[#008bb5] hover:bg-[#f1f8fb]" onMouseDown={event=>event.preventDefault()} onClick={()=>void targets.load()}>{t('Reintentar','Retry')}</button></div>
-   :!targets.items?<p role="status" className="p-2 text-sm text-[#52627a]">{t('Cargando equipo…','Loading team…')}</p>
+   :!targets.items?<PanelListSkeleton compacto rows={3} className="p-2" />
    :full?<p role="status" className="p-2 text-sm text-[#52627a]">{t(`Puede mencionar hasta ${FILE_MENTION_MAX} personas por comentario.`,`You can mention up to ${FILE_MENTION_MAX} people per comment.`)}</p>
    :!targets.items.length?<p role="status" className="p-2 text-sm text-[#52627a]">{t('Este trabajo no tiene integrantes con acceso activo. Puede darles acceso desde Equipo.','This job has no members with active access. You can give them access from Team.')}</p>
    :!options.length?<p role="status" className="p-2 text-sm text-[#52627a]">{t('Nadie del equipo coincide con ese nombre.','No team member matches that name.')}</p>

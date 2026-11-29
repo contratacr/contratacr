@@ -21,6 +21,7 @@ import {downloadFile} from './exports';
 import {LeadQuickQuoteButton} from './lead-quick-quote';
 import {baseMapping,contactExtrasExportSchema,contactFieldsReadSchema,guessCustomMapping,mapContactExtras,type ContactFieldDef,type ContactMapTarget} from '@/lib/pro/contact-fields';
 import {ContactFieldsManager} from './client-contact-extras';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 10 sales screens (local Pro suite): customer import/organization (row 05), pipeline board with
@@ -175,7 +176,7 @@ export function LeadBoardView({actor,disabled,onOpen,onChanged,stageMeta,onHisto
  function endDrag(){if(!drag)return;const {card,over}=drag;setDrag(null);if(over)void move(card,over);}
  const money=(c:BoardCard)=>c.revenueCents===null?null:c.currency==='USD'?new Intl.NumberFormat(en?'en-US':'es-CR',{style:'currency',currency:'USD'}).format(c.revenueCents/100):proMoney(c.revenueCents/100,en);
  if(loadError&&!board)return <div role="alert" className={card}><p className="text-sm">{t('No se pudo cargar el tablero.','Could not load the board.')}</p><Button variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!board)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando tablero…','Loading board…')}</p>;
+ if(!board)return <PanelListSkeleton compacto rows={3} />;
  return <section data-lead-board className="w-full min-w-0 space-y-3 [contain:inline-size]">
   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm text-[#52627a]">{t('Arrastre una solicitud a otra etapa, use las flechas ← → del teclado sobre ella o elija "Mover a".','Drag a lead to another stage, use the ← → keys on it, or choose "Move to".')}</p>
    <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" data-lead-board-hide-lost checked={hideLost} onChange={e=>setHideLost(e.target.checked)}/>{t(`Ocultar perdidas (${board.lost})`,`Hide lost (${board.lost})`)}</label></div>

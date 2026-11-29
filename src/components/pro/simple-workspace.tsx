@@ -15,6 +15,7 @@ import {navigatePro,currentProPath,pushProParams,closeProStep,PRO_BEFORE_PATH_CH
 import {crTodayISO} from '@/lib/time-cr';
 import type {AppointmentRequest} from '@/lib/pro/appointment-requests';
 import {businessSchema,type Business} from '@/lib/pro/business';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const en=useLocale()==='en',params=useProSearchParams();
@@ -71,7 +72,7 @@ function ProRequestsPending({onState}:{onState:(pending:boolean|"error"|null)=>v
  if(!error&&!rows?.length)return null;
  return <section data-pro-day-requests aria-label={t('pendingRequests')} className="space-y-2 rounded-xl border border-[#d7e1ea] p-3">
   <h3 className="font-semibold">{t('pendingRequests')}</h3>
-  {error?<div role="alert"><p className="text-sm">{t('pendingError')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<p role="status" className="text-sm">{t('pendingLoading')}</p>:rows.length===0?<p className="text-sm text-[#52627a]">{t('noPending')}</p>:<><p className="text-sm text-[#52627a]">{t('pendingHint')}</p><ul className="space-y-1 text-sm">{rows.map(row=><li key={row.id} className="break-words">{row.service} · {row.clientName}</li>)}</ul></>}
+  {error?<div role="alert"><p className="text-sm">{t('pendingError')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={3} />:rows.length===0?<p className="text-sm text-[#52627a]">{t('noPending')}</p>:<><p className="text-sm text-[#52627a]">{t('pendingHint')}</p><ul className="space-y-1 text-sm">{rows.map(row=><li key={row.id} className="break-words">{row.service} · {row.clientName}</li>)}</ul></>}
   <Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda',{estadoCitaSolicitud:'requested'})}>{t('reviewRequests')}</Button>
  </section>;
 }

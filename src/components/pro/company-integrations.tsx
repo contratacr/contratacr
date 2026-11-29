@@ -7,6 +7,7 @@ import {PRODUCTION_CONFIRMATION,type IntegrationConnection,type IntegrationMode,
 import {blankEmisor,emisorSettingsSchema,type EmisorSettings} from '@/lib/pro/integrations/hacienda/document';
 import {einvoiceSettingsReadSchema} from '@/lib/pro/integrations/hacienda/api';
 import {AiSettingsPanel} from './ai-assistant';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6A: Company › Integraciones. One card per provider with its mode (simulation / test / production),
@@ -50,7 +51,7 @@ export function CompanyIntegrations(){
  const statusLabel=(status:ResolvedStatus)=>({ready:t('Listo','Ready'),missing_keys:t('Faltan claves en el servidor','Server keys missing'),production_refused:t('Producción no permitida en este servidor','Production not allowed on this server'),disabled:t('Desactivada','Disabled')})[status];
  const when=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'short',timeStyle:'short'});
  if(failed&&!data)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar las integraciones.','Could not load integrations.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <div data-company-integrations className="min-w-0 space-y-4">
   <p className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Todo empieza en simulación local: se prueba el flujo completo sin enviar nada a terceros. El modo de pruebas se activa solo cuando el servidor tiene las claves; producción nunca se activa sola.','Everything starts in local simulation: the whole flow is tested without sending anything to third parties. Test mode only activates when the server has the keys; production never turns on by itself.')}</p>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
@@ -108,7 +109,7 @@ export function EmisorSettingsForm({withProvider=false,onSaved}:{withProvider?:b
  const input=(key:keyof EmisorSettings,label:string,props:Record<string,unknown>={})=><label className="block min-w-0 text-sm font-bold">{label}<input data-emisor-field={key} value={value[key]??''} onChange={event=>set(key,event.target.value)} className={field} {...props}/></label>;
  return <section data-emisor-settings className={card} aria-labelledby="emisor-settings"><h3 id="emisor-settings" className="font-bold">{t('Datos del emisor para Hacienda','Issuer details for Hacienda')}</h3>
   <p className="text-sm text-[#52627a]">{t('Se usan en cada comprobante electrónico. Los códigos de ubicación y actividad son los del Registro Único Tributario.','Used on every electronic document. Location and activity codes are those of the tax registry (RUT).')}</p>
-  {failed?<div role="alert" className="text-sm"><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:revision===null?<p role="status" className="text-sm">{t('Cargando…','Loading…')}</p>:
+  {failed?<div role="alert" className="text-sm"><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:revision===null?<PanelListSkeleton compacto rows={3} />:
   <form onSubmit={submit} className="grid min-w-0 gap-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-bold">{t('Tipo de identificación','Identification type')}<select data-emisor-field="idType" value={value.idType} onChange={event=>set('idType',event.target.value)} className={field}><option value="01">{t('Cédula física','Individual ID')}</option><option value="02">{t('Cédula jurídica','Company ID')}</option><option value="03">DIMEX</option><option value="04">NITE</option></select></label>
    {input('idNumber',t('Número (sin guiones)','Number (no dashes)'),{inputMode:'numeric',required:true,maxLength:12})}

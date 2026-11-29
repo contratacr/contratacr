@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {pushProParams} from '@/lib/pro/navigation';
 import {AI_CONSENT_VERSION,AI_MONTHLY_LIMIT_MAX,aiConsentText,aiErrorCopy,aiLabel,type AiDraftFeature,type AiSettings,type AiSuggestion} from '@/lib/pro/ai/features';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6C: shared AI assistant UI.
@@ -42,7 +43,7 @@ export function AiSettingsPanel(){
   const body=result.body as unknown as AiSettings;setSettings(body);setLimit(String(body.monthlyLimit));
  }
  if(failed)return <div role="alert" className="text-sm">{t('No se pudo cargar la configuración de IA.','Could not load the AI settings.')} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!settings)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!settings)return <PanelListSkeleton compacto rows={3} />;
  const percent=Math.min(100,Math.round(settings.usage.used/settings.monthlyLimit*100));
  return <div data-ai-settings data-ai-consent={settings.consent?'on':'off'} aria-busy={busy} className="space-y-3 rounded-xl border border-[#e5e7eb] p-3">
   <h4 className="text-sm font-bold">{t('Autorización y límite de uso','Authorization and usage limit')}</h4>

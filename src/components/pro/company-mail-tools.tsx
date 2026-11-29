@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {fillTemplate,TEMPLATE_VARIABLES,type EmailTemplate,type InboxMessage} from '@/lib/pro/email-tools';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Family 10: email templates (reusable subject + message with {{variables}}) and the synced inbox of the connected
@@ -57,7 +58,7 @@ export function CompanyMailTools({providers,works}:{providers:Provider[];works:W
  }
  const when=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',timeStyle:'short'});
  if(failed&&!data)return <p role="alert" className="text-sm">{t('No se pudieron cargar las plantillas y el correo recibido.','Could not load the templates and received mail.')}</p>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const active=data.templates.filter(template=>!template.archived);
  return <div data-mail-tools className="min-w-0 space-y-4">
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="text-sm text-emerald-800">{notice}</p>}

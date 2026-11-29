@@ -9,6 +9,7 @@ import {crToday} from '@/lib/pro/payables';
 import {funnelRows,insightPeriods,insightRanges,pctChange,sourceRows,type ChannelCount,type InsightRange} from '@/lib/pro/lead-insights';
 import {leadOriginChannelName} from './lead-origin-editor';
 import {leadStageName} from './lead-stages-editor';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Area E row 19: "Lead insights" (Solicitudes) with period toggles, comparison with the previous period, top sources,
@@ -60,7 +61,7 @@ function Insights({actor}:{actor:string}){
  const toggles=<div role="group" aria-label={t('Período','Period')} className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{insightRanges.map(r=><button key={r} type="button" data-lead-insights-range={r} aria-pressed={range===r} onClick={()=>setRange(r)} className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold ${range===r?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{label[r]}</button>)}</div>;
  let body:React.ReactNode;
  if(failed)body=<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar.','Could not load.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- else if(!data||data.key!==range)body=<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ else if(!data||data.key!==range)body=<PanelListSkeleton compacto rows={3} />;
  else{
   const name=(c:Metrics['items'][number])=>leadOriginChannelName(c.channel,en),toRows=(m:Metrics):ChannelCount[]=>m.items.map(c=>({id:c.channel?.id??null,name:name(c),total:c.total,won:c.won}));
   const rows=sourceRows(toRows(data.cur),toRows(data.prev)),wonRows=toRows(data.cur).filter(r=>r.won>0).sort((a,b)=>b.won-a.won||a.name.localeCompare(b.name,'es')),total=data.cur.totals.total,won=data.cur.totals.won,pTotal=data.prev.totals.total,pWon=data.prev.totals.won;

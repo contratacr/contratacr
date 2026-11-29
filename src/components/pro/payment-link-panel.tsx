@@ -8,6 +8,7 @@ import {closeProStep} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import {PAYMENT_FAILURES,paymentLinksReadSchema,type PaymentLink,type PaymentLinksRead} from '@/lib/pro/integrations/payments/api';
 import {useProSearchParams} from './use-pro-search-params';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6A: online payment link for an invoice draft or a payment-plan installment. The link URL is
@@ -73,7 +74,7 @@ export function PaymentLinkPanel({scope,disabled=false}:{scope:PaymentLinkTarget
  const methodLabel=(method:string)=>method==='card'?t('Tarjeta','Card'):'SINPE Móvil';
  const statusLabel=(status:string)=>({active:t('Activo','Active'),paid:t('Pagado','Paid'),cancelled:t('Anulado','Cancelled'),expired:t('Vencido','Expired'),pending:t('En proceso','Processing'),requires_action:t('Verificación del banco','Bank verification'),succeeded:t('Aprobado','Approved'),failed:t('Rechazado','Declined'),refunded:t('Reembolsado','Refunded')} as Record<string,string>)[status]??status;
  return <div data-payment-link-panel className="min-w-0 space-y-3">
-  {failed&&!data?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar los enlaces de pago.','Could not load payment links.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>:<>
+  {failed&&!data?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar los enlaces de pago.','Could not load payment links.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:!data?<PanelListSkeleton compacto rows={3} />:<>
    <p data-payment-link-mode={data.mode} className={'rounded-xl p-3 text-sm '+(data.mode==='mock'?'bg-[#fff6e0] text-[#7a4b00]':'bg-[#eaf7fb] text-[#00668a]')}>{data.mode==='mock'?t('Simulación local: el cliente verá una página de pago de prueba; no se cobra dinero real. Los pagos simulados sí se registran en este borrador local.','Local simulation: the customer sees a test payment page; no real money is charged. Simulated payments are recorded in this local draft.'):data.mode==='sandbox'?t('Ambiente de pruebas del procesador.','Processor test environment.'):t('Producción: cobros reales.','Production: real charges.')}{data.modeStatus!=='ready'&&<strong className="mt-1 block">{t('Faltan claves en el servidor para este modo.','Keys for this mode are missing on the server.')}</strong>}</p>
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
    {created&&<div data-payment-link-created className="min-w-0 space-y-2 rounded-xl border border-[#9fd8e8] bg-[#f3fbfd] p-3"><label className="block text-sm font-bold">{t('Enlace para su cliente','Link for your customer')}<input data-payment-link-url readOnly value={created.url} onFocus={event=>event.currentTarget.select()} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 font-mono text-xs"/></label>

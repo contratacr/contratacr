@@ -9,6 +9,7 @@ import {paymentToday} from '@/lib/pro/invoice-payments';
 import {openProSection} from '@/lib/pro/navigation';
 import {timeReportSchema,type TimeReport} from '@/lib/pro/round9';
 import {WeeklyTimesheets} from './time-clock';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 9: hours of every job in one place (Horas). Filters by period, job, person and billable;
@@ -48,7 +49,7 @@ export function TimeReportView(){
   </form>
   {!valid&&<p role="alert" className="text-sm text-red-700">{t('Revise el período: la fecha inicial debe ser anterior a la final (hasta 366 días).','Check the period: the start must be before the end (up to 366 days).')}</p>}
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>}
-  {loading&&!report&&<p role="status">{t('Cargando horas…','Loading hours…')}</p>}
+  {loading&&!report&&<PanelListSkeleton compacto rows={3} />}
   {report&&totals&&<>
    <dl data-time-report-totals aria-busy={loading} className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4">
     {([[t('Horas registradas','Hours logged'),formatMinutes(totals.minutes),'minutes'],[t('Horas facturables','Billable hours'),formatMinutes(totals.billableMinutes),'billable'],[t('Monto facturable','Billable amount'),money(totals.billableCents),'amount'],[t('Costo','Cost'),money(totals.costCents??0),'cost']] as const).filter(([,,key])=>key!=='cost'||totals.costCents!==null).map(([name,value,key])=><div key={key} data-time-report-total={key} className="min-w-0 rounded-2xl border border-[#e5e7eb] bg-white p-4"><dt className="text-sm text-[#52627a]">{name}</dt><dd className="mt-1 break-words text-xl font-bold text-[#162543]">{value}</dd></div>)}

@@ -6,6 +6,7 @@ import {Modal} from '@/components/ui/modal';
 import {proFileSize} from '@/lib/pro/file-size';
 import {IMPORT_BATCH_MAX,importReasonText,importResultSchema,importStateSchema,type ImportReason} from '@/lib/pro/file-import';
 import {convertResultSchema,isOfficeMime} from '@/lib/pro/file-convert';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-E (rows 28 and 31): the two file adapters in the screens.
@@ -41,7 +42,7 @@ export function FileImportModal({actor,folderId,folderName,onClose,onDone}:{acto
    {state&&!sandbox&&<p data-file-import-mode="live" className="rounded-xl bg-[#e7f6ee] p-3 text-sm text-[#175b42]">{t('Conectado a Google Drive.','Connected to Google Drive.')}</p>}
    {failed==='config'?<p role="alert" className="text-sm">{t('La conexión con la unidad no está configurada todavía.','The drive connection is not configured yet.')}</p>
     :failed==='load'?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudo consultar la unidad.','Could not reach the drive.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-    :!state?<p role="status" className="text-sm">{t('Cargando…','Loading…')}</p>
+    :!state?<PanelListSkeleton compacto rows={3} />
     :state.candidates.length===0?<p className="text-sm text-[#52627a]">{t('No hay archivos para importar.','There are no files to import.')}</p>
     :<ul className="space-y-2">{state.candidates.map(c=>{const r=results.find(x=>x.externalId===c.id);return <li key={c.id} data-file-import-item={c.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-[#d7e1ea] bg-white p-3">
       <input type="checkbox" className="h-5 w-5 accent-[#009FD9]" aria-label={t(`Elegir ${c.name}`,`Choose ${c.name}`)} checked={picked.includes(c.id)} disabled={busy} onChange={()=>toggle(c.id)}/>

@@ -5,6 +5,7 @@ import {z} from 'zod';
 import {Button} from '@/components/ui/button';
 import {forgetCatalogChips} from './catalog-list-chips';
 import {COST_TYPES,COST_TYPE_LABELS,productPricingSchema,type ProductPricing} from '@/lib/pro/catalog-pricing';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area D (price book): cost type, suggested retail price (MSRP), product link and favorite of one catalog item (Pro space). */
 type Draft={costType:string;msrp:string;url:string;favorite:boolean};
@@ -40,7 +41,7 @@ export function CatalogItemPricing({productId,disabled=false}:{productId:string;
   finally{setBusy(false);}
  }
  if(loadError)return <p role="alert" className="text-sm">{t('No se pudo cargar el tipo de costo y el precio sugerido.','Could not load the cost type and suggested price.')} <Button variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>;
- if(!pricing)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando tipo de costo…','Loading cost type…')}</p>;
+ if(!pricing)return <PanelListSkeleton compacto rows={3} />;
  const input='mt-1 block h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] px-3 text-sm font-normal';
  return <section data-catalog-pricing className="min-w-0 space-y-3 rounded-2xl border border-[#e5e7eb] p-4">
   <h4 className="font-bold text-[#162543]">{t('Tipo de costo y precio sugerido','Cost type and suggested price')}</h4>

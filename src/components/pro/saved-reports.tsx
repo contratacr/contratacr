@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {reportRanges,resolveReportRange,savedReportsSchema,type SavedReport} from '@/lib/pro/saved-reports';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area E: saved custom reports. Remembers a report type and a period under a name; opening one restores both. */
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
@@ -25,7 +26,7 @@ export function SavedReports({actor,en,tab,from,to,today,labels,onApply}:{actor:
  return <section data-saved-reports className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4" aria-labelledby="saved-reports-title">
   <h3 id="saved-reports-title" className="font-semibold">{t('Reportes guardados','Saved reports')}</h3>
   {failed?<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar los reportes guardados.','Could not load the saved reports.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!reports?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>
+  :!reports?<PanelListSkeleton compacto rows={3} />
   :!reports.length?<p data-saved-reports-empty className="text-sm text-[#52627a]">{t('Todavía no tiene reportes guardados. Elija un reporte y un período, póngale nombre y guárdelo para abrirlo con un clic.','You have no saved reports yet. Choose a report and a period, name it and save it to open it with one click.')}</p>
   :<ul className="grid gap-2 sm:grid-cols-2">{reports.map(r=><li key={r.id} data-saved-report={r.id} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[#d7e1ea] p-2 text-sm">
    <button type="button" data-saved-report-open className="min-h-11 min-w-0 flex-1 text-left" onClick={()=>{const d=resolveReportRange(r.range,today,r.from,r.to);onApply(r.report,d.from,d.to);}}><span className="block break-words font-semibold">{r.name}</span><span className="block text-xs text-[#52627a]">{labels[r.report]} · {rangeLabel[r.range]}</span></button>

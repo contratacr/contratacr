@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {useProSearchParams} from './use-pro-search-params';
 import {EDITION_COPY,MODULE_COPY,PRO_CHOOSABLE_EDITIONS,PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS,editionInventoryPath,editionViewSchema,type EditionSettingsView,type ProChoosableEdition} from '@/lib/pro/edition-choice';
 import {PRO_EDITION_DEFAULT_MODULES} from '@/lib/pro/editions';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Gaps round (2026-11-17): Pro › Ediciones (?tab=pro_editions[&edicion=<edition>]). Shows the workspace edition and
@@ -64,7 +65,7 @@ export function EditionSettings(){
  }
 
  if(loadError)return <section data-edition-settings className={card+' space-y-3'}><p role="alert">{t('No se pudo cargar su edición.','Your edition could not be loaded.')}</p><Button variant="secondary" onClick={()=>{setLoadError(false);void load();}}>{t('Reintentar','Retry')}</Button></section>;
- if(!view)return <p role="status" aria-busy="true">{t('Cargando ediciones…','Loading editions…')}</p>;
+ if(!view)return <PanelListSkeleton compacto rows={3} />;
  const current=EDITION_COPY[view.edition][en?'en':'es'];
  const options:readonly ProChoosableEdition[]=view.listingsEnabled?PRO_CHOOSABLE_EDITIONS_WITH_LISTINGS:PRO_CHOOSABLE_EDITIONS;
  const inventory=view.listingsEnabled&&view.active?editionInventoryPath(view.edition):null;

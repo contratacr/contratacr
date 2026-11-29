@@ -6,6 +6,7 @@ import {Button} from '@/components/ui/button';
 import {projectColors} from '@/lib/pro/project-details';
 import {templatesExtrasSchema} from '@/lib/pro/project-extras';
 import {ExtrasConflict,readExtras,saveExtras} from './use-project-extras';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Area C (Houzz project menu): pin, custom status with "Manage status", save the open tasks as a project
@@ -51,7 +52,7 @@ export function ProjectMenu({workId,disabled}:{workId:string;disabled?:boolean})
  });
  const deleteTemplate=(id:string)=>act(async()=>{const base=templates;if(!base)return;const row=await saveExtras({scope:'owner',kind:'templates',key:'',revision:base.revision,data:{items:base.items.filter(x=>x.id!==id)}});const parsed=templatesExtrasSchema.safeParse(row.data);setTemplates({revision:row.revision,items:parsed.success?parsed.data.items:[]});setPick('');return t('Plantilla eliminada.','Template deleted.');});
  if(failed)return null;
- if(!state)return <p role="status" className="text-sm text-[#68778d]">{t('Cargando menú…','Loading menu…')}</p>;
+ if(!state)return <PanelListSkeleton compacto rows={3} />;
  const open=(next:typeof panel)=>{setPanel(panel===next?'':next);setError('');setNotice('');if(next==='template'||next==='apply')void loadTemplates();};
  const off=disabled||busy;
  return <div data-project-menu className="space-y-2">
@@ -73,7 +74,7 @@ export function ProjectMenu({workId,disabled}:{workId:string;disabled?:boolean})
    <label className="block text-sm font-semibold">{t('Nombre de la plantilla','Template name')}<input data-project-template-name maxLength={80} value={templateName} onChange={e=>setTemplateName(e.target.value)} className={box+' mt-1'}/></label>
    <Button type="button" data-project-template-confirm disabled={off||!templates} onClick={()=>void saveTemplate()}>{t('Guardar plantilla','Save template')}</Button></div>}
   {panel==='apply'&&<div data-project-apply-panel className="space-y-2 rounded-xl border border-[#d7e1ea] p-3">
-   {!templates?<p role="status" className="text-sm">{t('Cargando plantillas…','Loading templates…')}</p>:!templates.items.length?<p className="text-sm text-[#68778d]">{t('Aún no hay plantillas de proyecto.','No project templates yet.')}</p>:<>
+   {!templates?<PanelListSkeleton compacto rows={3} />:!templates.items.length?<p className="text-sm text-[#68778d]">{t('Aún no hay plantillas de proyecto.','No project templates yet.')}</p>:<>
     <label className="block text-sm font-semibold">{t('Plantilla','Template')}<select data-project-template-pick value={pick} onChange={e=>setPick(e.target.value)} className={box+' mt-1'}><option value="">{t('Elija una plantilla','Choose a template')}</option>{templates.items.map(x=><option key={x.id} value={x.id}>{x.name} ({x.tasks.length})</option>)}</select></label>
     <div className="flex flex-wrap gap-2"><Button type="button" data-project-template-use disabled={off||!pick} onClick={()=>void applyTemplate()}>{t('Crear tareas de la plantilla','Create template tasks')}</Button><Button type="button" variant="outline" disabled={off||!pick} onClick={()=>void deleteTemplate(pick)}>{t('Eliminar plantilla','Delete template')}</Button></div></>}</div>}
   {notice&&<p role="status" className="text-sm text-[#0b6b3a]">{notice}</p>}

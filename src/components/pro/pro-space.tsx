@@ -19,8 +19,7 @@ import {ProTools,ProDay} from './simple-workspace';
 import {LeadFollowupSummary} from './lead-followup-summary';
 
 function SectionLoading(){
- const en=useLocale()==='en';
- return <p role="status" aria-busy="true">{en?'Loading section…':'Cargando sección…'}</p>;
+ return <PanelListSkeleton compacto rows={3} />;
 }
 // Stable, module-level boundaries: visiting a section loads its code, without
 // changing the existing editor lifecycle or its navigation/draft guards.
@@ -46,6 +45,7 @@ import {NotificationBell} from './notification-center';
 import {ProQuickMenus} from './pro-quick-menus';
 import {ProBlockedNavigationNotice} from './pro-blocked-navigation-notice';
 import {ProTabBar} from './pro-tab-bar';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 /** Titles of the Pro space sections (also the mobile section picker). */
 export function proSectionLabels(en:boolean):Record<string,string>{return en?{pro_tools:'Overview',pro_company:'Company',pro_projects:'Projects',pro_files:'Company files',pro_tasks:'Tasks',pro_hours:'Timesheets',pro_notifications:'Notifications',pro_leads:'Leads',pro_agenda:'Appointments',pro_clients:'Customers',quotes:'Quotes',pro_inventory:'Products and services',pro_expenses:'Expenses',pro_payments:'Payments',statistics:'Statistics',pro_billing:'Invoice drafts',pro_team:'Team',pro_editions:'Pro edition'}:{pro_tools:'Inicio',pro_company:'Empresa',pro_projects:'Proyectos',pro_files:'Archivos de la empresa',pro_tasks:'Tareas',pro_hours:'Horas',pro_notifications:'Avisos',pro_leads:'Solicitudes',pro_agenda:'Citas',pro_clients:'Clientes',quotes:'Cotizaciones',pro_inventory:'Productos y servicios',pro_expenses:'Gastos',pro_payments:'Pagos',statistics:'Estadísticas',pro_billing:'Borradores de facturación',pro_team:'Equipo',pro_editions:'Edición de Pro'};}
 export type ProSpaceProfile={actorId:string;name:string;slug:string|null;professional:boolean;callsEnabled:boolean;memberId?:string|null};
@@ -62,7 +62,7 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
  const firstSection=useRef(true);
  useEffect(()=>{const first=firstSection.current;firstSection.current=false;if(first&&documentoRecienAbierto())return;iniciarSeccionArriba();},[tab]);
 
- if(loading||sameAccount&&!access.ready&&!access.error)return <main className="p-6" role="status" aria-busy="true">{en?'Loading Pro…':'Cargando Pro…'}</main>;
+ if(loading||sameAccount&&!access.ready&&!access.error)return <main className="p-6" aria-busy="true"><PanelListSkeleton compacto rows={3} /></main>;
  if(!sameAccount||!access.enabled)return <main className="space-y-4 p-6"><p role="alert">{access.error?(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.'):(en?'Pro access is unavailable for this session.':'Pro no está disponible para esta sesión.')}</p>{access.error&&<Button onClick={access.retry}>{en?'Retry':'Reintentar'}</Button>}<Button variant="secondary" onClick={()=>window.location.assign((en?'/en':'')+'/dashboard/profesional')}>{en?'Back to My panel':'Volver a Mi panel'}</Button></main>;
  return <ProFrame tab={tab} labels={labels} subtitle={profile.name} navigating={navigating} jobRoute={jobRoute}>
     {tab==='pro_tools'&&<div className="space-y-6"><LeadFollowupSummary/><ProDay/><ProTools taskCenter/></div>}

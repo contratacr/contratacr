@@ -11,6 +11,7 @@ import {proFileSize} from '@/lib/pro/file-size';
 import {CLIENT_SECTION_OPEN_EVENT} from '@/lib/pro/round12';
 import {applyFormat,isSafeLink,plainMessage,type FormatAction} from '@/lib/pro/message-format';
 import {MessageRichText} from './message-rich-text';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 const field='block min-h-24 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 const stamp=(value:string,en:boolean)=>{const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(d):'';};
@@ -51,7 +52,7 @@ export function MessageThread({requestId,onUnread}:{requestId:string;onUnread?:(
    const message=workMessageSchema.parse((await response.json()).message);pending.current=null;setDraft('');setSubject('');setPreview(false);setItems(old=>old.some(m=>m.id===message.id)?old:[...old,message]);}
   catch(caught){setError(caught instanceof Error?caught.message:String(caught));}finally{setBusy(false);}}
  if(loadError&&!side)return <p role="alert">{en?'Could not load the messages.':'No se pudieron cargar los mensajes.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>;
- if(!side)return <p role="status">{en?'Loading messages…':'Cargando mensajes…'}</p>;
+ if(!side)return <PanelListSkeleton compacto rows={3} />;
  return <div data-message-thread={requestId} className="min-w-0 space-y-3">
   <p className="text-sm text-[#52627a]">{(en?'Conversation with ':'Conversación con ')+counterpart+'. '}{en?'Messages stay in ContrataCR: nothing is sent by email or WhatsApp.':'Los mensajes quedan en ContrataCR: no se envían por correo ni WhatsApp.'}</p>
   {hasMore&&<Button type="button" variant="ghost" onClick={()=>void load(items[0]?.id)}>{en?'Earlier messages':'Mensajes anteriores'}</Button>}
@@ -69,7 +70,7 @@ export function WorkMessages({workId,onUnread}:{workId:string;onUnread?:(n:numbe
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  const markRead=useCallback((requestId:string,n:number)=>{setThreads(old=>{if(!old)return old;const next=old.map(t=>t.requestId===requestId?{...t,unread:n}:t);onUnread?.(next.reduce((s,t)=>s+t.unread,0));return next;});},[onUnread]);
  return <section data-work-messages className="min-w-0 space-y-3"><h3 className="font-bold">{en?'Messages with the customer':'Mensajes con el cliente'}</h3>
-  {error?<p role="alert">{en?'Could not load the conversations.':'No se pudieron cargar las conversaciones.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!threads?<p role="status">{en?'Loading…':'Cargando…'}</p>:threads.length===0?<p className="rounded-xl border border-[#d7e1ea] p-4 text-sm text-[#52627a]">{en?'Messages are available when the job has a customer with a ContrataCR account (a confirmed request or a project invitation).':'Los mensajes se habilitan cuando el trabajo tiene un cliente con cuenta de ContrataCR (una solicitud confirmada o una invitación al proyecto).'}</p>:<>
+  {error?<p role="alert">{en?'Could not load the conversations.':'No se pudieron cargar las conversaciones.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>:!threads?<PanelListSkeleton compacto rows={3} />:threads.length===0?<p className="rounded-xl border border-[#d7e1ea] p-4 text-sm text-[#52627a]">{en?'Messages are available when the job has a customer with a ContrataCR account (a confirmed request or a project invitation).':'Los mensajes se habilitan cuando el trabajo tiene un cliente con cuenta de ContrataCR (una solicitud confirmada o una invitación al proyecto).'}</p>:<>
    {threads.length>1&&<div className="flex flex-wrap gap-2">{threads.map(t=><Button key={t.requestId} type="button" variant={open===t.requestId?'default':'secondary'} onClick={()=>setOpen(t.requestId)}>{t.clientName}{t.unread>0&&<span className="ml-2 rounded-full bg-[#d14343] px-2 text-xs text-white">{t.unread}</span>}</Button>)}</div>}
    {open&&<MessageThread key={open} requestId={open} onUnread={n=>markRead(open,n)}/>}
   </>}

@@ -41,7 +41,7 @@ test('Private work budget journey: a delayed More page cannot replace a newer fi
   await gotoOK(page,`/es/dashboard/pro?tab=pro_agenda&cita=${f.budgetWorkId}&vistaTrabajo=costs`);
   await expect(page.locator('[data-work-budget-trigger]')).toBeEnabled({timeout:45000});await page.locator('[data-work-budget-trigger]').click();
   const modal=page.getByRole('dialog',{name:'Presupuesto de costos (CRC)',exact:true}),section=modal.locator('[data-work-budget]'),rows=section.locator('[data-work-budget-code]'),search=section.getByLabel('Buscar en presupuesto',{exact:true});
-  await expect(rows).toHaveCount(20);await expect(section.getByText('Cargando presupuesto…',{exact:true})).toHaveCount(0);
+  await expect(rows).toHaveCount(20);await expect(section.locator('[data-panel-loading]')).toHaveCount(0);
   const oldResponse=page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname===budgetApi&&url.searchParams.get('view')==='codes'&&url.searchParams.has('after')&&!url.searchParams.get('q');});
   await section.getByRole('button',{name:'Ver más',exact:true}).click();await held;
   const filtered=page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname===budgetApi&&url.searchParams.get('view')==='codes'&&url.searchParams.get('q')==='Z21'&&response.status()===200;});
@@ -54,7 +54,7 @@ test('Private work budget journey: a delayed More page cannot replace a newer fi
   await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
   await expect(search).toHaveValue('Z21');await expect(rows).toHaveCount(1);
   await expect(section.locator(`[data-work-budget-code="${ids[20]}"]`)).toBeVisible();await expect(section.locator(`[data-work-budget-code="${ids[0]}"]`)).toHaveCount(0);
-  await expect(section.getByText('Cargando presupuesto…',{exact:true})).toHaveCount(0);await expect(section.getByRole('alert')).toHaveCount(0);
+  await expect(section.locator('[data-panel-loading]')).toHaveCount(0);await expect(section.getByRole('alert')).toHaveCount(0);
   expect(writes).toEqual([]);expect(errors).toEqual([]);expect(await metadata()).toEqual(before);expect(await budgetBusiness(f)).toEqual(business);
   expect((await overview(page.context(),f)).summary).toMatchObject({plannedCents:0,actualCents:0,sourceCount:0,varianceCents:0});
   await modal.getByRole('heading',{name:'Presupuesto de costos (CRC)',exact:true}).scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);
@@ -88,7 +88,7 @@ for(const language of ['es','en'] as const){
    await page.evaluate(({key,raw})=>localStorage.setItem(key,raw),{key:oldKey,raw:oldRaw});
    const trigger=page.locator('[data-work-budget-trigger]');await expect(trigger).toBeEnabled({timeout:45000});await trigger.click();
    const modal=page.getByRole('dialog',{name:en?'Cost budget (CRC)':'Presupuesto de costos (CRC)',exact:true}),section=modal.locator('[data-work-budget]'),form=section.locator('[data-work-budget-form]');
-   const ready=async()=>{await expect(section.getByText(en?'Loading budget…':'Cargando presupuesto…',{exact:true})).toHaveCount(0);await expect(section.getByRole('alert')).toHaveCount(0);};
+   const ready=async()=>{await expect(section.locator('[data-panel-loading]')).toHaveCount(0);await expect(section.getByRole('alert')).toHaveCount(0);};
    const waitPage=(view:string)=>page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname===budgetApi&&url.searchParams.get('view')===view&&response.request().method()==='GET'&&response.status()===200;});
    const save=async(view='codes')=>{
     const refreshed=waitPage(view);await modal.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();

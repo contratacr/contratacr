@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useState} from 'react';
 import {Button} from '@/components/ui/button';
 import {marketingListsSchema,type MarketingLists as Lists} from '@/lib/pro/marketing';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area E: email lists. System lists (everyone with consent, customers, leads) with their counts, and the owner's custom lists. */
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
@@ -22,7 +23,7 @@ export function MarketingLists({en,lists,failed,reload,onChange}:{en:boolean;lis
   }catch{setError(t('No se pudo guardar la lista. Reintente.','Could not save the list. Retry.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar las listas.','Could not load the lists.')}</span><Button type="button" variant="secondary" onClick={reload}>{t('Reintentar','Retry')}</Button></div>;
- if(!lists)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando listas…','Loading lists…')}</p>;
+ if(!lists)return <PanelListSkeleton compacto rows={3} />;
  const sys=[['all',t('Todos con consentimiento','Everyone with consent'),lists.system.all],['clients',t('Clientes','Customers'),lists.system.clients],['leads',t('Solicitudes','Leads'),lists.system.leads],['vendors',t('Proveedores','Vendors'),lists.system.vendors]] as const;
  return <section data-mkt-lists className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5" aria-labelledby="mkt-lists-title">
   <h3 id="mkt-lists-title" className="font-bold">{t('Listas de correo','Email lists')}</h3>

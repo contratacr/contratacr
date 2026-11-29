@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
 import {navigatePro} from '@/lib/pro/navigation';
 import {PAYMENT_FAILURES,reconciliationSchema,type ReconciliationRow} from '@/lib/pro/integrations/payments/api';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6A: Company › Cobros en línea — reconciliation of processor attempts against the job ledger.
@@ -23,7 +24,7 @@ export function PaymentReconciliation(){
  const review=(row:ReconciliationRow)=>row.review==='amount_mismatch'?t('El monto del procesador no coincide con el enlace.','The processor amount does not match the link.'):row.review?.startsWith('ledger_refused')?t('El saldo cambió antes de registrarlo: reembólselo o regístrelo a mano.','The balance changed before booking: refund it or record it by hand.'):row.review?.startsWith('link_')?t('El enlace ya no estaba activo.','The link was no longer active.'):row.entryId?t('El abono se anuló a mano pero el dinero sigue en el procesador: reembólselo.','The payment was voided by hand but the money is still at the processor: refund it.'):t('Pago aprobado sin registro en el estado de cuenta.','Approved payment without a ledger booking.');
  return <div data-payment-reconciliation className="min-w-0 space-y-4">
   <div className="flex flex-wrap gap-2" role="group" aria-label={t('Filtro','Filter')}>{(['all','exceptions'] as const).map(value=><button key={value} type="button" aria-pressed={filter===value} data-reconciliation-filter={value} onClick={()=>setFilter(value)} className={'min-h-11 rounded-xl border px-3 text-sm font-semibold '+(filter===value?'border-[#008bb5] bg-[#eaf7fb] text-[#007aa0]':'border-[#d7e1ea] bg-white')}>{value==='all'?t('Todos','All'):t('Solo por revisar','Needs review only')}</button>)}<Button type="button" variant="secondary" onClick={()=>void load()}>{t('Actualizar','Refresh')}</Button></div>
-  {failed&&!data?<div role="alert" className="text-sm"><p>{t('No se pudo cargar la conciliación.','Could not load reconciliation.')}</p></div>:!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>:<>
+  {failed&&!data?<div role="alert" className="text-sm"><p>{t('No se pudo cargar la conciliación.','Could not load reconciliation.')}</p></div>:!data?<PanelListSkeleton compacto rows={3} />:<>
    <dl data-reconciliation-summary className="grid min-w-0 grid-cols-2 gap-2 rounded-2xl bg-[#f3f8fb] p-3 text-sm sm:grid-cols-4">
     <div><dt className="text-xs text-[#52627a]">{t('Recibido en línea','Received online')}</dt><dd className="font-bold">{money(data.summary.receivedCents)}</dd></div>
     <div><dt className="text-xs text-[#52627a]">{t('Registrado en estados de cuenta','Booked in ledgers')}</dt><dd className="font-bold" data-reconciliation-booked>{money(data.summary.bookedCents)}</dd></div>

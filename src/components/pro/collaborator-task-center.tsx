@@ -3,6 +3,7 @@ import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {taskRowsCsv,taskRowsMatrix} from '@/lib/pro/task-center-detail';
 import {teamSharedPageSchema,teamTasksPageSchema,type TeamSharedGrant,type TeamSharedTask} from '@/lib/pro/team';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 15 (collaborator's global task center): one list of the tasks of EVERY job shared with this person, across
@@ -62,7 +63,7 @@ export function CollaboratorTaskCenter({accountId,disabled,onOpen,onDiscuss}:{ac
  return <section data-collaborator-task-center aria-labelledby="collab-tasks-title" className="space-y-3">
   <h2 id="collab-tasks-title" className="text-lg font-semibold">{t('Mis tareas de todos los trabajos','My tasks across all jobs')}</h2>
   {failed?<p role="alert" className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm">{t('No se pudieron cargar las tareas. ','Could not load the tasks. ')}<button type="button" className="min-h-11 font-semibold underline" onClick={()=>void load()}>{t('Reintentar','Retry')}</button></p>
-  :!rows?<p role="status" aria-busy="true">{t('Cargando tareas…','Loading tasks…')}</p>:<>
+  :!rows?<PanelListSkeleton compacto rows={3} />:<>
    <div className="grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-[10rem_10rem_minmax(0,1fr)_12rem_9rem_auto] lg:items-end">
     <label className="block text-sm font-semibold">{t('Estado','Status')}<select data-collab-status value={status} onChange={e=>setStatus(e.target.value as typeof status)} className={control+' block w-full'}><option value="open">{t('Abiertas','Open')}</option><option value="done">{t('Hechas','Done')}</option><option value="all">{t('Todas','All')}</option></select></label>
     <label className="block text-sm font-semibold">{t('Fecha','Date')}<select data-collab-timing value={timing} onChange={e=>setTiming(e.target.value as typeof timing)} className={control+' block w-full'}><option value="all">{t('Todas','All')}</option><option value="overdue">{t('Atrasadas','Overdue')}</option><option value="today">{t('Hoy','Today')}</option><option value="upcoming">{t('Próximas','Upcoming')}</option></select></label>

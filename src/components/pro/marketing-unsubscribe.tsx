@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {ContrataCRLogo} from '@/components/brand/brand-logo';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Round 6D: reads the token from the URL fragment (never sent in a URL), shows the business and confirms. */
 export function MarketingUnsubscribe(){
@@ -12,7 +13,7 @@ export function MarketingUnsubscribe(){
  return <main className="mx-auto flex min-h-screen max-w-lg flex-col justify-center gap-5 px-4 py-10 text-[#162543]">
   <ContrataCRLogo/>
   <h1 className="text-2xl font-bold">{t('Darse de baja','Unsubscribe')}</h1>
-  {state==='loading'&&<p role="status">{t('Cargando…','Loading…')}</p>}
+  {state==='loading'&&<PanelListSkeleton compacto rows={3} />}
   {state==='invalid'&&<p role="alert" data-unsubscribe="invalid">{t('Este enlace no es válido o ya no existe.','This link is not valid or no longer exists.')}</p>}
   {state==='error'&&<p role="alert">{t('No se pudo completar. Reintente en un momento.','Could not complete. Retry in a moment.')}</p>}
   {typeof state==='object'&&(state.unsubscribed?<p role="status" data-unsubscribe="done" className="rounded-2xl bg-[#eaf7fb] p-4">{t(`Listo: ya no recibirá correos de ${state.business}.`,`Done: you will no longer receive emails from ${state.business}.`)}</p>

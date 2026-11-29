@@ -12,6 +12,7 @@ import {inNotificationTab,notificationTabLabels,notificationTabs,type Notificati
 import {useProSearchParams} from './use-pro-search-params';
 import {notificationExtrasSchema,type NotificationExtras} from '@/lib/pro/notification-extras';
 import {notificationEvents,notificationPageSchema,type NotificationEvent,type NotificationItem,type NotificationSettings} from '@/lib/pro/round9';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 9: in-app notification center (Avisos) per person, with preferences per event type, a
@@ -86,7 +87,7 @@ export function NotificationCenter(){
   </div>
   <div role="group" aria-label={t('Tipo de aviso','Notification type')} data-notification-tabs className="flex flex-wrap gap-2">{notificationTabs.map(value=>{const count=items.filter(item=>!item.read&&inNotificationTab(item.event,value)).length;return <button key={value} type="button" data-notification-tab={value} aria-pressed={tab===value} onClick={()=>setTab(value)} className={`min-h-11 rounded-xl border px-4 text-sm font-semibold ${tab===value?'border-[#008bb5] bg-[#eaf7fb] text-[#006f93]':'border-[#d7e1ea] bg-white text-[#52627a]'}`}>{notificationTabLabels[value][en?1:0]}{count>0&&<span data-notification-tab-count className="ml-2 rounded-full bg-[#008bb5] px-2 py-0.5 text-xs text-white">{count}</span>}</button>;})}</div>
   {error&&<p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>}
-  {loading&&!items.length&&<p role="status">{t('Cargando avisos…','Loading notifications…')}</p>}
+  {loading&&!items.length&&<PanelListSkeleton compacto rows={3} />}
   {!loading&&!shownItems.length&&!error&&<p data-notification-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-white p-6 text-center text-[#52627a]">{view==='unread'?t('No tiene avisos sin leer.','You have no unread notifications.'):t('Todavía no hay avisos.','No notifications yet.')}</p>}
   <ul data-notification-list className="min-w-0 space-y-2">{shownItems.map(item=><li key={item.id} data-notification={item.event} data-notification-read={item.read?'':undefined} className={`flex min-w-0 flex-wrap items-start gap-3 rounded-2xl border p-4 ${item.read?'border-[#e5e7eb] bg-white':'border-[#9fd9ea] bg-[#f3fbfe]'}`}>
    <span aria-hidden="true" className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${item.read?'bg-transparent':'bg-[#008bb5]'}`}/>

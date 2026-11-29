@@ -11,6 +11,7 @@ import {FinanceReportTabs} from './round11-finance';
 import {ExtraReportTabs} from './pro-reports-extra';
 import {LedgerReportTabs} from './payables-cashflow';
 import {SavedReports} from './saved-reports';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Round 7B (Houzz parity: Reports): financial and jobs reports with CSV export. Read-only. */
 const stages:Record<string,{es:string;en:string}>={new:{es:'Nuevo',en:'New'},quoting:{es:'Cotizando',en:'Quoting'},scheduled:{es:'Programado',en:'Scheduled'},completed:{es:'Finalizado',en:'Completed'}};
@@ -59,7 +60,7 @@ function ReportsSession({actor}:{actor:string}){
   {!denied&&<SavedReports actor={actor} en={en} tab={tab} from={from} to={to} today={new Date().toLocaleDateString('en-CA')} labels={{financial:t('Financiero','Financial'),customers:t('Por cliente','By customer'),payments:t('Pagos recibidos','Payments received'),vat:t('IVA','VAT'),payables:t('Cuentas por pagar','Payables'),cashflow:t('Flujo de caja','Cash flow'),income:t('Estado de resultados','Income statement'),jobs:t('Trabajos','Jobs'),timeMember:t('Horas por miembro','Time by member'),timeProject:t('Horas por proyecto','Time by project'),selections:t('Seguimiento de selecciones','Selections tracker')}} onApply={(nextTab,nextFrom,nextTo)=>{setTab(nextTab);setFrom(nextFrom);setTo(nextTo);}}/>}
   {denied?<p role="status" data-pro-report-denied className="text-sm text-[#52627a]">{t('Su rol en esta empresa no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>
   :error?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el reporte.','Could not load the report.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando reporte…','Loading report…')}</p>
+  :!data?<PanelListSkeleton compacto rows={3} />
   :<>
    {tab!=='cashflow'&&tab!=='income'&&<p className="text-xs text-[#52627a]">{t('Período','Period')}: {period}{data.truncated?' · '+t('Se muestran los 200 trabajos más recientes.','Showing the 200 most recent jobs.'):''}</p>}
    {tab==='timeMember'||tab==='timeProject'||tab==='selections'?<ExtraReportTabs actor={actor} tab={tab} from={from} to={to} en={en}/>:tab==='payables'||tab==='cashflow'||tab==='income'?<LedgerReportTabs actor={actor} tab={tab} from={from} to={to}/>:tab==='customers'||tab==='payments'||tab==='vat'?<FinanceReportTabs actor={actor} tab={tab} from={from} to={to}/>:tab==='financial'?<div className="space-y-4">

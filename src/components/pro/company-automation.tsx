@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 72: Company › Automation (outgoing signed webhooks) and Company › Meetings (video link). Both run in
@@ -50,7 +51,7 @@ export function CompanyAutomation(){
   await act({action:'revoke',id:e.id,revision:e.revision});await load();
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#d7e1ea] p-3 text-sm"><span>{t('No se pudo cargar la automatización.','Could not load automation.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <div data-company-automation className="grid min-w-0 gap-4 lg:grid-cols-2">
   {dialogNode}
   <section className={card+' lg:col-span-2'} aria-labelledby="automation-intro"><div className="flex flex-wrap items-center gap-2"><h3 id="automation-intro" className="font-bold">{t('Eventos hacia otras herramientas','Events to other tools')}</h3>
@@ -104,7 +105,7 @@ export function CompanyMeetings(){
   setBusy(true);setError('');const r=await send('/api/pro/company-meetings',{action:'cancel',id:m.id,revision:m.revision});if(!r.ok)setError(String(r.json.error??t('No se pudo cancelar.','Could not cancel.')));await load();setBusy(false);
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#d7e1ea] p-3 text-sm"><span>{t('No se pudieron cargar las reuniones.','Could not load meetings.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <div data-company-meetings className="grid min-w-0 gap-4 lg:grid-cols-2">
   {dialogNode}
   <section className={card} aria-labelledby="meetings-new"><div className="flex flex-wrap items-center gap-2"><h3 id="meetings-new" className="font-bold">{t('Nueva reunión','New meeting')}</h3><span className="rounded-lg bg-[#fff6e5] px-2 py-0.5 text-xs font-semibold text-[#8a5a00]">{t('Simulada: el enlace es de prueba','Simulated: the link is a test link')}</span></div>

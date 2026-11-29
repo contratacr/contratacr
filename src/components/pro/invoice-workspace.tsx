@@ -23,6 +23,7 @@ import {ServicePackageManager} from './service-packages';
 import {InvoiceDraftEditor} from './invoice-draft';
 import {ProSearchField} from './search-field';
 import {useProSearchParams} from './use-pro-search-params';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 type DraftRow=InvoiceManagement&{id:string;title:string;receiver:string;client:string;clientId:string;work:string|null;quote:string|null;totalCents:number;createdAt:string;updatedAt:string};
 export function InvoiceWorkspace(){
@@ -78,7 +79,7 @@ export function InvoiceWorkspace(){
   <ProSearchField label={t('Buscar borradores','Search drafts')} placeholder={t('Cliente, cotización o trabajo','Customer, quote or job')} value={search} onChange={setSearch}/>
   <p className="text-xs text-[#68778d]">{t('Más recientes primero. También puede preparar un borrador desde una cotización o trabajo.','Newest first. You can also prepare a draft from a quote or job.')}</p>
   {error&&!pending&&<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load(retryAfter)}>{t('Reintentar','Retry')}</Button></div>}
-  {pending||loading&&!rows.length?<p role="status" className="py-8 text-center text-sm">{t('Cargando borradores…','Loading drafts…')}</p>:!error&&!rows.length&&!cursor?<div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 text-center">
+  {pending||loading&&!rows.length?<PanelListSkeleton compacto rows={3} className="py-8" />:!error&&!rows.length&&!cursor?<div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 text-center">
    <ReceiptText aria-hidden className="mx-auto mb-3 h-8 w-8 text-[#009FD9]"/><p className="font-semibold">{query?t('No hay borradores para esta búsqueda.','No drafts match this search.'):archived?t('No hay borradores archivados.','There are no archived drafts.'):t('Todavía no tiene borradores de factura.','You do not have invoice drafts yet.')}</p>
    {query?<Button variant="secondary" className="mt-4" onClick={()=>{setSearch('');replaceProParams({buscarFactura:null});}}>{t('Ver todos los borradores','View all drafts')}</Button>:archived?<Button variant="secondary" className="mt-4" onClick={()=>replaceProParams({archivadas:null})}>{t('Ver borradores activos','View active drafts')}</Button>:<div className="mt-4 flex flex-wrap justify-center gap-2"><Button variant="secondary" onClick={()=>navigatePro('quotes')}>{t('Ver cotizaciones','View quotes')}</Button><Button variant="secondary" onClick={()=>navigatePro('pro_clients')}>{t('Ver clientes y trabajos','View customers and jobs')}</Button></div>}
   </div>:null}

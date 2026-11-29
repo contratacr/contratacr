@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {capabilityLabel,roleLabel} from '@/lib/pro/team-roles';
 import {customRoleResultSchema,customRolesSchema,type CustomRoles} from '@/lib/pro/operations';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Ronda F2-C (row 17): custom roles of the company. A custom role is a copy of a base role (Administrator,
@@ -27,7 +28,7 @@ export function CustomRolesPanel(){
   catch{setMessage(t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div className={card} role="alert"><p>{t('No se pudieron cargar los roles personalizados.','Could not load custom roles.')}</p><Button variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando roles personalizados…','Loading custom roles…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const base=draft?data.matrix[draft.baseRole]??[]:[];
  const startClone=(role:Draft['baseRole'])=>{setDraft({id:crypto.randomUUID(),revision:0,name:t('Copia de ','Copy of ')+roleLabel(role,en),baseRole:role,caps:[...(data.matrix[role]??[])]});setMessage('');};
  const active=data.roles.filter(r=>!r.archived),archived=data.roles.filter(r=>r.archived);

@@ -9,6 +9,7 @@ import {SitePage} from './site-page';
 import {SiteTemplateGallery} from './site-template-gallery';
 import {applySiteTemplate,type SiteTemplate} from '@/lib/pro/site-templates';
 import {CompanySiteDomain} from './company-site-domain';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6D (row 69): Company › Marketing › Website. Sections built from the professional's own ContrataCR data
@@ -38,7 +39,7 @@ export function CompanySite(){
   }catch{setError(t('No se pudo guardar. Reintente.','Could not save. Retry.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el sitio.','Could not load the website.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data||!content)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data||!content)return <PanelListSkeleton compacto rows={3} />;
  const site=data.site,valid=siteContentSchema.safeParse(content).success&&siteSlugSchema.safeParse(slug).success;
  const update=(next:SiteContent)=>{setContent(next);setDirty(true);};
  const setSection=(type:SiteSection['type'],patch:Partial<SiteSection>)=>update({...content,sections:content.sections.map(s=>s.type===type?{...s,...patch} as SiteSection:s)});

@@ -3,6 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
 import {expenseMetaSchema,type ExpenseMeta} from '@/lib/pro/expense-meta';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area D: automatic reference number and Taxable flag of one internal expense (saved on its own, outside the expense form). */
 export function ExpenseMetaPanel({expenseId,disabled=false}:{expenseId:string;disabled?:boolean}){
@@ -27,7 +28,7 @@ export function ExpenseMetaPanel({expenseId,disabled=false}:{expenseId:string;di
   finally{setBusy(false);setPending(null);}
  }
  if(loadError)return <p role="alert" className="text-sm text-red-700">{t('No se pudo cargar el número de referencia.','Could not load the reference number.')} <button type="button" className="font-semibold underline" onClick={()=>void load()}>{t('Reintentar','Retry')}</button></p>;
- if(!meta)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando referencia…','Loading reference…')}</p>;
+ if(!meta)return <PanelListSkeleton compacto rows={3} />;
  return <div data-expense-meta className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3 text-sm">
   <p><span className="text-[#52627a]">{t('Referencia','Reference')}</span> <strong data-expense-ref className="text-[#008bb5]">{meta.ref}</strong></p>
   <label className="flex min-h-11 items-center gap-2 font-semibold"><input data-expense-taxable data-pro-write="finance.write" type="checkbox" className="h-5 w-5 accent-[#0f5f8c]" disabled={disabled||busy} checked={pending??meta.taxable} onChange={event=>void toggle(event.target.checked)}/>{t('Gasto gravado con IVA','Taxable expense')}</label>

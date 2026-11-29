@@ -7,6 +7,7 @@ import {Modal} from '@/components/ui/modal';
 import {annotationCreateResultSchema,annotationsReadSchema,ANNOTATION_MAX_CHARS,type AnnotationInput,type FileAnnotation} from '@/lib/pro/file-annotations';
 import {openTakeoffPdf,renderTakeoffPdfPage,type TakeoffPdfDocument} from '@/lib/pro/takeoff-pdf';
 import type {PreviewTarget} from './pro-file-preview';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 30 (Ronda F2-E): pins and notes on a file. Click on the photo or on a PDF page to drop a pin (coordinate saved as a fraction
@@ -72,7 +73,7 @@ export function FileAnnotations({scope,workId,actor,file,onClose,onChanged}:{sco
     {data?.pinnable&&<>
      {isPdf&&pdf&&<div className="flex flex-wrap items-center gap-2 text-sm"><Button type="button" variant="outline" disabled={page<=1||busy} onClick={()=>{setPage(p=>p-1);setDraft(null);}}>{t('Página anterior','Previous page')}</Button><span data-annotation-page>{t(`Página ${page} de ${pdf.numPages}`,`Page ${page} of ${pdf.numPages}`)}</span><Button type="button" variant="outline" disabled={page>=pdf.numPages||busy} onClick={()=>{setPage(p=>p+1);setDraft(null);}}>{t('Página siguiente','Next page')}</Button></div>}
      {viewError?<p role="alert" className="text-sm">{t('No se pudo abrir el archivo para marcarlo. Puede dejar una nota.','Could not open the file to pin it. You can leave a note.')}</p>
-      :!(isPdf?pdf:url)?<p role="status" className="text-sm">{t('Cargando archivo…','Loading file…')}</p>
+      :!(isPdf?pdf:url)?<PanelListSkeleton compacto rows={3} />
       :<>
        <p className="text-xs text-[#52627a]">{t('Toque o haga clic sobre el archivo para colocar un pin.','Tap or click on the file to drop a pin.')}</p>
        <div ref={frame} data-annotation-surface onClick={place} className="relative mx-auto w-full max-w-3xl cursor-crosshair overflow-hidden rounded-lg border border-[#d7e1ea] bg-white">
@@ -92,7 +93,7 @@ export function FileAnnotations({scope,workId,actor,file,onClose,onChanged}:{sco
    </div>
    <aside className="min-w-0 space-y-2" aria-label={t('Historial de anotaciones','Annotation history')}>
     <h4 className="font-bold">{t('Historial','History')}{data?` (${data.items.length})`:''}</h4>
-    {!data?<p role="status" className="text-sm">{t('Cargando…','Loading…')}</p>:data.items.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no hay anotaciones.','No annotations yet.')}</p>
+    {!data?<PanelListSkeleton compacto rows={3} />:data.items.length===0?<p className="text-sm text-[#52627a]">{t('Todavía no hay anotaciones.','No annotations yet.')}</p>
      :<ol className="max-h-[50vh] space-y-2 overflow-y-auto">{data.items.map(a=><li key={a.id} data-annotation-item={a.kind} className="rounded-xl border border-[#d7e1ea] bg-white p-3 text-sm">
        <p className="text-xs text-[#52627a]">{a.kind==='pin'?<button type="button" className="font-semibold text-[#008bb5] underline" onClick={()=>{if(isPdf&&a.page)setPage(a.page);}}>{t(`Pin ${numbered.get(a.id)}`,`Pin ${numbered.get(a.id)}`)}{isPdf&&a.page?` · ${t('pág.','p.')} ${a.page}`:''}</button>:t('Nota','Note')} · {a.authorName} · {stamp(a.at,en)}</p>
        <p className="mt-1 whitespace-pre-wrap break-words">{a.body}</p></li>)}</ol>}

@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {applyDocumentBranding,defaultDocumentTemplate,documentBrandingSchema,documentTemplateTypes,documentThemes,type DocumentBranding,type DocumentTemplate,type DocumentTemplateField,type DocumentTemplateType,type DocumentTheme} from '@/lib/pro/document-branding';
 import {sampleInvoicePrintHtml,sampleQuotePrintHtml} from '@/lib/pro/document-template-preview';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 9: «Documentos con su marca». Theme (ContrataCR-style colours), company name and line for the
@@ -37,7 +38,7 @@ export function DocumentBrandingSettings(){
   catch(e){setError((e as {status?:number}).status===409?t('La marca cambió en otra pestaña. Recargue antes de guardar.','The branding changed in another tab. Reload before saving.'):t('No se pudo guardar la marca. Intente de nuevo.','Could not save your branding. Try again.'));}
   finally{setBusy(false);}
  }
- if(!draft||!saved)return error?<p role="alert" className="text-sm text-red-700">{error} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>:<p role="status">{t('Cargando…','Loading…')}</p>;
+ if(!draft||!saved)return error?<p role="alert" className="text-sm text-red-700">{error} <Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>:<PanelListSkeleton compacto rows={3} />;
  const logoSrc=draft.logo&&typeof draft.logo==='object'?draft.logo.preview:draft.logo==='keep'&&saved.logo?'/api/pro/document-branding?logo=1&v='+logoVersion:null;
  const field='mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base';
  const changed=JSON.stringify({...draft,logo:draft.logo==='keep'?'keep':draft.logo===null?null:'new'})!==JSON.stringify({...draftOf(saved),logo:'keep'});

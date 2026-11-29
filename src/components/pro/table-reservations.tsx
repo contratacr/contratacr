@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {featureReasonText,RESERVATION_STATUS_LABELS,type OwnerReservation,type OwnerReservationDay,type ReservationSettings} from '@/lib/directory/place-features';
 import {ClaimPlaceNextStep,EditionNextStep} from '@/components/pro/place-next-step';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * LOCAL PRO ONLY (place features round, 2026-11-17): «Reservas de mesa» in the Pro dashboard (/dashboard/pro/reservas-mesa).
@@ -49,7 +50,7 @@ export function TableReservations({locale,expectedActor,endpoint='/api/pro/table
    return true;
   }catch{setMsg({ok:false,text:featureReasonText('unavailable',en)});return false;}finally{setBusy(null);}
  };
- if(places===null)return <p role="status">{t('Cargando…','Loading…')}</p>;
+ if(places===null)return <PanelListSkeleton compacto rows={3} />;
  if(off)return off==='module_unavailable'||off==='module_disabled'
   ?<div data-table-res-off><EditionNextStep locale={locale} feature={{es:'las reservas de mesa',en:'table reservations'}} text={{es:'Las reservas de mesa están en la edición "Restaurantes" de ContrataCR Pro.',en:'Table reservations belong to the "Restaurants" edition of ContrataCR Pro.'}}/></div>
   :<p data-table-res-off className="rounded-2xl bg-slate-50 p-5">{featureReasonText(off,en)}</p>;

@@ -7,6 +7,7 @@ import {closeProStep,pushProParams} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import type {ClientStatementPage,ClientStatementEntry} from '@/lib/pro/client-statement';
 import {useProSearchParams} from './use-pro-search-params';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 export function ClientAccountStatement({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]);
@@ -65,7 +66,7 @@ export function ClientAccountStatement({clientId}:{clientId:string}){
      {data.summary.standaloneReceivedCents>0&&<div className="space-y-1 rounded-xl border border-[#d7e1ea] p-3 text-sm"><p>{t('Pagos directos recibidos: ','Direct payments received: ')}<strong>{money(data.summary.standaloneReceivedCents)}</strong></p><details><summary className="min-h-11 cursor-pointer font-semibold">{t('Detalle de borradores (opcional)','Draft details (optional)')}</summary><p>{t('Sin aplicar a borradores: ','Not applied to drafts: ')}{money(data.summary.standaloneAvailableCents)}</p></details><p className="text-xs text-[#52627a]">{t('Se muestran por separado porque no están vinculados a un trabajo. No reducen automáticamente su saldo.','Shown separately because they are not linked to a job. They do not automatically reduce its balance.')}</p></div>}
     </>}
     {error&&<div role="alert" className="space-y-2"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
-    {loading&&!data&&<p role="status">{t('Cargando estado de cuenta…','Loading account statement…')}</p>}
+    {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
     {data&&<h3 className="font-bold">{t('Movimientos recientes','Recent entries')}</h3>}
     {data&&!data.items.length&&!error&&<p>{t('Todavía no hay importes acordados ni pagos registrados.','No agreed amounts or payments have been recorded yet.')}</p>}
     {data?.items.map(entry=><article key={entry.id} className="space-y-2 rounded-xl border border-[#e5e7eb] p-4 text-sm">

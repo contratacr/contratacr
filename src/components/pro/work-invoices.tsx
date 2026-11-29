@@ -9,6 +9,7 @@ import {filterWorkInvoices,summarizeWorkInvoices,workInvoicesSchema,type WorkInv
 import {FinanceFilters,FinanceSummaryCards} from './finance-list-kit';
 import {FinanceTable,FinanceViewSwitch,useFinanceView,type FinanceColumn} from './finance-table';
 import {documentCode} from '@/lib/pro/finance-table';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area D: Invoices of one project (cards Total / Paid / Balance / Overdue, status filters, search). Read only; opening a row goes to Billing. */
 export function WorkInvoices({workId}:{workId:string}){const {user,loading}=useAuth();if(loading||!user)return null;return <Session key={user.id+':'+workId} workId={workId} accountId={user.id}/>;}
@@ -31,7 +32,7 @@ function Session({workId,accountId}:{workId:string;accountId:string}){
   <div className="space-y-1"><h3 className="text-lg font-bold text-[#162543]">{t('Facturas del proyecto','Project invoices')}</h3>
    <p className="text-sm text-[#52627a]">{t('Las facturas y borradores creados para este proyecto, con su saldo y vencimiento. Los borradores y las anuladas no suman en los totales.','Invoices and drafts created for this project, with balance and due date. Drafts and void invoices are left out of the totals.')}</p></div>
   {error&&<div role="alert" className="space-y-2"><p className="text-sm text-red-700">{t('No se pudieron cargar las facturas.','Could not load the invoices.')}</p><Button type="button" variant="secondary" data-work-invoices-retry onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
-  {!items&&!error&&<p role="status" className="text-sm text-[#52627a]">{t('Cargando facturas…','Loading invoices…')}</p>}
+  {!items&&!error&&<PanelListSkeleton compacto rows={3} />}
   {items&&(()=>{
    const sum=summarizeWorkInvoices(items),shown=filterWorkInvoices(items,filter,query);
    const columns:FinanceColumn<WorkInvoice>[]=[

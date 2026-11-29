@@ -188,7 +188,7 @@ export function ConnectedQuotes({
       )}
       {detail&&(!detailReady||!quote&&!old)&&(
         <Modal title={ux("detail")} closeLabel={tr("Cerrar","Close")} onClose={closeDetail} mobilePresentation="sheet-compact">
-          {detailError&&errorFor===detailKey?<div className="space-y-4"><p role="alert">{ux("detailError")}</p><Button variant="secondary" onClick={()=>{setDetailError(false);setDetailRetry(v=>v+1);}}>{tr("Reintentar","Retry")}</Button></div>:<p role="status">{ux("detailLoading")}</p>}
+          {detailError&&errorFor===detailKey?<div className="space-y-4"><p role="alert">{ux("detailError")}</p><Button variant="secondary" onClick={()=>{setDetailError(false);setDetailRetry(v=>v+1);}}>{tr("Reintentar","Retry")}</Button></div>:<PanelListSkeleton compacto rows={3} />}
         </Modal>
       )}
       {detail&&detailReady&&quote && (

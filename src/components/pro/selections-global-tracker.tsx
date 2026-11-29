@@ -4,6 +4,7 @@ import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
 import {proCsv} from '@/lib/pro/reports';
 import {globalTrackerSchema,type GlobalRow} from '@/lib/pro/selection-boards';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /** Area E: global selections tracker across all the owner's jobs, with search, job/status filters and CSV export (the "global tracker report"). */
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
@@ -23,7 +24,7 @@ export function SelectionsGlobalTracker({accountId,en}:{accountId:string;en:bool
   const url=URL.createObjectURL(new Blob([proCsv([head,...body])],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download=en?'global-selections-tracker.csv':'seguimiento-global-selecciones.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  if(error)return <div role="alert" data-global-error className="space-y-2 text-sm"><p>{t('No se pudo cargar el seguimiento global.','Could not load the global tracker.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!rows)return <p role="status" className="text-sm text-[#52627a]">{t('Cargando seguimiento global…','Loading global tracker…')}</p>;
+ if(!rows)return <PanelListSkeleton compacto rows={3} />;
  return <div data-selections-global className="min-w-0 space-y-3">
   <p className="text-sm text-[#52627a]">{t('Todos los ítems de selección de todos sus trabajos en una sola tabla.','Every selection item of all your jobs in one table.')}</p>
   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">

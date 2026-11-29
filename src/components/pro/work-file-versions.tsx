@@ -12,6 +12,7 @@ import {FILE_COMMENT_MAX,FILE_VERSION_NOTE_MAX,clientFileCommentResultSchema,cli
  type FileFamily,type FileVersion,type FileVersionIndex} from '@/lib/pro/file-versions';
 import {fileMentionCommentResultSchema,mentionsInText,type FileMentionTarget} from '@/lib/pro/file-mentions';
 import {MentionTextarea,MentionedBody,fileMentionsApi,useFileCommentMentions,useFileMentionTargets} from './work-file-mention-picker';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 /* Fila 30: versions and per-file discussion inside Archivos del trabajo. Bytes keep using
    /api/pro/work-files (upload, download and explicit publish); this module only links files
    into versions and keeps the comment threads. Nothing is sent: no e-mail, push or message. */
@@ -149,7 +150,7 @@ function VersionsPanel({accountId,workId,file,candidates,onClose,onChanged,onSta
    <Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>{if(!dirty)onClose();else void confirm({title:t('¿Descartar cambios?','Discard changes?'),description:t('Lo que ya guardó se conserva.','What you already saved is kept.'),confirmLabel:t('Descartar cambios','Discard changes'),cancelLabel:t('Seguir editando','Keep editing')}).then(answer=>{if(answer.confirmed)onClose();});}}>{t('Cerrar','Close')}</Button></div>
   {notice&&<p role="status" className="text-sm text-[#175b42]">{notice}</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {loadError?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar las versiones.','Could not load versions.')}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!family?<p role="status" className="text-sm text-[#52627a]">{t('Cargando versiones…','Loading versions…')}</p>:<>
+  :!family?<PanelListSkeleton compacto rows={3} />:<>
    <p className="text-sm text-[#52627a]">{t(`Vigente: versión ${family.currentVersionNo} de ${family.versionCount}.`,`Current: version ${family.currentVersionNo} of ${family.versionCount}.`)} {sharedVersions.length?t(`El cliente tiene ${sharedVersions.map(v=>'v'+v.versionNo).join(', ')}.`,`The customer has ${sharedVersions.map(v=>'v'+v.versionNo).join(', ')}.`):t('Ninguna versión está compartida con el cliente.','No version is shared with the customer.')}</p>
    <form data-file-version-form onSubmit={event=>void addVersion(event)} className="min-w-0 space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-3">
     <p className="text-sm font-semibold text-[#162543]">{t('Subir nueva versión','Upload new version')}</p>
@@ -251,7 +252,7 @@ function Discussion({accountId,workId,family,onDirty,onChanged}:{accountId:strin
   </form>}
   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" className="min-h-11" aria-pressed={archived} disabled={busy||!!editing} onClick={()=>{setArchived(!archived);setPage(null);setHistory(null);}}>{archived?t('Ver activos','Show active'):t('Ver archivados','Show archived')}</Button></div>
   {loadError?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar los comentarios.','Could not load comments.')}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-  :!page?<p role="status" className="text-sm text-[#52627a]">{t('Cargando comentarios…','Loading comments…')}</p>
+  :!page?<PanelListSkeleton compacto rows={3} />
   :!page.items.length?<p className="rounded-xl border border-[#d7e1ea] bg-white p-3 text-sm text-[#52627a]">{archived?t('No hay comentarios archivados.','No archived comments.'):t('Todavía no hay comentarios.','No comments yet.')}</p>
   :<ul data-file-comment-list className="min-w-0 space-y-2">{page.items.map(comment=><li key={comment.id} data-file-comment={comment.id} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
    <p className="flex min-w-0 flex-wrap gap-x-2 text-xs text-[#52627a]"><span className="font-semibold text-[#162543]">{comment.authorKind==='client'?t(`Cliente: ${comment.authorName||'—'}`,`Customer: ${comment.authorName||'—'}`):t('Usted','You')}</span><span>{when(comment.createdAt,en)}</span>{comment.versionNo&&<span>v{comment.versionNo}</span>}{comment.edited&&<span>{t('Editado','Edited')}</span>}</p>
@@ -296,7 +297,7 @@ export function AppointmentFileDiscussion({accountId,requestId,file}:{accountId:
   <Button type="button" variant="secondary" className="min-h-11" aria-expanded={open} aria-controls={panelId} disabled={busy||!!editing||text.trim().length>0} onClick={()=>setOpen(!open)}>{open?t('Ocultar comentarios','Hide comments'):t('Comentarios','Comments')}</Button>
   {open&&<div id={panelId} className="min-w-0 space-y-3 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3">
    {loadError?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar los comentarios.','Could not load comments.')}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-   :!data?<p role="status" className="text-sm text-[#52627a]">{t('Cargando comentarios…','Loading comments…')}</p>:<>
+   :!data?<PanelListSkeleton compacto rows={3} />:<>
     <p className="text-xs text-[#52627a]">{data.sharedVersions.length>1?t(`Esta es la versión ${data.versionNo}. Versiones que le compartieron: ${data.sharedVersions.map(v=>'v'+v.versionNo).join(', ')}.`,`This is version ${data.versionNo}. Versions shared with you: ${data.sharedVersions.map(v=>'v'+v.versionNo).join(', ')}.`):t(`Versión ${data.versionNo}.`,`Version ${data.versionNo}.`)}</p>
     {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
     {data.canComment&&<form onSubmit={event=>{event.preventDefault();const body=text.trim();if(!body)return;void mutate({action:'create',requestId,fileId:file.id,body},()=>setText(''));}} className="space-y-2">

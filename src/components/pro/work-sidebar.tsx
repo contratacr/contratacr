@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {workSidebarSchema,type WorkSidebar as Data} from '@/lib/pro/round8';
 import {WorkTimerControl} from './work-timer';
 import {ProjectMenu} from './project-menu';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 8: right column of the job page (Houzz-style): status, location, customer and
@@ -28,7 +29,7 @@ export function WorkSidebar({workId,disabled,onOpen}:{workId:string;disabled?:bo
  const block='space-y-2 border-b border-[#e5e7eb] pb-4 last:border-b-0 last:pb-0';const head='text-xs font-bold uppercase tracking-wide text-[#68778d]';
  const status=data?(data.status.cancelled?t('Cancelado','Cancelled'):(en?phaseEn:phaseEs)[data.status.phase??'']??(en?stageEn:stageEs)[data.status.stage??'']??data.status.stage??''):'';
  return <aside data-work-sidebar aria-label={t('Datos del trabajo','Job details')} className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
-  {!data?(failed?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar los datos del trabajo.','Could not load the job details.')}</p><Button type="button" variant="secondary" onClick={()=>{setFailed(false);setAttempt(v=>v+1);}}>{t('Reintentar','Retry')}</Button></div>:<p role="status" className="text-sm text-[#68778d]">{t('Cargando…','Loading…')}</p>):<>
+  {!data?(failed?<div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar los datos del trabajo.','Could not load the job details.')}</p><Button type="button" variant="secondary" onClick={()=>{setFailed(false);setAttempt(v=>v+1);}}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3} />):<>
    <section className={block} data-work-sidebar-section="status"><h3 className={head}>{t('Estado','Status')}</h3>
     <p className="flex items-center gap-2 font-semibold"><span aria-hidden className={'inline-block h-2.5 w-2.5 rounded-full '+(data.status.cancelled?'bg-[#b42318]':data.status.phase==='completed'?'bg-[#1d8a52]':'bg-[#008bb5]')}/>{status}</p>
     <p data-work-sidebar-period className="text-sm text-[#52627a]">{data.status.start||data.status.end?`${data.status.start?day(data.status.start):'—'} – ${data.status.end?day(data.status.end):'—'}`:plan?.workId===workId&&plan.start&&plan.end?t(`Plan: ${day(plan.start)} – ${day(plan.end)}`,`Plan: ${day(plan.start)} – ${day(plan.end)}`):t('Sin fechas','No dates')}</p>

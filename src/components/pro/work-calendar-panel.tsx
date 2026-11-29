@@ -5,6 +5,7 @@ import {X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {PersonWorkdaysPanel} from './person-workdays';
 import {crHolidaySuggestions,defaultWorkCalendar,mergeExceptions,workCalendarResultSchema,workCalendarSchema,type WorkCalendar,type WorkCalendarException} from '@/lib/pro/work-calendar';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 13: work calendar of the company, inside the schedule. Everyone on the team reads it (the Gantt shades non-working
@@ -44,7 +45,7 @@ export function WorkCalendarPanel({accountId,canEdit,onLoaded}:{accountId:string
  const cal=draft??defaultWorkCalendar();
  return <details data-work-calendar className="rounded-2xl border border-[#d7e1ea] bg-white p-3">
   <summary className="min-h-11 cursor-pointer py-2 text-sm font-semibold text-[#162543]">{t('Calendario laboral','Work calendar')}<span className="ml-2 font-normal text-[#68778d]">{draft?`${cal.workDays.length} ${t('días por semana','days a week')} · ${cal.exceptions.length} ${t('excepciones','exceptions')}`:''}</span></summary>
-  {!draft?<p className="py-2 text-sm text-[#68778d]">{error||t('Cargando…','Loading…')}</p>:<div className="space-y-4 pt-2">
+  {!draft?(error?<p className="py-2 text-sm text-[#68778d]">{error}</p>:<PanelListSkeleton compacto rows={3} className="py-2" />):<div className="space-y-4 pt-2">
    <p className="text-sm text-[#52627a]">{t('El cronograma sombrea los días no laborables y cuenta los días hábiles de cada tarea. No mueve ninguna fecha por sí solo.','The schedule shades non-working days and counts the working days of each task. It never moves a date by itself.')}</p>
    <fieldset disabled={!canEdit||busy} className="min-w-0"><legend className="text-sm font-semibold">{t('Días laborables','Working days')}</legend>
     <div className="mt-2 flex flex-wrap gap-2">{WEEKDAYS.map(([day,es,english])=><label key={day} className={`inline-flex min-h-11 min-w-[3.5rem] cursor-pointer items-center justify-center gap-1.5 rounded-full border px-3 text-sm font-semibold ${cal.workDays.includes(day)?'border-[#009FD9] bg-[#EAF7FD] text-[#007fae]':'border-[#d7e1ea] text-[#52627a]'}`}>

@@ -6,6 +6,7 @@ import {proMoney} from '@/lib/pro/money';
 import {rateBps,type PortfolioRead,type ProfileMetrics} from '@/lib/pro/portfolio';
 import {preparePublicPhotoForUpload,uploadPhotoFormDataWithRetry} from '@/lib/client-image-upload';
 import {getCategoryLabel} from '@/lib/data/categories';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Row 68: (1) publish a finished job as a project of the public profile with photos picked from the job's own files and
@@ -58,7 +59,7 @@ export function CompanyPortfolio(){
    <div className="flex flex-wrap items-center justify-between gap-2"><h3 id="pm-title" className="font-bold">{t('Del perfil a los trabajos','From profile to jobs')}</h3>
     <label className="text-sm font-semibold">{t('Período','Period')}<select value={days} onChange={e=>{const n=Number(e.target.value);setDays(n);void loadMetrics(n);}} className="ml-2 min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-2 text-sm font-normal"><option value={7}>{t('7 días','7 days')}</option><option value={30}>{t('30 días','30 days')}</option><option value={90}>{t('90 días','90 days')}</option></select></label></div>
    {metricsFailed?<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar las métricas.','Could not load the metrics.')}</span><Button type="button" variant="secondary" onClick={()=>void loadMetrics(days)}>{t('Reintentar','Retry')}</Button></div>
-   :!metrics?<p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>
+   :!metrics?<PanelListSkeleton compacto rows={3} />
    :!metrics.hasProfile?<p className="text-sm text-[#52627a]">{t('Todavía no tiene un perfil público, así que no hay visitas que medir.','You do not have a public profile yet, so there are no visits to measure.')}</p>
    :<>
     <ol data-metrics-funnel className="grid gap-2 sm:grid-cols-4">
@@ -76,7 +77,7 @@ export function CompanyPortfolio(){
    <p className="text-sm text-[#52627a]">{t('Elija fotos de los archivos del trabajo. Se publican con los metadatos eliminados y solo con el consentimiento de su cliente, que queda registrado.','Pick photos from the job files. They are published with metadata removed and only with your customer\'s consent, which is kept on record.')}</p>
    {failed&&<div role="alert" data-portfolio-error className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudieron cargar los casos de éxito.','Could not load the success stories.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
    {error&&<p role="alert" data-portfolio-feedback className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-portfolio-notice className="text-sm text-[#18794e]">{notice}</p>}
-   {!data&&!failed&&<p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>}
+   {!data&&!failed&&<PanelListSkeleton compacto rows={3} />}
    {data&&!data.hasProfile&&<p className="text-sm text-[#52627a]">{t('Cree primero su perfil público para poder publicar proyectos.','Create your public profile first to publish projects.')}</p>}
    {data&&data.hasProfile&&!data.works.length&&<p className="text-sm text-[#52627a]">{t('Cuando un proyecto quede en etapa Terminado, podrá publicarlo aquí.','When a project reaches the Completed stage, you can publish it here.')}</p>}
    {data&&data.hasProfile&&<ul className="divide-y divide-[#e6edf3]">{data.works.map(w=><li key={w.id} data-portfolio-work={w.id} className="flex flex-wrap items-center justify-between gap-2 py-2"><div className="min-w-0"><div className="break-words text-sm font-semibold">{w.service}</div><div className="text-xs text-[#52627a]">{w.client}</div></div>
@@ -87,7 +88,7 @@ export function CompanyPortfolio(){
     <label className="block text-sm font-bold">{t('Descripción breve (opcional)','Short description (optional)')}<textarea maxLength={600} value={form.description} onChange={e=>setForm({...form,description:e.target.value})} className={field+' min-h-24 py-2'}/></label>
     <label className="block text-sm font-bold">{t('Para quién (opcional, no use datos privados)','For whom (optional, no private data)')}<input maxLength={120} value={form.recipient} onChange={e=>setForm({...form,recipient:e.target.value})} className={field}/></label>
     <fieldset className="min-w-0"><legend className="text-sm font-bold">{t('Fotos (hasta 5)','Photos (up to 5)')}</legend>
-     {files===null?<p role="status" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>:!files.length?<p className="text-sm text-[#52627a]">{t('Este trabajo no tiene fotos en sus archivos. Súbalas primero en la pestaña Archivos del proyecto.','This job has no photos in its files. Upload them first in the project Files tab.')}</p>
+     {files===null?<PanelListSkeleton compacto rows={3} />:!files.length?<p className="text-sm text-[#52627a]">{t('Este trabajo no tiene fotos en sus archivos. Súbalas primero en la pestaña Archivos del proyecto.','This job has no photos in its files. Upload them first in the project Files tab.')}</p>
      :<ul className="grid gap-1 sm:grid-cols-2">{files.map(f=><li key={f.id}><label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={picked.includes(f.id)} disabled={!picked.includes(f.id)&&picked.length>=5} onChange={e=>setPicked(e.target.checked?[...picked,f.id]:picked.filter(x=>x!==f.id))}/><span className="min-w-0 break-words">{f.name}</span></label></li>)}</ul>}</fieldset>
     <fieldset className="min-w-0 space-y-2"><legend className="text-sm font-bold">{t('Consentimiento del cliente','Customer consent')}</legend>
      <label className="block text-sm">{t('Tipo','Type')}<select value={form.consentKind} onChange={e=>setForm({...form,consentKind:e.target.value})} className={field}><option value="client_written">{consentLabel('client_written')}</option><option value="client_verbal">{consentLabel('client_verbal')}</option><option value="no_identifiable">{consentLabel('no_identifiable')}</option></select></label>

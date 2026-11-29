@@ -6,6 +6,7 @@ import {useAppDialog} from '@/hooks/use-app-dialog';
 import {proCount} from '@/lib/pro/plural';
 import {MarketingLists,useMarketingLists} from './marketing-lists';
 import {consentEvidence,simulatedMetrics,type MarketingCampaign,type MarketingOverview} from '@/lib/pro/marketing';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
  * Round 6D (row 71): Company › Marketing › Email campaigns. Contacts with explicit consent only (recorded with
@@ -34,7 +35,7 @@ export function CompanyMarketing(){
  const scheduled=data?.campaigns.some(c=>c.status==='scheduled');
  useEffect(()=>{if(!scheduled)return;const tick=()=>{void fetch('/api/pro/marketing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'run_due'})}).then(r=>r.ok?r.json():null).then(j=>{if(j&&(j as {sent:unknown[]}).sent.length)void load();}).catch(()=>{});};const timer=setInterval(tick,30000);tick();return()=>clearInterval(timer);},[scheduled,load]);
  if(failed)return <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar el correo masivo.','Could not load email campaigns.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
- if(!data)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{t('Cargando…','Loading…')}</p>;
+ if(!data)return <PanelListSkeleton compacto rows={3} />;
  const mock=data.mode==='mock',defaultConsent=t(`La persona aceptó recibir novedades y ofertas de ${data.business} por correo.`,`The person agreed to receive news and offers from ${data.business} by email.`);
  const date=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'});
  const segmentLabel=(s:string)=>s.startsWith('list:')?(mlists.lists?.lists.find(x=>'list:'+x.id===s)?.name??t('Lista eliminada','Deleted list')):s==='clients'?t('Solo clientes','Customers only'):s==='leads'?t('Solo solicitudes','Leads only'):s==='vendors'?t('Solo proveedores','Vendors only'):t('Todos con consentimiento','Everyone with consent');

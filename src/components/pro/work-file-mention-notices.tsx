@@ -5,6 +5,7 @@ import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
 import {fileMentionNoticeResultSchema,fileMentionNoticesPageSchema,type FileMentionNotice,type FileMentionNoticesPage} from '@/lib/pro/file-mentions';
 import {fileMentionsApi} from './work-file-mention-picker';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 /* Fila 30: isolated internal inbox of @mentions in job file comments, next to the task notices
    in Equipo. It never shows or links the file: collaborators have no access to job files. Only
    job, file name, author, an excerpt and the date. Nothing is sent (no e-mail/push/outbox). */
@@ -55,7 +56,7 @@ function Inbox({accountId,compact}:{accountId:string;compact:boolean}){
    <div role="group" aria-label={t('Estado de menciones','Mention status')} className="flex rounded-2xl bg-[#e6edf5] p-1">{(['unread','all'] as const).map(value=><button type="button" key={value} disabled={busy} aria-pressed={status===value}
     className={'min-h-11 flex-1 rounded-xl px-3 py-2 font-semibold '+(status===value?'bg-white text-[#009fc7] shadow-sm':'text-slate-500')} onClick={()=>setStatus(value)}>{value==='unread'?t('Sin leer','Unread'):t('Todas','All')}</button>)}</div>
    {loadError?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar las menciones.','Could not load mentions.')}</p><Button type="button" variant="outline" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
-   :!data?<p role="status" className="text-sm text-slate-600">{t('Cargando menciones…','Loading mentions…')}</p>
+   :!data?<PanelListSkeleton compacto rows={3} />
    :!data.items.length?<p className="text-sm text-slate-600">{status==='unread'?t('No hay menciones sin leer.','No unread mentions.'):t('Aún no hay menciones.','No mentions yet.')}</p>
    :<ul className="min-w-0 space-y-2">{data.items.map(item=><li key={item.id} data-file-mention-notice={item.id} className={`min-w-0 space-y-2 rounded-xl border p-3 ${item.readAt?'border-[#d7e1ea]':'border-[#8fd3e8] bg-[#f4fbfd]'}`}>
     <p className="break-words font-semibold text-[#162543]">{t(`${item.authorName||'El equipo'} le mencionó en "${item.fileName}"`,`${item.authorName||'The team'} mentioned you on "${item.fileName}"`)}{item.versionNo?<span className="font-normal text-[#52627a]"> · v{item.versionNo}</span>:null}</p>
