@@ -127,3 +127,35 @@ A webpack build is the same size (45.2 MB handler against 44.8 MB with Turbopack
 - copy dictionaries.
 
 Pro specs that asserted the old text now assert the skeleton (`[data-panel-loading]`): `pro-lazy-sections`, `pro-usability`, `pro-work-budget-journey`, `pro-manual-lead-work-journey`, `pro-private-estimates-journey`, `pro-header-parity`.
+
+## 8. What is in the 59 MB test Worker (analysis, 2026-11-29)
+
+**Method.** I built the same bundle as the test deploy locally: OpenNext with Turbopack, DIR, PRO, listings and assistant tools all on. `wrangler deploy --dry-run` reports 59432 KiB / 12406 KiB gzip, the same figures as CI. I then measured per file (raw and gzip) and per chunk group. I also made a webpack build with named server module ids to attribute modules.
+
+**Where the size is** (gzip per file, summed; the whole-upload gzip is about 0.7 of this sum):
+
+| Part | gzip | Notes |
+| --- | --- | --- |
+| App chunks (Turbopack `chunks` + `chunks/ssr`) | 10.9 MB | About 4.6 MB is Pro code: chunks that name `components/pro`, `lib/pro` or `/api/pro` routes, or call `/api/pro` at least 3 times. About 6.8 MB is everything else. |
+| Next runtime (`node_modules/next`) | 4.0 MB | This includes `@vercel/og` (index + resvg.wasm, about 0.9 MB gzip), which is needed for the dynamic social images (`opengraph-image`). |
+| Client reference manifests and app entries | 1.5 MB | One per route; there are 636 routes. |
+| Other packages | about 0.7 MB | react-dom, google-auth-library, aws-sdk, firebase-admin. |
+
+**Largest single items:**
+- **The Pro workspace code three times.** `chunks/ssr` holds three almost identical chunk groups (3 x 1.37 MB plus 3 x 0.66 MB, about 1.6 MB gzip in all). They belong to the three pages that render `ProWorkspace`: `/dashboard/profesional`, `/dashboard/pro` and `/pro-preview`. Turbopack builds one SSR chunk group per page.
+- **`src/lib/search/nearby.ts`, three times (3 x 0.89 MB, about 0.7 MB gzip).** It inlines `src/lib/data/cr-canton-boundaries.json` (868 KB of canton polygons).
+- **jspdf and its dependencies in the SSR and RSC layers (2 x 0.88 MB, about 0.5 MB gzip).** The only server use is the CV PDF route (`/profesionales/[slug]/cv`). Every other use is a client click handler that already uses `import()`; Workers still upload those chunks.
+- **pdfjs-dist in SSR (0.45 MB, 0.13 MB gzip).** It is client-only: reading the CV file.
+- **Smaller items:** the Turbopack chunk map (2 x 0.77 MB), and the es/en messages (4 copies, 0.7 MB raw).
+
+**Not found:** CAByS/Hacienda catalogues, OSM or directory seeds, vehicle make/model lists, GTIN or price tables, base64 fonts or images, maplibre, xlsx or docx generators, date-fns locales. maplibre is already client-only, and xlsx is a small in-house writer.
+
+**What shrinking alone can reach.** Without moving Pro, the removable parts add up to about 2.2-3 MB gzip:
+- the boundaries moved to `public/` (about -0.65);
+- jspdf and pdfjs kept out of SSR (about -0.4);
+- the three ProWorkspace copies merged into one (about -1.1);
+- dropping `@vercel/og` (about -0.6). That would change the social images: static cards instead of per-profile ones.
+
+That gives roughly 9.5-10 MB gzip, not production's 6.9 MB. Pro is about 40 % of the app chunks. The target needs the Pro split plus the items above. The plan went to the coordinator before any build work, as agreed.
+
+**Guard.** `scripts/ci/worker-size-budget.mjs` with `worker-size-budget.json` (test 12800 KiB, production 7200 KiB gzip) runs `wrangler deploy --dry-run` before every deploy and fails above the budget. AGENTS.md has the rule. Lower the test budget as the bundle shrinks.

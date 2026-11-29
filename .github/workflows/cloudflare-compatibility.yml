@@ -149,6 +149,14 @@ jobs:
         if: ${{ env.EFFECTIVE_MODE == 'dry-run' }}
         run: npx wrangler deploy --dry-run
 
+      # Worker size guard (AGENTS.md "Carga inmediata y sin parpadeos"): a Worker that is too big starts a new isolate on
+      # every request. Fails before deploying when the gzip upload passes scripts/ci/worker-size-budget.json.
+      - name: Worker size budget
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' || env.EFFECTIVE_MODE == 'dry-run' }}
+        run: |
+          npx wrangler deploy --dry-run --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log "$EFFECTIVE_TARGET_ENVIRONMENT"
+
       # Test Worker only (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): Workers Logs at 5 % head sampling and the
       # Server-Timing header, to find where test spends its first-byte time. wrangler.jsonc (production) is not changed:
       # this edits the runner's checkout copy just before the test deploy.
