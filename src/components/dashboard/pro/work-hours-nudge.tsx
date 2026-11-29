@@ -22,7 +22,7 @@ export function WorkHoursNudge({ onAdd }: { onAdd: () => void }) {
           {en ? "It takes a minute: weekdays, Saturdays and days off." : "Toma un minuto: días de semana, sábados y días libres."}
         </p>
       </div>
-      <Button type="button" onClick={onAdd} className="shrink-0">{en ? "Add hours" : "Agregar horario"}</Button>
+      <Button type="button" onClick={onAdd} className="shrink-0">{en ? "Set my hours" : "Publicar mi horario"}</Button>
     </div>
   );
 }

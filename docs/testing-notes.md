@@ -512,7 +512,7 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 Una sola fuente: el horario del panel se guarda en `pro_appointment_schedules` (franjas por día + días libres), la misma fila de la que el calendario de citas de Pro saca las horas reservables. `professionals.work_hours` es una copia derivada por disparador (630) que lee la búsqueda. Sin la 630 aplicada no se ve nada nuevo (ni tarjeta, ni chips, ni estado).
 
 Panel (Mi perfil):
-- [ ] Profesional sin horario: tarjeta "Agregue su horario para aparecer cuando buscan quién atiende hoy" en la cabecera del panel (también en "Complete su perfil" al terminar el registro). "Agregar horario" abre Mi perfil → "Horario de atención". Solo aviso dentro del app: ningún correo, SMS ni push.
+- [ ] Profesional sin horario: tarjeta "Agregue su horario para aparecer cuando buscan quién atiende hoy" en la cabecera del panel (también en "Complete su perfil" al terminar el registro). "Publicar mi horario" abre Mi perfil → "Horario de atención". Solo aviso dentro del app: ningún correo, SMS ni push.
 - [ ] Atajos "Lunes a viernes 8:00 a 17:00" y "Sábados medio día"; interruptor "Atiende / Cerrado" por día; "Agregar otra franja" (jornada partida, hasta 3 por día); "Días libres y feriados" con fecha.
 - [ ] Guardar: "Horario guardado. Ya se muestra en su perfil y en la búsqueda." La tarjeta del panel desaparece. Franjas que se cruzan: mensaje de error, no guarda.
 - [ ] Enlace directo: `/dashboard/profesional?tab=profile&mode=offer&focus=hours`.

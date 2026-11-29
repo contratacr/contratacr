@@ -63,7 +63,7 @@ for(const locale of ['es','en'] as const){
    await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
    await expect(page.locator('[data-work-hours-nudge]').filter({visible:true})).toHaveCount(1);
    await page.screenshot({path:info.outputPath(`panel-completion-nudge-${locale}.png`)});
-   await nudge.getByRole('button',{name:en?'Add hours':'Agregar horario',exact:true}).click();
+   await nudge.getByRole('button',{name:en?'Set my hours':'Publicar mi horario',exact:true}).click();
    const editor=page.locator('[data-work-hours-editor]').filter({visible:true});
    await expect(editor).toBeVisible();await expect(page.locator('[data-work-hours-nudge]')).toHaveCount(0);
    await editor.locator('[data-preset="weekdays"]').click();await editor.locator('[data-preset="saturday"]').click();
