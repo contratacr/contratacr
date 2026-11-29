@@ -408,6 +408,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 ### Correcciones de la QA del 2026-11-28 (`docs/qa/test-qa-2026-11-28.md`)
 
 - [ ] Tarjetas de resultados (QA 2026-11-28, error 1): a 360 y 390 px, en `/talleres`, `/bancos`, `/cafes`, `/atracciones` y `/tramites` (ES y EN), la línea de categoría («Talleres y servicios para vehículos · Taller …») y la de zona envuelven en varias líneas; ya no hay "…".
+- [ ] Tarjeta flotante de búsqueda (QA 2026-11-28, error 2): a 360 y 390 px, en `/mercados-y-carnicerias`, `/centros-comerciales` y `/profesionales`, el nombre de la sección y "Costa Rica" se leen completos; si no caben, la tarjeta crece a dos líneas. El texto de ayuda del buscador del teléfono también envuelve.
 
 ## Pendiente de activar / requiere a Isaac
 

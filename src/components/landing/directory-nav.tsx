@@ -272,9 +272,9 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
             className="group inline-flex h-10 shrink-0 items-center pr-1.5"><BrandMenuMark /></button>
         )}
         <button type="button" data-quick-nav-search onClick={() => window.dispatchEvent(new Event("ccr:open-native-search"))}
-          className={cn("flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#d7e1ea] bg-white pl-3.5 pr-3 text-left", floating && "h-10 border-transparent pl-1", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]")}>
+          className={cn("flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#d7e1ea] bg-white pl-3.5 pr-3 text-left", floating && "h-auto min-h-10 border-transparent py-1 pl-1", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]")}>
           {!floating && <Search className="h-5 w-5 shrink-0 text-[#162543]" aria-hidden />}
-          <span className={cn("min-w-0 flex-1 truncate text-[14px]", floating ? "font-bold text-[#162543]" : "font-medium text-[#5b6b82]")}>{floating ? <><span className="font-extrabold">{floating.title}</span>{floating.subtitle && <span className="ml-1.5 font-medium text-[#6b7a8f]">{floating.subtitle}</span>}</> : unifiedSearchPlaceholder(locale, true)}</span>
+          <span data-floating-title={floating ? "" : undefined} className={cn("min-w-0 flex-1 break-words text-[14px] leading-snug", floating ? "font-bold text-[#162543]" : "font-medium text-[#5b6b82]")}>{floating ? <><span className="font-extrabold">{floating.title}</span>{floating.subtitle && <span className="ml-1.5 font-medium text-[#6b7a8f]">{floating.subtitle}</span>}</> : unifiedSearchPlaceholder(locale, true)}</span>
         </button>
         {floating?.listToggle && <FloatingListToggle labels={floating.listToggle} />}
       </div>
