@@ -96912,27 +96912,27 @@
       "file": "tests/e2e/pro-work-hours.spec.ts",
       "cases": [
         {
-          "line": 50,
+          "line": 51,
           "title": "`panel: the nudge opens «Horario de atención», presets and a day off save to the booking schedule (${locale})`"
         },
         {
-          "line": 119,
+          "line": 120,
           "title": "`search: «Atiende hoy» and «Atiende ahora» only narrow the results, in the same order (${locale})`"
         },
         {
-          "line": 120,
+          "line": 121,
           "title": "lateNight()"
         },
         {
-          "line": 164,
+          "line": 165,
           "title": "`booking: a Pro calendar only offers slots inside the working hours and not on days off (${locale})`"
         },
         {
-          "line": 200,
+          "line": 201,
           "title": "`assistant: «abogado que trabaje hoy» lists confirmed hours first, then «horario sin confirmar» (${locale})`"
         },
         {
-          "line": 201,
+          "line": 202,
           "title": "lateNight()"
         }
       ]

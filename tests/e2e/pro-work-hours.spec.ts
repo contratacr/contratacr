@@ -38,7 +38,8 @@ async function saveHours(browser:Browser,baseURL:string,account:DisposableAccoun
 }
 async function provider(prefix:string,name:string,category?:string){
  const account=await createDisposableAccount({prefix,professional:true,publicDiscoverable:true});
- await db.from('professionals').update({business_name:name,oculto_del_buscador:false,...(category?{category_id:category,professions:[category]}:{})}).eq('id',account.professionalId!).throwOnError();
+ // With a category (assistant fixtures) the profile also sits in Atenas, Alajuela: the assistant searches by zone.
+ await db.from('professionals').update({business_name:name,oculto_del_buscador:false,...(category?{category_id:category,professions:[category],provincia_id:'al',canton_id:'al-at'}:{})}).eq('id',account.professionalId!).throwOnError();
  return account;
 }
 const slugOf=async(id:string)=>(await db.from('professionals').select('slug').eq('id',id).single().throwOnError()).data!.slug as string;
@@ -206,12 +207,18 @@ for(const locale of ['es','en'] as const){
   try{
    await saveHours(browser,baseURL!,open,allDay());
    await saveHours(browser,baseURL!,closed,allDay(otherDays()));
-   const ask=async(message:string)=>{
+   const ask=async(message:string,history:{role:'user'|'assistant';content:string}[]=[])=>{
     const r=await page.request.post('/api/ai-assistant',{headers:{origin:baseURL!,'content-type':'application/json','x-forwarded-for':`198.51.100.${(stamp%200)+(en?20:10)}`},
-     data:{aiConsent:{accepted:true,version:'2026-10-19'},message,locale,pagePath:en?'/en':'/',platform:'native',regression:true}});
-    expect(r.status()).toBe(200);return await r.json() as {answer:string;searchHref:string|null;professionals:{id:string;hours?:string|null;hoursConfirmed?:boolean}[]};
+     data:{aiConsent:{accepted:true,version:'2026-10-19'},message,history,locale,pagePath:en?'/en':'/',platform:'native',regression:true}});
+    expect(r.status()).toBe(200);return await r.json() as {answer:string;action?:string;searchHref:string|null;professionals:{id:string;hours?:string|null;hoursConfirmed?:boolean}[]};
    };
-   const body=await ask('Necesito un abogado que trabaje hoy');
+   // Without a zone the assistant asks for it first; the «hoy» of that question carries into the answer with the zone.
+   const first=await ask('Necesito un abogado que trabaje hoy');
+   expect(first.professionals??[]).toEqual([]);
+   const followUp=await ask('Alajuela',[{role:'user',content:'Necesito un abogado que trabaje hoy'},{role:'assistant',content:first.answer}]);
+   expect(followUp.professionals.map(p=>p.id)).toContain(open.professionalId);
+   expect(followUp.professionals.map(p=>p.id)).not.toContain(closed.professionalId);
+   const body=await ask('Necesito un abogado que trabaje hoy en Alajuela');
    const ids=body.professionals.map(p=>p.id);
    expect(ids).toContain(open.professionalId);
    expect(ids).not.toContain(closed.professionalId);
@@ -224,10 +231,10 @@ for(const locale of ['es','en'] as const){
    expect(body.answer).toMatch(en?/available today, with confirmed hours/:/atiende(n)? hoy con horario confirmado/);
    expect(body.searchHref).toContain('atiende=hoy');
    // «ahora» uses the «Atiende ahora» filter; a question without a time keeps the plain search (no hours labels).
-   const nowBody=await ask('Necesito un abogado disponible ahora');
+   const nowBody=await ask('Abogado disponible ahora en Alajuela');
    expect(nowBody.professionals.map(p=>p.id)).not.toContain(closed.professionalId);
    expect(nowBody.searchHref).toContain('atiende=ahora');
-   const plain=await ask('Necesito un abogado');
+   const plain=await ask('Necesito un abogado en Alajuela');
    expect(plain.professionals.every(p=>p.hours===undefined)).toBe(true);
   }finally{for(const p of [open,closed,unknown])await cleanupDisposableAccount(p);}
  });

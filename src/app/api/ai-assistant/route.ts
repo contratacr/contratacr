@@ -2263,7 +2263,11 @@ export async function POST(req: Request) {
     // «Abogado que trabaje hoy» / «plomero disponible ahora»: the same «Atiende hoy / ahora» filter of the search.
     // Confirmed hours first (in the search order), then the ones without published hours, labelled «Horario sin
     // confirmar». Whoever published hours and does not attend today (or now) is left out.
-    const hoursFilter: WorkFilter | null = payload.action === "search_professionals" ? workFilterFromText(rawMessage) : null;
+    // The assistant first asks for the zone («¿En qué provincia…?»), so the «hoy / ahora» of the question usually
+    // arrives one turn before the search: the last two things the person wrote count too.
+    const hoursFilter: WorkFilter | null = payload.action === "search_professionals"
+      ? workFilterFromText(rawMessage) ?? workFilterFromText(history.filter((item) => item.role === "user").slice(-2).map((item) => item.content).join(" "))
+      : null;
     const hoursLine = new Map<string, { text: string; confirmed: boolean }>();
     let hoursConfirmedCount = 0;
     if (hoursFilter && matchedProfessionals.length > 0) {

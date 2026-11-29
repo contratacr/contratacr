@@ -531,7 +531,7 @@ Búsqueda de servicios/profesionales:
 - [ ] "Atiende hoy" = le quedan horas hoy (a las 18:00 no sale quien cerró a las 17:00).
 
 Asistente (app):
-- [ ] "Necesito un abogado que trabaje hoy" / "plomero disponible ahora en Heredia": primero los que tienen horario confirmado (con su estado), después "Horario sin confirmar"; quien tiene horario y no atiende hoy/ahora no sale. "Ver N profesionales" abre la búsqueda con el chip puesto.
+- [ ] "Necesito un abogado que trabaje hoy" / "plomero disponible ahora en Heredia": primero los que tienen horario confirmado (con su estado), después "Horario sin confirmar"; quien tiene horario y no atiende hoy/ahora no sale. "Ver N profesionales" abre la búsqueda con el chip puesto. Sin zona, el asistente primero pregunta la provincia; el "hoy"/"ahora" de la pregunta se conserva al responder la zona.
 - [ ] Una pregunta sin "hoy"/"ahora" responde como antes (sin etiquetas de horario).
 
 No incluido: el conteo opcional "N personas buscaron ... que atienda hoy" (necesitaría registrar búsquedas nuevas; se dejó por el presupuesto de disco).
