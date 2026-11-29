@@ -45,9 +45,18 @@ export function placeMenuLink(p:{vertical:string;kind:unknown;name:string;area:s
  const fb=placeSocialUrl('facebook',social.facebook);if(fb)return {url:fb,source:'facebook',kind:'menu'};
  return {url:mapsSearchUrl(p.name,p.area),source:'maps',kind:'menu'};
 }
-/** «Ver menú en su sitio web | Instagram | Facebook | Google Maps» (or «Ver precios…»). */
+/** Where a link really goes, by its host (QA 2026-11-28: a «website» that is a Facebook page was labelled «en su sitio web»). */
+export function menuLinkHostSource(url:string):'website'|'instagram'|'facebook'|'maps'{
+ let host='',path='';try{const u=new URL(url);host=u.hostname.toLowerCase().replace(/^(www|m|web|mobile|business)\./,'');path=u.pathname;}catch{return 'website';}
+ if(host==='facebook.com'||host.endsWith('.facebook.com')||host==='fb.com'||host==='fb.me')return 'facebook';
+ if(host==='instagram.com'||host.endsWith('.instagram.com')||host==='instagr.am')return 'instagram';
+ if(host==='maps.app.goo.gl'||host==='goo.gl'&&path.startsWith('/maps')||host.startsWith('maps.google.')||/^google\.[a-z.]+$/.test(host)&&path.startsWith('/maps'))return 'maps';
+ return 'website';
+}
+/** «Ver menú en su sitio web | Instagram | Facebook | Google Maps» (or «Ver precios…»), chosen by the URL host so the
+ * label always matches where the link goes. */
 export function menuLinkLabel(l:MenuLink,en:boolean):string{
  const what=l.kind==='prices'?(en?'See prices':'Ver precios'):(en?'See the menu':'Ver menú');
- const where={menu:en?'on their website':'en su sitio web',website:en?'on their website':'en su sitio web',instagram:'en Instagram',facebook:'en Facebook',maps:'en Google Maps'}[l.source];
- return `${what} ${l.source==='instagram'||l.source==='facebook'||l.source==='maps'?(en?where.replace(/^en /,'on '):where):where}`;
+ const where={website:en?'on their website':'en su sitio web',instagram:en?'on Instagram':'en Instagram',facebook:en?'on Facebook':'en Facebook',maps:en?'on Google Maps':'en Google Maps'}[menuLinkHostSource(l.url)];
+ return `${what} ${where}`;
 }

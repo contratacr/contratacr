@@ -31,6 +31,8 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
  const cafe=`cafe-sitio-${tag}`,bakery=`panaderia-ig-${tag}`;
  await seedPlace(db,{slug:cafe,vertical:'cafe_bar',name:`Café Sitio ${tag}`,website:'https://cafe-sitio.example.com/',attributes:{menuUrl:'https://cafe-sitio.example.com/menu'}});
  await seedPlace(db,{slug:bakery,vertical:'food_shop',name:`Panadería IG ${tag}`,attributes:{kind:'bakery',social:{instagram:'https://www.instagram.com/panaderia_ig'}}});
+ // QA 2026-11-28: a «website» that is really a Facebook page is labelled by its host, not «en su sitio web».
+ const fbSite=`restaurante-fb-${tag}`;await seedPlace(db,{slug:fbSite,vertical:'restaurant',name:`Restaurante FB ${tag}`,website:'https://www.facebook.com/restaurantefb'});
  let customer:DisposableAccount|undefined;
  const anon=await browser.newContext({baseURL:origin,viewport:{width:390,height:844}});const a=await anon.newPage();const aErrors=collectPageErrors(a);
  try{
@@ -39,6 +41,11 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
   let ext=a.locator('[data-place-menu-fallback="menu"] [data-place-menu-external]');
   await expect(ext).toHaveText('Ver menú en su sitio web');await expect(ext).toHaveAttribute('href','https://cafe-sitio.example.com/menu');
   await expect(ext).toHaveAttribute('target','_blank');await expect(ext).toHaveAttribute('rel','noopener noreferrer nofollow');
+  await gotoOK(a,`/negocios/${fbSite}`);await openPlaceTab(a,'offer');
+  ext=a.locator('[data-place-menu-fallback="website"][data-place-menu-host="facebook"] [data-place-menu-external]');
+  await expect(ext).toHaveText('Ver menú en Facebook');await expect(ext).toHaveAttribute('href','https://www.facebook.com/restaurantefb');
+  await gotoOK(a,`/en/negocios/${fbSite}`);await openPlaceTab(a,'offer');
+  await expect(a.locator('[data-place-menu-host="facebook"] [data-place-menu-external]')).toHaveText('See the menu on Facebook');
   await gotoOK(a,`/negocios/${bakery}`);await openPlaceTab(a,'offer');
   await expect(a.locator('[data-place-menu-fallback="instagram"] [data-place-menu-external]')).toHaveText('Ver menú en Instagram');
   // Empty Fotos tab: «Sea el primero en agregar fotos» + «Agregar foto del menú»; the Menú tab only has the Google Maps link.

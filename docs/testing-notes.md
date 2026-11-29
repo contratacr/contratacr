@@ -409,6 +409,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 
 - [ ] Tarjetas de resultados (QA 2026-11-28, error 1): a 360 y 390 px, en `/talleres`, `/bancos`, `/cafes`, `/atracciones` y `/tramites` (ES y EN), la línea de categoría («Talleres y servicios para vehículos · Taller …») y la de zona envuelven en varias líneas; ya no hay "…".
 - [ ] Tarjeta flotante de búsqueda (QA 2026-11-28, error 2): a 360 y 390 px, en `/mercados-y-carnicerias`, `/centros-comerciales` y `/profesionales`, el nombre de la sección y "Costa Rica" se leen completos; si no caben, la tarjeta crece a dos líneas. El texto de ayuda del buscador del teléfono también envuelve.
+- [ ] «Ver menú» según el destino real (QA 2026-11-28, error 4): el texto y el ícono salen del dominio del enlace. Un sitio web que es una página de Facebook dice "Ver menú en Facebook" (EN "See the menu on Facebook"); Instagram, Google Maps y "en su sitio web" igual. Probar `/negocios/casa-huerta-40550f` → Menú.
 
 ## Pendiente de activar / requiere a Isaac
 

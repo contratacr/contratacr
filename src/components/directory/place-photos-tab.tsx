@@ -2,7 +2,7 @@
 import {useState} from 'react';
 import {Camera,ExternalLink,Globe,MapPin,UtensilsCrossed} from 'lucide-react';
 import {FacebookIcon,InstagramIcon} from '@/components/icons/social-icons';
-import {menuLinkLabel,type MenuLink} from '@/lib/directory/place-menu-link';
+import {menuLinkHostSource,menuLinkLabel,type MenuLink} from '@/lib/directory/place-menu-link';
 import {PlacePhotoGallery,type GalleryPhoto} from './place-photo-gallery';
 import {PlacePhotoUpload} from './place-photo-upload';
 import {PHOTO_CATEGORIES,menuPhotosFor,photoCategoryLabel,type PhotoCategory} from '@/lib/directory/place-photos';
@@ -62,8 +62,8 @@ export function PlaceMenuPhotos({photos,placeName,slug,vertical,locale,viewer}:{
  *  business, «Suba su menú». See src/lib/directory/place-menu-link.ts for the source order. */
 export function PlaceMenuFallback({link,slug,vertical,locale,viewer,manageHref}:{link:MenuLink;slug:string;vertical:string;locale:string;viewer:Viewer;manageHref:string|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prices=link.kind==='prices';
- const Icon=link.source==='instagram'?InstagramIcon:link.source==='facebook'?FacebookIcon:link.source==='maps'?MapPin:Globe;
- return <section aria-labelledby="place-menu-fallback" className="space-y-3 rounded-2xl border border-[#e5e9ee] bg-white p-4" data-place-menu-fallback={link.source}>
+ const host=menuLinkHostSource(link.url),Icon=host==='instagram'?InstagramIcon:host==='facebook'?FacebookIcon:host==='maps'?MapPin:Globe;
+ return <section aria-labelledby="place-menu-fallback" className="space-y-3 rounded-2xl border border-[#e5e9ee] bg-white p-4" data-place-menu-fallback={link.source} data-place-menu-host={host}>
   <h2 id="place-menu-fallback" className={BIZ.h2}>{prices?t('Precios','Prices'):t('Menú','Menu')}</h2>
   <p className="text-sm text-[#526277]">{prices?t('Este negocio aún no tiene su lista de precios en ContrataCR.','This business does not have its price list on ContrataCR yet.')
    :t('Este negocio aún no tiene su menú en ContrataCR.','This business does not have its menu on ContrataCR yet.')}</p>
