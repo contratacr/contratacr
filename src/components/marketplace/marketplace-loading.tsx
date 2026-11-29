@@ -32,7 +32,9 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
   const hub = section === "solicitudes" && directory && search.get("vista") !== "comunidad" && !search.get("q") && !search.get("location");
   const rows = Array.from({ length: 6 }, (_, i) => <MarketplaceRowSkeleton key={i} />);
   return (
-    <main aria-busy="true" className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden">
+    // A <div>, not <main>: while the list streams in, the real <main> and this fallback are both in the document for a
+    // moment, and two <main> landmarks broke specs (and screen readers) that look for "the" main.
+    <div aria-busy="true" data-marketplace-list-loading className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden">
       {!hub && (
         <section className="lg:hidden">
           <div className={CABECERA_FILA}>
@@ -61,6 +63,6 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
           </section>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

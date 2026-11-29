@@ -7,9 +7,10 @@ import { PanelListSkeleton } from "@/components/ui/content-loading";
 export default function Loading() {
   return (
     <DirectoryShell>
-      <main id="contenido" aria-busy="true" className="mx-auto max-w-2xl px-4 pt-6">
+      {/* A <div>, not the page's <main id="contenido">: both are in the document while the page streams in. */}
+      <div aria-busy="true" className="mx-auto max-w-2xl px-4 pt-6">
         <PanelListSkeleton rows={4} />
-      </main>
+      </div>
     </DirectoryShell>
   );
 }
