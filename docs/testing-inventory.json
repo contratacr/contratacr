@@ -2284,7 +2284,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2666,
+          "line": 2667,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => setPublicacionTipo(id as Publicacion)}",
@@ -96900,23 +96900,23 @@
           "title": "`panel: the nudge opens «Horario de atención», presets and a day off save to the booking schedule (${locale})`"
         },
         {
-          "line": 115,
+          "line": 119,
           "title": "`search: «Atiende hoy» and «Atiende ahora» only narrow the results, in the same order (${locale})`"
         },
         {
-          "line": 116,
+          "line": 120,
           "title": "lateNight()"
         },
         {
-          "line": 159,
+          "line": 164,
           "title": "`booking: a Pro calendar only offers slots inside the working hours and not on days off (${locale})`"
         },
         {
-          "line": 195,
+          "line": 200,
           "title": "`assistant: «abogado que trabaje hoy» lists confirmed hours first, then «horario sin confirmar» (${locale})`"
         },
         {
-          "line": 196,
+          "line": 201,
           "title": "lateNight()"
         }
       ]

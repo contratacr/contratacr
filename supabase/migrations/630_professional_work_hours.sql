@@ -67,8 +67,14 @@ begin
     v_value := public.work_hours_from_schedule(new.weekly, new.closed_dates);
   end if;
   perform set_config('contratacr.work_hours_sync', 'yes', true);
-  update public.professionals set work_hours = v_value
-   where profile_id = v_owner and work_hours is distinct from v_value;
+  begin
+    update public.professionals set work_hours = v_value
+     where profile_id = v_owner and work_hours is distinct from v_value;
+  exception when insufficient_privilege then
+    -- moderation_professionals (261) refuses updates of restricted/held profiles. They are not public anyway; the
+    -- schedule save (panel or Pro) must not fail because of the derived copy.
+    null;
+  end;
   perform set_config('contratacr.work_hours_sync', '', true);
   return null;
 end $$;
@@ -83,15 +89,25 @@ begin
     execute 'create trigger sync_professional_work_hours
       after insert or update of weekly, closed_dates or delete on public.pro_appointment_schedules
       for each row execute function public.sync_professional_work_hours()';
-    -- Backfill the schedules that already exist.
-    perform set_config('contratacr.work_hours_sync', 'yes', true);
-    execute 'update public.professionals p
-       set work_hours = public.work_hours_from_schedule(s.weekly, s.closed_dates)
-      from public.pro_appointment_schedules s
-     where s.owner_id = p.profile_id
-       and p.work_hours is distinct from public.work_hours_from_schedule(s.weekly, s.closed_dates)';
-    perform set_config('contratacr.work_hours_sync', '', true);
   end if;
+end $$;
+
+-- Backfill the schedules that already exist, one professional at a time: a restricted or held profile
+-- (moderation_professionals raises 42501) is skipped instead of aborting the migration.
+do $$
+declare r record;
+begin
+  if to_regclass('public.pro_appointment_schedules') is null then return; end if;
+  for r in execute 'select owner_id, weekly, closed_dates from public.pro_appointment_schedules' loop
+    perform set_config('contratacr.work_hours_sync', 'yes', true);
+    begin
+      update public.professionals set work_hours = public.work_hours_from_schedule(r.weekly, r.closed_dates)
+       where profile_id = r.owner_id and work_hours is distinct from public.work_hours_from_schedule(r.weekly, r.closed_dates);
+    exception when insufficient_privilege then
+      null;
+    end;
+  end loop;
+  perform set_config('contratacr.work_hours_sync', '', true);
 end $$;
 
 notify pgrst, 'reload schema';

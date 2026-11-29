@@ -55,10 +55,14 @@ for(const locale of ['es','en'] as const){
    expect((await db.from('professionals').select('work_hours').eq('id',owner.professionalId!).single().throwOnError()).data!.work_hours).toBeNull();
    await signInPage(page,baseURL!,owner);
    await expectInstantLoad(page,`/${locale}/dashboard/profesional?mode=offer`);
-   const nudge=page.locator('[data-work-hours-nudge]');
+   const nudge=page.locator('[data-work-hours-nudge]').filter({visible:true});
    await expect(nudge).toBeVisible();
    await expect(nudge).toContainText(en?'Add your working hours to show up when people look for someone available today':'Agregue su horario para aparecer cuando buscan quién atiende hoy');
    await page.screenshot({path:info.outputPath(`panel-nudge-${locale}.png`)});
+   // Right after registration people land on the checklist (tab=completion): the card is there too, once, on every width.
+   await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
+   await expect(page.locator('[data-work-hours-nudge]').filter({visible:true})).toHaveCount(1);
+   await page.screenshot({path:info.outputPath(`panel-completion-nudge-${locale}.png`)});
    await nudge.getByRole('button',{name:en?'Add hours':'Agregar horario',exact:true}).click();
    const editor=page.locator('[data-work-hours-editor]').filter({visible:true});
    await expect(editor).toBeVisible();await expect(page.locator('[data-work-hours-nudge]')).toHaveCount(0);
@@ -115,7 +119,8 @@ for(const locale of ['es','en'] as const){
  test(`search: «Atiende hoy» and «Atiende ahora» only narrow the results, in the same order (${locale})`,async({page,browser,baseURL},info)=>{
   test.setTimeout(180000);test.skip(lateNight(),'All-day fixtures end at 23:45 Costa Rica time.');
   const token='Atencion'+Date.now().toString(36);
-  const names=['Alfa','Beta','Gama','Delta'].map(n=>`${token} ${n}`);
+  const solo='Solo'+Date.now().toString(36).split('').reverse().join('');
+  const names=['Alfa','Beta','Gama'].map(n=>`${token} ${n}`).concat(`${token} ${solo}`);
   const pros:DisposableAccount[]=[];
   try{
    for(const [i,name] of names.entries())pros.push(await provider('work-hours-search-'+i,name));
@@ -150,7 +155,7 @@ for(const locale of ['es','en'] as const){
    expect(more.total).toBe(2);expect(more.professionals.map((p:{professional:{id:string}})=>p.professional.id)).toEqual(expectedNow);
    expect(more.professionals[0].workStatus.state).toBe('now');
    // Too few results with hours: no chips at all (and a requested filter is ignored, never an empty list).
-   await page.goto(`/${locale}/buscar?q=${encodeURIComponent(names[3])}&regression=1&atiende=hoy`);
+   await page.goto(`/${locale}/buscar?q=${encodeURIComponent(solo)}&regression=1&atiende=hoy`);
    await expect(page.locator(`#pro-card-${pros[3].professionalId}`)).toBeVisible();
    await expect(page.locator('[data-chip="works-today"]')).toHaveCount(0);
   }finally{await page.goto('about:blank');for(const p of pros)await cleanupDisposableAccount(p);}

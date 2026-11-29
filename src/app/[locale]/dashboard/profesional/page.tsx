@@ -2499,13 +2499,14 @@ export default function DashboardPage() {
                                 {id: "profile-services-link", title: pc("services"), footer: null, children: <ServicesEditor key={`servicios:${(pro.professions ?? []).length}:${(pro.services ?? []).length}`} professionalId={pro.id} primaryCategory={pro.category_id} initialProfessions={pro.professions ?? []} initialServices={pro.services ?? []} onSaved={(intent) => handleSaved(intent ?? "section")} focusField={serviceFocus?.field ?? null} focusKey={serviceFocus?.key} />},
                                 {id: "profile-photos-link", title: pc("workPhotos"), footer: null, children: <PhotoGallery key={`casos:${(pro.portfolio_items ?? []).length}:${(pro.portfolio_urls ?? []).length}`} professionalId={pro.id} initialUrls={pro.portfolio_urls ?? []} initialItems={pro.portfolio_items ?? undefined} professions={(pro.professions && pro.professions.length > 0) ? pro.professions : (pro.category_id ? [pro.category_id] : [])} services={pro.services ?? []} onSaved={(intent) => handleSaved(intent ?? "section")} />},
                               ] : []),
-                              {
+                              // Only once migration 630 exists (the row carries work_hours, even if null).
+                              ...(pro.work_hours !== undefined ? [{
                                 id: "horario",
                                 footer: null,
                                 title: t("profileSections.hoursTitle"),
                                 desc: t("profileSections.hoursDesc"),
                                 children: <WorkHoursEditor onSaved={() => handleSaved("internal")} />,
-                              },
+                              }] : []),
                               {
                                 id: "verificacion",
                                 footer: null,
@@ -2689,6 +2690,13 @@ export default function DashboardPage() {
                                 <OffersPanel professionalId={pro.id} onCount={(n) => anotarConteo("promociones", n)} />
                               </div>
                             )}
+                          </div>
+                        )}
+                        {/* Phones: the identity card (with the hours card) is hidden outside the home, so the checklist
+                            right after registration repeats it here. Desktop already shows it in the header. */}
+                        {activeTab === "completion" && mode === "offer" && pro && pro.work_hours === null && (
+                          <div className="mb-4 lg:hidden">
+                            <WorkHoursNudge onAdd={() => requestUnsavedAction(() => openCompletionTarget("profile", "hours", { track: false }))} />
                           </div>
                         )}
                         {activeTab === "completion" && proForCompletion && (
