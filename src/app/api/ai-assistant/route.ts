@@ -2043,7 +2043,7 @@ function assistantProfessionalResult(
   };
 }
 
-async function realProfessionalMatches(payload: AssistantPayload, originalMessage: string, locale: Locale): Promise<ProfessionalSearchResult[]> {
+async function realProfessionalMatches(payload: AssistantPayload, originalMessage: string, locale: Locale, fresh = false): Promise<ProfessionalSearchResult[]> {
   if (payload.action !== "search_professionals") return [];
   if (payload.confidence === 0 && !payload.serviceId) return [];
   const seed = payload.searchQuery || originalMessage;
@@ -2057,11 +2057,11 @@ async function realProfessionalMatches(payload: AssistantPayload, originalMessag
     cantonId: place?.type === "canton" ? place.id : undefined,
     modality: videoIntent ? "video" : place ? "in_person" : "any",
     query: category ? undefined : seed,
-    // Sin `fresh`: el asistente se sirve del mismo caché de cinco minutos que
-    // /buscar. Antes cada pregunta hacía dos consultas nuevas aunque se acabara
-    // de hacer la misma búsqueda en pantalla. El reintento de abajo, que es el
-    // que rescata una ficha recién publicada, sí las pide frescas.
-  });
+  }, { fresh });
+  // Sin `fresh` (salvo la regresión local, como /buscar con ?regression): el asistente se sirve del mismo caché de cinco minutos que
+  // /buscar. Antes cada pregunta hacía dos consultas nuevas aunque se acabara
+  // de hacer la misma búsqueda en pantalla. El reintento de abajo, que es el
+  // que rescata una ficha recién publicada, sí las pide frescas.
 
   // Keep the assistant useful if a legacy/test row has valid workplaces but its
   // denormalized search arrays have not been refreshed yet.
@@ -2091,6 +2091,7 @@ export async function POST(req: Request) {
     const body = await req.json().catch(() => ({}));
     const locale = localeKey(body.locale);
     const nativeApp = body.platform === "native";
+    const regressionFresh = process.env.E2E_FIXTURES_READY === "1" && body.regression === true;
     if (!nativeApp) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
@@ -2253,7 +2254,8 @@ export async function POST(req: Request) {
     const searchHref = actionHref(payload, rawMessage, locale);
     let matchedProfessionals: ProfessionalSearchResult[] = [];
     try {
-      matchedProfessionals = await realProfessionalMatches(payload, rawMessage, locale);
+      // Local regression only (same switch as /buscar?regression): fixtures created a second ago must be visible.
+      matchedProfessionals = await realProfessionalMatches(payload, rawMessage, locale, regressionFresh);
     } catch (error) {
       console.error("[ai-assistant] professional search failed", error);
     }
@@ -2265,7 +2267,7 @@ export async function POST(req: Request) {
     const hoursLine = new Map<string, { text: string; confirmed: boolean }>();
     let hoursConfirmedCount = 0;
     if (hoursFilter && matchedProfessionals.length > 0) {
-      const index = await workHoursIndex();
+      const index = await workHoursIndex({ fresh: regressionFresh });
       const now = Date.now();
       const confirmed: ProfessionalSearchResult[] = [];
       const unconfirmed: ProfessionalSearchResult[] = [];

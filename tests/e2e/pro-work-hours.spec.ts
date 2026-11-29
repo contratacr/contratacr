@@ -208,7 +208,7 @@ for(const locale of ['es','en'] as const){
    await saveHours(browser,baseURL!,closed,allDay(otherDays()));
    const ask=async(message:string)=>{
     const r=await page.request.post('/api/ai-assistant',{headers:{origin:baseURL!,'content-type':'application/json','x-forwarded-for':`198.51.100.${(stamp%200)+(en?20:10)}`},
-     data:{aiConsent:{accepted:true,version:'2026-10-19'},message,locale,pagePath:en?'/en':'/',platform:'native'}});
+     data:{aiConsent:{accepted:true,version:'2026-10-19'},message,locale,pagePath:en?'/en':'/',platform:'native',regression:true}});
     expect(r.status()).toBe(200);return await r.json() as {answer:string;searchHref:string|null;professionals:{id:string;hours?:string|null;hoursConfirmed?:boolean}[]};
    };
    const body=await ask('Necesito un abogado que trabaje hoy');
