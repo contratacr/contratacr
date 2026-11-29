@@ -24,10 +24,15 @@ const worker = {
     // Date.now() only moves after I/O in Workers, so a 1 ms timer before reading the end makes CPU time visible too.
     // `isolate` = how many requests this isolate has served and its age: 1 on every request means cold starts.
     isolateRequests += 1;
+    // Same counter on globalThis plus the clock of this isolate's first request: tells a module evaluated per request
+    // apart from a fresh isolate per request (both would show n=1 above).
+    const g = globalThis;
+    g.__ccrRequests = (g.__ccrRequests ?? 0) + 1;
+    g.__ccrFirstSeen ??= started;
     return withAnonymousPageCache(request, env, ctx, timedHandle).then(async (response) => {
       await new Promise((resolve) => setTimeout(resolve, 1));
       const out = new Response(response.body, response);
-      out.headers.append("Server-Timing", `worker;dur=${Date.now() - started}, next;dur=${nextMs}, isolate;desc="n=${isolateRequests} age=${started - isolateBootedAt}ms"`);
+      out.headers.append("Server-Timing", `worker;dur=${Date.now() - started}, next;dur=${nextMs}, isolate;desc="n=${isolateRequests} g=${g.__ccrRequests} alive=${started - g.__ccrFirstSeen}ms"`);
       return out;
     });
   },
