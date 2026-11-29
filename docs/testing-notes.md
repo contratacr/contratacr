@@ -494,3 +494,4 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] `/dashboard/pro` al refrescar: un solo esqueleto, sin la línea de texto "Cargando…" antes.
 - [ ] Enlaces viejos `/dashboard/cliente?tab=...` llevan directo a Mi panel (con la pestaña correcta), sin la rueda que gira.
 - [ ] Con el directorio apagado (producción) la portada se ve igual que antes.
+- [ ] En computadora (directorio encendido) no se descarga ninguna foto `/hero/slides/`. En el iPhone, la diapositiva siguiente baja una sola vez y en vertical (`-p-`), sin bajar también la horizontal `-l-`.

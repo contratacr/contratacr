@@ -12,6 +12,8 @@ const SLIDE_MS = 6000;
 // Two cuts of every photo: portrait 4:5 for phones (box 500 px tall), landscape 16:9 for tablets (640-1023 px).
 const PHONE = "(max-width: 639px)";
 const TABLET = "(min-width: 640px) and (max-width: 1023px)";
+const COMPUTER = "(min-width: 1024px)";
+const EMPTY_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 const SHAPES = { p: [640, 960, 1280], l: [1280, 2048] } as const;
 const SIZES = "100vw";
 const srcSet = (key: string, shape: keyof typeof SHAPES, format: "avif" | "webp") =>
@@ -19,15 +21,26 @@ const srcSet = (key: string, shape: keyof typeof SHAPES, format: "avif" | "webp"
 
 function SlidePhoto({ photo, first, className, onReady }: { photo: string; first: boolean; className: string; onReady: () => void }) {
   // The first photo may finish before hydration (it is preloaded with the HTML), so its load event is checked on mount too.
+  // A slide mounted later gets its candidates only here, once the <img> is inside its <picture>: Safari starts loading an
+  // <img> as soon as React sets src/srcset on the detached element, before the <source>s count, so it fetched the
+  // landscape WebP on phones (seen on test 2026-11-29) and then the right file again.
   const ref = useCallback((img: HTMLImageElement | null) => {
-    if (img?.complete && img.naturalWidth > 0) onReady();
-  }, [onReady]);
+    if (!img) return;
+    if (!first && !img.getAttribute("srcset")) {
+      img.sizes = SIZES;
+      img.srcset = srcSet(photo, "l", "webp");
+      img.src = `/hero/slides/${photo}-l-1280.webp`;
+    }
+    if (img.complete && img.naturalWidth > 0) onReady();
+  }, [first, photo, onReady]);
   return (
     <picture>
+      {/* Computers get the other hero (the whole section is lg:hidden): a hidden <img> still downloads, so 1 px there. */}
+      <source media={COMPUTER} srcSet={EMPTY_PIXEL} />
       <source media={PHONE} type="image/avif" srcSet={srcSet(photo, "p", "avif")} sizes={SIZES} />
       <source media={PHONE} type="image/webp" srcSet={srcSet(photo, "p", "webp")} sizes={SIZES} />
       <source type="image/avif" srcSet={srcSet(photo, "l", "avif")} sizes={SIZES} />
-      <img ref={ref} src={`/hero/slides/${photo}-l-1280.webp`} srcSet={srcSet(photo, "l", "webp")} sizes={SIZES} width={1280} height={720}
+      <img ref={ref} src={first ? `/hero/slides/${photo}-l-1280.webp` : undefined} srcSet={first ? srcSet(photo, "l", "webp") : undefined} sizes={first ? SIZES : undefined} width={1280} height={720}
         alt="" aria-hidden fetchPriority={first ? "high" : "low"} decoding={first ? "sync" : "async"} onLoad={onReady} className={className} />
     </picture>
   );

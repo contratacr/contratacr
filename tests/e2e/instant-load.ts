@@ -8,7 +8,7 @@ import { expect, type Page } from "playwright/test";
 // The monitor also records when the home hero headline and photo are first ready (used by carga-inmediata.spec.ts).
 
 export const WINDOW_MS = 5_000; // shorter than the first slide change (6 s), so rotation is not counted as flicker
-export const HERO_IMAGE_BUDGET_MS = 3_000; // from navigation start, production build
+export const HERO_IMAGE_BUDGET_MS = 3_000; // from the first response byte, production build
 const EMPTY_STATE = /\b(no hay|sin resultados|no se encontr|todav[ií]a no hay|a[uú]n no hay|no tiene)\b/i;
 
 export type InstantLoadMonitor = {
@@ -53,7 +53,12 @@ export async function installInstantLoadMonitor(page: Page) {
       const title = [...document.querySelectorAll("[data-titular-portada]")].find((e) => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== "none");
       if (title && m.heroTitleFirstOpacity === null) { m.heroTitleFirstOpacity = shown(title); m.heroTitleFirstAt = now; }
       const hero = [...document.querySelectorAll<HTMLImageElement>("[data-home-hero-slides] img, .ccr-hero-foto img")].find((img) => shown(img) > 0.5);
-      if (hero && m.heroImageReadyAt === null && hero.complete && hero.naturalWidth > 1) { m.heroImageReadyAt = performance.now(); m.heroImageSrc = hero.currentSrc; }
+      if (hero && m.heroImageReadyAt === null && hero.complete && hero.naturalWidth > 1) {
+        // From the first response byte, so a slow server (TTFB) is not counted as a slow hero.
+        const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+        m.heroImageReadyAt = performance.now() - (nav?.responseStart ?? 0);
+        m.heroImageSrc = hero.currentSrc;
+      }
       const keys = new Set<string>();
       for (const el of document.querySelectorAll("main h1, main h2, main h3, [data-titular-portada], main img")) {
         if (keys.size > 60) break;

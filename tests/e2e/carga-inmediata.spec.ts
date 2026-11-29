@@ -42,10 +42,23 @@ test("home: hero photo, headline and button are in the first HTML and paint with
   await context.close();
 });
 
-test("home: hero photo decoded and headline visible within budget, no flicker", async ({ page }) => {
+test("home: hero photo decoded and headline visible within budget, no flicker", async ({ page, request }, testInfo) => {
+  const mobile = isMobileProject(testInfo);
+  const directory = await directoryEnabled(request);
+  // Media hidden at a breakpoint must not download there: the phone slides on computers, the computer hero on phones.
+  const images: string[] = [];
+  page.on("request", (r) => { if (r.resourceType() === "image") images.push(new URL(r.url()).pathname); });
   const m = await expectInstantLoad(page, "/");
+  if (directory) {
+    if (mobile) {
+      expect(images.filter((u) => u.includes("liniero")), "computer hero photo downloaded on a phone").toEqual([]);
+      // Every slide photo on a 390 px phone is the portrait cut: never the landscape one too (double download).
+      expect(images.filter((u) => /^\/hero\/slides\/[a-z]+-l-/.test(u)), "landscape slide photo downloaded on a phone").toEqual([]);
+    }
+    else expect(images.filter((u) => u.startsWith("/hero/slides/")), "phone slide photo downloaded on a computer").toEqual([]);
+  }
   expect(m.heroTitleFirstOpacity, "headline drawn opaque at its first frame").toBeGreaterThan(0.99);
-  expect(m.heroImageReadyAt, `hero photo decoded within ${HERO_IMAGE_BUDGET_MS} ms`).not.toBeNull();
+  expect(m.heroImageReadyAt, `hero photo decoded within ${HERO_IMAGE_BUDGET_MS} ms of the first byte`).not.toBeNull();
   expect(m.heroImageReadyAt!).toBeLessThan(HERO_IMAGE_BUDGET_MS);
   expect(new URL(m.heroImageSrc!).pathname).toMatch(/^\/hero\//);
 });
