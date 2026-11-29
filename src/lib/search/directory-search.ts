@@ -44,12 +44,15 @@ export function directorySectionLabel(section: string, locale: string): string {
 const PLACEHOLDER_CLASSIC = { es: "¿Qué servicio está buscando?", en: "What service are you looking for?" };
 const PLACEHOLDER_SHORT = { es: "Profesionales o lugares", en: "Professionals or places" };
 const PLACEHOLDER_FULL = { es: "Busque profesionales o lugares", en: "Search professionals or places" };
+/** Desktop navbar field (QA 2026-11-28): it shares the bar with «Ubicación» and was clipped to «Profesionales o lug» at
+ * 1280 px (narrower still at 1024). One word always fits; the field's aria-label keeps the full meaning. */
+const PLACEHOLDER_COMPACT = { es: "Buscar", en: "Search" };
 
 /** Placeholder of the unified search field (directory on) or the classic one. */
-export function unifiedSearchPlaceholder(locale: string, directoryOn: boolean, short = false): string {
+export function unifiedSearchPlaceholder(locale: string, directoryOn: boolean, short: boolean | "compact" = false): string {
   const l = idiomaDe(locale);
   if (!directoryOn) return PLACEHOLDER_CLASSIC[l];
-  return (short ? PLACEHOLDER_SHORT : PLACEHOLDER_FULL)[l];
+  return (short === "compact" ? PLACEHOLDER_COMPACT : short ? PLACEHOLDER_SHORT : PLACEHOLDER_FULL)[l];
 }
 
 const termsBySection = new Map<string, string[]>();

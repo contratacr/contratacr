@@ -411,6 +411,7 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Tarjeta flotante de búsqueda (QA 2026-11-28, error 2): a 360 y 390 px, en `/mercados-y-carnicerias`, `/centros-comerciales` y `/profesionales`, el nombre de la sección y "Costa Rica" se leen completos; si no caben, la tarjeta crece a dos líneas. El texto de ayuda del buscador del teléfono también envuelve.
 - [ ] «Ver menú» según el destino real (QA 2026-11-28, error 4): el texto y el ícono salen del dominio del enlace. Un sitio web que es una página de Facebook dice "Ver menú en Facebook" (EN "See the menu on Facebook"); Instagram, Google Maps y "en su sitio web" igual. Probar `/negocios/casa-huerta-40550f` → Menú.
 - [ ] `/promociones` en computadora (QA 2026-11-28, error 6): la línea gris de cada promoción (tipo · servicio · zona · cuándo) envuelve y siempre muestra la zona.
+- [ ] Buscador de la barra en computadora (QA 2026-11-28, error 7): el texto de ayuda dice "Buscar" (EN "Search") y cabe entero de 1024 a 1440 px; antes se cortaba en "Profesionales o lug". El nombre accesible sigue siendo el completo. El buscador del teléfono no cambia.
 
 ## Pendiente de activar / requiere a Isaac
 

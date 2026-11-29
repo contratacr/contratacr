@@ -2075,7 +2075,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 onKeyDown={handleCompactSearchKeyDown}
                                 onFocus={() => { if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current); setSearchFocused(true); }}
                                 onBlur={() => { searchBlurTimer.current = setTimeout(() => setSearchFocused(false), 150); }}
-                                placeholder={unifiedSearchPlaceholder(locale, directoryOn, true)}
+                                placeholder={unifiedSearchPlaceholder(locale, directoryOn, "compact")}
                                 className="min-w-0 flex-1 bg-transparent text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:outline-none"
                                 role="combobox"
                                 aria-label={directoryOn ? t("searchServicesAndPlaces") : t("searchServiceLabel")}
