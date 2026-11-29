@@ -760,7 +760,7 @@ function OfferRow({
                 filtrar por «últimas 24 horas» sin que la tarjeta dijera nunca de
                 cuándo era: una promoción de hace cuatro meses se leía igual de
                 vigente que la de ayer. */}
-            <p className="hidden truncate text-xs leading-4 text-[#68778d] lg:block">
+            <p className="hidden break-words text-xs leading-4 text-[#68778d] lg:block" data-offer-meta-desktop>
               {offerTypeLabel(offer.offer_type, locale)}
               {offer.service_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{offer.service_label}</>}
               {offer.location_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{offer.location_label}</>}
