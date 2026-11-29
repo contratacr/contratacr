@@ -76,8 +76,10 @@ function checkGuideContracts(failures) {
 
     const href = match[0].match(/href:\s*"([^"]+)"/u)?.[1];
     if (href) {
-      const routeFile = path.join(GUIDE_ROUTE_ROOT, href.replace(/^\//u, ""), "page.tsx");
-      if (!fs.existsSync(routeFile)) {
+      const routeDir = path.join(GUIDE_ROUTE_ROOT, href.replace(/^\//u, ""));
+      // A route group such as (lista) does not change the URL (instant-load loading.tsx, 2026-11-29).
+      const grouped = fs.existsSync(routeDir) && fs.readdirSync(routeDir).some((name) => /^\(.+\)$/u.test(name) && fs.existsSync(path.join(routeDir, name, "page.tsx")));
+      if (!fs.existsSync(path.join(routeDir, "page.tsx")) && !grouped) {
         failures.push(`${GUIDE_SOURCE_FILE}:1: La guia "${id}" apunta a una ruta inexistente: ${href}.`);
       }
     }

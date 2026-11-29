@@ -9,7 +9,7 @@ import {Button} from '@/components/ui/button';
  */
 const storeKey='contratacr-pro-lead-onboarding-hidden-v1';
 // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): `hidden` used to start true (nothing rendered) and a
-// setTimeout(0) effect read localStorage and then showed the strip, so the lead list jumped down after the first
+// setTimeout(0) effect read the saved choice and then showed the strip, so the lead list jumped down after the first
 // paint. The stored choice is now read during render through useSyncExternalStore. The server snapshot is «not
 // hidden», the state of a first-time visitor (the most common case and the strip's purpose); only someone who
 // already pressed «Ocultar» and lands on this strip during hydration sees it once before it goes away. When the strip
