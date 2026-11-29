@@ -31,8 +31,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   const cv = delPanel ?? cvPublico(pro, locale?.startsWith('en') ? 'en' : 'es');
   if (!cv) return fail('CV no disponible.', 404);
   try {
-    const { pdfDelCvEnBytes } = await import('@/lib/cv/pdf-documento');
-    const bytes = await pdfDelCvEnBytes(cv);
+    const [{ pdfDelCvEnBytes }, { jsPdfDelServidor }] = await Promise.all([import('@/lib/cv/pdf-documento'), import('@/lib/cv/jspdf-node')]);
+    const bytes = await pdfDelCvEnBytes(cv, await jsPdfDelServidor());
     return new Response(bytes, { headers: { ...headers, 'Content-Type': 'application/pdf', 'Content-Length': String(bytes.byteLength), 'Content-Disposition': `${descargar ? 'attachment' : 'inline'}; filename="CV-${corto}.pdf"`, 'Content-Security-Policy': "sandbox; default-src 'none'; frame-ancestors 'none'", 'Referrer-Policy': 'no-referrer' } });
   } catch { return fail('No se pudo abrir el CV.', 503); }
 }

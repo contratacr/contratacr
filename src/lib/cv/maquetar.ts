@@ -1,4 +1,4 @@
-import type { jsPDF as JsPdf } from "jspdf";
+import type { jsPDF as JsPdf, jsPDF as JsPdfCtor } from "jspdf";
 import { bloquesDelCv, encabezadoDeEntrada, partesDeLaCarta, fechasAts, lineasDeReferencia, type Bloque, type Carta, type CvDocumento } from "./documento";
 import { aclarar, disenoDe, ESPACIOS, INTERLINEADOS, MARGENES, PAGINA, rgb, TAMANOS, TINTA, type Diseno, type Fuente, type Rgb } from "./diseno";
 import { lineasRicas, type Trozo } from "./texto-rico";
@@ -375,8 +375,9 @@ function maquetarCarta(doc: JsPdf, cv: CvDocumento, carta: Carta): Maqueta {
   return { ancho: m.ancho, alto: m.alto, paginas: m.paginas };
 }
 
-export async function nuevoDocumento(cv: CvDocumento): Promise<JsPdf> {
-  const { jsPDF } = await import("jspdf");
+/** `crear`: the server passes the Node build (src/lib/cv/jspdf-node.ts); the browser loads `jspdf` on demand. */
+export async function nuevoDocumento(cv: CvDocumento, crear?: typeof JsPdfCtor): Promise<JsPdf> {
+  const jsPDF = crear ?? (await import("jspdf")).jsPDF;
   return new jsPDF({ unit: "pt", format: disenoDe(cv).formato === "a4" ? "a4" : "letter" });
 }
 

@@ -1,4 +1,28 @@
-import boundaries from '@/lib/data/cr-canton-boundaries.json';
+// Worker size (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md section 8): the 868 KB of canton polygons used to be
+// inlined in three server chunks. They are a static asset now (public/data/cr-canton-boundaries.json), read once per
+// isolate: callers await ensureCantonBoundaries() before the synchronous helpers below. Only a completed value is kept
+// in module state, never a pending promise (Workers must not await another request's I/O).
+type CantonBoundary = { id: string; provinceId: string; polygons: number[][][][] };
+const BOUNDARIES_PATH = '/data/cr-canton-boundaries.json';
+let boundaries: CantonBoundary[] = [];
+/** Tests and scripts that already hold the data install it directly. */
+export function installCantonBoundaries(data: CantonBoundary[]) { boundaries = data; }
+export async function ensureCantonBoundaries(): Promise<void> {
+ if (boundaries.length) return;
+ try {
+  const { getCloudflareContext } = await import('@opennextjs/cloudflare');
+  const { env } = await getCloudflareContext({ async: true });
+  const assets = (env as { ASSETS?: { fetch(input: Request | string): Promise<Response> } }).ASSETS;
+  if (assets) {
+   const res = await assets.fetch(new Request('https://assets.local' + BOUNDARIES_PATH));
+   if (res.ok) { boundaries = await res.json() as CantonBoundary[]; return; }
+  }
+ } catch { /* Not on Cloudflare: read the file below. */ }
+ try {
+  const [{ readFile }, { join }] = await Promise.all([import('node:fs/promises'), import('node:path')]);
+  boundaries = JSON.parse(await readFile(join(process.cwd(), 'public', BOUNDARIES_PATH), 'utf8')) as CantonBoundary[];
+ } catch { /* Without polygons nearbyContext answers null and the search falls back to exact pins. */ }
+}
 import { PROVINCES, haversineKm } from '@/lib/data/cr-geography';
 // Server-side only through the search query modules. No user coordinates leave
 // the server for geocoding. Boundaries are a simplified ARESEP public snapshot.

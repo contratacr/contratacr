@@ -1,5 +1,5 @@
 import { normalizeCv, type CvProfile } from "@/lib/cv/model";
-import { nearbyContext, nearbyRank, compareNearby } from "@/lib/search/nearby";
+import { nearbyContext, nearbyRank, compareNearby, ensureCantonBoundaries } from "@/lib/search/nearby";
 import { professionalRevision } from "@/lib/cache/professional-revision";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -336,6 +336,8 @@ export async function searchProfessionals(
   filters: SearchFilters,
   options: { fresh?: boolean } = {},
 ): Promise<ProfessionalCardData[]> {
+  // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts).
+  await ensureCantonBoundaries();
   const normalized = normalizeSearchFilters(filters);
   // Ya redondeadas a la cuadrícula, las búsquedas por área y por cercanía sí se
   // pueden guardar: dos personas mirando la misma zona comparten el resultado

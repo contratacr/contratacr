@@ -1,5 +1,5 @@
 import { resolveSearchSort } from "@/lib/search/sort";
-import { nearbyContext, nearbyRank, compareNearby } from "@/lib/search/nearby";
+import { nearbyContext, nearbyRank, compareNearby, ensureCantonBoundaries } from "@/lib/search/nearby";
 import { searchProfessionals, type ProService } from "@/lib/queries/professionals";
 import { getAllCategories, isHealthCategory, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
@@ -295,6 +295,8 @@ function resolvedKey(params: SearchPageParams) {
 
 /** The ordered result set for a URL — the single source of truth for both callers. */
 export async function resolveSearchResults(params: SearchPageParams) {
+  // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts).
+  await ensureCantonBoundaries();
   const key = resolvedKey(params);
   const cached = resolved.get(key);
   if (!params.regression && cached && Date.now() - cached.at < RESOLVED_TTL_MS) return cached.value;

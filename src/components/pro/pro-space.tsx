@@ -4,6 +4,7 @@ import {useEffect,useRef,type CSSProperties,type ReactNode} from 'react';
 import {ProAppSupport} from './pro-app-support';
 import dynamic from 'next/dynamic';
 import {reconnectingImport} from '@/lib/reconnecting-import';
+import {ProWorkspaceLazy} from './pro-workspace-lazy';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {ContrataCRLogo,ContrataCRMark} from '@/components/landing/landing-navbar';
@@ -23,7 +24,8 @@ function SectionLoading(){
 }
 // Stable, module-level boundaries: visiting a section loads its code, without
 // changing the existing editor lifecycle or its navigation/draft guards.
-const ProWorkspace=dynamic(()=>reconnectingImport(()=>import('./pro-workspace')).then(module=>module.ProWorkspace),{loading:SectionLoading});
+// One shared loader for ProWorkspace (pro-workspace-lazy.tsx): a single chunk in the Worker.
+const ProWorkspace=ProWorkspaceLazy;
 const SalesWorkspace=dynamic(()=>reconnectingImport(()=>import('./sales-workspace')).then(module=>module.SalesWorkspace),{loading:SectionLoading});
 const CompanyFiles=dynamic(()=>reconnectingImport(()=>import('./company-files')).then(module=>module.CompanyFiles),{loading:SectionLoading});
 const TimeReportView=dynamic(()=>reconnectingImport(()=>import('./time-report')).then(module=>module.TimeReportView),{loading:SectionLoading});

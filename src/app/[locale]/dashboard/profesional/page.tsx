@@ -7,6 +7,7 @@ import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
 import {backPro,navigatePro,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
 import {ProManagementShell} from "@/components/pro/management-shell";
+import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
 import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/professionals/profile-identity-name";
 
 import { AvatarFileInput } from "@/components/ui/avatar-file-input";
@@ -537,7 +538,8 @@ const emptyExternalSnapshot = () => null;
 // Pro suite (agenda, clients, sales, work files), the CV builder and the statistics charts into the panel's first load:
 // 5 MB of minified client code before any tab painted, and a 49 MB development chunk that took minutes to compile and parse.
 const SectionLoading = () => <PanelListSkeleton rows={3} compacto />;
-const ProWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/pro-workspace")).then((m) => m.ProWorkspace), { loading: SectionLoading });
+// The shared loader (pro-workspace-lazy.tsx): one ProWorkspace chunk for Mi panel, the Pro space and quotes.
+const ProWorkspace = ProWorkspaceLazy;
 const ProTools = dynamic(() => reconnectingImport(() => import("@/components/pro/simple-workspace")).then((m) => m.ProTools), { loading: SectionLoading });
 const SalesWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/sales-workspace")).then((m) => m.SalesWorkspace), { loading: SectionLoading });
 const AppointmentRequestsWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/appointment-requests-workspace")).then((m) => m.AppointmentRequestsWorkspace), { loading: SectionLoading });

@@ -1,4 +1,4 @@
-import type { jsPDF as JsPdf } from "jspdf";
+import type { jsPDF as JsPdf, jsPDF as JsPdfCtor } from "jspdf";
 import type { Carta, CvDocumento } from "./documento";
 import { maquetar, nuevoDocumento, type Maqueta } from "./maquetar";
 
@@ -46,8 +46,8 @@ function dibujar(doc: JsPdf, m: Maqueta) {
   });
 }
 
-async function armar(cv: CvDocumento, carta?: Carta): Promise<JsPdf> {
-  const doc = await nuevoDocumento(cv);
+async function armar(cv: CvDocumento, carta?: Carta, crear?: typeof JsPdfCtor): Promise<JsPdf> {
+  const doc = await nuevoDocumento(cv, crear);
   const en = cv.idioma === "en";
   doc.setProperties(carta
     ? { title: `${cv.nombre} — ${en ? "Cover letter" : "Carta de presentación"}`, author: cv.nombre, creator: "ContrataCR" }
@@ -61,8 +61,8 @@ export async function pdfDelCv(cv: CvDocumento): Promise<Blob> {
 }
 
 /** Lo mismo en bytes, para el servidor (contratacr.com/<perfil>/cv). */
-export async function pdfDelCvEnBytes(cv: CvDocumento): Promise<ArrayBuffer> {
-  return (await armar(cv)).output("arraybuffer");
+export async function pdfDelCvEnBytes(cv: CvDocumento, crear?: typeof JsPdfCtor): Promise<ArrayBuffer> {
+  return (await armar(cv, undefined, crear)).output("arraybuffer");
 }
 
 export async function pdfDeLaCarta(cv: CvDocumento, carta: Carta): Promise<Blob> {

@@ -61,7 +61,8 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/cv/model') return cvModel;
       // Nearby ranking is used by search, not by the profile-detail queries
       // exercised here. Keep this harness isolated from catalogue/geography IO.
-      if (name === '@/lib/data/languages' || name === '@/lib/search/ranking' || name === '@/lib/search/nearby') return {};
+      if (name === '@/lib/search/nearby') return { ensureCantonBoundaries: async () => {} };
+      if (name === '@/lib/data/languages' || name === '@/lib/search/ranking') return {};
       throw new Error(name);
     },
   });

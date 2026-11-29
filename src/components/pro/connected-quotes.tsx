@@ -25,7 +25,9 @@ import { QuoteEditorLoader } from "./quote-editor-loader";
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import type { Business } from "@/lib/pro/business";
 import type { Quote } from "@/lib/quotes";
-import { ProWorkspace } from "./pro-workspace";
+// Loaded through the shared lazy component (pro-workspace-lazy.tsx): a static import here added a second and a third
+// copy of the whole workspace to the Worker (through sales and quotes).
+import { ProWorkspaceLazy as ProWorkspace } from "./pro-workspace-lazy";
 import {proQuoteStatus,type ProQuoteStatus} from "@/lib/pro/quote-status";
 function manualLeadOrigin(value:unknown,leadId:string|null){const path=proDashboardPath(value);if(!path||!leadId)return null;const url=new URL(path,window.location.origin);return url.searchParams.get('tab')==='pro_leads'&&url.searchParams.get('solicitudManual')===leadId?path:null;}
 export function ConnectedQuotes({

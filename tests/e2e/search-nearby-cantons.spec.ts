@@ -1,8 +1,10 @@
 import { test, expect } from 'playwright/test';
-import { nearbyContext, nearbyRank, compareNearby } from '@/lib/search/nearby';
+import { nearbyContext, nearbyRank, compareNearby, installCantonBoundaries } from '@/lib/search/nearby';
 import { locationDecisions, ordenFinal, type SearchResult, type SearchFiltersResolved } from '@/lib/search/query-core';
-import boundaries from '@/lib/data/cr-canton-boundaries.json';
+import boundaries from '../../public/data/cr-canton-boundaries.json';
 import { PROVINCES } from '@/lib/data/cr-geography';
+// The polygons are a static asset since 2026-11-29 (Worker size); the pure helpers get them installed directly.
+installCantonBoundaries(boundaries);
 const atenas=nearbyContext(9.98,-84.38)!;
 const pro=(id:string,fields:Partial<SearchResult>)=>({id,ratingAvg:0,reviewCount:0,...fields}) as SearchResult;
 test('national geometry resolves real canton boundaries, including rural areas and new cantons',()=>{

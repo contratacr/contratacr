@@ -1,4 +1,10 @@
 {
-  "test": { "gzipKiB": 12800, "note": "2026-11-29: 12406 KiB measured. Lower this as the bundle shrinks; target is production's size." },
-  "production": { "gzipKiB": 7200, "note": "2026-11-29: 6850 KiB measured on main." }
+  "test": {
+    "gzipKiB": 11200,
+    "note": "2026-11-29: 12406 KiB before; 10898 KiB after step 0 (canton polygons to public/, jspdf/pdfjs stubbed on the server, one ProWorkspace loader, /pro-preview redirect). Lower this as the bundle shrinks; target is production's size."
+  },
+  "production": {
+    "gzipKiB": 7200,
+    "note": "2026-11-29: 6850 KiB measured on main."
+  }
 }

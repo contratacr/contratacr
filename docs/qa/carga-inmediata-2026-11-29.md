@@ -159,3 +159,17 @@ Pro specs that asserted the old text now assert the skeleton (`[data-panel-loadi
 That gives roughly 9.5-10 MB gzip, not production's 6.9 MB. Pro is about 40 % of the app chunks. The target needs the Pro split plus the items above. The plan went to the coordinator before any build work, as agreed.
 
 **Guard.** `scripts/ci/worker-size-budget.mjs` with `worker-size-budget.json` (test 12800 KiB, production 7200 KiB gzip) runs `wrangler deploy --dry-run` before every deploy and fails above the budget. AGENTS.md has the rule. Lower the test budget as the bundle shrinks.
+
+## 9. Step 0 of the Worker shrink (approved: items 1-3; static social images not approved)
+
+| Change | Effect in the bundle |
+| --- | --- |
+| Canton polygons (868 KB) moved from `src/lib/data/` to `public/data/cr-canton-boundaries.json`. `ensureCantonBoundaries()` reads them once per isolate: through the `ASSETS` binding on Cloudflare, from the file in Node. `resolveSearchResults` and `searchProfessionals` await it before the synchronous helpers. | The three server copies of the polygons are gone. |
+| `jspdf` and `pdfjs-dist` resolve to `src/lib/pdf/browser-only-stub.ts` in every server layer (`turbopack.resolveAlias`, with the real package for `browser`). The public CV route loads the Node build of jspdf by file path (`src/lib/cv/jspdf-node.ts`, passed to `pdfDelCvEnBytes`). | The SSR copy of jspdf and its dependencies (0.88 MB) and pdfjs (0.45 MB) are gone. Only the CV route's Node build of jspdf remains. |
+| One loader for ProWorkspace (`src/components/pro/pro-workspace-lazy.tsx`), used by Mi panel, the Pro space and the connected quotes. The quotes used to import it statically, through sales and quotes. `/pro-preview` now redirects to `/dashboard/pro`. | The large Pro chunk went from 3 x 1.37 MB to 2 x 1.23 MB. The second copy comes from Turbopack splitting the same async group per parent page (Mi panel and the Pro space). Removing it needs those two pages merged, which is outside the approved scope. |
+
+**Size** (`wrangler deploy --dry-run`, same flags as the test deploy):
+- before: 59432 KiB / **12406 KiB gzip**;
+- after: 53079 KiB / **10898 KiB gzip** (-1508 KiB gzip, -12 %).
+
+The test budget in `scripts/ci/worker-size-budget.json` is now 11200 KiB.

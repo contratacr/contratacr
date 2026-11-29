@@ -38,6 +38,16 @@ const nextConfig: NextConfig = {
   // (parecía que el botón no respondía). Los errores de compilación y de
   // ejecución se siguen mostrando igual. En producción no existe.
   devIndicators: false,
+  // Worker size (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md section 8): jspdf and pdfjs-dist run only in the
+  // browser (PDF exports on a click, reading an uploaded CV), but their client components were compiled into every server
+  // layer too. Server builds get a stub; the browser gets the real package (by file path, so the alias does not loop).
+  // The one server PDF, /profesionales/<slug>/cv, loads the Node build by path (src/lib/cv/jspdf-node.ts).
+  turbopack: {
+    resolveAlias: {
+      jspdf: { browser: "jspdf/dist/jspdf.es.min.js", default: "./src/lib/pdf/browser-only-stub.ts" },
+      "pdfjs-dist": { browser: "pdfjs-dist/build/pdf.mjs", default: "./src/lib/pdf/browser-only-stub.ts" },
+    },
+  },
   // Volver a una sección ya visitada no debe recargarla: el armazón de cada
   // página queda en el caché del cliente y la navegación es instantánea, sin
   // skeleton ni marca. Los datos frescos los piden las propias pantallas

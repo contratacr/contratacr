@@ -494,6 +494,9 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] `/dashboard/pro` al refrescar: un solo esqueleto, sin la línea de texto "Cargando…" antes.
 - [ ] Enlaces viejos `/dashboard/cliente?tab=...` llevan directo a Mi panel (con la pestaña correcta), sin la rueda que gira.
 - [ ] Con el directorio apagado (producción) la portada se ve igual que antes.
+- [ ] "Cerca de mí" en la búsqueda de profesionales sigue ordenando por el cantón del visitante (los límites de cantones ahora se cargan como archivo estático).
+- [ ] El CV público en PDF (/profesionales/<slug>/cv) se sigue generando. Las descargas de PDF desde el navegador (CV, cotización, tareas, estimaciones) siguen funcionando.
+- [ ] /pro-preview lleva a /dashboard/pro. Las secciones Pro dentro de Mi panel y en el espacio Pro, y la cotización conectada, abren igual que antes (con esqueleto mientras carga).
 - [ ] Panel Pro (todas las secciones, cajones y listas): mientras carga se ve el esqueleto de lista, nunca el texto "Cargando...". Los botones siguen diciendo "Guardando..." o "Cargando..." mientras trabajan.
 - [ ] Con la base de test caída o lenta, cualquier página manda su primer byte sin esperar varios segundos (antes ~4 s). Sin sesión no se consulta la sesión en el servidor.
 - [ ] Visitante sin cookies: la segunda visita a `/`, `/restaurantes` o `/negocios/<slug>` responde `X-CCR-Edge-Cache: HIT` (antes siempre MISS). Con sesión iniciada sigue siendo BYPASS y la página es la personal.
