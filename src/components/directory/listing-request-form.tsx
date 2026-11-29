@@ -14,7 +14,7 @@ const field=`mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1e
 function crToday(){return new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());}
 function plusDays(iso:string,days:number){const d=new Date(iso+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 
-export function ListingRequestForm({code,kind,title,backHref,locale,defaultName,email,vehicle,rent}:{code:string;kind:ListingRequestKind;title:string;backHref:string;locale:string;defaultName:string;email:string;vehicle:boolean;rent?:boolean}){
+export function ListingRequestForm({code,kind,title,backHref,locale,defaultName,email,vehicle,rent,reserved}:{code:string;kind:ListingRequestKind;title:string;backHref:string;locale:string;defaultName:string;email:string;vehicle:boolean;rent?:boolean;reserved?:boolean}){
  const t=tr(locale),[requestId]=useState(()=>crypto.randomUUID());
  const [name,setName]=useState(defaultName),[phone,setPhone]=useState(''),[message,setMessage]=useState(''),[date,setDate]=useState(''),[slot,setSlot]=useState('');
  const [sending,setSending]=useState(false),[error,setError]=useState(''),[done,setDone]=useState<null|{duplicate:boolean}>(null);
@@ -41,6 +41,11 @@ export function ListingRequestForm({code,kind,title,backHref,locale,defaultName,
   finally{setSending(false);}
  }
 
+ if(reserved)return <div className="space-y-4 text-[#162543]" data-listing-request-reserved>
+  <h1 className="text-2xl font-extrabold">{t('Anuncio reservado','Listing reserved')}</h1>
+  <SafetyNotice><p>{t('El vendedor marcó este anuncio como reservado y por ahora no recibe solicitudes.','The seller marked this listing as reserved and it is not taking requests for now.')}</p></SafetyNotice>
+  <Link href={backHref} className={secondaryButton}>{t('Volver al anuncio','Back to the listing')}</Link>
+ </div>;
  if(done)return <section className="space-y-4 rounded-2xl border border-[#d7e1ea] p-5 text-[#162543]" data-listing-request-done={done.duplicate?'duplicate':'sent'}>
   <p className="flex items-start gap-2 text-lg font-bold"><CheckCircle2 aria-hidden className="mt-1 size-5 shrink-0 text-emerald-700"/>
    {done.duplicate?t('Ya tenía una solicitud abierta en este anuncio.','You already had an open request on this listing.'):t('Solicitud enviada.','Request sent.')}</p>
