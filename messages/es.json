@@ -1494,6 +1494,8 @@
       "carta": "Escriba su carta de presentación, dirigida al puesto, con lo que ya está en su currículum."
     },
     "profileSections": {
+      "hoursTitle": "Horario de atención",
+      "hoursDesc": "Cuándo atiende, para que lo encuentren cuando buscan quién atiende hoy.",
       "verificationDesc": "Identidad y estado de verificación.",
       "accountDesc": "Correo, contraseña y seguridad de la cuenta.",
       "privacyDesc": "Usuarios bloqueados y privacidad de sus mensajes."

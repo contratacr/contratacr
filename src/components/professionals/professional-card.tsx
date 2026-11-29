@@ -14,6 +14,8 @@ import { ResultThumb, ResultPhotoStrip, RESULT_CARD } from "@/components/search/
 import { ResponsiveServiceSummary } from "@/components/professionals/responsive-service-summary";
 
 import { ResponsiveVerifiedName } from "@/components/professionals/responsive-verified-name";
+import { WorkStatusLine } from "@/components/professionals/work-status-line";
+import type { WorkStatus } from "@/lib/work-hours";
 
 
 // A certification is a plain TEXT entry (no images): the certificate name, and
@@ -118,9 +120,11 @@ interface ProfessionalCardProps {
   searchReturnHref?: string;
   /** Cantón/provincia buscados: la cobertura de provincia o país se rotula con ese lugar. */
   searchedPlace?: SearchedPlace;
+  /** Horario de atención (migration 630): today's status, computed by the search on the server. */
+  workStatus?: WorkStatus | null;
 }
 
-export function ProfessionalCard({ professional, className, searchedPlace, highlightMetric = "rating", activeCategory, viewerProfileId, rank, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, searchReturnHref }: ProfessionalCardProps) {
+export function ProfessionalCard({ professional, className, searchedPlace, highlightMetric = "rating", activeCategory, viewerProfileId, rank, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, searchReturnHref, workStatus }: ProfessionalCardProps) {
   // Directory on (owner 2026-11-26): the position goes before the name («1. Redes Bahía»), not as a badge on the photo.
   const rankInName = useSiteFeatures().directorySections.length > 0 && rank != null;
   const tCard = useTranslations("card");
@@ -449,6 +453,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
               {contactosDelMes(desktopMetricClass)}
           </div>
           )}
+          {workStatus && <WorkStatusLine status={workStatus} className="mt-1.5" />}
         </div>
       </div>
       {(professional.casePhotos?.length ?? 0) > 0 && (

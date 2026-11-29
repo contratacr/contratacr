@@ -6,6 +6,7 @@ import { PROVINCES } from "@/lib/data/cr-geography";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { publicacionesDelProfesional } from "@/lib/queries/publicaciones-del-profesional";
 import ProfileClient from "./profile-client";
+import { profileWorkHours } from "@/lib/work-hours-server";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { proDisplayName } from "@/lib/utils";
@@ -30,16 +31,19 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   // LA VEZ que las comprobaciones en vivo de la ficha (el id sale de la caché):
   // en serie eran tres viajes a la base y casi un segundo de esqueleto.
   const base = await fichaEnCache(slug);
-  const [ficha, publicaciones] = await Promise.all([
+  const [ficha, publicaciones, horarios] = await Promise.all([
     getProfessionalBySlug(slug),
     base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
+    // Horario de atención (630): the same cached list the search reads; no query of its own.
+    base ? profileWorkHours(base.id) : Promise.resolve(null),
   ]);
+  const horario = ficha && horarios && ficha.id === base?.id ? horarios : null;
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;
   return (
     <>
       {ficha && <DatosEstructurados datos={fichaComoNegocioLocal(ficha, locale)} />}
-      {ficha ? <ServerContactAvailability professionalId={ficha.id}><ProfileClient fichaInicial={ficha} ofertasIniciales={publicaciones.ofertas} empleosIniciales={publicaciones.empleos} {...(similares ? { similaresIniciales: similares } : {})} /></ServerContactAvailability> : <ProfileClient fichaInicial={ficha} />}
+      {ficha ? <ServerContactAvailability professionalId={ficha.id}><ProfileClient fichaInicial={ficha} ofertasIniciales={publicaciones.ofertas} empleosIniciales={publicaciones.empleos} {...(similares ? { similaresIniciales: similares } : {})} {...(horario ? { horario } : {})} /></ServerContactAvailability> : <ProfileClient fichaInicial={ficha} />}
     </>
   );
 }

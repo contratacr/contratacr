@@ -5,6 +5,7 @@ import type { SearchedPlace } from "@/components/professionals/professional-sche
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ProfessionalCard, type ProfessionalCardData } from "@/components/professionals/professional-card";
+import type { WorkStatus } from "@/lib/work-hours";
 import { SaveableCard } from "@/components/professionals/save-button";
 import { ProfessionalCardSkeleton, SearchCardContactBoundary } from "@/components/search/professional-card-loading";
 
@@ -15,7 +16,7 @@ import { ProfessionalCardSkeleton, SearchCardContactBoundary } from "@/component
 // (?page=2…) stay in the markup for crawlers and shared links; they are hidden
 // here because the list no longer needs them.
 
-type Loaded = { professional: ProfessionalCardData; forceContactOnly: boolean; preferVideo: boolean; contactAvailability?: InitialAvailability };
+type Loaded = { professional: ProfessionalCardData; forceContactOnly: boolean; preferVideo: boolean; contactAvailability?: InitialAvailability; workStatus?: WorkStatus | null };
 
 
 export function SearchResultsInfinite({
@@ -234,6 +235,7 @@ export function SearchResultsInfinite({
               rank={initialOffset + initialCount + index + 1}
               highlightMetric={highlightMetric}
               forceContactOnly={item.forceContactOnly}
+              workStatus={item.workStatus ?? null}
               preferredLocationId={item.preferVideo ? "videoconsulta" : undefined}
               restrictToPreferredLocation={item.preferVideo}
               searchedPlace={searchedPlace}

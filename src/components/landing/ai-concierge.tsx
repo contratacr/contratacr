@@ -58,6 +58,9 @@ export type ResultCard = {
   requestHref: string;
   actionHref: string;
   actionLabel: string;
+  /** «Atiende hoy de 8:00 a 17:00» or «Horario sin confirmar» (only when the question asked for today/now). */
+  hours?: string | null;
+  hoursConfirmed?: boolean;
 };
 
 export type MessageAction = { label: string; href: string; kind?: string | null };
@@ -274,6 +277,7 @@ function ProfessionalResult({ result, copy, onNavigate, nativeApp, lang }: {
               <span className="inline-flex items-center gap-1"><Star className="h-3 w-3 fill-[#f5a623] text-[#f5a623]" />{result.rating.toFixed(1)} ({result.reviewCount})</span>
             )}
           </div>
+          {result.hours && <p data-result-hours={result.hoursConfirmed ? "confirmed" : "unconfirmed"} className={`mt-1.5 break-words text-[11.5px] font-bold ${result.hoursConfirmed ? "text-[#0f7b3f]" : "text-[#68778d]"}`}>{result.hours}</p>}
           {result.price && <p className="mt-1.5 text-xs font-extrabold text-[#009FD9]">{result.price}</p>}
         </div>
       </div>

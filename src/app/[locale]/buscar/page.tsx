@@ -26,6 +26,7 @@ import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupL
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { SearchResultsLayout } from "@/components/search/search-results-layout";
 import { SearchResultsInfinite } from "@/components/search/search-results-infinite";
+import { WorkHoursChips } from "@/components/search/work-hours-chips";
 import { cardData, resolveSearchResults, RESULTS_PER_PAGE } from "@/lib/search/query-core";
 import { createClient } from "@/lib/supabase/server";
 import { redactContactEnListado } from "@/lib/contact/redact";
@@ -66,6 +67,8 @@ interface SearchPageProps {
     e?: string;
     w?: string;
     page?: string;
+    /** «Atiende hoy» / «Atiende ahora» (horario de atención, migration 630). */
+    atiende?: string;
     // App results (phones, directory on): place chips and the entry-screen shortcut.
     orden?: string;
     abierto?: string;
@@ -218,6 +221,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // every later slice come from one ordered list (kept for a minute).
   const [viewer, resolvedSearch] = await Promise.all([viewerPromise, resolveSearchResults(params)]);
   const allResults = resolvedSearch.ordered;
+  // Horario de atención (630): the chips exist only when enough of the unfiltered results published hours.
+  const workHours = resolvedSearch.workHours;
+  const workHoursChips = workHours.useful ? <WorkHoursChips /> : undefined;
   const viewerProfileId = viewer?.id;
 
   // Lo de un usuario bloqueado no se muestra (6-oct-2026, regla 1.2 de Apple).
@@ -517,6 +523,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // Solo lo que se puso DESDE LAS PASTILLAS: el servicio y la ubicación son lo
   // que la persona vino a buscar, no un filtro que se le quita.
   const hayFiltrosDePastilla =
+    !!workHours.active ||
     languageIds.length > 0 ||
     (!!params.aseguradora && canFilterByInsurer) ||
     (!!params.sortBy && params.sortBy !== "rating" && params.sortBy !== "cercania") ||
@@ -604,7 +611,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 las pastillas a su derecha. Debajo de la lista quedaban en un
                 renglón propio que solo servía para empujar los resultados. */}
             <div className="ml-4 min-w-0 flex-1">
-              <Suspense fallback={null}><SearchFilters variant="chips" initialValues={filterInitialValues} /></Suspense>
+              <Suspense fallback={null}><SearchFilters variant="chips" initialValues={filterInitialValues} trailingChips={workHoursChips} /></Suspense>
             </div>
           </div>
         </div>
@@ -632,7 +639,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             // only the place search keeps the directory chips and title row.
             quickFilters={placeResults
               ? <Suspense fallback={null}><ResultChips /></Suspense>
-              : <Suspense fallback={null}><SearchFilters variant="chips" initialValues={filterInitialValues} /></Suspense>}
+              : <Suspense fallback={null}><SearchFilters variant="chips" initialValues={filterInitialValues} trailingChips={workHoursChips} /></Suspense>}
             titleRow={placeResults ? { title: placeResults.label ?? pageTitle, subtitle: areaName ?? "Costa Rica", mapLabel: appEnglish ? "Map" : "Mapa", listLabel: appEnglish ? "List" : "Lista" } : undefined}
             drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} /></Suspense>}
           >
@@ -698,6 +705,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                             restrictToPreferredLocation={shouldPreferVideoLocation(pro)}
                             searchedPlace={searchedPlace}
                             searchReturnHref={searchReturnHref}
+                            workStatus={workHours.statusById[pro.id] ?? null}
                           />
                         </SaveableCard>
                         </SearchCardContactBoundary>

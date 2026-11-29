@@ -727,6 +727,9 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
         next.set("e", vals.e);
         next.set("w", vals.w);
       }
+      // «Atiende hoy / ahora» (work-hours-chips.tsx) is its own chip: changing another filter keeps it.
+      const atiende = params.get("atiende");
+      if (atiende === "hoy" || atiende === "ahora") next.set("atiende", atiende);
       if (opciones.reemplazar) router.replace(rutaDeBusqueda(next));
       else router.push(rutaDeBusqueda(next));
     },

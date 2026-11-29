@@ -502,3 +502,32 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] `/categorias?vista=negocios` abre directo en la pestaña Negocios, sin pasar por Servicios.
 - [ ] Panel Pro (equipo, tareas, solicitudes de anuncios, archivos): esqueleto de lista en vez del texto "Cargando...". Las tarjetas de inicio de Clientes potenciales no aparecen de golpe empujando la lista.
 - [ ] En computadora (directorio encendido) no se descarga ninguna foto `/hero/slides/`. En el iPhone, la diapositiva siguiente baja una sola vez y en vertical (`-p-`), sin bajar también la horizontal `-l-`.
+
+## Horario de atención: "Atiende hoy" / "Atiende ahora" (2026-11-29, migración 630)
+
+Una sola fuente: el horario del panel se guarda en `pro_appointment_schedules` (franjas por día + días libres), la misma fila de la que el calendario de citas de Pro saca las horas reservables. `professionals.work_hours` es una copia derivada por disparador (630) que lee la búsqueda. Sin la 630 aplicada no se ve nada nuevo (ni tarjeta, ni chips, ni estado).
+
+Panel (Mi perfil):
+- [ ] Profesional sin horario: tarjeta "Agregue su horario para aparecer cuando buscan quién atiende hoy" en la cabecera del panel (también en "Complete su perfil" al terminar el registro). "Agregar horario" abre Mi perfil → "Horario de atención". Solo aviso dentro del app: ningún correo, SMS ni push.
+- [ ] Atajos "Lunes a viernes 8:00 a 17:00" y "Sábados medio día"; interruptor "Atiende / Cerrado" por día; "Agregar otra franja" (jornada partida, hasta 3 por día); "Días libres y feriados" con fecha.
+- [ ] Guardar: "Horario guardado. Ya se muestra en su perfil y en la búsqueda." La tarjeta del panel desaparece. Franjas que se cruzan: mensaje de error, no guarda.
+- [ ] Enlace directo: `/dashboard/profesional?tab=profile&mode=offer&focus=hours`.
+- [ ] Con Pro: el editor "Horario semanal" de Citas y este editor muestran las mismas horas (misma fila); guardar en uno y abrir el otro da 409 si estaba abierto (volver a abrir).
+
+Ficha pública:
+- [ ] Bajo el precio: "Atiende ahora · cierra a las 17:00" / "Atiende hoy de 8:00 a 17:00" / "Ya no atiende hoy · vuelve mañana a las 8:00" / "No atiende hoy · vuelve el lunes a las 8:00", en hora de Costa Rica; "Horario de la semana" desplegable ("Lunes a viernes: 8:00 a 17:00", "Domingo: Cerrado").
+- [ ] A las 17:00 el texto cambia solo (se recalcula cada minuto) sin recargar ni parpadear.
+- [ ] Con Pro y citas activadas: el botón "Agendar" sigue igual y solo ofrece horas dentro del horario; los días libres no aparecen.
+- [ ] Sin horario publicado: la ficha se ve exactamente como antes.
+
+Búsqueda de servicios/profesionales:
+- [ ] Chips "Atiende hoy" y "Atiende ahora" al final de la fila de filtros, solo si al menos 3 resultados y el 30 % tienen horario. Con menos no salen (y `?atiende=hoy` en el enlace se ignora: nunca lista vacía).
+- [ ] Al tocar un chip la lista solo se achica; el orden de los que quedan es el mismo (sin patrocinados). "Limpiar" quita el chip. Cambiar otro filtro conserva el chip.
+- [ ] Cada tarjeta con horario muestra su estado (verde si atiende hoy). Sin horario, nada.
+- [ ] "Atiende hoy" = le quedan horas hoy (a las 18:00 no sale quien cerró a las 17:00).
+
+Asistente (app):
+- [ ] "Necesito un abogado que trabaje hoy" / "plomero disponible ahora en Heredia": primero los que tienen horario confirmado (con su estado), después "Horario sin confirmar"; quien tiene horario y no atiende hoy/ahora no sale. "Ver N profesionales" abre la búsqueda con el chip puesto.
+- [ ] Una pregunta sin "hoy"/"ahora" responde como antes (sin etiquetas de horario).
+
+No incluido: el conteo opcional "N personas buscaron ... que atienda hoy" (necesitaría registrar búsquedas nuevas; se dejó por el presupuesto de disco).

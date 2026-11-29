@@ -4,6 +4,8 @@ import { searchProfessionals, type ProService } from "@/lib/queries/professional
 import { getAllCategories, isHealthCategory, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { compareByRating } from "@/lib/search/ranking";
+import { workHoursIndex } from "@/lib/work-hours-server";
+import { matchesWorkFilter, parseWorkFilter, workHoursUseful, workStatus, type WorkFilter, type WorkStatus } from "@/lib/work-hours";
 
 // Everything /buscar needs to turn a URL into an ordered list of professionals,
 // in one place so the page and the "load more" endpoint can never drift apart:
@@ -33,6 +35,8 @@ export type SearchPageParams = {
   w?: string;
   page?: string;
   regression?: string;
+  /** «Atiende hoy» / «Atiende ahora» (horario de atención, migración 630). Only narrows, never reorders. */
+  atiende?: string;
 };
 
 type PriceUnit = "por_hora" | "por_consulta" | "por_proyecto";
@@ -279,7 +283,7 @@ export function locationDecisions(params: SearchPageParams, filters: SearchFilte
 // screen renders it, and every "load more" of the same search reads it back
 // instead of running the query and the sort again. Regression runs bypass it.
 const RESOLVED_TTL_MS = 60_000;
-const resolved = new Map<string, { at: number; value: Promise<{ filters: SearchFiltersResolved; ordered: SearchResult[] }> }>();
+const resolved = new Map<string, { at: number; value: Promise<{ filters: SearchFiltersResolved; ordered: SearchResult[]; workHours: SearchWorkHours }> }>();
 
 function resolvedKey(params: SearchPageParams) {
   return Object.entries(params)
@@ -334,5 +338,35 @@ async function resolveSearchResultsUncached(params: SearchPageParams) {
   }, {
     fresh: process.env.E2E_FIXTURES_READY === "1" && Boolean(params.regression),
   });
-  return { filters, ordered: ordenFinal(sortResults(results, filters.sortBy), filters) };
+  const ordered = ordenFinal(sortResults(results, filters.sortBy), filters);
+  const workHours = await resolveWorkHours(ordered, params);
+  // The filter runs AFTER the final order and only removes cards: the order of who stays is exactly the same
+  // (ranking neutrality, /como-ordenamos). Without enough hours in this result set it is ignored, never emptied.
+  return {
+    filters,
+    ordered: workHours.active ? ordered.filter((pro) => matchesWorkFilter(workHours.statusById[pro.id], workHours.active!)) : ordered,
+    workHours,
+  };
+}
+
+export type SearchWorkHours = {
+  /** Enough of the UNFILTERED result set has hours to offer the chips (workHoursUseful). */
+  useful: boolean;
+  /** The filter actually applied (null when not requested or not useful). */
+  active: WorkFilter | null;
+  /** Today's status of every result that published hours (Costa Rica clock at resolve time). */
+  statusById: Record<string, WorkStatus>;
+};
+
+async function resolveWorkHours(ordered: SearchResult[], params: SearchPageParams): Promise<SearchWorkHours> {
+  const requested = parseWorkFilter(params.atiende);
+  const index = ordered.length ? await workHoursIndex({ fresh: Boolean(params.regression) }) : {};
+  const now = Date.now();
+  const statusById: Record<string, WorkStatus> = {};
+  for (const pro of ordered) {
+    const status = workStatus(index[pro.id], now);
+    if (status) statusById[pro.id] = status;
+  }
+  const useful = workHoursUseful(ordered.length, Object.keys(statusById).length);
+  return { useful, active: useful ? requested : null, statusById };
 }

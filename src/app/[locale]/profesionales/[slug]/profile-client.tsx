@@ -52,6 +52,8 @@ import { ReportProfileModal } from "@/components/professionals/report-profile-mo
 import { createClient } from "@/lib/supabase/client";
 import { getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { ProfessionalSchedule } from "@/components/professionals/professional-schedule";
+import { ProfileWorkHours } from "@/components/professionals/work-status-line";
+import type { WorkHours } from "@/lib/work-hours";
 import { useGuardarProfesional, type SavedPro } from "@/components/professionals/save-button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { CaraCompartir, useCompartir } from "@/components/ui/boton-compartir";
@@ -186,7 +188,7 @@ type ProfilePageData = {
  * metadatos. El dato ya lo tenía el servidor —la cabecera lo consulta para los
  * metadatos, con la misma consulta cacheada—, así que traerlo no cuesta nada.
  */
-export default function ProfilePage({ fichaInicial, ofertasIniciales = [], empleosIniciales = [], similaresIniciales }: { fichaInicial?: ProfessionalDetail | null; ofertasIniciales?: ProfessionalOffer[]; empleosIniciales?: JobPost[]; similaresIniciales?: SimilarPro[] }) {
+export default function ProfilePage({ fichaInicial, ofertasIniciales = [], empleosIniciales = [], similaresIniciales, horario }: { fichaInicial?: ProfessionalDetail | null; ofertasIniciales?: ProfessionalOffer[]; empleosIniciales?: JobPost[]; similaresIniciales?: SimilarPro[]; horario?: { hours: WorkHours; renderedAt: number } }) {
   const t = useTranslations("profile");
   const tMenu = useTranslations("menuFicha");
   const tVolver = useTranslations("marketplaceReturn");
@@ -799,6 +801,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
           );
         })()}
       </div>
+      {/* Horario de atención (630): «Atiende ahora · cierra a las 17:00», like the open status of places. */}
+      {horario && <ProfileWorkHours hours={horario.hours} renderedAt={horario.renderedAt} />}
       <ProfessionalSchedule
         stacked
         pinBar={conAncla}

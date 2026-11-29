@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
 
 const ALLOWED = new Set<keyof SearchPageParams>([
   "categoria", "provincia", "canton", "sortBy", "q", "aseguradora", "idioma",
-  "precio", "unidadPrecio", "modalidad", "lat", "lng", "ubicacion", "n", "s", "e", "w", "regression",
+  "precio", "unidadPrecio", "modalidad", "lat", "lng", "ubicacion", "n", "s", "e", "w", "regression", "atiende",
 ]);
 
 export async function GET(request: Request) {
@@ -33,7 +33,7 @@ export async function GET(request: Request) {
   try {
     // Resolve the viewer's contact channel with the batch, before revealing
     // any cards. Only booleans leave the server, never contact details.
-    const { filters, ordered } = await resolveSearchResults(params);
+    const { filters, ordered, workHours } = await resolveSearchResults(params);
     const decisions = locationDecisions(params, filters);
     const slice = ordered.slice(offset, offset + limit);
     const supabase = await createClient();
@@ -51,6 +51,7 @@ export async function GET(request: Request) {
         professional: redactContactEnListado({ ...cardData(professional), contactsThisMonth: contactos[professional.id] }),
         forceContactOnly: decisions.shouldShowContactOnly(professional),
         preferVideo: decisions.shouldPreferVideoLocation(professional),
+        workStatus: workHours.statusById[professional.id] ?? null,
       })),
     }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {

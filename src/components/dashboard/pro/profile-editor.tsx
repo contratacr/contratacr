@@ -69,11 +69,13 @@ const FIELD_SECTION: Record<string, string> = {
   education: "certs",
   insurers: "lang",
   verification: "verificacion",
+  // Horario de atención (630): extra section of the panel page.
+  hours: "horario",
 };
 
 // These completion steps represent the whole section. Opening the section at
 // the top feels better than jumping to the first input.
-const SECTION_TOP_COMPLETION_FIELDS = new Set(["publicLinks", "education"]);
+const SECTION_TOP_COMPLETION_FIELDS = new Set(["publicLinks", "education", "hours"]);
 
 // Collapsible section — groups the long profile form into digestible blocks so
 // it's quick to scan and edit. Presentation only; all fields still live in the

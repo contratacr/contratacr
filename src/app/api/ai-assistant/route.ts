@@ -22,6 +22,8 @@ import { createClient } from "@/lib/supabase/server";
 import { LONG_TEXT_MAX_LENGTH, limitTrimmedText } from "@/lib/text-limits";
 import { primaryPricingLabel } from "@/lib/pricing";
 import { directoryAssistantAnswer } from "@/lib/directory/assistant-tools-server";
+import { workHoursIndex } from "@/lib/work-hours-server";
+import { matchesWorkFilter, unconfirmedHoursLabel, workFilterFromText, workHoursAnswer, workStatus, workStatusLine, type WorkFilter } from "@/lib/work-hours";
 
 type Locale = "es" | "en";
 type Role = "assistant" | "user";
@@ -75,6 +77,9 @@ type AssistantProfessionalResult = {
   actionLabel: string;
   /** The searched category. */
   categoryId: string | null;
+  /** Horario de atención (630), only when the question asked for today/now: today's status, or «Horario sin confirmar». */
+  hours?: string | null;
+  hoursConfirmed?: boolean;
 };
 
 const WORKERS_AI_MODEL = "@cf/meta/llama-3.1-8b-instruct-fp8-fast";
@@ -1998,6 +2003,12 @@ function wantsVideoIntent(text: string) {
 }
 
 
+/** The «Ver N profesionales» link keeps the today/now filter (the search ignores it when too few have hours). */
+function withWorkFilter(href: string | null, filter: WorkFilter | null) {
+  if (!href || !filter || href.includes("atiende=")) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}atiende=${filter}`;
+}
+
 function assistantProfessionalResult(
   professional: ProfessionalSearchResult,
   locale: Locale,
@@ -2247,6 +2258,31 @@ export async function POST(req: Request) {
       console.error("[ai-assistant] professional search failed", error);
     }
 
+    // «Abogado que trabaje hoy» / «plomero disponible ahora»: the same «Atiende hoy / ahora» filter of the search.
+    // Confirmed hours first (in the search order), then the ones without published hours, labelled «Horario sin
+    // confirmar». Whoever published hours and does not attend today (or now) is left out.
+    const hoursFilter: WorkFilter | null = payload.action === "search_professionals" ? workFilterFromText(rawMessage) : null;
+    const hoursLine = new Map<string, { text: string; confirmed: boolean }>();
+    let hoursConfirmedCount = 0;
+    if (hoursFilter && matchedProfessionals.length > 0) {
+      const index = await workHoursIndex();
+      const now = Date.now();
+      const confirmed: ProfessionalSearchResult[] = [];
+      const unconfirmed: ProfessionalSearchResult[] = [];
+      for (const professional of matchedProfessionals) {
+        const status = workStatus(index[professional.id], now);
+        if (!status) {
+          unconfirmed.push(professional);
+          hoursLine.set(professional.id, { text: unconfirmedHoursLabel(locale === "en"), confirmed: false });
+        } else if (matchesWorkFilter(status, hoursFilter)) {
+          confirmed.push(professional);
+          hoursLine.set(professional.id, { text: workStatusLine(status, locale === "en"), confirmed: true });
+        }
+      }
+      hoursConfirmedCount = confirmed.length;
+      matchedProfessionals = [...confirmed, ...unconfirmed];
+    }
+
     const resultCount = matchedProfessionals.length;
     const noResults = payload.action === "search_professionals" && !!payload.serviceId && resultCount === 0;
     const hasResults = payload.action === "search_professionals" && resultCount > 0;
@@ -2258,13 +2294,18 @@ export async function POST(req: Request) {
       ? `See ${resultCount} ${resultCount === 1 ? "professional" : "professionals"}`
       : `Ver ${resultCount} ${resultCount === 1 ? "profesional" : "profesionales"}`;
     const shownProfessionals = hasResults ? matchedProfessionals.slice(0, 3) : [];
-    const assistantProfessionals = shownProfessionals.map((professional) =>
-      assistantProfessionalResult(professional, locale, payload.serviceId, nativeApp)
-    );
+    const assistantProfessionals = shownProfessionals.map((professional) => {
+      const result = assistantProfessionalResult(professional, locale, payload.serviceId, nativeApp);
+      const hours = hoursLine.get(professional.id);
+      return hours ? { ...result, hours: hours.text, hoursConfirmed: hours.confirmed } : result;
+    });
     const singleProfessionalHref = resultCount === 1 ? assistantProfessionals[0]?.profileHref ?? null : null;
     const servicePhrase = requestedServiceLabel || (locale === "en" ? "that service" : "ese servicio");
     const placePhrase = requestedPlaceLabel || "Costa Rica";
-    const rawAssistantAnswer = noResults
+    const hoursAnswer = hoursFilter && hasResults
+      ? workHoursAnswer({ en: locale === "en", filter: hoursFilter, confirmed: hoursConfirmedCount, unconfirmed: resultCount - hoursConfirmedCount, service: servicePhrase, place: placePhrase })
+      : null;
+    const rawAssistantAnswer = hoursAnswer ?? (noResults
       ? locale === "en"
         ? `I could not find professionals for ${servicePhrase} in ${placePhrase} yet. You can create a request so related professionals are notified.`
         : `Todavía no encontré profesionales de ${servicePhrase} en ${placePhrase}. Puede crear una solicitud para avisar a los profesionales de ese servicio.`
@@ -2280,7 +2321,7 @@ export async function POST(req: Request) {
           ? locale === "en"
             ? "That service is not in the current catalog yet. You can suggest it for the ContrataCR team to review."
             : "Ese servicio todavía no está en el catálogo. Puede sugerirlo para que el equipo de ContrataCR lo revise."
-          : payload.answer;
+          : payload.answer);
     // En la app, una respuesta que solo nombra WhatsApp se dice «mensaje». La
     // que ya nombra las DOS vías (WhatsApp o Mensajes, como empleos) se deja:
     // cambiarla decía «por mensaje o por Mensajes».
@@ -2309,7 +2350,7 @@ export async function POST(req: Request) {
       serviceId: payload.serviceId ?? null,
       searchHref: noResults
         ? actionHref({ ...payload, action: "publish_request" }, rawMessage, locale)
-        : singleProfessionalHref ?? searchHref,
+        : singleProfessionalHref ?? withWorkFilter(searchHref, hoursFilter),
       ctaLabel: noResults
         ? locale === "en" ? "Post a request" : "Publicar solicitud"
         : hasResults ? resultCta : payload.ctaLabel || defaultCtaLabel(payload.action, locale),

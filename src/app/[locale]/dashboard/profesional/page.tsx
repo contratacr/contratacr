@@ -49,6 +49,8 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ProfileEditor } from "@/components/dashboard/pro/profile-editor";
 import { ProfileCompletion, computeCompletion } from "@/components/dashboard/pro/profile-completion";
+import { WorkHoursEditor } from "@/components/dashboard/pro/work-hours-editor";
+import { WorkHoursNudge } from "@/components/dashboard/pro/work-hours-nudge";
 import { PhotoGallery } from "@/components/dashboard/pro/photo-gallery";
 import { ServiceRequestInvitations } from "@/components/dashboard/pro/service-request-invitations";
 import { ServicesEditor } from "@/components/dashboard/pro/services-editor";
@@ -2258,6 +2260,13 @@ export default function DashboardPage() {
                   />
                 </div>
               )}
+              {/* Horario de atención (630): only when the row says there are no hours (null). Before 630 the key does not
+                  exist (undefined) and nothing shows. Painted with the header, from the same professional row. */}
+              {mode === "offer" && pro && pro.work_hours === null && activeTab !== "profile" && (
+                <div style={{ gridColumn: "1 / -1" }} className="w-full">
+                  <WorkHoursNudge onAdd={() => requestUnsavedAction(() => openCompletionTarget("profile", "hours", { track: false }))} />
+                </div>
+              )}
               {/* Launch without Pro (2026-11-18): «Mi negocio» for accounts that manage a claimed place. */}
               <div style={{ gridColumn: "1 / -1" }} className="w-full empty:hidden"><BusinessDashboardEntry locale={locale} /></div>
             </div>
@@ -2490,6 +2499,13 @@ export default function DashboardPage() {
                                 {id: "profile-services-link", title: pc("services"), footer: null, children: <ServicesEditor key={`servicios:${(pro.professions ?? []).length}:${(pro.services ?? []).length}`} professionalId={pro.id} primaryCategory={pro.category_id} initialProfessions={pro.professions ?? []} initialServices={pro.services ?? []} onSaved={(intent) => handleSaved(intent ?? "section")} focusField={serviceFocus?.field ?? null} focusKey={serviceFocus?.key} />},
                                 {id: "profile-photos-link", title: pc("workPhotos"), footer: null, children: <PhotoGallery key={`casos:${(pro.portfolio_items ?? []).length}:${(pro.portfolio_urls ?? []).length}`} professionalId={pro.id} initialUrls={pro.portfolio_urls ?? []} initialItems={pro.portfolio_items ?? undefined} professions={(pro.professions && pro.professions.length > 0) ? pro.professions : (pro.category_id ? [pro.category_id] : [])} services={pro.services ?? []} onSaved={(intent) => handleSaved(intent ?? "section")} />},
                               ] : []),
+                              {
+                                id: "horario",
+                                footer: null,
+                                title: t("profileSections.hoursTitle"),
+                                desc: t("profileSections.hoursDesc"),
+                                children: <WorkHoursEditor onSaved={() => handleSaved("internal")} />,
+                              },
                               {
                                 id: "verificacion",
                                 footer: null,

@@ -1186,6 +1186,8 @@
       "carta": "Write your cover letter, addressed to the job, from what's already in your resume."
     },
     "profileSections": {
+      "hoursTitle": "Working hours",
+      "hoursDesc": "When you attend, so people find you when they look for someone available today.",
       "verificationDesc": "Identity and verification status.",
       "accountDesc": "Email, password and account security.",
       "privacyDesc": "Blocked users and message privacy."

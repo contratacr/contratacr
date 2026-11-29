@@ -160,6 +160,7 @@ const handlerRules = [
   [/^\/api\/pro\/appointment-requests$/, "pro-appointment-inbox.spec.ts"],
   [/^\/api\/pro\/appointment-reschedule$/, "pro-appointment-reschedule.spec.ts"],
   [/^\/api\/pro\/appointment-schedule$/, "pro-appointment-schedule.spec.ts"],
+  [/^\/api\/horario-de-atencion$/, "pro-work-hours.spec.ts"],
   [/^\/api\/pro\/bid-portal\/files$/, "pro-round4b-portal.spec.ts"],
   [/^\/api\/pro\/bid-portal\/questions$/, "pro-bid-questions.spec.ts"],
   [/^\/api\/pro\/bid-portal$/, "pro-bid-portal.spec.ts"],
