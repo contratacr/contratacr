@@ -70,6 +70,9 @@ jobs:
       - name: Verify stable logo assets
         run: node scripts/ci/verify-brand-wordmark.mjs
 
+      - name: Verify instant first paint (AGENTS.md, Carga inmediata y sin parpadeos)
+        run: node scripts/ci/verify-instant-paint.mjs
+
       - name: Security smoke
         run: npm run security:smoke
 

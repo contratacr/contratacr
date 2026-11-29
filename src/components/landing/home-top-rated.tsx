@@ -8,6 +8,7 @@ import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { CategoryIcon, SectionIcon } from "@/lib/visuals/section-icon";
+import { Skeleton } from "@/components/ui/content-loading";
 
 /**
  * Directory on (owner 2026-11-26): under the hero, instead of the brands strip, the best-rated accounts — professionals and
@@ -49,6 +50,33 @@ export async function HomeTopRated() {
                 {i.sub && <span className="text-[11.5px] leading-snug text-[#6b7a8f]">{i.sub}</span>}
               </span>
             </Link>
+          </li>
+        ))}
+      </ScrollRow>
+    </section>
+  );
+}
+
+/**
+ * Suspense fallback of HomeTopRated (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the same title and the same card
+ * boxes (168/190 px wide, square photo, three text lines) with the house Skeleton, so the row keeps its place while the
+ * ratings load and nothing below it jumps. Before, the fallback was nothing and the page moved down when the row arrived.
+ */
+export async function HomeTopRatedSkeleton() {
+  const t = await getTranslations("landing.topRated");
+  return (
+    <section aria-busy="true" className="bg-white pb-3 pt-6">
+      <ScrollRow title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={t("prev")} nextLabel={t("next")}>
+        {[0, 1, 2, 3, 4, 5].map((n) => (
+          <li key={n} className="w-[168px] shrink-0 sm:w-[190px]">
+            <span className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white">
+              <Skeleton className="aspect-square w-full" />
+              <span className="flex flex-col gap-1.5 p-2.5">
+                <Skeleton className="h-[15px] w-4/5 rounded" />
+                <Skeleton className="h-[13px] w-3/5 rounded" />
+                <Skeleton className="h-[12px] w-2/3 rounded" />
+              </span>
+            </span>
           </li>
         ))}
       </ScrollRow>

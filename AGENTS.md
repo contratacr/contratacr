@@ -67,6 +67,16 @@ Reuse `ContrataCRLogo` / `ContrataCRMark` from `src/components/landing/landing-n
 
 For changes touching shared headers, branding or font loading, run `node scripts/ci/verify-brand-wordmark.mjs` and `tests/e2e/navbar-brand-consistency.spec.ts` in desktop Chromium, mobile Chromium and mobile WebKit. Keep this regression in push smoke and Safari runs; do not remove or weaken it to accommodate a font-dependent logo. The cold-load test intentionally blocks WOFF2 requests.
 
+## Carga inmediata y sin parpadeos (required)
+
+Owner rule (Isaac, 2026-11-29): everything loads at once, and nothing flickers. Report: `docs/qa/carga-inmediata-2026-11-29.md`.
+
+- Above-the-fold images, starting with the hero, are self-hosted under `public/`. They are preloaded from the `<head>` with the same `type`, `imagesrcset` and `imagesizes` the `<img>`/`<picture>` will pick, and carry `fetchPriority="high"`. Never load a remote URL (Unsplash, Cloudinary, R2) on first paint. Media that is hidden at a breakpoint must not download there.
+- First-screen content is never behind a `<Suspense>` that waits for the database. It also never starts at opacity 0, and it is never gated on hydration or `mounted` state. Animate only later changes.
+- Data that has to load does so exactly once, and shows the existing prod skeleton while it does (`Skeleton`, `PanelListSkeleton`, `PanelSkeleton` or `LienzoNeutro` from `src/components/ui/`). Do not use spinners or "Cargando..." text as section loading. Never go content -> skeleton -> content, and never show an empty state ("No hay...") before the data arrives.
+- A skeleton has the size of the final content, so nothing jumps when it is replaced.
+- Every new page or first-screen section calls `expectInstantLoad(page, url)` from `tests/e2e/instant-load.ts` in its spec. `node scripts/ci/verify-instant-paint.mjs` (Security checks) guards the home's first-paint components, and `tests/e2e/carga-inmediata.spec.ts` runs in the push smoke and as an entry suite.
+
 ## Trato en español
 
 Spanish UI copy (screens, notices, notifications, e-mails and questions the AI asks the person) addresses people with "usted", never vos or tú. Text the person writes in their own voice (CV, cover letter) stays in first person. Decided by Isaac on 2026-11-19.

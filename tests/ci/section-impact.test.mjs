@@ -78,6 +78,8 @@ test('mixed fixtures, lock/config, new specs, manual or missing baseline cannot 
 // A legitimate new/global consumer must select broad, not fail the planner tests.
 test('validated application fixture narrows jobs but preserves broad homepage contact coverage',()=>{
   const files=gitSnapshot('7fa53f8f7a7dfad8af39d4f190844d66e9a37bd6');assert.deepEqual(dependencyGraph(files).uncertainties,[]);
+  // Entry suites added after this historical snapshot (carga-inmediata, 2026-11-29) are present in any real revision.
+  for(const name of entrySuites)if(!files.has(`tests/e2e/${name}.spec.ts`))files.set(`tests/e2e/${name}.spec.ts`,{hash:'0',mode:'100644',source:''});
   const result=sectionImpact(changed('src/components/jobs/jobs-board.tsx'),files,files);
   assert.equal(result.safe,true,result.reason);assert.deepEqual(result.sections,['empleos']);
   assert.ok(files.has('src/components/professionals/contact-button.tsx'));

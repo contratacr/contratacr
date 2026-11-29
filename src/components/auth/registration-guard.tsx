@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import {useTranslations} from "next-intl";
 import { useAuth } from "@/hooks/use-auth";
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
-import { LienzoNeutro } from "@/components/ui/section-skeletons";
+import { LienzoNeutro, PanelSkeleton } from "@/components/ui/section-skeletons";
 
 // Middleware cannot run when Back restores a cached client route. Keep the same
 // check mounted in the panel so a connected identity is not a completed account.
@@ -27,6 +27,7 @@ export function RegistrationGuard({ children }: { children: ReactNode }) {
       window.removeEventListener("popstate", resume);
     };
   }, [loading, pending, destination, pathname, router]);
-  if (loading || pending) return pathname==="/dashboard/pro"?<main role="status" aria-busy="true" className="min-h-screen bg-white p-6 text-[#162543]">{t("loadingPro")}</main>:<LienzoNeutro />;
+  // Same skeleton as dashboard/pro/loading.tsx (2026-11-29): before, a line of text came first, then that skeleton.
+  if (loading || pending) return pathname==="/dashboard/pro"?<main role="status" aria-busy="true" aria-label={t("loadingPro")} className="min-h-screen bg-white p-6"><PanelSkeleton/></main>:<LienzoNeutro />;
   return children;
 }

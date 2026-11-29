@@ -57,24 +57,30 @@ const HERO_SLIDES: { clave: string; href: string }[] = [
 // La primera foto que se ve en computadora (la 0 puede ser solo del teléfono):
 // se pide desde el servidor y se pinta de entrada, sin esperar.
 const PRIMERA_PC = Math.max(0, HERO_FOTOS.findIndex((f) => !f.soloTelefono));
-const urlDeFoto = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=${w}&q=85&auto=format&fit=crop`;
+const urlDeFoto = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=${w}&q=85&auto=format&fit=crop`; // instant-paint-ok: only photos 2-4, loaded after the first (self-hosted liniero) is on screen
 
 // La primera foto, servida por el propio sitio en los anchos que hacen falta.
 const ANCHOS_LOCALES = [800, 1000, 1400, 1800, 2400, 3200];
 const juegoLocal = (formato: "avif" | "webp") => ANCHOS_LOCALES.map((w) => `/hero/liniero-${w}.${formato} ${w}w`).join(", ");
 const TAMANOS_PRIMERA = "(max-width: 639px) 115vw, 100vw";
 // AVIF donde se pueda y WebP donde no: el <img> de adentro conserva las clases.
-function envolver(i: number, id: string, img: React.ReactElement) {
-  if (i !== 0) return img;
+// Directory on (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): this hero is only for computers and phones get the
+// slides, so below 1024 px every photo here resolves to a 1-pixel image and the preload is limited to computers. Before,
+// a phone downloaded the hidden liniero photo with high priority, competing with the slide it actually shows.
+const SOLO_PC_MEDIA = "(min-width: 1024px)";
+const PIXEL_VACIO = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+function envolver(i: number, id: string, img: React.ReactElement, soloPc: boolean) {
+  if (i !== 0 && !soloPc) return img;
   return (
     <picture key={id}>
-      <source type="image/avif" srcSet={juegoLocal("avif")} sizes={TAMANOS_PRIMERA} />
+      {soloPc && <source media="(max-width: 1023px)" srcSet={PIXEL_VACIO} />}
+      {i === 0 && <source type="image/avif" srcSet={juegoLocal("avif")} sizes={TAMANOS_PRIMERA} />}
       {img}
     </picture>
   );
 }
 
-function FotoDeFondo() {
+function FotoDeFondo({ soloPc }: { soloPc: boolean }) {
   const [actual, setActual] = useState(0);
   // La anterior se queda VISIBLE debajo mientras la nueva entra encima. Antes
   // todas se desvanecían a la vez y, al volver a la primera (que está debajo
@@ -85,6 +91,7 @@ function FotoDeFondo() {
   const listas = useRef(new Set([0, PRIMERA_PC]));
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (soloPc && !window.matchMedia(SOLO_PC_MEDIA).matches) return;
     // En computadora solo rotan las fotos con el profesional a la DERECHA (las
     // otras lo dejaban detrás del recuadro del buscador).
     const enPc = window.matchMedia("(min-width: 1024px)").matches;
@@ -98,7 +105,7 @@ function FotoDeFondo() {
       return siguiente;
     }), CADA_FOTO_MS);
     return () => window.clearInterval(id);
-  }, []);
+  }, [soloPc]);
   // The hero text follows the photo (directory on: one headline and one search per photo, like Yelp).
   useEffect(() => { window.dispatchEvent(new CustomEvent("ccr:hero-photo", { detail: { index: actual } })); }, [actual]);
   // Warm only the next slide. Keep the current photo until its successor loaded.
@@ -116,7 +123,7 @@ function FotoDeFondo() {
   // Unsplash pesaba 218 KB y abría otra conexión: con red de teléfono la
   // miniatura borrosa se veía varios segundos y luego «enfocaba» de golpe.
   // Se pide desde el <head>, junto con el HTML.
-  preload("/hero/liniero-1400.avif", { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: juegoLocal("avif"), imageSizes: TAMANOS_PRIMERA });
+  preload("/hero/liniero-1400.avif", { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: juegoLocal("avif"), imageSizes: TAMANOS_PRIMERA, ...(soloPc ? { media: SOLO_PC_MEDIA } : {}) });
   return (
     <div aria-hidden className="absolute inset-0 isolate z-0 overflow-hidden bg-[#8a7a68]" style={{ backgroundImage: `url("${HERO_MINIATURA}")`, backgroundSize: "cover", backgroundPosition: HERO_FOTOS[0].foco }}>
       {HERO_FOTOS.map((foto, i) => (preparadas.has(i)) && envolver(i, foto.id,
@@ -140,7 +147,7 @@ function FotoDeFondo() {
           )}
           // En computadora la foto se recorta a lo ancho: lo que cuenta es la ALTURA (cara y manos a la vista).
           style={{ "--foco": foto.foco, "--foco-pc": foto.focoPc, "--sube": `${foto.sube ?? 0}%` } as React.CSSProperties}
-        />,
+        />, soloPc,
       ))}
       {/* La miniatura usa el MISMO encuadre que la foto: si no, al llegar la foto
           nítida se veía correrse hacia un lado. */}
@@ -387,7 +394,7 @@ function useLetraQueCabe(ref: RefObject<HTMLInputElement | null>, texto: string,
   }, [texto, ...deps]);
 }
 
-export function LandingHero() {
+export function LandingHero({ soloPc = false }: { soloPc?: boolean } = {}) {
   // Directory on (test), phones: the header already has the search, so the hero offers two buttons instead (owner 2026-11-26).
   const heroButtons = useSiteFeatures().directorySections.length > 0;
   const [slide, setSlide] = useState(0);
@@ -745,7 +752,7 @@ export function LandingHero() {
       {/* Medidas de Angi en el teléfono: foto de ~373 px de alto, panel abajo
           con 35 px de margen inferior y 24 a los lados, negro al 32 %. En
           computadora, centrado. */}
-      <FotoDeFondo />
+      <FotoDeFondo soloPc={soloPc} />
       <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0">
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
       <div className="ccr-hero-entra rounded-lg bg-black/[0.32] px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:bg-black/[0.22] lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9">

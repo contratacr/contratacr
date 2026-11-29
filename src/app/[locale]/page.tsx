@@ -7,12 +7,11 @@ import { LandingHero } from "@/components/landing/landing-hero";
 import { HomeFeed } from "@/components/landing/home-feed";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { FeaturedBrands } from "@/components/landing/featured-brands";
-import { HomeTopRated } from "@/components/landing/home-top-rated";
-import { sectionPhoto } from "@/lib/visuals/section-visuals";
+import { HomeTopRated, HomeTopRatedSkeleton } from "@/components/landing/home-top-rated";
 import { HomeCategories } from "@/components/landing/home-categories";
 import { HomeHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
-import { getSupplyCounts } from "@/lib/queries/supply";
-import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
+import { HOME_HERO_SLIDE_PHOTOS } from "@/components/landing/home-hero-photos";
+import { categoryGroupId } from "@/lib/data/category-images";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { ProsSection } from "@/components/landing/pros-section";
 import { WhyContratacr } from "@/components/landing/why-contratacr";
@@ -80,7 +79,12 @@ const DATOS_ESTRUCTURADOS = (locale: string) => JSON.stringify([
   },
 ]);
 
-/** Phone hero slides (owner 2026-11-26): the services with the most professionals (with a photo), Restaurantes second. */
+/**
+ * Phone hero slides (owner 2026-11-26): a professional service, then a company section, and so on. Instant first paint
+ * (owner 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the list is fixed and needs no database, so the hero comes
+ * with the first HTML instead of a navy box waiting for the supply counts. The services are the ones that ranked first
+ * by professionals (the same order the counts gave on 2026-11-29); every photo is self-hosted under public/hero/slides.
+ */
 async function HomeHeroSlidesServer({ locale }: { locale: string }) {
   const t = await getTranslations("landing.heroSlides");
   // One short line per category (never the button's own words), so no two slides repeat the same text.
@@ -92,28 +96,18 @@ async function HomeHeroSlidesServer({ locale }: { locale: string }) {
     used.add(group);
     return t(key);
   };
-  const supply = await getSupplyCounts().catch(() => ({ byCategory: {} as Record<string, number>, total: 0 }));
-  const services = Object.entries(supply.byCategory ?? {})
-    .filter(([id, n]) => n > 0 && categoryImageUrl(id))
-    .sort((a, b) => b[1] - a[1]).slice(0, 3)
-    .map(([id]): HeroSlide => {
-      const label = getCategoryLabel(id, locale);
-      return { key: id, image: categoryImageUrl(id)!.replace("w=1100", "w=900"), title: heroLine(id), button: `${t("seeButton")} ${label.toLowerCase()}`, href: `/buscar?categoria=${id}` };
-    });
-  const fallback: HeroSlide[] = ["electricidad", "plomeria", "carpinteria"].map((id) => ({ key: id, image: categoryImageUrl(id)!.replace("w=1100", "w=900"), title: heroLine(id), button: `${t("seeButton")} ${getCategoryLabel(id, locale).toLowerCase()}`, href: `/buscar?categoria=${id}` }));
-  const list = services.length ? services : fallback;
-  // Alternate (owner 2026-11-26): a professional service, then a company section, and so on — the most important ones.
+  const list: HeroSlide[] = ["electricidad", "plomeria", "carpinteria"]
+    .map((id) => ({ key: id, title: heroLine(id), button: `${t("seeButton")} ${getCategoryLabel(id, locale).toLowerCase()}`, href: `/buscar?categoria=${id}` }));
   const enabled = sitemapSections().map((x) => x.section as string);
-  const companies: HeroSlide[] = ["restaurantes", "hospedaje", "parqueos", "farmacias", "lavacar", "gasolineras"]
-    .filter((id) => enabled.includes(id) && sectionPhoto(id, 900) && t.has(`places.${id}.title`))
-    .slice(0, 4)
-    .map((id) => ({ key: id, image: sectionPhoto(id, 900)!, title: t(`places.${id}.title`), button: t(`places.${id}.button`), href: `/${id}` }));
+  const companies: HeroSlide[] = ["restaurantes", "hospedaje", "parqueos", "farmacias"]
+    .filter((id) => enabled.includes(id) && HOME_HERO_SLIDE_PHOTOS.includes(id) && t.has(`places.${id}.title`))
+    .map((id) => ({ key: id, title: t(`places.${id}.title`), button: t(`places.${id}.button`), href: `/${id}` }));
   const slides: HeroSlide[] = [];
   for (let i = 0; i < Math.max(list.length, companies.length); i++) {
     if (list[i]) slides.push(list[i]!);
     if (companies[i]) slides.push(companies[i]!);
   }
-  return <HomeHeroSlides slides={slides.slice(0, 8)} searchLabel={t("seeButton")} />;
+  return <HomeHeroSlides slides={slides} />;
 }
 
 async function HomeZoneCoverage() {
@@ -194,8 +188,8 @@ export default async function HomePage({
         {directoryOn && <div className="hidden [.ccr-native-app_&]:block lg:[.ccr-native-app_&]:hidden"><Suspense fallback={null}><HomeFeed /></Suspense></div>}
                 <div className={directoryOn ? "[.ccr-native-app_&]:max-lg:hidden" : undefined}>
         {/* Directory on, phones: the Yelp-like slides; computers keep the production hero. */}
-        {directoryOn && <div className="lg:hidden"><Suspense fallback={<div className="h-[500px] bg-[#162543]" />}><HomeHeroSlidesServer locale={locale} /></Suspense></div>}
-        <div className={directoryOn ? "hidden lg:block" : undefined}><LandingHero /></div>
+        {directoryOn && <div className="lg:hidden"><HomeHeroSlidesServer locale={locale} /></div>}
+        <div className={directoryOn ? "hidden lg:block" : undefined}><LandingHero soloPc={directoryOn} /></div>
 
         {/* Negocios reales justo bajo el hero, antes de los servicios: la
             prueba de que ContrataCR ya tiene negocios de verdad. */}
@@ -204,8 +198,9 @@ export default async function HomePage({
             brands strip), then Categorías (like the Categorías page). Directory off: production order. */}
         {directoryOn ? (
           <>
-            <Suspense fallback={null}><HomeTopRated /></Suspense>
-            <Suspense fallback={null}><HomeCategories /></Suspense>
+            {/* Carga inmediata (2026-11-29): the ratings row holds its place with its skeleton; Categorías needs no data. */}
+            <Suspense fallback={<HomeTopRatedSkeleton />}><HomeTopRated /></Suspense>
+            <HomeCategories />
           </>
         ) : (
           <>

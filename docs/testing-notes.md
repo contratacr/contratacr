@@ -480,3 +480,17 @@ Todo tras `PRO_UI_ENABLED` (Pro lanza gratis primero). Pendiente de pasada compl
 - [ ] Ficha: el contador de visitas del dueño («Mi negocio › Estadísticas») sigue contando 1 por dispositivo, lugar y día; recargar la ficha muchas veces no suma ni escribe en la base (marca en la caché del Worker); más de 30 eventos por minuto del mismo dispositivo responden 429. Una persona sin sesión ya no consulta la sesión.
 - [ ] Migración 597: `dir_search` y `dir_facets` con `work_mem` 16 MB (sin archivos temporales en las secciones). Aplicarla en test con el workflow «Supabase migrations».
 - [ ] Workflow «Supabase migrations» con `io_diagnostic=true`, `target=test`, `dry_run=true`: imprime el informe de solo lectura (consultas que más leen del disco, tamaños, lecturas secuenciales, caché, trabajos de pg_cron) en el resumen de la corrida; rechaza producción.
+
+## Carga inmediata y sin parpadeos (2026-11-29, `docs/qa/carga-inmediata-2026-11-29.md`)
+
+Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar carga una sola vez, con el esqueleto de producción.
+
+- [ ] Portada en el iPhone (Safari), con refresco varias veces: la foto de electricidad, el título "Técnicos para su casa" y el botón "Ver electricidad" se ven desde el primer cuadro, sin el fondo azul vacío ni el texto que aparece después.
+- [ ] Las fotos de las diapositivas salen del propio sitio (`/hero/slides/...`). El orden es fijo: Electricidad, Restaurantes, Plomería, Hospedaje, Carpintería, Parqueos, Farmacias. Antes se calculaba por cantidad de profesionales; hoy daba el mismo orden.
+- [ ] Solo cambiar de diapositiva anima el texto (y no lo anima con "reducir movimiento"). Al terminar el tiempo, si la foto siguiente aún no llegó, el cambio ocurre apenas llega, sin quedarse detenido.
+- [ ] Tablet (640-1023 px): la foto en formato horizontal, sin recorte exagerado.
+- [ ] Teléfono: en Red (Safari Web Inspector) no se descargan las fotos `liniero-*` del hero de computadora. En computadora el hero sigue igual.
+- [ ] "Los mejor calificados": mientras carga se ve el mismo título con tarjetas en gris del mismo tamaño, y nada de abajo salta cuando llegan. Categorías aparece con la página, sin esperar.
+- [ ] `/dashboard/pro` al refrescar: un solo esqueleto, sin la línea de texto "Cargando…" antes.
+- [ ] Enlaces viejos `/dashboard/cliente?tab=...` llevan directo a Mi panel (con la pestaña correcta), sin la rueda que gira.
+- [ ] Con el directorio apagado (producción) la portada se ve igual que antes.

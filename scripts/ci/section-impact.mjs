@@ -32,9 +32,9 @@ export const sectionSuites = {
   cotizaciones: ['cotizaciones', 'cost-history-contract', 'completion-price-navigation'],
   panel: ['dashboard-surfaces', 'statistics-dashboard', 'account-cache', 'account-settings-layout', 'account-scroll-layout', 'publication-refresh-runtime', 'marketplace-editors'],
 };
-// Every section change also covers public entry, URL/language behavior and the
-// native shell. They are still separate web and WebView configurations.
-export const entrySuites = ['public-smoke', 'app-link-coverage', 'shared-link-language', 'native-link-launch', 'mobile-native-shell', 'native-edge-back', 'navbar-brand-consistency'];
+// Every section change also covers public entry, URL/language behavior, the
+// native shell and the instant-load / no-flicker contract (AGENTS.md, 2026-11-29). They are still separate web and WebView configurations.
+export const entrySuites = ['public-smoke', 'app-link-coverage', 'shared-link-language', 'native-link-launch', 'mobile-native-shell', 'native-edge-back', 'navbar-brand-consistency', 'carga-inmediata'];
 const routeSections = new Map([
   ['empleos','empleos'], ['promociones','promociones'], ['proyectos','proyectos'], ['publicar-solicitud','proyectos'],
   ['profesionales','profesionales'], ['buscar','profesionales'], ['categorias','servicios'], ['servicios','servicios'],
