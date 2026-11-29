@@ -121,8 +121,10 @@ for(const language of ['es','en'] as const)test(`F0: public «Cómo ordenamos» 
  await gotoOK(page,(en?'/en':'')+'/como-ordenamos');
  await expect(page.getByRole('heading',{level:1})).toHaveText(en?'How we rank results':'Cómo ordenamos los resultados');
  await expect(page.locator('[data-rank-section="pagos"]')).toContainText(en?'No payment, Pro plan':'Ningún pago, plan Pro');
- // Classified listings are OFF by owner decision: their ranking paragraphs are not shown.
- await expect(page.locator('[data-rank-section="directorio"]')).not.toContainText(en?'editing a listing':'editar un anuncio');
+ // Listing ranking paragraphs follow DIRECTORY_LISTINGS_ENABLED (ON on the test Worker and in the Pro CI build, OFF in production).
+ const listingRule=expect(page.locator('[data-rank-section="directorio"]'));
+ if(process.env.DIRECTORY_LISTINGS_ENABLED==='true')await listingRule.toContainText(en?'editing a listing':'editar un anuncio');
+ else await listingRule.not.toContainText(en?'editing a listing':'editar un anuncio');
  await expect(page.locator('[data-rank-section="directorio"]')).toContainText(en?'never shows prices of prescription medicines':'nunca muestra precios de medicamentos que requieren receta');
  await expectNoHorizontalOverflow(page);
  expect(errors()).toEqual([]);

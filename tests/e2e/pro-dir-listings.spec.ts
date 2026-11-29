@@ -172,7 +172,8 @@ test('V3/V5: inventory photo upload, public gallery and buyer requests',async({p
   await expect(pub.locator('[data-listing-gallery="4"]')).toBeVisible();await imageLoaded(pub,'[data-listing-gallery] img');
   const big=await anon.request.get(`/api/anuncios/foto/${media[0].id}?s=1600`);expect(big.status()).toBe(200);expect(big.headers()['content-type']).toMatch(/^image\/(webp|jpeg)$/);
   // Requests: anonymous → login; own listing refused; buyer sends a test-drive request once.
-  const reqPath=`/vehiculos/v/x-${code}/solicitar?accion=prueba`;
+  // Canonical path (the x- slug above was redirected): /solicitar first sends a stale slug to the canonical one.
+  const reqPath=`${new URL(pub.url()).pathname}/solicitar?accion=prueba`;
   const loginRedirect=await anon.request.get(reqPath,{maxRedirects:0});expect([302,303,307,308]).toContain(loginRedirect.status());
   expect(loginRedirect.headers()['location']).toContain('/login?redirect=');
   expect((await anon.request.post(`/api/anuncios/${code}/solicitud`,{headers:{Origin:origin},data:{requestId:uid(),kind:'interest',name:'Anónimo'}})).status()).toBe(401);
