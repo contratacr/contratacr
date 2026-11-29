@@ -3,6 +3,9 @@ import { runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
 
+// Test-only timing (see fetch below): module-level counters, never a pending promise.
+const isolateBootedAt = Date.now();
+let isolateRequests = 0;
 // Preserve OpenNext's fetch context and every generated Durable Object export.
 export * from "./.open-next/worker.js";
 const worker = {
@@ -18,9 +21,13 @@ const worker = {
       const t = Date.now();
       try { return await handler.fetch(req, e, c); } finally { nextMs = Date.now() - t; }
     };
-    return withAnonymousPageCache(request, env, ctx, timedHandle).then((response) => {
+    // Date.now() only moves after I/O in Workers, so a 1 ms timer before reading the end makes CPU time visible too.
+    // `isolate` = how many requests this isolate has served and its age: 1 on every request means cold starts.
+    isolateRequests += 1;
+    return withAnonymousPageCache(request, env, ctx, timedHandle).then(async (response) => {
+      await new Promise((resolve) => setTimeout(resolve, 1));
       const out = new Response(response.body, response);
-      out.headers.append("Server-Timing", `worker;dur=${Date.now() - started}, next;dur=${nextMs}`);
+      out.headers.append("Server-Timing", `worker;dur=${Date.now() - started}, next;dur=${nextMs}, isolate;desc="n=${isolateRequests} age=${started - isolateBootedAt}ms"`);
       return out;
     });
   },
