@@ -35,9 +35,9 @@ async function call(who,method,path,body){
  const buffer=Buffer.from(await r.arrayBuffer());let json=null;try{json=JSON.parse(buffer.toString('utf8'));}catch{/* binary */}
  return {status:r.status,type:r.headers.get('content-type')||'',buffer,json};
 }
-const results=[];
+const results=[],statuses=[];
 function check(name,ok,detail=''){results.push({name,ok});console.log(`${ok?'OK  ':'FAIL'}  ${name}${detail?'  ('+detail+')':''}`);}
-const upload=(who,name,bytes,fileId=crypto.randomUUID())=>call(who,'POST','/api/pro/work-files',{action:'upload',workId:WORK,fileId,name,data:bytes.toString('base64')}).then(r=>({...r,fileId}));
+const upload=(who,name,bytes,fileId=crypto.randomUUID())=>call(who,'POST','/api/pro/work-files',{action:'upload',workId:WORK,fileId,name,data:bytes.toString('base64')}).then(r=>{statuses.push(r.status);return {...r,fileId};});
 const listFiles=async who=>(await call(who,'GET','/api/pro/work-files?'+new URLSearchParams({workId:WORK}))).json?.items??[];
 
 async function main(){
@@ -62,7 +62,7 @@ async function main(){
    check(name,r.status===400&&String(r.json?.error||'').includes(marker)&&r.json?.reason===reason,`HTTP ${r.status} ${r.json?.reason??''}: ${r.json?.error??''}`);
    if(r.status===200)await remove(who,r.fileId);
   }
-  check('no 500 anywhere',true);
+  check('no 5xx from any upload',statuses.every(s=>s<500),statuses.join(' '));
  }finally{if(uploaded)await remove(who,uploaded);}
  const failed=results.filter(r=>!r.ok);
  console.log(JSON.stringify({base:BASE,work:WORK,total:results.length,ok:results.length-failed.length,fail:failed.map(r=>r.name)}));
@@ -70,7 +70,7 @@ async function main(){
 }
 /** trash_file then purge_file through the job files organizer (the UI's own delete), then checks it is gone. */
 async function remove(who,fileId){
- const rev=async()=>{for(const view of ['folder','trash']){const r=await call(who,'GET','/api/pro/work-file-organizer?'+new URLSearchParams({workId:WORK,view}));const f=(r.json?.files||[]).find(x=>x.id===fileId);if(f)return f.revision;}return null;};
+ const rev=async()=>{for(const view of ['folder','trash']){const r=await call(who,'GET','/api/pro/work-file-organizer?'+new URLSearchParams({workId:WORK,view}));const f=(r.json?.files||[]).find(x=>x.id===fileId);if(f)return f.metaRevision;}return null;};
  const step=async action=>{const revision=await rev();if(revision===null)return {status:'gone'};return call(who,'POST','/api/pro/work-file-organizer',{action,actionId:crypto.randomUUID(),workId:WORK,subjectId:fileId,revision});};
  const trash=await step('trash_file'),purge=await step('purge_file');
  const gone=!(await listFiles(who)).some(f=>f.id===fileId)&&await rev()===null;

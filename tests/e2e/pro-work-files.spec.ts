@@ -56,7 +56,7 @@ async function preserve(f:Awaited<ReturnType<typeof fixture>>){
 
 for(const language of ['es','en'] as const)test(`Private job files recover upload/share and keep binary access scoped [${language}]`,async({page,browser,baseURL},info)=>{
  test.setTimeout(300000);local(baseURL);const en=language==='en',f=await fixture(page.context()),{owner,client,db,workId,manualWorkId,requestId}=f;let customer:BrowserContext|undefined;
- const image=await sharp({create:{width:24,height:24,channels:3,background:'#00a1ce'}}).png().toBuffer(),photoInput={name:'foto-local.png',mimeType:'image/png',buffer:image},pdfInput={name:'plano-local.pdf',mimeType:'application/pdf',buffer:pdf};
+ const image=await sharp({create:{width:24,height:24,channels:3,background:'#00a1ce'}}).jpeg().toBuffer(),photoInput={name:'foto-local.jpg',mimeType:'image/jpeg',buffer:image},pdfInput={name:'plano-local.pdf',mimeType:'application/pdf',buffer:pdf};
  try{
   const before=await preserve(f),oldBucket=await db.storage.getBucket('pro-work-delivery');expect(oldBucket.error).toBeNull();const fileBucket=await db.storage.getBucket(bucket);expect(fileBucket.error).toBeNull();expect(fileBucket.data?.public).toBe(false);
   customer=await browser.newContext({baseURL});await login(customer,client);const clientPage=await customer.newPage(),clientPath=`/${language}/dashboard/profesional?tab=appointments&citaSolicitud=${requestId}`,clientFiles=clientPage.locator('[data-appointment-files]');
