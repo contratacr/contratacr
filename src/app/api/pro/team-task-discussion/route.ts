@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
-import {loadSharp} from '@/lib/pro/sharp-lazy';
+import {proPhotoBytes,proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -9,7 +9,7 @@ import {getApiAdmin} from '@/lib/auth/admin';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {canonicalTeamTaskFileName,teamTaskDiscussionMutationSchema,teamTaskFileManageSchema,teamTaskFileSchema,TEAM_TASK_FILE_MAX_BYTES} from '@/lib/pro/team-task-discussion';
-import {PRO_FILE_BODY_MAX,PRO_FILE_MAX_BYTES} from '@/lib/pro/file-limit';
+import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 const bucketName='pro-team-task-files',headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer','Content-Security-Policy':"sandbox; default-src 'none'; frame-ancestors 'none'"};
 const fail=(status:number,error:string)=>Response.json({error},{status,headers});
@@ -37,12 +37,8 @@ async function normalize(raw:Buffer){
   if(!/%%EOF[\t\r\n ]*$/.test(raw.subarray(Math.max(0,raw.length-1024)).toString('latin1')))throw Error('PDF EOF missing');
   return{bytes:raw,mimeType:'application/pdf' as const};
  }
- const image=(await loadSharp())(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();
- if(!['jpeg','png','webp'].includes(meta.format||'')||(meta.pages??1)>1)throw Error('Unsupported image');
- // Re-encoding strips EXIF/GPS; orientation is applied before metadata removal.
- const bytes=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:80}).toBuffer();
- if(bytes.length>PRO_FILE_MAX_BYTES)throw Error('Normalized image too large');
- return{bytes,mimeType:'image/jpeg' as const};
+ // Prepared in the browser; photo-canonical.ts checks it in the Worker or re-encodes it under Node (EXIF/GPS never stored).
+ return{bytes:await proPhotoBytes(raw),mimeType:'image/jpeg' as const};
 }
 const querySchema=z.union([
  z.object({grantId:id,taskId:id,kind:z.enum(['comments','files','trash']),after:id.optional()}).strict(),
@@ -84,7 +80,7 @@ export async function POST(req:Request){
   // Round 11: rename the shown name, send to the task trash or restore (owner or uploader, write grant).
   if(input.action!=='upload'){const result=await a.db.rpc('pro_team_task_file_manage',{p_actor:a.user.id,p_input:input});if(result.error)return result.error.code==='P0002'?fail(404,'Archivo no disponible.'):dbError(result.error);return Response.json(result.data,{headers});}
   let raw:Buffer,canonical:Awaited<ReturnType<typeof normalize>>;
-  try{raw=decodeDeliveryPhotoBase64(input.data);canonical=await normalize(raw);}catch{return fail(400,'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
+  try{raw=decodeDeliveryPhotoBase64(input.data);canonical=await normalize(raw);}catch(error){return fail(400,proPhotoRefusal(error)??'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
   const sha256=digest(canonical.bytes),name=canonicalTeamTaskFileName(input.name,canonical.mimeType);
   const reserved=await a.db.rpc('pro_team_task_file_reserve',{p_actor:a.user.id,p_input:{fileId:input.fileId,grantId:input.grantId,taskId:input.taskId,sourceName:input.name,name,mimeType:canonical.mimeType,rawSha256:digest(raw),sha256,sizeBytes:canonical.bytes.length}});
   if(reserved.error)return dbError(reserved.error);

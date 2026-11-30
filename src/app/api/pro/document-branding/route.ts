@@ -6,6 +6,7 @@ import {readBoundedBody} from '@/lib/pro/bounded-body';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {normalizeCompanyFile} from '@/lib/pro/company-file-normalize';
+import {proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {documentBrandingInputSchema,documentBrandingSchema} from '@/lib/pro/document-branding';
 import {DOCUMENT_LOGO_BUCKET} from '@/lib/pro/document-branding-server';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -38,7 +39,7 @@ export async function POST(req:Request){
   let input;try{input=documentBrandingInputSchema.parse(JSON.parse(new TextDecoder().decode(await readBoundedBody(req,PRO_FILE_BODY_MAX))));}catch{return proFail(400,'Revise los datos de la marca.');}
   let logo:unknown=input.logo;
   if(input.logo&&typeof input.logo==='object'){
-   let normalized;try{normalized=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.logo.base64) as Buffer);}catch{return proFail(400,'Use una imagen JPG, PNG o WebP.');}
+   let normalized;try{normalized=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.logo.base64) as Buffer);}catch(error){return proFail(400,proPhotoRefusal(error)??'Use una imagen JPG, PNG o WebP.');}
    if(normalized.mimeType!=='image/jpeg')return proFail(400,'El logo debe ser una imagen (JPG, PNG o WebP).');
    if(normalized.bytes.length>1048576)return proFail(400,'El logo debe pesar como máximo 1 MB.');
    const path=await a.db.rpc('pro_document_branding_logo_path',{p_actor:a.user.id,p_file:input.actionId});if(path.error)return proDbError(path.error,'La marca cambió.');

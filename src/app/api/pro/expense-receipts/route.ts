@@ -4,6 +4,7 @@ import {verifyStoredObject} from '@/lib/pro/storage-verify';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {normalizeCompanyFile} from '@/lib/pro/company-file-normalize';
+import {proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {canonicalWorkFileName,workFileNameSchema,WORK_FILE_MAX_BYTES} from '@/lib/pro/work-files';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders,proSameOrigin} from '@/lib/pro/route-common';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
@@ -43,7 +44,7 @@ export async function POST(req:Request){
   let input;try{input=mutationSchema.parse(await proBoundedJson(req,PRO_FILE_BODY_MAX));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise el comprobante.');}
   if(input.action==='remove'){const result=await a.db.rpc('pro_expense_receipt_mutate',{p_user:a.user.id,p_input:input});if(result.error)return proDbError(result.error,conflict);return Response.json(result.data,{headers});}
   let canonical:Awaited<ReturnType<typeof normalizeCompanyFile>>;
-  try{canonical=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.data));}catch{return proFail(400,'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
+  try{canonical=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.data));}catch(error){return proFail(400,proPhotoRefusal(error)??'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
   const sha256=digest(canonical.bytes),name=canonicalWorkFileName(input.name,canonical.mimeType),objectPath=a.user.id+'/'+input.receiptId+(canonical.mimeType==='application/pdf'?'.pdf':'.jpg');
   const bucket=a.db.storage.from(bucketName),uploaded=await bucket.upload(objectPath,canonical.bytes,{contentType:canonical.mimeType,upsert:false,cacheControl:'0'});
   if(uploaded.error&&String((uploaded.error as {statusCode?:string|number}).statusCode)!=='409')return proFail(503,'No se pudo completar la subida. Reintente el mismo archivo.');

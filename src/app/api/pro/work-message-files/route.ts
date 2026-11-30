@@ -5,6 +5,7 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proCustomerReader,proDbError,proFail,proQuery,proSameOrigin} from '@/lib/pro/route-common';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {normalizeCompanyFile} from '@/lib/pro/company-file-normalize';
+import {proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {canonicalWorkFileName} from '@/lib/pro/work-files';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
 import {readBoundedBody} from '@/lib/pro/bounded-body';
@@ -49,7 +50,7 @@ export async function POST(req:Request){
   const a=await proActor(req);if(a.error)return a.error;const limited=await enforceRateLimit(req,'work-message-files-'+a.user.id,20,60000);if(limited)return limited;
   if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return proFail(400,'Adjunto inválido.');
   let input;try{input=upload.parse(JSON.parse(new TextDecoder().decode(await readBoundedBody(req,PRO_FILE_BODY_MAX))));}catch{return proFail(400,'Elija una foto o un PDF de hasta 20 MB.');}
-  let normalized;try{normalized=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.base64) as Buffer);}catch{return proFail(400,'Elija una foto JPG, PNG o WebP o un PDF de hasta 20 MB.');}
+  let normalized;try{normalized=await normalizeCompanyFile(decodeDeliveryPhotoBase64(input.base64) as Buffer);}catch(error){return proFail(400,proPhotoRefusal(error)??'Elija una foto JPG, PNG o WebP o un PDF de hasta 20 MB.');}
   const name=canonicalWorkFileName(input.name,normalized.mimeType),sha=digest(normalized.bytes);
   // Side check and path come from SQL before any byte is stored.
   const path=await a.db.rpc('pro_work_message_file_path',{p_actor:a.user.id,p_request:input.requestId,p_file:input.actionId,p_mime:normalized.mimeType});if(path.error)return proDbError(path.error,'El hilo cambió.');

@@ -9,6 +9,7 @@ import {proMoney} from '@/lib/pro/money';
 import {useReveal} from './use-reveal';
 import {BidVendorQuestions} from './bid-vendor-questions';
 import {BID_PORTAL_FILE_MAX_BYTES,BID_PORTAL_LINK_PARAM,bidPortalViewSchema,type BidPortalFile,type BidPortalView} from '@/lib/pro/bid-portal';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Public vendor page of a bid invitation (row 53). Opens with a single-use link whose token
@@ -163,7 +164,7 @@ export function BidVendorPortal(){
  async function addFile(file:File|undefined){
   if(!file||fileBusy||!view?.attachments.canAttach)return;
   if(file.size>BID_PORTAL_FILE_MAX_BYTES){setFileNotice('');setFileError(c.fileTooLarge);return;}
-  let data:string;try{data=await base64(file);}catch{setFileError(c.fileInvalid);return;}
+  let data:string;try{data=await base64(await prepareProPhoto(file));}catch(error){setFileError(error instanceof ProPhotoPrepError?proPhotoPrepMessage(error,en):c.fileInvalid);return;}
   void sendFile(JSON.stringify({action:'upload',link:link.current??undefined,fileId:crypto.randomUUID(),name:file.name.slice(0,160)||'archivo',data}));
  }
  function removeFile(file:BidPortalFile){if(fileBusy||!view?.attachments.canAttach)return;void sendFile(JSON.stringify({action:'remove',link:link.current??undefined,fileId:file.id}));}

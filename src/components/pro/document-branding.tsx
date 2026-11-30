@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {applyDocumentBranding,defaultDocumentTemplate,documentBrandingSchema,documentTemplateTypes,documentThemes,type DocumentBranding,type DocumentTemplate,type DocumentTemplateField,type DocumentTemplateType,type DocumentTheme} from '@/lib/pro/document-branding';
 import {sampleInvoicePrintHtml,sampleQuotePrintHtml} from '@/lib/pro/document-template-preview';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto,proPhotoPrepMessage} from '@/lib/pro/photo-prep';
 
 /**
  * Round 9: «Documentos con su marca». Theme (ContrataCR-style colours), company name and line for the
@@ -25,7 +26,7 @@ export function DocumentBrandingSettings(){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
- async function pick(file:File|undefined){if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){setError(t('Use una imagen JPG, PNG o WebP de hasta 5 MB (se guarda como JPG de hasta 1 MB).','Use a JPG, PNG or WebP image up to 5 MB (stored as a JPG up to 1 MB).'));return;}
+ async function pick(file:File|undefined){if(!file)return;try{file=await prepareProPhoto(file);}catch(error){setError(proPhotoPrepMessage(error,en));return;}if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){setError(t('Use una imagen JPG, PNG o WebP de hasta 5 MB (se guarda como JPG de hasta 1 MB).','Use a JPG, PNG or WebP image up to 5 MB (stored as a JPG up to 1 MB).'));return;}
   const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result));reader.onerror=()=>reject(Error());reader.readAsDataURL(file);});
   setDraft(old=>old&&{...old,logo:{base64:data.replace(/^data:[^,]*,/,''),preview:data}});setError('');}
  async function save(){

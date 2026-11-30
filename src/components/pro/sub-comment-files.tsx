@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {z} from 'zod';
 import {Paperclip} from 'lucide-react';
 import {WORK_FILE_MAX_BYTES} from '@/lib/pro/work-files';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Round 9: attachments in subcontractor task comments (owner and subcontractor). Photo or PDF up to
@@ -34,11 +35,11 @@ export function SubCommentAttach({endpoint,ownerId,accessId,taskId,draft,disable
   setBusy(true);setError('');
   // Same file + same text keeps the same action id: a retry never duplicates the comment.
   const key=[taskId,file.name,file.size,file.lastModified,draft.trim()].join('|');if(action.current?.key!==key)action.current={key,id:crypto.randomUUID()};
-  try{const base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).replace(/^data:[^,]*,/,''));reader.onerror=()=>reject(Error());reader.readAsDataURL(file);});
+  try{const photo=await prepareProPhoto(file),base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).replace(/^data:[^,]*,/,''));reader.onerror=()=>reject(Error());reader.readAsDataURL(photo);});
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ownerId:ownerId??'00000000-0000-0000-0000-000000000000',accessId,taskId,actionId:action.current.id,body:draft.trim(),name:file.name.slice(-160),base64})});
    if(!r.ok){const body=await r.json().catch(()=>({}));throw Error(body.error||'');}
    action.current=null;onDone();
-  }catch(e){setError((e as Error).message||(en?'The file could not be sent. Retry: it will not duplicate.':'No se pudo enviar el archivo. Reintente: no se duplicará.'));}
+  }catch(e){setError(e instanceof ProPhotoPrepError?proPhotoPrepMessage(e,en):(e as Error).message||(en?'The file could not be sent. Retry: it will not duplicate.':'No se pudo enviar el archivo. Reintente: no se duplicará.'));}
   finally{setBusy(false);}
  }
  return <span className="flex flex-col gap-1">

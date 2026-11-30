@@ -24,6 +24,7 @@ import {ExpenseKpiCards} from './expense-extras';
 import {AiExpenseCapture,type ExpensePrefill} from './ai-expense-capture';
 import {createExpenseWrite,reviewRejectedExpenseWrite,readExpenseWrite,mergeExpenseWrite,clearExpenseWrite,continueExpenseWrite,expenseWriteInput,expenseRecoveryDay,ExpenseWriteFailure,type SavedExpenseWrite} from '@/lib/pro/expense-write-recovery';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto} from '@/lib/pro/photo-prep';
 const control='mt-1 min-w-0 max-w-full w-full rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function Field({label,name,value='',type='text',required=false,maxLength}:{label:string;name:string;value?:string;type?:string;required?:boolean;maxLength?:number}){return <label className="block text-sm font-medium">{label}<input className={control+(type==='date'?' block appearance-none':'')} name={name} defaultValue={value} type={type} autoCorrect={name==='name'?'off':undefined} spellCheck={name==='name'?false:undefined} inputMode={name==='amount'?'decimal':undefined} required={required} maxLength={maxLength}/></label>;}
@@ -218,7 +219,7 @@ function ExpenseForm({expense,revision,onClose,onSaved,restore}:{expense?:Intern
  const aiReceipt=useRef<{file:File;receiptId:string}|null>(null),[receiptNotice,setReceiptNotice]=useState('');
  async function attachAiReceipt(){
   const pending=aiReceipt.current;if(!pending)return;
-  try{const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>{const value=String(reader.result);resolve(value.slice(value.indexOf(',')+1));};reader.readAsDataURL(pending.file);});
+  try{const photo=await prepareProPhoto(pending.file),data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>{const value=String(reader.result);resolve(value.slice(value.indexOf(',')+1));};reader.readAsDataURL(photo);});
    const response=await fetch('/api/pro/expense-receipts',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'attach',expenseId:id,receiptId:pending.receiptId,name:pending.file.name.slice(0,160)||'comprobante.jpg',data})});
    if(response.ok)aiReceipt.current=null;else setReceiptNotice(t('El gasto se guardó, pero la foto no se adjuntó. Adjúntela desde el detalle del gasto.','The expense was saved, but the photo was not attached. Attach it from the expense detail.'));
   }catch{setReceiptNotice(t('El gasto se guardó, pero la foto no se adjuntó. Adjúntela desde el detalle del gasto.','The expense was saved, but the photo was not attached. Attach it from the expense detail.'));}

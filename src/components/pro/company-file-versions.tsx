@@ -11,6 +11,7 @@ import {companyFileResultSchema,type CompanyFile} from '@/lib/pro/company-files'
 import {WORK_FILE_MAX_BYTES} from '@/lib/pro/work-files';
 import {readWorkFileBinary} from '@/lib/pro/work-file-recovery';
 import {saveFile} from '@/lib/file-download';
+import {prepareProPhoto,proPhotoPrepText,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Versions of a company library file (row 30). Upload a new version (same upload route and
@@ -68,13 +69,13 @@ export function CompanyFileVersions({actor,file,en,onClose,onChanged}:{actor:str
  async function run(task:()=>Promise<void>){
   if(busy)return;setBusy(true);setError('');setNotice('');
   try{await task();setRetryable(false);}
-  catch(cause){const uncertain=(cause as {uncertain?:boolean}).uncertain||cause instanceof TypeError;setRetryable(!!uncertain||pending.current?.kind==='version');setError(uncertain?c.uncertain:(cause as Error).message||c.failed);}
+  catch(cause){const uncertain=(cause as {uncertain?:boolean}).uncertain||cause instanceof TypeError;setRetryable(!!uncertain||pending.current?.kind==='version');setError(uncertain?c.uncertain:cause instanceof ProPhotoPrepError?proPhotoPrepText(cause)[en?'en':'es']:(cause as Error).message||c.failed);}
   finally{setBusy(false);}
  }
  async function uploadAndAttach(){
   if(!family||!chosen)return;
   const current=family.versions.find(v=>v.current)!,newFileId=crypto.randomUUID();
-  const body=JSON.stringify({action:'upload',actionId:crypto.randomUUID(),fileId:newFileId,folderId:file.folderId,name:chosen.name.slice(0,160),data:await readBase64(chosen)});
+  const body=JSON.stringify({action:'upload',actionId:crypto.randomUUID(),fileId:newFileId,folderId:file.folderId,name:chosen.name.slice(0,160),data:await readBase64(await prepareProPhoto(chosen))});
   pending.current={kind:'upload',body,fileId:newFileId};await finishUpload(body,newFileId,current.file.id,family.revision);
  }
  async function finishUpload(body:string,newFileId:string,currentFileId:string,revision:number){

@@ -1,23 +1,18 @@
 import {Buffer} from 'node:buffer';
-import {loadSharp} from '@/lib/pro/sharp-lazy';
 import {PRO_FILE_MAX_BYTES} from './file-limit';
 import {proSourceExtension,type ProDocMime} from './file-formats';
+import {ProDocRejected,inWorkerRuntime,proPhotoBytes} from './photo-canonical';
+export {ProDocRejected,proDocRejectedMessage} from './photo-canonical';
 /**
  * Ronda F2-D (row 28): server-side type detection for job files and the company library. The
  * decision comes from the bytes; the source extension only picks between formats that share a
  * container (CSV vs TXT, MP4 vs MOV is read from the ftyp brand; WebM from its EBML DocType). Nothing here executes or renders
  * the file: it is a boundary check, not a sanitizer. Downloads stay attachments with nosniff and a
- * sandbox CSP. Photos are re-encoded (EXIF/GPS removed, orientation applied).
+ * sandbox CSP. Photos arrive prepared by the browser (photo-prep.ts) and are checked or re-encoded by photo-canonical.ts
+ * (EXIF/GPS never stored, orientation applied).
  */
-export class ProDocRejected extends Error{constructor(readonly reason:'type'|'macro'|'size'|'mismatch'){super(reason);}}
 const latin=(raw:Buffer,start:number,end:number)=>raw.subarray(start,Math.min(end,raw.length)).toString('latin1');
-async function photo(raw:Buffer){
- const image=(await loadSharp())(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();
- if(!['jpeg','png','webp','heif'].includes(meta.format||'')||(meta.pages??1)>1)throw new ProDocRejected('type');
- const bytes=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:80}).toBuffer();
- if(bytes.length>PRO_FILE_MAX_BYTES)throw new ProDocRejected('size');
- return{bytes,mimeType:'image/jpeg' as const};
-}
+async function photo(raw:Buffer){return{bytes:await proPhotoBytes(raw,{formats:['jpeg','png','webp','heif']}),mimeType:'image/jpeg' as const};}
 function ooxml(raw:Buffer,ext:string):ProDocMime{
  if(latin(raw,0,4)!=='PK\u0003\u0004'||!latin(raw,Math.max(0,raw.length-65_557),raw.length).includes('PK\u0005\u0006'))throw new ProDocRejected('type');
  const names=raw.toString('latin1');
@@ -46,7 +41,9 @@ export async function sniffProDocument(raw:Buffer,sourceName:string):Promise<{by
  if(raw[0]===0xff&&raw[1]===0xd8&&raw[2]===0xff||head.startsWith('\u0089PNG')||head.startsWith('RIFF')&&latin(raw,8,12)==='WEBP')return photo(raw);
  const brand=isoBrand(raw);
  if(brand&&/^(heic|heix|hevc|heim|heis|hevm|hevs|mif1|msf1)$/.test(brand)){
-  // HEIC: converted to JPG when the image library decodes it; otherwise kept as HEIC (download only).
+  // HEIC: converted to JPG when the image library decodes it; otherwise kept as HEIC (download only). In the Worker
+  // there is no decoder and a raw HEIC keeps its EXIF/GPS, so it is refused (the browser converts HEIC where it can).
+  if(inWorkerRuntime())throw new ProDocRejected('heic');
   try{return await photo(raw);}catch(error){if(error instanceof ProDocRejected&&error.reason==='size')throw error;return{bytes:raw,mimeType:'image/heic'};}
  }
  if(brand||['moov','mdat','wide','free','skip'].includes(latin(raw,4,8))&&['mov','mp4','m4v'].includes(ext)){
@@ -69,8 +66,4 @@ export async function sniffProDocument(raw:Buffer,sourceName:string):Promise<{by
   return{bytes:raw,mimeType:ext==='csv'?'text/csv':'text/plain'};
  }
  throw new ProDocRejected('type');
-}
-export function proDocRejectedMessage(error:unknown){
- const reason=error instanceof ProDocRejected?error.reason:'type';
- return reason==='macro'?'No se aceptan archivos de Office con macros.':reason==='size'?'El archivo pesa más de 20 MB.':reason==='mismatch'?'La extensión no coincide con el contenido del archivo.':'Formato no aceptado o archivo dañado.';
 }

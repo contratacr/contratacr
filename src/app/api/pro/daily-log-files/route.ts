@@ -11,6 +11,7 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {canonicalWorkFileName,WORK_FILE_MAX_BYTES} from '@/lib/pro/work-files';
 import {normalizeCompanyFile} from '@/lib/pro/company-file-normalize';
+import {proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {dailyLogDiscussionScopeSchema} from '@/lib/pro/daily-log-discussion';
 import {dailyLogFileMutationSchema,dailyLogFileResultSchema,dailyLogFileReceiptSchema,dailyLogFileSchema,dailyLogFileContextSchema,dailyLogFilesPageSchema,dailyLogPublishedFilesPageSchema,canonicalDailyLogFileInput} from '@/lib/pro/daily-log-files';
 import {PRO_FILE_BODY_MAX} from '@/lib/pro/file-limit';
@@ -82,7 +83,7 @@ export async function POST(req:Request){
   const inputHash=digest(canonicalDailyLogFileInput(input));
   if(input.action==='publish'){const result=await a.db.rpc('pro_daily_log_publish_files',{p_actor:a.user.id,p_input:input,p_input_hash:inputHash});if(result.error)return dbError(result.error);return Response.json(dailyLogFileResultSchema.parse(result.data),{headers});}
   let internal:Record<string,unknown>={...input};let bytes:Buffer|undefined;
-  if(input.action==='upload'){try{const rawBytes=decodeDeliveryPhotoBase64(input.data),canonical=await normalizeCompanyFile(rawBytes);bytes=canonical.bytes;internal={action:'upload',actionId:input.actionId,fileId:input.fileId,workId:input.workId,logId:input.logId,grantId:input.grantId,generation:input.generation,sourceName:input.name,name:canonicalWorkFileName(input.name,canonical.mimeType),mimeType:canonical.mimeType,sizeBytes:bytes.length,sha256:digest(bytes),rawSha256:digest(rawBytes)};}catch{return fail(400,'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}}
+  if(input.action==='upload'){try{const rawBytes=decodeDeliveryPhotoBase64(input.data),canonical=await normalizeCompanyFile(rawBytes);bytes=canonical.bytes;internal={action:'upload',actionId:input.actionId,fileId:input.fileId,workId:input.workId,logId:input.logId,grantId:input.grantId,generation:input.generation,sourceName:input.name,name:canonicalWorkFileName(input.name,canonical.mimeType),mimeType:canonical.mimeType,sizeBytes:bytes.length,sha256:digest(bytes),rawSha256:digest(rawBytes)};}catch(error){return fail(400,proPhotoRefusal(error)??'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}}
   const reservation=await a.db.rpc('pro_company_daily_log_legacy_reserve',{p_actor:a.user.id,p_input:internal,p_input_hash:inputHash});if(reservation.error)return dbError(reservation.error);
   const state=z.object({result:dailyLogFileResultSchema.nullable(),file:dailyLogFileSchema.optional(),objectPath:path.optional(),source:z.object({file:dailyLogFileSchema,objectPath:path}).strict().nullable().optional()}).strict().parse(reservation.data);if(state.result)return Response.json(state.result,{headers});
   const file=dailyLogFileSchema.parse(state.file),expected=file.ownerId+'/'+input.fileId+(file.mimeType==='application/pdf'?'.pdf':'.jpg');if(file.id!==input.fileId||file.workId!==input.workId||file.logId!==input.logId||file.createdBy!==a.user.id||file.createdGrantId!==input.grantId||file.sourceInviteId!==input.generation||state.objectPath!==expected)return fail(503,'No se pudo comprobar la reserva.');

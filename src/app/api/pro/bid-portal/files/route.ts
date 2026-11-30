@@ -5,6 +5,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {decodeDeliveryPhotoBase64} from '@/lib/pro/delivery-photo-base64';
 import {normalizeCompanyFile} from '@/lib/pro/company-file-normalize';
+import {proPhotoRefusal} from '@/lib/pro/photo-canonical';
 import {canonicalWorkFileName} from '@/lib/pro/work-files';
 import {BID_PORTAL_FILE_BODY_MAX,bidPortalFileDownloadSchema,bidPortalFileMutationSchema,bidPortalFileSchema} from '@/lib/pro/bid-portal';
 import {BidPortalConfigError,bidPortalBucket,bidPortalHash,bidPortalSession} from '@/lib/pro/bid-portal-server';
@@ -64,7 +65,7 @@ export async function POST(req:Request){
    return removed.error?dbFailure(removed.error):Response.json(removed.data,{headers});
   }
   let raw:Buffer,canonical:Awaited<ReturnType<typeof normalizeCompanyFile>>;
-  try{raw=decodeDeliveryPhotoBase64(input.data);canonical=await normalizeCompanyFile(raw);}catch{return fail(400,'invalid','Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
+  try{raw=decodeDeliveryPhotoBase64(input.data);canonical=await normalizeCompanyFile(raw);}catch(error){return fail(400,'invalid',proPhotoRefusal(error)??'Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.');}
   let name:string;try{name=canonicalWorkFileName(input.name,canonical.mimeType);}catch{return fail(400,'invalid','Revise el nombre del archivo.');}
   const sha256=digest(canonical.bytes);
   const reserved=await db.rpc('pro_bid_portal_file_reserve',{p_session_hash:hash,p_input:{fileId:input.fileId,sourceName:input.name,name,mimeType:canonical.mimeType,rawSha256:digest(raw),sha256,sizeBytes:canonical.bytes.length}});

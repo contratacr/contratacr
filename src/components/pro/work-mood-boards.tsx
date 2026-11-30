@@ -18,6 +18,7 @@ import {MoodTemplatesPanel} from './mood-board-templates-panel';
 import {MoodCanvas,MoodPresenter,type Box,type CanvasItem} from './mood-board-canvas';
 import {CatalogSpecsLine,useCatalogSpecs} from './catalog-specs-line';
 import {useProChildGuard} from './use-pro-child-guard';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Tableros de ideas (row 61): boards per job with fixed-size pages, images of the
@@ -534,6 +535,7 @@ async function toBase64(file:File){
 }
 
 function AddPanel({kind,c,accountId,workId,disabled,onAdd,onClose,drawColor,onDrawColor}:{kind:Exclude<Panel,null>;c:Copy;accountId:string;workId:string;disabled:boolean;onAdd:(element:MoodDraftElement)=>void;onClose:()=>void;drawColor:string;onDrawColor:(color:string)=>void}){
+ const en=useLocale()==='en';
  const [photos,setPhotos]=useState<WorkFile[]|null>(null),[cursor,setCursor]=useState<string|null>(null),[photosError,setPhotosError]=useState(false),[uploading,setUploading]=useState(false),[uploadError,setUploadError]=useState('');
  const [search,setSearch]=useState(''),[products,setProducts]=useState<MoodProduct[]|null>(null),[productsError,setProductsError]=useState(false),[showPrice,setShowPrice]=useState(true),[productPhoto,setProductPhoto]=useState('');
  const [color,setColor]=useState('#008bb5'),[hex,setHex]=useState('#008bb5'),[label,setLabel]=useState(''),[note,setNote]=useState(''),[message,setMessage]=useState(''),[freeText,setFreeText]=useState(''),[textColor,setTextColor]=useState('#162543'),[arrowColor,setArrowColor]=useState('#d14343'),[direction,setDirection]=useState<'e'|'w'|'s'|'n'|'se'|'ne'>('e');
@@ -558,12 +560,12 @@ function AddPanel({kind,c,accountId,workId,disabled,onAdd,onClose,drawColor,onDr
   setUploadError('');if(file.size<1||file.size>WORK_FILE_MAX_BYTES){setUploadError(c.uploadFailed);return;}
   setUploading(true);const fileId=crypto.randomUUID();
   try{
-   const data=await toBase64(file);
+   const data=await toBase64(await prepareProPhoto(file));
    const response=await fetch('/api/pro/work-files',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':accountId},body:JSON.stringify({action:'upload',workId,fileId,name:file.name.slice(0,160)||'foto.jpg',data})});
    if(!response.ok)throw Error();
    if(!alive.current)return;
    onAdd({kind:'image',id:crypto.randomUUID(),x:3000,y:2000,w:3500,h:4500,rotation:0,fileId});
-  }catch{if(alive.current)setUploadError(c.uploadFailed);}
+  }catch(error){if(alive.current)setUploadError(error instanceof ProPhotoPrepError?proPhotoPrepMessage(error,en):c.uploadFailed);}
   finally{if(alive.current)setUploading(false);}
  }
  const box={rotation:0 as const};

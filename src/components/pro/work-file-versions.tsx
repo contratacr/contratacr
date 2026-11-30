@@ -13,6 +13,7 @@ import {FILE_COMMENT_MAX,FILE_VERSION_NOTE_MAX,clientFileCommentResultSchema,cli
 import {fileMentionCommentResultSchema,mentionsInText,type FileMentionTarget} from '@/lib/pro/file-mentions';
 import {MentionTextarea,MentionedBody,fileMentionsApi,useFileCommentMentions,useFileMentionTargets} from './work-file-mention-picker';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 /* Fila 30: versions and per-file discussion inside Archivos del trabajo. Bytes keep using
    /api/pro/work-files (upload, download and explicit publish); this module only links files
    into versions and keeps the comment threads. Nothing is sent: no e-mail, push or message. */
@@ -91,7 +92,7 @@ function VersionsPanel({accountId,workId,file,candidates,onClose,onChanged,onSta
  async function run(work:()=>Promise<void>,success:string){
   if(lock.current)return;lock.current=true;setBusy(true);setError('');setNotice('');
   try{await work();pendingAction.current=null;if(alive.current){setNotice(success);onChanged();}}
-  catch(cause){if(cause instanceof HttpError&&cause.status!==503)pendingAction.current=null;if(alive.current){setError(failure(cause,en));if(cause instanceof HttpError&&cause.status===409)await load();}}
+  catch(cause){if(cause instanceof HttpError&&cause.status!==503)pendingAction.current=null;if(alive.current){setError(cause instanceof ProPhotoPrepError?proPhotoPrepMessage(cause,en):failure(cause,en));if(cause instanceof HttpError&&cause.status===409)await load();}}
   finally{lock.current=false;if(alive.current)setBusy(false);}
  }
  async function addVersion(event:FormEvent){
@@ -100,7 +101,7 @@ function VersionsPanel({accountId,workId,file,candidates,onClose,onChanged,onSta
   await run(async()=>{
    let newFileId=existing;
    if(!newFileId){
-    const chosen=picked!;
+    const chosen=await prepareProPhoto(picked!);
     if(!['image/jpeg','image/png','image/webp','application/pdf'].includes(chosen.type)||chosen.size<1||chosen.size>WORK_FILE_UPLOAD_LIMIT)throw new HttpError(400);
     // Same bytes path as «Adjuntar archivo»: normalization, hash and stored-byte check.
     uploadId.current??=crypto.randomUUID();

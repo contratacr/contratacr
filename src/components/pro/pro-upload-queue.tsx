@@ -5,6 +5,7 @@ import {CheckCircle2,RotateCcw,UploadCloud,X} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {proFileSize} from '@/lib/pro/file-size';
 import {PRO_DOC_ACCEPT,PRO_DOC_BATCH_MAX,checkProDocSource,proDocCheckMessage,proDocLimitText} from '@/lib/pro/file-formats';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Ronda F2-D (rows 28/31): multi-file upload shared by the job files and the company library.
@@ -54,10 +55,10 @@ export function useProUploadQueue(send:UploadSend,onFinished:(items:UploadItem[]
    for(let next=list.current.find(item=>item.status==='waiting');next;next=list.current.find(item=>item.status==='waiting')){
     const item=next;update(item.key,{status:'uploading',progress:0,error:''});sent=true;
     try{
-     const data=await readFileBase64(item.file);
+     const data=await readFileBase64(await prepareProPhoto(item.file));
      const result=await send(item,data,fraction=>update(item.key,{progress:fraction}));
      update(item.key,result.ok?{status:'done',progress:1}:{status:'error',error:result.message});
-    }catch{update(item.key,{status:'error',error:en?'Could not read the file on this device.':'No se pudo leer el archivo en este dispositivo.'});}
+    }catch(error){update(item.key,{status:'error',error:error instanceof ProPhotoPrepError?proPhotoPrepMessage(error,en):en?'Could not read the file on this device.':'No se pudo leer el archivo en este dispositivo.'});}
    }
   }finally{running.current=false;if(sent&&mounted.current)onFinished(list.current);}
  },[en,onFinished,send,update]);

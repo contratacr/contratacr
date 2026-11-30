@@ -13,6 +13,7 @@ import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {deliveryContentSchema,emptyDelivery,type DeliveryContent,type DeliveryMutation,type DeliveryVersion,type DeliveryView} from '@/lib/pro/work-delivery';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto,proPhotoPrepText} from '@/lib/pro/photo-prep';
 const api='/api/pro/work-delivery',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 export type WorkDeliveryState={dirty:boolean;busy:boolean};
 type StateCallback={onStateChange?:(state:WorkDeliveryState)=>void};
@@ -119,6 +120,7 @@ function DeliverySession({workId,requestId,onStateChange,accountId}:{workId?:str
  async function publish(){if(!view||dirty||blocked||!view.canPublish)return;const answer=await confirm({title:t('¿Compartir esta constancia?','Share this report?'),description:t('El cliente verá una copia de esta versión. Sus notas internas y costos no se comparten. Las versiones anteriores se conservan.','The customer will see a copy of this version. Internal notes and costs are not shared. Previous versions are preserved.'),confirmLabel:t('Compartir constancia','Share report'),cancelLabel:t('Volver','Back')});if(answer.confirmed)await mutate({action:'publish',workId:view.workId,revision:view.revision,actionId:crypto.randomUUID()});}
  async function upload(file?:File){
   if(busy.current||!active.current||ackRecovery||file&&(!view||blocked||dirty))return;
+  if(file){try{file=await prepareProPhoto(file);}catch(error){const text=proPhotoPrepText(error);setError(t(text.es,text.en));return;}}
   const target=photoAttempt.current?.workId??view?.workId??workId;if(!target)return;
   if(file&&(file.size>DELIVERY_PHOTO_LIMIT||file.size===0||!['image/jpeg','image/png','image/webp'].includes(file.type))){setError(t('Use JPG, PNG o WebP de hasta 3 MB.','Use JPG, PNG or WebP up to 3 MB.'));return;}
   busy.current=true;setPhotoReading(true);setError('');setNotice('');let started=false;const fresh=!photoAttempt.current;

@@ -15,6 +15,7 @@ import {workFileIndexedDB} from '@/lib/pro/work-file-idb';
 import {useProChildGuard,useProServiceRefresh} from './use-pro-child-guard';
 import {AppointmentFileDiscussion,WorkFileVersionsEntry,useWorkFileVersionIndex} from './work-file-versions';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto,proPhotoPrepMessage} from '@/lib/pro/photo-prep';
 const api='/api/pro/work-files',changedEvent='contratacr:work-files-changed';
 type StateCallback={onStateChange?:(state:{dirty:boolean;busy:boolean})=>void};
 const size=(value:number,en=false)=>proFileSize(value,en);
@@ -67,6 +68,7 @@ function FilesSession({accountId,workId,onStateChange}:{accountId:string;workId:
  useProServiceRefresh(remote.load,guarded);
  async function choose(file:File|undefined){
   if(!file||lock.current||guarded||pending||!ready)return;
+  try{file=await prepareProPhoto(file);}catch(error){setError(proPhotoPrepMessage(error,en));return;}
   const supported=['image/jpeg','image/png','image/webp','application/pdf'];
   if(!supported.includes(file.type)){setError(t('Use una foto JPG, PNG o WebP, o un PDF.','Use a JPG, PNG or WebP photo, or a PDF.'));return;}
   if(file.size<1||file.size>WORK_FILE_UPLOAD_LIMIT){setError(t('El archivo debe pesar como máximo 20 MB y no estar vacío.','The file must be no larger than 20 MB and cannot be empty.'));return;}

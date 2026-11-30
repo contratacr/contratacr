@@ -6,6 +6,7 @@ import {AiDraftAssist} from './ai-assistant';
 import {LeadQuickQuoteButton} from './lead-quick-quote';
 import {navigatePro} from '@/lib/pro/navigation';
 import {leadFileKindLabel,leadFileSizeLabel,leadFilesSchema,leadTasksSchema,type LeadFile,type LeadFilePurpose,type LeadTask} from '@/lib/pro/lead-work';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Leads area: Quick Create tiles, tasks, files and photos, plans (takeoff uploads), estimate entry (from scratch, upload,
@@ -46,12 +47,12 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
   try{
    for(const file of Array.from(list)){
     const key=purpose+':'+file.name+':'+file.size+':'+file.lastModified;let id=pendingFile.current.get(key);if(!id){id=crypto.randomUUID();pendingFile.current.set(key,id);}
-    const form=new FormData();form.set('kind',kind);form.set('leadId',leadId);form.set('id',id);form.set('purpose',purpose);form.set('file',file);
+    const form=new FormData();form.set('kind',kind);form.set('leadId',leadId);form.set('id',id);form.set('purpose',purpose);form.set('file',await prepareProPhoto(file));
     const r=await fetch('/api/pro/lead-files',{method:'POST',headers,body:form});
     if(!r.ok){const body=await r.json().catch(()=>({})) as {error?:string};setError(r.status===400||r.status===413?(body.error??t('No se pudo subir el archivo.','Could not upload the file.')):t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));return;}
     pendingFile.current.delete(key);setFiles(leadFilesSchema.parse(await r.json()).items);
    }
-  }catch{setError(t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}
+  }catch(error){setError(error instanceof ProPhotoPrepError?proPhotoPrepMessage(error,en):t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}
   finally{mutex.current=false;setBusy(false);}
  }
  async function removeFile(id:string){

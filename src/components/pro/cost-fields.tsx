@@ -1,6 +1,7 @@
 'use client';
 import {useLocale} from 'next-intl';
 import {expenseCategories,expenseCategoryLabel,expensePaymentMethods,expenseVatRates} from '@/lib/pro/expenses';
+import {prepareProPhoto} from '@/lib/pro/photo-prep';
 
 /** Round 7C: the cost fields shared by «Nuevo gasto» (Expenses) and «Registrar gasto» (job costs). */
 export type CostMeta={category:string;vatRateBps:string;billable:boolean;paymentMethod:string;receipt:File|null};
@@ -11,6 +12,8 @@ export function methodLabel(value:string,en:boolean){return ({cash:en?'Cash':'Ef
 export function costMetaPayload(meta:CostMeta):{category?:never;vatRateBps?:never;billable?:boolean;paymentMethod?:never}{return{...meta.category?{category:meta.category as never}:{},...meta.vatRateBps?{vatRateBps:Number(meta.vatRateBps) as never}:{},...meta.billable?{billable:true}:{},...meta.paymentMethod?{paymentMethod:meta.paymentMethod as never}:{}};}
 /** Attaches a receipt (JPEG/PDF) to a saved expense through the existing receipts route. */
 export async function attachCostReceipt(expenseId:string,file:File){
+ // The photo is prepared in the browser (photo-prep.ts); one that cannot be read is reported as not attached.
+ try{file=await prepareProPhoto(file);}catch{return false;}
  const data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>{const value=String(reader.result);resolve(value.slice(value.indexOf(',')+1));};reader.readAsDataURL(file);});
  const response=await fetch('/api/pro/expense-receipts',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'attach',expenseId,receiptId:crypto.randomUUID(),name:file.name.slice(0,160)||'comprobante.jpg',data})});
  return response.ok;

@@ -21,6 +21,7 @@ import {isPdfFile,openTakeoffPdf,renderTakeoffPdfPage,takeoffPdfCanvasJpeg,takeo
 import {PRO_FILE_MAX_BYTES} from '@/lib/pro/file-limit';
 import {detectRoom,toNormalized} from '@/lib/pro/takeoff-detect';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 /**
  * Mediciones sobre planos (row 66): plans of the job, a viewer with per-page
@@ -245,10 +246,10 @@ function TakeoffsSession({accountId,workId,onStateChange}:{accountId:string;work
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size<1||file.size>IMAGE_MAX_BYTES){setError(c.uploadInvalid);return;}
   setUploading(true);
   try{
-   const data=await readBase64(file),body={action:'upload',workId,fileId:crypto.randomUUID(),name:file.name.slice(0,160)||'plano.jpg',data};
+   const data=await readBase64(await prepareProPhoto(file)),body={action:'upload',workId,fileId:crypto.randomUUID(),name:file.name.slice(0,160)||'plano.jpg',data};
    const done=await post('/api/pro/work-files',JSON.stringify(body),c.uploaded,'upload');
    if(done)await createPlan(body);
-  }catch{setError(c.uploadInvalid);}
+  }catch(failure){setError(failure instanceof ProPhotoPrepError?proPhotoPrepMessage(failure,en):c.uploadInvalid);}
   finally{if(active.current)setUploading(false);}
  }
 

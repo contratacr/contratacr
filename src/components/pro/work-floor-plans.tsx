@@ -13,6 +13,7 @@ import {floorTemplate,floorTemplateKeys,floorTemplateName,type FloorTemplateKey}
 import {nativeRoomScanAvailable,RoomScan} from '@/lib/pro/room-scan-native';
 import {takeoffColors} from '@/lib/pro/takeoffs';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto} from '@/lib/pro/photo-prep';
 
 /**
  * Round 6D (rows 64/65): floor plans of the job, inside Measurements. 2D editor (walls, doors/windows, rooms with
@@ -132,7 +133,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
   setBusy(true);setError('');setNotice('');
   try{
    sendIds.current??={fileId:crypto.randomUUID(),planId:crypto.randomUUID(),measurements:Object.fromEntries(plan.content.rooms.map(r=>[r.id,crypto.randomUUID()])),actions:Object.fromEntries(['plan',...plan.content.rooms.map(r=>r.id)].map(k=>[k,crypto.randomUUID()]))};const ids=sendIds.current;
-   const jpeg=new Uint8Array(await (await svgToBlob(floorPlanSvg({name:plan.name,unit:plan.unit,content:plan.content},en,1400),'image/jpeg')).arrayBuffer());
+   const drawn=await svgToBlob(floorPlanSvg({name:plan.name,unit:plan.unit,content:plan.content},en,1400),'image/jpeg'),jpeg=new Uint8Array(await (await prepareProPhoto(new File([drawn],'plano.jpg',{type:'image/jpeg'}))).arrayBuffer());// fits 1600 px, no metadata: the Worker stores it as is
    const post=(url:string,body:unknown)=>fetch(url,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
    const up=await post('/api/pro/work-files',{action:'upload',workId,fileId:ids.fileId,name:('plano-'+fileBase).slice(0,150)+'.jpg',data:base64(jpeg)});if(!up.ok&&up.status!==409)throw Error('upload');
    const created=await post('/api/pro/takeoffs',{action:'plan_create',actionId:ids.actions.plan,workId,id:ids.planId,fileId:ids.fileId,title:(t('Plano: ','Plan: ')+plan.name).slice(0,160)});if(!created.ok)throw Error('plan');

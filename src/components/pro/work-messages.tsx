@@ -12,6 +12,7 @@ import {CLIENT_SECTION_OPEN_EVENT} from '@/lib/pro/round12';
 import {applyFormat,isSafeLink,plainMessage,type FormatAction} from '@/lib/pro/message-format';
 import {MessageRichText} from './message-rich-text';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 
 const field='block min-h-24 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 const stamp=(value:string,en:boolean)=>{const d=new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(d):'';};
@@ -38,13 +39,13 @@ export function MessageThread({requestId,onUnread}:{requestId:string;onUnread?:(
  async function sendAttachment(body:string){
   const file=attachment;if(!file)return;const key=JSON.stringify([file.name,file.size,file.lastModified,body]);if(attachAction.current?.key!==key)attachAction.current={key,id:crypto.randomUUID()};
   setBusy(true);setError('');
-  try{const base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).replace(/^data:[^,]*,/,''));reader.onerror=()=>reject(Error());reader.readAsDataURL(file);});
+  try{const photo=await prepareProPhoto(file),base64=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).replace(/^data:[^,]*,/,''));reader.onerror=()=>reject(Error());reader.readAsDataURL(photo);});
    const response=await fetch('/api/pro/work-message-files',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({requestId,actionId:attachAction.current.id,body,name:file.name.slice(-160),base64})});
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw Error(typeof data?.error==='string'?data.error:(en?'Could not confirm the upload. Retry: it will not be duplicated.':'No se pudo comprobar el envío. Reintente: no se duplicará.'));
    const message=workMessageSchema.parse(data.message),saved=messageFileSchema.parse(data.file);attachAction.current=null;setAttachment(null);if(fileInput.current)fileInput.current.value='';setDraft('');setSubject('');
    setItems(old=>old.some(m=>m.id===message.id)?old:[...old,message]);setFiles(old=>({...old,[saved.messageId]:saved}));}
-  catch(caught){setError(caught instanceof Error&&caught.message?caught.message:(en?'Could not send the file.':'No se pudo enviar el archivo.'));}finally{setBusy(false);}
+  catch(caught){setError(caught instanceof ProPhotoPrepError?proPhotoPrepMessage(caught,en):caught instanceof Error&&caught.message?caught.message:(en?'Could not send the file.':'No se pudo enviar el archivo.'));}finally{setBusy(false);}
  }
  async function send(event:FormEvent){event.preventDefault();const body=compose();if(body.length>2000){setError(en?'The message is too long (2000 characters).':'El mensaje es muy largo (2000 caracteres).');return;}if(attachment&&!busy){await sendAttachment(body);return;}if(!body||busy)return;const attempt=pending.current?.body===body?pending.current:{actionId:crypto.randomUUID(),body};pending.current=attempt;setBusy(true);setError('');
   try{const response=await fetch('/api/pro/work-messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'post',actionId:attempt.actionId,requestId,body})});
