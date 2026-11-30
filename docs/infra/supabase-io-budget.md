@@ -98,7 +98,7 @@ Estadísticas acumuladas desde el 2026-08-25 (no se reiniciaron). PostgreSQL 17.
 
 ### 2.6 Cambios por el diagnóstico (migración 605)
 
-- Se quitan `dir_places_search` y `dir_place_history_place`, que nadie usa: cada importación o edición de un lugar escribe menos.
+- Se quitó `dir_places_search`, que nadie usa: cada importación o edición de un lugar escribe menos. La 605 quitó también `dir_place_history_place`, y fue un error: la comprobación del correo de confianza en los reclamos (272, `dir_email_change_trusted`) lee `dir_place_history` por lugar y no hay otro índice que sirva. Salía sin uso porque en test casi no hay reclamos. La migración 607 lo repone (**falta aplicarla en test**).
 - `pro-identity-quota-prune` pasa de cada minuto a una vez por hora (minuto 17). Son 24 corridas al día en lugar de 1 441.
 - Un trabajo diario (03:41) borra de `cron.job_run_details` lo que tenga más de 7 días.
 - Pendiente (no es del directorio y necesita decisión): revisar la publicación de Realtime y las suscripciones. Es el mayor consumo que queda en la base.

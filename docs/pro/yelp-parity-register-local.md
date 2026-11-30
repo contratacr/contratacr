@@ -8,6 +8,8 @@ Referencia pública usada para el desglose (puede cambiar por país, plan y plat
 
 Estados (mismas reglas que el [registro de Houzz](houzz-parity-register-local.md)): **V** verificado para el alcance indicado, con una prueba E2E que pasó en CI; **P** parcial (existe código o un recorrido menor, o falta prueba que lo demuestre); **F** falta implementación equivalente; **E** depende además de proveedor, autorización, servicio, dispositivo o validación externa. Un V solo se marca con una ejecución verde citada. Las pruebas `tests/e2e/pro-dir-*.spec.ts` corren solo en **Pro Local Regression** (`playwright.pro-local.config.ts`, `DIR_ENABLED=true`); la ejecución de referencia es la completa [46170673728](https://github.com/contratacr/contratacr/actions/runs/46170673728) (12 fragmentos verdes, commit `6b9d9c071`, 2026-11-28), en Chromium escritorio y Chromium móvil.
 
+> **Lectura de las ejecuciones citadas:** de las que se citan como evidencia, solo 46170673728 terminó verde completa. 46206755468, 46231614215, 46251486366, 46286533657 y 46295692524 terminaron en rojo por otras pruebas; la prueba citada en cada fila sí pasó en escritorio y móvil. Falta confirmarlo en una ejecución completa verde.
+
 ## Fuera de alcance por decisión de producto
 
 - **Publicidad pagada, resultados patrocinados y orden comprado** (Yelp Ads, "Upgrades", anuncios en la ficha de la competencia): excluidos. El orden nunca depende del pago (`src/lib/directory/ranking.ts`, `scripts/pro/verify-directory-ranking-neutrality.mjs`, página `/como-ordenamos`, prueba `pro-dir-search` "F0: featured flag never changes the professional order"). No se cuentan como F.
