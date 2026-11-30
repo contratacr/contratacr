@@ -8,7 +8,7 @@
     "handlers": 461,
     "components": 777,
     "hooks": 29,
-    "specs": 672
+    "specs": 674
   },
   "dashboardTabs": [
     "pro_tools",
@@ -88892,6 +88892,19 @@
       ]
     },
     {
+      "file": "tests/e2e/cookie-notice-fixed-bars.spec.ts",
+      "cases": [
+        {
+          "line": 9,
+          "title": "!/mobile/.test(info.project.name)"
+        },
+        {
+          "line": 10,
+          "title": "`first visit to a profile: the strip stays usable (${locale})`"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/cookie-preferences.spec.ts",
       "cases": [
         {
@@ -89561,108 +89574,120 @@
       "file": "tests/e2e/edge-page-cache-rules.spec.ts",
       "cases": [
         {
-          "line": 59,
+          "line": 61,
           "title": "\"fresh copy is a HIT, a 5 minute one is STALE and refreshes behind\""
         },
         {
-          "line": 69,
+          "line": 71,
           "title": "`${name} on a ${kind} serves the kept copy up to ${kind === \"place\" ? \"1 h\" : \"6 h\"} old, and a 503 after that`"
         },
         {
-          "line": 81,
+          "line": 83,
           "title": "\"a slow render serves the kept copy\""
         },
         {
-          "line": 92,
+          "line": 94,
           "title": "\"a partial page (Supabase failing) prefers a copy up to 1 h old, is never stored, then the live page wins\""
         },
         {
-          "line": 126,
+          "line": 128,
           "title": "\"a removed place never comes back from any variant: user agent, query, /en, /menu\""
         },
         {
-          "line": 132,
+          "line": 134,
           "title": "\"the same when the 404 arrives on another variant, behind a STALE answer, on a HEAD, or to somebody with cookies\""
         },
         {
-          "line": 148,
+          "line": 150,
           "title": "\"a removed place is not served fresh (HIT) or STALE from another variant either\""
         },
         {
-          "line": 156,
+          "line": 158,
           "title": "\"a republished place is kept again, and copies from before its removal stay dead\""
         },
         {
-          "line": 166,
+          "line": 168,
           "title": "\"a page that started rendering before the removal and ended after it is not kept\""
         },
         {
-          "line": 175,
+          "line": 177,
           "title": "\"a menu that is gone only drops the menu's copies; a 404 during a failure drops nothing; another place is untouched\""
         },
         {
-          "line": 187,
+          "line": 189,
           "title": "\"the mark of a removed place outlives every copy, and place copies do not outlive 1 h\""
         },
         {
-          "line": 196,
+          "line": 198,
           "title": "\"without its mark readable, a place's copy is not used\""
         },
         {
-          "line": 203,
+          "line": 205,
           "title": "\"a 5xx stays visible behind a copy or the 503: header and log tell a bug from an outage, and show no query or cookie\""
         },
         {
-          "line": 246,
+          "line": 248,
           "title": "\"a removed place found by an RSC navigation, in any form, leaves the mark\""
         },
         {
-          "line": 259,
+          "line": 261,
           "title": "\"an RSC status 404 or 410 also counts, and a 308 to another place; not a redirect to the same one, a 307 or a failure\""
         },
         {
-          "line": 284,
+          "line": 286,
           "title": "\"a failed read, another place or an invalid slug leave no mark; a menu read marks only the menu; requests do not mix\""
         },
         {
-          "line": 309,
+          "line": 311,
           "title": "\"the kept list data (dir_search) is used for at most 6 h when the database fails\""
         },
         {
-          "line": 316,
+          "line": 318,
           "title": "\"the kept place data is used for at most 1 h, only when the database fails, and that page is never stored\""
         },
         {
-          "line": 326,
+          "line": 328,
           "title": "\"a clean not-found drops the kept place data, also against a slower read that started before it\""
         },
         {
-          "line": 340,
+          "line": 342,
           "title": "\"without a copy: 503 for a 500 and for a 404 during a failure; a clean 404 stays 404; English copy on /en\""
         },
         {
-          "line": 350,
+          "line": 352,
           "title": "\"section lists and the home follow the same rule; the home copy is STALE for 6 h\""
         },
         {
-          "line": 363,
+          "line": 365,
           "title": "\"signed-in, cookie and authorization requests never read or leave a copy; their documents get the 503, RSC does not\""
         },
         {
-          "line": 375,
+          "line": 377,
           "title": "\"a response with any cookie but this URL's NEXT_LOCALE is never stored\""
         },
         {
-          "line": 384,
+          "line": 386,
           "title": "\"a copy whose build files are gone (earlier deploy) is not used, fresh or not\""
         },
         {
-          "line": 404,
+          "line": 406,
           "title": "\"HEAD uses a kept copy but never stores; other paths are untouched\""
         },
         {
-          "line": 412,
+          "line": 414,
+          "title": "\"only this request's own failures count: another request failing at the same time does not stop the page from being kept\""
+        },
+        {
+          "line": 425,
+          "title": "\"a page not kept says why: a log line, and on the test Worker the X-CCR-Not-Kept header of the next answer\""
+        },
+        {
+          "line": 446,
           "title": "\"the 503 page reloads itself at most 3 times, and never when storage is blocked or does not keep what it writes\""
+        },
+        {
+          "line": 468,
+          "title": "\"a value read while Supabase failed is not kept across requests: request B neither gets it from the cache nor is kept on it\""
         }
       ]
     },
@@ -94552,11 +94577,11 @@
       "file": "tests/e2e/pro-photo-prep.spec.ts",
       "cases": [
         {
-          "line": 44,
+          "line": 49,
           "title": "`Pro photo is prepared in the browser: orientation applied, 1600 px, EXIF/GPS removed before upload [${language}]`"
         },
         {
-          "line": 80,
+          "line": 85,
           "title": "`Delivery photo over the stored cap is reduced before upload [${language}]`"
         }
       ]
@@ -98645,6 +98670,43 @@
         {
           "line": 15,
           "title": "!hasTestDatabase"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/supabase-breaker-rules.spec.ts",
+      "cases": [
+        {
+          "line": 33,
+          "title": "\"three real failures in 30 s open it; while open nothing leaves the isolate\""
+        },
+        {
+          "line": 41,
+          "title": "\"500s, other 5xx and 4xx never open it: the database answered\""
+        },
+        {
+          "line": 48,
+          "title": "\"failures more than 30 s apart do not add up\""
+        },
+        {
+          "line": 56,
+          "title": "\"half-open: exactly one probe goes through while the others fail fast; any answer under 500 closes it\""
+        },
+        {
+          "line": 74,
+          "title": "\"a probe answered with a 500 closes it too; a probe ending in a network error lets the next call probe\""
+        },
+        {
+          "line": 85,
+          "title": "\"a fresh isolate starts closed and is never stuck: after any open period one call always reaches the database\""
+        },
+        {
+          "line": 96,
+          "title": "\"a probe that never settles (not even on its abort) does not lock the isolate: after its deadline the next call probes\""
+        },
+        {
+          "line": 108,
+          "title": "\"storage and Edge Functions are never bounded or blocked\""
         }
       ]
     },

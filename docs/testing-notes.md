@@ -565,3 +565,7 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 - [ ] Si la base deja de responder un momento, las páginas vuelven solas a los 30 s: no queda un servidor fallando todo después de que la base volvió.
 - [ ] Cuando se muestra una copia o el 503, `X-CCR-Origin-Status` dice qué falló y `X-CCR-Origin-Supabase` si fue la base (`failing`) o un error nuestro (`ok`).
 - [ ] Justo después de un despliegue, ninguna página pública sale sin estilos.
+
+## Respuestas de la empresa: abrir el formulario (2026-11-30)
+
+- [ ] En el celular y en inglés, después de recargar la ficha, "Editar respuesta" abre siempre el cuadro de la respuesta al primer toque (la prueba `pro-dir-replies` repite el toque solo si el cuadro no apareció).
