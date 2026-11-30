@@ -162,6 +162,7 @@ test('real assistant normalization recognizes everyday needs before a low-confid
  const pure=new Set(['@/lib/privacy/assistant-topics','@/lib/prefijo-de-idioma','@/lib/buscar-url','@/lib/feature-flags','@/lib/data/categories','@/lib/data/location-search','@/lib/ai/product-knowledge','@/lib/text-limits','@/lib/pricing']);
  vm.runInNewContext(ts.transpileModule(source+'\nexport const testApi={normalizePayload,localAnswer,actionHref,resolveLocationIntent};',{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{exports,URL,URLSearchParams,console,process:{env:{}},require:name=>{
   if(name==='next/cache')return{unstable_cache:fn=>fn};
+  if(name==='@/lib/edge-cache/clean-cache')return{cleanCache:fn=>fn};
   if(pure.has(name))return loadModule(name.slice(2));
   return {};
  }});
