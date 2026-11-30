@@ -82,7 +82,27 @@ Flujo «Supabase migrations» con `target=test`, `dry_run=true` e `io_diagnostic
   - trabajos de pg_cron;
   - `pg_stat_statements` por `shared_blks_read`, por tiempo total, por escrituras/temporales y por llamadas.
 
-Se probó entero contra la base local en modo de solo lectura. **Cuando test conteste, correrlo y pegar aquí las 10 primeras filas.**
+Se probó entero contra la base local en modo de solo lectura. Se corrió en test el 2026-11-30 (resultado en 2.5).
+
+### 2.5 Resultado del diagnóstico en test (2026-11-30, corrida [46356183987](https://github.com/contratacr/contratacr/actions/runs/46356183987))
+
+Estadísticas acumuladas desde el 2026-08-25 (no se reiniciaron). PostgreSQL 17.6, `shared_buffers` 224 MB, `work_mem` 2 MB por defecto.
+
+- **Caché:** 100 % de aciertos en la base; casi nada se lee de disco. El IO viene de escrituras y de archivos temporales, no de lecturas.
+- **Archivos temporales:** 204 008 archivos, 682 GB en total. Casi todo es `dir_search`: 4 880 llamadas de 1,45 s de media con 655 469 bloques temporales escritos (unos 5 GB), y otras 3 641 llamadas de 1,8 s con 524 320 bloques. Es el mayor gasto. La 597 (aplicada el 2026-11-30) sube `work_mem` a 16 MB solo en `dir_search` y `dir_facets`, y la caché del borde de 3.1 sirve las mismas búsquedas sin tocar la base.
+- **Realtime:** la consulta de WAL de Supabase Realtime es la más llamada (3,45 millones de veces, 27 919 s) y una de las que más escriben (`pg_publication_tables`, unos 600 MB de WAL cada una). `realtime.subscription` tiene un millón de altas y bajas. No se cambió aquí: hay que revisar qué tablas están en la publicación `supabase_realtime` y qué pantallas se suscriben (decisión aparte, no del directorio).
+- **pg_cron:** `pro-identity-quota-prune` corría cada minuto (1 441 veces al día). Cada corrida escribe en `cron.job_run_details`, que suma 10 540 inserciones y 3 778 s. `pro_identity_quota_take` ya borra lo vencido en cada uso.
+- **Índices sin uso (idx_scan = 0):** `dir_places_search` (GIN de `search_tsv`, 3,5 MB) y `dir_place_history_place` (5,2 MB). Se mantienen en cada importación y en cada cambio de un lugar. `dir_field_provenance_pkey` y `dir_place_history_pkey` también salen sin uso, pero son llaves primarias y se quedan.
+- **Lecturas secuenciales:** `categories` (205 000 lecturas, 340 filas), `cantones` y `category_groups` son tablas chicas que ya se guardan en caché en la aplicación; `notifications` usa su índice en el camino caliente (0,33 ms por consulta). No hace falta un índice nuevo.
+- **Escrituras:** `user_action_audit` (180 MB) e `interaction_events` son las que más crecen después del directorio; las tablas nuevas de la ronda Yelp (`dir_place_activity_*`) están vacías.
+
+### 2.6 Cambios por el diagnóstico (migración 605)
+
+- Se quitan `dir_places_search` y `dir_place_history_place`, que nadie usa: cada importación o edición de un lugar escribe menos.
+- `pro-identity-quota-prune` pasa de cada minuto a una vez por hora (minuto 17). Son 24 corridas al día en lugar de 1 441.
+- Un trabajo diario (03:41) borra de `cron.job_run_details` lo que tenga más de 7 días.
+- Pendiente (no es del directorio y necesita decisión): revisar la publicación de Realtime y las suscripciones. Es el mayor consumo que queda en la base.
+- Para medir el efecto de la 597 y de la caché del borde, volver a correr el diagnóstico en unos días y comparar los bloques temporales de `dir_search`. Las estadísticas no se reinician desde aquí.
 
 ## 3. Cambios (todos en `test`)
 
