@@ -559,5 +559,8 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 - [ ] Un negocio retirado da 404 y no vuelve a aparecer en una caída posterior, tampoco en el celular, en inglés, en su menú ni con parámetros en la dirección, aunque solo se haya abierto desde un enlace dentro de la app. Si se publica de nuevo, se ve la ficha nueva.
 - [ ] La pantalla 503 se recarga sola como mucho 3 veces (cada 5 s) y luego se queda quieta; con el almacenamiento del navegador bloqueado no se recarga sola, pero el botón Reintentar funciona.
 - [ ] Antes de cada despliegue, la prueba del Worker abre una ficha real en español y en inglés (200) y una ficha inexistente (404); si alguna da 503 o 500, el despliegue no sigue.
+- [ ] La portada se guarda y se sirve rápido (`X-CCR-Edge-Cache: HIT` en la segunda visita, cerca de 0,1 s). Si sigue en MISS, la cabecera `X-CCR-Not-Kept` del Worker de test dice qué llamada falló al dibujarla.
+- [ ] Si la base falla un momento al abrir la portada, la visita siguiente ya no la muestra con la franja de profesionales vacía: se vuelve a leer y aparece llena.
+- [ ] Si la base deja de responder un momento, las páginas vuelven solas a los 30 s: no queda un servidor fallando todo después de que la base volvió.
 - [ ] Cuando se muestra una copia o el 503, `X-CCR-Origin-Status` dice qué falló y `X-CCR-Origin-Supabase` si fue la base (`failing`) o un error nuestro (`ok`).
 - [ ] Justo después de un despliegue, ninguna página pública sale sin estilos.

@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { professionalRevision } from "@/lib/cache/professional-revision";
 import { parseWorkHours, type WorkHours } from "@/lib/work-hours";
@@ -31,7 +31,7 @@ async function readIndex(): Promise<WorkHoursIndex> {
   return index;
 }
 
-const cachedIndex = unstable_cache(
+const cachedIndex = cleanCache(
   async (revision: string) => { void revision; return readIndex(); },
   ["public-professional-work-hours-v1"],
   { revalidate: 300, tags: ["public-professionals"] },

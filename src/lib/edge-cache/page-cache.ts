@@ -2,7 +2,6 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { mobileDownloadPlatform } from "../mobile-download-platform";
 import { prefersNativeIosAppBanner } from "../mobile/smart-app-banner";
 import { PLACE_SECTIONS } from "../directory/place-verticals";
-import { SUPABASE_FAILURE_STAMP } from "../supabase/bounded-fetch";
 import { GONE_STORE, type GoneStore } from "./gone-marks";
 import { unavailableResponse } from "./unavailable-page";
 
@@ -154,12 +153,15 @@ async function noteGone(cache: Cache, request: Request, response: Response, key:
 }
 
 const goneStorage = new AsyncLocalStorage<GoneStore>();
+/** What failed in this request's render; null outside the Worker cache. */
+type Run = GoneStore | null;
+const failedSince = (run: Run, startedAt: number) => !!run && run.failedAt >= startedAt;
 (globalThis as unknown as Record<symbol, unknown>)[GONE_STORE] = goneStorage;
 
-type Failure = { origin: string; supabase: "failing" | "ok" | "unknown" };
+type Failure = { origin: string; supabase: "failing" | "ok" | "unknown"; what?: string };
 
-function failureOf(response: Response | null, startedAt: number): Failure {
-  return { origin: response ? String(response.status) : "exception", supabase: lastSupabaseFailure() >= startedAt ? "failing" : "ok" };
+function failureOf(response: Response | null, run: Run, startedAt: number): Failure {
+  return { origin: response ? String(response.status) : "exception", supabase: failedSince(run, startedAt) ? "failing" : "ok", ...(run?.failures.length ? { what: run.failures.join(" ") } : {}) };
 }
 
 /** The path only: never the query, a cookie or a header. */
@@ -169,15 +171,25 @@ function logFailure(request: Request, failure: Failure) {
   else console.warn(line);
 }
 
-function explained(response: Response, failure: Failure): Response {
+// Why a page was not kept (2026-11-30: the home was MISS on every request): one log line, and the last reasons per path in
+// this isolate for the X-CCR-Not-Kept header of the test Worker (CCR_SERVER_TIMING=1). Call and status only, no data.
+const notKeptReasons = new Map<string, string>();
+function notKept(key: Request, pathname: string, run: GoneStore) {
+  const what = run.failures.join(" ") || "unknown";
+  console.warn(`[page-cache] not kept ${JSON.stringify({ path: pathname, what })}`);
+  notKeptReasons.delete(key.url);
+  notKeptReasons.set(key.url, what);
+  if (notKeptReasons.size > 100) notKeptReasons.delete(notKeptReasons.keys().next().value!);
+}
+
+function explained(response: Response, failure: Failure, debug = false): Response {
   response.headers.set("X-CCR-Origin-Status", failure.origin);
   response.headers.set("X-CCR-Origin-Supabase", failure.supabase);
+  // What failed (calls and statuses) only on the test Worker (CCR_SERVER_TIMING=1); the log has it everywhere.
+  if (debug && failure.what) response.headers.set("X-CCR-Origin-Failed", failure.what);
   return response;
 }
 
-function lastSupabaseFailure(): number {
-  return Number((globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] ?? 0) || 0;
-}
 
 function withState(response: Response, state: string, restoreCacheControl = false): Response {
   const out = new Response(response.body, response);
@@ -215,9 +227,9 @@ function storable(response: Response, pathname: string): boolean {
 }
 
 /** Buffers the second copy of the body and stores it unless a Supabase call failed after `startedAt`. */
-async function store(cache: Cache, key: Request, response: Response, body: ReadableStream<Uint8Array>, startedAt: number, pathname: string) {
+async function store(cache: Cache, key: Request, response: Response, body: ReadableStream<Uint8Array>, run: Run, startedAt: number, pathname: string) {
   const buffered = await new Response(body).arrayBuffer();
-  if (lastSupabaseFailure() >= startedAt) return;
+  if (failedSince(run, startedAt)) return notKept(key, pathname, run!);
   await put(cache, key, response, buffered, startedAt, pathname);
 }
 
@@ -285,18 +297,20 @@ async function tryHandle<E, C>(request: Request, env: E, ctx: C, handle: Handle<
 type Rendered = { response: Response | null; body: ArrayBuffer | null; degraded: boolean; startedAt: number };
 
 /** Renders to the end (nothing streamed): only used when there is an earlier copy to fall back to. */
-async function renderWhole<E, C>(request: Request, env: E, ctx: C, handle: Handle<E, C>): Promise<Rendered> {
+async function renderWhole<E, C>(request: Request, env: E, ctx: C, handle: Handle<E, C>, run: Run): Promise<Rendered> {
   const startedAt = Date.now() - 1;
   const response = await tryHandle(request, env, ctx, handle);
   let body: ArrayBuffer | null = null;
   try {
     body = response?.body ? await response.arrayBuffer() : null;
   } catch {
-    logFailure(request, failureOf(null, startedAt));
+    logFailure(request, failureOf(null, run, startedAt));
     return { response: null, body: null, degraded: true, startedAt };
   }
-  if (!response || response.status >= 500) logFailure(request, failureOf(response, startedAt));
-  return { response, body, degraded: lastSupabaseFailure() >= startedAt, startedAt };
+  if (!response || response.status >= 500) logFailure(request, failureOf(response, run, startedAt));
+  const degraded = failedSince(run, startedAt);
+  if (degraded && response?.status === 200) notKept(cacheKey(request), new URL(request.url).pathname, run!);
+  return { response, body, degraded, startedAt };
 }
 
 async function keepRendered(cache: Cache, key: Request, request: Request, rendered: Rendered) {
@@ -310,9 +324,9 @@ async function keepRendered(cache: Cache, key: Request, request: Request, render
 export async function withAnonymousPageCache<E, C extends Ctx>(request: Request, env: E, ctx: C, next: Handle<E, C>): Promise<Response> {
   const cache = edgeCache();
   // Every request, not only the cached paths: a place is also read from other addresses (an encoded slug, for one).
-  const handle: Handle<E, C> = cache
-    ? (r, e, c) => goneStorage.run({ gone: (scope) => mark(cache, request, scope) }, () => next(r, e, c))
-    : next;
+  const debug = (env as { CCR_SERVER_TIMING?: string } | undefined)?.CCR_SERVER_TIMING === "1";
+  const run: Run = cache ? { gone: (scope) => mark(cache, request, scope), failures: [], failedAt: 0, failCount: 0 } : null;
+  const handle: Handle<E, C> = run ? (r, e, c) => goneStorage.run(run, () => next(r, e, c)) : next;
   const head = request.method === "HEAD";
   const pathname = new URL(request.url).pathname;
   if (!isPublicDirectoryPath(pathname) || (request.method !== "GET" && !head)) return handle(request, env, ctx);
@@ -320,18 +334,23 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
     const startedAt = Date.now() - 1;
     if (!documentRequest(request)) {
       const live = await handle(request, env, ctx);
-      if (cache && removed(request, live) && lastSupabaseFailure() < startedAt) await noteGone(cache, request, live, null);
+      if (cache && removed(request, live) && !failedSince(run, startedAt)) await noteGone(cache, request, live, null);
       return cache ? withState(live, "BYPASS") : live;
     }
     const live = await tryHandle(request, env, ctx, handle);
-    const failure = failureOf(live, startedAt);
+    const failure = failureOf(live, run, startedAt);
     const failed = !live || live.status >= 500;
     if (failed) logFailure(request, failure);
     if (cache && live && removed(request, live) && failure.supabase === "ok") await noteGone(cache, request, live, null);
-    const answer = failed ? explained(unavailableResponse(request, live), failure) : live;
+    const answer = failed ? explained(unavailableResponse(request, live), failure, debug) : live;
     return cache ? withState(answer, "BYPASS") : answer;
   }
   const key = cacheKey(request);
+  const why = (response: Response) => {
+    const what = debug && notKeptReasons.get(key.url);
+    if (what) response.headers.set("X-CCR-Not-Kept", what);
+    return response;
+  };
   let cached: Response | undefined;
   try {
     const [copy, removedAt] = await Promise.all([cache.match(key), goneAt(cache, request)]);
@@ -351,31 +370,31 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
     if (!refreshing.has(key.url)) {
       refreshing.add(key.url);
       const fresh = new Request(request.url, { method: "GET", headers: request.headers });
-      ctx.waitUntil(renderWhole(fresh, env, ctx, handle).then((r) => keepRendered(cache, key, fresh, r))
+      ctx.waitUntil(renderWhole(fresh, env, ctx, handle, run).then((r) => keepRendered(cache, key, fresh, r))
         .catch(() => undefined).finally(() => refreshing.delete(key.url)));
     }
-    return kept("STALE");
+    return why(kept("STALE"));
   }
   const usable = (limit: number) => !!cached && age < limit;
   if (!usable(staleIfErrorSeconds(pathname))) {
     // Nothing to fall back to: stream the page as it renders (a HEAD request never stores, it has no body).
     const startedAt = Date.now() - 1;
     const response = await tryHandle(request, env, ctx, handle);
-    const failure = failureOf(response, startedAt);
+    const failure = failureOf(response, run, startedAt);
     const falseMissing = isGone(response) && failure.supabase === "failing";
     if (!response || response.status >= 500 || falseMissing) {
       logFailure(request, failure);
-      return withState(explained(unavailableResponse(request, response), failure), "MISS");
+      return withState(explained(unavailableResponse(request, response), failure, debug), "MISS");
     }
     if (removed(request, response) && failure.supabase === "ok") await noteGone(cache, request, response, key);
-    if (head || !storable(response, pathname)) return withState(response, "MISS");
+    if (head || !storable(response, pathname)) return why(withState(response, "MISS"));
     const [forClient, forCache] = response.body!.tee();
-    ctx.waitUntil(store(cache, key, response, forCache, startedAt, pathname).catch(() => undefined));
-    return withState(new Response(forClient, response), "MISS");
+    ctx.waitUntil(store(cache, key, response, forCache, run, startedAt, pathname).catch(() => undefined));
+    return why(withState(new Response(forClient, response), "MISS"));
   }
   // There is an earlier copy: wait for the whole page, so a failure half-way can still be replaced.
   const startedAt = Date.now() - 1;
-  const work = renderWhole(request, env, ctx, handle);
+  const work = renderWhole(request, env, ctx, handle, run);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const patience = new Promise<null>((resolve) => { timer = setTimeout(() => resolve(null), usable(STALE_IF_DEGRADED_SECONDS) ? RENDER_PATIENCE_RECENT_MS : RENDER_PATIENCE_MS); });
   const rendered = await Promise.race([work, patience]);
@@ -388,9 +407,9 @@ export async function withAnonymousPageCache<E, C extends Ctx>(request: Request,
   const partial = !failed && rendered!.degraded && status === 200 && usable(STALE_IF_DEGRADED_SECONDS);
   if (failed || partial) {
     const origin = !rendered ? "timeout" : partial ? "partial" : rendered.response ? String(status) : "exception";
-    const failure: Failure = { origin, supabase: (rendered ? rendered.degraded : lastSupabaseFailure() >= startedAt) ? "failing" : rendered ? "ok" : "unknown" };
+    const failure: Failure = { origin, supabase: (rendered ? rendered.degraded : failedSince(run, startedAt)) ? "failing" : rendered ? "ok" : "unknown", ...(run?.failures.length ? { what: run.failures.join(" ") } : {}) };
     if (!rendered) logFailure(request, failure);
-    return explained(kept("STALE-IF-ERROR"), failure);
+    return explained(kept("STALE-IF-ERROR"), failure, debug);
   }
   return withState(new Response(rendered!.body, rendered!.response!), "MISS");
 }

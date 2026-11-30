@@ -1,7 +1,16 @@
 import { usesLocalProNodeCache } from "@/lib/cache/local-pro-runtime";
 import "server-only";
-import { revalidateTag, unstable_cache } from "next/cache";
+import { revalidateTag } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { buildApprovedCatalog, type ApprovedCatalog } from "./approved-catalog";
+import { requestStore } from "@/lib/edge-cache/gone-marks";
+
+/** Built while Supabase failed in this request (a 503 "schema cache" sends it to the reduced query): never published. */
+async function buildClean(): Promise<{ catalog: ApprovedCatalog; clean: boolean }> {
+  const before = requestStore()?.failCount ?? 0;
+  const catalog = await buildApprovedCatalog();
+  return { catalog, clean: (requestStore()?.failCount ?? 0) === before };
+}
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 
 // Only public catalogue data. Separate projects even when they share an R2 bucket.
@@ -16,7 +25,7 @@ type Bucket = {
 const LOCAL_TAG = "approved-public-catalog";
 // Node's data cache is shared by route and server-component bundles. In
 // Cloudflare we use explicit R2 publication because tag cache is not configured.
-const localCatalog = unstable_cache(async (project: string) => {
+const localCatalog = cleanCache(async (project: string) => {
   void project;
   return buildApprovedCatalog();
 }, ["approved-public-catalog-v1"], { revalidate: TTL_MS / 1000, tags: [LOCAL_TAG] });
@@ -67,7 +76,8 @@ export async function getApprovedCatalog({ refresh = false } = {}): Promise<Appr
           lastBackgroundRefresh = Date.now();
           const etag = previous!.etag;
           waitUntil((async () => {
-            const catalog = await buildApprovedCatalog();
+            const { catalog, clean } = await buildClean();
+            if (!clean) return;
             await r2.put(key, JSON.stringify({ catalog, expiresAt: Date.now() + TTL_MS }), { onlyIf: { etagMatches: etag } });
           })().catch(() => undefined));
         }
@@ -76,9 +86,9 @@ export async function getApprovedCatalog({ refresh = false } = {}): Promise<Appr
     } catch { /* A cache outage must not prevent a fresh database read. */ }
   }
 
-  const catalog = await buildApprovedCatalog();
+  const { catalog, clean } = await buildClean();
   const snapshot = { catalog, expiresAt: Date.now() + TTL_MS };
-  {
+  if (clean || refresh) {
     try {
       // A refresh that started before an admin edit must not overwrite its result.
       const written = await withPromiseTimeout(r2.put(key, JSON.stringify(snapshot), {

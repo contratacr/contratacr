@@ -2,7 +2,7 @@ import { assistantExternalTopics } from "@/lib/privacy/assistant-topics";
 import { NextResponse } from "next/server";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import {
@@ -239,7 +239,7 @@ function sanitizeHistory(value: unknown): HistoryMessage[] {
 // El catálogo de servicios cambia cuando el panel de administración aprueba uno
 // nuevo, o sea casi nunca; se leía entero (hasta 500 filas) en CADA pregunta al
 // asistente. Cinco minutos, el mismo acuerdo que ya tiene la búsqueda.
-const catalogoCacheado = unstable_cache(
+const catalogoCacheado = cleanCache(
   async () => {
     const { data, error } = await createAdminClient()
       .from("categories")

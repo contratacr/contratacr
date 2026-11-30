@@ -19,7 +19,7 @@ import { FindByZone } from "@/components/landing/find-by-zone";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
 import { getZoneCoverage } from "@/lib/queries/professionals";
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { CheckCircle2 } from "lucide-react";
@@ -119,7 +119,7 @@ async function HomeZoneCoverage() {
 
 // A failed count throws inside the cache, so an outage is never cached as zeros for ten minutes; the caller renders
 // the zones block without counts instead (outage 2026-11-29).
-const companiesByProvinceCached = unstable_cache(async (): Promise<Record<string, number>> => {
+const companiesByProvinceCached = cleanCache(async (): Promise<Record<string, number>> => {
   const db = createAdminClient();
   const entries = await Promise.all(PROVINCES.map(async (p) => {
     const { count, error } = await db.from("dir_places").select("id", { count: "exact", head: true }).eq("status", "published").eq("admin_area_1", p.name);
@@ -131,7 +131,7 @@ const companiesByProvinceCached = unstable_cache(async (): Promise<Record<string
 const companiesByProvince = () => companiesByProvinceCached().catch(() => null);
 
 /** Published professionals whose base province is each province (same visibility rule as the public listings). */
-const prosByProvinceCached = unstable_cache(async (): Promise<Record<string, number>> => {
+const prosByProvinceCached = cleanCache(async (): Promise<Record<string, number>> => {
   const db = createAdminClient();
   const entries = await Promise.all(PROVINCES.map(async (p) => {
     const { count, error } = await db.from("professionals").select("id", { count: "exact", head: true })

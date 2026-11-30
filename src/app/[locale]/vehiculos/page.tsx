@@ -6,7 +6,7 @@ import {DirectoryShell} from '@/components/directory/directory-shell';
 import {VehiclesHome} from '@/components/directory/vehicles-home';
 import {searchSlots} from '@/components/directory/search-section';
 import {loadDirectorySearch,type SearchPageParams} from '@/lib/directory/search-server';
-import {unstable_cache} from 'next/cache';
+import { cleanCache } from '@/lib/edge-cache/clean-cache';
 
 // LOCAL PRO ONLY (V4 + F6, development only like /negocios): /vehiculos landing with the shared directory search.
 // Make chips: only makes with at least one public listing (neutral alphabetical order).
@@ -14,7 +14,7 @@ export const dynamic='force-dynamic';
 // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the make chips read up to 2000 rows on every visit.
 // They change only when a listing is published, so they are cached for 10 minutes; an error throws inside the cache so
 // an outage is never stored, and the page then shows no chips instead of waiting.
-const vehicleMakes=unstable_cache(async()=>{
+const vehicleMakes=cleanCache(async()=>{
  const rows=await createAdminClient().from('public_vehicle_listings').select('make_slug,make_name').limit(2000);
  if(rows.error)throw new Error('vehicle makes failed');
  return [...new Map((rows.data??[]).map(r=>[r.make_slug as string,{slug:r.make_slug as string,name:r.make_name as string}])).values()].sort((a,b)=>a.name.localeCompare(b.name,'es'));

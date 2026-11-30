@@ -1,35 +1,61 @@
+import { requestStore } from "../edge-cache/gone-marks";
+
 // Bounded fetch for the server Supabase clients (outage 2026-11-29: the test database stopped answering, every
 // PostgREST call hung for 30-120 s, server renders piled up and the Worker died with Cloudflare 1102).
-// * Each REST/RPC/auth request is aborted after REQUEST_TIMEOUT_MS. postgrest-js turns the AbortError into an ordinary
-//   `{error}` result (no retry), so pages render without the optional block instead of hanging.
-// * Circuit breaker: after BREAKER_TIMEOUTS timeouts within BREAKER_WINDOW_MS, new requests fail at once for
-//   BREAKER_OPEN_MS. Then it is half-open: requests go through again, a single further timeout reopens it and the
-//   first answer closes it. A page with ten sequential waves then costs one timeout, not ten, and a dead database
-//   is not hammered by requests nobody waits for. Module state holds only timestamps (never a pending promise).
-// * A 503/504/52x answer (PGRST002 "Could not query the database for the schema cache" while the database is down)
-//   counts like a timeout. The clients also pass `db: { retry: false }`: postgrest-js otherwise retries GETs on 503
-//   three times with 1-4 s pauses (about 11 s per query on a cold isolate).
+// * Each REST/RPC/auth request is aborted after the timeout. postgrest-js turns the AbortError into an ordinary `{error}`
+//   result (no retry), so pages render without the optional block instead of hanging.
+// * Circuit breaker, per isolate (2026-11-30: an isolate kept failing every call in ~100 ms):
+//   - closed: BREAKER_FAILURES unavailability signals within BREAKER_WINDOW_MS open it. Only real unavailability counts:
+//     a timeout, or a 503/504/52x answer (PGRST002 "Could not query the database for the schema cache"). A 500 is one bad
+//     RPC or statement, the database answered: it never counts;
+//   - open: every call fails at once for BREAKER_OPEN_MS, so a dead database costs one timeout per page, not ten;
+//   - half-open after that: exactly one call goes through as the probe while the others still fail at once. Any answer
+//     under 500 closes it; a 500 too (the database answered), a timeout or 503/504/52x opens it again, and a probe that
+//     ends in another way (network error) lets the next call probe. Never stuck: if the probe has not settled by its
+//     deadline (timeout + 1 s), the next call probes.
+// * The clients also pass `db: { retry: false }`: postgrest-js otherwise retries GETs on 503 three times with 1-4 s pauses.
 // * Storage and Edge Function calls (uploads, long jobs) keep the unbounded platform fetch.
 const REQUEST_TIMEOUT_MS = 5_000;
-const BREAKER_TIMEOUTS = 3;
+const BREAKER_FAILURES = 3;
 const BREAKER_WINDOW_MS = 30_000;
 const BREAKER_OPEN_MS = 30_000;
 
-let recentTimeouts: number[] = [];
+type BreakerState = "closed" | "open" | "half-open";
+let state: BreakerState = "closed";
+let recentFailures: number[] = [];
 let openUntil = 0;
-// Set when the breaker opens, cleared by the first answer: while set, one timeout is enough to reopen.
-let tripped = false;
+// Until when the probe owns the half-open state. A deadline, not a flag cleared in `finally`: a probe whose fetch never
+// settles (its request cancelled, the platform dropping it) must not lock the isolate again.
+let probeUntil = 0;
+const PROBE_MARGIN_MS = 1_000;
+
+/** Tests only: back to a closed breaker. */
+export function resetSupabaseBreaker() {
+  state = "closed"; recentFailures = []; openUntil = 0; probeUntil = 0;
+}
+/** Tests and diagnostics: the breaker's state now. */
+export function supabaseBreakerState(): BreakerState {
+  if (state === "open" && Date.now() >= openUntil) return "half-open";
+  return state;
+}
 
 // IO budget (2026-11-29): the Worker's anonymous page cache (src/lib/edge-cache/page-cache.ts) must never store a page
-// rendered while Supabase was failing. Every failure stamps the time on the isolate's global scope (shared by the
-// Worker wrapper and the Next handler); a page whose render overlapped a failure is served but not stored.
+// rendered while Supabase was failing. Each failure is noted in the store of the request it belongs to (gone-marks.ts:
+// what failed, for the log) and, outside a request, as a time on the isolate's global scope.
 export const SUPABASE_FAILURE_STAMP = "__ccrSupabaseLastFailureAt";
-function stampFailure(now: number) {
+function noteFailure(reason: string) {
+  const now = Date.now();
   (globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] = now;
+  const store = requestStore();
+  if (store) {
+    store.failedAt = now;
+    store.failCount += 1;
+    if (store.failures.length < 8 && !store.failures.includes(reason)) store.failures.push(reason);
+  }
 }
 /** A render left out data it normally shows without a fetch failing (its own shorter time limit): not a page to keep. */
-export function markDegradedRender() {
-  stampFailure(Date.now());
+export function markDegradedRender(reason = "degraded") {
+  noteFailure(reason);
 }
 
 function abortError(message: string): Error {
@@ -38,29 +64,49 @@ function abortError(message: string): Error {
   return error;
 }
 
-function noteTimeout(now: number) {
-  recentTimeouts = recentTimeouts.filter((t) => now - t < BREAKER_WINDOW_MS);
-  recentTimeouts.push(now);
-  if (tripped || recentTimeouts.length >= BREAKER_TIMEOUTS) {
-    tripped = true;
-    openUntil = now + BREAKER_OPEN_MS;
-    recentTimeouts = [];
-  }
+function open(now: number) {
+  state = "open";
+  openUntil = now + BREAKER_OPEN_MS;
+  recentFailures = [];
 }
 
-function unbounded(input: RequestInfo | URL): boolean {
-  const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+function unavailable(now: number, probe: boolean) {
+  if (probe || state !== "closed") return open(now);
+  recentFailures = recentFailures.filter((t) => now - t < BREAKER_WINDOW_MS);
+  recentFailures.push(now);
+  if (recentFailures.length >= BREAKER_FAILURES) open(now);
+}
+
+function answered(probe: boolean) {
+  if (probe) { state = "closed"; recentFailures = []; }
+}
+
+function urlOf(input: RequestInfo | URL): string {
+  return typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+}
+
+/** What was called, for the log: the RPC or table, never the query string. */
+function target(url: string): string {
+  const path = (() => { try { return new URL(url).pathname; } catch { return ""; } })();
+  return path.replace(/^\/rest\/v1\/rpc\//, "rpc:").replace(/^\/rest\/v1\//, "table:").replace(/^\/auth\/v1\//, "auth:").slice(0, 60);
+}
+
+function unbounded(url: string): boolean {
   return url.includes("/storage/v1/") || url.includes("/functions/v1/");
 }
 
 export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fetch {
   return async (input, init) => {
-    if (unbounded(input)) return fetch(input, init);
+    const url = urlOf(input);
+    if (unbounded(url)) return fetch(input, init);
     const now = Date.now();
-    if (now < openUntil) {
-      stampFailure(now);
+    if (state === "open" && now >= openUntil) state = "half-open";
+    let probe = false;
+    if (state === "open" || (state === "half-open" && now < probeUntil)) {
+      noteFailure(`breaker:${target(url)}`);
       throw abortError("supabase-unavailable");
     }
+    if (state === "half-open") { probe = true; probeUntil = now + timeoutMs + PROBE_MARGIN_MS; }
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -75,19 +121,21 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fet
     }
     try {
       const response = await fetch(input, { ...init, signal: controller.signal });
-      // Any 5xx (also a 500 from a statement timeout) marks the render as degraded for the page cache.
-      if (response.status >= 500) stampFailure(Date.now());
-      if (response.status === 503 || response.status === 504 || response.status >= 520) noteTimeout(Date.now());
-      else tripped = false;
+      // Any 5xx (also a 500 from a statement timeout) marks the render as degraded for the page cache; only
+      // unavailability moves the breaker.
+      if (response.status >= 500) noteFailure(`${response.status}:${target(url)}`);
+      if (response.status === 503 || response.status === 504 || response.status >= 520) unavailable(Date.now(), probe);
+      else answered(probe);
       return response;
     } catch (error) {
-      stampFailure(Date.now());
+      noteFailure(`${timedOut ? "timeout" : "error"}:${target(url)}`);
       if (timedOut) {
-        noteTimeout(Date.now());
+        unavailable(Date.now(), probe);
         throw abortError("supabase-timeout");
       }
       throw error;
     } finally {
+      if (probe) probeUntil = 0;
       clearTimeout(timer);
       outer?.removeEventListener("abort", onOuterAbort);
     }

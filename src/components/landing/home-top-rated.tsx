@@ -20,7 +20,7 @@ export async function HomeTopRated() {
   const t = await getTranslations("landing.topRated");
   const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
   const [pros, ...places] = await Promise.all([
-    Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500)]).catch(() => [] as ProfessionalCardData[]),
+    Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500, "home-top-rated")]).catch(() => [] as ProfessionalCardData[]),
     ...["restaurantes", "cafes", "farmacias", "supermercados", "belleza", "talleres"].map((s) => loadTopPlaces(s)),
   ]);
   const items = [

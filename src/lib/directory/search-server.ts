@@ -42,7 +42,7 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
   if((search.error as {code?:string}).code==='22023')return {ok:false,values,reason:'invalid'};
   console.error('[directorio] search failed',(search.error as {code?:string}).code);
   // «La búsqueda no está disponible» is a 200 page without the list: never keep it, and prefer an earlier copy.
-  markDegradedRender();
+  markDegradedRender("search:degraded");
   return {ok:false,values,reason:'unavailable'};
  }
  const result=search.data as DirectorySearchResult,rawFacets=facets.error?null:facets.data as DirectoryFacets;

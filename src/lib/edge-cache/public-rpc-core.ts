@@ -112,7 +112,7 @@ export async function readThroughCache<T>(source:RpcSource,name:string,args:Reco
  // Database failing (IO budget, PGRST002, timeouts): an old good answer beats an error page. The page it goes into is not
  // one to keep (page-cache.ts), whatever kind of error it was.
  if(found&&found.ageSeconds<(opts.maxErrorSeconds??KEEP_SECONDS)&&await alive(cache,key,found.storedAt)){
-  markDegradedRender();
+  markDegradedRender(`kept:${name}`);
   console.warn('[public-rpc] database failing, kept answer used',name,fresh.error?.message);
   return {data:found.data as T,error:null,cache:'STALE'};
  }

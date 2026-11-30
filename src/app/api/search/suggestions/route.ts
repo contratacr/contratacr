@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
 import {
   searchCategories,
@@ -124,13 +124,14 @@ export async function GET(req: NextRequest) {
   });
 }
 
-const categoriasVisiblesCacheadas = unstable_cache(
+const categoriasVisiblesCacheadas = cleanCache(
   async () => {
     const { createAdminClient } = await import("@/lib/supabase/admin");
-    const { data } = await createAdminClient()
+    const { data, error } = await createAdminClient()
       .from("categories")
       .select("id, name, name_en, is_hidden")
       .eq("is_hidden", false);
+    if (error) throw error; // an empty list is never kept for two minutes
     return (data ?? []) as Array<{ id: string; name: string | null; name_en: string | null }>;
   },
   ["search-suggestions-categorias-visibles"],

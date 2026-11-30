@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { languageOfficialId } from "@/lib/data/languages";
@@ -44,7 +44,7 @@ async function leerOpciones(): Promise<OpcionesDeFiltro> {
   return { languages: Array.from(idiomas), insurers: Array.from(aseguradoras) };
 }
 
-const leerOpcionesEnCache = unstable_cache(leerOpciones, ["opciones-de-filtro-v1"], {
+const leerOpcionesEnCache = cleanCache(leerOpciones, ["opciones-de-filtro-v1"], {
   revalidate: SEGUNDOS_DE_CACHE,
   tags: ["public-professionals"],
 });

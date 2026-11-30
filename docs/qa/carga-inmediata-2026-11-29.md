@@ -226,3 +226,22 @@ Bugs stay visible: `X-CCR-Origin-Status` and `X-CCR-Origin-Supabase` (`failing`,
 | Place removed, then a new outage | 404, then 500 | 404, then 503 (this run had a single variant; the other variants are covered by the spec) |
 
 Also: a copy whose stylesheets or scripts are not in this Worker's assets (an earlier deploy) is never served, fresh or not.
+
+## 12. Breaker lock-in and the home never kept (2026-11-30, test)
+
+**Seen.** At 17:54 UTC four requests in a row on one isolate (alive about 12 s) failed in about 100 ms: its Supabase breaker was open. `/` answered MISS on every request (5.2 to 6.1 s at 14:58, 17:54, 17:59; 0.3 to 0.5 s at 18:00, still MISS), and places stayed STALE: their refresh was never kept either. Lists were kept (HIT).
+
+**Why the home was never kept.** A page was kept only when no Supabase failure was stamped in its isolate while it rendered, and the stamp was isolate-wide. Every failure counted: one from another request, or from background work an earlier request left running (a stale `unstable_cache` revalidation that times out, say). Which call fails on test could not be read from here: the anon key cannot run these reads, and there is no observability access outside the deploy's tail step.
+
+**Change.**
+- `bounded-fetch.ts`: each failure is recorded in the request it belongs to (the per-request store of `gone-marks.ts`), with what failed (`timeout:rpc:<name>`, `503:table:<name>`, `out-of-time:home-places`…). The page cache keeps a page unless its own render failed.
+- Pages that are not kept log `[page-cache] not kept {"path","what"}`. On the test Worker (`CCR_SERVER_TIMING=1`) the next answer for that address carries `X-CCR-Not-Kept`, and a copy or a 503 carries `X-CCR-Origin-Failed`; production only logs them.
+- Breaker:
+  - Only timeouts and 503/504/52x count (never a 500).
+  - While open, nothing leaves the isolate.
+  - After 30 s exactly one call probes while the others still fail at once. The probe owns that state until a deadline (timeout + 1 s), not until its `finally`: a probe that never settles cannot lock the isolate. Any answer, a 500 included, closes it; a timeout or 503/504/52x opens it again; a network error lets the next call probe.
+- Cross-request caches. `searchProfessionalsUncached` catches a failure and returns `[]`, and `unstable_cache` kept that `[]` for 300 s, so every later home was "good" with an empty band. Every `unstable_cache` now goes through `cleanCache` (`clean-cache.ts`): a value computed while a Supabase failure was recorded in the request is returned to that request only, and is never stored. The root-layout catalogue's own R2 copy follows the same rule.
+  - Audit: 15 cached readers. `companiesByProvince`, `prosByProvince`, `vehicleMakes`, the section filter stats, the work-hours index, the supply counts, the filter options, the AI assistant catalogue and the approved catalogue already throw on an error. `getZoneCoverage` throws on an empty result. Fixed: `searchProfessionalsUncached` (its catch also marks the render), the `servicios` professionals total (cached `null`), the search-suggestions categories (ignored `error`) and the catalogue's R2 copy (a 503 "schema cache" switched it to the reduced query). React `cache()` is per request; there are no module memos of data on public server pages.
+- Tests: `tests/e2e/supabase-breaker-rules.spec.ts`, plus four cases in `edge-page-cache-rules.spec.ts`.
+
+**Not proven.** If `/` stays MISS after this deploy, `X-CCR-Not-Kept` names the call that fails in its own render.

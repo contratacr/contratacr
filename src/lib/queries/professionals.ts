@@ -2,7 +2,8 @@ import { normalizeCv, type CvProfile } from "@/lib/cv/model";
 import { nearbyContext, nearbyRank, compareNearby, ensureCantonBoundaries } from "@/lib/search/nearby";
 import { professionalRevision } from "@/lib/cache/professional-revision";
 import { cache } from "react";
-import { unstable_cache } from "next/cache";
+import { markDegradedRender } from "@/lib/supabase/bounded-fetch";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { cldThumb } from "@/lib/cloudinary";
 // Avatars stay on cldThumb here (not r2Thumb): the share card (opengraph-image.tsx, Satori) reads this URL and
 // cannot decode the WebP thumbnail; components apply r2Thumb themselves.
@@ -376,7 +377,7 @@ export async function searchProfessionals(
   return nationwide.filter((professional) => professional.videoconsulta || professional.coverage?.country);
 }
 
-const searchProfessionalsCached = unstable_cache(
+const searchProfessionalsCached = cleanCache(
   async (filters: SearchFilters, revision: string) => { void revision; return searchProfessionalsUncached(filters); },
   ["public-professional-search-v7-cantonal-nearby"],
   { revalidate: SEARCH_CACHE_SECONDS, tags: ["public-professionals"] },
@@ -754,6 +755,8 @@ async function searchProfessionalsUncached(
       return mapped;
     } catch (err) {
       console.error("[searchProfessionals] Supabase error:", err);
+      // Also an error that is not a fetch failure (a 4xx, a bad answer): the empty list is never kept (clean-cache-core.ts).
+      markDegradedRender("search-professionals");
     }
   }
 
@@ -782,7 +785,7 @@ export type ZoneCoverage = {
 // zona, así que diez minutos de retraso no se notan. Un resultado vacío NO se
 // guarda: si la base falló, la próxima visita vuelve a intentar.
 const COBERTURA_CACHE_SECONDS = 600;
-const getZoneCoverageCached = unstable_cache(
+const getZoneCoverageCached = cleanCache(
   async () => {
     const cobertura = await getZoneCoverageUncached();
     if (!cobertura.countryWide && Object.keys(cobertura.byProvince).length === 0) throw new Error("cobertura vacía");
@@ -1220,7 +1223,7 @@ async function getProfessionalBySlugUncached(
  *  y adelantar otras consultas en paralelo (ver la página del perfil). */
 export const fichaEnCache = cache((slug: string) => cachedProfessional(slug));
 
-const getProfessionalBySlugCached = unstable_cache(
+const getProfessionalBySlugCached = cleanCache(
   (slug: string, revision: string) => { void revision; return getProfessionalBySlugUncached(slug); },
   ["public-professional-detail-v2"],
   { revalidate: PERFIL_CACHE_SECONDS, tags: ["public-professionals"] },

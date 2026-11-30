@@ -40,7 +40,7 @@ export async function loadTopPlaces(only?: string): Promise<TopPlace[]> {
     }));
   })().catch(() => [] as TopPlace[]);
   // Out of time: the page goes without this band, so it is not a copy to keep (edge-cache/page-cache.ts).
-  return Promise.race([work, outOfTime<TopPlace[]>(work, [], 1800)]);
+  return Promise.race([work, outOfTime<TopPlace[]>(work, [], 1800, "home-places")]);
 }
 
 /** One business row of the phone home feed. */

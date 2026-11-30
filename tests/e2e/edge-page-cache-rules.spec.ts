@@ -2,8 +2,10 @@ import { test, expect } from "playwright/test";
 import { buildFilesOf, withAnonymousPageCache, EDGE_CACHE_HEADER } from "../../src/lib/edge-cache/page-cache";
 import { readThroughCache, type RpcSource } from "../../src/lib/edge-cache/public-rpc-core";
 import { RETRY_SCRIPT } from "../../src/lib/edge-cache/unavailable-page";
+import { cleanCacheWith } from "../../src/lib/edge-cache/clean-cache-core";
+import { boundedSupabaseFetch, resetSupabaseBreaker } from "../../src/lib/supabase/bounded-fetch";
 import { notePlaceGone } from "../../src/lib/edge-cache/gone-marks";
-import { SUPABASE_FAILURE_STAMP } from "../../src/lib/supabase/bounded-fetch";
+import { SUPABASE_FAILURE_STAMP, markDegradedRender } from "../../src/lib/supabase/bounded-fetch";
 
 // Rules of the Worker's anonymous page cache (src/lib/edge-cache/page-cache.ts), without a server: a fake caches.default,
 // fake assets and a fake Next handler. Incident 2026-11-30: every ES place answered 500 for about a minute.
@@ -41,7 +43,7 @@ test.afterAll(() => {
 const isCopy = (k: string) => k.includes("/page/");
 const copies = () => [...stored].filter(([k]) => isCopy(k)).map(([, r]) => r);
 const over = () => { (globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] = 0; };
-const fail = () => { (globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] = Date.now(); };
+const fail = (what = "500:rpc:dir_test") => { markDegradedRender(what); };
 const ask = async (handle: () => Response | Promise<Response>, url = PLACE, init: RequestInit = {}) => {
   const answer = await withAnonymousPageCache(new Request(url, init), env, ctx, async () => handle());
   const text = await answer.text();
@@ -409,6 +411,38 @@ test("HEAD uses a kept copy but never stores; other paths are untouched", async 
   expect(await ask(error500, "https://test.example/empleos")).toMatchObject({ status: 500, state: null, text: "raw error" });
 });
 
+test("only this request's own failures count: another request failing at the same time does not stop the page from being kept", async () => {
+  let release = () => {};
+  const slow = ask(() => new Promise<Response>((r) => { release = () => r(html()); }), LIST);
+  await later();
+  await ask(error500, SITE + "/negocios/otro"); // fails while the list is still rendering, in the same isolate
+  (globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] = Date.now(); // and a failure outside any request
+  release(); await slow;
+  expect(copies().length).toBe(1);
+  expect((await ask(() => html("x"), LIST)).state).toBe("HIT");
+});
+
+test("a page not kept says why: a log line, and on the test Worker the X-CCR-Not-Kept header of the next answer", async () => {
+  const lines: string[] = [], real = console.warn;
+  console.warn = (...a) => { lines.push(a.join(" ")); };
+  try {
+    const partial = () => { fail("timeout:rpc:dir_zone_counts"); return html(); };
+    await ask(partial, SITE + "/");
+    expect(copies().length).toBe(0);
+    expect(lines.join("\n")).toContain('[page-cache] not kept {"path":"/","what":"timeout:rpc:dir_zone_counts"}');
+    const debug = await withAnonymousPageCache(new Request(SITE + "/"), { ...env, CCR_SERVER_TIMING: "1" }, ctx, async () => html());
+    await debug.text(); await Promise.all(pending.splice(0));
+    expect(debug.headers.get("x-ccr-not-kept")).toBe("timeout:rpc:dir_zone_counts");
+    const plain = await ask(partial, SITE + "/");
+    expect(plain.headers.get("x-ccr-not-kept")).toBeNull(); // production: no header
+    const failed = await ask(error500, PLACE);
+    expect(failed.headers.get("x-ccr-origin-failed")).toBeNull(); // production: what failed is only in the log
+    const testWorker = await withAnonymousPageCache(new Request(PLACE + "?t=1"), { ...env, CCR_SERVER_TIMING: "1" }, ctx, async () => error500());
+    await testWorker.text(); await Promise.all(pending.splice(0));
+    expect(testWorker.headers.get("x-ccr-origin-failed")).toBe("500:rpc:dir_test");
+  } finally { console.warn = real; }
+});
+
 test("the 503 page reloads itself at most 3 times, and never when storage is blocked or does not keep what it writes", () => {
   type Store = { getItem(k: string): string | null; setItem(k: string, v: string): void; removeItem(k: string): void };
   const loads = (storage: () => Store) => {
@@ -427,4 +461,40 @@ test("the 503 page reloads itself at most 3 times, and never when storage is blo
   expect(loads(() => { throw new Error("SecurityError"); })).toBe(0);
   expect(loads(() => ({ getItem: () => null, setItem: () => {}, removeItem: () => {} }))).toBe(0);
   expect(loads(() => ({ getItem: () => null, setItem: () => { throw new Error("QuotaExceeded"); }, removeItem: () => {} }))).toBe(0);
+});
+
+// A cross-request cache (unstable_cache) on a kept page: a read that catches the error and returns [] must not leave that []
+// for the next requests (2026-11-30 review: the home band of professionals).
+test("a value read while Supabase failed is not kept across requests: request B neither gets it from the cache nor is kept on it", async () => {
+  const memo = new Map<string, unknown>();
+  const fakeUnstableCache = (<A extends unknown[], R>(fn: (...a: A) => Promise<R>, keys?: string[]) => async (...a: A): Promise<R> => {
+    const k = (keys ?? []).join("|") + JSON.stringify(a);
+    if (memo.has(k)) return memo.get(k) as R;
+    const v = await fn(...a); memo.set(k, v); return v; // like unstable_cache: only a value that resolved is kept
+  }) as Parameters<typeof cleanCacheWith>[0];
+  let database: number = 503;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async () => new Response(database === 200 ? '[{"name":"Ana"}]' : "{}", { status: database })) as typeof fetch;
+  resetSupabaseBreaker();
+  const db = boundedSupabaseFetch(1000);
+  // Like searchProfessionalsUncached: catches the failure and answers an empty list.
+  const pros = cleanCacheWith(fakeUnstableCache)(async () => {
+    const r = await db("https://db.example/rest/v1/professionals");
+    return r.ok ? ((await r.json()) as { name: string }[]).map((p) => p.name) : [];
+  }, ["home-pros"]);
+  const home = async () => html(`<p>${(await pros()).join(",") || "sin profesionales"}</p>${PAGE}`);
+  try {
+    const a = await ask(home, SITE + "/");
+    expect(a.text).toContain("sin profesionales");
+    expect(memo.size).toBe(0); // the [] was not kept
+    expect(copies().length).toBe(0); // and neither was A's page
+    const b = await ask(home, SITE + "/"); // still failing: B reads again, is not kept either
+    expect([b.text.includes("sin profesionales"), memo.size, copies().length]).toEqual([true, 0, 0]);
+    database = 200; resetSupabaseBreaker();
+    const c = await ask(home, SITE + "/");
+    expect(c.text).toContain("Ana");
+    expect([memo.size, copies().length]).toEqual([1, 1]);
+    database = 503;
+    expect((await ask(home, SITE + "/")).state).toBe("HIT"); // the good page
+  } finally { globalThis.fetch = realFetch; resetSupabaseBreaker(); }
 });

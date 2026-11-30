@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { catalogoParaElCliente } from "@/lib/data/server-category-catalog";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { PLACE_SECTIONS } from "@/lib/directory/place-verticals";
@@ -21,17 +21,18 @@ import { ServiciosClient } from "./servicios-client";
  * sección (las baldosas de "Empresas"). Si la cuenta falla, la baldosa se pinta
  * sin número: nunca un "0" inventado. Una falla total lanza y no se guarda.
  */
-const placeTotals = unstable_cache(async () => {
+const placeTotals = cleanCache(async () => {
   const entries = await Promise.all(PLACE_SECTIONS.map(async (s) => [s.section, await countDirectoryPlaces(s.section as SearchVertical, {})] as const));
   if (entries.every(([, n]) => n === null)) throw new Error("sin conteos");
   return Object.fromEntries(entries) as Record<string, number | null>;
 }, ["servicios-place-totals-v1"], { revalidate: 600 });
 
 /** Published professionals (same rule as the public listings), for the "Profesionales" tile. Null when the count fails. */
-const professionalsTotal = unstable_cache(async () => {
+const professionalsTotal = cleanCache(async () => {
   const { count, error } = await createAdminClient().from("professionals").select("id", { count: "exact", head: true })
     .eq("is_banned", false).eq("oculto_del_buscador", false).neq("verification_status", "rejected");
-  return error ? null : count;
+  if (error) throw new Error("professionals total failed"); // never kept: the caller shows no total this time
+  return count;
 }, ["servicios-professionals-total-v1"], { revalidate: 600 });
 
 export default async function ServiciosPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {

@@ -1,4 +1,4 @@
-import { unstable_cache } from "next/cache";
+import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sinOcultos } from "@/lib/queries/sin-ocultos";
 import { PROVINCES } from "@/lib/data/cr-geography";
@@ -61,7 +61,7 @@ async function computeSupplyCounts(): Promise<SupplyCounts> {
   }
 }
 
-const supplyCountsCached = unstable_cache(computeSupplyCounts, ["supply-counts-v2"], { revalidate: 3600 });
+const supplyCountsCached = cleanCache(computeSupplyCounts, ["supply-counts-v2"], { revalidate: 3600 });
 export async function getSupplyCounts(): Promise<SupplyCounts> {
   try {
     return await supplyCountsCached();
