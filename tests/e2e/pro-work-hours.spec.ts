@@ -38,8 +38,8 @@ async function saveHours(browser:Browser,baseURL:string,account:DisposableAccoun
 }
 async function provider(prefix:string,name:string,category?:string){
  const account=await createDisposableAccount({prefix,professional:true,publicDiscoverable:true});
- // With a category (assistant fixtures) the profile also sits in Atenas, Alajuela: the assistant searches by zone.
- await db.from('professionals').update({business_name:name,oculto_del_buscador:false,...(category?{category_id:category,professions:[category],provincia_id:'al',canton_id:'al-at'}:{})}).eq('id',account.professionalId!).throwOnError();
+ // With a category (assistant fixtures) the profile also sits in the canton of Alajuela (al-al): "en Alajuela" resolves to that canton.
+ await db.from('professionals').update({business_name:name,oculto_del_buscador:false,...(category?{category_id:category,professions:[category],provincia_id:'al',canton_id:'al-al'}:{})}).eq('id',account.professionalId!).throwOnError();
  return account;
 }
 const slugOf=async(id:string)=>(await db.from('professionals').select('slug').eq('id',id).single().throwOnError()).data!.slug as string;
