@@ -16,6 +16,9 @@ import type {WorkFilesPage} from '../../src/lib/pro/work-files';
 // stored file. A HEIC the browser cannot decode shows the "usted" message and sends nothing. The same tests run on WebKit
 // (Safari engine) in the webkit-mobile project: dispatch Pro Local with webkit=true. Delivery photos are reduced to the
 // 2 MiB the server stores.
+// WebKit sends page requests through the app's service worker, where page.route() cannot see them: block it here
+// so the specs read the exact request body the browser sends.
+test.use({serviceWorkers:'block'});
 const origin='http://127.0.0.1:3185',api='/api/pro/work-files',bucket='pro-work-files';
 const GPS={IFD0:{Artist:'PRIVATE_PHOTO_PREP_EXIF',ImageDescription:'LOCAL ONLY'},IFD3:{GPSLatitudeRef:'N',GPSLatitude:'9/1 56/1 1234/100',GPSLongitudeRef:'W',GPSLongitude:'84/1 5/1 678/100'}};
 const has=(bytes:Uint8Array,text:string)=>Buffer.from(bytes).includes(Buffer.from(text,'latin1'));
@@ -26,6 +29,8 @@ async function fixture(context:BrowserContext){
  try{
   const account=await db.auth.admin.getUserById(owner.id);expect((await db.auth.admin.updateUserById(owner.id,{user_metadata:{...account.data.user!.user_metadata,is_provider:true,role:'professional'}})).error).toBeNull();
   await db.from('profiles').update({is_provider:true,role:'professional'}).eq('id',owner.id).throwOnError();await db.from('pro_memberships').insert({user_id:owner.id,status:'active'}).throwOnError();
+  // Same Pro owner shape as pro-work-files.spec.ts: the job file and delivery writers require a professional profile.
+  await db.from('professionals').insert({profile_id:owner.id,category_id:'desarrollo_web',business_name:'Fotos locales',slug:'photo-prep-'+owner.id,whatsapp:'',provincia_id:'al',canton_id:'al-at',verification_status:'pending',is_banned:false,is_available:true}).throwOnError();
   const workId=crypto.randomUUID(),day=crTodayISO(),document=emptyBusiness();
   document.clients=[{id:'photo-prep-client',name:'Cliente local de fotos',email:'',phone:'',notes:'',archived:false}];
   document.work=[{id:workId,clientId:'photo-prep-client',client:'Cliente local de fotos',service:'Remodelación local de baño',stage:'scheduled',start:day+'T09:00:00-06:00',end:day+'T10:00:00-06:00',cancelled:false}];
