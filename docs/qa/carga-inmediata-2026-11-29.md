@@ -173,3 +173,36 @@ That gives roughly 9.5-10 MB gzip, not production's 6.9 MB. Pro is about 40 % of
 - after: 53079 KiB / **10898 KiB gzip** (-1508 KiB gzip, -12 %).
 
 The test budget in `scripts/ci/worker-size-budget.json` is now 11200 KiB.
+
+## 10. Pro Worker split (approved 2026-11-29, live on test 2026-11-30)
+
+Design: `docs/infra/pro-worker-split.md`.
+
+**Bundles** (CI, Cloudflare Compatibility run 46360212482):
+
+| Worker | Upload | gzip |
+| --- | --- | --- |
+| Main | 35 266 KiB | 7 387 KiB |
+| Pro | 31 366 KiB | 6 592 KiB |
+| Before the split (after step 0) | 53 085 KiB | 10 902 KiB |
+| Production, for reference | 31 053 KiB | 6 850 KiB |
+
+Size budgets: `test` 7 700 KiB, `test-pro` 6 900 KiB.
+
+**Routing.**
+- The first design used zone routes for the Pro Worker. That failed: the CI token has no Workers Routes permission (run 46359321804, "No access").
+- The safest alternative in place: the main Worker keeps `test.contratacr.com/*` and forwards the Pro paths through the service binding `PRO_WORKER`.
+- The workflow's smoke step checks that each path lands on the right Worker:
+  - main: `/`, `/dashboard/profesional`;
+  - pro: `/dashboard/pro`, `/es/dashboard/pro`, `/en/dashboard/pro`, `/api/pro/access` (401);
+  - a `/_pro/_next/...` file returns 200.
+
+**Live on test.contratacr.com** (2026-11-30):
+- **Main Worker, anonymous pages:** the isolate is reused (`main n=2…6`). First byte 0.22-0.44 s on `/`, `/terminos` and `/solicitudes`; an edge-cache HIT takes 0.06 s. Before the split it was 1.6-2.0 s with a new isolate on every page.
+- **Pro Worker** (owner account of the test Pro demo):
+  - Login, then Mi panel `?tab=pro_clients`, opens `/dashboard/pro?tab=pro_clients` with a 200 from the Pro Worker.
+  - `/api/pro/access` returns 200 from the Pro Worker. The page loads 47 scripts from `/_pro`.
+  - Isolates are reused (`pro n` up to 163). First byte 0.74-1.0 s once warm, while logged in.
+  - "Volver a Mi panel" opens `/dashboard/profesional` as a full page load from the main Worker, with no page errors.
+
+**What the suites prove.** Pro Local and Regression run the unsplit app; they prove the source, not the split. Pro Local 46355693455 (on `abdd8835b`) passes all of `carga-inmediata`, desktop and mobile, with the directory on. `pro-usability` passes on desktop.
