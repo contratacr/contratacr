@@ -38,6 +38,11 @@ const nextConfig: NextConfig = {
   // (parecía que el botón no respondía). Los errores de compilación y de
   // ejecución se siguen mostrando igual. En producción no existe.
   devIndicators: false,
+  // Split Workers on test (docs/infra/pro-worker-split.md): the Pro Worker serves its own build's files under /_pro, so
+  // both builds' /_next/static never collide on the same host. Unset everywhere else.
+  // Its build drops every non-Pro route file, so files that import types from those routes do not type-check there; the
+  // same source is type-checked by the main and unsplit builds.
+  ...(process.env.NEXT_PUBLIC_CCR_WORKER === "pro" ? { assetPrefix: "/_pro", typescript: { ignoreBuildErrors: true } } : {}),
   // Worker size (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md section 8): jspdf and pdfjs-dist run only in the
   // browser (PDF exports on a click, reading an uploaded CV), but their client components were compiled into every server
   // layer too. Server builds get a stub; the browser gets the real package (by file path, so the alias does not loop).

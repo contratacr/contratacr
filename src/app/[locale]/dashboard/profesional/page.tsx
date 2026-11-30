@@ -8,6 +8,7 @@ import { reconnectingImport } from "@/lib/reconnecting-import";
 import {backPro,navigatePro,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
 import {ProManagementShell} from "@/components/pro/management-shell";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
+import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
 import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/professionals/profile-identity-name";
 
 import { AvatarFileInput } from "@/components/ui/avatar-file-input";
@@ -540,8 +541,12 @@ const emptyExternalSnapshot = () => null;
 const SectionLoading = () => <PanelListSkeleton rows={3} compacto />;
 // The shared loader (pro-workspace-lazy.tsx): one ProWorkspace chunk for Mi panel, the Pro space and quotes.
 const ProWorkspace = ProWorkspaceLazy;
-const ProTools = dynamic(() => reconnectingImport(() => import("@/components/pro/simple-workspace")).then((m) => m.ProTools), { loading: SectionLoading });
-const SalesWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/sales-workspace")).then((m) => m.SalesWorkspace), { loading: SectionLoading });
+// Split Workers (docs/infra/pro-worker-split.md): in the main Worker this tab opens the Pro space; the condition stays
+// written out so the bundler drops the import there.
+const ProTools = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/simple-workspace")).then((m) => m.ProTools), { loading: SectionLoading });
+// Split Workers (docs/infra/pro-worker-split.md): in the main Worker this tab opens the Pro space; the condition stays
+// written out so the bundler drops the import there.
+const SalesWorkspace = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/sales-workspace")).then((m) => m.SalesWorkspace), { loading: SectionLoading });
 const AppointmentRequestsWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/appointment-requests-workspace")).then((m) => m.AppointmentRequestsWorkspace), { loading: SectionLoading });
 const QuotesSection = dynamic(() => reconnectingImport(() => import("@/components/quotes/quotes-section")).then((m) => m.QuotesSection), { loading: SectionLoading });
 const CvBuilder = dynamic(() => reconnectingImport(() => import("@/components/dashboard/cv-builder")).then((m) => m.CvBuilder), { loading: SectionLoading });

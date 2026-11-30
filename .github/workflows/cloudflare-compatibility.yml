@@ -74,6 +74,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Split Workers on test (docs/infra/pro-worker-split.md): the Pro space (/dashboard/pro, /pro-preview) and /api/pro go
+      # to their own Worker (contratacr-pro-preview), so neither Worker is big enough to start a new isolate on every page.
+      # Only where Pro is on (the isolated test Worker); production builds and deploys exactly as before. The Pro build
+      # gets an untouched copy of the checkout first; this checkout then keeps every route except the Pro ones.
+      - name: "Split Workers (test): copy the checkout for the Pro Worker and select the main routes"
+        if: ${{ env.EFFECTIVE_PRO_ENABLED == 'true' }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/pro-build"
+          tar --exclude=./node_modules --exclude=./.git -cf - . | tar -xf - -C "$RUNNER_TEMP/pro-build"
+          cp -al node_modules "$RUNNER_TEMP/pro-build/node_modules"
+          node scripts/cloudflare/select-worker-routes.mjs main
+          echo "NEXT_PUBLIC_CCR_WORKER=main" >> "$GITHUB_ENV"
+
       - name: Verify private env files are absent
         run: npm run security:env
 
@@ -157,6 +170,31 @@ jobs:
           npx wrangler deploy --dry-run --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
           node scripts/ci/worker-size-budget.mjs worker-size.log "$EFFECTIVE_TARGET_ENVIRONMENT"
 
+      - name: "Split Workers (test): build the Pro Worker and check its size"
+        if: ${{ env.EFFECTIVE_PRO_ENABLED == 'true' }}
+        working-directory: ${{ runner.temp }}/pro-build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS: ${{ secrets.NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS }}
+          NEXT_PUBLIC_FACEBOOK_APP_ID: ${{ secrets.NEXT_PUBLIC_FACEBOOK_APP_ID }}
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ secrets.NEXT_PUBLIC_META_PIXEL_ID }}
+          DIR_ENABLED: "true"
+          PRO_ENABLED: "true"
+          NEXT_PUBLIC_PRO_ENABLED: "true"
+          DIRECTORY_LISTINGS_ENABLED: "true"
+          DIR_ASSISTANT_TOOLS_ENABLED: "true"
+          NEXT_PUBLIC_CCR_WORKER: pro
+        run: |
+          node scripts/cloudflare/select-worker-routes.mjs pro
+          npm run cloudflare:build
+          npx wrangler deploy --dry-run -c wrangler.pro.jsonc --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log test-pro
+
       # Test Worker only (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): Workers Logs at 5 % head sampling and the
       # Server-Timing header, to find where test spends its first-byte time. wrangler.jsonc (production) is not changed:
       # this edits the runner's checkout copy just before the test deploy.
@@ -171,6 +209,22 @@ jobs:
             fs.writeFileSync("wrangler.jsonc", next);
           '
           echo "TEST_TIMING_VAR=--var CCR_SERVER_TIMING:1" >> "$GITHUB_ENV"
+
+      # The Pro Worker goes first: its routes exist before the main Worker stops serving /dashboard/pro.
+      - name: "Split Workers (test): deploy the Pro Worker"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_PRO_ENABLED == 'true' }}
+        working-directory: ${{ runner.temp }}/pro-build
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const text = fs.readFileSync("wrangler.pro.jsonc", "utf8");
+            const next = text.replace(/"observability":\s*\{\s*"enabled":\s*false\s*\}/, `"observability": { "enabled": true, "head_sampling_rate": 0.05 }`);
+            if (next === text) { console.error("observability block not found in wrangler.pro.jsonc"); process.exit(1); }
+            fs.writeFileSync("wrangler.pro.jsonc", next);
+          '
+          npx wrangler deploy -c wrangler.pro.jsonc --var "PRO_ENABLED:true" --var "DIRECTORY_LISTINGS_ENABLED:true" --var "DIR_ASSISTANT_TOOLS_ENABLED:true" --var "CCR_SERVER_TIMING:1"
 
       - name: Deploy isolated preview Worker
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
@@ -303,6 +357,10 @@ jobs:
             npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
             npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"
           fi
+          # Split Workers on test: the Pro Worker needs the same runtime secrets.
+          if [ "$EFFECTIVE_PRO_ENABLED" = "true" ]; then
+            npx wrangler secret bulk worker-secrets.json --name contratacr-pro-preview
+          fi
 
       # Test Worker only, diagnostic, never fails the deploy (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): every
       # request on test answered from a fresh isolate (Server-Timing n=1) with ~1.2 s before the first byte. This tails
@@ -331,6 +389,38 @@ jobs:
             }
             console.log("invocations:", n);
           ' || true
+
+      # Which Worker answers each path on test (Server-Timing names "main" or "pro"), the Pro build files under /_pro and the
+      # routes now on the zone. Fails the run when a path lands on the wrong Worker.
+      - name: "Split Workers (test): smoke both Workers"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_PRO_ENABLED == 'true' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          sleep 15
+          fail=0
+          check() { # path expected-worker expected-status-regex
+            out=$(curl -s -o /dev/null -D - -w "STATUS=%{http_code}" "https://test.contratacr.com$1")
+            worker=$(printf '%s' "$out" | grep -io 'isolate;desc="[a-z]*' | sed 's/.*"//' | head -1)
+            status=$(printf '%s' "$out" | grep -o 'STATUS=[0-9]*' | cut -d= -f2)
+            echo "$1 -> worker=$worker status=$status"
+            if [ "$worker" != "$2" ] || ! printf '%s' "$status" | grep -Eq "$3"; then echo "::error::$1 expected $2 / $3"; fail=1; fi
+          }
+          check / main '^[0-9]{3}$'
+          check /dashboard/profesional main '^[0-9]{3}$'
+          check /dashboard/pro pro '^(200|307)$'
+          check /es/dashboard/pro pro '^(200|307|308)$'
+          check /en/dashboard/pro pro '^(200|307)$'
+          check /api/pro/access pro '^401$'
+          asset=$(cd "$RUNNER_TEMP/pro-build/.open-next/assets" && find _next/static -name '*.js' | head -1)
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://test.contratacr.com/_pro/$asset")
+          echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
+          node -e '
+            fetch("https://api.cloudflare.com/client/v4/zones/3a5d901a61df25e30a69ff5c056604b2/workers/routes", { headers: { Authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN } })
+              .then((r) => r.json()).then((j) => { for (const r of j.result ?? []) if (String(r.pattern).startsWith("test.")) console.log("route", r.pattern, "->", r.script); })
+              .catch((e) => console.log("routes not listed:", e.message));
+          '
+          exit $fail
 
       - name: Route test traffic to Worker
         if: ${{ env.EFFECTIVE_MODE == 'test-cutover' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' }}

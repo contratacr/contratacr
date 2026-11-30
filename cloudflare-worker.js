@@ -32,7 +32,7 @@ const worker = {
     return withAnonymousPageCache(request, env, ctx, timedHandle).then(async (response) => {
       await new Promise((resolve) => setTimeout(resolve, 1));
       const out = new Response(response.body, response);
-      out.headers.append("Server-Timing", `worker;dur=${Date.now() - started}, next;dur=${nextMs}, isolate;desc="n=${isolateRequests} g=${g.__ccrRequests} alive=${started - g.__ccrFirstSeen}ms"`);
+      out.headers.append("Server-Timing", `worker;dur=${Date.now() - started}, next;dur=${nextMs}, isolate;desc="main n=${isolateRequests} g=${g.__ccrRequests} alive=${started - g.__ccrFirstSeen}ms"`);
       return out;
     });
   },

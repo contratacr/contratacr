@@ -4264,5 +4264,8 @@
   },
   "placeMenuPage": {
     "barTitle": "Menú"
+  },
+  "proSplit": {
+    "open": "Abrir en el espacio Pro"
   }
 }

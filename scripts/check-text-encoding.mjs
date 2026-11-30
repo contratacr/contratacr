@@ -37,6 +37,9 @@ const GUIDE_SOURCE_FILE = path.normalize("src/app/[locale]/dashboard/profesional
 const GUIDE_ROUTE_ROOT = path.normalize("src/app/[locale]");
 
 function checkGuideContracts(failures) {
+  // Split Workers (docs/infra/pro-worker-split.md): the Pro Worker's build keeps only Pro routes, so Mi panel's guide
+  // file is not there; the guides are checked by the main and unsplit builds.
+  if (process.env.NEXT_PUBLIC_CCR_WORKER === "pro") return;
   const archivo = fs.readFileSync(GUIDE_SOURCE_FILE, "utf8");
   // Solo el bloque GUIDE_ITEMS. Buscando en el archivo entero, cualquier otra
   // lista de `{ id: "..." }` enganchaba con el `stepCount` de la primera guía y
