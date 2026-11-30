@@ -213,14 +213,15 @@ for(const locale of ['es','en'] as const){
     expect(r.status()).toBe(200);return await r.json() as {answer:string;action?:string;searchHref:string|null;professionals:{id:string;hours?:string|null;hoursConfirmed?:boolean}[]};
    };
    // Without a zone the assistant asks for it first; the «hoy» of that question carries into the answer with the zone.
-   const first=await ask('Necesito un abogado que trabaje hoy');
-   expect(first.professionals??[]).toEqual([]);
-   const followUp=await ask('Alajuela',[{role:'user',content:'Necesito un abogado que trabaje hoy'},{role:'assistant',content:first.answer}]);
-   expect(followUp.professionals.map(p=>p.id)).toContain(open.professionalId);
-   expect(followUp.professionals.map(p=>p.id)).not.toContain(closed.professionalId);
+   const seen=(r:unknown)=>JSON.stringify(r).slice(0,1500);
    const body=await ask('Necesito un abogado que trabaje hoy en Alajuela');
    const ids=body.professionals.map(p=>p.id);
-   expect(ids).toContain(open.professionalId);
+   expect(ids,seen(body)).toContain(open.professionalId);
+   const first=await ask('Necesito un abogado que trabaje hoy');
+   expect(first.professionals??[],seen(first)).toEqual([]);
+   const followUp=await ask('Alajuela',[{role:'user',content:'Necesito un abogado que trabaje hoy'},{role:'assistant',content:first.answer}]);
+   expect(followUp.professionals.map(p=>p.id),seen(followUp)).toContain(open.professionalId);
+   expect(followUp.professionals.map(p=>p.id)).not.toContain(closed.professionalId);
    expect(ids).not.toContain(closed.professionalId);
    // Confirmed first, then unconfirmed, never mixed.
    const flags=body.professionals.map(p=>p.hoursConfirmed);
