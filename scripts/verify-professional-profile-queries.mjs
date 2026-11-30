@@ -40,15 +40,20 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
   const sessionClient = { from, auth: { getSession: async () => ({ data: { session: signedIn ? { access_token: 'test' } : null } }) } };
   const exports = {};
   const cached = new Map();
+  const memo = fn => async (...args) => {
+    const key = JSON.stringify(args); if (!cached.has(key)) cached.set(key, await fn(...args)); return cached.get(key);
+  };
   vm.runInNewContext(source, {
     exports, console, setTimeout, clearTimeout,
     process: { env: { NEXT_PUBLIC_SUPABASE_URL: 'https://test.supabase.co', NEXT_PUBLIC_SUPABASE_ANON_KEY: 'test' } },
     require(name) {
       if (name === '@/lib/cache/professional-revision') return { professionalRevision: async () => revision };
       if (name === 'react') return { cache: fn => fn };
-      if (name === 'next/cache') return { unstable_cache: fn => async (...args) => {
-        const key = JSON.stringify(args); if (!cached.has(key)) cached.set(key, await fn(...args)); return cached.get(key);
-      } };
+      if (name === 'next/cache') return { unstable_cache: memo };
+      // cleanCache (edge-cache/clean-cache.ts) is unstable_cache that refuses values computed during a Supabase failure of
+      // the request; outside a request there is no store, so it is exactly the memo.
+      if (name === '@/lib/edge-cache/clean-cache') return { cleanCache: memo };
+      if (name === '@/lib/supabase/bounded-fetch') return { markDegradedRender: () => {} };
       if (name === '@/lib/supabase/server') return { createPublicClient: async () => publicClient, createClient: async () => sessionClient };
       if (name === '@/lib/supabase/admin') return {};
       if (name === '@/lib/data/categories') return { getCategoryLabel: id => id, supportsVideoConsultCategory: () => false };

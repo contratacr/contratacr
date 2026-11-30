@@ -400,6 +400,12 @@ jobs:
             console.log("invocations:", n);
           ' || true
 
+      # Place pages on the deployed test site (2026-11-30): a real place in ES and EN must render, a missing slug must stay a
+      # 404. Live, after the deploy: the pre-deploy runtime smoke has no database key. Retries while the version propagates.
+      - name: "Test deploy: place pages answer on the live site"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' }}
+        run: node scripts/ci/verify-live-place-pages.mjs https://test.contratacr.com
+
       # Which Worker answers each path on test (Server-Timing names "main" or "pro") and the Pro build files under /_pro.
       # Fails the run when a path lands on the wrong Worker.
       - name: "Split Workers (test): smoke both Workers"

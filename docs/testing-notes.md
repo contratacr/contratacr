@@ -559,7 +559,7 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 - [ ] Una ficha sin copia muestra "Servicio temporalmente no disponible" (503, con Reintentar e Ir al inicio, en español y en inglés), nunca "Algo salió mal" con 500 ni "Lugar no disponible" para un negocio que existe.
 - [ ] Un negocio retirado da 404 y no vuelve a aparecer en una caída posterior, tampoco en el celular, en inglés, en su menú ni con parámetros en la dirección, aunque solo se haya abierto desde un enlace dentro de la app. Si se publica de nuevo, se ve la ficha nueva.
 - [ ] La pantalla 503 se recarga sola como mucho 3 veces (cada 5 s) y luego se queda quieta; con el almacenamiento del navegador bloqueado no se recarga sola, pero el botón Reintentar funciona.
-- [ ] Antes de cada despliegue, la prueba del Worker abre una ficha real en español y en inglés (200) y una ficha inexistente (404); si alguna da 503 o 500, el despliegue no sigue.
+- [ ] Después de cada despliegue a test, el flujo abre en el sitio publicado una ficha real en español y en inglés (200) y una ficha inexistente (404); si alguna da 503 o 500 tras varios intentos, el despliegue queda en rojo.
 - [ ] La portada se guarda y se sirve rápido (`X-CCR-Edge-Cache: HIT` en la segunda visita, cerca de 0,1 s). Si sigue en MISS, la cabecera `X-CCR-Not-Kept` del Worker de test dice qué llamada falló al dibujarla.
 - [ ] Si la base falla un momento al abrir la portada, la visita siguiente ya no la muestra con la franja de profesionales vacía: se vuelve a leer y aparece llena.
 - [ ] Si la base deja de responder un momento, las páginas vuelven solas a los 30 s: no queda un servidor fallando todo después de que la base volvió.

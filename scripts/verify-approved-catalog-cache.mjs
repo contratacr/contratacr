@@ -21,6 +21,10 @@ function setup({ r2 = true } = {}) {
     },
   };
   let nodeCache = null;
+  const memo = fn => async (...args) => {
+    if (!nodeCache || nodeCache.expires <= time) nodeCache = { value: await fn(...args), expires: time + 20000 };
+    return nodeCache.value;
+  };
   const load = () => {
     const exports = {};
     vm.runInNewContext(source, {
@@ -30,13 +34,11 @@ function setup({ r2 = true } = {}) {
       require(name) {
         if (name === '@/lib/cache/local-pro-runtime') return { usesLocalProNodeCache };
         if (name === 'server-only') return {};
-        if (name === 'next/cache') return {
-          unstable_cache: fn => async (...args) => {
-            if (!nodeCache || nodeCache.expires <= time) nodeCache = { value: await fn(...args), expires: time + 20000 };
-            return nodeCache.value;
-          },
-          revalidateTag: () => { nodeCache = null; },
-        };
+        if (name === 'next/cache') return { unstable_cache: memo, revalidateTag: () => { nodeCache = null; } };
+        // cleanCache is unstable_cache that refuses values computed during a Supabase failure of the request; outside a
+        // request there is no store (requestStore() is undefined), so it is exactly the memo.
+        if (name === '@/lib/edge-cache/clean-cache') return { cleanCache: memo };
+        if (name === '@/lib/edge-cache/gone-marks') return { requestStore: () => undefined };
         if (name === './approved-catalog') return { buildApprovedCatalog: async () => { builds++; return build(); } };
         if (name === '@/lib/promise-timeout') return { withPromiseTimeout: (p) => p };
         if (name === '@opennextjs/cloudflare') return { getCloudflareContext: async () => ({ env: r2 ? { NEXT_INC_CACHE_R2_BUCKET: bucket } : {} }) };
