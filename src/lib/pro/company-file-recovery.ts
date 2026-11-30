@@ -3,6 +3,7 @@ import {companyFileMutationSchema,companyFileResultSchema,companyFileReceiptSche
 import {canonicalWorkFileName,WORK_FILE_MAX_BYTES} from './work-files';
 import {readWorkFileBinary} from './work-file-recovery';
 import {PRO_FILE_BODY_MAX} from './file-limit';
+import {needsPhotoAgain} from './photo-check';
 /** Round 7C: canonical base64 check without a backtracking regex (20 MiB bodies overflowed the regex stack). */
 function canonicalBase64(data:string){if(data.length%4!==0)return false;const pad=data.endsWith('==')?2:data.endsWith('=')?1:0;for(let i=0;i<data.length-pad;i++){const c=data.charCodeAt(i);if(!(c>=65&&c<=90||c>=97&&c<=122||c>=48&&c<=57||c===43||c===47))return false;}return true;}
 const hash=z.string().regex(/^[a-f0-9]{64}$/),rejections=[400,403,404,409,413,415,422];
@@ -71,16 +72,18 @@ export async function continueCompanyFileWrite({store,attempt:initial,request,cu
   await checkpoint(attempt);const headers={'X-Pro-Expected-Actor':attempt.accountId},input=companyFileMutationSchema.parse(JSON.parse(attempt.body));
   const denial=(kind:'read'|'uncertain',status:number)=>{const error=new CompanyFileWriteFailure(kind,attempt,status===403||status===404?status:undefined);if(error.permissionStatus)denied.add(error);return error;};
   if(attempt.phase==='rejected')return{status:'rejected',attempt,result:null,code:attempt.rejectionCode!};
+  let refused=false;// not prepared (older page) and refused: released below when no earlier request saved it
   if(mode==='retry'&&attempt.phase!=='confirmed'){
    const fresh=attempt.phase==='ready';await checkpoint({...attempt,phase:'uncertain'});scope();let response:Response;
    try{response=await request('/api/pro/company-files',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:attempt.body});}catch{throw new CompanyFileWriteFailure('uncertain',attempt);}scope();
    if(fresh&&rejections.includes(response.status)){await checkpoint({...attempt,phase:'rejected',rejectionCode:response.status});return{status:'rejected',attempt,result:null,code:response.status};}
-   if(!response.ok)throw denial('uncertain',response.status);
-   try{const result=companyFileResultSchema.parse(await response.json());scope();if(!matches(attempt,result))throw Error();await checkpoint({...attempt,phase:'confirmed',ack:result});}catch(error){if(error instanceof CompanyFileWriteFailure)throw error;throw new CompanyFileWriteFailure('uncertain',attempt);}
+   refused=response.status===400&&input.action==='upload'&&needsPhotoAgain(bytesFromBase64(input.data));
+   if(!response.ok&&!refused)throw denial('uncertain',response.status);
+   if(!refused)try{const result=companyFileResultSchema.parse(await response.json());scope();if(!matches(attempt,result))throw Error();await checkpoint({...attempt,phase:'confirmed',ack:result});}catch(error){if(error instanceof CompanyFileWriteFailure)throw error;throw new CompanyFileWriteFailure('uncertain',attempt);}
   }
   try{
    const proof=await request('/api/pro/company-files?'+new URLSearchParams({view:'action',actionId:input.actionId}),{cache:'no-store',headers});scope();if(!proof.ok)throw denial('read',proof.status);
-   const {receipt}=companyFileReceiptSchema.parse(await proof.json());scope();if(!receipt){if(attempt.phase==='confirmed')throw Error('Company file receipt disappeared');return{status:'missing',attempt,result:null};}
+   const {receipt}=companyFileReceiptSchema.parse(await proof.json());scope();if(!receipt){if(attempt.phase==='confirmed')throw Error('Company file receipt disappeared');if(refused){await checkpoint({...attempt,phase:'rejected',rejectionCode:400});return{status:'rejected',attempt,result:null,code:400};}return{status:'missing',attempt,result:null};}
    if(receipt.inputHash!==attempt.inputHash||!matches(attempt,receipt.result)||attempt.ack&&!equal(attempt.ack,receipt.result))throw Error('Company file proof mismatch');
    if(attempt.phase!=='confirmed')await checkpoint({...attempt,phase:'confirmed',ack:receipt.result});
    if(receipt.result.action==='upload'||receipt.result.action==='copy'){

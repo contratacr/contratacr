@@ -1,7 +1,10 @@
 import {z} from 'zod';
 import {deliveryMutationSchema,type DeliveryView} from './work-delivery';
 import {deliveryViewSchema} from './delivery-write-recovery';
+import {needsPhotoAgain} from './photo-check';
 export const DELIVERY_PHOTO_LIMIT=3*1024*1024;
+/** What the server stores (pro_work_delivery_photos.size_bytes): the browser re-encodes until the photo fits. */
+export const DELIVERY_PHOTO_STORED_LIMIT=2*1024*1024;
 const scopeSchema=z.object({accountId:z.string().uuid(),workId:z.string().min(1).max(160)}).strict();
 export type DeliveryPhotoScope=z.infer<typeof scopeSchema>;
 const ackSchema=z.object({id:z.string().uuid(),ready:z.literal(true)}).strict();
@@ -78,6 +81,12 @@ export async function continueDeliveryPhotoWrite({store,attempt:initial,request,
   try{response=await request(api,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:deliveryPhotoBody(attempt)});}catch{throw new DeliveryPhotoFailure('uncertain',attempt);}scope();
   if(!response.ok){
    if(!recovering&&[400,404,409,413,415,422,429].includes(response.status)){try{await store.remove(attempt);}catch{throw new DeliveryPhotoFailure('storage',attempt);}scope();return {status:'rejected',attempt,code:response.status};}
+   // A photo left pending by an older page (not prepared) is refused for good: when no earlier request saved it, it
+   // is released so the person can choose it again.
+   if(recovering&&response.status===400&&needsPhotoAgain(new Uint8Array(attempt.bytes))){
+    let saved:boolean;try{const read=await request(api+'?'+new URLSearchParams({workId:attempt.workId}),{cache:'no-store',headers});scope();if(!read.ok)throw Error();const view=deliveryViewSchema.parse(await read.json());if(view.side!=='provider'||view.workId!==attempt.workId)throw Error();saved=view.photos.some(photo=>photo.id===attempt.actionId&&photo.ready);}catch{throw new DeliveryPhotoFailure('uncertain',attempt);}
+    scope();if(!saved){try{await store.remove(attempt);}catch{throw new DeliveryPhotoFailure('storage',attempt);}scope();return {status:'rejected',attempt,code:400};}
+   }
    throw new DeliveryPhotoFailure('uncertain',attempt);
   }
   let ack:z.infer<typeof ackSchema>;try{ack=ackSchema.parse(await response.json());if(ack.id!==attempt.actionId)throw Error();}catch{throw new DeliveryPhotoFailure('uncertain',attempt);}scope();await checkpoint({...attempt,phase:'confirmed',ack});

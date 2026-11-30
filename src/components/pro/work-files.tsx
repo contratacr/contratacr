@@ -16,6 +16,7 @@ import {useProChildGuard,useProServiceRefresh} from './use-pro-child-guard';
 import {AppointmentFileDiscussion,WorkFileVersionsEntry,useWorkFileVersionIndex} from './work-file-versions';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {prepareProPhoto,proPhotoPrepMessage} from '@/lib/pro/photo-prep';
+import {needsPhotoAgain,photoAgainText} from '@/lib/pro/photo-check';
 const api='/api/pro/work-files',changedEvent='contratacr:work-files-changed';
 type StateCallback={onStateChange?:(state:{dirty:boolean;busy:boolean})=>void};
 const size=(value:number,en=false)=>proFileSize(value,en);
@@ -83,7 +84,7 @@ function FilesSession({accountId,workId,onStateChange}:{accountId:string;workId:
   try{const store=workFileIndexedDB(indexedDB),stored=await store.read({accountId,workId});if(!current.current.active)return;let record=attempt.current?await mergeWorkFileWrite(attempt.current,stored):stored;if(fresh){if(record)record=await mergeWorkFileWrite(fresh,record);else record=fresh;}if(!record)throw Error();if(!current.current.active)return;attempt.current=record;setPending(record);
    const result=await continueWorkFileWrite({attempt:record,store,request:fetch,currentAccount:()=>current.current.active?current.current.accountId:undefined,currentWork:()=>current.current.active?current.current.workId:undefined,onCheckpoint:value=>{attempt.current=value;if(current.current.active)setPending(value);}});
    if(!current.current.active)return;
-   if(result.status==='rejected'){await store.remove(result.attempt);if(!current.current.active)return;attempt.current=null;setPending(null);setFormOpen(false);setError(t('No se guardó el cambio. Revise el archivo y vuelva a intentarlo.','The change was not saved. Review the file and try again.'));return;}
+   if(result.status==='rejected'){await store.remove(result.attempt);if(!current.current.active)return;attempt.current=null;setPending(null);if(result.code===400&&result.attempt.kind==='upload'&&needsPhotoAgain(new Uint8Array(result.attempt.bytes))){setFormOpen(true);setError(t(photoAgainText.es,photoAgainText.en));return;}setFormOpen(false);setError(t('No se guardó el cambio. Revise el archivo y vuelva a intentarlo.','The change was not saved. Review the file and try again.'));return;}
    await store.remove(result.attempt);if(!current.current.active)return;attempt.current=null;setPending(null);setFormOpen(false);setNotice(result.attempt.kind==='publish'?t('Archivo compartido en la cuenta del cliente.','File shared in the customer account.'):t('Archivo guardado de forma privada.','File saved privately.'));await remote.load();if(current.current.active)window.dispatchEvent(new CustomEvent(changedEvent,{detail:{accountId,workId}}));
   }catch{if(current.current.active){setPending(attempt.current);setError(t('Compruebe el guardado antes de continuar.','Check the saved result before continuing.'));}}finally{lock.current=false;if(current.current.active)setSaving(false);}
  }

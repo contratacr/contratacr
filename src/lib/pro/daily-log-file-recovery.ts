@@ -1,5 +1,6 @@
 import {z} from 'zod';
 import {parseDailyLogWrite,type DailyLogWrite} from './daily-log-recovery';
+import {needsPhotoAgain} from './photo-check';
 import {dailyLogReceiptSchema,type DailyLogResult} from './daily-logs';
 import {dailyLogFileMutationSchema,dailyLogFileResultSchema,dailyLogFileReceiptSchema,canonicalDailyLogFileInput,type DailyLogFileResult} from './daily-log-files';
 import {canonicalWorkFileName,workFileNameSchema} from './work-files';
@@ -157,18 +158,20 @@ export async function continueDailyLogFileSave({store,queue:initial,request,curr
   let u=queue.intent!.uploads[index];const input=uploadInput(queue,index);
   if(u.phase==='rejected')throw new DailyLogFileSaveFailure('rejected',queue);
   const update=async(next:DailyLogFileUploadCheckpoint)=>{const uploads=queue.intent!.uploads.map((x,i)=>i===index?next:x);await checkpoint({...queue,intent:{...queue.intent!,uploads}});u=next;};
+  let refused=false;// photo from an older page (not prepared), refused: released below when no earlier request saved it
   if(mode==='retry'&&u.phase!=='confirmed'){
    const fresh=u.phase==='ready';
    await update({...u,phase:'uncertain'});const response=await post(JSON.stringify(input));
    if(fresh&&[400,403,404,409,413,415,422].includes(response.status)){await update({...u,phase:'rejected'});throw new DailyLogFileSaveFailure('rejected',queue);}
-   if(!response.ok)throw denied('uncertain',response.status);
-   try{const result=parseUploadResult(queue.files[index],await response.json());scope();if(!matchesUpload(queue,index,result))throw Error();observed=result;}catch(e){if(e instanceof DailyLogFileSaveFailure)throw e;throw new DailyLogFileSaveFailure('uncertain',queue);}
+   const raw=queue.files[index];refused=response.status===400&&!isCompanyDailyLogQueuedFile(raw)&&needsPhotoAgain(new Uint8Array(raw.bytes));
+   if(!response.ok&&!refused)throw denied('uncertain',response.status);
+   if(!refused)try{const result=parseUploadResult(queue.files[index],await response.json());scope();if(!matchesUpload(queue,index,result))throw Error();observed=result;}catch(e){if(e instanceof DailyLogFileSaveFailure)throw e;throw new DailyLogFileSaveFailure('uncertain',queue);}
   }
   try{
    const company=isCompanyDailyLogQueuedFile(queue.files[index]);
    const response=await get('/api/pro/'+(company?'company-daily-log-files':'daily-log-files')+'?'+new URLSearchParams({view:'action',actionId:input.actionId}));
    const value=await response.json(),{receipt}=company?companyDailyLogFileReceiptSchema.parse(value):dailyLogFileReceiptSchema.parse(value);scope();
-   if(!receipt){if(u.phase==='confirmed')throw Error('Upload receipt disappeared');return{status:'missing',queue,result:parent?.ack??null};}
+   if(!receipt){if(u.phase==='confirmed')throw Error('Upload receipt disappeared');if(refused){await update({...u,phase:'rejected'});throw new DailyLogFileSaveFailure('rejected',queue);}return{status:'missing',queue,result:parent?.ack??null};}
    const inputHash=await dailyLogRawHash(new TextEncoder().encode(input.action==='copy_from_company'?canonicalCompanyDailyLogFileInput(input):canonicalDailyLogFileInput(input)).buffer);scope();
    if(receipt.inputHash!==inputHash||!matchesUpload(queue,index,receipt.result)||u.ack&&JSON.stringify(u.ack)!==JSON.stringify(receipt.result)||observed&&JSON.stringify(observed)!==JSON.stringify(receipt.result))throw Error('Upload proof changed');
    await update({...u,phase:'confirmed',ack:receipt.result});

@@ -92,6 +92,8 @@ async function login(env,key){
 /** A failure that a short test-database or auth stall explains: any 5xx, or a page sent to /login or to the Pro
  * denial target (requirePro answers both when getUser times out or a profile/grant read errors). Seen in run
  * 46357655460 right after the 8-minute seed and in a later local run: a burst of 20-30 s, then every read is fine. */
+const MAX_RETRIED=2;// more checks than this needing a retry fails the run: the environment is not stable enough to trust
+let retriedRequests=0;
 const RETRY_MS=Number(process.env.VERIFY_RETRY_MS||15000);
 function transient(r,page){
  if(typeof r.status==='number'&&r.status>=500)return true;
@@ -111,7 +113,7 @@ async function get(who,path,{page=false,actor=true,extraCookies=[]}={}){
   if(r.status===429&&!limited){limited=true;await sleep(Math.min(30,Number(r.headers.get('retry-after'))||10)*1000);continue;}
   const text=await r.text();let json=null;if(!page){try{json=JSON.parse(text);}catch{/* not JSON */}}
   const out={status:r.status,location:r.headers.get('location'),text,json,retried};
-  if(retried===null&&transient(out,page)){retried=`retried after ${r.status}${page&&pageProblem(r.status,out.location,text)?' '+pageProblem(r.status,out.location,text):''}`;await sleep(RETRY_MS);continue;}
+  if(retried===null&&transient(out,page)){retriedRequests++;retried=`retried after ${r.status}${page&&pageProblem(r.status,out.location,text)?' '+pageProblem(r.status,out.location,text):''}`;await sleep(RETRY_MS);continue;}
   return out;
  }
 }
@@ -231,7 +233,7 @@ async function main(){
   let shown=null;
   for(const id of ids.drafts){const r=await get(owner,'/api/pro/invoice-payments?id='+encodeURIComponent(id));
    if(r.status!==200||r.json===null){shown={state:'FAIL',status:r.status,n:0,id,note:r.json?.error?String(r.json.error).slice(0,120):undefined};break;}
-   const n=r.json.items?.length||0;shown={state:n>0?'OK':'EMPTY',status:200,n,id};if(n>0)break;}
+   const n=r.json.items?.length||0;shown={state:n>0?'OK':'EMPTY',status:200,n,id,note:r.retried||undefined};if(n>0)break;}
   record(shown.state,'invoice payments',shown.status,shown.n,'/api/pro/invoice-payments?id='+shown.id,shown.note,'items');
  }else record('EMPTY','invoice payments','-',0,'/api/pro/invoice-payments?id=<draft>','no invoice draft to read','-');
 
@@ -262,7 +264,9 @@ async function main(){
  console.log(JSON.stringify({base:BASE,accounts:{owner:owner.id,gerencia:member.id,cliente:client.id},total:results.length,
   ok:results.length-failed.length-empty.length,fail:failed.map(r=>({name:r.name,status:r.status,query:r.query,note:r.note})),
   empty:empty.map(r=>({name:r.name,key:r.key,query:r.query})),retried:results.filter(r=>/retried after/.test(r.note||'')).map(r=>({name:r.name,state:r.state,note:r.note})),checks:results.map(r=>({state:r.state,name:r.name,status:r.status,count:r.count,key:r.key}))},null,1));
- process.exit(failed.length?1:0);
+ if(retriedRequests)console.log(`::warning::${retriedRequests} check(s) needed a retry (allowed: ${MAX_RETRIED}); see "retried after" above.`);
+ if(retriedRequests>MAX_RETRIED)console.log(`FAIL   too many retries: ${retriedRequests} > ${MAX_RETRIED}`);
+ process.exit(failed.length||retriedRequests>MAX_RETRIED?1:0);
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>fail(String(e?.message||e)));

@@ -4,7 +4,7 @@ import {ProFileInput} from './pro-file-input';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {createDeliveryAcknowledgeWrite,readDeliveryAcknowledgeWrite,saveDeliveryAcknowledgeWrite,mergeDeliveryAcknowledgeWrite,continueDeliveryAcknowledgeWrite,clearDeliveryAcknowledgeWrite,DeliveryAcknowledgeFailure,type DeliveryAcknowledgeWrite} from '@/lib/pro/delivery-acknowledge-recovery';
 import {deliveryPhotoIndexedDB} from '@/lib/pro/delivery-photo-idb';
-import {createDeliveryPhotoWrite,continueDeliveryPhotoWrite,mergeDeliveryPhotoWrite,DeliveryPhotoFailure,DELIVERY_PHOTO_LIMIT,type DeliveryPhotoWrite} from '@/lib/pro/delivery-photo-recovery';
+import {createDeliveryPhotoWrite,continueDeliveryPhotoWrite,mergeDeliveryPhotoWrite,DeliveryPhotoFailure,DELIVERY_PHOTO_STORED_LIMIT,type DeliveryPhotoWrite} from '@/lib/pro/delivery-photo-recovery';
 import {useAuth} from '@/hooks/use-auth';
 import {createDeliveryWrite,readDeliveryWrite,saveDeliveryWrite,mergeDeliveryWrite,continueDeliveryWrite,clearDeliveryWrite,deliveryWriteInputSchema,DeliveryWriteFailure,type DeliveryWrite} from '@/lib/pro/delivery-write-recovery';
 import {useLocale} from 'next-intl';
@@ -14,6 +14,7 @@ import {useAppDialog} from '@/hooks/use-app-dialog';
 import {deliveryContentSchema,emptyDelivery,type DeliveryContent,type DeliveryMutation,type DeliveryVersion,type DeliveryView} from '@/lib/pro/work-delivery';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {prepareProPhoto,proPhotoPrepText} from '@/lib/pro/photo-prep';
+import {needsPhotoAgain,photoAgainText} from '@/lib/pro/photo-check';
 const api='/api/pro/work-delivery',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 export type WorkDeliveryState={dirty:boolean;busy:boolean};
 type StateCallback={onStateChange?:(state:WorkDeliveryState)=>void};
@@ -120,9 +121,9 @@ function DeliverySession({workId,requestId,onStateChange,accountId}:{workId?:str
  async function publish(){if(!view||dirty||blocked||!view.canPublish)return;const answer=await confirm({title:t('¿Compartir esta constancia?','Share this report?'),description:t('El cliente verá una copia de esta versión. Sus notas internas y costos no se comparten. Las versiones anteriores se conservan.','The customer will see a copy of this version. Internal notes and costs are not shared. Previous versions are preserved.'),confirmLabel:t('Compartir constancia','Share report'),cancelLabel:t('Volver','Back')});if(answer.confirmed)await mutate({action:'publish',workId:view.workId,revision:view.revision,actionId:crypto.randomUUID()});}
  async function upload(file?:File){
   if(busy.current||!active.current||ackRecovery||file&&(!view||blocked||dirty))return;
-  if(file){try{file=await prepareProPhoto(file);}catch(error){const text=proPhotoPrepText(error);setError(t(text.es,text.en));return;}}
+  if(file){try{file=await prepareProPhoto(file,{maxBytes:DELIVERY_PHOTO_STORED_LIMIT});}catch(error){const text=proPhotoPrepText(error);setError(t(text.es,text.en));return;}}
   const target=photoAttempt.current?.workId??view?.workId??workId;if(!target)return;
-  if(file&&(file.size>DELIVERY_PHOTO_LIMIT||file.size===0||!['image/jpeg','image/png','image/webp'].includes(file.type))){setError(t('Use JPG, PNG o WebP de hasta 3 MB.','Use JPG, PNG or WebP up to 3 MB.'));return;}
+  if(file&&(file.size>DELIVERY_PHOTO_STORED_LIMIT||file.size===0||!['image/jpeg','image/png','image/webp'].includes(file.type))){setError(t('Use una foto JPG, PNG o WebP. La aplicación la reduce a 2 MB como máximo.','Use a JPG, PNG or WebP photo. The app reduces it to 2 MB at most.'));return;}
   busy.current=true;setPhotoReading(true);setError('');setNotice('');let started=false;const fresh=!photoAttempt.current;
   try{
    const store=deliveryPhotoIndexedDB(indexedDB);let attempt=photoAttempt.current;
@@ -130,7 +131,7 @@ function DeliverySession({workId,requestId,onStateChange,accountId}:{workId?:str
    if(!active.current)return;
    const result=await continueDeliveryPhotoWrite({store,attempt,request:(url,init)=>{if(init?.method==='POST')started=true;return fetch(url,init);},currentAccount:()=>active.current?accountId:undefined,currentWork:()=>active.current?target:undefined,onCheckpoint:value=>{photoAttempt.current=value;if(active.current)setPhotoRecovery(true);}});
    if(!active.current)return;
-   if(result.status==='rejected'){photoAttempt.current=null;setPhotoRecovery(false);setError(t('No se completó la subida. Revise la fotografía y reintente.','The upload was not completed. Review the photo and retry.'));return;}
+   if(result.status==='rejected'){photoAttempt.current=null;setPhotoRecovery(false);setEditorOpen(true);if(result.code===400&&needsPhotoAgain(new Uint8Array(result.attempt.bytes))){setError(t(photoAgainText.es,photoAgainText.en));return;}setError(t('No se completó la subida. Revise la fotografía y reintente.','The upload was not completed. Review the photo and retry.'));return;}
    setView(result.view);
    await store.remove(result.attempt);if(!active.current)return;photoAttempt.current=null;setPhotoRecovery(false);
    setNotice(t('Foto privada guardada. Selecciónela y guarde la constancia para incluirla.','Private photo saved. Select it and save the report to include it.'));

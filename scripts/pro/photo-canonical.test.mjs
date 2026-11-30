@@ -16,7 +16,7 @@ function load(source){
  const mod={exports:{}};new Function('module','exports','require',out.outputFiles[0].text)(mod,mod.exports,require);return mod.exports;
 }
 const server=load(`export * from '@/lib/pro/photo-canonical';`);
-const browser=load(`export {isPreparedProPhoto,fitInside} from '@/lib/pro/photo-prep';`);
+const browser=load(`export {isPreparedProPhoto,fitInside} from '@/lib/pro/photo-prep';export {needsPhotoAgain,base64Bytes} from '@/lib/pro/photo-check';export {emptyDelivery} from '@/lib/pro/work-delivery';export {createDeliveryPhotoWrite,continueDeliveryPhotoWrite} from '@/lib/pro/delivery-photo-recovery';`);
 const GPS={IFD0:{Artist:'PRIVATE_TEST_EXIF'},IFD3:{GPSLatitudeRef:'N',GPSLatitude:'9/1 56/1 1234/100',GPSLongitudeRef:'W',GPSLongitude:'84/1 5/1 678/100'}};
 const img=(w,h)=>sharp({create:{width:w,height:h,channels:3,background:'#468'}});
 const has=(b,s)=>Buffer.from(b).includes(Buffer.from(s,'latin1'));
@@ -67,4 +67,28 @@ test('fitInside matches sharp fit:inside without enlargement', ()=>{
  assert.deepEqual(browser.fitInside(4032,3024),{width:1600,height:1200});
  assert.deepEqual(browser.fitInside(800,600),{width:800,height:600});
  assert.deepEqual(browser.fitInside(1000,5000),{width:320,height:1600});
+});
+
+test('A photo an older page left pending must be chosen again; documents and prepared photos need not', async()=>{
+ assert.equal(browser.needsPhotoAgain(await img(64,64).png().toBuffer()),true);
+ assert.equal(browser.needsPhotoAgain(await img(64,64).jpeg().withExif(GPS).toBuffer()),true);
+ assert.equal(browser.needsPhotoAgain(await img(64,64).jpeg().toBuffer()),false);
+ assert.equal(browser.needsPhotoAgain(Buffer.from('%PDF-1.4\n%%EOF')),false);
+ assert.deepEqual(Buffer.from(browser.base64Bytes(Buffer.from([1,2,255]).toString('base64'))),Buffer.from([1,2,255]));
+});
+
+test('Delivery retry refused with 400: an old unprepared photo is released only when the server never saved it', async()=>{
+ const scope={accountId:'11111111-1111-4111-8111-111111111111',workId:'w1'},actionId='22222222-2222-4222-8222-222222222222';
+ const run=async(bytes,type,get)=>{
+  const raw=new Uint8Array(bytes).buffer,attempt={...await browser.createDeliveryPhotoWrite(scope,{name:'foto',type,bytes:raw},actionId),phase:'uncertain'};let removed=0;
+  const store={read:async()=>null,advance:async()=>{},remove:async()=>{removed++;}};
+  const request=async(url,init)=>init?.method==='POST'?new Response('{}',{status:400}):get();
+  try{const r=await browser.continueDeliveryPhotoWrite({store,attempt,request,currentAccount:()=>scope.accountId,currentWork:()=>scope.workId,onCheckpoint:()=>{}});return [r.status,r.code,removed];}catch(e){return [e.kind,undefined,removed];}
+ };
+ const png=await img(16,16).png().toBuffer(),clean=await img(16,16).jpeg().toBuffer();
+ assert.deepEqual(await run(png,'image/png',()=>new Response('x',{status:503})),['uncertain',undefined,0],'unknown state keeps the attempt');
+ const view=photos=>()=>Response.json({side:'provider',workId:'w1',canPublish:false,revision:0,draft:browser.emptyDelivery(),internalNote:'',photos,versions:[],nextCursor:null});
+ assert.deepEqual(await run(png,'image/png',view([])),['rejected',400,1],'never saved: released');
+ assert.deepEqual(await run(png,'image/png',view([{id:actionId,name:'foto',ready:true}])),['uncertain',undefined,0],'already saved: kept');
+ assert.deepEqual(await run(clean,'image/jpeg',()=>new Response('x',{status:503})),['uncertain',undefined,0],'a prepared photo keeps its old behaviour');
 });

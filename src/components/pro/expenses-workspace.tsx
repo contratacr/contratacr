@@ -24,7 +24,7 @@ import {ExpenseKpiCards} from './expense-extras';
 import {AiExpenseCapture,type ExpensePrefill} from './ai-expense-capture';
 import {createExpenseWrite,reviewRejectedExpenseWrite,readExpenseWrite,mergeExpenseWrite,clearExpenseWrite,continueExpenseWrite,expenseWriteInput,expenseRecoveryDay,ExpenseWriteFailure,type SavedExpenseWrite} from '@/lib/pro/expense-write-recovery';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
-import {prepareProPhoto} from '@/lib/pro/photo-prep';
+import {prepareProPhoto,proPhotoPrepText,ProPhotoPrepError} from '@/lib/pro/photo-prep';
 const control='mt-1 min-w-0 max-w-full w-full rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 const today=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 function Field({label,name,value='',type='text',required=false,maxLength}:{label:string;name:string;value?:string;type?:string;required?:boolean;maxLength?:number}){return <label className="block text-sm font-medium">{label}<input className={control+(type==='date'?' block appearance-none':'')} name={name} defaultValue={value} type={type} autoCorrect={name==='name'?'off':undefined} spellCheck={name==='name'?false:undefined} inputMode={name==='amount'?'decimal':undefined} required={required} maxLength={maxLength}/></label>;}
@@ -222,7 +222,7 @@ function ExpenseForm({expense,revision,onClose,onSaved,restore}:{expense?:Intern
   try{const photo=await prepareProPhoto(pending.file),data=await new Promise<string>((resolve,reject)=>{const reader=new FileReader();reader.onerror=()=>reject(reader.error);reader.onload=()=>{const value=String(reader.result);resolve(value.slice(value.indexOf(',')+1));};reader.readAsDataURL(photo);});
    const response=await fetch('/api/pro/expense-receipts',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'attach',expenseId:id,receiptId:pending.receiptId,name:pending.file.name.slice(0,160)||'comprobante.jpg',data})});
    if(response.ok)aiReceipt.current=null;else setReceiptNotice(t('El gasto se guardó, pero la foto no se adjuntó. Adjúntela desde el detalle del gasto.','The expense was saved, but the photo was not attached. Attach it from the expense detail.'));
-  }catch{setReceiptNotice(t('El gasto se guardó, pero la foto no se adjuntó. Adjúntela desde el detalle del gasto.','The expense was saved, but the photo was not attached. Attach it from the expense detail.'));}
+  }catch(error){if(error instanceof ProPhotoPrepError){const text=proPhotoPrepText(error);setReceiptNotice(t('El gasto se guardó, pero la foto no se adjuntó.','The expense was saved, but the photo was not attached.')+' '+t(text.es,text.en));return;}setReceiptNotice(t('El gasto se guardó, pero la foto no se adjuntó. Adjúntela desde el detalle del gasto.','The expense was saved, but the photo was not attached. Attach it from the expense detail.'));}
  }
  function prepare(form:FormData){
   const values={supplierId:newSupplier?supplierDraftId:supplier?.id,date:form.get('date'),dueDate:form.get('dueDate')||null,concept:form.get('concept'),amountCents:expenseCents(String(form.get('amount'))),
@@ -259,7 +259,7 @@ function ExpenseForm({expense,revision,onClose,onSaved,restore}:{expense?:Intern
   {createdSupplier&&<p role="status" className="text-sm text-[#175b42]">{t('Proveedor guardado: ','Supplier saved: ')}{createdSupplier}</p>}
   <Field label={t('Concepto','Description')} name="concept" value={restore?.fields.concept??expense?.concept} required maxLength={300}/><Field label={t('Importe total ₡','Total amount ₡')} name="amount" value={restore?.fields.amount??(expense?expenseAmount(expense.amountCents):'')} required/><Field label={t('Fecha del gasto','Expense date')} name="date" type="date" value={restore?.fields.date??expense?.date??today()} required/><details open={!!(restore?.fields.dueDate??expense?.dueDate)} className="rounded-xl border border-[#d7e1ea] p-3"><summary className="min-h-11 cursor-pointer text-sm font-semibold">{t('Agregar vencimiento (opcional)','Add due date (optional)')}</summary><Field label={t('Vencimiento (opcional)','Due date (optional)')} name="dueDate" type="date" value={restore?.fields.dueDate??expense?.dueDate??''}/></details>
   <ExpenseBillingFields expense={expense} restore={restore?.fields}/>
-  {!expense&&<label className="block text-sm font-medium">{t('Comprobante (JPEG o PDF, opcional)','Receipt (JPEG or PDF, optional)')}<input data-cost-field="receipt" type="file" accept="image/jpeg,application/pdf" className={control} onChange={event=>{const file=event.target.files?.[0];aiReceipt.current=file?{file,receiptId:crypto.randomUUID()}:null;}}/></label>}
+  {!expense&&<label className="block text-sm font-medium">{t('Comprobante (foto o PDF, opcional)','Receipt (photo or PDF, optional)')}<input data-cost-field="receipt" type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,application/pdf" className={control} onChange={event=>{const file=event.target.files?.[0];aiReceipt.current=file?{file,receiptId:crypto.randomUUID()}:null;}}/></label>}
  </WriteForm>;
 }
 function ExpenseBillingFields({expense,restore}:{expense?:InternalExpense;restore?:Record<string,string>}){
