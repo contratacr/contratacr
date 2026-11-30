@@ -1,8 +1,8 @@
 // Videos de la guía de la portada (public/guia/*.mp4 + póster .jpg).
-// Producción solo lectura; los formularios de ofertas usan el test aislado.
+// Producción solo lectura y anónima (sin claves de base de datos); los
+// formularios de ofertas usan el test aislado o el Supabase local.
 //   node scripts/landing/grabar-guia.mjs https://contratacr.com <ruta-a-ffmpeg>
 import { chromium } from "playwright";
-import { createClient } from "@supabase/supabase-js";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -47,9 +47,18 @@ const LOCAL = process.env.GUIDE_FORM_BASE || "http://localhost:3000";
 if (!["localhost", "127.0.0.1"].includes(new URL(LOCAL).hostname)) throw new Error("Guide forms require an isolated loopback test server.");
 const INICIO = base;
 let testCookies = [];
-let productionReadOnly = null;
 const PROJECT_PATH = process.env.GUIDE_PROJECT_PATH || "/solicitudes/estoy-buscando-una-persona-responsable-y-de-confianza-a1ae651d";
 if (!/^\/solicitudes\/[a-z0-9-]+$/.test(PROJECT_PATH)) throw new Error("Invalid public guide project path");
+// The detail shown in each walkthrough. Its own text and photos must also
+// address people with "usted" (2026-11-29: the first promotions on the board
+// had "tu"/"vos" in their flyers), so the promotion is fixed too; the job is
+// fixed to a short posting so the walkthrough keeps its length.
+const DETALLE = {
+  "/solicitudes": PROJECT_PATH,
+  "/promociones": process.env.GUIDE_OFFER_PATH || "/promociones/instalacion-cuarto-frio-3cd41505",
+  "/empleos": process.env.GUIDE_JOB_PATH || "/empleos/ayudante-de-impresion-flexografica-4a0fcbf2",
+};
+for (const [board, ruta] of Object.entries(DETALLE)) if (ruta && !new RegExp(`^${board}/[a-z0-9-]+$`).test(ruta)) throw new Error(`Invalid guide detail path: ${ruta}`);
 
 // Verify the real handoff, but keep WhatsApp/chats out of the public video.
 async function contactar(p) {
@@ -157,7 +166,7 @@ async function porElMenu(p, grabar, pausar, texto, destino, boton, formulario) {
   await evidencia(p, `${scene}-tablero-inicio`);
   grabar(); await p.waitForTimeout(700);
   const items = p.locator(`h2 a[href^="${destino}/"]`);
-  const item = (destino === "/solicitudes" ? items.and(p.locator(`a[href="${PROJECT_PATH}"]`)) : items).first();
+  const item = (DETALLE[destino] ? items.and(p.locator(`a[href="${DETALLE[destino]}"]`)) : items).first();
   await tocar(p, item);
   pausar(); await p.waitForURL(new RegExp(`${destino}/.+`)); await asentada(p); await arriba(p);
   await evidencia(p, `${scene}-detalle-inicio`);
@@ -189,7 +198,7 @@ const escenas = {
   profesionales: async (p, grabar, pausar) => {
     await p.goto(INICIO + "/", { waitUntil: "load" }); await asentada(p);
     grabar(); await p.waitForTimeout(700);
-    await tocar(p, p.getByLabel(/Qué necesitas/i).filter({ visible: true }).first());
+    await tocar(p, p.getByLabel(/Qué necesita/i).filter({ visible: true }).first());
     const panel = p.locator(".ccr-native-search-panel");
     await panel.getByLabel("Servicio", { exact: true }).waitFor();
     const top = await panel.getByLabel("Servicio", { exact: true }).evaluate(el => el.getBoundingClientRect().top);
@@ -227,24 +236,21 @@ function readEnv(file) {
     return match ? [[match[1].trim(), match[2].trim().replace(/^["']|["']$/g, "")]] : [];
   }));
 }
-if (process.argv[4] !== "proyectos") {
-  const prodEnv = readEnv(process.env.GUIDE_PRODUCTION_READ_ENV || new URL("../../.env.local", import.meta.url));
-  if (!prodEnv.NEXT_PUBLIC_SUPABASE_URL?.includes("kskueodxaksxvjrysouw.supabase.co")) throw new Error("Unexpected production read project");
-  productionReadOnly = createClient(prodEnv.NEXT_PUBLIC_SUPABASE_URL, prodEnv.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
-}
 const b = await chromium.launch();
 try {
 // Offers and jobs need the synthetic test actor for their blank forms.
 // The project form is public and can be recorded anonymously.
 if (process.argv[4] !== "profesionales" && process.argv[4] !== "proyectos") {
   const env = readEnv(process.env.GUIDE_TEST_ENV_FILE || new URL("../../.env.test", import.meta.url));
-  if (!env.NEXT_PUBLIC_SUPABASE_URL?.includes("oqheayqqprpciqdvdaqo.supabase.co")) throw new Error("Guide authentication requires the current isolated test project.");
+  // Isolated test project, or the local Supabase stack on loopback. Never production.
+  const supa = env.NEXT_PUBLIC_SUPABASE_URL ? new URL(env.NEXT_PUBLIC_SUPABASE_URL) : null;
+  if (!supa || !(supa.hostname === "oqheayqqprpciqdvdaqo.supabase.co" || ["localhost", "127.0.0.1"].includes(supa.hostname))) throw new Error("Guide authentication requires the isolated test project or a local Supabase stack.");
   const authContext = await b.newContext();
   await authContext.addCookies([{ name: "ccr_sin_analitica", value: "1", url: LOCAL }]);
   const authPage = await authContext.newPage();
   await authPage.goto(LOCAL + "/login");
   const cover = authPage.locator(".ccr-login-portada");
-  if (await cover.isVisible()) await cover.getByRole("button", { name: /Inicia sesión/i }).click();
+  if (await cover.isVisible()) await cover.getByRole("button", { name: /Inicie sesión/i }).click();
   await authPage.locator('main input[type="email"]').fill("e2e.pro@contratacr.test");
   await authPage.locator('main input[type="password"]').fill(env.E2E_TEST_PASSWORD || env.REGRESSION_TEST_PASSWORD);
   await authPage.locator("main").getByRole("button", { name: /Ingresar/i }).click();
@@ -277,22 +283,42 @@ for (const [clave, escena] of Object.entries(escenas)) {
     const request = route.request();
     if (new URL(request.url()).origin !== new URL(LOCAL).origin && !["GET", "HEAD", "OPTIONS"].includes(request.method())) {
       // Read-only production demonstration: the real contact API also writes
-      // review follow-ups. Validate the destination against the actual public
-      // professional's stored phone without creating any production contacts.
-      if (new URL(request.url()).origin === base && new URL(request.url()).pathname === "/api/contact/whatsapp-link" && productionReadOnly) {
+      // review follow-ups, so it is answered here without touching any
+      // database. The tap and the WhatsApp handoff are still exercised; no
+      // contact is created and no message is sent.
+      if (new URL(request.url()).origin === base && new URL(request.url()).pathname === "/api/contact/whatsapp-link") {
         const body = request.postDataJSON();
-        const { data, error } = await productionReadOnly.from("professionals").select("whatsapp,business_name,is_banned").eq("id", body.professionalId).single();
-        if (error || !data?.whatsapp || data.is_banned) throw new Error("No valid professional contact for the demonstration");
-        const digits = data.whatsapp.replace(/\D/g, "");
-        const phone = digits.length === 8 ? `506${digits}` : digits;
-        const text = body.initialMessage || `Hola ${data.business_name || body.professionalName}, vi tu servicio en ContrataCR y me gustaría coordinar. ¿Me puedes dar más información?`;
-        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ href: `https://wa.me/${phone}?text=${encodeURIComponent(text)}` }) });
+        const text = body.initialMessage || `Hola ${body.professionalName || ""}, vi su servicio en ContrataCR y me gustaría coordinar. ¿Me puede dar más información?`;
+        return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ href: `https://wa.me/50600000000?text=${encodeURIComponent(text)}` }) });
       }
       return route.abort();
     }
     await route.fallback();
   });
   await ctx.addInitScript(() => { try { localStorage.setItem("ccr:native-first-run-onboarding:v12", "1"); } catch {} });
+  // Spanish UI copy uses "usted" (rule of 2026-11-19). Production can lag
+  // behind test: test already ships these strings (commit c59eb7d68, messages/es.json),
+  // so the public production pages are shown with the test copy. Each swap
+  // only fires while production still has the old text, and is logged.
+  const COPIA_DE_TEST = [["buscaPrefijo", "Busca", "Busque"]];
+  await ctx.route("**/*", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    const rsc = url.searchParams.has("_rsc") || request.headers()["rsc"] === "1";
+    if (url.origin !== base || request.method() !== "GET" || !(request.resourceType() === "document" || rsc)) return route.fallback();
+    const response = await route.fetch();
+    let body = await response.text();
+    for (const [clave, viejo, nuevo] of COPIA_DE_TEST) {
+      const antes = body;
+      body = body.split(`\\"${clave}\\":\\"${viejo}\\"`).join(`\\"${clave}\\":\\"${nuevo}\\"`)
+        .split(`"${clave}":"${viejo}"`).join(`"${clave}":"${nuevo}"`);
+      if (clave === "buscaPrefijo") body = body.split(`>${viejo}<!-- -->`).join(`>${nuevo}<!-- -->`);
+      if (body !== antes) console.log("copy from test:", clave, url.pathname);
+    }
+    const headers = { ...response.headers() };
+    delete headers["content-encoding"]; delete headers["content-length"];
+    return route.fulfill({ response, headers, body });
+  });
   // Sin el aviso de desarrollo de Next en las grabaciones.
   await ctx.addInitScript(() => {
     const st = document.createElement("style");
@@ -378,7 +404,7 @@ for (const [clave, escena] of Object.entries(escenas)) {
     }
   }
   console.log("cortes con fundido", clave, fundidos.map((k) => (k / FPS).toFixed(2) + "s").join(" "));
-  execFileSync(ffmpeg, ["-y", "-framerate", String(FPS), "-i", path.join(dir, "%05d.jpg"), "-an", "-vf", "scale=588:-2,setsar=1", "-r", String(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", "23", "-pix_fmt", "yuv420p", "-movflags", "+faststart", `${salida}${clave}.mp4`], { stdio: "ignore" });
+  execFileSync(ffmpeg, ["-y", "-framerate", String(FPS), "-i", path.join(dir, "%05d.jpg"), "-an", "-vf", "scale=588:-2:out_range=tv,setsar=1,format=yuv420p", "-r", String(FPS), "-c:v", "libx264", "-preset", "slow", "-crf", String(process.env.GUIDE_CRF || 23), "-pix_fmt", "yuv420p", "-color_range", "tv", "-movflags", "+faststart", `${salida}${clave}.mp4`], { stdio: "ignore" });
   execFileSync(ffmpeg, ["-y", "-i", `${salida}${clave}.mp4`, "-frames:v", "1", "-q:v", "3", `${salida}${clave}.jpg`], { stdio: "ignore" });
   console.log("listo", clave, cuadros.length, "cuadros", (finDeEscena - cuadros[0].t).toFixed(1) + "s", Math.round(fs.statSync(`${salida}${clave}.mp4`).size / 1024) + " KB");
 }

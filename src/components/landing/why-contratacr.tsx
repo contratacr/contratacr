@@ -20,8 +20,8 @@ export async function WhyContratacr() {
     texto: t(`guia.${clave}.texto`),
     cta: t(`guia.${clave}.cta`),
     href: { profesionales: "/profesionales", empresas: "/categorias", proyectos: "/publicar-solicitud", empleos: "/empleos", promociones: "/promociones" }[clave],
-    video: `/guia/${clave === "empresas" ? "profesionales" : clave}.mp4?v=20261117-solicitudes`,
-    poster: `/guia/${clave === "empresas" ? "profesionales" : clave}.jpg?v=20261117-solicitudes`,
+    video: `/guia/${clave === "empresas" ? "profesionales" : clave}.mp4?v=20261129-usted`,
+    poster: `/guia/${clave === "empresas" ? "profesionales" : clave}.jpg?v=20261129-usted`,
     alt: t(`guia.${clave}.alt`),
   }));
 

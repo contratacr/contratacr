@@ -537,3 +537,11 @@ Asistente (app):
 - [ ] Una pregunta sin "hoy"/"ahora" responde como antes (sin etiquetas de horario).
 
 No incluido: el conteo opcional "N personas buscaron ... que atienda hoy" (necesitaría registrar búsquedas nuevas; se dejó por el presupuesto de disco).
+
+## Videos de la guía "Así funciona" con trato de usted (2026-11-29)
+
+Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, empleos) y sus pósters se grabaron otra vez con `scripts/landing/grabar-guia.mjs`. Los anteriores (17-nov) mostraban textos de tú: "Encuentra profesionales", "Busca ...", "¿No sabes a quién llamar? Crea una solicitud", "Cuéntanos qué necesitas", "¿Qué promoción buscas?", "Selecciona un servicio", "Agrega de 1 a 5 fotos", "Postulate con tu carta lista", "¿Ya trabajaste con este profesional?", y el volante de la promoción decía "Te llevas ...".
+- [ ] Portada (teléfono y computadora), sección "Así funciona": cada pestaña reproduce su video sola, en silencio y en línea; el póster se ve antes del video y no hay salto de diseño al empezar.
+- [ ] En los cuatro videos todo el texto está en usted: "Encuentre profesionales", "Busque ...", "¿No sabe a quién llamar? Cree una solicitud", "Cuéntenos qué necesita", "¿Qué promoción busca?", "Seleccione un servicio", "Agregue de 1 a 5 fotos", "Prepare su postulación a este empleo", "¿Ya trabajó con este profesional?".
+- [ ] Promociones muestra "instalacion cuarto frio" (fotos sin texto) y Empleos "Ayudante de Impresión Flexográfica"; el generador las fija porque las primeras promociones del tablero tienen "tu"/"vos" en su volante.
+- [ ] Caché: la URL lleva `?v=20261129-usted`; tras desplegar no debe verse ninguna copia vieja.
