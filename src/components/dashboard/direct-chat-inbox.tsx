@@ -269,6 +269,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const userId = user?.id ?? null;
   const initialPendingDraft = useMemo(() => buildPendingDraft(searchParams, user?.id, isEn), [isEn, searchParams, user?.id]);
   const [showArchived, setShowArchived] = useState(searchParams.get("chatStatus") === "archived");
+  // State of the chat's Realtime channel, for tests and diagnostics (data-realtime on the shell).
+  const [realtimeState, setRealtimeState] = useState("idle");
+  useEffect(() => {
+    const on = (e: Event) => setRealtimeState(String((e as CustomEvent).detail ?? "idle").toLowerCase());
+    window.addEventListener("ccr:chat-realtime", on);
+    return () => window.removeEventListener("ccr:chat-realtime", on);
+  }, []);
   const inboxCacheKey = userId ? `chat:conversations:${userId}:${showArchived ? "archived" : "open"}` : null;
   const cachedConversations = useDashboardCacheSnapshot<Conversation[]>(inboxCacheKey);
   const [conversationState, setConversations] = useState<Conversation[]>([]);
@@ -964,6 +971,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         await supabase.realtime.setAuth(data.session.access_token);
         if (disposed) return;
         channel.subscribe((status) => {
+          // Readiness signal (globals only, so the extracted effect still runs in direct-chat.spec.ts): the shell shows
+          // data-realtime="subscribed" once the filtered channel joined; pro-chat-realtime.spec.ts waits for it.
+          if (!disposed) window.dispatchEvent(new CustomEvent("ccr:chat-realtime", { detail: status }));
           // Reconcile the HTTP snapshot after every join and reconnect.
           if (disposed || status !== "SUBSCRIBED") return;
           recargarPronto();
@@ -983,6 +993,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     window.addEventListener(APP_RESUME_EVENT, onResume);
     return () => {
       disposed = true;
+      window.dispatchEvent(new CustomEvent("ccr:chat-realtime", { detail: "CLOSED" }));
       window.removeEventListener(APP_RESUME_EVENT, onResume);
       if (pendiente) window.clearTimeout(pendiente);
       void supabase.removeChannel(channel);
@@ -1511,7 +1522,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   })();
   return (
-    <div className={cn(
+    <div data-realtime={realtimeState} className={cn(
       "direct-chat-shell grid h-[calc(100dvh-153px)] min-h-[360px] grid-cols-[minmax(0,1fr)] overflow-hidden bg-white lg:h-[min(760px,calc(100dvh-220px))] lg:min-h-[500px] lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[340px_minmax(0,1fr)]",
       mobileThread && "direct-chat-shell--thread",
     )}>
