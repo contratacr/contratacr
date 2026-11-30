@@ -68,3 +68,8 @@ export async function pdfDelCvEnBytes(cv: CvDocumento, crear?: typeof JsPdfCtor)
 export async function pdfDeLaCarta(cv: CvDocumento, carta: Carta): Promise<Blob> {
   return (await armar(cv, carta)).output("blob");
 }
+
+/** La carta en bytes, para el servidor (la postulación a un empleo, 30-nov-2026). */
+export async function pdfDeLaCartaEnBytes(cv: CvDocumento, carta: Carta, crear?: typeof JsPdfCtor): Promise<ArrayBuffer> {
+  return (await armar(cv, carta, crear)).output("arraybuffer");
+}

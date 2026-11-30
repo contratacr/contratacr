@@ -579,3 +579,56 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 - [ ] `/restaurantes?utm_source=facebook&fbclid=...` (y cualquier sección) muestra la misma lista que `/restaurantes`, sin "Revise los filtros"; los enlaces de la página no copian esas etiquetas y la dirección conserva `fbclid`.
 - [ ] Un filtro de otra sección (por ejemplo `/bancos?cuisine=pizza`, `/gasolineras?priceMin=1`) se ignora y la lista se muestra; un valor inválido de un filtro de la propia sección sigue mostrando "Revise los filtros".
 - [ ] Una visita con `fbclid`, `gclid` u otro identificador de clic se muestra en vivo y no deja copia en la caché; con solo `utm_*` la copia se guarda y se reutiliza. Motivo: la página lleva su propia dirección y, al iniciar, el navegador pasa a esa dirección (`history.replaceState`); una copia hecha para otra dirección borraría el `fbclid` antes de que el píxel lo lea.
+
+## Postularse a un empleo con CV y preguntas cortas (2026-11-30, migración 660)
+
+Solo cuentas de prueba o demo. No se envían correos ni SMS: los avisos son la campana y el push de la app. Spec: `tests/e2e/pro-job-applications.spec.ts` (computadora y teléfono).
+
+Empleador, al publicar o editar un empleo:
+- [ ] En "Publicar empleo" y "Editar empleo", después de Beneficios, aparece "Preguntas para quien se postula (opcional)" con cinco sugeridas: cuándo puede empezar, años de experiencia, transporte propio, licencia de conducir y expectativa salarial (esta última no es obligatoria).
+- [ ] Se pueden elegir hasta 3. Con 3 elegidas, las demás sugeridas se apagan y desaparece "Escribir una pregunta propia".
+- [ ] En una pregunta propia se escribe el texto y se elige "Sí o no" o "Texto corto". Cada pregunta tiene la casilla "Obligatoria" y el botón para quitarla.
+- [ ] Al guardar y volver a editar, las preguntas siguen ahí en el mismo orden.
+
+Candidato, en la ficha del empleo:
+- [ ] Junto a WhatsApp aparece "Postularme" (azul). Si ya se postuló, el botón dice "Postulación enviada" y abre su postulación.
+- [ ] El recuadro "Prepare su postulación a este empleo" ahora va justo debajo de los botones, no al pie. Dice "Crear mi CV" si la persona no tiene CV en ContrataCR y "Revisar/actualizar mi CV" si ya tiene. El segundo botón dice "Escribir carta de presentación".
+
+Candidato, en "Postularme" (`/empleos/<id>/postular`):
+- [ ] Sin sesión, lleva a entrar y vuelve a la misma postulación.
+- [ ] La página aparece completa de una vez, sin esqueleto ni saltos: empleo, sus CV, sus cartas, las preguntas y lo que ya había escrito.
+- [ ] CV obligatorio: se elige uno de sus CV de ContrataCR (viene marcado el más reciente) o "Subir un archivo (PDF o Word)" (PDF o DOCX, hasta 5 MB). Sin CV no deja enviar y lo dice.
+- [ ] Carta opcional: una carta guardada, un archivo o "Sin carta" (marcada por defecto).
+- [ ] Las preguntas del empleador se contestan con botones (Sí o No, opciones) o con texto corto. Si falta una obligatoria, el aviso dice cuál.
+- [ ] Nota corta opcional, hasta 600 letras, con contador.
+- [ ] "Enviar postulación" muestra "Postulación enviada", la fecha, el estado "Recibida", "Mi currículum", "Mi carta" (si mandó una), "Abrir la conversación", sus respuestas y su nota.
+- [ ] Una sola postulación por empleo: volver a entrar muestra la enviada, no otro formulario.
+- [ ] "Retirar mi postulación" pide confirmación. Después dice "Usted retiró esta postulación" y el empleador ya no puede abrir ese CV ni esa carta.
+
+Ida y vuelta al generador de CV y de carta:
+- [ ] Contestar una pregunta y escribir la nota, tocar "Crear mi CV": abre el generador con el aviso "Cuando su currículum esté listo, vuelva a su postulación" y el botón "Volver a mi postulación".
+- [ ] Al volver, las respuestas y la nota siguen ahí y el CV recién creado viene marcado. La página no parpadea.
+- [ ] "Escribir carta de presentación" abre una carta nueva con el puesto y la empresa ya puestos (texto en primera persona). Al volver, esa carta viene marcada.
+- [ ] Probar en el teléfono y en la app (la flecha de la barra del generador sigue funcionando como antes).
+
+WhatsApp (sigue igual que antes, con el texto ya escrito):
+- [ ] En "Postularme", "¿Prefiere escribir por WhatsApp?" abre WhatsApp con un mensaje que trae el puesto, las respuestas, la nota y, si la persona tiene CV público en su perfil, el enlace `contratacr.com/<perfil>/cv`. Nada se envía solo: la persona toca enviar en WhatsApp.
+- [ ] El mensaje nunca trae cédula, teléfono ni correo, salvo lo que la persona escribió en su nota.
+- [ ] El botón de WhatsApp de la ficha del empleo sigue igual que antes.
+
+Empleador, en el panel (Mis publicaciones -> Empleos -> abrir el empleo):
+- [ ] Debajo de las acciones aparece "Postulantes" con el conteo. Cada fila tiene el nombre, la fecha, el estado (Recibida, En revisión, Preseleccionada, Descartada, Contratada), "Currículum", "Carta de presentación" (solo si mandó una), "Responder", las respuestas y la nota.
+- [ ] Cambiar el estado se guarda en el momento. Al candidato le llega un aviso ("Su postulación a ... fue preseleccionada", etc.).
+- [ ] Una postulación retirada dice "Retirada", sin documentos ni selector.
+- [ ] El aviso "Nueva postulación" abre el panel con ese postulante resaltado.
+
+Mensajes:
+- [ ] La postulación llega como tarjeta en la conversación con esa persona: puesto, "Currículum" y "Carta de presentación" como dos documentos aparte, las respuestas y la nota. Debajo, "Ver en Postulantes" (empleador) o "Ver mi postulación" (candidato).
+- [ ] Contestar en ese chat le llega al candidato como "Nuevo mensaje" (campana y push). La tarjeta no genera un "Nuevo mensaje" de más para el empleador: le llega "Nueva postulación".
+
+Avisos (campana y push de la app; nada por correo ni SMS):
+- [ ] Empleador: "Nueva postulación" y "Postulación retirada". Candidato: "Postulación enviada" y "Actualización de su postulación". Respuestas: "Nuevo mensaje", para los dos lados.
+
+Privacidad:
+- [ ] Con una tercera cuenta, abrir `/api/jobs/applications/<id>/documento?tipo=cv` responde "Documento no disponible" (404).
+- [ ] El CV y las respuestas solo los ven el candidato y el dueño del empleo. La base ya no deja escribir postulaciones desde el navegador: todo pasa por la API.

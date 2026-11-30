@@ -6,7 +6,9 @@ import { AlertCircle, ArrowDown, ArrowUp, Bold, Palette, Check, CheckCircle2, Ch
 import { MenuFicha } from "@/components/ui/menu-ficha";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Skeleton } from "@/components/ui/content-loading";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
+import { useSearchParams } from "next/navigation";
+import { rutaPostular } from "@/lib/jobs/postulacion";
 import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { alLlegarDesdeUnEmpleo, leerVacanteGuardada, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
 import { Input } from "@/components/ui/input";
@@ -729,6 +731,42 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     if (enLaCuenta && conectada) void borrarDeLaNube(id).then((ok) => setNube(ok ? "guardado" : "error"));
   };
 
+  // ── IDA Y VUELTA DESDE «POSTULARME» (30-nov-2026) ── Con ?postulacion=<empleo>
+  // se ofrece volver a la postulación. Antes de salir se sube lo que falte a
+  // la cuenta: la postulación lee los documentos desde ahí y tiene que ver el
+  // que se acaba de escribir.
+  const parametros = useSearchParams();
+  const router = useRouter();
+  const postulacion = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(parametros.get("postulacion") ?? "") ? String(parametros.get("postulacion")) : null;
+  const [volviendo, setVolviendo] = useState(false);
+  const volverALaPostulacion = async () => {
+    if (!postulacion) return;
+    setVolviendo(true);
+    guardarDocumentos(uid, estado.docs);
+    const pendientes = estado.docs.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador));
+    if (pendientes.length && await guardarEnLaNube(pendientes.map((d) => ({ id: d.id, tipo: d.tipo, titulo: tituloDe(d, false), datos: d.borrador })))) {
+      for (const d of pendientes) subido.current.set(d.id, JSON.stringify(d.borrador));
+    }
+    // Una dirección nueva cada vez: la postulación se pide otra vez al
+    // servidor (con el CV recién guardado) en vez de salir de la caché del
+    // navegador con lo de antes.
+    router.push(`${rutaPostular(postulacion)}?vuelta=${Date.now()}`);
+  };
+  const avisoPostulacion = postulacion ? (
+    <div data-testid="cv-volver-postulacion" className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] px-4 py-3">
+      <p className="min-w-0 flex-1 text-[13px] font-semibold leading-5 text-[#162543]">
+        {tipo === "cv"
+          ? (en ? "When your resume is ready, go back to your application. What you already wrote is kept." : "Cuando su currículum esté listo, vuelva a su postulación. Lo que ya escribió se conserva.")
+          : (en ? "When your letter is ready, go back to your application. What you already wrote is kept." : "Cuando su carta esté lista, vuelva a su postulación. Lo que ya escribió se conserva.")}
+      </p>
+      <button type="button" onClick={() => void volverALaPostulacion()} disabled={volviendo} data-testid="cv-volver-postulacion-boton"
+        className="inline-flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white hover:bg-[#0089bb] disabled:opacity-70">
+        {volviendo ? <RefreshCw className="h-4 w-4 animate-spin" aria-hidden /> : <ChevronLeft className="h-4 w-4" aria-hidden />}
+        {en ? "Back to my application" : "Volver a mi postulación"}
+      </button>
+    </div>
+  ) : null;
+
   if (abierto) {
     const setBorrador: Dispatch<SetStateAction<Borrador>> = (cambio) => setEstado((s) => ({
       ...s,
@@ -739,13 +777,14 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       const doc: Documento = { id: nuevoId(), tipo, actualizado: Date.now(), borrador: b };
       return { docs: [doc, ...s.docs], abierto: doc.id };
     });
-    return <Editor key={abierto.id} pro={pro} documento={tipo} borrador={abierto.borrador} setBorrador={setBorrador} desdeElPerfil={desdeElPerfil} nube={nube} alVolver={() => setEstado((s) => ({ ...s, abierto: null, oferta: undefined }))} alCrearCopia={alCrearCopia} ofertaInicial={estado.oferta?.id === abierto.id ? estado.oferta : undefined}
-      disenoDelCv={tipo === "carta" ? estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv.diseno : undefined} />;
+    return <>{avisoPostulacion}<Editor key={abierto.id} pro={pro} documento={tipo} borrador={abierto.borrador} setBorrador={setBorrador} desdeElPerfil={desdeElPerfil} nube={nube} alVolver={() => setEstado((s) => ({ ...s, abierto: null, oferta: undefined }))} alCrearCopia={alCrearCopia} ofertaInicial={estado.oferta?.id === abierto.id ? estado.oferta : undefined}
+      disenoDelCv={tipo === "carta" ? estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv.diseno : undefined} /></>;
   }
 
   const fecha = (t: number) => new Date(t).toLocaleDateString(en ? "en-US" : "es-CR", { day: "numeric", month: "short", year: "numeric" });
   return (
     <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4" data-testid="cv-documentos">
+      {avisoPostulacion}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0">
           <h2 className="text-lg font-black text-[#162543]">{tipo === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}</h2>

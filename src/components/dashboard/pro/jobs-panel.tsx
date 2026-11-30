@@ -33,7 +33,7 @@ export function JobsPanel({ professionalId, onCount }: { professionalId: string;
 async function cargarEmpleos(professionalId: string): Promise<ManagedJob[]> {
   const { data } = await createClient()
     .from("job_posts")
-    .select("*, job_applications(id,status,created_at,cover_letter,applicant_email,phone,resume_url,portfolio_url,profiles(full_name))")
+    .select("*, job_applications(id,status,created_at,cover_letter,note,answers,cv_source,letter_source,conversation_id,profiles(full_name))")
     .eq("employer_id", professionalId)
     .order("created_at", { ascending: false });
   return ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({

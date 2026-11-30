@@ -20,7 +20,7 @@ export default async function MyJobsPage() {
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/empleos/mis-empleos`)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
   if (!professional) redirect(`${prefijoDeIdioma(locale)}/empleos`);
-  const { data } = await supabase.from("job_posts").select("*, job_applications(id,status,created_at,cover_letter,applicant_email,phone,resume_url,portfolio_url,profiles(full_name))").eq("employer_id", professional.id).order("created_at", { ascending: false });
+  const { data } = await supabase.from("job_posts").select("*, job_applications(id,status,created_at,cover_letter,note,answers,cv_source,letter_source,conversation_id,profiles(full_name))").eq("employer_id", professional.id).order("created_at", { ascending: false });
   const jobs = ((data ?? []) as Array<Record<string, unknown>>).map((row) => ({
     ...row,
     title: repairVisibleText(String(row.title ?? "")),
@@ -28,7 +28,7 @@ export default async function MyJobsPage() {
       ...application,
       applicant_name: repairVisibleText((application.profiles as { full_name?: string } | null)?.full_name || "Postulante"),
     })),
-  })) as Array<JobPost & { applications: Array<{ id: string; status: string; created_at: string; cover_letter: string; applicant_email: string | null; phone: string | null; resume_url: string | null; portfolio_url: string | null; applicant_name: string }> }>;
+  })) as Array<JobPost & { applications: import("@/components/jobs/postulantes").Postulante[] }>;
   return (
     <main data-route-content="jobs-manager">
       <LandingNavbar mobileSearch={false} seccionInicial={{ title: tSecciones("myJobs") }} />

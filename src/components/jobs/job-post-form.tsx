@@ -16,6 +16,8 @@ import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
+import { PreguntasEditor } from "@/components/jobs/preguntas-editor";
+import { normalizarPreguntas, type PreguntaFiltro } from "@/lib/jobs/postulacion";
 import {
   COMMON_JOB_TITLES,
   EMPLOYMENT_TYPES,
@@ -334,7 +336,7 @@ function EditableList({
   );
 }
 
-type JobPostFormInitial = Partial<Pick<JobPost, "service_category_id" | "id" | "title" | "description" | "responsibilities" | "requirements" | "benefits" | "duration_label" | "employment_type" | "experience_level" | "workplace_type" | "location_label" | "salary_min" | "salary_max" | "salary_period" | "currency" | "show_salary" | "openings" | "application_deadline" | "contact_whatsapp" | "status">>;
+type JobPostFormInitial = Partial<Pick<JobPost, "service_category_id" | "id" | "title" | "description" | "responsibilities" | "requirements" | "benefits" | "duration_label" | "employment_type" | "experience_level" | "workplace_type" | "location_label" | "salary_min" | "salary_max" | "salary_period" | "currency" | "show_salary" | "openings" | "application_deadline" | "contact_whatsapp" | "status" | "screening_questions">>;
 
 export function JobPostForm({ professionalId, backHref = "/empleos", initialJob = null, presentation = "page", onSaved, onCancel }: { professionalId: string | null; backHref?: string; initialJob?: JobPostFormInitial | null; presentation?: "page" | "modal"; onSaved?: (id: string, title: string) => void; onCancel?: () => void }) {
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
@@ -398,6 +400,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
 
   const [benefits, setBenefits] = useState<string[]>(Array.isArray(initialJob?.benefits) ? initialJob.benefits : []);
   const [showSalary, setShowSalary] = useState(initialJob?.show_salary ?? true);
+  const [preguntas, setPreguntas] = useState<PreguntaFiltro[]>(() => normalizarPreguntas(initialJob?.screening_questions));
   // Sin salario escrito no hay nada que mostrar ni que esconder: el interruptor
   // se queda encendido pero apagado al tacto, y despierta al escribir un monto.
   const [haySalario, setHaySalario] = useState(Boolean(initialJob?.salary_min != null || initialJob?.salary_max != null));
@@ -477,6 +480,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
       openings,
       application_deadline: /^\d{4}-\d{2}-\d{2}$/.test(deadline) ? deadline : null,
       contact_whatsapp: whatsapp.trim() || null,
+      screening_questions: normalizarPreguntas(preguntas),
       status: editing ? (initialJob?.status ?? "published") : "published",
     };
     // Sin sesión (o sin perfil profesional): se guarda todo y se pide entrar.
@@ -623,6 +627,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
             <EditableList title={copy.responsibilities} optional values={responsibilities} onChange={setResponsibilities} placeholder={copy.responsibilityPlaceholder} addLabel={copy.addResponsibility} optionalLabel={copy.optional} removeLabel={copy.remove} error={fieldErrors.responsibilities} />
             <EditableList title={copy.requirements} optional values={requirements} onChange={setRequirements} placeholder={copy.requirementPlaceholder} addLabel={copy.addRequirement} optionalLabel={copy.optional} removeLabel={copy.remove} error={fieldErrors.requirements} />
             <EditableList title={copy.benefits} optional values={benefits} onChange={setBenefits} placeholder={copy.benefitPlaceholder} addLabel={copy.addBenefit} optionalLabel={copy.optional} removeLabel={copy.remove} />
+            <PreguntasEditor value={preguntas} onChange={(v) => { setPreguntas(v); setConCambios(true); }} en={locale === "en"} />
           <div className="my-6 pt-6"><h2 className="font-bold">{copy.salaryAndValidity}</h2><p className="mt-1 text-xs text-[#68778d]">{copy.optionalInformation}</p></div>
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">

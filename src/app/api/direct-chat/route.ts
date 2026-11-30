@@ -51,6 +51,7 @@ type DirectMessageRow = {
   edited_at?: string | null;
   deleted_at?: string | null;
   reply_to_id?: string | null;
+  card?: Record<string, unknown> | null;
 };
 
 const ATTACHMENT_BUCKET = "direct-message-attachments";
@@ -213,7 +214,10 @@ export async function GET(req: Request) {
       // Lo que esta persona eliminó «para mí» no le vuelve a llegar.
       .not("hidden_for", "cs", `{${user.id}}`)
       .order("created_at", { ascending: true });
-    let { data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id`);
+    // card (migración 660): las tarjetas de postulación y de cotización. Sin la
+    // columna se piden los mensajes sin tarjeta.
+    let { data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id, card`);
+    if (error && /card/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id`));
     if (error && /reply_to_id/.test(error.message)) ({ data: messages, error } = await pedirMensajes(COLUMNAS));
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
     // CONFIRMACIONES DE LECTURA, recíprocas (migración 226). Quien las apagó no

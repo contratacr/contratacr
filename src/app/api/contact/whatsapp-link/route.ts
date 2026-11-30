@@ -92,8 +92,10 @@ export async function POST(req: NextRequest) {
   const proposalId = String(body.proposalId ?? "");
   const locale = String(body.locale ?? "es") === "en" ? "en" : "es";
   const contextTitle = limitTrimmedText(body.contextTitle, 160);
-  const initialMessage = limitTrimmedText(body.initialMessage, 700);
   const intent = String(body.intent ?? "") || null;
+  // Una postulación por WhatsApp lleva las respuestas y la nota (30-nov-2026):
+  // cabe en 1500; lo demás sigue en 700.
+  const initialMessage = limitTrimmedText(body.initialMessage, intent === "job" ? 1500 : 700);
   const userId = await currentUserId();
   // Sin cuenta TAMBIÉN se contacta: el muro costaba tres de cada cuatro
   // contactos y no traía registros. Quien no tiene sesión ya dejó su nombre y

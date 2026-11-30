@@ -6,6 +6,8 @@ import { Link } from "@/i18n/navigation";
 import type { JobPost } from "@/lib/jobs";
 import { cn } from "@/lib/utils";
 import { textoDeLaVacante, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
+import { rutaGenerador } from "@/lib/jobs/postulacion";
+import { useCandidato } from "@/components/jobs/candidato-context";
 
 /**
  * «PREPARE SU POSTULACIÓN A ESTE EMPLEO», al pie de cada vacante.
@@ -24,12 +26,15 @@ export const VACANTE_PARA_CURRICULUM = "ccr:cv-vacante:v1";
 
 export { MAX_TEXTO_VACANTE, textoDeLaVacante, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
 
-type Vacante = Pick<JobPost, "title" | "description" | "requirements" | "responsibilities" | "employer_name">;
+type Vacante = Pick<JobPost, "id" | "title" | "description" | "requirements" | "responsibilities" | "employer_name">;
 
 const boton = "inline-flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors";
 
-export function PrepararCurriculum({ job }: { job: Vacante }) {
+export function PrepararCurriculum({ job, className }: { job: Vacante; className?: string }) {
   const en = useLocale() === "en";
+  // Accesos directos junto a «Postularme» (30-nov-2026): la vuelta del
+  // generador cae en la postulación de ESTE empleo, con lo escrito guardado.
+  const { tieneCv } = useCandidato();
   const guardar = (destino: "cv" | "carta") => {
     const vacante: VacanteParaCurriculum = {
       puesto: job.title,
@@ -43,7 +48,7 @@ export function PrepararCurriculum({ job }: { job: Vacante }) {
   };
   const para = [job.title, job.employer_name].map((x) => x?.trim()).filter(Boolean).join(" · ");
   return (
-    <section className="mt-7 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] p-4 sm:p-5" data-testid="preparar-postulacion">
+    <section className={cn("mt-7 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] p-4 sm:p-5", className)} data-testid="preparar-postulacion">
       <div className="flex min-w-0 gap-3">
         <span className="ccr-caja-icono grid h-10 w-10 shrink-0 place-items-center rounded-xl"><FileUser className="h-5 w-5" /></span>
         <div className="min-w-0">
@@ -57,13 +62,13 @@ export function PrepararCurriculum({ job }: { job: Vacante }) {
         </div>
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
-        <Link href="/dashboard/profesional?tab=cv" onClick={() => guardar("cv")} data-testid="preparar-cv"
+        <Link href={rutaGenerador("cv", job.id)} onClick={() => guardar("cv")} data-testid="preparar-cv"
           className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
-          <Sparkles className="h-4 w-4 shrink-0" /><span className="break-words">{en ? "Tailor my resume" : "Adaptar mi currículum"}</span>
+          <Sparkles className="h-4 w-4 shrink-0" /><span className="break-words">{tieneCv ? (en ? "Review or update my resume" : "Revisar/actualizar mi CV") : (en ? "Create my resume" : "Crear mi CV")}</span>
         </Link>
-        <Link href="/dashboard/profesional?tab=carta" onClick={() => guardar("carta")} data-testid="preparar-carta"
+        <Link href={rutaGenerador("carta", job.id)} onClick={() => guardar("carta")} data-testid="preparar-carta"
           className={cn(boton, "border border-[#b9d9e8] bg-white text-[#007fae] hover:bg-[#f0f8fc]")}>
-          <Mail className="h-4 w-4 shrink-0" /><span className="break-words">{en ? "Write my letter" : "Escribir mi carta"}</span>
+          <Mail className="h-4 w-4 shrink-0" /><span className="break-words">{en ? "Write a cover letter" : "Escribir carta de presentación"}</span>
         </Link>
       </div>
     </section>

@@ -10,6 +10,8 @@ import { cn } from "@/lib/utils";
 export function NotificationSourceIcon({ type, className }: { type: string; className?: string }) {
   switch (type) {
     case "new_job":
+    case "job_application":
+    case "job_application_status":
       return <Briefcase className={className} />;
     case "new_project":
     case "project_cancelled":

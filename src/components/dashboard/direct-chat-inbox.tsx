@@ -27,6 +27,7 @@ import { useDashboardCacheSnapshot } from "@/hooks/use-cached-resource";
 import { getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
+import { TarjetaPostulacionMensaje, esTarjetaPostulacion } from "@/components/jobs/tarjeta-postulacion";
 import { createClient } from "@/lib/supabase/client";
 import { PanelEmptyState, Skeleton } from "@/components/ui/content-loading";
 import { IMAGE_DOC_ACCEPT } from "@/lib/upload-validation";
@@ -61,7 +62,7 @@ type Conversation = {
   context?: { type: "project" | "proposal" | "profile"; title?: string | null; status?: string | null; proposal_status?: string | null };
 };
 type DirectAttachment = { path?: string; name: string; type: string; size: number; url?: string | null };
-type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null };
+type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; card?: Record<string, unknown> | null };
 type SelectedAttachment = { id: string; file: File; previewUrl?: string };
 type PendingDraft = {
   professionalId?: string;
@@ -1819,7 +1820,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   {message.deleted_at ? (
                     <p className="flex items-center gap-1.5 italic"><Ban className="h-3.5 w-3.5 shrink-0" aria-hidden />{mine ? tChat("youDeletedMessage") : tChat("messageDeleted")}</p>
                   ) : <>
-                  {message.body && !(message.attachment_urls?.length && (message.body === "Archivo adjunto" || message.body === "Attachment")) && (
+                  {esTarjetaPostulacion(message.card) ? <TarjetaPostulacionMensaje card={message.card} mine={mine} /> : message.body && !(message.attachment_urls?.length && (message.body === "Archivo adjunto" || message.body === "Attachment")) && (
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
                   )}
                   {!!message.attachment_urls?.length && (() => {

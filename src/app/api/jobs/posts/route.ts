@@ -11,6 +11,7 @@ import { MAX_MONEY_AMOUNT } from "@/lib/forms/numeric-validation";
 import { crTodayISO } from "@/lib/time-cr";
 import { revalidatePath } from "next/cache";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
+import { normalizarPreguntas } from "@/lib/jobs/postulacion";
 
 const CURRENCIES = new Set(["CRC", "USD"]);
 const STATUSES = new Set(["draft", "published", "paused", "closed"]);
@@ -96,6 +97,8 @@ export async function POST(req: NextRequest) {
       status: body.status,
       // El WhatsApp de ESTA vacante; nulo = el de la cuenta.
       contact_whatsapp: typeof body.contact_whatsapp === "string" ? body.contact_whatsapp.replace(/[^\d+]/gu, "").slice(0, 20) || null : null,
+      // Hasta 3 preguntas cortas para quien se postula (migración 660).
+      screening_questions: normalizarPreguntas(body.screening_questions),
     };
     const guardar = (fila: Record<string, unknown>) => (editingId
       ? supabase.from("job_posts").update(fila).eq("id", editingId).eq("employer_id", employerId).select("id").maybeSingle()
@@ -112,8 +115,8 @@ export async function POST(req: NextRequest) {
     // informa abajo.
     if (error) {
       console.error("[publicar] primer intento falló; se reintenta sin contact_whatsapp", error.code, error.message);
-      const { contact_whatsapp: _sinColumna, ...resto } = payload;
-      void _sinColumna;
+      const { contact_whatsapp: _sinColumna, screening_questions: _sinPreguntas, ...resto } = payload;
+      void _sinColumna; void _sinPreguntas;
       ({ data, error } = await guardar(resto));
     }
     if (error || !data?.id) {

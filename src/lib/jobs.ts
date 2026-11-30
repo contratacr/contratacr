@@ -121,6 +121,8 @@ export type JobPost = {
   employer_has_whatsapp?: boolean;
   employer_allow_phone_call?: boolean;
   application_count?: number;
+  /** Hasta 3 preguntas cortas para quien se postula (migración 660). */
+  screening_questions?: import("@/lib/jobs/postulacion").PreguntaFiltro[] | null;
 };
 
 export function formatJobSalary(job: Pick<JobPost, "salary_min" | "salary_max" | "salary_period" | "currency" | "show_salary">, locale = "es") {

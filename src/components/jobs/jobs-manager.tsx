@@ -21,17 +21,18 @@ import { PanelEmptyState } from "@/components/ui/content-loading";
 import { Modal } from "@/components/ui/modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { JobPostForm } from "@/components/jobs/job-post-form";
+import { Postulantes, type Postulante } from "@/components/jobs/postulantes";
 import { cn } from "@/lib/utils";
 import { StatusFilterTabs, PUBLICACION_ESTADO_TABS, publicacionBucket, sinFiltros } from "@/components/dashboard/status-filter-tabs";
 import { useLocale } from "next-intl";
 import { employmentTypeLabel, marketplaceLocale, type MarketplaceLocale } from "@/lib/marketplace-copy";
 
-type Application = { id: string; status: string; created_at: string; cover_letter: string; applicant_email: string | null; phone: string | null; resume_url: string | null; portfolio_url: string | null; applicant_name: string };
+type Application = Postulante;
 export type ManagedJob = JobPost & { applications: Application[] };
 
 const JOBS_MANAGER_COPY = {
   es: {
-    applicationStates: { submitted: "Recibida", reviewing: "En revisión", shortlisted: "Finalista", rejected: "Descartada", hired: "Contratada" },
+    applicationStates: { submitted: "Recibida", reviewing: "En revisión", shortlisted: "Preseleccionada", rejected: "Descartada", hired: "Contratada" },
     // UN ESTADO TIENE QUE DECIRSE ENTERO.
     // «Cerrado» a secas, junto al título de un empleo, no dice qué está
     // cerrado ni qué implica; «Vacante cerrada» sí. Y «Borrador» se fue: el
@@ -254,11 +255,10 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                             ]}
                       />
                     </div>
-                    {/* Sin bandeja de postulaciones: se responde por WhatsApp.
-                        En dos meses no llegó NI UNA, y una bandeja que nadie
-                        atiende es peor que no tenerla —quien postula se queda
-                        esperando—. La tabla y su historial quedan intactos; lo
-                        que se retira es la pantalla. */}
+                    {/* POSTULANTES (30-nov-2026): la postulación con CV, carta,
+                        respuestas y nota vuelve, ahora con avisos en la campana
+                        y por push y con la tarjeta en Mensajes. */}
+                    <Postulantes applications={job.applications ?? []} resaltada={searchParams.get("postulante")} />
                   </div>
                 )}
               </article>

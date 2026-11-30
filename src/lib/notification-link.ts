@@ -196,6 +196,10 @@ export function notificationActionLabel(n: NotificationLinkInput, role?: string,
   if (n.type === "completa_perfil") return label("Completar mi perfil", "Complete my profile");
   if (n.type === "invita_proyecto") return label("Publicar una solicitud", "Post a request");
   if (n.type === "review_received") return label("Ver reseña", "View review");
+  // Postularse a un empleo (migración 660): el empleador abre al postulante y
+  // quien se postuló, su postulación.
+  if (n.type === "job_application" || ((n.type === "job_application_status") && tab === "jobs")) return label("Ver postulante", "View applicant");
+  if (n.type === "job_application_status") return label("Ver mi postulación", "View my application");
   if (n.type === "dir_review_received") return label("Ver reseñas", "View reviews");
   if (n.type === "dir_review_replied") return label("Ver la respuesta", "View the reply");
   if (n.type === "dir_message_received" || n.type === "dir_quote_received") return label("Abrir conversación", "Open conversation");

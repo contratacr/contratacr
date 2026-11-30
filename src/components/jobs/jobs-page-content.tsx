@@ -9,13 +9,13 @@ import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
 import { profesionalesQueBloqueo } from "@/lib/queries/bloqueos";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
+import { cargarCandidato } from "@/lib/jobs/candidato-server";
 
 export async function JobsPageContent({ initialSelectedJobId = null, returnTo = null, detailOnly = false }: { initialSelectedJobId?: string | null; returnTo?: string | null; detailOnly?: boolean } = {}) {
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  // Ni el CV ni las postulaciones del visitante hacen falta ya: se responde por
-  // WhatsApp, así que la pantalla solo necesita los empleos y saber si quien
-  // mira puede publicar.
+  // Los empleos, si quien mira puede publicar y, desde el 30-nov-2026, si ya
+  // tiene CV y a qué empleos se postuló (para «Postularme» y los accesos).
   let jobQuery=supabase
       .from("job_posts")
       .select("*, job_applications(count), professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))")
@@ -23,9 +23,12 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
       .order("created_at", { ascending: false })
       .limit(detailOnly ? 1 : 100);
   if(detailOnly&&initialSelectedJobId)jobQuery=jobQuery.eq("id",initialSelectedJobId);
-  const [jobsResult,professionalResult]=await Promise.all([
+  const [jobsResult,professionalResult,candidato]=await Promise.all([
     jobQuery,
     user ? supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    // «Crear mi CV» o «Revisar/actualizar mi CV», y «Postulación enviada»:
+    // se sabe en el servidor para que el botón salga bien desde el principio.
+    cargarCandidato(supabase, user?.id),
   ]);
 
   const { data, error: jobsError } = jobsResult;
@@ -87,6 +90,7 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
       currentProfessionalId={professional?.id ?? null}
       currentUserId={user?.id ?? null}
       detailOnly={detailOnly}
+      candidato={candidato}
     />
     </ContactAvailabilityProvider>
   );

@@ -25,6 +25,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, BriefcaseBusiness, Building2, Menu } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PrepararCurriculum } from "@/components/jobs/preparar-curriculum";
+import { CandidatoProvider, useCandidato, type Candidato } from "@/components/jobs/candidato-context";
+import { rutaPostular } from "@/lib/jobs/postulacion";
 import { recordRecentVisit } from "@/lib/recent-visits";
 import { HeaderAccountLink } from "@/components/landing/landing-navbar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
@@ -55,6 +57,8 @@ type Props = {
   currentProfessionalId?: string | null;
   currentUserId?: string | null;
   detailOnly?: boolean;
+  /** Si quien mira ya tiene CV y a qué empleos se postuló (30-nov-2026). */
+  candidato?: Candidato | null;
 };
 
 // Sin línea de cierre abajo: la ponía para separar la lista blanca del lienzo
@@ -124,7 +128,7 @@ function JobMetaLine({ job, className = "", showApplicants = false }: { job: Job
   </p>;
 }
 
-export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentUserId = null, detailOnly = false }: Props) {
+export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentUserId = null, detailOnly = false, candidato = null }: Props) {
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
   const dirHeader = PHONE_DIRECTORY_HEADER && siteFeatures.directorySections.length > 0;
@@ -192,8 +196,8 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     reemplazarDireccionSiCambia(nextUrl);
   }, [locationFilter, query]);
 
-  // Los enlaces viejos con ?apply= siguen abriendo el empleo; lo que ya no
-  // existe es el formulario de postulación. Se responde por WhatsApp.
+  // Los enlaces viejos con ?apply= siguen abriendo el empleo. La postulación
+  // vive en /empleos/<id>/postular.
   useEffect(() => {
     const applyId = searchParams.get("apply");
     if (!applyId) return;
@@ -338,7 +342,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   const detailBackHref = safeMarketplaceReturnHref(returnTo, "/empleos");
   const detailBackLabel = tSalida(marketplaceReturnLabelKey(detailBackHref, "/empleos", !returnTo));
 
-  return <main className="ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden lg:bg-white lg:pb-0">
+  return <CandidatoProvider value={candidato}><main className="ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden lg:bg-white lg:pb-0">
     {avisoNode}
     {showingMobileDetail && selected && (
       <section className="ccr-tablero-ficha lg:hidden">
@@ -582,7 +586,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         />
       </Modal>
     )}
-  </main>;
+  </main></CandidatoProvider>;
 }
 
 function jobSaveSnapshot(job: JobPost, locale: MarketplaceLocale) {
@@ -717,19 +721,16 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
       // tamaño que WhatsApp aunque en dos meses no hubo NI UNA postulación.
       <AccionesAlPie className="mt-5 w-full sm:max-w-sm lg:max-w-md">
         <JobContactActions job={job} isOwner={false} userId={userId} soloContacto />
-        {/* Una sola puerta: WhatsApp. Antes había un «Postularme» de reserva
-            para el empleo sin WhatsApp, y lo único que lograba era que dos
-            vacantes se vieran distintas. WhatsApp es obligatorio al registrarse
-            como profesional, así que ese caso solo aparecía con una cuenta
-            bloqueada —donde tampoco queremos mandar postulaciones—. El
-            formulario sigue vivo por su dirección (?apply=) para lo que ya
-            estaba en camino. */}
+        {/* Dos puertas, una al lado de la otra (30-nov-2026): «Postularme»
+            (CV, preguntas cortas y nota, dentro de ContrataCR) y WhatsApp con
+            el mensaje de siempre. */}
       </AccionesAlPie>
     ))}
+    {/* Los accesos al CV y a la carta, junto a «Postularme» (30-nov-2026). */}
+    {!isOwner && <PrepararCurriculum job={job} className="mt-5 mb-5" />}
     <dl className={`grid gap-3 border-[#e5e7eb] text-sm sm:grid-cols-2 ${!mobile && !hideActions ? "mt-0 border-b pb-5 pt-5" : "mt-6 border-y py-5"}`}>{detailRows.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs font-bold uppercase tracking-wide text-[#7a899d]">{label}</dt><dd className="mt-0.5 break-words font-bold text-[#162543] [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
     <section className="mt-7"><h3 className="text-lg font-bold">{copy.about}</h3><p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{job.description}</p>{PRO_UI_ENABLED && isOwner && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}</section>
     {[ [copy.responsibilities, job.responsibilities], [copy.requirements, job.requirements], [copy.benefits, job.benefits] ].map(([title, items]) => Array.isArray(items) && items.length > 0 ? <section key={String(title)} className="mt-7"><h3 className="text-lg font-bold">{String(title)}</h3><ol className="mt-3 space-y-2.5 text-sm text-[#43536b]">{items.map((item, index) => <li key={`${title}-${item}-${index}`} className="flex min-w-0 gap-3"><span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#eef7fb] text-[11px] font-extrabold leading-none text-[#008fc3]">{index + 1}</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{item}</span></li>)}</ol></section> : null)}
-    {!isOwner && <PrepararCurriculum job={job} />}
   </article>;
 }
 
@@ -748,7 +749,6 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
   const nombre = job.employer_name || copy.professionalFallback;
   const showPrimary = nativeApp || !!job.employer_has_whatsapp;
   if (isOwner) return null;
-  if (!escritorio && !showPrimary) return null;
 
   // En la franja pegada al fondo los botones miden 48 px, lo mismo que
   // «Publicar» en Crear proyecto; en la lista siguen midiendo 44 como el resto
@@ -785,6 +785,7 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
     // revisan varias vacantes.
     return (
       <>
+        <PostularmeBoton job={job} className="h-12 w-auto min-w-[9.5rem] px-6 text-base font-semibold" />
         {showPrimary && (
           <DirectChatLauncher
             professionalId={job.employer_id}
@@ -804,11 +805,12 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
   if (soloContacto) {
     // Escribir a la izquierda, llamar a la derecha: dos acciones, un renglón.
     return (
-      <div className="grid w-full grid-cols-1 gap-2">{escribir}</div>
+      <div className={cn("grid w-full gap-2", showPrimary ? "grid-cols-2" : "grid-cols-1")}><PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />{escribir}</div>
     );
   }
   return (
     <div className="w-full space-y-2">
+      <PostularmeBoton job={job} className={`${alto} ${letra} w-full px-3`} />
       {escribir}
       {/* Fuera de la ficha —en la lista— la acción que funciona se lleva la
           línea entera y lo secundario comparte la de abajo. */}
@@ -816,6 +818,22 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
         <SaveItemButton itemType="job" itemId={job.id} snapshot={jobSaveSnapshot(job, locale)} userId={userId} loginRedirect={rutaEmpleo(job)} withLabel className={secundario} />
       </div>
     </div>
+  );
+}
+
+/**
+ * «POSTULARME» (30-nov-2026): CV, preguntas cortas y una nota, dentro de
+ * ContrataCR. Si ya se postuló, el mismo lugar dice en qué va.
+ */
+function PostularmeBoton({ job, className }: { job: JobPost; className?: string }) {
+  const locale = marketplaceLocale(useLocale());
+  const copy = JOBS_COPY[locale];
+  const estado = useCandidato().postulaciones[job.id];
+  return (
+    <Link href={rutaPostular(job.id)} prefetch={false} data-testid="job-postularme" data-estado={estado ?? ""}
+      className={cn("inline-flex items-center justify-center rounded-full text-center transition", estado ? "border border-[#b9d9e8] bg-white text-[#007fae] hover:bg-[#f1f9fc]" : "bg-[#009fd9] text-white hover:bg-[#008fc3]", className)}>
+      <span className="break-words">{estado ? copy.applicationSent : copy.apply}</span>
+    </Link>
   );
 }
 
