@@ -38,8 +38,8 @@ async function saveHours(browser:Browser,baseURL:string,account:DisposableAccoun
 }
 async function provider(prefix:string,name:string,category?:string){
  const account=await createDisposableAccount({prefix,professional:true,publicDiscoverable:true});
- // With a category (assistant fixtures) the profile also sits in the canton of Alajuela (al-al): "en Alajuela" resolves to that canton.
- await db.from('professionals').update({business_name:name,oculto_del_buscador:false,...(category?{category_id:category,professions:[category],provincia_id:'al',canton_id:'al-al'}:{})}).eq('id',account.professionalId!).throwOnError();
+ // With a category (assistant fixtures) the profile also sits in the canton of Alajuela (al-al): "en Alajuela" resolves to that canton. The service row carries the category too: search derives professions from services.
+ await db.from('professionals').update({business_name:name,oculto_del_buscador:false,...(category?{category_id:category,professions:[category],provincia_id:'al',canton_id:'al-al',services:[{id:'work-hours-service',category,name:'Regression service',active:true,price:'Consultar precio',priceType:'a_convenir',modalities:['presencial','videoconsulta'],startedAt:'2020-01'}]}:{})}).eq('id',account.professionalId!).throwOnError();
  return account;
 }
 const slugOf=async(id:string)=>(await db.from('professionals').select('slug').eq('id',id).single().throwOnError()).data!.slug as string;

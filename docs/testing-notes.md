@@ -528,6 +528,7 @@ Ficha pública:
 - [ ] A las 17:00 el texto cambia solo (se recalcula cada minuto) sin recargar ni parpadear.
 - [ ] Con Pro y citas activadas: el botón "Agendar" sigue igual y solo ofrece horas dentro del horario; los días libres no aparecen.
 - [ ] Sin horario publicado: la ficha se ve exactamente como antes.
+- [ ] Fin de mes y fin de año (citas de Pro, búsqueda y ficha): el último día del mes, tocar una hora o "+N" de un día del mes siguiente abre la ventana en ese mes con ese día marcado; "Agendar"/"Ver disponibilidad" abre en el primer día disponible aunque al mes actual ya no le queden; al cerrar, los días de la tarjeta siguen iguales.
 
 Búsqueda de servicios/profesionales:
 - [ ] Chips "Atiende hoy" y "Atiende ahora" al final de la fila de filtros, solo si al menos 3 resultados y el 30 % tienen horario. Con menos no salen (y `?atiende=hoy` en el enlace se ignora: nunca lista vacía).
