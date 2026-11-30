@@ -89,18 +89,30 @@ async function login(env,key){
  const session={...body,expires_at:body.expires_at??Math.floor(Date.now()/1000)+Number(body.expires_in||3600)};
  return {key,email:account.email,id:body.user.id,cookies:sessionCookies(session)};
 }
-/** Sequential GET with the browser-like headers the app expects; one retry after a 429. */
+/** A failure that a short test-database or auth stall explains: any 5xx, or a page sent to /login or to the Pro
+ * denial target (requirePro answers both when getUser times out or a profile/grant read errors). Seen in run
+ * 46357655460 right after the 8-minute seed and in a later local run: a burst of 20-30 s, then every read is fine. */
+const RETRY_MS=Number(process.env.VERIFY_RETRY_MS||15000);
+function transient(r,page){
+ if(typeof r.status==='number'&&r.status>=500)return true;
+ return page&&/\/login\?redirect=|\/dashboard\/profesional\?tab=home/.test(pageProblem(r.status,r.location,r.text)||'');
+}
+/** Sequential GET with the browser-like headers the app expects; one retry after a 429, and one retry after
+ * RETRY_MS for a transient failure (reported as `retried` so the output shows it; a second failure stays a FAIL). */
 async function get(who,path,{page=false,actor=true,extraCookies=[]}={}){
  const cookie=[...who.cookies,...extraCookies].map(c=>`${c.name}=${c.value}`).join('; ');
  const headers={cookie,origin:BASE,referer:BASE+'/dashboard/pro','user-agent':'contratacr-pro-demo-verify/1','accept-language':'es',
   ...(page?{accept:'text/html','sec-fetch-dest':'document','sec-fetch-mode':'navigate'}:{accept:'application/json','sec-fetch-dest':'empty','sec-fetch-mode':'cors'}),
   ...(actor&&!page?{'x-pro-expected-actor':who.id}:{})};
- for(let attempt=0;;attempt++){
+ let retried=null,limited=false;
+ for(;;){
   await sleep(DELAY_MS);
   const r=await fetch(BASE+path,{headers,redirect:'manual',signal:AbortSignal.timeout(45000)});
-  if(r.status===429&&attempt===0){await sleep(Math.min(30,Number(r.headers.get('retry-after'))||10)*1000);continue;}
+  if(r.status===429&&!limited){limited=true;await sleep(Math.min(30,Number(r.headers.get('retry-after'))||10)*1000);continue;}
   const text=await r.text();let json=null;if(!page){try{json=JSON.parse(text);}catch{/* not JSON */}}
-  return {status:r.status,location:r.headers.get('location'),text,json};
+  const out={status:r.status,location:r.headers.get('location'),text,json,retried};
+  if(retried===null&&transient(out,page)){retried=`retried after ${r.status}${page&&pageProblem(r.status,out.location,text)?' '+pageProblem(r.status,out.location,text):''}`;await sleep(RETRY_MS);continue;}
+  return out;
  }
 }
 
@@ -113,9 +125,10 @@ function record(state,name,status,count,query,note,key){
 /** Page: 200, no streamed redirect/not-found and, when given, a marker the server render must contain. */
 async function checkPage(who,name,path,{extraCookies,mustContain}={}){
  try{const r=await get(who,path,{page:true,extraCookies});const problem=pageProblem(r.status,r.location,r.text);
-  if(r.status!==200||problem)record('FAIL',name,r.status,0,path,problem||undefined,'page');
-  else if(mustContain&&!r.text.includes(mustContain))record('FAIL',name,200,0,path,`HTML lacks ${JSON.stringify(mustContain)}`,'page');
-  else record('OK',name,200,1,path,undefined,'page');
+  const why=(...notes)=>notes.filter(Boolean).join('; ')||undefined;
+  if(r.status!==200||problem)record('FAIL',name,r.status,0,path,why(problem,r.retried),'page');
+  else if(mustContain&&!r.text.includes(mustContain))record('FAIL',name,200,0,path,why(`HTML lacks ${JSON.stringify(mustContain)}`,r.retried),'page');
+  else record('OK',name,200,1,path,why(r.retried),'page');
  }catch(e){record('FAIL',name,'ERR',0,path,String(e?.message||e).slice(0,120),'page');}
 }
 /** Data GET: 200 + JSON + count>0 → OK; 200 with zero items → EMPTY; anything else → FAIL.
@@ -126,8 +139,8 @@ async function checkApi(who,name,path,{count,extraCookies,save}={}){
  for(const [w,c] of variants){
   const q=w?path.replaceAll('{W}',encodeURIComponent(tid(w))).replaceAll('{C}',encodeURIComponent(tid(c))):path;
   let r;try{r=await get(who,q,{extraCookies});}catch(e){last={state:'FAIL',status:'ERR',n:0,key:'-',q,note:String(e?.message||e).slice(0,120)};break;}
-  if(r.status!==200||r.json===null){last={state:'FAIL',status:r.status,n:0,key:'-',q,note:r.json?.error?String(r.json.error).slice(0,120):r.location?`redirect ${r.location}`:undefined};break;}
-  const {n,key}=countItems(r.json,count);last={state:n>0?'OK':'EMPTY',status:200,n,key,q};
+  if(r.status!==200||r.json===null){last={state:'FAIL',status:r.status,n:0,key:'-',q,note:[r.json?.error?String(r.json.error).slice(0,120):r.location?`redirect ${r.location}`:null,r.retried].filter(Boolean).join('; ')||undefined};break;}
+  const {n,key}=countItems(r.json,count);last={state:n>0?'OK':'EMPTY',status:200,n,key,q,note:r.retried||undefined};
   if(n>0){save?.(r.json);break;}
  }
  record(last.state,name,last.status,last.n,last.q,last.note,last.key);
@@ -184,13 +197,15 @@ async function main(){
   ['takeoffs','/api/pro/takeoffs?workId={W}',{count:{label:'plans+measurements',fn:b=>(b.plans?.length||0)+(b.measurements?.length||0)}}],
   ['contracts','/api/pro/contracts?workId={W}',{count:'items'}],
   ['change orders','/api/pro/work-changes?workId={W}',{count:'items'}],
-  ['invoice drafts','/api/pro/invoice-drafts',{count:'items',save:b=>{ids.draft=b.items?.find(x=>typeof x?.id==='string')?.id;}}],
+  // The drafts list answers {rows,nextCursor} (src/app/api/pro/invoice-drafts/route.ts), not items.
+  ['invoice drafts','/api/pro/invoice-drafts',{count:'rows',save:b=>{ids.drafts=(b.rows||[]).map(x=>x?.id).filter(x=>typeof x==='string');}}],
   ['payments overview','/api/pro/payment-overview',{count:'items'}],
   ['credits and retainers','/api/pro/credits-retainers?workId={W}',{count:'items'}],
   ['expenses','/api/pro/expenses?kind=expenses&q=&after=&archived=0',{count:'items'}],
   ['suppliers (expenses)','/api/pro/expenses?kind=suppliers&q=&after=&archived=0',{count:'items'}],
   ['work costs','/api/pro/work-costs?clientId={C}&workId={W}',{count:['items','entries']}],
-  ['budget','/api/pro/work-budget?view=overview&workId={W}'],// auto: largest non-reference array of the overview
+  // The overview is a summary document (no arrays): count its budget codes (the seeded cost codes of the job).
+  ['budget','/api/pro/work-budget?view=overview&workId={W}',{count:{label:'codeCount',fn:b=>b.codeCount}}],
   ['time tracking',`/api/pro/time-tracking?workId={W}&from=${past}&to=${today}`,{count:'entries'}],
   ['purchase orders','/api/pro/purchase-orders?workId={W}',{count:'items'}],
   ['bids','/api/pro/bids?view=list&workId={W}',{count:'items'}],
@@ -202,14 +217,22 @@ async function main(){
   ['saved reports','/api/pro/saved-reports',{count:'reports'}],
   ['team roles','/api/pro/team-roles?view=me',{count:'members'}],
   ['notifications','/api/pro/notifications?view=all',{count:'items'}],
-  ['notification settings','/api/pro/notification-channels',{count:one('delivery',b=>b.delivery)}],// a settings document
+  // A settings document: delivery is a string (stored_not_sent) and revision>0 once the seed saved the switches
+  // (operations.mjs: in-app on, e-mail and WhatsApp off on purpose, so the demo never sends anything).
+  ['notification settings','/api/pro/notification-channels',{count:{label:'revision>0',fn:b=>typeof b?.delivery==='string'&&Number(b.revision)>0?1:0}}],
   ['marketing','/api/pro/marketing',{count:['campaigns','lists','rows','items']}],
   ['contact form','/api/pro/contact-form',{count:one('form',b=>b.form)}],
   ['client dashboard (owner)','/api/pro/client-dashboard?workId={W}',{count:one('dashboard')}],// a settings document
  ];
  for(const [name,path,opts] of api)await checkApi(owner,name,path,opts);
- if(ids.draft)await checkApi(owner,'invoice payments','/api/pro/invoice-payments?id='+encodeURIComponent(ids.draft),{count:['items','payments']});
- else record('EMPTY','invoice payments','-',0,'/api/pro/invoice-payments?id=<draft>','no invoice draft to read','-');
+ // Payments of a draft: the newest drafts are still unpaid, so read drafts in list order until one shows a payment.
+ if(ids.drafts?.length){
+  let shown=null;
+  for(const id of ids.drafts){const r=await get(owner,'/api/pro/invoice-payments?id='+encodeURIComponent(id));
+   if(r.status!==200||r.json===null){shown={state:'FAIL',status:r.status,n:0,id,note:r.json?.error?String(r.json.error).slice(0,120):undefined};break;}
+   const n=r.json.items?.length||0;shown={state:n>0?'OK':'EMPTY',status:200,n,id};if(n>0)break;}
+  record(shown.state,'invoice payments',shown.status,shown.n,'/api/pro/invoice-payments?id='+shown.id,shown.note,'items');
+ }else record('EMPTY','invoice payments','-',0,'/api/pro/invoice-payments?id=<draft>','no invoice draft to read','-');
 
  // Team member (Gerencia) working in the owner's company: workspace cookie = owner id; the gate maps the
  // expected-actor header of the member to the owner.
@@ -237,7 +260,7 @@ async function main(){
  const failed=results.filter(r=>r.state==='FAIL'),empty=results.filter(r=>r.state==='EMPTY');
  console.log(JSON.stringify({base:BASE,accounts:{owner:owner.id,gerencia:member.id,cliente:client.id},total:results.length,
   ok:results.length-failed.length-empty.length,fail:failed.map(r=>({name:r.name,status:r.status,query:r.query,note:r.note})),
-  empty:empty.map(r=>({name:r.name,key:r.key,query:r.query})),checks:results.map(r=>({state:r.state,name:r.name,status:r.status,count:r.count,key:r.key}))},null,1));
+  empty:empty.map(r=>({name:r.name,key:r.key,query:r.query})),retried:results.filter(r=>/retried after/.test(r.note||'')).map(r=>({name:r.name,state:r.state,note:r.note})),checks:results.map(r=>({state:r.state,name:r.name,status:r.status,count:r.count,key:r.key}))},null,1));
  process.exit(failed.length?1:0);
 }
 

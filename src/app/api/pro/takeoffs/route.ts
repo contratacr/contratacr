@@ -1,6 +1,6 @@
 import {z} from 'zod';
 import {createHash} from 'node:crypto';
-import sharp from 'sharp';
+import {loadSharp} from '@/lib/pro/sharp-lazy';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {takeoffDeductionSchema,takeoffMutationSchema} from '@/lib/pro/takeoffs';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
@@ -56,7 +56,7 @@ export async function POST(req:Request){
    if(access.error)return proDbError(access.error,conflict);if(!access.data)return proFail(400,'Elija una imagen de este trabajo.');
    const meta=storedSchema.parse(access.data);if(meta.mimeType!=='image/jpeg')return proFail(400,'Por ahora el plano debe ser una imagen JPG o PNG.');
    const bytes=await storedBytes(a.db,meta);if(!bytes)return proFail(503,'No se pudo comprobar el plano. Reintente la misma operación.');
-   const size=await sharp(bytes,{limitInputPixels:24_000_000}).metadata();
+   const size=await (await loadSharp())(bytes,{limitInputPixels:24_000_000}).metadata();
    if(!size.width||!size.height)return proFail(400,'No se pudo leer el tamaño del plano.');
    payload={...input,widthPx:size.width,heightPx:size.height};
   }

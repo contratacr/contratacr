@@ -1,7 +1,7 @@
 import {z} from 'zod';
 import {Buffer} from 'node:buffer';
 import {createHash} from 'node:crypto';
-import sharp from 'sharp';
+import {loadSharp} from '@/lib/pro/sharp-lazy';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/pro/workspace-user';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -37,7 +37,7 @@ async function normalize(raw:Buffer){
   if(!/%%EOF[\t\r\n ]*$/.test(raw.subarray(Math.max(0,raw.length-1024)).toString('latin1')))throw Error('PDF EOF missing');
   return{bytes:raw,mimeType:'application/pdf' as const};
  }
- const image=sharp(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();
+ const image=(await loadSharp())(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();
  if(!['jpeg','png','webp'].includes(meta.format||'')||(meta.pages??1)>1)throw Error('Unsupported image');
  // Re-encoding strips EXIF/GPS; orientation is applied before metadata removal.
  const bytes=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:80}).toBuffer();

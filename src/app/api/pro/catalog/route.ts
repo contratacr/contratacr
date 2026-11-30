@@ -8,7 +8,6 @@ import { businessSchema, clientSchema, productSchema, emptyBusiness } from '@/li
 const headers = { 'Cache-Control': 'no-store' };
 function expectedActor(req:Request,actorId:string){
   const expected=req.headers.get('x-pro-expected-actor');if(expected===null)return null;
-  if(!/^http:\/\/127\.0\.0\.1:54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL??''))return Response.json({error:'No disponible'},{status:404,headers});
   if(!z.string().uuid().safeParse(expected).success)return Response.json({error:'Cuenta inválida'},{status:400,headers});
   return expected===actorId?null:Response.json({error:'La cuenta cambió. Vuelva a la cuenta del intento guardado.'},{status:403,headers});
 }

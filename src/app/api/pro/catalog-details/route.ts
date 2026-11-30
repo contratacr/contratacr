@@ -1,5 +1,5 @@
 import {createHash} from 'node:crypto';
-import sharp from 'sharp';
+import {loadSharp} from '@/lib/pro/sharp-lazy';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
@@ -41,7 +41,7 @@ export async function POST(req:Request){
   let payload:Record<string,unknown>;
   if(input.action==='upload_image'){
    let jpeg:Buffer;
-   try{const raw=decodeDeliveryPhotoBase64(input.data);if(raw.length>WORK_FILE_MAX_BYTES)throw Error();const image=sharp(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();if(!['jpeg','png','webp'].includes(meta.format||''))throw Error();jpeg=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:82}).toBuffer();}
+   try{const raw=decodeDeliveryPhotoBase64(input.data);if(raw.length>WORK_FILE_MAX_BYTES)throw Error();const image=(await loadSharp())(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();if(!['jpeg','png','webp'].includes(meta.format||''))throw Error();jpeg=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:82}).toBuffer();}
    catch{return proFail(400,'Use una imagen JPEG, PNG o WebP de hasta '+Math.round(WORK_FILE_MAX_BYTES/1048576)+' MB.');}
    const imageId=crypto.randomUUID(),objectPath=a.user.id+'/'+imageId+'.jpg';
    const put=await a.db.storage.from(bucket).upload(objectPath,jpeg,{contentType:'image/jpeg',upsert:false,cacheControl:'0'});if(put.error)return proFail(503,'No se pudo guardar la imagen.');uploaded=objectPath;

@@ -1,5 +1,5 @@
 import {Buffer} from 'node:buffer';
-import sharp from 'sharp';
+import {loadSharp} from '@/lib/pro/sharp-lazy';
 import {PRO_FILE_MAX_BYTES} from './file-limit';
 import {proSourceExtension,type ProDocMime} from './file-formats';
 /**
@@ -12,7 +12,7 @@ import {proSourceExtension,type ProDocMime} from './file-formats';
 export class ProDocRejected extends Error{constructor(readonly reason:'type'|'macro'|'size'|'mismatch'){super(reason);}}
 const latin=(raw:Buffer,start:number,end:number)=>raw.subarray(start,Math.min(end,raw.length)).toString('latin1');
 async function photo(raw:Buffer){
- const image=sharp(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();
+ const image=(await loadSharp())(raw,{limitInputPixels:24_000_000,animated:false}),meta=await image.metadata();
  if(!['jpeg','png','webp','heif'].includes(meta.format||'')||(meta.pages??1)>1)throw new ProDocRejected('type');
  const bytes=await image.rotate().resize({width:1600,height:1600,fit:'inside',withoutEnlargement:true}).flatten({background:'#ffffff'}).jpeg({quality:80}).toBuffer();
  if(bytes.length>PRO_FILE_MAX_BYTES)throw new ProDocRejected('size');
