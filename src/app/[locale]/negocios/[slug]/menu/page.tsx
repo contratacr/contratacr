@@ -7,6 +7,7 @@ import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import type {PublicMenu} from '@/lib/directory/menu-schemas';
+import {notePlaceGone} from '@/lib/edge-cache/gone-marks';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // LOCAL PRO ONLY (P2, development only, like /negocios/[slug]).
@@ -14,6 +15,8 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
  const result=await createAdminClient().rpc('dir_place_menu_public',{p_slug:slug});
+ // The page cache drops this menu's copies (an RSC navigation to a missing page is a 200, gone-marks.ts).
+ if(!result.error&&!result.data)await notePlaceGone(slug,'/menu');
  return result.error||!result.data?null:result.data as PublicMenu;
 }
 export const dynamic='force-dynamic';

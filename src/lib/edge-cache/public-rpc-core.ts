@@ -1,0 +1,120 @@
+import {markDegradedRender} from '../supabase/bounded-fetch';
+import {notePlaceGone} from './gone-marks';
+
+// The cache rules of public-rpc.ts (header there), without the server-only database client: tests load this file.
+export type EdgeCacheState='HIT'|'STALE'|'MISS'|'BYPASS';
+export type RpcError={code?:string;message?:string}|null;
+export type CachedRpc<T>={data:T|null;error:RpcError;cache:EdgeCacheState};
+export type PublicRpcOptions={freshSeconds:number;maxStaleSeconds?:number;/** How old an answer may be used when the database fails (default 6 h). */maxErrorSeconds?:number};
+
+/** What the cache needs from the server: the database call and work that outlives the answer. */
+export type RpcSource={call(name:string,args:Record<string,unknown>):Promise<{data:unknown;error:RpcError}>;later(work:Promise<unknown>,label:string):void};
+
+const VERSION='v1';
+const KEEP_SECONDS=21_600;
+const STORED_AT='x-ccr-stored-at';
+const GONE_SECONDS=2*KEEP_SECONDS;
+const goneKey=(key:Request)=>new Request(key.url+'/gone');
+const refreshing=new Map<string,Promise<unknown>>();
+
+function edgeCache():Cache|null{
+ try{return (globalThis as unknown as {caches?:{default?:Cache}}).caches?.default??null;}catch{return null;}
+}
+
+/** Same JSON for the same arguments whatever the key order (filters come from URL parsing). */
+export function stableJson(value:unknown):string{
+ if(Array.isArray(value))return '['+value.map(stableJson).join(',')+']';
+ if(value&&typeof value==='object')return '{'+Object.keys(value as object).sort().filter(k=>(value as Record<string,unknown>)[k]!==undefined)
+  .map(k=>JSON.stringify(k)+':'+stableJson((value as Record<string,unknown>)[k])).join(',')+'}';
+ return JSON.stringify(value??null);
+}
+
+async function sha256Hex(text:string){
+ const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text));
+ return Array.from(new Uint8Array(d),b=>b.toString(16).padStart(2,'0')).join('');
+}
+
+/** Cache key: an URL of this deployment's own host (test and production share the zone, so the host and the Supabase
+ * project are part of the key), never shown to anyone. */
+async function cacheKey(name:string,args:Record<string,unknown>):Promise<Request>{
+ const app=(process.env.NEXT_PUBLIC_APP_URL||'https://contratacr.com').replace(/\/$/,'');
+ const db=process.env.NEXT_PUBLIC_SUPABASE_URL||'';
+ return new Request(`${app}/__ccr-edge-cache/${VERSION}/rpc/${name}/${await sha256Hex(db+'|'+name+'|'+stableJson(args))}`);
+}
+
+
+async function call<T>(source:RpcSource,name:string,args:Record<string,unknown>):Promise<{data:T|null;error:RpcError}>{
+ const r=await source.call(name,args);
+ return {data:(r.data??null) as T|null,error:r.error??null};
+}
+
+async function store(cache:Cache,key:Request,data:unknown,startedAt:number){
+ await cache.put(key,new Response(JSON.stringify(data),{headers:{'Content-Type':'application/json','Cache-Control':`public, max-age=${KEEP_SECONDS}`,[STORED_AT]:String(startedAt)}}));
+}
+
+/** The database says there is nothing. A mark with the time (not only a delete): a read that started before it and ends after
+ * it stores an answer that is already dead. */
+async function noteGone(cache:Cache,key:Request){
+ await cache.put(goneKey(key),new Response('gone',{headers:{'Cache-Control':`public, max-age=${GONE_SECONDS}`,[STORED_AT]:String(Date.now())}}));
+ await cache.delete(key);
+}
+
+/** May this kept answer stand in for a failing database? Not if it started before a clean «nothing», or if that cannot be known. */
+async function alive(cache:Cache,key:Request,storedAt:number):Promise<boolean>{
+ try{
+  const mark=await cache.match(goneKey(key));
+  return !mark||storedAt>(Number(mark.headers.get(STORED_AT))||Infinity);
+ }catch{return false;}
+}
+
+function refreshInBackground(source:RpcSource,cache:Cache,key:Request,name:string,args:Record<string,unknown>){
+ if(refreshing.has(key.url))return;
+ const startedAt=Date.now()-1;
+ const work=source.call(name,args).then(r=>{if(!r.error)return r.data!=null?store(cache,key,r.data,startedAt):noteGone(cache,key);}).finally(()=>refreshing.delete(key.url));
+ refreshing.set(key.url,work);
+ source.later(work,'edge-cache refresh '+name);
+}
+
+async function lookup(cache:Cache,key:Request):Promise<{data:unknown;ageSeconds:number;storedAt:number}|null>{
+ try{
+  const hit=await cache.match(key);if(!hit)return null;
+  const at=Number(hit.headers.get(STORED_AT))||0;
+  return {data:await hit.json(),ageSeconds:(Date.now()-at)/1000,storedAt:at};
+ }catch{return null;}
+}
+
+/** A cached answer that may be served without touching the database (fresh, or stale with a background refresh).
+ * null when there is none: the caller then applies its own limits and calls publicRpc. */
+export async function peekThroughCache<T>(source:RpcSource,name:string,args:Record<string,unknown>,opts:PublicRpcOptions):Promise<CachedRpc<T>|null>{
+ const cache=edgeCache();if(!cache)return null;
+ const key=await cacheKey(name,args),found=await lookup(cache,key);
+ if(!found)return null;
+ if(found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT'};
+ if(found.ageSeconds<(opts.maxStaleSeconds??opts.freshSeconds*10)){refreshInBackground(source,cache,key,name,args);return {data:found.data as T,error:null,cache:'STALE'};}
+ return null;
+}
+
+/** supabase.rpc(name,args) through the edge cache. Same {data,error} shape plus the cache state. */
+export async function readThroughCache<T>(source:RpcSource,name:string,args:Record<string,unknown>,opts:PublicRpcOptions):Promise<CachedRpc<T>>{
+ const cache=edgeCache();
+ if(!cache)return {...await call<T>(source,name,args),cache:'BYPASS'};
+ const key=await cacheKey(name,args),found=await lookup(cache,key);
+ if(found&&found.ageSeconds<opts.freshSeconds)return {data:found.data as T,error:null,cache:'HIT'};
+ if(found&&found.ageSeconds<(opts.maxStaleSeconds??opts.freshSeconds*10)){refreshInBackground(source,cache,key,name,args);return {data:found.data as T,error:null,cache:'STALE'};}
+ const startedAt=Date.now()-1;
+ const fresh=await call<T>(source,name,args).catch(e=>({data:null,error:{message:e instanceof Error?e.message:'fetch failed'}}));
+ if(!fresh.error&&fresh.data!=null){
+  try{await store(cache,key,fresh.data,startedAt);}catch{/* the answer is still good */}
+  return {...fresh,cache:'MISS'};
+ }
+ // A clean «there is nothing» (place removed or hidden): an earlier answer must not come back in the next outage.
+ if(!fresh.error){try{await noteGone(cache,key);if(name==='dir_place_public')await notePlaceGone(String(args.p_slug));}catch(e){console.error('[public-rpc] a removal could not be noted',name,e);}return {...fresh,cache:'MISS'};}
+ // Database failing (IO budget, PGRST002, timeouts): an old good answer beats an error page. The page it goes into is not
+ // one to keep (page-cache.ts), whatever kind of error it was.
+ if(found&&found.ageSeconds<(opts.maxErrorSeconds??KEEP_SECONDS)&&await alive(cache,key,found.storedAt)){
+  markDegradedRender();
+  console.warn('[public-rpc] database failing, kept answer used',name,fresh.error?.message);
+  return {data:found.data as T,error:null,cache:'STALE'};
+ }
+ return {...fresh,cache:'MISS'};
+}

@@ -8,7 +8,7 @@
     "handlers": 461,
     "components": 777,
     "hooks": 29,
-    "specs": 671
+    "specs": 672
   },
   "dashboardTabs": [
     "pro_tools",
@@ -3743,7 +3743,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 232,
+          "line": 234,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3751,7 +3751,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 238,
+          "line": 240,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -34729,7 +34729,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 39,
+          "line": 41,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89554,6 +89554,115 @@
         {
           "line": 27,
           "title": "\"official names stay complete in admin and natural in greetings\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/edge-page-cache-rules.spec.ts",
+      "cases": [
+        {
+          "line": 59,
+          "title": "\"fresh copy is a HIT, a 5 minute one is STALE and refreshes behind\""
+        },
+        {
+          "line": 69,
+          "title": "`${name} on a ${kind} serves the kept copy up to ${kind === \"place\" ? \"1 h\" : \"6 h\"} old, and a 503 after that`"
+        },
+        {
+          "line": 81,
+          "title": "\"a slow render serves the kept copy\""
+        },
+        {
+          "line": 92,
+          "title": "\"a partial page (Supabase failing) prefers a copy up to 1 h old, is never stored, then the live page wins\""
+        },
+        {
+          "line": 126,
+          "title": "\"a removed place never comes back from any variant: user agent, query, /en, /menu\""
+        },
+        {
+          "line": 132,
+          "title": "\"the same when the 404 arrives on another variant, behind a STALE answer, on a HEAD, or to somebody with cookies\""
+        },
+        {
+          "line": 148,
+          "title": "\"a removed place is not served fresh (HIT) or STALE from another variant either\""
+        },
+        {
+          "line": 156,
+          "title": "\"a republished place is kept again, and copies from before its removal stay dead\""
+        },
+        {
+          "line": 166,
+          "title": "\"a page that started rendering before the removal and ended after it is not kept\""
+        },
+        {
+          "line": 175,
+          "title": "\"a menu that is gone only drops the menu's copies; a 404 during a failure drops nothing; another place is untouched\""
+        },
+        {
+          "line": 187,
+          "title": "\"the mark of a removed place outlives every copy, and place copies do not outlive 1 h\""
+        },
+        {
+          "line": 196,
+          "title": "\"without its mark readable, a place's copy is not used\""
+        },
+        {
+          "line": 203,
+          "title": "\"a 5xx stays visible behind a copy or the 503: header and log tell a bug from an outage, and show no query or cookie\""
+        },
+        {
+          "line": 246,
+          "title": "\"a removed place found by an RSC navigation, in any form, leaves the mark\""
+        },
+        {
+          "line": 259,
+          "title": "\"an RSC status 404 or 410 also counts, and a 308 to another place; not a redirect to the same one, a 307 or a failure\""
+        },
+        {
+          "line": 284,
+          "title": "\"a failed read, another place or an invalid slug leave no mark; a menu read marks only the menu; requests do not mix\""
+        },
+        {
+          "line": 309,
+          "title": "\"the kept list data (dir_search) is used for at most 6 h when the database fails\""
+        },
+        {
+          "line": 316,
+          "title": "\"the kept place data is used for at most 1 h, only when the database fails, and that page is never stored\""
+        },
+        {
+          "line": 326,
+          "title": "\"a clean not-found drops the kept place data, also against a slower read that started before it\""
+        },
+        {
+          "line": 340,
+          "title": "\"without a copy: 503 for a 500 and for a 404 during a failure; a clean 404 stays 404; English copy on /en\""
+        },
+        {
+          "line": 350,
+          "title": "\"section lists and the home follow the same rule; the home copy is STALE for 6 h\""
+        },
+        {
+          "line": 363,
+          "title": "\"signed-in, cookie and authorization requests never read or leave a copy; their documents get the 503, RSC does not\""
+        },
+        {
+          "line": 375,
+          "title": "\"a response with any cookie but this URL's NEXT_LOCALE is never stored\""
+        },
+        {
+          "line": 384,
+          "title": "\"a copy whose build files are gone (earlier deploy) is not used, fresh or not\""
+        },
+        {
+          "line": 404,
+          "title": "\"HEAD uses a kept copy but never stores; other paths are untouched\""
+        },
+        {
+          "line": 412,
+          "title": "\"the 503 page reloads itself at most 3 times, and never when storage is blocked or does not keep what it writes\""
         }
       ]
     },

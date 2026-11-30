@@ -551,3 +551,12 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 - [ ] Promociones muestra "instalacion cuarto frio" (fotos sin texto) y Empleos "Ayudante de Impresión Flexográfica"; el generador las fija porque las primeras promociones del tablero tienen "tu"/"vos" en su volante.
 - [ ] Caché: la URL lleva `?v=20261129-usted`; tras desplegar no debe verse ninguna copia vieja.
 - [ ] El título "Así funciona ContrataCR" (en inglés "How ContrataCR works") muestra el logo real (símbolo + palabra, el mismo de la barra), no texto escrito; queda alineado con el texto, no se corta en 360 px y no salta al cargar. Un lector de pantalla lee "Así funciona ContrataCR".
+
+## Páginas públicas cuando la base falla (2026-11-30, `docs/qa/carga-inmediata-2026-11-29.md` sección 11)
+
+- [ ] Con la base caída, una ficha de negocio, una sección (`/restaurantes`) y la portada que ya se habían visto siguen mostrándose (cabecera `X-CCR-Edge-Cache: STALE-IF-ERROR`): secciones y portada hasta 6 h, fichas hasta 1 h.
+- [ ] Una ficha sin copia muestra "Servicio temporalmente no disponible" (503, con Reintentar e Ir al inicio, en español y en inglés), nunca "Algo salió mal" con 500 ni "Lugar no disponible" para un negocio que existe.
+- [ ] Un negocio retirado da 404 y no vuelve a aparecer en una caída posterior, tampoco en el celular, en inglés, en su menú ni con parámetros en la dirección, aunque solo se haya abierto desde un enlace dentro de la app. Si se publica de nuevo, se ve la ficha nueva.
+- [ ] La pantalla 503 se recarga sola como mucho 3 veces (cada 5 s) y luego se queda quieta; con el almacenamiento del navegador bloqueado no se recarga sola, pero el botón Reintentar funciona.
+- [ ] Cuando se muestra una copia o el 503, `X-CCR-Origin-Status` dice qué falló y `X-CCR-Origin-Supabase` si fue la base (`failing`) o un error nuestro (`ok`).
+- [ ] Justo después de un despliegue, ninguna página pública sale sin estilos.

@@ -1,23 +1,18 @@
 import type { ReactNode } from "react";
 import { Activity, AlertTriangle } from "lucide-react";
 import { ErrorScreen } from "@/components/error/error-screen";
+import { SERVICE_UNAVAILABLE_COPY } from "@/lib/errors/service-unavailable-copy";
 
 const COPY = {
   es: {
-    code: "Error temporal",
-    title: "Servicio temporalmente no disponible",
-    message:
-      "No pudimos completar esta carga por un problema temporal de conexión o de proveedor. Intente de nuevo en unos minutos.",
+    ...SERVICE_UNAVAILABLE_COPY.es,
     maintenanceCode: "Mantenimiento temporal",
     maintenanceTitle: "Estamos en mantenimiento",
     maintenanceMessage:
       "Estamos haciendo ajustes para que ContrataCR siga funcionando bien. Vuelva en unos minutos; si estaba guardando algo, espere antes de enviarlo otra vez.",
   },
   en: {
-    code: "Temporary error",
-    title: "Service temporarily unavailable",
-    message:
-      "We couldn't finish loading this because of a temporary connection or provider issue. Try again in a few minutes.",
+    ...SERVICE_UNAVAILABLE_COPY.en,
     maintenanceCode: "Temporary maintenance",
     maintenanceTitle: "We are under maintenance",
     maintenanceMessage:

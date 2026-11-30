@@ -206,3 +206,23 @@ Size budgets: `test` 7 700 KiB, `test-pro` 6 900 KiB.
   - "Volver a Mi panel" opens `/dashboard/profesional` as a full page load from the main Worker, with no page errors.
 
 **What the suites prove.** Pro Local and Regression run the unsplit app; they prove the source, not the split. Pro Local 46355693455 (on `abdd8835b`) passes all of `carga-inmediata`, desktop and mobile, with the directory on. `pro-usability` passes on desktop.
+
+## 11. Place pages answering 500 for about a minute (2026-11-30, 06:33 UTC on test)
+
+**Cause.** `negocios/[slug]/page.tsx` threw when `dir_place_public` failed, and that is the only read of the page that can throw. After three Supabase timeouts (or 503/504/52x) in 30 s, the isolate's breaker (`bounded-fetch.ts`) fails every call at once for 30 s, and one more timeout reopens it: 500s in milliseconds, about a minute in a row, from one isolate. Pages that tolerate a failed read (`/empleos`, `/profesionales`) stay 200. The page cache dropped any copy older than 10 minutes without trying it on an error.
+Reproduced with the real main Worker bundle in `wrangler dev --local` against a fake Supabase that stalls: first place request 500 after 5 s, the next ones 500 in 0.05 s with no call leaving the isolate, `/empleos` 200. No log of the incident itself was available, so that the breaker was open at 06:33 is inferred.
+
+**Change.** `src/lib/edge-cache/page-cache.ts` (rules in its header), `unavailable-page.ts` (light 503, Retry-After 30, house screen), `publicRpc` for `dir_place_public` (always live; the last good answer only when the database fails). Tests: `tests/e2e/edge-page-cache-rules.spec.ts` (with `public-rpc-core.ts`, the same rules without the server-only client).
+A removed place stays removed: a clean 404/410 of the place marks its slug (no user agent, query, language or `/menu`); so does a clean 301/308 to another slug. An RSC navigation to a missing place answers 200 with the 404 only in its body (checked on test), so the read of the place leaves the mark itself (`gone-marks.ts`), whatever the request was: prefetches do not read the place. Every copy of the place or its menu that started rendering before the mark is dead. The mark is a time, so a republished place is kept again without reviving old variants. Marks live in one data center, so place copies and the kept `dir_place_public` answer stand in for a failure for at most 1 h (lists, `/` and the kept `dir_search` answer: 6 h; the mark lasts 12 h). The kept answer has its own mark.
+Bugs stay visible: `X-CCR-Origin-Status` and `X-CCR-Origin-Supabase` (`failing`, `ok` = look for a bug, `unknown` = timeout) on copies and 503s, and a log line `[page-cache] origin failure` with the path (error when Supabase was fine). The Supabase part is per isolate, so another request's failure can label a bug as an outage.
+
+| Same scenario | Before | After |
+| --- | --- | --- |
+| Place with a copy, database stalled | 500 | 200 from the copy (STALE-IF-ERROR) |
+| Same place, visitor with cookies | 500 | 200 with the last known data (BYPASS, live render) |
+| Place without a copy, ES and EN, with or without cookies | 500 | 503 with Retry-After and the house screen |
+| `/restaurantes` | 200 (the list itself was not checked) | 200 from the copy |
+| `/` | 200, 4 s to finish | 200 from the copy |
+| Place removed, then a new outage | 404, then 500 | 404, then 503 (this run had a single variant; the other variants are covered by the spec) |
+
+Also: a copy whose stylesheets or scripts are not in this Worker's assets (an earlier deploy) is never served, fresh or not.

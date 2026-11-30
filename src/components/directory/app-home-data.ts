@@ -5,6 +5,7 @@ import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { placeCardExtras } from "@/lib/directory/card-extras";
 import { placePhotoSrc } from "@/lib/directory/place-photos";
 import { sectionRatingSort } from "@/lib/directory/place-verticals";
+import { outOfTime } from "@/lib/edge-cache/out-of-time";
 
 /** Plain, serialisable data of one ranked card of the app home (no functions, no server-only values). */
 export type TopPlace = { slug: string; name: string; section: string; area: string; photo: string | null; average: number | null; count: number };
@@ -38,7 +39,8 @@ export async function loadTopPlaces(only?: string): Promise<TopPlace[]> {
       average: Number(i.rating.average), count: i.rating.count,
     }));
   })().catch(() => [] as TopPlace[]);
-  return Promise.race([work, new Promise<TopPlace[]>((r) => setTimeout(() => r([]), 1800))]);
+  // Out of time: the page goes without this band, so it is not a copy to keep (edge-cache/page-cache.ts).
+  return Promise.race([work, outOfTime<TopPlace[]>(work, [], 1800)]);
 }
 
 /** One business row of the phone home feed. */

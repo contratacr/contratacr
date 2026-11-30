@@ -4,6 +4,7 @@ import { Link } from "@/i18n/navigation";
 import { ScrollRow } from "@/components/landing/scroll-row";
 import { searchProfessionals } from "@/lib/queries/professionals";
 import { loadTopPlaces } from "@/components/directory/app-home-data";
+import { outOfTime } from "@/lib/edge-cache/out-of-time";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
@@ -17,8 +18,9 @@ import { Skeleton } from "@/components/ui/content-loading";
 export async function HomeTopRated() {
   const locale = await getLocale();
   const t = await getTranslations("landing.topRated");
+  const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
   const [pros, ...places] = await Promise.all([
-    Promise.race([searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]), new Promise<ProfessionalCardData[]>((r) => setTimeout(() => r([]), 2500))]).catch(() => [] as ProfessionalCardData[]),
+    Promise.race([ranked, outOfTime<ProfessionalCardData[]>(ranked, [], 2500)]).catch(() => [] as ProfessionalCardData[]),
     ...["restaurantes", "cafes", "farmacias", "supermercados", "belleza", "talleres"].map((s) => loadTopPlaces(s)),
   ]);
   const items = [

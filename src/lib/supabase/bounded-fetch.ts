@@ -27,6 +27,10 @@ export const SUPABASE_FAILURE_STAMP = "__ccrSupabaseLastFailureAt";
 function stampFailure(now: number) {
   (globalThis as Record<string, unknown>)[SUPABASE_FAILURE_STAMP] = now;
 }
+/** A render left out data it normally shows without a fetch failing (its own shorter time limit): not a page to keep. */
+export function markDegradedRender() {
+  stampFailure(Date.now());
+}
 
 function abortError(message: string): Error {
   const error = new Error(message);

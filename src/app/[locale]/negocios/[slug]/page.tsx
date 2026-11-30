@@ -96,7 +96,9 @@ async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:st
 }
 async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
- const result=await createAdminClient().rpc('dir_place_public',{p_slug:slug});
+ // Always read live (0 s fresh); the kept answer (up to 1 h old, dropped as soon as the place is gone) is only for a failing database (2026-11-30: a 500 for about a minute on
+ // every place while the isolate's Supabase breaker was open). It takes no person, session or device.
+ const result=await publicRpc<unknown>('dir_place_public',{p_slug:slug},{freshSeconds:0,maxStaleSeconds:0,maxErrorSeconds:3600});
  // A database failure or timeout (bounded-fetch.ts) is not «Lugar no disponible»: it throws to the error page (5xx,
  // retried later by crawlers) instead of a 404 that would drop the place from the index.
  if(result.error)throw new Error('dir_place_public failed');

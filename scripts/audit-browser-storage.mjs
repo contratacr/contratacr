@@ -8,6 +8,7 @@ import fs from "node:fs";
 // source of truth. The exact occurrence count makes additions fail CI even inside
 // a previously reviewed file.
 const reviewed = new Map([
+  ["src/lib/edge-cache/unavailable-page.ts", { count: 2, reason: "per-tab reload counter of the light 503 page (key = the path only, no personal or account data): at most 3 automatic reloads, then it clears itself; no reload when storage is blocked or does not keep the write" }],
   ["src/components/pro/po-vendor-portal.tsx", { count: 2, reason: "random per-device token for the vendor secure link (no account, no identity); only used to tell this browser apart when answering a purchase order" }],
   ["src/components/pro/pro-app-support.tsx", { count: 2, reason: "dismissed state of the install/support banner (presentation preference); no account data" }],
   ["src/lib/analytics/native-measurement.ts", { count: 2, reason: "session-scoped 30-minute timestamp deduplication for a closed event catalog; no identity, search text, business payload or account-owned records" }],
