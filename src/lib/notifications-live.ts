@@ -20,12 +20,17 @@ export type Aviso = {
  * la consulta en cada evento: dos canales y cuatro lecturas por cada aviso.
  * Aquí viven ambas cosas una sola vez y las campanas se cuelgan; la última en
  * irse cierra el canal.
+ *
+ * Presupuesto de disco (2026-11-30, docs/infra/supabase-io-budget.md 2.7): el canal solo está abierto mientras la
+ * pestaña se ve. Al ocultarse se cierra; al volver se abre de nuevo y avisa «resync» para que cada campana vuelva a
+ * pedir sus avisos una vez (lo que llegó mientras tanto no se pierde).
  */
 
 type Cambio =
   | { tipo: "insert"; aviso: Aviso }
   | { tipo: "update"; aviso: Aviso }
-  | { tipo: "delete"; id: string };
+  | { tipo: "delete"; id: string }
+  | { tipo: "resync" };
 
 type Suscripcion = {
   oyentes: Set<(cambio: Cambio) => void>;
@@ -41,16 +46,31 @@ export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) =
     const oyentes = new Set<(cambio: Cambio) => void>();
     const supabase = createClient();
     const avisar = (cambio: Cambio) => { for (const oyente of oyentes) oyente(cambio); };
-    const canal = supabase
-      .channel(`notifications-${userId}`)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        (payload) => avisar({ tipo: "insert", aviso: payload.new as Aviso }))
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        (payload) => avisar({ tipo: "update", aviso: payload.new as Aviso }))
-      .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
-        (payload) => avisar({ tipo: "delete", id: (payload.old as { id: string }).id }))
-      .subscribe();
-    suscripcion = { oyentes, cerrar: () => { void supabase.removeChannel(canal); } };
+    let canal: ReturnType<typeof supabase.channel> | null = null;
+    const abrir = () => {
+      if (canal) return;
+      canal = supabase
+        .channel(`notifications-${userId}`)
+        .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+          (payload) => avisar({ tipo: "insert", aviso: payload.new as Aviso }))
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+          (payload) => avisar({ tipo: "update", aviso: payload.new as Aviso }))
+        .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
+          (payload) => avisar({ tipo: "delete", id: (payload.old as { id: string }).id }))
+        .subscribe();
+    };
+    const cerrarCanal = () => { if (canal) { void supabase.removeChannel(canal); canal = null; } };
+    const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
+    const alCambiarVisibilidad = () => {
+      if (!visible()) { cerrarCanal(); return; }
+      if (!canal) { abrir(); avisar({ tipo: "resync" }); }
+    };
+    if (visible()) abrir();
+    if (typeof document !== "undefined") document.addEventListener("visibilitychange", alCambiarVisibilidad);
+    suscripcion = { oyentes, cerrar: () => {
+      if (typeof document !== "undefined") document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      cerrarCanal();
+    } };
     suscripciones.set(userId, suscripcion);
   }
   suscripcion.oyentes.add(alCambiar);

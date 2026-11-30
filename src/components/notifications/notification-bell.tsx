@@ -154,7 +154,8 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
     return suscribirseAAvisos(user.id, (cambio) => {
       if (cambio.tipo === "insert") updateNotifications((prev) => uniqueNotifications([cambio.aviso, ...prev]));
       else if (cambio.tipo === "update") updateNotifications((prev) => prev.map((n) => (n.id === cambio.aviso.id ? cambio.aviso : n)));
-      else updateNotifications((prev) => prev.filter((n) => n.id !== cambio.id));
+      else if (cambio.tipo === "delete") updateNotifications((prev) => prev.filter((n) => n.id !== cambio.id));
+      // «resync»: the tab came back after its channel was closed; notificationsChanged below reads the list again.
       window.dispatchEvent(new CustomEvent("notificationsChanged"));
     });
   }, [user, updateNotifications]);

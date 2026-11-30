@@ -1,5 +1,6 @@
 "use client";
 
+import { suscribirseAAvisos } from "@/lib/notifications-live";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Bell, X } from "lucide-react";
@@ -161,25 +162,17 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
     cooldownUntilRef.current = Date.now() + 900;
   }, [scope]);
 
+  // IO budget (2026-11-30): the same shared, visibility-gated channel as the bell (notifications-live.ts), not a second one.
   useEffect(() => {
     if (!user) return;
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`panel-notification-toast-${user.id}`)
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        (payload) => {
-          // A realtime notification arrived while this session was connected. It may
-          // remain unread, but it must not be reported as having arrived while away
-          // on the next login.
-          rememberLastActiveAt(user.id);
-          maybeShow(payload.new as Notification, true);
-        },
-      )
-      .subscribe();
-
-    return () => { supabase.removeChannel(channel); };
+    return suscribirseAAvisos(user.id, (cambio) => {
+      if (cambio.tipo !== "insert") return;
+      // A realtime notification arrived while this session was connected. It may
+      // remain unread, but it must not be reported as having arrived while away
+      // on the next login.
+      rememberLastActiveAt(user.id);
+      maybeShow(cambio.aviso as unknown as Notification, true);
+    });
   }, [user, maybeShow]);
 
   useEffect(() => {

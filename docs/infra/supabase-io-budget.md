@@ -104,6 +104,28 @@ Estadísticas acumuladas desde el 2026-08-25 (no se reiniciaron). PostgreSQL 17.
 - Pendiente (no es del directorio y necesita decisión): revisar la publicación de Realtime y las suscripciones. Es el mayor consumo que queda en la base.
 - Para medir el efecto de la 597 y de la caché del borde, volver a correr el diagnóstico en unos días y comparar los bloques temporales de `dir_search`. Las estadísticas no se reinician desde aquí.
 
+### 2.7 Realtime: solo donde hace falta en vivo y siempre con filtro (2026-11-30, migración 606)
+
+Inventario (`supabase.channel(...)` en `src/`):
+
+| Canal | Tabla y filtro | Pantalla | Visitantes sin sesión |
+|---|---|---|---|
+| `notifications-<usuario>` (`src/lib/notifications-live.ts`) | `notifications`, `user_id=eq.<usuario>` | campana de la barra (escritorio y teléfono), contador de avisos | no (solo con sesión) |
+| `panel-notification-toast-<usuario>` (`notification-live-toast.tsx`) | `notifications`, `user_id` | aviso emergente del panel | no |
+| `notifications-list-<usuario>-<instancia>` (`notifications-list.tsx`) | `notifications`, `user_id` | `/notificaciones` y la pestaña del panel | no |
+| `direct-chat-<usuario>` (`direct-chat-inbox.tsx`) | `direct_conversations` (`client_id`, `professional_profile_id`) y `direct_messages` **sin filtro** (INSERT y UPDATE) | `/mensajes` | no |
+| `use-direct-message-unread.ts` | `direct_conversations` (`client_id`, `professional_profile_id`) | contador de Mensajes de la barra | no |
+
+En la publicación `supabase_realtime` (migraciones 080 y 124) estaban `notifications`, `bookings`, `projects`, `proposals`, `availability_slots`, `direct_conversations` y `direct_messages`. Ninguna pantalla escucha `bookings`, `projects`, `proposals` ni `availability_slots` (esta última tiene 182 000 inserciones), pero Realtime decodificaba cada cambio suyo en el WAL.
+
+Reglas que se aplican desde ahora:
+- Tiempo real solo para el chat y la campana, siempre filtrado por persona o por conversación. Nunca en páginas públicas sin sesión: todos los canales exigen un usuario.
+- Un solo canal de avisos por persona y pestaña: el aviso emergente y la lista de `/notificaciones` usan el mismo canal que la campana (`suscribirseAAvisos`), en lugar de abrir tres.
+- El canal de avisos solo está abierto mientras la pestaña se ve. Al ocultarse se cierra, y al volver se abre y pide la lista una vez (`resync`), así que no se pierde nada.
+- El chat escucha `direct_messages` solo de la conversación abierta (`conversation_id=eq.<id>`). Un mensaje en otra conversación llega por su fila de `direct_conversations`, que la entrega mueve con `last_message_at`, y recarga la bandeja.
+- La 606 saca de la publicación `bookings`, `projects`, `proposals` y `availability_slots`. Quedan `notifications`, `direct_conversations` y `direct_messages`.
+- Si una pantalla nueva necesita datos frescos, usar una lectura al enfocar o al volver a la pestaña, o un sondeo lento, antes que un canal nuevo. Un canal nuevo necesita un filtro por fila y una entrada en esta tabla.
+
 ## 3. Cambios (todos en `test`)
 
 ### 3.1 Menos lecturas

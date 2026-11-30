@@ -917,10 +917,16 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     // plataforma entera contra cada persona conectada. Los mensajes sueltos no
     // se pueden filtrar (la fila no dice de quién es la conversación), pero el
     // hilo abierto se reconoce aquí mismo.
-    const channel = supabase.channel(`direct-chat-${user.id}`)
+    // IO budget (2026-11-30, docs/infra/supabase-io-budget.md 2.7): messages are listened to ONLY for the open
+    // thread (filter conversation_id); a new message in another conversation still arrives through its conversation
+    // row (the delivery RPC moves last_message_at), which reloads the list.
+    const hilo = activeId && activeId !== DRAFT_CONVERSATION_ID ? activeId : null;
+    const conHilo = <T,>(c: T, add: (c: T) => T) => (hilo ? add(c) : c);
+    const base = supabase.channel(`direct-chat-${user.id}${hilo ? `-${hilo}` : ""}`)
       .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${user.id}` }, recargarPronto)
-      .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${user.id}` }, recargarPronto)
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages" }, (payload) => {
+      .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${user.id}` }, recargarPronto);
+    const channel = conHilo(base, (c) => c
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "direct_messages", filter: `conversation_id=eq.${hilo}` }, (payload) => {
         const row = payload.new as DirectMessage & { conversation_id?: string };
         // Lo que uno mismo acaba de mandar ya está en pantalla y ya actualizó
         // su vista previa: no hay nada que volver a pedir.
@@ -929,7 +935,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         recargarPronto();
       })
       // La otra persona editó o eliminó un mensaje del hilo abierto.
-      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "direct_messages" }, (payload) => {
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "direct_messages", filter: `conversation_id=eq.${hilo}` }, (payload) => {
         const row = payload.new as DirectMessage & { conversation_id?: string };
         if (row.conversation_id !== activeId) return;
         // Mis mensajes: lo único que cambia desde el otro lado es el visto.
@@ -940,7 +946,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         }
         if (!row.edited_at && !row.deleted_at) return;
         void loadThread(activeId, true);
-      });
+      }));
     let subscriptionStarted = false;
     const subscribe = async () => {
       if (disposed || subscriptionStarted) return;

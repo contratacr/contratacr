@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { suscribirseAAvisos } from "@/lib/notifications-live";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { createPortal } from "react-dom";
 import { useTranslations, useLocale } from "next-intl";
@@ -154,7 +155,6 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
       .then(() => window.dispatchEvent(new CustomEvent("notificationsChanged")));
   }, []);
   const [itemMenuPosition, setItemMenuPosition] = useState<{ top: number; right: number } | null>(null);
-  const instanceId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const globalMenuRef = useRef<HTMLDivElement | null>(null);
   const itemMenuRefs = useRef<Record<string, HTMLDivElement | null>>({});
   const itemMenuPortalRef = useRef<HTMLDivElement | null>(null);
@@ -236,19 +236,11 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
     };
   }, [user, loadNotifications]);
 
+  // IO budget (2026-11-30): the shared, visibility-gated channel of notifications-live.ts (one per person, not one per list).
   useEffect(() => {
     if (!user) return;
-    const supabase = createClient();
-    const channel = supabase
-      .channel(`notifications-list-${user.id}-${instanceId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${user.id}` },
-        () => loadNotifications(),
-      )
-      .subscribe();
-    return () => { void supabase.removeChannel(channel); };
-  }, [instanceId, loadNotifications, user]);
+    return suscribirseAAvisos(user.id, () => loadNotifications());
+  }, [loadNotifications, user]);
 
   useEffect(() => {
     if (!globalMenuOpen && !itemMenuOpenId) return;
