@@ -141,8 +141,12 @@ test('chips filter the list, keep the state in the URL across reload and Back, a
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(0);
  await expect(page.locator('[data-chip-menu="sort"]').filter({visible:true}).first()).toContainText('Más cercanos');
  await expect(page.locator('[data-chip-menu="cuisine"]').filter({visible:true}).first()).toContainText('Pizza');
- // A filter of another section: controlled message, no page error.
+ // A filter of another section is not one /bancos reads: ignored (2026-11-30, same as an ad tag), the list shows.
  await open(page,`/bancos?cuisine=pizza`);
+ await expect(page.locator('[data-search-problem]')).toHaveCount(0);
+ await expect(page.locator('[data-search-results="bancos"]').first()).toBeAttached();
+ // This section's own filter with a value it does not accept: controlled message, no page error.
+ await open(page,`/restaurantes?cuisine=Pizza!`);
  await expect(page.locator('[data-search-problem="invalid"]')).toContainText('Revise los filtros e intente de nuevo.');
  expect(errors()).toEqual([]);
 });

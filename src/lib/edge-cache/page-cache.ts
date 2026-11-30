@@ -87,11 +87,18 @@ export function isPublicDirectoryPath(pathname: string): boolean {
   return PUBLIC_DIRECTORY_PATH.test(pathname);
 }
 
+// Ad click ids (2026-11-30): unique per click, so a copy kept under one is never read again, and every ad visit would
+// leave one more. They are not dropped from the key either: the page names its own address (search included) and the
+// browser is moved to it when it starts, so a copy made for another address would erase the id before the pixel reads it.
+// Such a visit is rendered live and not kept. Campaign tags (utm_*) repeat across visitors and stay in the key.
+const CLICK_IDS = ["fbclid", "gclid", "gbraid", "wbraid", "dclid", "msclkid", "ttclid", "twclid", "li_fat_id", "igshid", "mc_eid"];
+
 /** Pure (exported for tests): may this request be answered from / stored in the shared cache? */
 export function anonymousCacheable(request: Request): boolean {
   if (request.method !== "GET" && request.method !== "HEAD") return false;
   const url = new URL(request.url);
   if (!isPublicDirectoryPath(url.pathname) || url.searchParams.has("_rsc")) return false;
+  if (CLICK_IDS.some((id) => url.searchParams.has(id))) return false;
   const h = request.headers;
   if ((h.get("cookie") ?? "").trim() !== "" || h.has("authorization")) return false;
   if (h.has("rsc") || h.has("next-router-state-tree") || h.has("next-router-prefetch") || h.has("next-router-segment-prefetch") || h.has("next-action")) return false;

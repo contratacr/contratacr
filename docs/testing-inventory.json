@@ -8,7 +8,7 @@
     "handlers": 461,
     "components": 777,
     "hooks": 29,
-    "specs": 674
+    "specs": 675
   },
   "dashboardTabs": [
     "pro_tools",
@@ -89575,118 +89575,122 @@
       "cases": [
         {
           "line": 61,
+          "title": "\"an ad click id is rendered live and never kept; campaign tags are kept under their own address\""
+        },
+        {
+          "line": 73,
           "title": "\"fresh copy is a HIT, a 5 minute one is STALE and refreshes behind\""
         },
         {
-          "line": 71,
+          "line": 83,
           "title": "`${name} on a ${kind} serves the kept copy up to ${kind === \"place\" ? \"1 h\" : \"6 h\"} old, and a 503 after that`"
         },
         {
-          "line": 83,
+          "line": 95,
           "title": "\"a slow render serves the kept copy\""
         },
         {
-          "line": 94,
+          "line": 106,
           "title": "\"a partial page (Supabase failing) prefers a copy up to 1 h old, is never stored, then the live page wins\""
         },
         {
-          "line": 128,
+          "line": 140,
           "title": "\"a removed place never comes back from any variant: user agent, query, /en, /menu\""
         },
         {
-          "line": 134,
+          "line": 146,
           "title": "\"the same when the 404 arrives on another variant, behind a STALE answer, on a HEAD, or to somebody with cookies\""
         },
         {
-          "line": 150,
+          "line": 162,
           "title": "\"a removed place is not served fresh (HIT) or STALE from another variant either\""
         },
         {
-          "line": 158,
+          "line": 170,
           "title": "\"a republished place is kept again, and copies from before its removal stay dead\""
         },
         {
-          "line": 168,
+          "line": 180,
           "title": "\"a page that started rendering before the removal and ended after it is not kept\""
         },
         {
-          "line": 177,
+          "line": 189,
           "title": "\"a menu that is gone only drops the menu's copies; a 404 during a failure drops nothing; another place is untouched\""
         },
         {
-          "line": 189,
+          "line": 201,
           "title": "\"the mark of a removed place outlives every copy, and place copies do not outlive 1 h\""
         },
         {
-          "line": 198,
+          "line": 210,
           "title": "\"without its mark readable, a place's copy is not used\""
         },
         {
-          "line": 205,
+          "line": 217,
           "title": "\"a 5xx stays visible behind a copy or the 503: header and log tell a bug from an outage, and show no query or cookie\""
         },
         {
-          "line": 248,
+          "line": 260,
           "title": "\"a removed place found by an RSC navigation, in any form, leaves the mark\""
         },
         {
-          "line": 261,
+          "line": 273,
           "title": "\"an RSC status 404 or 410 also counts, and a 308 to another place; not a redirect to the same one, a 307 or a failure\""
         },
         {
-          "line": 286,
+          "line": 298,
           "title": "\"a failed read, another place or an invalid slug leave no mark; a menu read marks only the menu; requests do not mix\""
         },
         {
-          "line": 311,
+          "line": 323,
           "title": "\"the kept list data (dir_search) is used for at most 6 h when the database fails\""
         },
         {
-          "line": 318,
+          "line": 330,
           "title": "\"the kept place data is used for at most 1 h, only when the database fails, and that page is never stored\""
         },
         {
-          "line": 328,
+          "line": 340,
           "title": "\"a clean not-found drops the kept place data, also against a slower read that started before it\""
         },
         {
-          "line": 342,
+          "line": 354,
           "title": "\"without a copy: 503 for a 500 and for a 404 during a failure; a clean 404 stays 404; English copy on /en\""
         },
         {
-          "line": 352,
+          "line": 364,
           "title": "\"section lists and the home follow the same rule; the home copy is STALE for 6 h\""
         },
         {
-          "line": 365,
+          "line": 377,
           "title": "\"signed-in, cookie and authorization requests never read or leave a copy; their documents get the 503, RSC does not\""
         },
         {
-          "line": 377,
+          "line": 389,
           "title": "\"a response with any cookie but this URL's NEXT_LOCALE is never stored\""
         },
         {
-          "line": 386,
+          "line": 398,
           "title": "\"a copy whose build files are gone (earlier deploy) is not used, fresh or not\""
         },
         {
-          "line": 406,
+          "line": 418,
           "title": "\"HEAD uses a kept copy but never stores; other paths are untouched\""
         },
         {
-          "line": 414,
+          "line": 426,
           "title": "\"only this request's own failures count: another request failing at the same time does not stop the page from being kept\""
         },
         {
-          "line": 425,
+          "line": 437,
           "title": "\"a page not kept says why: a log line, and on the test Worker the X-CCR-Not-Kept header of the next answer\""
         },
         {
-          "line": 446,
+          "line": 458,
           "title": "\"the 503 page reloads itself at most 3 times, and never when storage is blocked or does not keep what it writes\""
         },
         {
-          "line": 468,
+          "line": 480,
           "title": "\"a value read while Supabase failed is not kept across requests: request B neither gets it from the cache nor is kept on it\""
         }
       ]
@@ -92497,15 +92501,15 @@
           "title": "'chips filter the list, keep the state in the URL across reload and Back, and the empty state is friendly'"
         },
         {
-          "line": 150,
+          "line": 154,
           "title": "'«Abierto ahora» shows only where enough places have hours; the value lists come from the data'"
         },
         {
-          "line": 181,
+          "line": 185,
           "title": "`chip rows at ${width} px: whole labels, no ellipsis, no page overflow`"
         },
         {
-          "line": 202,
+          "line": 206,
           "title": "'directory off: section pages answer 404 and /buscar keeps its own chips (production unchanged)'"
         }
       ]
@@ -92837,6 +92841,19 @@
         {
           "line": 118,
           "title": "`F0: public «Cómo ordenamos» page [${language}]`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-dir-tracking-params.spec.ts",
+      "cases": [
+        {
+          "line": 13,
+          "title": "'section parser: campaign tags and other sections\\' filters are ignored, own filters keep their rules'"
+        },
+        {
+          "line": 26,
+          "title": "`/restaurantes with ad and campaign tags lists the same places as without them [${language}]`"
         }
       ]
     },

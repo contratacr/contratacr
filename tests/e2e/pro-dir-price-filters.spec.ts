@@ -152,7 +152,9 @@ test('2026-11-17: fuel stations have no price filter nor price sort (national AR
   await expect(page.locator('select[name="sort"] option[value="price_asc"], select[name="sort"] option[value="price_desc"]')).toHaveCount(0);
   await expect(page.locator('[data-place-price]')).toHaveCount(0);
   await expect(page.locator('main')).toContainText('ARESEP');
-  await gotoOK(page,`${prefix}/gasolineras?priceMin=1`);await expect(page.locator('[data-search-problem="invalid"]')).toBeVisible();
+  // A price is not a fuel-station filter: ignored like an ad tag (2026-11-30), the list shows and no price field appears.
+  await gotoOK(page,`${prefix}/gasolineras?priceMin=1`);await expect(page.locator('[data-search-problem]')).toHaveCount(0);
+  await expect(page.locator('form[role="search"] input[name="priceMin"]')).toHaveCount(0);
   await gotoOK(page,`${prefix}/gasolineras?sort=price_asc`);await expect(page.locator('[data-search-problem="sort"]')).toBeVisible();
  }
  expect(errors()).toEqual([]);

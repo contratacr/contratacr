@@ -58,6 +58,18 @@ const keep = async (seconds: number, url = PLACE, body = PAGE) => {
 };
 const error500 = () => { fail(); return html("raw error", { status: 500 }); };
 
+test("an ad click id is rendered live and never kept; campaign tags are kept under their own address", async () => {
+  // A copy under a unique fbclid would never be read again; a copy for another address would make the browser drop the id.
+  for (const id of ["fbclid=IwAR0abc", "gclid=Cj0K", "msclkid=1a2b"]) {
+    expect((await ask(() => html(), `${LIST}?${id}`)).state).toBe("BYPASS");
+    expect((await ask(() => html(), `${LIST}?utm_source=fb&${id}`)).state).toBe("BYPASS");
+  }
+  expect(copies()).toHaveLength(0);
+  expect((await ask(() => html(), `${LIST}?utm_source=fb&utm_campaign=x`)).state).toBe("MISS");
+  expect((await ask(() => html(), `${LIST}?utm_source=fb&utm_campaign=x`)).state).toBe("HIT");
+  expect([...stored.keys()].filter(isCopy).every((k) => k.includes("utm_source=fb"))).toBe(true);
+});
+
 test("fresh copy is a HIT, a 5 minute one is STALE and refreshes behind", async () => {
   await keep(5);
   expect((await ask(() => html("new"))).state).toBe("HIT");

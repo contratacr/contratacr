@@ -3,7 +3,7 @@ import type {SearchSort} from './search-schemas';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
-import {parseSearchParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
+import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
 import {DIR_HEALTH_ENABLED,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6): server-side search for the section pages (/restaurantes, /vehiculos, …).
@@ -20,11 +20,14 @@ export function searchValues(sp:SearchPageParams):Record<string,string|undefined
 }
 
 export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageParams,opts?:{defaultSort?:SearchSort}):Promise<DirectorySearchPage>{
- const values=searchValues(sp),params=new URLSearchParams(values as Record<string,string>);
+ const raw=searchValues(sp),params=new URLSearchParams(raw as Record<string,string>);
  params.set('vertical',vertical);
  // Section pages open on «Mejor calificados» like the professionals search (owner 2026-11-26); `values` keeps no sort.
  if(opts?.defaultSort&&!params.get('sort'))params.set('sort',opts.defaultSort);
- const parsed=parseSearchParams(params);
+ // Campaign tags and parameters this section does not read are ignored (search-schemas.ts parseSectionParams); the form and
+ // «Ver más» keep only what was used.
+ const {parsed,kept}=parseSectionParams(params);
+ const values=Object.fromEntries(Object.entries(raw).filter(([k,v])=>kept.get(k)===v));
  if(!parsed.ok)return {ok:false,values,reason:parsed.reason};
  // Launch flag: the health section is off (feature-flags.ts) → the page itself answers 404; never query it here.
  if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return {ok:false,values,reason:'invalid'};
@@ -66,7 +69,7 @@ export function searchProblemText(reason:Extract<DirectorySearchPage,{ok:false}>
 export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPageParams):Promise<number|null>{
  try{
   const params=new URLSearchParams(searchValues(sp) as Record<string,string>);params.set('vertical',vertical);
-  const parsed=parseSearchParams(params,{facets:true});
+  const {parsed}=parseSectionParams(params,{facets:true});
   if(!parsed.ok)return null;
   if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return null;
   const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};

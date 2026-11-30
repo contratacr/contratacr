@@ -128,6 +128,28 @@ export type SearchRequest={vertical:SearchVertical;q:string|null;filters:Record<
  sort:SearchSort;cursor:SearchCursor|null;limit:number};
 export type SearchParseError={ok:false;reason:'invalid'|'vertical'|'location'|'cursor'|'sort'|'product';field?:string};
 
+function filterSchema(vertical:SearchVertical){
+ const mode=placePriceMode(vertical);
+ return vertical==='vehiculos'?vehicleFilters:vertical==='inmuebles'?propertyFilters:mode==='menu'?menuPlaceFilters:mode==='product'?productPlaceFilters:placeFilters;
+}
+
+/**
+ * The section pages (/restaurantes, …) read the visitor's own URL, which also carries what the page does not use: ad and
+ * campaign tags (utm_*, fbclid, gclid), a link's own marks, a filter of another section. Those are ignored, never an
+ * «invalid search» with no list (found 2026-11-30: /restaurantes?utm_source=fb showed no places). A parameter this
+ * section reads keeps its rules: a value that is not valid still gets «Revise los filtros». What remains is parsed exactly
+ * as /api/directorio/search does (the API itself stays strict). `kept` is what was used.
+ */
+export function parseSectionParams(params:URLSearchParams,{facets=false}:{facets?:boolean}={}):{parsed:ReturnType<typeof parseSearchParams>;kept:URLSearchParams}{
+ const vertical=SEARCH_VERTICALS.find(v=>v===params.get('vertical'));
+ const extra=vertical?sectionExtraFilters(vertical):[];
+ const own=vertical?Object.keys(filterSchema(vertical).shape).filter(k=>!(EXTRA_FILTER_KEYS as readonly string[]).includes(k)||(extra as readonly string[]).includes(k)):[];
+ const known=new Set<string>([...RESERVED,...own]);
+ const kept=new URLSearchParams();
+ for(const [k,v] of params)if(known.has(k))kept.append(k,v);
+ return {parsed:parseSearchParams(kept,{facets}),kept};
+}
+
 /**
  * Parses URLSearchParams for /api/directorio/search and /facets. When no vertical is given it is detected from the
  * text with vertical-vocabulary.ts, and generic words of that vertical ("farmacia", "carros") are removed from it.
@@ -144,7 +166,7 @@ export function parseSearchParams(params:URLSearchParams,{facets=false}:{facets?
  if(sort==='distance'&&b.lat==null)return {ok:false,reason:'location'};
  const priceSort=sort==='price_asc'||sort==='price_desc',mode=placePriceMode(vertical);
  if(priceSort&&!isListingVertical(vertical)&&!mode)return {ok:false,reason:'sort'};
- const schema=vertical==='vehiculos'?vehicleFilters:vertical==='inmuebles'?propertyFilters:mode==='menu'?menuPlaceFilters:mode==='product'?productPlaceFilters:placeFilters;
+ const schema=filterSchema(vertical);
  const filters=schema.safeParse(filterRaw);if(!filters.success)return {ok:false,reason:'invalid',field:String(filters.error.issues[0]?.path[0]??'')};
  if(mode==='product'){
   const f=filters.data as {product?:string;priceMin?:number;priceMax?:number};

@@ -573,3 +573,9 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 ## Aviso de cookies en el celular: prueba en cada envío (2026-11-30)
 
 - [ ] La prueba `cookie-notice-fixed-bars` (aviso de cookies encima de la barra fija de contacto en el celular) corre en la revisión rápida de cada envío a test, no solo en la regresión completa.
+
+## Secciones con etiquetas de anuncios (2026-11-30)
+
+- [ ] `/restaurantes?utm_source=facebook&fbclid=...` (y cualquier sección) muestra la misma lista que `/restaurantes`, sin "Revise los filtros"; los enlaces de la página no copian esas etiquetas y la dirección conserva `fbclid`.
+- [ ] Un filtro de otra sección (por ejemplo `/bancos?cuisine=pizza`, `/gasolineras?priceMin=1`) se ignora y la lista se muestra; un valor inválido de un filtro de la propia sección sigue mostrando "Revise los filtros".
+- [ ] Una visita con `fbclid`, `gclid` u otro identificador de clic se muestra en vivo y no deja copia en la caché; con solo `utm_*` la copia se guarda y se reutiliza. Motivo: la página lleva su propia dirección y, al iniciar, el navegador pasa a esa dirección (`history.replaceState`); una copia hecha para otra dirección borraría el `fbclid` antes de que el píxel lo lea.
