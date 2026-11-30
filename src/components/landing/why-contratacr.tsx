@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { ContrataCRLogo } from "@/components/brand/brand-logo";
 import { GuiaDeLaApp, type PasoDeLaGuia } from "@/components/landing/guia-de-la-app";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 
@@ -31,8 +32,10 @@ export async function WhyContratacr() {
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <div className="mb-10 text-center sm:mb-14">
           <h2 className="text-3xl font-extrabold text-[#1a2744] sm:text-4xl">{t.rich("guia.titulo", {
-            // ContrataCR con los colores del logo: «Contrata» oscuro, «CR» celeste.
-            marca: () => <span className="whitespace-nowrap">Contrata<span className="text-[#009FD9]">CR</span></span>,
+            // The real logo (brand contract), never typed text. Its mark carries
+            // alt="ContrataCR", so the heading reads "Así funciona ContrataCR".
+            // Fixed-size images (32 + 105x24): nothing moves when they load.
+            marca: () => <ContrataCRLogo as="span" className="inline-flex align-middle" />,
           })}</h2>
         </div>
         <GuiaDeLaApp pasos={pasos} />

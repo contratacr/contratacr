@@ -14,14 +14,15 @@ export function ContrataCRMark({ className, tone = "light" }: { className?: stri
   );
 }
 /* --- El logotipo (marca + palabra). Sin tamaños: uno solo, 32 + 19. --- */
-export function ContrataCRLogo({ className, tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
+// `as="span"` lets the same lockup sit inside a heading or other phrasing content.
+export function ContrataCRLogo({ className, tone = "light", as: Root = "div" }: { className?: string; tone?: "light" | "dark"; as?: "div" | "span" }) {
   return (
-    <div className={cn("flex items-center gap-0 select-none", className)}>
+    <Root className={cn("flex items-center gap-0 select-none", className)}>
       <ContrataCRMark tone={tone} />
       {/* Outlined Inter 800: identical before/after fonts load, including cold starts. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={tone === "dark" ? "/brand/wordmark-dark.svg" : "/brand/wordmark-light.svg"} alt="" aria-hidden="true" width={105} height={24} className="h-6 w-[105px] shrink-0" />
-    </div>
+    </Root>
   );
 }
 
