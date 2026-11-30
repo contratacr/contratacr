@@ -1035,7 +1035,7 @@ export function BusinessPanel({
             </Button>}/>
           }
         >
-          {detailBusy&&<p role="status" className="text-sm text-[#68778d]">{ux("loadingRecord")}</p>}
+          {/* Carga inmediata (2026-11-29): the record waits with the prod skeleton. */}{detailBusy&&<PanelListSkeleton compacto rows={2} className="pt-1" />}
           {!detailBusy&&(detailFailed||!(customer||product||appointment))&&<div className="space-y-3"><p role="alert">{ux("recordUnavailable")}</p><Button variant="secondary" onClick={()=>void openDetail(detail)}>{ux("retry")}</Button></div>}
           {customer && !detailFailed && (
             <div className="space-y-5">

@@ -75,7 +75,10 @@ export async function installInstantLoadMonitor(page: Page) {
       if (skeleton && !skeletonWas && skeletonOff) m.skeletonRuns += 1;
       if (!skeleton && skeletonWas) skeletonOff = true;
       skeletonWas = skeleton;
-      const main = document.querySelector("main");
+      // The <main> the person sees. While a page streams in, React keeps the coming content in a hidden container
+      // (<div hidden id="S:0">) until it swaps it in; innerText of a node that is not rendered is its raw textContent,
+      // so reading that one reported text nobody could see (2026-11-29, Pro Local 46295692524 on the list pages).
+      const main = [...document.querySelectorAll("main")].find((m) => m.getClientRects().length > 0 && !m.closest("[hidden]"));
       const text = main ? (main as HTMLElement).innerText : "";
       const match = text.match(empty);
       m.emptyNow = match ? [match[0]] : [];
