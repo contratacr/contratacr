@@ -8,9 +8,14 @@ const isolateBootedAt = Date.now();
 let isolateRequests = 0;
 // Preserve OpenNext's fetch context and every generated Durable Object export.
 export * from "./.open-next/worker.js";
+// Split Workers on test (docs/infra/pro-worker-split.md): these paths belong to the Pro Worker. The test deploy adds the
+// PRO_WORKER service binding; without it (production, local) nothing is forwarded. Keep in sync with
+// scripts/cloudflare/select-worker-routes.mjs.
+const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/api\/pro(?:\/|$)|^\/_pro\//;
 const worker = {
   // Supabase IO budget (2026-11-29): anonymous directory pages come from the edge cache (src/lib/edge-cache/page-cache.ts).
   fetch(request, env, ctx) {
+    if (env?.PRO_WORKER && PRO_PATH.test(new URL(request.url).pathname)) return env.PRO_WORKER.fetch(request);
     // Test Worker only (CCR_SERVER_TIMING, set by the test deploy; docs/qa/carga-inmediata-2026-11-29.md): how long the
     // Worker itself takes until the response headers, so a slow first byte can be split into "inside the Worker" and
     // "before it". Production never sets the variable and gets no header.

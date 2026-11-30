@@ -209,8 +209,18 @@ jobs:
             fs.writeFileSync("wrangler.jsonc", next);
           '
           echo "TEST_TIMING_VAR=--var CCR_SERVER_TIMING:1" >> "$GITHUB_ENV"
+          # Split Workers: the main Worker forwards the Pro paths to contratacr-pro-preview (cloudflare-worker.js PRO_PATH).
+          if [ "$EFFECTIVE_PRO_ENABLED" = "true" ]; then
+            node -e '
+              const fs = require("fs");
+              const text = fs.readFileSync("wrangler.jsonc", "utf8");
+              const next = text.replace(/"vars": \{/, `"services": [{ "binding": "PRO_WORKER", "service": "contratacr-pro-preview" }],\n  "vars": {`);
+              if (next === text) { console.error("vars block not found in wrangler.jsonc"); process.exit(1); }
+              fs.writeFileSync("wrangler.jsonc", next);
+            '
+          fi
 
-      # The Pro Worker goes first: its routes exist before the main Worker stops serving /dashboard/pro.
+      # The Pro Worker goes first, so it exists before the main Worker forwards /dashboard/pro to it.
       - name: "Split Workers (test): deploy the Pro Worker"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_PRO_ENABLED == 'true' }}
         working-directory: ${{ runner.temp }}/pro-build
@@ -390,8 +400,8 @@ jobs:
             console.log("invocations:", n);
           ' || true
 
-      # Which Worker answers each path on test (Server-Timing names "main" or "pro"), the Pro build files under /_pro and the
-      # routes now on the zone. Fails the run when a path lands on the wrong Worker.
+      # Which Worker answers each path on test (Server-Timing names "main" or "pro") and the Pro build files under /_pro.
+      # Fails the run when a path lands on the wrong Worker.
       - name: "Split Workers (test): smoke both Workers"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_PRO_ENABLED == 'true' }}
         env:
@@ -415,11 +425,6 @@ jobs:
           asset=$(cd "$RUNNER_TEMP/pro-build/.open-next/assets" && find _next/static -name '*.js' | head -1)
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://test.contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
-          node -e '
-            fetch("https://api.cloudflare.com/client/v4/zones/3a5d901a61df25e30a69ff5c056604b2/workers/routes", { headers: { Authorization: "Bearer " + process.env.CLOUDFLARE_API_TOKEN } })
-              .then((r) => r.json()).then((j) => { for (const r of j.result ?? []) if (String(r.pattern).startsWith("test.")) console.log("route", r.pattern, "->", r.script); })
-              .catch((e) => console.log("routes not listed:", e.message));
-          '
           exit $fail
 
       - name: Route test traffic to Worker

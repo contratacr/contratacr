@@ -16,19 +16,26 @@ Pro is about 40 % of the application code. With Pro in its own Worker:
 
 ## What each Worker serves on test.contratacr.com
 
-The **Pro Worker** serves these paths. They are listed as routes in `wrangler.pro.jsonc`:
+The **Pro Worker** serves these paths:
 
-- `/dashboard/pro` and `/dashboard/pro/*`, each with and without the `/es` and `/en` prefixes. The bare path is listed exactly, plus the `/*` form, so that `/dashboard/profesional` stays on the main Worker. A pattern like `dashboard/pro*` would also match `/dashboard/profesional`.
-- `/pro-preview` and `/pro-preview/*`, with and without the same prefixes.
-- `/api/pro/*`
+- `/dashboard/pro` and everything under it, `/pro-preview` and everything under it, with or without the `/es` and `/en` prefixes;
+- `/api/pro/*`;
 - `/_pro/*`: the Pro build's own files. `next.config.ts` sets `assetPrefix: "/_pro"` when `NEXT_PUBLIC_CCR_WORKER=pro`, and `cloudflare-worker-pro.js` maps `/_pro/_next/...` to its assets.
 
-The **main Worker** serves everything else, through the existing route `test.contratacr.com/*`. A more specific route always wins over that catch-all.
+The **main Worker** keeps the existing catch-all route `test.contratacr.com/*` and serves everything else. `/dashboard/profesional` and `/dashboard/proyectos` stay on it.
 
-- **Session:** both Workers are on the same host, so they share the session cookies (`sb-*-auth-token`), `NEXT_LOCALE` and consent. Both run the same middleware, with its authentication gate, MFA, Pro workspace gate and security headers.
-- **Runtime secrets:** both Workers get the same secrets.
-- **Crons:** only the main Worker runs them. `wrangler.pro.jsonc` has no `triggers`.
-- **Moving between Workers:** a link from one to the other is a full page load. Next sees a different build and navigates as a normal document.
+**Routing.** The main Worker forwards the Pro paths to the Pro Worker through the service binding `PRO_WORKER` (the `PRO_PATH` constant in `cloudflare-worker.js`).
+
+- First design: zone routes for the Pro Worker. The CI token has no permission for Workers Routes on the zone ("No access", run 46359321804). A service binding needs no zone permission.
+- The test deploy adds the binding to the runner's copy of `wrangler.jsonc`. Production and local runs have no binding, so nothing is forwarded there.
+- The Pro Worker has no public URL (`workers_dev: false`).
+- The extra hop costs very little: Cloudflare runs a bound Worker in the same location.
+
+**Session.** Both Workers answer on the same host, so they share the session cookies (`sb-*-auth-token`), `NEXT_LOCALE` and consent. Both run the same middleware (authentication gate, MFA, Pro workspace gate, security headers).
+
+**Secrets and crons.** Both Workers get the same runtime secrets. Only the main Worker runs the crons; `wrangler.pro.jsonc` has no `triggers`.
+
+**Links between the two.** A link from one Worker to the other is a full page load: Next sees a different build and navigates as a normal document.
 
 ## How one codebase gives two bundles
 
@@ -45,8 +52,8 @@ All of this is CI-only, in `cloudflare-compatibility.yml`, and runs only when `E
    - Type checking is skipped in that build, because files that import types from the deleted routes would not resolve. The same source is type-checked by the main and unsplit builds.
    - The guide-route check of `check-text-encoding.mjs` is also skipped there.
 4. **Size guard.** `worker-size-budget.mjs` checks the main build against `test` and the Pro build against `test-pro`.
-5. **Deploy order.** The Pro Worker is deployed first, with its routes, then the main Worker. Secrets are synced to both.
-6. **Smoke test.** "Split Workers (test): smoke both Workers" asks which Worker answered each path (Server-Timing `isolate;desc="main …"` or `"pro …"`), checks that a `/_pro` file returns 200, and lists the zone's test routes.
+5. **Deploy order.** The Pro Worker is deployed first, then the main Worker with the `PRO_WORKER` binding. Secrets are synced to both.
+6. **Smoke test.** "Split Workers (test): smoke both Workers" asks which Worker answered each path (Server-Timing `isolate;desc="main …"` or `"pro …"`) and checks that a `/_pro` file returns 200.
 
 Where the split does not apply, nothing changes:
 
@@ -60,16 +67,15 @@ Those all run the unsplit app with every route, and the variable is unset. Those
 
 Only when Pro is launched in production, and with Isaac's OK. Nothing in this setup runs for `main` today.
 
-1. Add `wrangler.pro.prod.jsonc` with the name `contratacr-pro` and the same routes on `contratacr.com` and `www.contratacr.com`.
+1. Add `wrangler.pro.prod.jsonc` with the name `contratacr-pro`. In the production deploy, give the main Worker the `PRO_WORKER` binding to it.
 2. Let the split steps run for the production target. Today they are gated on `EFFECTIVE_PRO_ENABLED`, which is false in production.
 3. Add a `production-pro` size budget.
 4. Do the first production deploy as a reviewed cutover:
-   - deploy the Pro Worker and check it under its `workers.dev` URL;
-   - add the routes;
-   - deploy the pruned main Worker;
+   - deploy the Pro Worker;
+   - deploy the pruned main Worker with the binding;
    - keep the previous main version ready for `wrangler rollback`.
 
 ## Rollback on test
 
-- **Fast:** delete the Pro routes, either in the dashboard or with `wrangler deploy -c wrangler.pro.jsonc` after removing them. Then re-run the Cloudflare workflow with the split steps off by unsetting `EFFECTIVE_PRO_ENABLED` for the run. The main Worker then serves everything again.
+- **Fast:** re-run the Cloudflare workflow with the split steps off (`EFFECTIVE_PRO_ENABLED` unset for that run). That deploys an unsplit main Worker with no binding, which serves everything again. The Pro Worker can stay; nothing reaches it.
 - **Note:** the `test` size budget (7 700 KiB) only fits the split main Worker. An unsplit test deploy needs the old budget (11 200 KiB) back.

@@ -1,26 +1,11 @@
 // Pro Worker, TEST ONLY (docs/infra/pro-worker-split.md). Same bindings and vars as wrangler.jsonc except: its own name and
-// entry, no cron triggers (the main Worker runs them) and these routes on the test host. More specific routes win over
-// the main Worker's test.contratacr.com/*; /dashboard/pro is listed exactly plus /dashboard/pro/* so /dashboard/profesional
-// stays on the main Worker. Production does not use this file.
+// entry, no cron triggers (the main Worker runs them), and no public URL: the main Worker forwards the Pro paths to it
+// through a service binding (PRO_WORKER), so it needs no zone routes. Production does not use this file.
 {
-  "routes": [
-    { "pattern": "test.contratacr.com/dashboard/pro", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/dashboard/pro/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/pro-preview", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/pro-preview/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/es/dashboard/pro", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/es/dashboard/pro/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/es/pro-preview", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/es/pro-preview/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/en/dashboard/pro", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/en/dashboard/pro/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/en/pro-preview", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/en/pro-preview/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/api/pro/*", "zone_name": "contratacr.com" },
-    { "pattern": "test.contratacr.com/_pro/*", "zone_name": "contratacr.com" }
-  ],
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "contratacr-pro-preview",
+  "workers_dev": false,
+  "preview_urls": false,
   "main": "cloudflare-worker-pro.js",
   "compatibility_date": "2026-07-29",
   "compatibility_flags": ["nodejs_compat"],

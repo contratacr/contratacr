@@ -12,7 +12,7 @@ if (mode !== "main" && mode !== "pro") throw new Error("Usage: select-worker-rou
 if (!process.env.CI && !process.env.CCR_ALLOW_ROUTE_PRUNE) throw new Error("Refusing to prune routes outside CI (set CCR_ALLOW_ROUTE_PRUNE=1 in a disposable copy).");
 
 const APP = "src/app";
-// Pro Worker paths (keep in sync with the routes in wrangler.pro.jsonc).
+// Pro Worker paths (keep in sync with PRO_PATH in cloudflare-worker.js).
 const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$)/, /^api\/pro(\/|$)/];
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
 
