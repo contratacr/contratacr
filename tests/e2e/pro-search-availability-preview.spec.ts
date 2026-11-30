@@ -37,10 +37,14 @@ for(const locale of ['es','en'])for(const [label,now,next,withToday] of [['month
    const day=q.get('day')!;return route.fulfill({json:{enabled:true,durationMinutes:60,directBooking:true,truncated:false,slots:(months[day.slice(0,7)]??[]).includes(day)?slots(day):[]}});
   });
   await page.clock.setFixedTime(new Date(now));
+  // The suite's stored cookie choice is stamped with the real time; before it (a fixed past date) it reads as "unknown" and
+  // the cookie notice opens over the card on phones. The same refusal, stamped at the fixed time, as a returning visitor.
+  await page.addInitScript(at=>{for(const purpose of ['analytics','advertising'])localStorage.setItem(`contratacr:consent:${purpose}:v1`,JSON.stringify({version:'2026-10-29',choice:'declined',at}));},new Date(now).toISOString());
   await gotoOK(page,`/${locale}/buscar?q=${name}`);
   const card=page.locator('article',{hasText:name}).first();await card.scrollIntoViewIfNeeded();
   const preview=card.locator('[data-availability-preview]'),dialog=page.getByRole('dialog'),day=(d:string)=>dialog.getByRole('button',{name:d,exact:true}),close=()=>dialog.getByRole('button',{name:en?'Close':'Cerrar',exact:true}).click();
   const all=[...months[current],...months[next]],firstNext=all.indexOf(`${next}-01`);
+  await expect(page.locator('[data-cookie-banner]')).toHaveCount(0);
   await expect(preview.locator('[data-preview-day]')).toHaveCount(3);
   // "+N" of the 2nd of next month: that day, not the first one of the month, with its own times.
   await preview.locator('[data-preview-more]').nth(firstNext+1).click();
