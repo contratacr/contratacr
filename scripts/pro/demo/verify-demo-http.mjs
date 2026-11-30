@@ -194,7 +194,8 @@ async function main(){
   ['allowances','/api/pro/allowances?workId={W}',{count:'items'}],
   ['mood boards','/api/pro/mood-boards?workId={W}',{count:'items'}],
   ['floor plans','/api/pro/floor-plans?workId={W}',{count:{label:'plans+scans',fn:b=>(b.plans?.length||0)+(b.scans?.length||0)}}],
-  ['takeoffs','/api/pro/takeoffs?workId={W}',{count:{label:'plans+measurements',fn:b=>(b.plans?.length||0)+(b.measurements?.length||0)}}],
+  // The seeded takeoff plan belongs to ejemplo-p3, the commercial unit (sections/design.mjs, TK.work).
+  ['takeoffs','/api/pro/takeoffs?workId='+tid('p3'),{count:{label:'plans+measurements',fn:b=>(b.plans?.length||0)+(b.measurements?.length||0)}}],
   ['contracts','/api/pro/contracts?workId={W}',{count:'items'}],
   ['change orders','/api/pro/work-changes?workId={W}',{count:'items'}],
   // The drafts list answers {rows,nextCursor} (src/app/api/pro/invoice-drafts/route.ts), not items.
