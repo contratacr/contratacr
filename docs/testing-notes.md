@@ -569,3 +569,7 @@ Los cuatro videos de `public/guia` (profesionales, solicitudes, promociones, emp
 ## Respuestas de la empresa: abrir el formulario (2026-11-30)
 
 - [ ] En el celular y en inglés, después de recargar la ficha, "Editar respuesta" abre siempre el cuadro de la respuesta al primer toque (la prueba `pro-dir-replies` repite el toque solo si el cuadro no apareció).
+
+## Aviso de cookies en el celular: prueba en cada envío (2026-11-30)
+
+- [ ] La prueba `cookie-notice-fixed-bars` (aviso de cookies encima de la barra fija de contacto en el celular) corre en la revisión rápida de cada envío a test, no solo en la regresión completa.
