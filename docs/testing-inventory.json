@@ -33500,7 +33500,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 837,
+          "line": 833,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -94209,7 +94209,7 @@
           "title": "'candidate applies with an uploaded file; RLS keeps the application private; withdrawing hides the CV'"
         },
         {
-          "line": 244,
+          "line": 248,
           "title": "'candidate without a CV goes to the builder for the CV and the letter and comes back to the same application'"
         }
       ]

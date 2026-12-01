@@ -224,10 +224,14 @@ test('candidate applies with an uploaded file; RLS keeps the application private
   expect((await outsider.from('job_application_drafts').select('*').eq('user_id',f.candidate.id)).data).toEqual([]);
   const candidate=await restAs(f.candidate);
   expect((await candidate.from('job_applications').select('id').eq('id',app!.id)).data).toHaveLength(1);
-  expect((await candidate.from('job_applications').update({status:'hired'}).eq('id',app!.id).select('id')).error).not.toBeNull();
+  // No direct writes: depending on the table grants the request is refused or matches no row (no UPDATE policy). Either way nothing changes.
+  const blocked=(r:{error:unknown;data:unknown[]|null})=>r.error!==null||(r.data??[]).length===0;
+  expect(blocked(await candidate.from('job_applications').update({status:'hired'}).eq('id',app!.id).select('id'))).toBe(true);
   const employer=await restAs(f.employer);
   expect((await employer.from('job_applications').select('id,answers').eq('id',app!.id)).data).toHaveLength(1);
-  expect((await employer.from('job_applications').update({answers:[]}).eq('id',app!.id).select('id')).error).not.toBeNull();
+  expect(blocked(await employer.from('job_applications').update({answers:[]}).eq('id',app!.id).select('id'))).toBe(true);
+  const unchanged=await appOf(f);
+  expect(unchanged).toMatchObject({status:'submitted'});expect((unchanged!.answers as unknown[]).length).toBe(3);
   // The file itself never goes out of storage directly.
   expect((await employer.storage.from('professional-cvs').download(String(app!.cv_file_path))).error).not.toBeNull();
 
