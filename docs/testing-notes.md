@@ -700,3 +700,4 @@ Regresión completa, segunda tanda (2026-12-01):
 - [ ] Mi panel → Empleos (tarjeta de un empleo con postulantes): la fila de acciones vuelve a cerrar la tarjeta; "Postulantes" va arriba de ella, como en Proyectos y Promociones.
 - [ ] Teléfono, Completar perfil → un paso → flecha: vuelve a la lista y luego tocar "Precio" abre Servicios en el campo del precio (la dirección y la pantalla coinciden).
 - [ ] Teléfono, Mi panel → Currículum: abrir el editor, recargar y tocar la flecha de la barra vuelve a la lista de currículums, no a la portada del panel.
+- (2026-12-01) Sin cambio visible: la prueba del selector "Agregar servicio" busca su botón real, «Solicitar servicio» / «Request service».

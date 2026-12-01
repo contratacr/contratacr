@@ -511,7 +511,9 @@ test.describe("@seeded dashboard surfaces", () => {
     expect(contained, "Add-service picker scroll area should stay inside the modal").toBe(true);
 
     await scroll.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-    await expect(dialog.getByRole("button", { name: /Sugerir servicio|Suggest a service/i }).first()).toBeVisible();
+    // The picker's last row is «¿No ve su servicio?» with «Solicitar servicio» / «Request service» (services.suggestCta,
+    // since ea1e88400 / 199673971); «Sugerir servicio» is the label of other screens.
+    await expect(dialog.getByRole("button", { name: /^(Solicitar servicio|Request service)$/i }).first()).toBeVisible();
     await expectHealthyPage(page);
   });
 

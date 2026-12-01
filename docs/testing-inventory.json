@@ -90266,31 +90266,31 @@
           "title": "\"professional add-service picker keeps its scroll inside the modal\""
         },
         {
-          "line": 518,
+          "line": 520,
           "title": "\"client mode sections render without broken states\""
         },
         {
-          "line": 530,
+          "line": 532,
           "title": "\"English professional and client panels keep their sections translated\""
         },
         {
-          "line": 549,
+          "line": 551,
           "title": "\"every active authenticated page route is reachable in Spanish and English\""
         },
         {
-          "line": 591,
+          "line": 593,
           "title": "\"English favorites, connections, following and followers expose no Spanish controls\""
         },
         {
-          "line": 614,
+          "line": 616,
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 644,
+          "line": 646,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 645,
+          "line": 647,
           "title": "!canRunSeededRegression()"
         }
       ]
