@@ -33,7 +33,8 @@ const GUIDE_EXPECTATIONS: GuideExpectation[] = [
   { id: "completionGuide", stepCount: 4, target: { kind: "tab", value: "completion" } },
   { id: "opportunities", stepCount: 3, target: { kind: "path", value: "/solicitudes" } },
   { id: "successCases", stepCount: 4, target: { kind: "tab", value: "profile" } },
-  { id: "services", stepCount: 4, target: { kind: "tab", value: "profile" } },
+  // Servicios opens the Servicios section since 4a8d09c45 (2026-10-31, «Ir a servicios»), not the profile.
+  { id: "services", stepCount: 4, target: { kind: "tab", value: "services" } },
   { id: "jobsPanel", stepCount: 4, target: { kind: "tab", value: "publicaciones" } },
   { id: "offersPanel", stepCount: 4, target: { kind: "tab", value: "publicaciones" } },
   { id: "professionalProfile", stepCount: 5, target: { kind: "tab", value: "profile" } },

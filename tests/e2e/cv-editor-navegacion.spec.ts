@@ -127,7 +127,8 @@ test.describe("editor de currículum", () => {
     await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("ccr:cv-documentos")) localStorage.removeItem(k); });
     await page.reload();
     await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
-    await page.getByLabel("Puesto").fill("Electricista de mantenimiento");
+    // exact: the letter also has «¿A qué puesto se postula?» (rich text, 7417b5917), which a substring match picks too.
+    await page.getByLabel("Puesto", { exact: true }).fill("Electricista de mantenimiento");
     await page.getByLabel("Cargo (opcional)").fill("Jefa de Recursos Humanos");
     await expect(page.getByLabel("Asunto")).toHaveAttribute("placeholder", "Postulación al puesto de Electricista de mantenimiento");
     await page.getByLabel("Dirigida a").fill("Laura Solís");

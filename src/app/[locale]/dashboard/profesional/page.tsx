@@ -1520,10 +1520,11 @@ export default function DashboardPage() {
     // ?tab=profile while the checklist was on screen (address and screen disagreed). The sentinel entry BECOMES the
     // checklist instead, so there is nothing for the cleanup to remove.
     const onSentinel = typeof window !== "undefined" && !!window.history.state?.ccrPasoInterno;
+    // Replaced like any other panel address (null state / replaceProPath), never with a copy of the sentinel's state:
+    // that copy carries Next's own __NA marker, and Next then skips the change, so useSearchParams kept ?tab=profile
+    // while the checklist was on screen (completion-price-navigation, the price step did not open).
     if (onSentinel) {
-      const { ccrPasoInterno: _sentinel, ...state } = window.history.state as Record<string, unknown>;
-      void _sentinel;
-      window.history.replaceState(state, "", checklistUrl);
+      if (proEnabled) replaceProPath(checklistUrl); else window.history.replaceState(null, "", checklistUrl);
     }
     // Commit the destination and its header together. Clearing the editor
     // first painted the profile overview while Next deferred the history update.
@@ -1741,8 +1742,15 @@ export default function DashboardPage() {
   useEffect(() => {
     if (!pasoInternoAbierto) return;
     if (!window.matchMedia("(max-width: 639px)").matches) return;
-    const centinela = { ...(window.history.state ?? {}), ccrPasoInterno: true };
-    if (!window.history.state?.ccrPasoInterno) window.history.pushState(centinela, "", window.location.href);
+    // The sentinel carries a token of THIS opening: a reload keeps history.state, so an entry left by an earlier
+    // document (or copied by the unsaved-changes guard's own sentinel) must never be "retired" from here; doing so
+    // walked history back past ?tab=cv to the panel home (cv-editor-navegacion :47, chromium-mobile).
+    const token = Math.random().toString(36).slice(2);
+    let propio = false;
+    if (!window.history.state?.ccrPasoInterno) {
+      window.history.pushState({ ...(window.history.state ?? {}), ccrPasoInterno: token }, "", window.location.href);
+      propio = true;
+    }
     const cierre = activeTab === "soporte" ? "ccr:support-close-thread" : activeTab === "cv" || activeTab === "carta" ? CERRAR_EDITOR_CV : "ccr:profile-mobile-close-section";
     function alVolver() {
       // El aviso de cambios sin guardar atiende este mismo gesto con su propio
@@ -1758,7 +1766,7 @@ export default function DashboardPage() {
       window.removeEventListener("popstate", alVolver);
       // El paso se cerró por la flecha y seguimos sobre el centinela: se retira
       // para que el historial no quede con una entrada de más.
-      if (window.history.state?.ccrPasoInterno) window.history.back();
+      if (propio && window.history.state?.ccrPasoInterno === token && !window.history.state?.ccrUnsavedGuard) window.history.back();
     };
   }, [pasoInternoAbierto, activeTab]);
   const navbarHeader = useSyncExternalStore(subscribeNavbarHeader, acknowledgedNavbarHeader, emptyExternalSnapshot);

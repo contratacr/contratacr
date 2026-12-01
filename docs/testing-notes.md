@@ -695,3 +695,8 @@ Cambios visibles (revisar a mano en test):
 - [ ] Búsqueda con mapa: los pines ya no llevan `data-pro-id` (ahora `data-pin-pro-id`); las tarjetas siguen igual.
 
 Pruebas ajustadas a cambios ya decididos (sin cambio visible): dueños de rutas sincronizados con el script de CI; la portada sin directorio; enlaces de sección (/restaurantes) 404 con el directorio apagado; Proyectos/Asistente pasan a la regresión Pro Local (`pro-dir-projects-assistant.spec.ts`, directorio encendido); "Yo" con sesión corre solo en Pro Local (`pro-dir-me.spec.ts`); textos nuevos de guías, analítica de administración, "Precio a consultar", reintentos de sesión, enlace de privacidad del pie, imagen de /profesionales.
+
+Regresión completa, segunda tanda (2026-12-01):
+- [ ] Mi panel → Empleos (tarjeta de un empleo con postulantes): la fila de acciones vuelve a cerrar la tarjeta; "Postulantes" va arriba de ella, como en Proyectos y Promociones.
+- [ ] Teléfono, Completar perfil → un paso → flecha: vuelve a la lista y luego tocar "Precio" abre Servicios en el campo del precio (la dirección y la pantalla coinciden).
+- [ ] Teléfono, Mi panel → Currículum: abrir el editor, recargar y tocar la flecha de la barra vuelve a la lista de currículums, no a la portada del panel.

@@ -79,7 +79,9 @@ test.describe("@seeded franjas de acciones al pie", () => {
         return Array.from(document.querySelectorAll("main a")).map((a) => a.getAttribute("href") ?? "").find((h) => re.test(h)) ?? null;
       }, patron);
     };
-    const empleo = await primerEnlace("/empleos", "/empleos/[0-9a-f-]{8,}");
+    // The job page itself (rutaEmpleo: /empleos/<título>-<id corto>), not «Postularme» (/empleos/<id>/postular,
+    // 30-nov-2026), which the list cards also link and which answered first with the old /empleos/<hex> pattern.
+    const empleo = await primerEnlace("/empleos", "^(?:/en)?/empleos/(?:[a-z0-9-]+-)?[0-9a-f]{8}(?:[?#].*)?$");
     const proyecto = await primerEnlace("/solicitudes", "/solicitudes/[0-9a-f-]{8,}");
 
     pantallas.push({ nombre: "soporte", abrir: async () => { await gotoOK(page, "/soporte"); } });

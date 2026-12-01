@@ -457,7 +457,8 @@ test.describe("@seeded dashboard surfaces", () => {
       await expect(openGuides).toBeVisible();
       await openGuides.click();
       // Guías es una ventana sobre el panel, no una sección con dirección propia.
-      await expect(page.getByRole("dialog").filter({ visible: true }).first()).toBeVisible();
+      const guides = page.getByRole("dialog").filter({ visible: true }).first();
+      await expect(guides).toBeVisible();
 
       for (const title of copy.expected) {
         await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
@@ -465,9 +466,11 @@ test.describe("@seeded dashboard surfaces", () => {
 
       await page.getByRole("button", { name: copy.expandable }).filter({ visible: true }).first().click();
       await expect(page.getByRole("listitem").filter({ visible: true }).first()).toBeVisible();
-      await page.getByRole("button").filter({ has: page.getByText(copy.profileGuide, { exact: true }) }).filter({ visible: true }).first().click();
+      // Guide rows are looked up inside the Guías window: the panel behind it has its own «Servicios» tab button, which
+      // comes first in the page and sits under the window.
+      await guides.getByRole("button").filter({ has: page.getByText(copy.profileGuide, { exact: true }) }).filter({ visible: true }).first().click();
       await expect(page.getByText(copy.profileLastStep).filter({ visible: true }).first()).toBeVisible();
-      await page.getByRole("button").filter({ has: page.getByText(copy.visualGuide, { exact: true }) }).filter({ visible: true }).first().click();
+      await guides.getByRole("button").filter({ has: page.getByText(copy.visualGuide, { exact: true }) }).filter({ visible: true }).first().click();
       const visual = page.locator('[data-guide-visual="services"]');
       await expect(visual.locator("img")).toHaveAttribute("src", `/panel-guides/${copy.locale}-services-1.jpg`);
       await expect(visual.locator("img")).toBeVisible();

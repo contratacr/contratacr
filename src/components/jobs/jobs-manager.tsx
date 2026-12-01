@@ -226,6 +226,12 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                   <div className="px-4 pb-5 pt-3 sm:px-5">
                     {job.description && <p className="mb-4 whitespace-pre-line break-words text-sm leading-6 text-[#52627a] [overflow-wrap:anywhere]">{job.description}</p>}
                     {PRO_UI_ENABLED && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}
+                    {/* POSTULANTES (30-nov-2026): la postulación con CV, carta,
+                        respuestas y nota vuelve, ahora con avisos en la campana
+                        y por push y con la tarjeta en Mensajes. Va ANTES de la
+                        fila de acciones: esa fila cierra la tarjeta en las tres
+                        secciones (data-ccr-acciones, acciones-de-tarjeta.spec). */}
+                    <div className="mb-5"><Postulantes applications={job.applications ?? []} resaltada={searchParams.get("postulante")} /></div>
                                         {/* EDITAR ES LA ACCIÓN DE ESTA FILA, y va en azul lleno:
                         «Ver» solo mira, el «···» guarda lo de cambiar de estado,
                         y editar es a lo que se viene cuando se abre una
@@ -255,10 +261,6 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                             ]}
                       />
                     </div>
-                    {/* POSTULANTES (30-nov-2026): la postulación con CV, carta,
-                        respuestas y nota vuelve, ahora con avisos en la campana
-                        y por push y con la tarjeta en Mensajes. */}
-                    <Postulantes applications={job.applications ?? []} resaltada={searchParams.get("postulante")} />
                   </div>
                 )}
               </article>
