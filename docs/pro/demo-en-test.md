@@ -113,6 +113,11 @@ Cada proyecto se abre en `https://test.contratacr.com/dashboard/pro/trabajo/ejem
   - Archivos y carpeta compartidos.
   - Entrega final de p11, recibida por ella.
 
+### Empleos y solicitudes (sección `marketplace`, 2026-12-01)
+- **Mis empleos** (`/empleos/mis-empleos`): dos empleos de la empresa. El de maestro de obra tiene dos postulantes con CV, respuestas y nota (panel «Postulantes»); el de asistente administrativa no tiene, para que Gabriela pueda abrir su página de postulación.
+- **Solicitudes de Gabriela a la empresa** («Solicitar cotización», solo para la empresa): pintura interior con la propuesta de la empresa y una fuga en el baño todavía sin propuesta («Enviar propuesta»).
+- La revisión visual de todas las pantallas corre en el flujo **Pro Visual Review** (`.github/workflows/pro-visual-review.yml`).
+
 ### Finanzas
 - **Contratos** (`/contracts`): cláusulas y plantilla. El contrato de p1 fue aceptado por la clienta; p2, p5 y p10 están en borrador.
 - **Cambios** (`/changes`):

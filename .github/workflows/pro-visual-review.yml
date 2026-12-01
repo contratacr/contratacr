@@ -1,0 +1,105 @@
+name: Pro Visual Review
+run-name: Pro Visual Review · ${{ github.event_name }}
+
+# TEST ONLY (2026-12-01). Screenshots of every Pro screen of the FICTITIOUS demo company (docs/pro/demo-en-test.md)
+# on https://test.contratacr.com, phone 375x812 and desktop 1280x800, plus a findings record per screen (first paint,
+# skeleton re-entry, flicker, console errors, failed requests, overflow, cut text, image hosts, English, «tú»).
+# 1. Seeds the marketplace part of the demo (jobs with applicants, guided requests with a proposal), demo accounts
+#    only: scripts/pro/demo/seed-pro-demo.mjs test --apply --only marketplace (core, team and client always rerun;
+#    all idempotent).
+# 2. Runs tests/visual/pro-visual-review.spec.ts (playwright.visual.config.ts): login in Node with the password grant,
+#    session as cookies; no password is typed into a page; no trace, video or HAR.
+# Artifact «pro-visual-review»: capturas/<telefono|escritorio>/<pantalla>.png + hallazgos/*.json + resumen.json.
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test
+    paths:
+      - .github/workflows/pro-visual-review.yml
+
+concurrency:
+  group: pro-visual-review
+  cancel-in-progress: false
+
+jobs:
+  review:
+    name: Pro screens on test (demo company)
+    if: github.ref == 'refs/heads/test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: test
+    permissions:
+      contents: read
+    env:
+      TARGET_ENV: test
+      TEST_SUPABASE_PROJECT_REF: oqheayqqprpciqdvdaqo
+      PRODUCTION_SUPABASE_PROJECT_REF: kskueodxaksxvjrysouw
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.sha }}
+
+      - name: Guard (test project only)
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+        run: |
+          set -euo pipefail
+          if [ "${{ github.ref }}" != "refs/heads/test" ]; then echo "::error::Runs only from the test branch."; exit 1; fi
+          case "$NEXT_PUBLIC_SUPABASE_URL" in
+            *"$PRODUCTION_SUPABASE_PROJECT_REF"*) echo "::error::The API URL names the production project."; exit 1 ;;
+          esac
+          node scripts/ci/validate-supabase-target.mjs api NEXT_PUBLIC_SUPABASE_URL "$TEST_SUPABASE_PROJECT_REF"
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Seed the marketplace part of the demo (test, demo accounts only)
+        # A seed failure is reported but does not stop the screenshots (those screens then show their empty state).
+        continue-on-error: true
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PRO_DEMO_TEST_PASSWORD: ${{ secrets.PRO_DEMO_TEST_PASSWORD }}
+        run: node scripts/pro/demo/seed-pro-demo.mjs test --apply --only marketplace
+
+      - name: Screenshots and findings
+        env:
+          PRO_VISUAL_REVIEW: "1"
+          PRO_VISUAL_OUTPUT_DIR: pro-visual-review
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          PRO_DEMO_TEST_PASSWORD: ${{ secrets.PRO_DEMO_TEST_PASSWORD }}
+        run: npx playwright test --config=playwright.visual.config.ts
+
+      - name: Summary
+        if: always()
+        run: |
+          node -e '
+          const fs=require("fs"),path=require("path");const dir="pro-visual-review/hallazgos";
+          const rows=fs.existsSync(dir)?fs.readdirSync(dir).filter(f=>f.endsWith(".json")).map(f=>JSON.parse(fs.readFileSync(path.join(dir,f),"utf8"))):[];
+          fs.mkdirSync("pro-visual-review",{recursive:true});fs.writeFileSync("pro-visual-review/resumen.json",JSON.stringify(rows,null,1));
+          const flag=r=>[r.blankFirstPaint&&"primer cuadro vacío",r.skeletonRuns>0&&`esqueleto x${r.skeletonRuns+1}`,r.flickers?.length&&"parpadeo",r.emptyFlash?.length&&"vacío que destella",
+           r.pageOverflowPx&&`desborde ${r.pageOverflowPx}px`,r.cutText?.length&&`texto cortado ${r.cutText.length}`,r.pastViewport?.length&&`fuera de pantalla ${r.pastViewport.length}`,
+           r.consoleErrors?.length&&`consola ${r.consoleErrors.length}`,r.failedRequests?.length&&`peticiones ${r.failedRequests.length}`,r.english?.length&&`inglés: ${r.english.join(", ")}`,r.tu?.length&&`tú: ${r.tu.join(", ")}`].filter(Boolean).join("; ");
+          const lines=["| Vista | Pantalla | Estado | Hallazgos |","|---|---|---|---|",...rows.map(r=>`| ${r.viewport} | ${r.id} | ${r.status} | ${flag(r)||"—"} |`)];
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,`### Pro visual review (${rows.length} capturas)\n\n${lines.join("\n")}\n`);'
+
+      - name: Upload screenshots and findings
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: pro-visual-review
+          path: pro-visual-review/
+          retention-days: 14
+          if-no-files-found: warn

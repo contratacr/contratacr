@@ -710,3 +710,13 @@ Regresión completa, segunda tanda (2026-12-01):
 - [ ] Verificar si se replica después de traer el arreglo de prod.
 
 Seguridad (2026-12-01): `audit:high` acepta hasta el 14-dic-2026 el aviso de cross-spawn (GHSA-ghv9-86vm-4v8m, solo Windows, herramientas de compilación). Pendiente: override a cross-spawn ^7.1.2 desde el 13-dic-2026.
+
+## Revisión visual de Pro con la empresa de demostración (2026-12-01)
+
+Nuevo flujo **Pro Visual Review** (`.github/workflows/pro-visual-review.yml`, solo test): capturas de pantalla completa de cada pantalla Pro de la empresa de demostración en teléfono (375x812) y computadora (1280x800), con un registro por pantalla (primer cuadro, esqueleto repetido, parpadeo, errores de consola, peticiones fallidas, desbordes, texto cortado, origen de imágenes, inglés y «tú»). El artefacto `pro-visual-review` trae `capturas/`, `hallazgos/` y `resumen.json`. La sesión entra como cookie desde Node; nunca se escribe una contraseña en la página.
+
+Datos nuevos de la demostración (sección `marketplace` de `scripts/pro/demo`, solo cuentas `@contratacr.test`):
+- [ ] Mis empleos (cuenta demo-pro): «Maestro de obra para remodelaciones residenciales» con dos postulantes que traen CV del generador, respuestas a las dos preguntas y nota; una preseleccionada. Abrir con `?job=` muestra el panel «Postulantes».
+- [ ] «Asistente administrativa de proyectos», sin postulantes: la clienta de demostración abre `/empleos/<id>/postular` y ve el selector de CV y las preguntas.
+- [ ] La clienta de demostración tiene dos solicitudes guiadas enviadas solo a la empresa («Solicitar cotización»): «Pintura interior de sala y dos cuartos», con la propuesta de la empresa (rango ₡185 000 a ₡240 000, empieza la próxima semana), y «Fuga de agua en el baño principal», sin propuesta: la empresa ve «Enviar propuesta».
+- [ ] Ninguna de esas solicitudes aparece en `/solicitudes` para otras cuentas (van dirigidas a la empresa).

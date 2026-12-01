@@ -12,7 +12,7 @@
 import {guardedTarget,adminClient,fail} from './lib.mjs';
 
 // Order matters: team (custom roles) before planning; templates before finance; purchasing before time.
-const SECTIONS=['core','team','client','operations','contacts','leads','marketing','templates','planning','schedule','logs','files','selections','client-side','design','purchasing','finance','time','reports'];
+const SECTIONS=['core','team','client','operations','contacts','leads','marketing','templates','planning','schedule','logs','files','selections','client-side','design','purchasing','finance','time','reports','marketplace'];
 const [target,...rest]=process.argv.slice(2);
 guardedTarget(target);
 const apply=rest.includes('--apply');
