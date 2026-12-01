@@ -291,15 +291,24 @@ test.describe("@admin surfaces", () => {
       await page.getByRole("button", { name: /^Todos/ }).click();
       await expect(page.getByText(/Nacional|Jurídica|DIMEX|NITE|Manual/).first()).toBeVisible();
 
-      // Analítica reads in plain words: this week, the funnel, demand vs supply.
+      // Analítica reads in plain words (sections since 634b6cd56, 2026-10-31: Resumen, Contactos, Adquisición, Web y apps;
+      // the default period is the whole history, «7 días» compares with the previous week).
       await gotoOK(page, "/admin/analitica");
-      await expectVisibleText(page.locator("body"), /Esta semana/);
-      await expectVisibleText(page.locator("body"), /7 días anteriores/);
-      await expectVisibleText(page.locator("body"), /De dónde vienen los registros/);
+      await expectVisibleText(page.locator("body"), /Todo el tiempo/);
+      await gotoOK(page, "/admin/analitica?period=week");
+      await expectVisibleText(page.locator("body"), /Últimos 7 días/);
+      await expectVisibleText(page.locator("body"), /Comparado con los 7 días anteriores/);
+      await expectVisibleText(page.locator("body"), /Actividad de servicios/);
+      await expectVisibleText(page.locator("body"), /Qué buscan vs\. qué ofrecemos/);
+      await waitForInteractivePage(page);
+      const analyticsSection = (name: string) => page.getByRole("navigation", { name: "Secciones de analítica" }).getByRole("button", { name, exact: true });
+      await analyticsSection("Contactos").click();
       await expect(page.getByTestId("admin-contact-segments")).toBeVisible();
       await expect(page.locator('[data-contact-segment="services"]')).toContainText("Servicios");
       await expect(page.locator('[data-contact-segment="jobs"]')).toContainText("Empleos");
-      await expectVisibleText(page.locator("body"), /Qué buscan vs\. qué ofrecemos/);
+      await analyticsSection("Adquisición").click();
+      await expectVisibleText(page.locator("body"), /Origen de las cuentas/);
+      await analyticsSection("Web y apps").click();
       await expectVisibleText(page.locator("body"), /Uso de web y apps/);
       await expectHealthyPage(page);
 
@@ -366,7 +375,7 @@ test.describe("@admin surfaces", () => {
       const reportRow = page.locator("article").filter({ hasText: `Reporte admin regression ${stamp}` }).first();
       await expect(reportRow).toBeVisible();
       await reportRow.getByRole("button",{name:"Atender y ver historial"}).click();
-      await page.getByLabel("Motivo (visible al afectado si se registra como decisión)").fill("Caso revisado con evidencia de prueba");
+      await page.getByLabel("Motivo (si hay sanción, se le envía a la persona afectada)").fill("Caso revisado con evidencia de prueba");
       await page.getByRole("button",{name:"Resolver con motivo"}).click();
       await expect.poll(async () => (await admin.from("reports").select("status").eq("id", reportId).single()).data?.status).toBe("resolved");
       expect((await admin.from("moderation_actions").select("id").eq("report_id",reportId)).data?.length).toBeGreaterThan(0);

@@ -1046,7 +1046,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const headerCategoryId = currentSearchParams.get("categoria");
   // Una FAMILIA entera ("Todos los servicios de Agro") también es contexto de
   // búsqueda: sin esto la barra se quedaba con su texto de ayuda —"¿Qué
-  // servicio estás buscando?"— aunque la búsqueda ya estuviera hecha.
+  // servicio está buscando?"— aunque la búsqueda ya estuviera hecha.
   const headerGroupId = currentSearchParams.get("grupo");
   const headerGroupLabel = headerGroupId && getAllCategoryGroups().some((group) => group.id === headerGroupId)
     ? getCategoryGroupLabel(headerGroupId, locale)
@@ -2039,7 +2039,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       type="button"
                       onClick={openNativeSearch}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                      aria-label={locale === "en" ? "What service are you looking for?" : "¿Qué servicio estás buscando?"}
+                      aria-label={locale === "en" ? "What service are you looking for?" : "¿Qué servicio está buscando?"}
                     >
                       <Search className="h-5 w-5 shrink-0 text-[#162543]" />
                       {searchRouteHasContext ? (
@@ -2049,7 +2049,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         />
                       ) : (
                         <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-[#8f9aaa]">
-                          {locale === "en" ? "What service are you looking for?" : "¿Qué servicio estás buscando?"}
+                          {locale === "en" ? "What service are you looking for?" : "¿Qué servicio está buscando?"}
                         </span>
                       )}
                     </button>
@@ -2232,7 +2232,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 onKeyDown={handleCompactSearchKeyDown}
                                 onFocus={() => { if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current); setSearchFocused(true); }}
                                 onBlur={() => { searchBlurTimer.current = setTimeout(() => setSearchFocused(false), 150); }}
-                                placeholder={locale === "en" ? "What service are you looking for?" : "¿Qué servicio estás buscando?"}
+                                placeholder={locale === "en" ? "What service are you looking for?" : "¿Qué servicio está buscando?"}
                                 className="min-w-0 flex-1 bg-transparent text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:outline-none"
                                 role="combobox"
                                 aria-label={locale === "en" ? "Service" : "Servicio"}

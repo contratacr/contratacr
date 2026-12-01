@@ -8,7 +8,7 @@
     "handlers": 122,
     "components": 296,
     "hooks": 28,
-    "specs": 210
+    "specs": 211
   },
   "dashboardTabs": [
     "home",
@@ -1177,7 +1177,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1773,
+          "line": 1782,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n          requestUnsavedAction(() => openPanelDestination(tab));\n        }}",
@@ -1185,7 +1185,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1836,
+          "line": 1845,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1193,7 +1193,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1856,
+          "line": 1865,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n          if (tab === \"home\") {\n            setMobilePanelOpen(true);\n            scrollDashboardToPageTop();\n            return;\n          }\n          if (tab === \"guides\") { setGuiasAbiertas(true); return; }\n          requestUnsavedAction(() => openPanelDestination(tab));\n        }}",
@@ -1201,7 +1201,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1944,
+          "line": 1953,
           "tag": "button",
           "label": "{locale === \"en\" ? \"Profile photo options\" : \"Opciones de foto de perfil\"}",
           "handler": "{() => setHeaderPhotoMenuOpen((open) => !open)}",
@@ -1209,7 +1209,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1967,
+          "line": 1976,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setHeaderPhotoMenuOpen(false); setHeaderPhotoPreviewOpen(true); }}",
@@ -1217,7 +1217,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1972,
+          "line": 1981,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { setHeaderPhotoMenuOpen(false); headerPhotoInputRef.current?.click(); }}",
@@ -1225,7 +1225,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1981,
+          "line": 1990,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void handleHeaderPhotoRemove()}",
@@ -1233,7 +1233,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2030,
+          "line": 2039,
           "tag": "Link",
           "label": "{locale === \"en\" ? \"View public profile\" : \"Ver perfil público\"}",
           "handler": "{openInNewTabOnDesktop}",
@@ -1241,7 +1241,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2042,
+          "line": 2051,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShareKitTab(activeTab)}",
@@ -1249,7 +1249,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2047,
+          "line": 2056,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setGuiasAbiertas(true)}",
@@ -1257,7 +1257,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2068,
+          "line": 2077,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{openInNewTabOnDesktop}",
@@ -1265,7 +1265,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2082,
+          "line": 2091,
           "tag": "Link",
           "label": "{locale === \"en\" ? \"View public profile\" : \"Ver perfil público\"}",
           "handler": "{openInNewTabOnDesktop}",
@@ -1273,7 +1273,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2091,
+          "line": 2100,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setShareKitTab(activeTab)}",
@@ -1281,7 +1281,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2132,
+          "line": 2141,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fetchPro()}",
@@ -1289,7 +1289,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2144,
+          "line": 2153,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(\"/registro/profesional\")}",
@@ -1297,7 +1297,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2158,
+          "line": 2167,
           "tag": "button",
           "label": "{t(\"backToPanel\")}",
           "handler": "{() => {\n                      requestUnsavedAction(() => {\n                        const chatReturn = chatReturnRef.current;\n                        if (chatReturn) {\n                          chatReturnRef.current = null;\n                          router.push(chatReturn);\n                          return;\n                        }\n                        if (hasActiveCompletionFlow()) {\n                          goToCompletionChecklist();\n                          return;\n                        }\n                        if (activeTab === \"profile\" && mobileProfileSectionTitle) {\n                          window.dispatchEvent(new Event(\"ccr:profile-mobile-close-section\"));\n                          return;\n                        }\n                        if (activeTab === \"soporte\" && supportThreadTitle) {\n                          window.dispatchEvent(new Event(\"ccr:support-close-thread\"));\n                          return;\n                        }\n                        const volverA = externalReturnTo ?? returnToRef.current;\n                        if (volverA && (activeTab === \"offers\" || activeTab === \"jobs\" || activeTab === \"sent_projects\" || volverA.startsWith(\"/mensajes\") || volverA === \"/notificaciones\")) {\n                          router.push(volverA);\n                          return;\n                        }\n                        if ((activeTab === \"cv\" || activeTab === \"carta\") && cvEditorAbierto) {\n                          window.dispatchEvent(new Event(CERRAR_EDITOR_CV));\n                          return;\n                        }\n                        if (activeTab === \"quotes\" || activeTab === \"cv\" || activeTab === \"carta\") {\n                          setTab(\"tools\");\n                          return;\n                        }\n                        setTab(\"home\");\n                      });\n                    }}",
@@ -1305,7 +1305,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2269,
+          "line": 2278,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => router.push(`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=soporte`)}",
@@ -1313,7 +1313,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2298,
+          "line": 2307,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => signOutToHome(locale)}",
@@ -1321,7 +1321,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 2473,
+          "line": 2482,
           "tag": "StatusFilterTabs",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(id) => setPublicacionTipo(id as Publicacion)}",
@@ -7128,7 +7128,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 40,
+          "line": 46,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -13627,6 +13627,7 @@
         "tests/e2e/statistics-dashboard.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/abrir-seccion-arriba.spec.ts",
         "tests/e2e/admin-moderation-live.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
@@ -14495,7 +14496,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 43,
+          "line": 48,
           "tag": "button",
           "label": "{t(\"close\")}",
           "handler": "{() => void cerrar(item.suggestionId)}",
@@ -14503,7 +14504,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 47,
+          "line": 52,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event => {\n          if (!onComplete || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;\n          event.preventDefault();\n          onComplete(item.categoryId);\n        }}",
@@ -16992,7 +16993,7 @@
         {
           "line": 2038,
           "tag": "button",
-          "label": "{locale === \"en\" ? \"What service are you looking for?\" : \"¿Qué servicio estás buscando?\"}",
+          "label": "{locale === \"en\" ? \"What service are you looking for?\" : \"¿Qué servicio está buscando?\"}",
           "handler": "{openNativeSearch}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
@@ -17522,6 +17523,7 @@
         "tests/e2e/portada-y-menu.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/abrir-seccion-arriba.spec.ts",
         "tests/e2e/app-download.spec.ts",
         "tests/e2e/cabeceras.spec.ts",
         "tests/e2e/desktop-app-menu.spec.ts",
@@ -20149,7 +20151,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 99,
+          "line": 118,
           "tag": "button",
           "label": "{en ? \"Close\" : \"Cerrar\"}",
           "handler": "{closeNotice}",
@@ -20157,7 +20159,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 101,
+          "line": 120,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -20165,7 +20167,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 102,
+          "line": 121,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{continueToSite}",
@@ -20173,7 +20175,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 115,
+          "line": 134,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event => item.change?.(event.target.checked)}",
@@ -20181,7 +20183,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 132,
+          "line": 151,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => save(true, true)}",
@@ -20189,7 +20191,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 133,
+          "line": 152,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => save(analytics, advertising)}",
@@ -20197,7 +20199,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 136,
+          "line": 155,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setSettings(false)}",
@@ -20205,7 +20207,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 137,
+          "line": 156,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setSettings(false)}",
@@ -23196,7 +23198,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 21,
+          "line": 29,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void appeal(d)}",
@@ -26947,31 +26949,31 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 330,
+          "line": 339,
           "title": "\"admin deletes support cases, reports and whole accounts, and a renamed service shows everywhere\""
         },
         {
-          "line": 331,
+          "line": 340,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 412,
+          "line": 421,
           "title": "\"verification badge matches every account shown in the pending queue\""
         },
         {
-          "line": 413,
+          "line": 422,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 436,
+          "line": 445,
           "title": "\"the verification queue records who was already written to by WhatsApp\""
         },
         {
-          "line": 437,
+          "line": 446,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 446,
+          "line": 455,
           "title": "!target"
         }
       ]
@@ -27744,27 +27746,27 @@
       "file": "tests/e2e/cabeceras.spec.ts",
       "cases": [
         {
-          "line": 64,
+          "line": 65,
           "title": "\"toda pantalla dibuja la misma barra de arriba\""
         },
         {
-          "line": 66,
+          "line": 67,
           "title": "true"
         },
         {
-          "line": 93,
+          "line": 94,
           "title": "\"el navbar de computadora no se desordena al angostar la ventana\""
         },
         {
-          "line": 95,
+          "line": 96,
           "title": "true"
         },
         {
-          "line": 123,
+          "line": 124,
           "title": "\"los tableros de computadora tienen un solo borde gris en cada unión, aun sin las clases de Tailwind\""
         },
         {
-          "line": 124,
+          "line": 125,
           "title": "true"
         }
       ]
@@ -28085,6 +28087,15 @@
         {
           "line": 45,
           "title": "\"un invitado contacta de un solo toque, sin ventana de por medio\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/cookie-notice-page-reach.spec.ts",
+      "cases": [
+        {
+          "line": 6,
+          "title": "\"while the notice is open, the end of the page scrolls above it and stays clickable\""
         }
       ]
     },
@@ -28474,35 +28485,35 @@
           "title": "\"guides cover the current client, marketplace, and professional flows in both languages\""
         },
         {
-          "line": 472,
+          "line": 476,
           "title": "\"professional add-service picker keeps its scroll inside the modal\""
         },
         {
-          "line": 504,
+          "line": 510,
           "title": "\"client mode sections render without broken states\""
         },
         {
-          "line": 516,
+          "line": 522,
           "title": "\"English professional and client panels keep their sections translated\""
         },
         {
-          "line": 535,
+          "line": 541,
           "title": "\"every active authenticated page route is reachable in Spanish and English\""
         },
         {
-          "line": 577,
+          "line": 583,
           "title": "\"English favorites, connections, following and followers expose no Spanish controls\""
         },
         {
-          "line": 600,
+          "line": 606,
           "title": "\"cambiar de sección desde el menú abre arriba sin salto visible\""
         },
         {
-          "line": 630,
+          "line": 636,
           "title": "\"@seeded verification deep link cannot replace the next panel section\""
         },
         {
-          "line": 631,
+          "line": 637,
           "title": "!canRunSeededRegression()"
         }
       ]
@@ -28719,7 +28730,7 @@
           "title": "\"professional profile and service edits persist through their real UI\""
         },
         {
-          "line": 259,
+          "line": 260,
           "title": "\"success case creation accepts an uploaded image, saves the case, and restores the seed\""
         }
       ]
@@ -29392,31 +29403,31 @@
       "file": "tests/e2e/meta-growth-contract.spec.ts",
       "cases": [
         {
-          "line": 7,
+          "line": 8,
           "title": "\"service demand excludes job applications, products, self and professional-to-client contact\""
         },
         {
-          "line": 14,
+          "line": 15,
           "title": "\"usable professionals need an active service, contact and coverage\""
         },
         {
-          "line": 19,
+          "line": 20,
           "title": "\"reports separate campaigns and deduplicate people across repeated actions\""
         },
         {
-          "line": 29,
+          "line": 30,
           "title": "\"CAPI success requires an acknowledged event, retries preserve the event identity\""
         },
         {
-          "line": 42,
+          "line": 43,
           "title": "\"project notices require active service and relevant coverage\""
         },
         {
-          "line": 53,
+          "line": 54,
           "title": "\"October's known ad spend cannot disappear because the cost ledger is incomplete\""
         },
         {
-          "line": 60,
+          "line": 61,
           "title": "\"legacy queued conversions without the minimal outbound contract never reach Meta\""
         }
       ]
@@ -29531,11 +29542,11 @@
           "title": "'download button keeps the website download section after campaign attribution is appended'"
         },
         {
-          "line": 80,
+          "line": 84,
           "title": "'worker never offers the retired invitation while remaining campaigns continue'"
         },
         {
-          "line": 87,
+          "line": 91,
           "title": "'queued retired envelopes are cancelled without reading accounts or contacting a provider'"
         }
       ]
@@ -29845,7 +29856,7 @@
           "title": "\"mobile search text aligns across both fields and all four search surfaces\""
         },
         {
-          "line": 110,
+          "line": 112,
           "title": "\"all navbar title variants keep the same typography at every breakpoint\""
         }
       ]
@@ -29922,19 +29933,19 @@
       "file": "tests/e2e/notifications-guides-regression.spec.ts",
       "cases": [
         {
-          "line": 144,
+          "line": 146,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 170,
+          "line": 172,
           "title": "`notifications support read, navigation and deletion in ${locale}`"
         },
         {
-          "line": 268,
+          "line": 270,
           "title": "\"every guide expands with its complete steps in Spanish and English\""
         },
         {
-          "line": 305,
+          "line": 312,
           "title": "\"every guide CTA and representative English links reach the documented destination\""
         }
       ]

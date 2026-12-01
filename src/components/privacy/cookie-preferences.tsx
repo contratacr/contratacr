@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { useLocale } from "next-intl";
 import { usePathname } from "next/navigation";
 import { X } from "lucide-react";
@@ -29,6 +30,23 @@ export function CookiePreferences() {
   const pathname = usePathname();
   const shownAt = useRef<string | null | undefined>(undefined);
   const settingsOpen = useRef(false);
+  const banner = useRef<HTMLElement>(null);
+  const [reserve, setReserve] = useState(0);
+  const showBanner = needsChoice && !settings;
+  // THE NOTICE NEVER HIDES THE PAGE (Isaac, 2026-11-30). While it is open, the end of the page gets an empty
+  // block as tall as the space the notice takes from the bottom of the screen, so the footer and the last
+  // items can still be scrolled above it and tapped. The block sits after all content (fixed bars and the
+  // first screen do not move) and goes away with the notice.
+  useEffect(() => {
+    const el = banner.current;
+    if (!showBanner || !el) return;
+    const measure = () => setReserve(Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top)));
+    const frame = requestAnimationFrame(measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(el);
+    window.addEventListener("resize", measure);
+    return () => { cancelAnimationFrame(frame); observer?.disconnect(); window.removeEventListener("resize", measure); };
+  }, [showBanner]);
   useEffect(() => { settingsOpen.current = settings; }, [settings]);
   // IMPLIED ACCEPTANCE (web only). The notice says that browsing the site means acceptance.
   // It counts once the notice has been on screen and the person moves to ANOTHER page of
@@ -95,7 +113,8 @@ export function CookiePreferences() {
     { key: "advertising", title: en ? "Marketing" : "Marketing", value: advertising, change: setAdvertising, description: en ? "Campaign measurement with Meta using events and technical identifiers. No private messages, documents or contact details. Advertising identifiers are not anonymous; processing may take place abroad. This permission is separate from promotional emails and operating system permissions." : "Medición de campañas con Meta mediante eventos e identificadores técnicos. Sin mensajes privados, documentos ni datos de contacto. Los identificadores publicitarios no son anónimos y puede haber tratamiento internacional. Este permiso es independiente de los correos promocionales y los permisos del sistema operativo." },
   ];
   return <>
-    {needsChoice && !settings && <section role="region" aria-labelledby="cookie-title" data-cookie-banner className="fixed inset-x-0 bottom-0 z-[130] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[24px] border border-b-0 border-[#dce6ec] bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 text-[#162543] shadow-[0_-8px_40px_rgba(22,37,67,0.12)] sm:bottom-6 sm:left-6 sm:right-auto sm:w-[400px] sm:rounded-[24px] sm:border-b sm:p-5 sm:shadow-[0_16px_64px_rgba(22,37,67,0.18)]">
+    {showBanner && reserve > 0 && createPortal(<div aria-hidden="true" data-cookie-banner-reserve className="shrink-0" style={{ height: reserve }} />, document.body)}
+    {showBanner && <section ref={banner} role="region" aria-labelledby="cookie-title" data-cookie-banner className="fixed inset-x-0 bottom-0 z-[130] max-h-[85dvh] overflow-y-auto overscroll-contain rounded-t-[24px] border border-b-0 border-[#dce6ec] bg-white px-4 pb-[max(14px,env(safe-area-inset-bottom))] pt-3.5 text-[#162543] shadow-[0_-8px_40px_rgba(22,37,67,0.12)] sm:bottom-6 sm:left-6 sm:right-auto sm:w-[400px] sm:rounded-[24px] sm:border-b sm:p-5 sm:shadow-[0_16px_64px_rgba(22,37,67,0.18)]">
       <button type="button" data-cookie-close aria-label={en ? "Close" : "Cerrar"} onClick={closeNotice} className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full text-[#162543] transition-colors hover:bg-[#f3fbfe] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"><X className="h-5 w-5" aria-hidden="true" /></button>
       <h2 id="cookie-title" className="mb-1 pr-10 text-lg font-extrabold leading-[1.2]">{en ? "Cookies and tracking pixels" : "Cookies y píxeles de seguimiento"}</h2>
       <p className="mb-2.5 text-sm leading-[1.3] text-[#526176]">{noticeIntro}{" "}<Link href="/privacidad#cookies" className="font-semibold text-[#162543] underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-[#009fd9]">{en ? "Cookie Policy and Privacy Notice" : "Política de cookies y Aviso de privacidad"}</Link>.</p>

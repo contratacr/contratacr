@@ -87,6 +87,8 @@ test.describe("abrir una sección", () => {
     // candado guarda la altura anterior para restaurarla al cerrarse.
     expect(await page.evaluate(() => document.body.style.position)).toBe("fixed");
 
+    // Cotizaciones vive dentro del desplegable «Herramientas» del cajón (30f6257aa / e6a17ae92, 2026-11-15).
+    await page.getByTestId("menu-herramientas").filter({ visible: true }).first().click();
     await page.getByRole("link", { name: "Cotizaciones", exact: true }).first().click();
     await page.waitForTimeout(2500);
 

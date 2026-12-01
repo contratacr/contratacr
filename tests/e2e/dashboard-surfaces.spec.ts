@@ -422,7 +422,8 @@ test.describe("@seeded dashboard surfaces", () => {
         locale: "es",
         guideButton: /^Guías$/i,
         expected: [/^Solicitudes de clientes$/i, /Favoritos/i, /^Empleos$/i, /^Promociones$/i, /Publicar empleos/i, /Publicar una promoción/i],
-        expandable: /tablero p.blico de necesidades/i,
+        // «Solicitudes de clientes» body since fc1d2d4f3 (2026-11-16, Proyectos pasa a Solicitudes).
+        expandable: /tablero p.blico de lo que necesitan los clientes/i,
         visualGuide: /^Servicios$/i,
         nextStep: "Siguiente", enlarge: "Ampliar captura", reduce: "Reducir captura",
         profileGuide: /^Perfil profesional$/i,
@@ -446,7 +447,8 @@ test.describe("@seeded dashboard surfaces", () => {
       await expect(openGuides).toBeVisible();
       await openGuides.click();
       // Guías es una ventana sobre el panel, no una sección con dirección propia.
-      await expect(page.getByRole("dialog").filter({ visible: true }).first()).toBeVisible();
+      const guides = page.getByRole("dialog").filter({ visible: true }).first();
+      await expect(guides).toBeVisible();
 
       for (const title of copy.expected) {
         await expect(page.getByText(title).filter({ visible: true }).first()).toBeVisible();
@@ -454,9 +456,11 @@ test.describe("@seeded dashboard surfaces", () => {
 
       await page.getByRole("button", { name: copy.expandable }).filter({ visible: true }).first().click();
       await expect(page.getByRole("listitem").filter({ visible: true }).first()).toBeVisible();
-      await page.getByRole("button").filter({ has: page.getByText(copy.profileGuide, { exact: true }) }).filter({ visible: true }).first().click();
+      // Guide rows are looked up inside the Guías window: the panel behind it has its own «Servicios» tab button, which
+      // comes first in the page and sits under the window.
+      await guides.getByRole("button").filter({ has: page.getByText(copy.profileGuide, { exact: true }) }).filter({ visible: true }).first().click();
       await expect(page.getByText(copy.profileLastStep).filter({ visible: true }).first()).toBeVisible();
-      await page.getByRole("button").filter({ has: page.getByText(copy.visualGuide, { exact: true }) }).filter({ visible: true }).first().click();
+      await guides.getByRole("button").filter({ has: page.getByText(copy.visualGuide, { exact: true }) }).filter({ visible: true }).first().click();
       const visual = page.locator('[data-guide-visual="services"]');
       await expect(visual.locator("img")).toHaveAttribute("src", `/panel-guides/${copy.locale}-services-1.jpg`);
       await expect(visual.locator("img")).toBeVisible();
@@ -497,7 +501,9 @@ test.describe("@seeded dashboard surfaces", () => {
     expect(contained, "Add-service picker scroll area should stay inside the modal").toBe(true);
 
     await scroll.evaluate((node) => { node.scrollTop = node.scrollHeight; });
-    await expect(dialog.getByRole("button", { name: /Sugerir servicio|Suggest a service/i }).first()).toBeVisible();
+    // The picker's last row is «¿No ve su servicio?» with «Solicitar servicio» / «Request service»
+    // (categoriesPage.suggestCta, since ea1e88400); «Sugerir servicio» is the label of other screens.
+    await expect(dialog.getByRole("button", { name: /^(Solicitar servicio|Request service)$/i }).first()).toBeVisible();
     await expectHealthyPage(page);
   });
 

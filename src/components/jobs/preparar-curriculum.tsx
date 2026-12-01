@@ -43,7 +43,7 @@ export function PrepararCurriculum({ job }: { job: Vacante }) {
   };
   const para = [job.title, job.employer_name].map((x) => x?.trim()).filter(Boolean).join(" · ");
   return (
-    <section className="mt-7 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] p-4 sm:p-5" data-testid="preparar-postulacion">
+    <section className="mt-7 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-[#d9e8f2] bg-white p-4 sm:p-5" data-testid="preparar-postulacion">
       <div className="flex min-w-0 gap-3">
         <span className="ccr-caja-icono grid h-10 w-10 shrink-0 place-items-center rounded-xl"><FileUser className="h-5 w-5" /></span>
         <div className="min-w-0">

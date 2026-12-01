@@ -52,7 +52,9 @@ test.describe("@seeded contact gate", () => {
     // Un solo rótulo en todo el app.
     const whatsapp = page.getByRole("button", { name: /^WhatsApp$/i }).filter({ visible: true }).first();
     await expect(whatsapp).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator("[data-advertising-preferences]")).toHaveCount(0);
+    // No privacy overlay in the way (873dc8e02). The only privacy control on the page is the footer's settings button
+    // («Configurar cookies y privacidad», in the footer since 51363c149).
+    await expect(page.locator("[data-advertising-preferences]:not(footer [data-advertising-preferences])")).toHaveCount(0);
     const urlAntes = page.url();
     await whatsapp.click();
     await page.waitForTimeout(1500);

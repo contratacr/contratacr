@@ -1372,6 +1372,15 @@ export default function DashboardPage() {
   }
 
   function goToCompletionChecklist({ clearFlow = true }: { clearFlow?: boolean } = {}) {
+    const checklistUrl = typeof window !== "undefined" ? `${window.location.pathname}?tab=completion&mode=offer` : "";
+    // Leaving a phone step (Datos básicos…) by the arrow: the step left a history sentinel (pasoInternoAbierto) and,
+    // closing, its cleanup calls history.back() to remove it. Pushing the checklist on top made that back() land on
+    // ?tab=profile while the checklist was on screen (address and screen disagreed). The sentinel entry BECOMES the
+    // checklist instead, so there is nothing for the cleanup to remove. It is replaced with a null state like any other
+    // panel address, never with a copy of the sentinel's state: that copy carries Next's own __NA marker, and Next then
+    // skips the change, so useSearchParams kept ?tab=profile while the checklist was on screen.
+    const onSentinel = typeof window !== "undefined" && !!window.history.state?.ccrPasoInterno;
+    if (onSentinel) window.history.replaceState(null, "", checklistUrl);
     // Commit the destination and its header together. Clearing the editor
     // first painted the profile overview while Next deferred the history update.
     flushSync(() => {
@@ -1382,8 +1391,8 @@ export default function DashboardPage() {
       if (clearFlow) clearCompletionFlow();
       setMode("offer");
     });
-    if (typeof window !== "undefined") {
-      window.history.pushState(null, "", `${window.location.pathname}?tab=completion&mode=offer`);
+    if (typeof window !== "undefined" && !onSentinel) {
+      window.history.pushState(null, "", checklistUrl);
     }
     scrollDashboardToPageTop();
   }
