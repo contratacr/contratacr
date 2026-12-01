@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "playwright/test";
-import { gotoOK, waitForInteractivePage } from "./helpers";
+import { directoryEnabled, gotoOK, waitForInteractivePage } from "./helpers";
 
 // App search tab (Yelp model, our colours): mobile home, "Más categorías", search entry, results chips and rows.
 // Mobile parts run only below lg; at lg and up the desktop landing must stay as it was. Place data may be missing in
@@ -55,9 +55,13 @@ for (const locale of ["es", "en"] as const) {
     });
 
     test("deep links keep resolving", async ({ page }) => {
-      for (const path of ["/restaurantes", "/servicios", "/lugares", "/buscar?categoria=plomeria", "/buscar?q=farmacias"]) {
+      for (const path of ["/servicios", "/lugares", "/buscar?categoria=plomeria", "/buscar?q=farmacias"]) {
         await gotoOK(page, p(path));
       }
+      // Section pages such as /restaurantes exist only with the directory on (DIR_ENABLED, feature-flags.ts: on in the
+      // test preview, off in production and in the local regression build). Off, they must answer a clean 404.
+      if (await directoryEnabled(page.request)) await gotoOK(page, p("/restaurantes"));
+      else expect((await page.request.get(p("/restaurantes"), { maxRedirects: 0 })).status()).toBe(404);
     });
   });
 }

@@ -681,3 +681,17 @@ Privacidad del teléfono:
 Asistente (`/asistente`):
 - [ ] "Quiero publicar una solicitud de plomería en Cartago" abre el formulario con el servicio y la zona puestos, y ahí salen las preguntas guiadas. El asistente todavía no hace las preguntas dentro del chat (pendiente).
 - [ ] Con el directorio encendido, los textos del asistente sobre solicitudes y propuestas hablan de propuestas con precio y teléfono privado, no de "le escriben por WhatsApp".
+
+## Regresión completa en verde (2026-11-30)
+
+Cambios visibles (revisar a mano en test):
+- [ ] Aviso de cookies abierto (teléfono y computadora): al bajar hasta el final de cualquier página, el pie (Términos, Privacidad…) queda por encima del aviso y se puede tocar. Al tocar "Continuar" o la X, el espacio extra del final desaparece. La franja fija de la ficha y las barras no se mueven (regla de Isaac: el aviso nunca tapa la página). `tests/e2e/cookie-notice-fixed-bars.spec.ts`.
+- [ ] Mi panel → Servicios y Soporte: al volver a la sección ya visitada no aparece esqueleto (las invitaciones de solicitudes y las decisiones de moderación quedan guardadas y se refrescan sin parpadeo). Solo la primera vez se ve el esqueleto de producción.
+- [ ] Mi panel → Cotizaciones: con el panel ya cargado, entrar no muestra esqueleto.
+- [ ] Teléfono, Completar perfil → Datos básicos → flecha de volver: vuelve a "Complete su perfil" y la dirección dice `?tab=completion` (antes quedaba `?tab=profile`).
+- [ ] Ficha de empleo (`/empleos/...`): el recuadro "Prepare su postulación" tiene fondo blanco con su borde (antes gris claro).
+- [ ] Mapa de "Dónde trabaja": tocar el mapa llena provincia y cantón también cuando la dirección responde muy rápido.
+- [ ] App (búsqueda nativa): los botones del aviso de seguimiento por WhatsApp miden 44 px de alto.
+- [ ] Búsqueda con mapa: los pines ya no llevan `data-pro-id` (ahora `data-pin-pro-id`); las tarjetas siguen igual.
+
+Pruebas ajustadas a cambios ya decididos (sin cambio visible): dueños de rutas sincronizados con el script de CI; la portada sin directorio; enlaces de sección (/restaurantes) 404 con el directorio apagado; Proyectos/Asistente pasan a la regresión Pro Local (`pro-dir-projects-assistant.spec.ts`, directorio encendido); "Yo" con sesión corre solo en Pro Local (`pro-dir-me.spec.ts`); textos nuevos de guías, analítica de administración, "Precio a consultar", reintentos de sesión, enlace de privacidad del pie, imagen de /profesionales.

@@ -265,6 +265,10 @@ export function WorkplacesPicker({ value, onChange, apiKey, mapHeight = 200, ext
   // It does NOT touch provincia/cantón (the selects are the source of truth).
   function onPinPlaced(lat: number, lng: number, address: string) {
     setGeoError(null);
+    // The ref moves with the tap, not one render later: pinAndName() compares the geocoder's answer with it, and an
+    // answer that arrived before React re-rendered (a cached or fast geocoder) was dropped as stale, so provincia and
+    // cantón stayed empty without any hint.
+    draftPinRef.current = { lat, lng, address };
     setDraftPin({ lat, lng, address });
   }
 

@@ -13,7 +13,9 @@ for (const automatic of [false, true]) {
     const responseReady = new Promise<void>(resolve => { release = resolve; });
     await page.route("**/api/auth/session-mfa", async route => {
       requests++;
-      if (requests === 1) return route.abort("internetdisconnected");
+      // The first answer and the gate's two quiet automatic retries (launch fix I4, 199673971: 1.5 s and 3 s later) all
+      // fail, so the recovery screen is what the person sees; the next check is the one that succeeds.
+      if (requests <= 3) return route.abort("internetdisconnected");
       await responseReady;
       await route.fulfill({json:{userId:"test",authenticated:true,isAdmin:false,enrolled:true,required:true}});
     });
@@ -23,6 +25,7 @@ for (const automatic of [false, true]) {
     await page.addScriptTag({content:bundle.outputFiles[0].text});
     const recovery = page.locator("[data-session-recovery]");
     await expect(recovery).toBeVisible();
+    expect(requests).toBe(3);
     await expect(page.locator("[data-private-content]")).toHaveCount(0);
     if (automatic) await page.evaluate(()=>window.dispatchEvent(new Event("online")));
     else await recovery.getByRole("button",{name:"retry",exact:true}).click();
@@ -31,6 +34,6 @@ for (const automatic of [false, true]) {
     await expect(recovery).toHaveCount(0);
     await expect(page.locator("[data-mfa-challenge]")).toBeVisible();
     await expect(page.locator("[data-private-content]")).toHaveCount(0);
-    expect(requests).toBe(2);
+    expect(requests).toBe(4);
   });
 }

@@ -1,6 +1,6 @@
 import {test,expect} from 'playwright/test';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
-import {local,login} from './pro-round2-fixture';
+import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 
 // Shared suite (2026-11-29, Yelp parity Y19): registered by directory-app-me-lists.spec.ts (Regression Tests) and by
@@ -8,6 +8,11 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 // Directory app, Me (Yo) tab + Mis listas tabs + notifications list (WS4). Anonymous /yo goes to login; a signed-in person sees the
 // sections of /yo in order, the share fallback («Copiar enlace»), the QR sheet, dismissible «Comparta su experiencia» cards (also
 // with localStorage blocked) and /listas with He estado | Quiero ir | Listas and the exact empty-state copy.
+
+// The signed-in cases create a disposable account through the Pro Local fixture (loopback Supabase and the server on
+// 127.0.0.1:3185 with the directory on). Regression Tests runs another stack with the directory off, so there they are
+// declared skips and pro-dir-me.spec.ts (Pro Local Regression) runs them.
+const PRO_LOCAL_ONLY='Signed-in Yo/Mis listas cases need the Pro Local stack (directory on): pro-dir-me.spec.ts runs them';
 
 export function registerMeListsTests(){
  test('anónimo: /yo lleva a iniciar sesión',async({page})=>{
@@ -19,7 +24,7 @@ export function registerMeListsTests(){
 
  for(const vp of [{name:'móvil',width:390,height:844},{name:'escritorio',width:1280,height:800}]){
   test(`sesión: Yo, compartir, QR, listas [${vp.name}]`,async({page,context},info)=>{
-   test.setTimeout(240000);local(info.project.use.baseURL);
+   test.skip(info.project.use.baseURL!==origin,PRO_LOCAL_ONLY);test.setTimeout(240000);local(info.project.use.baseURL);
    await page.setViewportSize({width:vp.width,height:vp.height});
    const errors=collectPageErrors(page);let user:DisposableAccount|undefined;
    try{
@@ -68,7 +73,7 @@ export function registerMeListsTests(){
  }
 
  test('localStorage bloqueado: Yo sigue funcionando',async({page,context},info)=>{
-  test.setTimeout(180000);local(info.project.use.baseURL);let user:DisposableAccount|undefined;
+  test.skip(info.project.use.baseURL!==origin,PRO_LOCAL_ONLY);test.setTimeout(180000);local(info.project.use.baseURL);let user:DisposableAccount|undefined;
   try{
    user=await createDisposableAccount({prefix:'dir-me-b'});await login(context,user);
    await page.addInitScript(()=>{Object.defineProperty(window,'localStorage',{get(){throw new Error('blocked');}});});

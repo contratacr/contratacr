@@ -432,7 +432,8 @@ test.describe("@seeded dashboard surfaces", () => {
         locale: "es",
         guideButton: /^Guías$/i,
         expected: [/^Solicitudes de clientes$/i, /Favoritos/i, /^Empleos$/i, /^Promociones$/i, /Publicar empleos/i, /Publicar una promoción/i],
-        expandable: /tablero p.blico de necesidades/i,
+        // «Solicitudes de clientes» body since fc1d2d4f3 (2026-11-16, Proyectos pasa a Solicitudes).
+        expandable: /tablero p.blico de lo que necesitan los clientes/i,
         visualGuide: /^Servicios$/i,
         nextStep: "Siguiente", enlarge: "Ampliar captura", reduce: "Reducir captura",
         profileGuide: /^Perfil profesional$/i,

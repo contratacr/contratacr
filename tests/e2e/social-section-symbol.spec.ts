@@ -25,13 +25,15 @@ test("section links describe their content and preserve individual cards", async
   expect(zonas.width).toBe(1200); expect(zonas.height).toBe(630);
   expect(zonas.centro).toBeGreaterThan(12000);
   expect(zonas.izquierda).toBe(0); expect(zonas.derecha).toBe(0);
+  // /profesionales lleva la misma promesa de marca que la portada (5b660e689, 23-nov-2026: «Encuentre y ofrezca
+  // servicios en Costa Rica» en la portada y en Profesionales); las demás secciones dicen qué contienen.
   for (const section of ["profesionales", "empleos", "promociones", "solicitudes", "publicar-solicitud", "cotizar"]) {
     const image = await request.get(`/es/${section}/opengraph-image`);
     expect(image.ok(), section).toBeTruthy();
     expect(image.headers()["content-type"]).toContain("image/png");
     const cuerpo = await image.body();
     expect(cuerpo.length, `${section}: una tarjeta en blanco pesa ~4 KB`).toBeGreaterThan(20_000);
-    expect(cuerpo.equals(symbol), section).toBe(false);
+    expect(cuerpo.equals(symbol), section).toBe(section === "profesionales");
   }
   for (const path of [`/es/profesionales/${E2E_USERS.professional.slug}/opengraph-image`, "/es/empleos/d4000000-0000-4000-8000-000000000005/opengraph-image"]) {
     const image = await request.get(path);

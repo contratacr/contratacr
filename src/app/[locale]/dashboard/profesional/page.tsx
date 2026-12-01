@@ -548,10 +548,21 @@ const ProTools = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInP
 // written out so the bundler drops the import there.
 const SalesWorkspace = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/sales-workspace")).then((m) => m.SalesWorkspace), { loading: SectionLoading });
 const AppointmentRequestsWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/appointment-requests-workspace")).then((m) => m.AppointmentRequestsWorkspace), { loading: SectionLoading });
-const QuotesSection = dynamic(() => reconnectingImport(() => import("@/components/quotes/quotes-section")).then((m) => m.QuotesSection), { loading: SectionLoading });
+// Cotizaciones: the panel already downloads this module while idle to fill the quotes cache (cargarCotizaciones below).
+// Once it is here the section renders it directly: going through next/dynamic again would show SectionLoading, and React
+// keeps a shown Suspense fallback on screen for ~300 ms, so entering Cotizaciones with its data ready still flashed a
+// skeleton (ajustes-de-octubre «el panel precarga Mis proyectos y Cotizaciones», since c34e6fdf0).
+type QuotesModule = typeof import("@/components/quotes/quotes-section");
+let quotesModule: QuotesModule | null = null;
+const loadQuotesModule = () => reconnectingImport(() => import("@/components/quotes/quotes-section")).then((m) => (quotesModule = m));
+const QuotesSectionLazy = dynamic(() => loadQuotesModule().then((m) => m.QuotesSection), { loading: SectionLoading });
+function QuotesSection(props: React.ComponentProps<QuotesModule["QuotesSection"]>) {
+  const Loaded = quotesModule?.QuotesSection;
+  return Loaded ? <Loaded {...props} /> : <QuotesSectionLazy {...props} />;
+}
 const CvBuilder = dynamic(() => reconnectingImport(() => import("@/components/dashboard/cv-builder")).then((m) => m.CvBuilder), { loading: SectionLoading });
 const StatisticsPanel = dynamic(() => reconnectingImport(() => import("@/components/dashboard/statistics/statistics-panel")).then((m) => m.StatisticsPanel), { loading: SectionLoading });
-const cargarCotizaciones = () => import("@/components/quotes/quotes-section").then((m) => m.cargarCotizaciones());
+const cargarCotizaciones = () => loadQuotesModule().then((m) => m.cargarCotizaciones());
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
@@ -1503,6 +1514,17 @@ export default function DashboardPage() {
   }
 
   function goToCompletionChecklist({ clearFlow = true }: { clearFlow?: boolean } = {}) {
+    const checklistUrl = typeof window !== "undefined" ? `${window.location.pathname}?tab=completion&mode=offer` : "";
+    // Leaving a phone step (Datos básicos…) by the arrow: the step left a history sentinel (pasoInternoAbierto) and,
+    // closing, its cleanup calls history.back() to remove it. Pushing the checklist on top made that back() land on
+    // ?tab=profile while the checklist was on screen (address and screen disagreed). The sentinel entry BECOMES the
+    // checklist instead, so there is nothing for the cleanup to remove.
+    const onSentinel = typeof window !== "undefined" && !!window.history.state?.ccrPasoInterno;
+    if (onSentinel) {
+      const { ccrPasoInterno: _sentinel, ...state } = window.history.state as Record<string, unknown>;
+      void _sentinel;
+      window.history.replaceState(state, "", checklistUrl);
+    }
     // Commit the destination and its header together. Clearing the editor
     // first painted the profile overview while Next deferred the history update.
     flushSync(() => {
@@ -1513,8 +1535,8 @@ export default function DashboardPage() {
       if (clearFlow) clearCompletionFlow();
       setMode("offer");
     });
-    if (typeof window !== "undefined") {
-      if(proEnabled)pushProPath(`${window.location.pathname}?tab=completion&mode=offer`);else window.history.pushState(null, "", `${window.location.pathname}?tab=completion&mode=offer`);
+    if (typeof window !== "undefined" && !onSentinel) {
+      if(proEnabled)pushProPath(checklistUrl);else window.history.pushState(null, "", checklistUrl);
     }
     scrollDashboardToPageTop();
   }

@@ -170,8 +170,9 @@ test.describe("@seeded extended lifecycle", () => {
       await dialog.locator("textarea").fill(`${marker} service`);
 
       const save = dialog.getByTestId("service-edit-save");
-      // «Consultar precio» es un interruptor, como el resto de las opciones de sí/no.
-      const consultPrice = dialog.getByRole("switch", { name: /Consultar precio|Ask for price/i });
+      // «Precio a consultar» (serviceForm.aConsultarLabel, rótulo desde 199673971) es un interruptor, como el resto de
+      // las opciones de sí/no.
+      const consultPrice = dialog.getByRole("switch", { name: /^(Precio a consultar|Price on request)$/i });
       if ((await consultPrice.getAttribute("aria-checked")) === "true") await consultPrice.click();
       await save.click();
       const validationNotice = dialog.getByTestId("service-form-error");

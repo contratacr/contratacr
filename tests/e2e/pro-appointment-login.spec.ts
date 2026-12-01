@@ -26,7 +26,8 @@ for(const locale of ['es','en'] as const)test(`Guest appointment survives real p
   await page.goto(`/${locale}/profesionales/${slug}`);
   await page.getByRole('button',{name:locale==='en'?'Book':'Agendar',exact:true}).filter({visible:true}).first().click();
   const form=page.getByRole('dialog',{name:copy.requestTitle,exact:true});
-  if(day.slice(0,7)!==new Date().toISOString().slice(0,7))await form.getByRole('button',{name:locale==='en'?'Next month':'Mes siguiente',exact:true}).click();
+  // The calendar opens on the current month in Costa Rica time (from 18:00 CR the UTC month can already be the next one).
+  if(day.slice(0,7)!==new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'}).format(new Date()).slice(0,7))await form.getByRole('button',{name:locale==='en'?'Next month':'Mes siguiente',exact:true}).click();
   await form.getByRole('button',{name:day,exact:true}).click();
   const slot=form.getByRole('button',{name:/08:00|8:00/}).first();await slot.click();await expect(slot).toHaveAttribute('aria-pressed','true');await expect(form.getByRole('button',{name:locale==='en'?'Continue':'Continuar',exact:true})).toBeEnabled();await expect(form.getByRole('button',{name:/08:15|8:15/})).toHaveCount(0);await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('calendar-'+locale+'.png')});
   if(locale==='en'){await form.getByRole('button',{name:copy.otherTime,exact:true}).click();await form.getByLabel(copy.preferredDay,{exact:true}).fill(day);await form.getByLabel(copy.preferences,{exact:true}).fill('After midday');}

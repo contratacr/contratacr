@@ -69,7 +69,7 @@ const pageRules = [
   [/^\/\[locale\]\/(?:lugares|negocios-y-profesionales)$/, "pro-dir-hubs.spec.ts"],
   [/^\/\[locale\]\/(?:vehiculos|inmuebles)(?:\/|$)/, "pro-dir-listings.spec.ts"],
   // Directory app tabs (WS5): Proyectos hub on /solicitudes (mobile) and the full-screen Asistente.
-  [/^\/\[locale\]\/asistente$/, "directory-app-projects-assistant.spec.ts"],
+  [/^\/\[locale\]\/asistente$/, "pro-dir-projects-assistant.spec.ts"],
   // Importar desde Instagram: the OAuth popup's landing page and the sandbox consent screen (adapter, no real Meta call).
   [/^\/\[locale\]\/integraciones\/instagram\/(?:listo|sandbox)$/, "pro-instagram-import.spec.ts"],
   [/^\/\[locale\](?:\/|$)/, "public-smoke.spec.ts"],

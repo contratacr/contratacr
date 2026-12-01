@@ -42,6 +42,7 @@ const GUIDE_EXPECTATIONS: GuideExpectation[] = [
 type GuideCopy = { title: string; body: string; steps: string[]; cta: string };
 type GuideMessages = {
   modalTitle: string;
+  allSteps: string;
   supportCta: string;
   sections: { client: string; professional: string; shared: string };
   items: Record<string, GuideCopy>;
@@ -289,9 +290,14 @@ test.describe("@notifications-guides disposable bilingual UI regression", () => 
         await guideButton.click();
         const expandedRow = guideButton.locator("..");
         await expect(expandedRow.getByText(copy.body, { exact: true })).toBeVisible();
+        // Guides with screenshots (guide-visual-walkthrough.tsx, 4a8d09c45, 2026-10-31) show one step at a time; the
+        // complete list lives in «Leer todos los pasos», which starts closed.
+        const visual = expandedRow.locator("[data-guide-visual]");
+        if (await visual.count()) await visual.getByText(messages.allSteps, { exact: true }).click();
         await expect(expandedRow.getByRole("listitem")).toHaveCount(guide.stepCount);
         for (const step of copy.steps) {
-          await expect(expandedRow.getByText(step, { exact: true })).toBeVisible();
+          // Each step is a visible item of the list (a visual guide also repeats the current step above its buttons).
+          await expect(expandedRow.getByRole("listitem").filter({ hasText: step }).first()).toBeVisible();
         }
         await expect(expandedRow.getByRole("button", { name: copy.cta, exact: true }).last()).toBeVisible();
       }

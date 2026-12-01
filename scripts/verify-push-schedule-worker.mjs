@@ -14,6 +14,9 @@ assert.deepEqual(config.triggers.crons, ['* * * * *']);
 
 const bundled = await build({
   entryPoints: [config.main], bundle: true, write: false, format: 'esm', platform: 'browser',
+  // The Worker runs with nodejs_compat (wrangler.jsonc): node:* built-ins such as node:async_hooks (the anonymous page
+  // cache, src/lib/edge-cache/page-cache.ts) come from workerd, not from the bundle.
+  external: ['node:*'],
   plugins: [{
     name: 'isolated-next',
     setup(builder) {
@@ -45,6 +48,7 @@ const runtime = new Miniflare(convertV4MiniflareOptions({
   modules: true,
   script: bundled.outputFiles[0].text,
   compatibilityDate: config.compatibility_date,
+  compatibilityFlags: config.compatibility_flags,
   bindings: {
     NEXT_PUBLIC_APP_URL: 'https://contratacr.com',
     PUSH_DELIVERY_ENABLED: 'true',

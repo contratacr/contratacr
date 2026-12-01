@@ -44,6 +44,13 @@ const pageRules: OwnershipRule[] = [
   // Place features round (2026-11-17): owner bookings screen and the place tools (events, «Pedir», brand info).
   { match: /^\/\[locale\]\/dashboard\/pro\/reservas-mesa$/, owner: "pro-dir-reservations.spec.ts" },
   { match: /^\/\[locale\]\/dashboard\/pro\/lugar$/, owner: "pro-dir-events.spec.ts" },
+  // Yelp parity (2026-11-28, migrations 580/581): «Mi negocio» statistics, reviews inbox and messages; «Mis mensajes».
+  { match: /^\/\[locale\]\/dashboard\/negocio\/(?:estadisticas|resenas)$/, owner: "pro-dir-owner-insights.spec.ts" },
+  { match: /^\/\[locale\]\/dashboard\/negocio\/mensajes$/, owner: "pro-dir-messages.spec.ts" },
+  { match: /^\/\[locale\]\/dashboard\/negocio\/fotos$/, owner: "pro-dir-owner-extras.spec.ts" },
+  { match: /^\/\[locale\]\/dashboard\/negocio\/ofertas$/, owner: "pro-dir-checkin-offers.spec.ts" },
+  { match: /^\/\[locale\]\/pautas-de-resenas$/, owner: "pro-dir-owner-extras.spec.ts" },
+  { match: /^\/\[locale\]\/mis-mensajes$/, owner: "pro-dir-messages.spec.ts" },
   { match: /^\/\[locale\]\/dashboard(?:\/|$)/, owner: "dashboard-surfaces.spec.ts" },
   // The editors (publish, edit, owner managers) are exercised through their real screens.
   { match: /^\/\[locale\]\/(?:empleos|promociones)\/(?:publicar|\[id\]\/editar|mis-empleos|mis-promociones)$/, owner: "marketplace-editors.spec.ts" },
@@ -86,7 +93,9 @@ const pageRules: OwnershipRule[] = [
   { match: /^\/\[locale\]\/(?:lugares|negocios-y-profesionales)$/, owner: "pro-dir-hubs.spec.ts" },
   { match: /^\/\[locale\]\/(?:vehiculos|inmuebles)(?:\/|$)/, owner: "pro-dir-listings.spec.ts" },
   // Directory app tabs (WS5): Proyectos hub on /solicitudes (mobile) and the full-screen Asistente.
-  { match: /^\/\[locale\]\/asistente$/, owner: "directory-app-projects-assistant.spec.ts" },
+  { match: /^\/\[locale\]\/asistente$/, owner: "pro-dir-projects-assistant.spec.ts" },
+  // Importar desde Instagram: the OAuth popup's landing page and the sandbox consent screen (adapter, no real Meta call).
+  { match: /^\/\[locale\]\/integraciones\/instagram\/(?:listo|sandbox)$/, owner: "pro-instagram-import.spec.ts" },
   { match: /^\/\[locale\](?:\/|$)/, owner: "public-smoke.spec.ts" },
   { match: /^\/$/, owner: "public-smoke.spec.ts" },
 ];
@@ -96,7 +105,17 @@ const handlerRules: OwnershipRule[] = [
   // listing inventory and photos, restaurant menu.
   // Owner/user place photos (upload, moderation and private serving) and "Mi negocio" without Pro (/api/negocio/*).
   { match: /^\/api\/(?:fotos-lugar\/\[id\]|lugar\/\[slug\]\/fotos)$/, owner: "pro-dir-photos.spec.ts" },
+  // «Vista de la calle» (Mapillary, 2026-11-27; off in the UI since the owner's «fotos de los negocios o nada»): the image redirect
+  // answers 404 for a bad id or a place without a street view.
+  { match: /^\/api\/vista-calle\/\[placeId\]$/, owner: "pro-dir-photos.spec.ts" },
+  // Importar desde Instagram (sandbox adapter): connect, OAuth callback, connection, media list/item and import.
+  { match: /^\/api\/integrations\/instagram\/(?:callback|connect|connection|import|media(?:\/\[id\])?)$/, owner: "pro-instagram-import.spec.ts" },
   { match: /^\/api\/negocio(?:\/(?:lugar|menu|perfil|reservas|respuestas))?$/, owner: "pro-dir-business-tools.spec.ts" },
+  // Yelp parity (580/581): page activity counter, messages and quote requests (both sides), private message to a reviewer.
+  { match: /^\/api\/lugar\/\[slug\]\/actividad$/, owner: "pro-dir-owner-insights.spec.ts" },
+  // Yelp parity (603): check-ins and owner offers.
+  { match: /^\/api\/(?:lugar\/\[slug\]\/checkin|negocio\/ofertas)$/, owner: "pro-dir-checkin-offers.spec.ts" },
+  { match: /^\/api\/(?:lugar\/\[slug\]\/mensajes|mis-mensajes|negocio\/mensajes)$/, owner: "pro-dir-messages.spec.ts" },
   { match: /^\/api\/negocio\/(?:buscar|solicitud)$/, owner: "pro-dir-business-signup.spec.ts" },
   { match: /^\/api\/directorio\/(?:search|facets)$/, owner: "pro-dir-search.spec.ts" },
   // M1: staff queue (+ private claim documents), claim documents upload, user price reports, review flags, owner replies.
@@ -104,16 +123,23 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/lugar\/\[slug\]\/reclamo\/documentos$/, owner: "pro-dir-admin.spec.ts" },
   { match: /^\/api\/lugar\/\[slug\]\/precios\/reporte$/, owner: "pro-dir-prices-report.spec.ts" },
   { match: /^\/api\/lugar\/\[slug\]\/resenas\/reporte$/, owner: "pro-dir-replies.spec.ts" },
+  // Yelp parity Y12/Y13 (migration 604): «Útil» votes on place and professional reviews (sorting rides on GET ?orden=).
+  { match: /^\/api\/(?:lugar\/\[slug\]\/resenas|reviews)\/votos$/, owner: "pro-dir-review-votes.spec.ts" },
   { match: /^\/api\/pro\/review-replies$/, owner: "pro-dir-replies.spec.ts" },
   { match: /^\/api\/lugar\/\[slug\]\/reporte$/, owner: "pro-dir-places.spec.ts" },
   { match: /^\/api\/lugar\/\[slug\]\/(?:reclamo|contacto|resenas)$/, owner: "pro-dir-claims-reviews.spec.ts" },
   { match: /^\/api\/reclamos\/\[id\]\/(?:codigo|verificar|buzon-prueba)$/, owner: "pro-dir-claims-reviews.spec.ts" },
-  { match: /^\/api\/pro\/(?:dir-listings|dir-listing-photos)$/, owner: "pro-dir-listings.spec.ts" },
+  { match: /^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, owner: "pro-dir-listings.spec.ts" },
+  { match: /^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, owner: "pro-dir-listings.spec.ts" },
   { match: /^\/api\/pro\/menu$/, owner: "pro-dir-menu.spec.ts" },
   // Place features round (2026-11-17): reservations/waitlist, Q&A, saved lists, events + «Pedir», brands.
   { match: /^\/api\/lugar\/\[slug\]\/reservas$/, owner: "pro-dir-reservations.spec.ts" },
   { match: /^\/api\/pro\/table-reservations$/, owner: "pro-dir-reservations.spec.ts" },
   { match: /^\/api\/reservas\/\[token\]$/, owner: "pro-dir-reservations.spec.ts" },
+  // «Mis reservas» inside Mi panel (directory on, signed in): the panel section reads this list.
+  { match: /^\/api\/mis-reservas$/, owner: "pro-tools-panel.spec.ts" },
+  // «¿Sabe si este lugar…?» (directory on): one Sí / No / No sé answer per attribute; bad keys answer 400.
+  { match: /^\/api\/lugar\/\[slug\]\/atributos$/, owner: "pro-dir-user-photos.spec.ts" },
   // Pending fixes round (2026-11-17): directory entries of the Pro hub («Reservas de mesa», «Menú», «Mi lugar»).
   { match: /^\/api\/pro\/place-hub$/, owner: "pro-dir-hub.spec.ts" },
   { match: /^\/api\/pro\/editions$/, owner: "pro-gaps-editions-team.spec.ts" },
@@ -158,6 +184,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/pro\/appointment-requests$/, owner: "pro-appointment-inbox.spec.ts" },
   { match: /^\/api\/pro\/appointment-reschedule$/, owner: "pro-appointment-reschedule.spec.ts" },
   { match: /^\/api\/pro\/appointment-schedule$/, owner: "pro-appointment-schedule.spec.ts" },
+  { match: /^\/api\/horario-de-atencion$/, owner: "pro-work-hours.spec.ts" },
   { match: /^\/api\/pro\/bid-portal\/files$/, owner: "pro-round4b-portal.spec.ts" },
   { match: /^\/api\/pro\/bid-portal\/questions$/, owner: "pro-bid-questions.spec.ts" },
   { match: /^\/api\/pro\/bid-portal$/, owner: "pro-bid-portal.spec.ts" },

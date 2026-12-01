@@ -386,7 +386,9 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         bel.classList.add("ccr-pin-biz");
         bel.querySelector(".ccr-pin-body")?.insertAdjacentHTML("beforeend", BIZ_GLYPH);
         bel.dataset.basez = "1";
-        bel.dataset.proId = proId;
+        // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
+        // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).
+        bel.dataset.pinProId = proId;
         const bmarker = new lib.Marker({ element: bel, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
         bel.style.zIndex = "1";
         pinsByProRef.current.set(proId, [bel]);
@@ -398,7 +400,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       }
       const el = teardropEl(num ?? "", label);
       el.dataset.basez = String(zIndex);
-      el.dataset.proId = proId;
+      el.dataset.pinProId = proId;
       const marker = new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
       el.style.zIndex = String(zIndex);
       const list = pinsByProRef.current.get(proId) ?? [];
