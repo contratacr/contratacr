@@ -3114,6 +3114,7 @@
     "accept": "Aceptar cotización",
     "decline": "No aceptar",
     "withdraw": "Retirar cotización",
+    "duplicateEdit": "Duplicar y editar",
     "withdrawConfirmTitle": "¿Retirar la cotización?",
     "withdrawConfirmBody": "El cliente deja de verla en esa cita o solicitud. Puede mandarle otra después.",
     "withdrawConfirm": "Sí, retirar",

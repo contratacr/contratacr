@@ -18,10 +18,23 @@ const PASSWORD = process.env.E2E_TEST_PASSWORD || "";
 const flechaDeLaBarra = (page: Page) =>
   page.locator('[data-ccr-section-back], [data-native-back="dashboard-section"]').filter({ visible: true }).first();
 
+/**
+ * Borra los documentos de este dispositivo en el documento NUEVO, antes de que
+ * corra la app. Borrarlos en la página abierta y recargar no sirve: mientras la
+ * recarga espera al servidor, la página vieja sigue viva y su guardado diferido
+ * (400 ms) los vuelve a escribir, y entonces se abre la lista (falló así en CI).
+ */
+async function sinDocumentosEnElDispositivo(page: Page) {
+  await page.addInitScript(() => {
+    if (window.sessionStorage.getItem("e2e:cv-documentos-borrados")) return;
+    window.sessionStorage.setItem("e2e:cv-documentos-borrados", "1");
+    for (const k of Object.keys(window.localStorage)) if (k.startsWith("ccr:cv-documentos")) window.localStorage.removeItem(k);
+  });
+}
+
 async function abrirEditorNuevo(page: Page) {
+  await sinDocumentosEnElDispositivo(page);
   await page.goto("/dashboard/profesional?tab=cv");
-  await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("ccr:cv-documentos")) localStorage.removeItem(k); });
-  await page.reload();
   // Sin documentos, se abre uno nuevo directo.
   await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
 }
@@ -123,11 +136,10 @@ test.describe("editor de currículum", () => {
 
   test("carta completa con firma a mano, y el CV se llena pegando el texto", async ({ page }) => {
     // (20-nov-2026) Para quién, fecha, asunto, saludo, despedida y firma, como en FlowCV.
+    await sinDocumentosEnElDispositivo(page);
     await page.goto("/dashboard/profesional?tab=carta");
-    await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.startsWith("ccr:cv-documentos")) localStorage.removeItem(k); });
-    await page.reload();
     await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
-    await page.getByLabel("Puesto").fill("Electricista de mantenimiento");
+    await page.getByLabel("Puesto", { exact: true }).fill("Electricista de mantenimiento");
     await page.getByLabel("Cargo (opcional)").fill("Jefa de Recursos Humanos");
     await expect(page.getByLabel("Asunto")).toHaveAttribute("placeholder", "Postulación al puesto de Electricista de mantenimiento");
     await page.getByLabel("Dirigida a").fill("Laura Solís");
@@ -135,12 +147,20 @@ test.describe("editor de currículum", () => {
     await expect(page.getByLabel("Saludo", { exact: true })).toHaveValue("Estimada Laura Solís:");
     await page.getByRole("button", { name: "Dibujar mi firma" }).click();
     const lienzo = page.getByRole("img", { name: "Espacio para firmar" });
-    const caja = (await lienzo.boundingBox())!;
-    await page.mouse.move(caja.x + 20, caja.y + caja.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(caja.x + caja.width / 2, caja.y + 15, { steps: 8 });
-    await page.mouse.move(caja.x + caja.width - 20, caja.y + caja.height - 15, { steps: 8 });
-    await page.mouse.up();
+    // El ratón firma en coordenadas de la pantalla: el lienzo tiene que estar a la
+    // vista. Al estrenar la sección, irAlInicio() insiste arriba ~600 ms y solo lo
+    // corta un gesto (touchmove/wheel); el desplazamiento de Playwright no lo es.
+    await expect(async () => {
+      await lienzo.scrollIntoViewIfNeeded();
+      await expect(lienzo).toBeInViewport({ ratio: 1, timeout: 500 });
+      const caja = (await lienzo.boundingBox())!;
+      await page.mouse.move(caja.x + 20, caja.y + caja.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(caja.x + caja.width / 2, caja.y + 15, { steps: 8 });
+      await page.mouse.move(caja.x + caja.width - 20, caja.y + caja.height - 15, { steps: 8 });
+      await page.mouse.up();
+      await expect(page.getByRole("button", { name: "Usar esta firma" })).toBeEnabled({ timeout: 500 });
+    }).toPass({ timeout: 10_000 });
     await page.getByRole("button", { name: "Usar esta firma" }).click();
     await expect(page.getByRole("img", { name: "Su firma" })).toBeVisible();
     await page.getByRole("tab", { name: "Vista previa" }).or(page.getByRole("button", { name: "Vista previa" })).first().click();

@@ -1,6 +1,5 @@
 "use client";
 
-import { NombreQueCabe } from "@/components/ui/nombre-que-cabe";
 import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { leerBorrador } from "@/lib/borrador-sin-sesion";
@@ -23,6 +22,18 @@ const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
  * el botón para hacer una nueva. Creada, se abre lista para mandar.
  */
 /** Las cotizaciones de la cuenta (también las precarga el panel al abrir). */
+
+/** Los datos de una cotización enviada como borrador del editor (para "Duplicar y editar"). */
+function borradorDesde(q: Quote): BorradorDeCotizacion {
+  const dias = q.valid_until ? Math.round((new Date(q.valid_until).getTime() - new Date(q.created_at).getTime()) / 86_400_000) : 15;
+  return {
+    cedula: q.client_cedula ?? "", clientName: q.client_name ?? "", clientPhone: q.client_phone ?? "", clientEmail: q.client_email ?? "", title: q.title ?? "",
+    rows: q.items.map((it) => ({ description: it.description, quantity: String(it.quantity), unit_price: String(it.unit_price) })),
+    taxMode: q.tax_mode, notes: q.notes ?? "", // La vigencia se elige entre 7, 15 y 30 días: se toma la más cercana.
+    validDays: [7, 15, 30].reduce((a, b) => (Math.abs(b - dias) < Math.abs(a - dias) ? b : a), 15),
+  };
+}
+
 export async function cargarCotizaciones(): Promise<Quote[]> {
   const r = await fetch("/api/quotes");
   const d = await r.json();
@@ -54,6 +65,8 @@ export function QuotesSection({ proName, proSlug, proId, puedeCrear = true }: { 
   const searchParams = useSearchParams();
   const [editor, setEditor] = useState(() => searchParams.get("nueva") === "1" && searchParams.get("borrador") !== "1");
   const [inicial, setInicial] = useState<BorradorDeCotizacion | null>(null);
+  // La copia de una cotización enviada abre el editor lleno, sin el aviso de borrador.
+  const [esCopia, setEsCopia] = useState(false);
   useEffect(() => {
     if (searchParams.get("borrador") !== "1") return;
     let vivo = true;
@@ -138,10 +151,9 @@ export function QuotesSection({ proName, proSlug, proId, puedeCrear = true }: { 
                 <button key={q.id} type="button" onClick={() => setDetalle({ quote: q, recien: false })} className="group flex w-full items-center gap-3.5 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]">
                   <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-[14px] ${m.fondo}`}>{m.icono}</span>
                   <span className="min-w-0 flex-1">
-                    {q.client_name
-                      ? <NombreQueCabe nombre={q.client_name} className="text-[15px] font-extrabold text-[#162543]" />
-                      : <span className="block truncate text-[15px] font-extrabold text-[#162543]">{q.title || t("noClientName")}</span>}
-                    {q.client_name && q.title && <span className="block truncate text-[13px] text-[#52627a]">{q.title}</span>}
+                    {/* Sin "…": el nombre y el título se ven completos y bajan de línea. */}
+                    <span className="block break-words text-[15px] font-extrabold text-[#162543]">{q.client_name || q.title || t("noClientName")}</span>
+                    {q.client_name && q.title && <span className="block break-words text-[13px] text-[#52627a]">{q.title}</span>}
                     {etiqueta(q) && <span className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${m.pastilla}`}>{etiqueta(q)}</span>}
                   </span>
                   <span className="shrink-0 text-right">
@@ -159,12 +171,13 @@ export function QuotesSection({ proName, proSlug, proId, puedeCrear = true }: { 
 
       {editor && (
         <>
-        {inicial && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open inicial={inicial} onClose={() => { setEditor(false); setInicial(null); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); setEditor(false); setDetalle({ quote: q, recien: true }); }} />
+        {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
+        <QuoteEditorModal open inicial={inicial} onClose={() => { setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
       )}
       {detalle && (
         <QuoteDetailModal quote={detalle.quote} role="pro" open proName={proName} proSlug={proSlug} recienCreada={detalle.recien} onClose={() => setDetalle(null)}
+          onDuplicar={(q) => { setDetalle(null); setInicial(borradorDesde(q)); setEsCopia(true); setEditor(true); }}
           onChanged={(q) => { setQuotes((prev) => (prev ?? []).filter((x) => !(x.id === q.id && q.deleted_at)).map((x) => (x.id === q.id ? { ...x, ...q } : x))); setDetalle(null); }} />
       )}
     </div>

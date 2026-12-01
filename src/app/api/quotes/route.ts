@@ -120,7 +120,7 @@ export async function POST(req: NextRequest) {
   const clientPhone = String(body.clientPhone ?? "").replace(/[^\d+]/g, "").slice(0, 20) || null;
   const clientCedula = String(body.clientCedula ?? "").replace(/\D/g, "").slice(0, 20) || null;
   const clientEmail = String(body.clientEmail ?? "").trim().slice(0, 120).toLowerCase() || null;
-  if (!projectId && !clientName) return NextResponse.json({ error: mensajeDeError(req, { es: "Escribe para quién es la cotización.", en: "Enter who the quote is for." }) }, { status: 400 });
+  if (!projectId && !clientName) return NextResponse.json({ error: mensajeDeError(req, { es: "Escriba para quién es la cotización.", en: "Enter who the quote is for." }) }, { status: 400 });
 
   // El contexto: un proyecto que el profesional está atendiendo.
   let clientId: string | null = null; let contextTitle = "";

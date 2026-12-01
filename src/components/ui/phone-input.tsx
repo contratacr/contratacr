@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 import { EtiquetaObligatoria, EtiquetaOpcional } from "@/components/ui/etiqueta-campo";
 
@@ -80,6 +80,9 @@ function formatCRNational(digits: string): string {
 }
 
 export function PhoneInput({ value, onChange, label, error, required, optional, id, className }: PhoneInputProps) {
+  // Sin id propio la etiqueta no apuntaba al campo y el número quedaba sin nombre.
+  const idPropio = useId();
+  const idCampo = id ?? idPropio;
   // Initialise the selected country from the value once; selection is then
   // driven by internal state so picking a country always "sticks".
   const [code, setCode] = useState(() => detect(value).country.code);
@@ -118,7 +121,7 @@ export function PhoneInput({ value, onChange, label, error, required, optional, 
   return (
     <div className={className}>
       {label && (
-        <label htmlFor={id} className="text-sm font-medium text-[#374151] block mb-1.5">
+        <label htmlFor={idCampo} className="text-sm font-medium text-[#374151] block mb-1.5">
           {/* «(opcional)» estaba escrito a mano en español, así que en inglés
               también decía «(opcional)». Ahora sale del componente compartido. */}
           {required ? <EtiquetaObligatoria>{label}</EtiquetaObligatoria>
@@ -158,7 +161,7 @@ export function PhoneInput({ value, onChange, label, error, required, optional, 
           </select>
         </div>
         <input
-          id={id}
+          id={idCampo}
           type="tel"
           inputMode="numeric"
           value={isCR ? formatCRNational(national) : national}
