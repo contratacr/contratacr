@@ -48,6 +48,8 @@ import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
 import { getCategoryGroupId } from "@/lib/data/categories";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
+import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
+import type { SolicitudVista } from "@/lib/projects/solicitud-view";
 
 const COPY = {
   es: {
@@ -76,6 +78,8 @@ const COPY = {
     volver: "Volver a solicitudes",
     ficha: "Solicitud",
     escribir: "WhatsApp",
+    enviarPropuesta: "Enviar propuesta",
+    algoMas: "Algo más",
     llamar: "Llamar",
     publicado: "Publicado por",
     vacio: "Todavía no hay solicitudes",
@@ -119,6 +123,8 @@ const COPY = {
     volver: "Back to requests",
     ficha: "Request",
     escribir: "WhatsApp",
+    enviarPropuesta: "Send proposal",
+    algoMas: "Anything else",
     llamar: "Call",
     publicado: "Posted by",
     vacio: "There are no requests yet",
@@ -210,6 +216,20 @@ function BotonEscribir({ proyecto, className = "" }: { proyecto: ProyectoPublico
     }
   }
 
+  // SOLICITUD CON PROPUESTAS (migración 650): no se pide el WhatsApp del cliente, se le manda una propuesta. En la
+  // ficha el botón baja al formulario; en la lista abre la ficha con el formulario a la vista.
+  if (proyecto.contact_mode === "proposals") {
+    return (
+      <button
+        type="button"
+        data-enviar-propuesta
+        onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta()) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
+        className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
+      >
+        <span className="break-words">{copy.enviarPropuesta}</span>
+      </button>
+    );
+  }
   if (!proyecto.allow_direct_contact) return null;
   // El mismo acomodo que la ficha del profesional: las dos formas de contactar
   // COMPARTEN RENGLÓN —escribir a la izquierda, llamar a la derecha—, cada una
@@ -359,6 +379,7 @@ export function ProjectsBoard({
   detalle = null,
   volverA = null,
   misProyectos = [],
+  solicitud = null,
 }: {
   proyectos: ProyectoPublico[];
   initialFeed?: FeedPage<ProyectoPublico>;
@@ -368,6 +389,8 @@ export function ProjectsBoard({
   volverA?: string | null;
   /** Los que publicó quien mira: su ficha no ofrece escribirse ni guardarse. */
   misProyectos?: string[];
+  /** Solicitud con propuestas (650): respuestas, fotos y propuestas, resueltas en el servidor. */
+  solicitud?: SolicitudVista | null;
 }) {
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
@@ -845,13 +868,18 @@ export function ProjectsBoard({
                           </div>
                         ))}
                       </dl>
-                      <h3 className="mt-7 text-lg font-bold text-[#162543]">{copy.loQueNecesita}</h3>
+                      {(() => {
+                        const vista = solicitud && solicitud.projectId === ficha.id ? solicitud : null;
+                        return vista ? <SolicitudPropuestas vista={vista} parte="detalles" /> : null;
+                      })()}
+                      {(!(solicitud && solicitud.projectId === ficha.id) || ficha.description.trim()) && <h3 className="mt-7 text-lg font-bold text-[#162543]">{solicitud && solicitud.projectId === ficha.id ? copy.algoMas : copy.loQueNecesita}</h3>}
                       {/* El texto no llega al borde de la tarjeta. A 892 px la línea
                           medía 110 caracteres y el ojo se pierde al saltar de
                           renglón; LinkedIn e Indeed usan entre 90 y 100. La
                           tarjeta se queda grande y el párrafo se lee. */}
                       <p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{ficha.description}</p>
-                      {ficha.allow_direct_contact&&!misProyectos.includes(ficha.id)&&<ProjectQuoteAction projectId={ficha.id}/>}
+                      {solicitud && solicitud.projectId === ficha.id && <SolicitudPropuestas vista={solicitud} parte="propuestas" />}
+                      {ficha.allow_direct_contact&&ficha.contact_mode!=="proposals"&&!misProyectos.includes(ficha.id)&&<ProjectQuoteAction projectId={ficha.id}/>}
                       {PRO_UI_ENABLED && misProyectos.includes(ficha.id) && <PromotionHistory key={ficha.id} contentType="project" contentId={ficha.id}/>}
                       {/* TELÉFONO: lo que contacta, en la franja de abajo; guardar
                           y compartir viven en el «···» de la barra de arriba. */}

@@ -22,6 +22,11 @@ import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { avisarPorCorreo } from "@/lib/notifications/aviso-por-correo";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
+import { cleanGuidedAnswers, describeGuidedAnswers, missingGuidedAnswers, titleFromAnswers } from "@/lib/projects/guided-questions";
+import { cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
+import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 const PROJECT_TITLE_MAX_LENGTH = 80;
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
@@ -96,16 +101,30 @@ export async function POST(req: NextRequest) {
     const requestedBeneficiaryName = limitTrimmedText(body.beneficiaryName, NAME_MAX_LENGTH);
     const requestedBeneficiaryDob = typeof body.beneficiaryDob === "string" ? body.beneficiaryDob : "";
 
-    if (!cleanDescription) {
+    // SOLICITUD GUIADA (migración 650, solo con el directorio encendido = test): preguntas del servicio con opciones,
+    // fotos del problema y la descripción como "algo más". Se responde con propuestas y el teléfono queda privado
+    // hasta que el cliente elige. Sin `guided`, el formulario de siempre.
+    const guided = DIR_ENABLED && body.guided === true && typeof categoryId === "string" && !!categoryId;
+    const guidedAnswers = guided ? cleanGuidedAnswers(categoryId, body.guidedAnswers) : {};
+    if (guided && missingGuidedAnswers(categoryId, guidedAnswers).length > 0) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Conteste las preguntas de la solicitud.", en: "Answer the request questions." }), code: "faltan_respuestas" }, { status: 400 });
+    }
+    if (!cleanDescription && !guided) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos brevemente qué hay que hacer.", en: "Tell us briefly what needs doing." }) }, { status: 400 });
     }
     // Category is required: it routes the project to matching professionals.
     if (!categoryId) {
       return NextResponse.json({ error: "Elija una categoria para su solicitud." }, { status: 400 });
     }
+    // «Solicitar cotización» desde el perfil de UN profesional: va solo a él, por /mensajes.
+    if (guided && typeof body.targetProfessionalId === "string" && body.targetProfessionalId) {
+      return crearSolicitudDirecta(req, body, categoryId, guidedAnswers, cleanDescription);
+    }
     // The form no longer asks for a title: the service name plus the start of the
     // description reads better in every list than what people typed.
-    const derivedTitle = deriveTitle(getCategoryLabel(categoryId), cleanDescription);
+    const derivedTitle = guided && !cleanDescription
+      ? titleFromAnswers(getCategoryLabel(categoryId), categoryId, guidedAnswers).slice(0, PROJECT_TITLE_MAX_LENGTH)
+      : deriveTitle(getCategoryLabel(categoryId), cleanDescription);
     const finalTitle = cleanTitle || derivedTitle;
     if (cedula && !isValidId(cedula)) {
       return NextResponse.json({ error: "Ingrese un numero de identificacion valido." }, { status: 400 });
@@ -299,7 +318,10 @@ export async function POST(req: NextRequest) {
     // ella el tablero funciona igual (filtra por fecha y su ausencia vale «sí»).
     const { allow_direct_contact: _sinColumna, ...sinPermiso } = baseProject;
     void _sinColumna;
+    // Lo de la migración 650. Si la base todavía no la tiene, la solicitud sale igual por el camino de siempre.
+    const guiada = guided ? { contact_mode: "proposals", guided_answers: guidedAnswers, photo_urls: cleanRequestPhotoUrls(body.photoUrls, uid) } : null;
     const intentos: Array<Record<string, unknown>> = [
+      ...(guiada ? [{ ...baseProject, ...projectSnapshots, ...patientFields, ...guiada }] : []),
       { ...baseProject, ...projectSnapshots, ...patientFields },
       { ...sinPermiso, ...projectSnapshots, ...patientFields },
       baseProject,
@@ -307,10 +329,12 @@ export async function POST(req: NextRequest) {
     ];
     const insertar = (fila: Record<string, unknown>) => supabase.from("projects").insert(fila).select("id, created_at").single();
     let { data, error } = await insertar(intentos[0]);
-    for (const fila of intentos.slice(1)) {
+    let intentoUsado = 0;
+    for (const [indice, fila] of intentos.slice(1).entries()) {
       if (!error) break;
       console.error("[POST /api/projects] intento fallido", error.message);
       ({ data, error } = await insertar(fila));
+      intentoUsado = indice + 1;
     }
 
     if (error) {
@@ -322,6 +346,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "No se pudo crear la solicitud." }, { status: 500 });
     }
     const projectCreatedAt = data?.created_at ?? null;
+    // ¿Quedó como solicitud con propuestas? Solo si entró el primer intento (el que lleva las columnas de 650).
+    const conPropuestas = Boolean(guiada) && intentoUsado === 0;
 
     await auditUserAction(admin, req, {
       actorUserId: uid,
@@ -374,8 +400,11 @@ export async function POST(req: NextRequest) {
             // PROPUESTAS: el profesional respondia y esperaba que el cliente lo
             // eligiera. Hoy le escribe directo por WhatsApp desde el tablero.
             // (Y «publico» iba sin tilde: el push muestra este texto tal cual.)
-            message: `Un cliente publicó "${finalTitle}" en ${label}. Escríbale por WhatsApp si le interesa.`,
+            message: conPropuestas
+              ? `Un cliente publicó "${finalTitle}" en ${label}. Envíele su propuesta desde la solicitud.`
+              : `Un cliente publicó "${finalTitle}" en ${label}. Escríbale por WhatsApp si le interesa.`,
             data: {
+              ...(conPropuestas ? { contact_mode: "proposals" } : {}),
               link: "/solicitudes",
               project_id: projectId,
               project_created_at: projectCreatedAt,
@@ -392,8 +421,11 @@ export async function POST(req: NextRequest) {
             asunto: `Nueva solicitud de ${label}${zona ? ` en ${zona}` : ""}`,
             titular: `Un cliente publicó una solicitud de ${label}${zona ? ` en ${zona}` : ""}: "${finalTitle}".`,
             parrafos: [
-              cleanDescription.length > 280 ? `${cleanDescription.slice(0, 277).trimEnd()}…` : cleanDescription,
-              "Si le interesa, ábralo y escríbale por WhatsApp. Responder rápido es lo que más pesa para que le elijan.",
+              ...(conPropuestas ? describeGuidedAnswers(categoryId, guidedAnswers, "es").map((fila) => `${fila.label} ${fila.value}`) : []),
+              ...(cleanDescription ? [cleanDescription.length > 280 ? `${cleanDescription.slice(0, 277).trimEnd()}…` : cleanDescription] : []),
+              conPropuestas
+                ? "Si le interesa, ábrala y envíe su propuesta con precio y cuándo puede empezar. El cliente compara y elige."
+                : "Si le interesa, ábralo y escríbale por WhatsApp. Responder rápido es lo que más pesa para que le elijan.",
             ],
             boton: { texto: "Ver la solicitud", ruta: rutaProyecto({ id: projectId, title: finalTitle }) },
             porQue: `Le llega porque ofrece ${label} en ContrataCR.`,
@@ -415,11 +447,95 @@ export async function POST(req: NextRequest) {
     }
 
     await invitarAResenaAhora(uid);
-    return NextResponse.json({ id: projectId, notifiedCount, success: true, clientIdentityStatus, identidad, metaConversion });
+    return NextResponse.json({ id: projectId, notifiedCount, success: true, clientIdentityStatus, identidad, metaConversion, conPropuestas });
   } catch (err) {
     console.error("[POST /api/projects] Unexpected error:", err);
     return NextResponse.json({ error: "Error interno del servidor" }, { status: 500 });
   }
+}
+
+
+/**
+ * «Solicitar cotización» desde el perfil de UN profesional (2026-11-30). Es una solicitud con propuestas que no sale
+ * al tablero (allow_direct_contact=false) ni se avisa a nadie más: llega a la bandeja de ese profesional como una
+ * tarjeta con las respuestas y las fotos, y él contesta con su propuesta. No pide cédula ni teléfono: el canal es
+ * /mensajes, y el teléfono del cliente sigue privado hasta que elija.
+ */
+async function crearSolicitudDirecta(
+  req: NextRequest,
+  body: Record<string, unknown>,
+  categoryId: string,
+  guidedAnswers: Record<string, string>,
+  description: string,
+) {
+  const limited = await enforceRateLimit(req, "solicitud-directa", 10, 3_600_000);
+  if (limited) return limited;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Inicie sesión para pedir la cotización.", en: "Sign in to request the quote." }) }, { status: 401 });
+  const admin = createAdminClient();
+  const professionalId = String(body.targetProfessionalId);
+  if (!/^[0-9a-f-]{36}$/i.test(professionalId)) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+  const { data: pro } = await admin.from("professionals").select("id, profile_id, is_banned, business_name, profiles(full_name)").eq("id", professionalId).maybeSingle();
+  const proRow = pro as { id: string; profile_id: string; is_banned?: boolean | null; business_name?: string | null } | null;
+  if (!proRow || proRow.is_banned) return NextResponse.json({ error: "Profesional no encontrado." }, { status: 404 });
+  if (proRow.profile_id === user.id) return NextResponse.json({ error: mensajeDeError(req, { es: "No puede pedirse una cotización a usted mismo.", en: "You cannot request a quote from yourself." }) }, { status: 409 });
+
+  const { data: perfil } = await admin.from("profiles").select("full_name, email, phone, client_identity_status").eq("id", user.id).maybeSingle();
+  const p = perfil as { full_name?: string | null; email?: string | null; phone?: string | null; client_identity_status?: string | null } | null;
+  const label = getCategoryLabel(categoryId);
+  const title = (description ? deriveTitle(label, description) : titleFromAnswers(label, categoryId, guidedAnswers)).slice(0, PROJECT_TITLE_MAX_LENGTH);
+  const provinciaId = typeof body.provinciaId === "string" && body.provinciaId ? body.provinciaId : null;
+  const cantonId = typeof body.cantonId === "string" && body.cantonId ? body.cantonId : null;
+  const photos = cleanRequestPhotoUrls(body.photoUrls, user.id);
+  const fila = {
+    client_id: user.id,
+    category_id: categoryId,
+    title,
+    description,
+    provincia_id: provinciaId,
+    canton_id: cantonId,
+    status: "open",
+    allow_direct_contact: false,
+    contact_mode: "proposals",
+    target_professional_id: proRow.id,
+    guided_answers: guidedAnswers,
+    photo_urls: photos,
+    client_identity_status: p?.client_identity_status ?? "unverified",
+    client_name_snapshot: p?.full_name || user.email?.split("@")[0] || "Cliente",
+    client_email_snapshot: p?.email || user.email || null,
+    client_phone_snapshot: p?.phone || null,
+    ...writeSourceColumns(req),
+  };
+  const { data, error } = await admin.from("projects").insert(fila).select("id").single();
+  if (error || !data) {
+    console.error("[POST /api/projects] solicitud directa:", error?.message);
+    return NextResponse.json({ error: mensajeDeError(req, { es: "No se pudo enviar la solicitud. Intente de nuevo.", en: "The request could not be sent. Try again." }) }, { status: 500 });
+  }
+  const projectId = (data as { id: string }).id;
+  await auditUserAction(admin, req, {
+    actorUserId: user.id, actorRole: "client", action: "project.create_direct", entityTable: "projects", entityId: projectId, entityOwnerUserId: user.id,
+    afterData: { title, category_id: categoryId, target_professional_id: proRow.id, status: "open" },
+  });
+  const conversation = await ensureProjectConversation(admin, { clientId: user.id, professionalId: proRow.id, professionalProfileId: proRow.profile_id, projectId, title });
+  if (conversation && !conversation.blocked) {
+    const filas = describeGuidedAnswers(categoryId, guidedAnswers, "es");
+    const zona = [getCantonById(cantonId ?? "")?.name, getProvinceById(provinciaId ?? "")?.name].filter(Boolean).join(", ");
+    const texto = [
+      `Solicitud de cotización: ${label}`,
+      ...filas.map((f) => `- ${f.label} ${f.value}`),
+      ...(zona ? [`- Zona: ${zona}`] : []),
+      ...(description ? [`Algo más: ${description}`] : []),
+      ...(photos.length ? [`${photos.length} ${photos.length === 1 ? "foto" : "fotos"} en la solicitud.`] : []),
+    ].join("\n");
+    await postCardMessage(admin, {
+      conversationId: conversation.id,
+      senderId: user.id,
+      body: texto,
+      card: { type: "quote_request", projectId, categoryId, answers: guidedAnswers, photos, zone: zona || null, extra: description || null },
+    });
+  }
+  return NextResponse.json({ id: projectId, success: true, conversationId: conversation && !conversation.blocked ? conversation.id : null, direct: true });
 }
 
 export async function GET(req: NextRequest) {
@@ -468,7 +584,7 @@ export async function GET(req: NextRequest) {
   const admin = createAdminClient();
   const { data: proRow } = await admin
     .from("professionals")
-    .select("category_id, professions")
+    .select("id, category_id, professions")
     .eq("profile_id", user.id)
     .maybeSingle();
 
@@ -482,6 +598,7 @@ export async function GET(req: NextRequest) {
   // auto-matched to (unrelated) "Otro" projects. Their real professions still match.
   const matchable = professions.filter((p) => p && p !== OTHER_CATEGORY.id);
 
+  const armar = () => {
   let query = admin
     .from("projects")
     .select("*, profiles:client_id(full_name, avatar_url)")
@@ -503,8 +620,14 @@ export async function GET(req: NextRequest) {
     // (visible to everyone); never the "Otro" bucket.
     query = query.is("category_id", null);
   }
+  return query;
+  };
 
-  const { data, error } = await query;
+  const respuesta = await armar();
+  const { error } = respuesta;
+  // Una «Solicitar cotización» es solo para el profesional al que se le pidió (migración 650): las dirigidas a otro
+  // no salen de aquí.
+  const data = (respuesta.data ?? []).filter((row: Record<string, unknown>) => !row.target_professional_id || row.target_professional_id === (proRow as { id?: string } | null)?.id);
   if (error) {
     console.error("[GET /api/projects] pro error:", error.message);
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -588,14 +711,17 @@ export async function PATCH(req: NextRequest) {
     const categoryId = typeof body.categoryId === "string" ? body.categoryId.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
     if (!categoryId) return NextResponse.json({ error: "Elija el servicio que necesita." }, { status: 400 });
-    if (!description) return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos qué hay que hacer.", en: "Tell us what needs doing." }) }, { status: 400 });
+    // Una solicitud guiada (650) ya dice qué hay que hacer con sus respuestas: ahí la descripción es "algo más".
+    const { data: modo } = await admin.from("projects").select("contact_mode").eq("id", id).maybeSingle();
+    const guiada = (modo as { contact_mode?: string } | null)?.contact_mode === "proposals";
+    if (!description && !guiada) return NextResponse.json({ error: mensajeDeError(req, { es: "Cuéntenos qué hay que hacer.", en: "Tell us what needs doing." }) }, { status: 400 });
 
     const provinciaId = typeof body.provinciaId === "string" && body.provinciaId ? body.provinciaId : null;
     const cantonId = typeof body.cantonId === "string" && body.cantonId ? body.cantonId : null;
     const cambios = {
       category_id: categoryId,
       description,
-      title: deriveTitle(getCategoryLabel(categoryId), description),
+      title: description ? deriveTitle(getCategoryLabel(categoryId), description) : project.title,
       provincia_id: provinciaId,
       canton_id: cantonId,
       updated_at: new Date().toISOString(),

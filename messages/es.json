@@ -2323,7 +2323,14 @@
     "intentNeedHint": "Quiero publicar un servicio que necesito.",
     "intentOffer": "Quiero ofrecer mis servicios",
     "intentOfferHint": "Quiero dar a conocer mi trabajo.",
-    "intentBack": "Volver a elegir"
+    "intentBack": "Volver a elegir",
+    "guiadoFaltan": "Conteste las preguntas sobre el trabajo.",
+    "guiadoSuccessNext": "Le avisamos con cada propuesta. Compárelas en su solicitud y elija la que más le convenga.",
+    "guiadoAlgoMas": "¿Algo más?",
+    "guiadoResumenTitulo": "Lo que verán los profesionales",
+    "guiadoFotos": "{count, plural, one {# foto} other {# fotos}}",
+    "guiadoPrivado": "Le responden con precio y cuándo pueden empezar. Su teléfono queda privado hasta que usted elija a uno.",
+    "guiadoVerSolicitud": "Ver mi solicitud"
   },
   "notifications": {
     "title": "Notificaciones",

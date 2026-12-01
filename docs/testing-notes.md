@@ -632,3 +632,52 @@ Avisos (campana y push de la app; nada por correo ni SMS):
 Privacidad:
 - [ ] Con una tercera cuenta, abrir `/api/jobs/applications/<id>/documento?tipo=cv` responde "Documento no disponible" (404).
 - [ ] El CV y las respuestas solo los ven el candidato y el dueño del empleo. La base ya no deja escribir postulaciones desde el navegador: todo pasa por la API.
+
+## Solicitudes guiadas, propuestas y "Solicitar cotización" (2026-11-30, migración 650)
+
+Solo con el directorio encendido (`DIR_ENABLED`, test). Con el directorio apagado (producción) todo queda como antes: formulario de texto libre y "WhatsApp" en el tablero. Spec: `tests/e2e/pro-solicitudes-propuestas.spec.ts` (computadora y teléfono, base local).
+
+Publicar (`/publicar-solicitud`, y el mismo formulario desde el panel y desde el asistente):
+- [ ] Al elegir el servicio aparecen 3 o 4 preguntas con opciones para tocar (no texto libre). Fontanería: qué necesita (fuga, instalación, destaqueo, sin agua, otro), en qué parte (baño, cocina, afuera, tanque o bomba, otro), para cuándo (hoy, esta semana, este mes, sin prisa). También tienen preguntas propias electricidad, aire acondicionado, pintura, limpieza, carpintería, jardín, cerrajería, electrodomésticos, mudanzas, mecánica, computadoras y celulares, plagas, construcción y techos. El resto de servicios (incluido "Otro servicio") usa 3 preguntas genéricas: tipo de trabajo, dónde y para cuándo.
+- [ ] Cambiar de servicio borra las respuestas y muestra las preguntas del servicio nuevo.
+- [ ] Tocar "Publicar" sin contestar todo marca en rojo lo que falta ("Elija una opción.") y no publica.
+- [ ] "Fotos del problema (opcional)": hasta 5. Solo aparece con la sesión iniciada. Mientras sube, cada foto muestra un cuadro gris, sin indicador giratorio. Las fotos se guardan sin datos de ubicación.
+- [ ] "¿Algo más? (opcional)" reemplaza a la descripción obligatoria. Se puede publicar sin escribir nada; el título sale del servicio y la primera respuesta (por ejemplo "Plomería: una fuga").
+- [ ] Antes de publicar, el recuadro "Lo que verán los profesionales" resume las respuestas y las fotos, y dice que el teléfono queda privado hasta elegir.
+- [ ] Al publicar, el aviso dice "Le avisamos con cada propuesta..." y el botón principal es "Ver mi solicitud", que abre `/solicitudes/<id>`.
+- [ ] Les llega un aviso en el app (campana y push) a los profesionales del servicio y la zona: "...Envíele su propuesta desde la solicitud." No se envía ningún SMS. El correo de siempre a esos profesionales sigue igual que antes y en test no se entrega.
+- [ ] Sin sesión: las respuestas se guardan en el borrador y vuelven después de entrar. Las fotos se piden después de entrar.
+
+Ficha de la solicitud (`/solicitudes/<id>`), vista del profesional:
+- [ ] "Detalles" muestra las respuestas en tarjetas. Las fotos del problema solo las ven el dueño y los profesionales con cuenta; un invitado ve "N fotos del problema, visibles para profesionales con cuenta".
+- [ ] El botón verde "WhatsApp" se reemplaza por "Enviar propuesta" (franja de abajo en el teléfono, fila de arriba y tarjeta lateral en la computadora). El botón baja al formulario.
+- [ ] Formulario: "Precio fijo", "Rango" o "Necesito visitar para cotizar". Con rango, un máximo menor que el mínimo da error. "¿Cuándo puede empezar?" ofrece Hoy, Mañana, Esta semana, La próxima semana, Este mes y A convenir. El mensaje es obligatorio, de hasta 500 caracteres.
+- [ ] Después de enviar se ve "Su propuesta" con "Cambiar propuesta". Se puede cambiar mientras el cliente no elija.
+- [ ] Ningún profesional ve la propuesta de otro, ni el teléfono, el correo o la cédula del cliente.
+- [ ] Sin sesión: "Envíe su propuesta" con "Ingresar" y "Crear cuenta profesional". Con una cuenta sin perfil profesional: "Para enviar propuestas necesita un perfil profesional."
+- [ ] En la lista de `/solicitudes` en computadora, "Enviar propuesta" abre la ficha con el formulario a la vista.
+
+Ficha de la solicitud, vista del cliente (comparar y elegir):
+- [ ] "N propuestas", ordenadas de la más nueva a la más vieja ("Ninguna sale primero por pagar"). El orden es siempre por fecha y nunca depende del plan ni de un pago. No hay límite de propuestas.
+- [ ] Cada tarjeta muestra el nombre y la foto del profesional, la calificación con el número de reseñas (o "Sin reseñas todavía"), el precio, el rango o "Necesita visitar para cotizar", cuándo puede empezar, el mensaje, hasta 3 fotos reales de trabajos de su perfil y "Ver perfil". En la computadora salen dos por fila; en el teléfono, una debajo de otra.
+- [ ] "Elegir a este profesional" pide confirmación. Al confirmar se abre la conversación en `/mensajes` (o WhatsApp si no hay chat), la solicitud se cierra (sale del tablero), la tarjeta queda "Elegido" y las demás "No elegido".
+- [ ] De vuelta en la ficha: "Usted eligió a ..." con "Abrir conversación" y "WhatsApp".
+- [ ] Sin propuestas todavía: "Todavía no hay propuestas. Le avisamos con cada una." Este texto viene del servidor y no parpadea.
+- [ ] Al cliente le llega un aviso en el app por cada propuesta nueva ("... le envió una propuesta para ...") y otro cuando un profesional cambia la suya.
+
+Privacidad del teléfono:
+- [ ] Antes de elegir, nadie recibe el WhatsApp del cliente: `/api/contact/project-lead` responde 403 `privado_hasta_elegir`.
+- [ ] Después de elegir, solo el profesional elegido ve "El cliente le eligió" con el botón "WhatsApp". A los demás les responde 403.
+- [ ] Al profesional elegido le llega "Le eligieron". A los demás: "El cliente eligió a otro profesional para ... Gracias por enviar su propuesta." Su ficha dice lo mismo.
+- [ ] Las solicitudes publicadas antes de este cambio, o con el directorio apagado, siguen con "WhatsApp" como antes.
+
+"Solicitar cotización" en el perfil profesional (directorio encendido):
+- [ ] Es la acción principal y está arriba de "WhatsApp"/"Mensaje", "Llamar" y "Reseña", que siguen como secundarias. Se dibuja al instante.
+- [ ] Abre las mismas preguntas del servicio del perfil, con fotos (con sesión) y "¿Algo más?". No se publica en el tablero: es solo para ese profesional.
+- [ ] Si el profesional usa el app: llega a su bandeja de `/mensajes` como una tarjeta "Solicitud de cotización" con las respuestas, las fotos y "Enviar propuesta". Su propuesta vuelve a la misma conversación como una tarjeta "Propuesta" con "Ver y comparar", y también aparece en la ficha de la solicitud del cliente.
+- [ ] Si el profesional solo atiende por WhatsApp (o no hay sesión): se abre WhatsApp con el mensaje escrito ("Hola ..., le escribo desde ContrataCR para pedirle una cotización de ...", una línea por respuesta, "Algo más" y una pregunta de precio y fecha). No se envía nada solo. El mensaje no lleva cédula, teléfono ni correo.
+- [ ] Ficha de un negocio con WhatsApp y "Cotizar": antes de abrir WhatsApp hace las 3 preguntas genéricas y las pone en el mensaje. Sin JavaScript, el enlace de siempre funciona igual.
+
+Asistente (`/asistente`):
+- [ ] "Quiero publicar una solicitud de plomería en Cartago" abre el formulario con el servicio y la zona puestos, y ahí salen las preguntas guiadas. El asistente todavía no hace las preguntas dentro del chat (pendiente).
+- [ ] Con el directorio encendido, los textos del asistente sobre solicitudes y propuestas hablan de propuestas con precio y teléfono privado, no de "le escriben por WhatsApp".

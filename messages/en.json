@@ -2323,7 +2323,14 @@
     "intentNeedHint": "I want to post a service I need.",
     "intentOffer": "I want to offer my services",
     "intentOfferHint": "I want to showcase my work.",
-    "intentBack": "Back to choices"
+    "intentBack": "Back to choices",
+    "guiadoFaltan": "Answer the questions about the job.",
+    "guiadoSuccessNext": "We will let you know about each proposal. Compare them on your request and choose the one that suits you best.",
+    "guiadoAlgoMas": "Anything else?",
+    "guiadoResumenTitulo": "What professionals will see",
+    "guiadoFotos": "{count, plural, one {# photo} other {# photos}}",
+    "guiadoPrivado": "They answer with a price and when they can start. Your phone stays private until you choose one.",
+    "guiadoVerSolicitud": "View my request"
   },
   "notifications": {
     "title": "Notifications",

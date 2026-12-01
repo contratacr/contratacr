@@ -1,6 +1,9 @@
 import { notFound } from "next/navigation";
 import { ProjectsBoard } from "@/components/projects/projects-board";
-import { cargarProyectoDelDueno, cargarProyectoPublico } from "@/lib/queries/proyectos-publicos";
+import { cargarProyectoDelDueno, cargarProyectoParaProfesional, cargarProyectoPublico } from "@/lib/queries/proyectos-publicos";
+import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
+import type { SolicitudVista } from "@/lib/projects/solicitud-view";
+import { getLocale } from "next-intl/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { idsDeMisProyectos } from "@/lib/queries/proyectos-publicos";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
@@ -36,7 +39,11 @@ async function resolverProyecto(tramo: string, userId: string | undefined) {
   const proyectos = publico ? [publico] : [];
   // El dueño ve el suyo aunque ya no esté en el tablero, con el enlace largo o
   // con el corto: el prefijo se busca solo entre sus propios proyectos.
-  const detalle = publico ?? ((clave.id || clave.prefijo) ? await cargarProyectoDelDueno(tramo, userId) : null);
+  // Y el profesional que tiene que ver con ella (la «Solicitar cotización» que le mandaron, o una a la que ya
+  // respondió), aunque ya no esté en el tablero: ahí se entera de si le eligieron.
+  const detalle = publico
+    ?? ((clave.id || clave.prefijo) ? await cargarProyectoDelDueno(tramo, userId) : null)
+    ?? ((clave.id || clave.prefijo) ? await cargarProyectoParaProfesional(tramo, userId) : null);
   return { proyectos, detalle };
 }
 
@@ -45,22 +52,24 @@ export async function generateMetadata({ params }: { params: Tramo }): Promise<M
   if (!hasSupabaseServerConfig()) return {};
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  const { detalle } = await resolverProyecto(id, user?.id);
+  const { detalle, proyectos } = await resolverProyecto(id, user?.id);
   // Un proyecto que ya no está en el tablero no se indexa: manda gente a una
   // puerta cerrada.
   if (!detalle) return { robots: { index: false, follow: true } };
   const titulo = String(detalle.title ?? "").trim();
   const descripcion = String(detalle.description ?? "").replace(/\s+/gu, " ").trim();
-  return metadatosDePantalla({
+  const metadatos = metadatosDePantalla({
     locale,
     ruta: `/solicitudes/${tramoFicha(titulo, detalle.id)}`,
     tarjetaPropia: true,
     titulo: titulo ? `${titulo} | ContrataCR` : "Solicitud | ContrataCR",
     descripcion: descripcion.slice(0, 160) || "Un cliente busca profesional para este trabajo en ContrataCR.",
   });
+  // Lo que no está en el tablero (la del dueño cerrada, una «Solicitar cotización» a un solo profesional) no se indexa.
+  return proyectos.length > 0 ? metadatos : { ...metadatos, robots: { index: false, follow: false } };
 }
 
-export default async function ProyectoDetallePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ from?: string }> }) {
+export default async function ProyectoDetallePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams?: Promise<{ from?: string; propuesta?: string }> }) {
   const { id } = await params;
   const from = (await searchParams)?.from ?? null;
   if (!hasSupabaseServerConfig()) notFound();
@@ -71,8 +80,46 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
   // hay un enlace directo—: antes eso daba «página no encontrada».
   const [{ proyectos, detalle }, mios] = await Promise.all([resolverProyecto(id, user?.id), idsDeMisProyectos(supabase, user?.id)]);
   if (!detalle) notFound();
+  const solicitud = await vistaDeSolicitud(detalle.id, detalle.title, user?.id ?? null, mios.includes(detalle.id), (await searchParams)?.propuesta === "1");
   if (!mios.includes(detalle.id)) {
     void recordServerInteraction({ type: "project_view", source: "project", viewerUserId: user?.id ?? null, metadata: { projectId: detalle.id } });
   }
-  return <ProjectsBoard proyectos={proyectos} currentUserId={user?.id ?? null} detalle={detalle} misProyectos={mios} volverA={from} />;
+  return <ProjectsBoard proyectos={proyectos} currentUserId={user?.id ?? null} detalle={detalle} misProyectos={mios} volverA={from} solicitud={solicitud} />;
+}
+
+/**
+ * Lo de la solicitud con propuestas (migración 650), resuelto aquí, en el servidor, para que la ficha salga completa en
+ * el primer dibujo: las respuestas, las fotos (solo dueño y profesionales), las propuestas para comparar (solo el
+ * dueño, de la más nueva a la más vieja) o la propia (solo el profesional). Nunca la propuesta de otro profesional.
+ */
+async function vistaDeSolicitud(projectId: string, title: string, userId: string | null, esMio: boolean, abrir: boolean): Promise<SolicitudVista | null> {
+  const extras = await loadProjectExtras(projectId);
+  if (!extras || extras.contactMode !== "proposals") return null;
+  const locale = await getLocale();
+  let viewer: SolicitudVista["viewer"] = userId ? "user" : "guest";
+  let own: SolicitudVista["own"];
+  let proposals: SolicitudVista["proposals"];
+  if (esMio && userId) {
+    viewer = "owner";
+    proposals = await loadProposalsForOwner(projectId, userId);
+  } else if (userId) {
+    const mine = await loadOwnProposal(projectId, userId);
+    if (mine.professionalId) { viewer = "pro"; own = mine.proposal; }
+  }
+  const verFotos = viewer === "owner" || viewer === "pro";
+  return {
+    projectId,
+    title,
+    status: extras.status,
+    categoryId: extras.categoryId,
+    answers: guidedRows(extras, locale),
+    photos: verFotos ? extras.photoUrls : [],
+    photoCount: extras.photoUrls.length,
+    viewer,
+    direct: Boolean(extras.targetProfessionalId),
+    proposals,
+    own,
+    chosenProfessionalId: extras.acceptedProfessionalId,
+    openForm: abrir && viewer === "pro",
+  };
 }

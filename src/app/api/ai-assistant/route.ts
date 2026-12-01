@@ -1,3 +1,4 @@
+import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { assistantExternalTopics } from "@/lib/privacy/assistant-topics";
 import { NextResponse } from "next/server";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
@@ -959,8 +960,12 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => !/sin cuenta|without (an )?account/.test(n) && (/(publicar|publico|crear|creo|hacer|hago|abrir|abro|publish|create|post).{0,18}(proyecto|project|solicitud|lo que necesito|what i need)/.test(n) || /^(publicar proyecto|publish project|proyecto nuevo|new project)$/.test(n)),
     action: "publish_request",
     answer: {
-      es: "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales de esa categoría. Toque \"Publicar solicitud\", elija el servicio, describa el trabajo y agregue la zona; los profesionales interesados le escriben por Mensajes y usted compara.",
-      en: "Posting a request means describing what you need so several professionals in that category write to you. Tap \"Post request\", pick the service, describe the job and add the area; interested professionals message you and you compare.",
+      es: DIR_ENABLED
+        ? "Publicar una solicitud es contar qué necesita para recibir propuestas de varios profesionales de ese servicio. Toque \"Publicar solicitud\", elija el servicio y conteste unas preguntas con un toque (puede agregar fotos); le llegan propuestas con precio y disponibilidad, las compara y elige. Su teléfono queda privado hasta que elija."
+        : "Publicar una solicitud es contar qué necesita para que le escriban varios profesionales de esa categoría. Toque \"Publicar solicitud\", elija el servicio, describa el trabajo y agregue la zona; los profesionales interesados le escriben por Mensajes y usted compara.",
+      en: DIR_ENABLED
+        ? "Posting a request means describing what you need to get proposals from several professionals of that service. Tap \"Post request\", pick the service and answer a few one-tap questions (you can add photos); you get proposals with price and availability, compare them and choose. Your phone stays private until you choose."
+        : "Posting a request means describing what you need so several professionals in that category write to you. Tap \"Post request\", pick the service, describe the job and add the area; interested professionals message you and you compare.",
     },
     cta: { es: "Publicar solicitud", en: "Post request" },
     href: (locale) => `${prefijoDeIdioma(locale)}/publicar-solicitud`,
@@ -1006,8 +1011,12 @@ const PRODUCT_INTENTS: ProductIntent[] = [
     test: (n) => /(editar|modificar|cambiar|corregir|retirar|borrar|edit|change|withdraw).{0,15}(mi propuesta|una propuesta|la propuesta|propuesta|mi respuesta|la respuesta|respuesta|proposal|reply)/.test(n),
     action: "open_dashboard",
     answer: {
-      es: "Ya no hay propuestas ni respuestas dentro del app: abra la solicitud en Solicitudes y escríbale al cliente por WhatsApp. Lo que acuerden pasa ahí.",
-      en: "There are no proposals or replies inside the app any more: open the request in Requests and message the client on WhatsApp. Whatever you agree happens there.",
+      es: DIR_ENABLED
+        ? "Abra la solicitud en Solicitudes: ahí ve su propuesta y, mientras el cliente no elija, puede cambiar el precio, cuándo puede empezar y el mensaje con \"Cambiar propuesta\"."
+        : "Ya no hay propuestas ni respuestas dentro del app: abra la solicitud en Solicitudes y escríbale al cliente por WhatsApp. Lo que acuerden pasa ahí.",
+      en: DIR_ENABLED
+        ? "Open the request in Requests: you will see your proposal there and, until the client chooses, you can change the price, start date and message with \"Change proposal\"."
+        : "There are no proposals or replies inside the app any more: open the request in Requests and message the client on WhatsApp. Whatever you agree happens there.",
     },
     cta: { es: "Ver solicitudes", en: "See requests" },
     href: (locale) => `${prefijoDeIdioma(locale)}/solicitudes`,
@@ -1208,8 +1217,8 @@ function localAnswer(message: string, locale: Locale): AssistantPayload {
       action: "publish_request",
       confidence: 1,
       answer: locale === "en"
-        ? "Create a request with what you need, the area and the details. ContrataCR notifies every professional of that service, and whoever is interested messages you on WhatsApp."
-        : "Cree una solicitud con lo que necesita, la zona y los detalles. ContrataCR avisa a todos los profesionales de ese servicio, y quien se interese le escribe por WhatsApp.",
+        ? (DIR_ENABLED ? "Create a request by answering a few questions about the job. ContrataCR notifies the professionals of that service in your area, they send proposals with price and availability, and you choose." : "Create a request with what you need, the area and the details. ContrataCR notifies every professional of that service, and whoever is interested messages you on WhatsApp.")
+        : (DIR_ENABLED ? "Cree una solicitud contestando unas preguntas sobre el trabajo. ContrataCR avisa a los profesionales de ese servicio en su zona, le envían propuestas con precio y disponibilidad, y usted elige." : "Cree una solicitud con lo que necesita, la zona y los detalles. ContrataCR avisa a todos los profesionales de ese servicio, y quien se interese le escribe por WhatsApp."),
       ctaLabel: locale === "en" ? "Post a request" : "Publicar solicitud",
     };
   }

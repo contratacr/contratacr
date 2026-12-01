@@ -52,7 +52,8 @@ export async function POST(req: Request) {
     .eq("id", projectId)
     .maybeSingle();
   let hayColumna = true;
-  let respuesta = await traer(", allow_direct_contact, allow_phone_contact") as { data: unknown; error: { code?: string } | null };
+  let respuesta = await traer(", allow_direct_contact, allow_phone_contact, contact_mode, accepted_professional_id") as { data: unknown; error: { code?: string } | null };
+  if (respuesta.error?.code === "42703") respuesta = await traer(", allow_direct_contact, allow_phone_contact") as { data: unknown; error: { code?: string } | null };
   if (respuesta.error?.code === "42703") {
     hayColumna = false;
     respuesta = await traer("") as { data: unknown; error: { code?: string } | null };
@@ -60,7 +61,16 @@ export async function POST(req: Request) {
   const fila = respuesta.data as {
     title?: string; status?: string; client_id?: string; created_at?: string;
     allow_direct_contact?: boolean | null; allow_phone_contact?: boolean | null; client_phone_snapshot?: string | null;
+    contact_mode?: string | null; accepted_professional_id?: string | null;
   } | null;
+  // SOLICITUD CON PROPUESTAS (migración 650): el teléfono del cliente es privado hasta que elige, y entonces solo lo
+  // recibe el profesional elegido. Nadie más lo pide por aquí, ni antes ni después.
+  if (fila?.contact_mode === "proposals") {
+    if (fila.client_id === user.id) return NextResponse.json({ error: "Esta solicitud es suya." }, { status: 409 });
+    if (!fila.accepted_professional_id || fila.accepted_professional_id !== (pro as { id?: string }).id) {
+      return NextResponse.json({ error: "El cliente comparte su WhatsApp cuando elige una propuesta.", code: "privado_hasta_elegir" }, { status: 403 });
+    }
+  }
   // EXACTAMENTE la regla del tablero, ni una condición más. Antes aquí se
   // exigían las dos cosas —permiso Y fecha— mientras el tablero pedía una sola,
   // así que un proyecto anterior al 15 de septiembre que su dueño sacó al
@@ -71,7 +81,8 @@ export async function POST(req: Request) {
   const admitido = hayColumna
     ? fila?.allow_direct_contact === true
     : String(fila?.created_at ?? "") >= TABLERO_PUBLICO_DESDE;
-  if (!fila || fila.status !== "open" || !admitido) {
+  const elegido = fila?.contact_mode === "proposals" && fila.status === "in_progress";
+  if (!fila || (fila.status !== "open" && !elegido) || (!admitido && !elegido)) {
     return NextResponse.json({ error: "Esta solicitud ya no recibe mensajes.", code: "no_publicado" }, { status: 404 });
   }
   if (channel === "llamada" && fila.allow_phone_contact !== true) {

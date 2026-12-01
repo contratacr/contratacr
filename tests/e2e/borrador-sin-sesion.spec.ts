@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { answerGuidedQuestions } from "./guided-request";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type Page } from "playwright/test";
 import { gotoOK, waitForInteractivePage } from "./helpers";
@@ -75,6 +76,7 @@ async function llenarSinSesion(page: Page, tipo: Tipo): Promise<string> {
     await gotoOK(page, "/publicar-solicitud?categoria=electricidad");
     await waitForInteractivePage(page);
     await page.locator("#publish-project-title").waitFor();
+    await answerGuidedQuestions(page);
     await escribirFirme(page.locator("textarea").first(), `${marca}: instalar tres tomacorrientes en la cocina.`);
     await page.locator('input[type="tel"]').first().fill("88887777");
     await page.getByRole("button", { name: /^Publicar solicitud$/ }).last().click();

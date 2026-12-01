@@ -28,6 +28,9 @@ export type ProyectoPublico = {
   allow_phone_contact: boolean;
   /** Solo en la ficha que ve su dueño: «open», «cancelled», «completed»… */
   status?: string;
+  /** "proposals" (migración 650): se responde con una propuesta y el teléfono queda privado hasta que el cliente
+   *  elige. "whatsapp_direct": lo de antes, el profesional pide el WhatsApp desde el tablero. */
+  contact_mode?: "proposals" | "whatsapp_direct";
 };
 
 /** El primer nombre alcanza; el apellido no aporta nada en un tablero público. */

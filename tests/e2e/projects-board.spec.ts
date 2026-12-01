@@ -18,12 +18,14 @@ test.describe("@seeded tablero público de proyectos", () => {
 
   test.beforeAll(async () => {
     await ensureRegressionSeed();
-    const { data, error } = await regressionAdminClient()
-      .from("projects")
-      .select("id, client_id")
-      .eq("status", "open")
-      .eq("allow_direct_contact", true)
-      .limit(20);
+    // Solo las de WhatsApp directo: en las solicitudes con propuestas (migración 650) el teléfono es privado hasta
+    // que el cliente elige, y eso lo cubre pro-solicitudes-propuestas.spec.ts.
+    const consulta = (conModo: boolean) => {
+      const base = regressionAdminClient().from("projects").select("id, client_id").eq("status", "open").eq("allow_direct_contact", true);
+      return (conModo ? base.eq("contact_mode", "whatsapp_direct") : base).limit(20);
+    };
+    let { data, error } = await consulta(true);
+    if (error?.code === "42703") ({ data, error } = await consulta(false));
     if (!error) proyectosPublicos = (data ?? []) as Array<{ id: string; client_id: string }>;
   });
 

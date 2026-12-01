@@ -114,7 +114,7 @@ export async function POST(req: NextRequest) {
   if (proposalId) {
     const { data: proposal, error } = await db
       .from("proposals")
-      .select("id, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
+      .select("id, status, professional_id, project_id, professionals(id, profile_id, whatsapp, business_name, profiles(full_name)), projects(id, client_id, title, profiles:client_id(full_name, phone))")
       .eq("id", proposalId)
       .maybeSingle();
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -126,6 +126,11 @@ export async function POST(req: NextRequest) {
     if (!proposal || !professional || !project) return NextResponse.json({ error: "Propuesta no encontrada." }, { status: 404 });
 
     if (userId && userId === professional.profile_id) {
+      // El teléfono del cliente solo llega al profesional que el cliente ELIGIÓ (migración 650). Una propuesta
+      // pendiente o rechazada no abre su WhatsApp.
+      if ((proposal as { status?: string }).status !== "accepted") {
+        return NextResponse.json({ error: { es: "El cliente comparte su WhatsApp cuando elige una propuesta.", en: "The client shares their WhatsApp when they choose a proposal." }[locale] }, { status: 403 });
+      }
       isProfessionalContactingClient = true;
       phone = clientProfile?.phone ?? null;
       recipientName = clientProfile?.full_name ?? null;

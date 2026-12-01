@@ -3,6 +3,7 @@ import {Banknote,CalendarCheck,Clock,ExternalLink,FileText,MessageCircle,Navigat
 import {cn} from '@/lib/utils';
 import type {PlaceAction,PlaceActionId} from '@/lib/directory/place-actions';
 import {PlaceContactLink} from './place-contact-link';
+import {PlaceGuidedQuote} from './place-guided-quote';
 import {PlaceDirectionsMenu} from './place-directions-menu';
 
 /**
@@ -17,6 +18,8 @@ const ext=(a:PlaceAction)=>a.external?{target:'_blank',rel:a.id==='website'||a.i
 /** One button. `children` is the visible content; `className` the look. */
 export function ActionButton({action,slug,locale,className,menuVariant='pill',children,ariaLabel}:{action:PlaceAction;slug:string;locale:string;className:string;menuVariant?:'pill'|'bar';children:ReactNode;ariaLabel?:string}){
  if(action.type==='directions'&&action.maps)return <PlaceDirectionsMenu maps={action.maps} locale={locale} label={action.label} className={className} variant={menuVariant}>{children}</PlaceDirectionsMenu>;
+ // «Cotizar» por WhatsApp: las preguntas guiadas prellenan el mensaje (2026-11-30). El enlace de siempre sigue en el HTML.
+ if(action.id==='quote'&&action.contact==='whatsapp'&&/^https:\/\/wa\.me\//.test(action.href))return <PlaceGuidedQuote slug={slug} href={action.href} locale={locale} className={className}>{children}</PlaceGuidedQuote>;
  if(action.contact)return <PlaceContactLink slug={slug} channel={action.contact} className={className} href={action.href}>{children}</PlaceContactLink>;
  return <a data-place-action={action.id} aria-label={ariaLabel} className={className} href={action.href} {...ext(action)}>{children}</a>;
 }

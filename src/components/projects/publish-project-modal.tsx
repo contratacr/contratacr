@@ -31,6 +31,9 @@ import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 import { canOffer } from "@/lib/auth/capabilities";
+import { useSiteFeatures } from "@/components/site-features";
+import { GuidedQuestionsField, RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { describeGuidedAnswers, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 const LAST_ZONE_KEY = "ccr:last-request-zone";
@@ -75,14 +78,20 @@ export type ProyectoParaEditar = {
   cantonId: string;
 };
 
-export function PublishProjectModal({ onClose, onSuccess, editar }: {
+export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiadoPedido }: {
   onClose: () => void;
   onSuccess?: () => void;
   editar?: ProyectoParaEditar;
+  /** Solicitud guiada (2026-11-30): preguntas del servicio, fotos y "algo más". Por omisión, encendida donde el
+   *  directorio está encendido (test), que es la misma condición con la que el servidor la acepta (DIR_ENABLED). */
+  guiado?: boolean;
 }) {
+  const siteFeatures = useSiteFeatures();
+  const guiado = guiadoPedido ?? siteFeatures.directorySections.length > 0;
   const base = editar;
   const t = useTranslations("publicarProyecto");
   const locale = useLocale();
+  const idiomaDeRespuestas = ({ en: "en" } as const)[locale as "en"] ?? "es";
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const yaEsProfesional = canOffer(user);
@@ -95,6 +104,12 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
     cantonId: base?.cantonId || searchParams.get("canton") || "",
   });
   const [telefono, setTelefono] = useState("");
+  // Preguntas guiadas y fotos. Editando no se preguntan: se corrige lo escrito.
+  const conPreguntas = guiado && !editar;
+  const [respuestas, setRespuestas] = useState<GuidedAnswers>({});
+  const [faltan, setFaltan] = useState<string[]>([]);
+  const [fotos, setFotos] = useState<string[]>([]);
+  const guidedFieldRef = useRef<HTMLDivElement>(null);
   // Identificación obligatoria: reutilizar la de la cuenta si ya está verificada.
   const [cedula, setCedula] = useState("");
   const [cedulaDeLaCuenta, setCedulaDeLaCuenta] = useState(false);
@@ -102,7 +117,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
   const [error, setError] = useState<string | null>(null);
   const [errorField, setErrorField] = useState<ProjectErrorField | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [published, setPublished] = useState<{ notifiedCount: number; service: string } | null>(null);
+  const [published, setPublished] = useState<{ notifiedCount: number; service: string; id?: string; conPropuestas?: boolean } | null>(null);
   // Esta ventana se dibuja a mano, no con `Modal`, así que nunca recibía la
   // marca que enciende la sombra del pie: era la franja de referencia del
   // sistema y la única que no la tenía en ninguna pantalla.
@@ -151,10 +166,11 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
   useEffect(() => {
     if (editar || searchParams.get("borrador") !== "1") return;
     let vivo = true;
-    void leerBorrador<{ form: typeof form; telefono: string }>("proyecto").then((b) => {
+    void leerBorrador<{ form: typeof form; telefono: string; respuestas?: GuidedAnswers }>("proyecto").then((b) => {
       if (!vivo) return;
       if (!b) return;
       setForm(b.datos.form);
+      if (b.datos.respuestas) setRespuestas(b.datos.respuestas);
       if (b.datos.telefono) { telefonoDelBorrador.current = true; setTelefono(b.datos.telefono); }
       setDesdeBorrador(true);
     });
@@ -192,6 +208,8 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
   function update(field: keyof typeof form, value: string) {
     const nextValue = field === "description" ? value.slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : value;
     setForm((f) => ({ ...f, [field]: nextValue, ...(field === "provinciaId" ? { cantonId: "" } : {}) }));
+    // Otro servicio, otras preguntas.
+    if (field === "categoryId" && value !== form.categoryId) { setRespuestas({}); setFaltan([]); }
     if (errorField === field) {
       setError(null);
       setErrorField(null);
@@ -211,7 +229,15 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
     setError(null);
     setErrorField(null);
     if (!form.categoryId) { reportError(t("errCategory"), "category", categoryFieldRef); return; }
-    if (!form.description.trim()) { reportError(t("errDescription"), "description", descriptionFieldRef); return; }
+    if (conPreguntas) {
+      const sinContestar = missingGuidedAnswers(form.categoryId, respuestas);
+      setFaltan(sinContestar);
+      if (sinContestar.length > 0) {
+        setError(t("guiadoFaltan"));
+        requestAnimationFrame(() => guidedFieldRef.current?.querySelector(`[data-guided-question="${sinContestar[0]}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+        return;
+      }
+    } else if (!form.description.trim()) { reportError(t("errDescription"), "description", descriptionFieldRef); return; }
 
     // Editando no se vuelve a pedir el número: el proyecto ya tiene el suyo.
     if (!editar && !isPhoneComplete(telefono)) {
@@ -232,7 +258,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
     // Sin sesión: se guarda todo y se pide entrar. Al volver, esta misma
     // ventana se abre llena y solo falta tocar «Publicar».
     if (!user && !editar) {
-      await guardarBorrador("proyecto", { form, telefono });
+      await guardarBorrador("proyecto", { form, telefono, respuestas });
       window.location.assign(rutaParaEntrar(prefijoDeIdioma(locale), "/publicar-solicitud"));
       return;
     }
@@ -268,6 +294,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
           cantonId: form.cantonId || null,
           phone: telefono.trim() || null,
           ...(cedula && !cedulaDeLaCuenta ? { cedula } : {}),
+          ...(conPreguntas ? { guided: true, guidedAnswers: respuestas, photoUrls: fotos } : {}),
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -291,6 +318,8 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
       setPublished({
         notifiedCount: typeof data.notifiedCount === "number" ? data.notifiedCount : 0,
         service: getCategoryLabel(form.categoryId, locale),
+        id: typeof data.id === "string" ? data.id : undefined,
+        conPropuestas: data.conPropuestas === true,
       });
     } catch {
       setError(t("errUnexpected"));
@@ -340,7 +369,9 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
               <p className="max-w-[22rem] text-[15px] font-medium leading-relaxed text-[#162543]">
                 {t("successNotified", { count: published.notifiedCount, service: published.service })}
               </p>
-              <p className="max-w-[22rem] text-sm leading-relaxed text-[#6b7280]">{t("successNext")}</p>
+              <p className="max-w-[22rem] text-sm leading-relaxed text-[#6b7280]">{published.conPropuestas
+                ? t("guiadoSuccessNext")
+                : t("successNext")}</p>
               {avisoDeIdentidad && <p data-aviso-identidad className="max-w-[22rem] text-sm leading-relaxed text-[#4b5b70]">{avisoDeIdentidad}</p>}
             </PantallaDeExito>
           ) : (
@@ -364,15 +395,25 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
                   {destinatarios > 0 && <p className="mt-1 text-xs font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
                 </div>
 
+                {conPreguntas && form.categoryId && (
+                  <div ref={guidedFieldRef}>
+                    <GuidedQuestionsField categoryId={form.categoryId} value={respuestas} onChange={(next) => { setRespuestas(next); setFaltan((f) => f.filter((id) => !next[id])); if (errorField === null) setError(null); }} missing={faltan} />
+                  </div>
+                )}
+
+                {conPreguntas && user && <RequestPhotosField value={fotos} onChange={setFotos} />}
+
                 <div ref={descriptionFieldRef}>
-                  <label className={fieldLabel}>{t("description")}{obligatorio}</label>
+                  {conPreguntas
+                    ? <label className={fieldLabel}>{t("guiadoAlgoMas")} <span className="font-normal text-[#68778d]">{t("optional")}</span></label>
+                    : <label className={fieldLabel}>{t("description")}{obligatorio}</label>}
                   <textarea
                     className="min-h-[132px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9] aria-[invalid=true]:border-red-400"
                     placeholder={t("descriptionPlaceholder")}
                     value={form.description}
                     onChange={(e) => update("description", e.target.value)}
                     maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
-                    required
+                    required={!conPreguntas}
                     aria-invalid={errorField === "description"}
                   />
                   {form.description.length >= PROJECT_DESCRIPTION_MAX_LENGTH && (
@@ -445,6 +486,20 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
                     error={errorField === "cedula" ? (error ?? undefined) : undefined}
                   />
                 )}
+
+                {/* Lo que verán los profesionales, antes de publicar. */}
+                {conPreguntas && form.categoryId && describeGuidedAnswers(form.categoryId, respuestas, idiomaDeRespuestas).length > 0 && (
+                  <section data-guided-summary className="rounded-xl border border-[#d7e9f2] bg-[#f4fafd] px-4 py-3.5">
+                    <h3 className="text-sm font-bold text-[#162543]">{t("guiadoResumenTitulo")}</h3>
+                    <dl className="mt-2 space-y-1 text-[13.5px] text-[#43536b]">
+                      {describeGuidedAnswers(form.categoryId, respuestas, idiomaDeRespuestas).map((fila) => (
+                        <div key={fila.id} className="break-words"><dt className="inline font-semibold text-[#162543]">{fila.label} </dt><dd className="inline">{fila.value}</dd></div>
+                      ))}
+                      {fotos.length > 0 && <div className="break-words font-semibold text-[#162543]">{t("guiadoFotos", { count: fotos.length })}</div>}
+                    </dl>
+                    <p className="mt-2 text-xs leading-relaxed text-[#52627a]">{t("guiadoPrivado")}</p>
+                  </section>
+                )}
               </div>
             </div>
           )}
@@ -482,8 +537,8 @@ export function PublishProjectModal({ onClose, onSuccess, editar }: {
                   {t("close")}
                 </Button>
                 <Button asChild size="lg" className="h-12 w-full sm:w-auto sm:px-8">
-                  <Link href="/dashboard/profesional?tab=sent_projects" onClick={onClose}>
-                    <span className="break-words">{t("successGoToProjects")}</span>
+                  <Link href={published.conPropuestas && published.id ? `/solicitudes/${published.id}` : "/dashboard/profesional?tab=sent_projects"} onClick={published.conPropuestas ? undefined : onClose} data-published-link>
+                    <span className="break-words">{published.conPropuestas ? t("guiadoVerSolicitud") : t("successGoToProjects")}</span>
                   </Link>
                 </Button>
               </div>

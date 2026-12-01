@@ -19,6 +19,9 @@ import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { ContactButton } from "@/components/professionals/contact-button";
+import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
+import { useSiteFeatures } from "@/components/site-features";
+import { nombreDeSaludo } from "@/lib/nombres";
 
 /**
  * Dónde atiende y cómo contactarlo: la parte de abajo de cada tarjeta de
@@ -98,6 +101,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // Owner 2026-11-26: contact buttons exactly as in production (WhatsApp and Llamar); «Reseñar» only inside Reseñas.
   // The directory-on chip variants below stay but are off.
   const directoryOn = false as boolean;
+  const siteFeatures = useSiteFeatures();
   // Qué ubicación se está buscando, para poner delante los lugares que sirven.
   const searchParams = useSearchParams();
   const searchProvince = searchParams.get("provincia");
@@ -492,6 +496,22 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // Perfil: agendar manda y ocupa su propia línea; debajo, escribir y llamar
   // comparten fila. El correo salió de aquí: repetía el mensaje y mandaba la
   // conversación fuera del app.
+  // 2026-11-30 (Isaac): en el perfil, la acción principal es «Solicitar cotización» (las preguntas guiadas del servicio,
+  // solo a este profesional). Escribir y llamar siguen debajo, como secundarias. Solo donde el directorio está
+  // encendido (test), que es la misma condición con la que el servidor acepta la solicitud; producción, igual que hoy.
+  const servicioDeCotizacion = siteFeatures.directorySections.length > 0 ? (activeCategory || professional.categoryId || "") : "";
+  const solicitarCotizacion = servicioDeCotizacion ? (
+    <SolicitarCotizacion
+      professionalId={professional.id}
+      professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
+      saludo={nombreDeSaludo(professional.businessName || professional.fullName, Boolean(professional.businessName))}
+      categoryId={servicioDeCotizacion}
+      categoryName={categoryName || getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
+      isOwn={isOwn}
+      onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
+      className={messageButtonBarClass}
+    />
+  ) : null;
   const chatLauncher = (
     <DirectChatLauncher
       categoryId={activeCategory}
@@ -502,7 +522,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       isOwn={isOwn}
       onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
       analyticsSource="profile"
-      tone="primary"
+      tone={solicitarCotizacion ? "outline" : "primary"}
       className={messageButtonBarClass}
     />
   );
@@ -520,6 +540,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           llamar a la derecha. El botón mide lo mismo que «Publicar» en Crear
           proyecto —48 px de alto y el rótulo a 16— y lo único que cambia es que
           aquí hay dos acciones y cada una se lleva media franja. */}
+      {solicitarCotizacion}
       {showCall ? (
         <div className="grid grid-cols-2 gap-2">
           {chatLauncher}

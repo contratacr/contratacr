@@ -220,13 +220,21 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     return { title, message: en ? `${client} left you a ${rating || "new"}-star review.` : `${client} le dejó una reseña de ${rating || "nuevas"} estrellas.` };
   }
 
+  // Propuesta estructurada a una solicitud (migración 650): quién y para qué solicitud.
+  if (notification.type === "proposal_received" && stringData(data, "proposal_id")) {
+    const project = stringData(data, "project_title") || quotedValue(normalizedMessage);
+    const who = stringData(data, "professional_name") || (en ? "A professional" : "Un profesional");
+    return { title, message: en ? `${who} sent you a proposal${project ? ` for "${project}"` : ""}. Compare it on your request.` : `${who} le envió una propuesta${project ? ` para "${project}"` : ""}. Compárela en su solicitud.` };
+  }
+
   if (["proposal_updated", "proposal_withdrawn", "proposal_accepted", "project_proposal_accepted", "project_proposal_declined"].includes(notification.type)) {
     const project = stringData(data, "project_title") || quotedValue(normalizedMessage);
     if (notification.type === "proposal_updated") return { title, message: en ? `A professional updated their reply${project ? ` to "${project}"` : ""}.` : `Un profesional actualizó su respuesta${project ? ` a "${project}"` : ""}.` };
     if (notification.type === "proposal_withdrawn") return { title, message: en ? `A professional withdrew their reply${project ? ` to "${project}"` : ""}.` : `Un profesional retiró su respuesta${project ? ` a "${project}"` : ""}.` };
     if (notification.type === "project_proposal_declined") {
       const another = stringData(data, "proposal_outcome") === "another_selected" || /eligi[oó] otra|selected another/i.test(normalizedMessage);
-      return { title, message: en ? `The client ${another ? "chose another professional" : "did not choose you"}${project ? ` for "${project}"` : ""}.` : `El cliente ${another ? "eligió a otro profesional" : "no le eligió"}${project ? ` para "${project}"` : ""}.` };
+      const thanks = another && stringData(data, "proposal_outcome") === "another_selected" ? (en ? " Thank you for sending your proposal." : " Gracias por enviar su propuesta.") : "";
+      return { title, message: en ? `The client ${another ? "chose another professional" : "did not choose you"}${project ? ` for "${project}"` : ""}.${thanks}` : `El cliente ${another ? "eligió a otro profesional" : "no le eligió"}${project ? ` para "${project}"` : ""}.${thanks}` };
     }
     return {
       title,
@@ -258,7 +266,9 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
     const category = categoryId
       ? getCategoryLabel(categoryId, language)
       : stringData(data, "category_label") || legacy?.[2] || "";
-    return { title, message: en ? `A client published "${project}"${category ? ` in ${category}` : ""}.` : `Un cliente publicó "${project}"${category ? ` en ${category}` : ""}.` };
+    // Solicitud con propuestas (650): se responde con una propuesta, no por WhatsApp.
+    const cta = stringData(data, "contact_mode") === "proposals" ? (en ? " Send your proposal from the request." : " Envíele su propuesta desde la solicitud.") : "";
+    return { title, message: en ? `A client published "${project}"${category ? ` in ${category}` : ""}.${cta}` : `Un cliente publicó "${project}"${category ? ` en ${category}` : ""}.${cta}` };
   }
 
   if (["project_completed", "project_cancelled", "project_deleted"].includes(notification.type)) {

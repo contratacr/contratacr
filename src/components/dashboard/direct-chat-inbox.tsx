@@ -1,5 +1,6 @@
 "use client";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
+import { ChatProjectCard, isProjectChatCard } from "@/components/projects/chat-project-card";
 
 import { useImageSwipeDismiss } from "@/hooks/use-image-swipe-dismiss";
 import { messageMenuTop } from "@/lib/direct-chat/image-interactions";
@@ -1820,7 +1821,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   {message.deleted_at ? (
                     <p className="flex items-center gap-1.5 italic"><Ban className="h-3.5 w-3.5 shrink-0" aria-hidden />{mine ? tChat("youDeletedMessage") : tChat("messageDeleted")}</p>
                   ) : <>
-                  {esTarjetaPostulacion(message.card) ? <TarjetaPostulacionMensaje card={message.card} mine={mine} /> : message.body && !(message.attachment_urls?.length && (message.body === "Archivo adjunto" || message.body === "Attachment")) && (
+                  {esTarjetaPostulacion(message.card) ? <TarjetaPostulacionMensaje card={message.card} mine={mine} /> : isProjectChatCard(message.card) ? <ChatProjectCard card={message.card} mine={mine} /> : message.body && !(message.attachment_urls?.length && (message.body === "Archivo adjunto" || message.body === "Attachment")) && (
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
                   )}
                   {!!message.attachment_urls?.length && (() => {

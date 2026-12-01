@@ -46,7 +46,9 @@ export async function cargarProyectosPublicosConAutor(limite: number, locale: st
   // privacy boundary rather than exposing projects created under older rules.
   const consultaVieja = (extra:string)=>consulta(extra,false);
 
-  let { data, error } = await consulta(", allow_direct_contact, allow_phone_contact", true);
+  let { data, error } = await consulta(", allow_direct_contact, allow_phone_contact, contact_mode", true);
+  // Sin la migración 650 todavía: el tablero de antes, sin el modo de contacto.
+  if (error?.code === "42703") ({ data, error } = await consulta(", allow_direct_contact, allow_phone_contact", true));
   if (error?.code === "42703") ({ data, error } = await consultaVieja(""));
   if (error) {
     throw new Error(`public-projects-unavailable: ${error.code}`);
@@ -118,6 +120,7 @@ function aProyectoPublico(
       // Apagado por omisión, y también cuando la columna todavía no existe:
       // que a alguien le llamen se concede, no se asume.
       allow_phone_contact: fila.allow_phone_contact === true,
+      contact_mode: fila.contact_mode === "proposals" ? "proposals" : "whatsapp_direct",
     } satisfies ProyectoPublico;
 }
 
@@ -147,7 +150,8 @@ export async function cargarProyectoDelDueno(tramo: string, userId: string | nul
     const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
     return base.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
   };
-  let { data, error } = await consulta(", allow_direct_contact");
+  let { data, error } = await consulta(", allow_direct_contact, contact_mode");
+  if (error?.code === "42703") ({ data, error } = await consulta(", allow_direct_contact"));
   if (error?.code === "42703") ({ data, error } = await consulta(""));
   if (error || !data) return null;
   const fila = data as unknown as Record<string, unknown>;
@@ -179,4 +183,45 @@ export async function idsDeMisProyectos(
   const { data, error } = await supabase.from("projects").select("id").eq("client_id", userId);
   if (error) return [];
   return ((data ?? []) as Array<{ id: string }>).map((fila) => String(fila.id));
+}
+
+/**
+ * UNA solicitud vista por un PROFESIONAL que tiene que ver con ella aunque ya no esté en el tablero (migración 650):
+ * la "Solicitar cotización" que le mandaron a él (target_professional_id) o una a la que ya respondió con una
+ * propuesta (para saber si le eligieron o si se cerró). Mismo recorte que el tablero: ni teléfono, ni correo, ni
+ * cédula. Sin relación con la solicitud, no devuelve nada.
+ */
+export async function cargarProyectoParaProfesional(tramo: string, userId: string | null | undefined): Promise<ProyectoPublico | null> {
+  const clave = claveDeTramo(tramo);
+  if ((!clave.id && !clave.prefijo) || !userId) return null;
+  const db = createAdminClient();
+  const { data: pro } = await db.from("professionals").select("id").eq("profile_id", userId).maybeSingle();
+  const proId = (pro as { id?: string } | null)?.id;
+  if (!proId) return null;
+  const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status, allow_direct_contact, contact_mode, target_professional_id";
+  const base = db.from("projects").select(columnas);
+  const { data, error } = clave.id
+    ? await base.eq("id", clave.id).maybeSingle()
+    : await base.gte("id", rangoDePrefijo(clave.prefijo!).desde).lte("id", rangoDePrefijo(clave.prefijo!).hasta).limit(1).maybeSingle();
+  if (error || !data) return null;
+  const fila = data as unknown as Record<string, unknown>;
+  if (String(fila.client_id ?? "") === userId) return null;
+  let relacionado = fila.target_professional_id === proId;
+  if (!relacionado) {
+    const { data: propuesta } = await db.from("proposals").select("id").eq("project_id", String(fila.id)).eq("professional_id", proId).maybeSingle();
+    relacionado = Boolean(propuesta);
+  }
+  if (!relacionado) return null;
+  const blocked = await perfilesBloqueadosPor(userId);
+  if (blocked.has(String(fila.client_id ?? ""))) return null;
+  const { data: perfil } = await db.from("profiles").select("full_name, avatar_url, client_identity_status").eq("id", String(fila.client_id ?? "")).maybeSingle();
+  const p = perfil as { full_name?: string | null; avatar_url?: string | null; client_identity_status?: string | null } | null;
+  return {
+    ...aProyectoPublico(fila, {
+      nombre: p?.full_name ? repairVisibleText(String(p.full_name)) : null,
+      foto: p?.avatar_url ? String(p.avatar_url) : null,
+      verificada: p?.client_identity_status === "verified",
+    }, await getLocale()),
+    status: String(fila.status ?? ""),
+  };
 }
