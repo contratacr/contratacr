@@ -726,4 +726,4 @@ Arreglos de la primera revisión visual (corrida 46726213684, artefacto `pro-vis
 - [ ] Solicitud con propuesta propia (vista del profesional): el botón principal dice «Cambiar propuesta» en lugar de «Enviar propuesta» cuando ya envió la suya.
 - [ ] Barra inferior de Pro en el teléfono (375 px): «Cotizaciones» activa ya no se parte en «Cotizacion / es»; la pestaña activa cambia de color, no de grosor.
 - [ ] Encabezado de un trabajo (teléfono): cada fecha y hora del período queda entera («10:00 a. m.» no se parte entre «a.» y «m.»).
-- [ ] Tareas (teléfono): los filtros Fecha, Trabajo y Responsable pasan a dos por fila y el texto de cada lista se lee completo (antes «Todas la…», «Cualquie…»).
+- [ ] Tareas (teléfono): los filtros Fecha, Trabajo y Responsable van uno por fila (tres por fila desde 640 px) y el texto de cada lista se lee completo (antes «Todas la…», «Cualquie…»).
