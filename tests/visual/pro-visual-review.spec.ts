@@ -28,7 +28,8 @@ function demoUuid(key: string) {
 }
 const IDS = { job1: demoUuid("marketplace:job1"), job2: demoUuid("marketplace:job2"), req1: demoUuid("marketplace:req1"), req2: demoUuid("marketplace:req2") };
 
-type Screen = { id: string; account: AccountKey; path: string; note: string };
+// `then`: after the screenshot, open this part of the screen and take a second one (`<id>--<then>.png`). Never submits.
+type Screen = { id: string; account: AccountKey; path: string; note: string; then?: "solicitar-cotizacion" | "ver-perfil" };
 function screens(): Screen[] {
   const list: Screen[] = [{ id: "pro-inicio", account: "owner", path: "/dashboard/pro", note: "Inicio de Pro" }];
   const seen = new Set<string>();
@@ -49,8 +50,10 @@ function screens(): Screen[] {
     { id: "solicitud-pro-enviar-propuesta", account: "owner", path: `/solicitudes/${IDS.req2}`, note: "Solicitud sin propuesta (vista del profesional: Enviar propuesta)" },
     { id: "solicitud-pro-propuesta-enviada", account: "owner", path: `/solicitudes/${IDS.req1}`, note: "Solicitud con su propuesta (vista del profesional)" },
     { id: "sitio-publico", account: "owner", path: "/sitio/sanchez-monge-construccion", note: "Sitio público de la empresa" },
-    { id: "cliente-solicitud-propuestas", account: "cliente", path: `/solicitudes/${IDS.req1}`, note: "Solicitud con propuestas (vista de la clienta)" },
-    { id: "cliente-perfil-solicitar-cotizacion", account: "cliente", path: "/profesionales/sanchez-monge-construccion", note: "Perfil con Solicitar cotización" },
+    { id: "cliente-solicitud-propuestas", account: "cliente", path: `/solicitudes/${IDS.req1}`, note: "Solicitud con propuestas (vista de la clienta)", then: "ver-perfil" },
+    // The demo profile opens by direct link on test only: the seed (sections/core.mjs) keeps this short address as an
+    // alias of the real one (the database turns the trade name into «…-<10 characters of the id>»).
+    { id: "cliente-perfil-solicitar-cotizacion", account: "cliente", path: "/profesionales/sanchez-monge-construccion", note: "Perfil con Solicitar cotización", then: "solicitar-cotizacion" },
     { id: "cliente-postular-empleo", account: "cliente", path: `/empleos/${IDS.job2}/postular`, note: "Página para postularse" },
     { id: "cliente-mis-empleos", account: "cliente", path: "/empleos/mis-empleos", note: "Mis empleos de la clienta (postulaciones)" },
     { id: "cliente-notificaciones", account: "cliente", path: "/notificaciones", note: "Notificaciones de la clienta" },
@@ -174,6 +177,14 @@ test.describe("Pro visual review (test, demo company)", () => {
           page.on("requestfailed", (r) => { const why = r.failure()?.errorText || ""; if (!/ERR_ABORTED|NS_BINDING_ABORTED|cancelled/i.test(why) && failed.length < 20) failed.push(`${r.method()} ${short(r.url())} ${why}`); });
           page.on("response", (r) => { if (r.status() >= 400 && failed.length < 20 && /test\.contratacr\.com|supabase\.co/.test(r.url())) failed.push(`${r.request().method()} ${short(r.url())} ${r.status()}`); });
           page.on("request", (r) => { if (!["GET", "HEAD", "OPTIONS"].includes(r.method()) && /test\.contratacr\.com\/api\//.test(r.url()) && writes.length < 20) writes.push(`${r.method()} ${short(r.url())}`); });
+          if (s.then === "solicitar-cotizacion") {
+            // The profile read is cached for 5 minutes and served stale once while it refreshes: ask twice so the
+            // screenshot shows the profile as the seed just left it (alias and category), not an older copy.
+            const api = `https://test.contratacr.com/api/professionals${s.path.replace(/^\/profesionales/, "")}`;
+            await context.request.get(api).catch(() => undefined);
+            await page.waitForTimeout(3000);
+            await context.request.get(api).catch(() => undefined);
+          }
           await installProbes(page);
           await installInstantLoadMonitor(page);
           const started = Date.now();
@@ -186,11 +197,41 @@ test.describe("Pro visual review (test, demo company)", () => {
           mkdirSync(dir, { recursive: true });
           const file = join(dir, `${s.id}.png`);
           await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
+          // Second capture of the same screen with a part opened (never sent: the form is only shown).
+          let then: { ok: boolean; screenshot?: string; why?: string } | null = null;
+          if (s.then === "solicitar-cotizacion") {
+            const button = page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first();
+            if (await button.isVisible().catch(() => false)) {
+              await button.click();
+              const form = page.locator("[data-cotizacion-form]").filter({ visible: true }).first();
+              const opened = await form.waitFor({ state: "visible", timeout: 10_000 }).then(() => true, () => false);
+              await page.waitForTimeout(600);
+              const second = join(dir, `${s.id}--formulario.png`);
+              await page.screenshot({ path: second, fullPage: !vp.mobile, animations: "disabled", caret: "hide" });
+              then = { ok: opened, screenshot: `capturas/${vp.name}/${s.id}--formulario.png`, ...(opened ? {} : { why: "the form did not open" }) };
+            } else then = { ok: false, why: "no «Solicitar cotización» button on the page" };
+          } else if (s.then === "ver-perfil") {
+            // «Ver perfil» on the proposal card must open the company profile (it showed «Perfil no encontrado»).
+            const link = page.getByRole("link", { name: /^Ver perfil$/ }).first();
+            if (await link.isVisible().catch(() => false)) {
+              await Promise.all([page.waitForURL(/\/profesionales\//, { timeout: 20_000 }).catch(() => undefined), link.click()]);
+              await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+              await page.waitForTimeout(800);
+              const second = join(dir, `${s.id}--ver-perfil.png`);
+              await page.screenshot({ path: second, fullPage: true, animations: "disabled", caret: "hide" });
+              const notFound = await page.getByText(/Perfil no encontrado/i).first().isVisible().catch(() => false);
+              then = { ok: !notFound && /\/profesionales\//.test(page.url()), screenshot: `capturas/${vp.name}/${s.id}--ver-perfil.png`, ...(notFound ? { why: `«Perfil no encontrado» at ${new URL(page.url()).pathname}` } : {}) };
+            } else then = { ok: false, why: "no «Ver perfil» link on the page" };
+          }
           const record = {
             viewport: vp.name, id: s.id, account: s.account, path: s.path, note: s.note, status: response?.status() ?? null, ms: Date.now() - started,
             screenshot: `capturas/${vp.name}/${s.id}.png`, ...findings,
             blankFirstPaint: findings.firstPaint ? !(findings.firstPaint as { text: number; skeleton: boolean }).text && !(findings.firstPaint as { skeleton: boolean }).skeleton : null,
-            skeletonRuns: monitor?.skeletonRuns ?? null, flickers: monitor?.flickers ?? null, emptyFlash: monitor ? monitor.emptySeen.filter((e) => !monitor.emptyNow.includes(e)) : null, emptyNow: monitor?.emptyNow ?? null,
+            skeletonRuns: monitor?.skeletonRuns ?? null,
+            // Which skeleton came back and whether it is the same area again (tests/e2e/instant-load.ts).
+            skeletonSameArea: monitor?.skeletonSameArea ?? null,
+            skeletonEvents: monitor ? monitor.skeletonEvents.map((e) => ({ at: e.at, items: e.items.map((i) => `${i.kind} ${i.area} > ${i.sel} @${i.rect.join(",")}`) })) : null,
+            then, flickers: monitor?.flickers ?? null, emptyFlash: monitor ? monitor.emptySeen.filter((e) => !monitor.emptyNow.includes(e)) : null, emptyNow: monitor?.emptyNow ?? null,
             consoleErrors, failedRequests: failed, writesOnOpen: writes,
           };
           mkdirSync(join(OUT, "hallazgos"), { recursive: true });

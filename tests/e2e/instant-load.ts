@@ -20,16 +20,25 @@ export type InstantLoadMonitor = {
   emptySeen: string[];
   emptyNow: string[];
   skeletonRuns: number;
+  /** Which skeleton came back (2026-12-01): every frame where a skeleton turns on after one was gone, with what it is. */
+  skeletonEvents: SkeletonEvent[];
+  /** The returns that cover the SAME area as an earlier skeleton (the real "loaded twice"); the rest are new sections. */
+  skeletonSameArea: string[];
   done: boolean;
 };
+
+/** One skeleton element as recorded: a readable selector, its section and where it is on the page. */
+export type SkeletonItem = { sel: string; area: string; kind: "skeleton" | "busy-button" | "busy-region"; rect: [number, number, number, number] };
+export type SkeletonEvent = { at: number; items: SkeletonItem[] };
 
 /** Samples every frame for WINDOW_MS: hero title/photo readiness, visible -> hidden -> visible nodes, skeleton re-entry, empty states. */
 export async function installInstantLoadMonitor(page: Page) {
   await page.addInitScript(({ windowMs, emptySource }) => {
     const empty = new RegExp(emptySource, "i");
-    const m = { heroTitleFirstOpacity: null, heroTitleFirstAt: null, heroImageReadyAt: null, heroImageSrc: null, flickers: [], emptySeen: [], emptyNow: [], skeletonRuns: 0, done: false } as {
+    type Item = { sel: string; area: string; kind: "skeleton" | "busy-button" | "busy-region"; rect: [number, number, number, number] };
+    const m = { heroTitleFirstOpacity: null, heroTitleFirstAt: null, heroImageReadyAt: null, heroImageSrc: null, flickers: [], emptySeen: [], emptyNow: [], skeletonRuns: 0, skeletonEvents: [], skeletonSameArea: [], done: false } as {
       heroTitleFirstOpacity: number | null; heroTitleFirstAt: number | null; heroImageReadyAt: number | null; heroImageSrc: string | null;
-      flickers: string[]; emptySeen: string[]; emptyNow: string[]; skeletonRuns: number; done: boolean;
+      flickers: string[]; emptySeen: string[]; emptyNow: string[]; skeletonRuns: number; skeletonEvents: { at: number; items: Item[] }[]; skeletonSameArea: string[]; done: boolean;
     };
     (window as unknown as { __carga: typeof m }).__carga = m;
     const shown = (el: Element) => {
@@ -47,6 +56,35 @@ export async function installInstantLoadMonitor(page: Page) {
     const state = new Map<string, number>();
     let skeletonWas = false;
     let skeletonOff = false;
+    // Attribution: a readable name for a skeleton element and for the section it sits in, plus its page rectangle.
+    const name = (el: Element) => {
+      const tag = el.tagName.toLowerCase();
+      const attrs = ["data-skeleton", "data-pro-workspace", "data-pro-section-content", "data-testid", "role"].filter((a) => el.hasAttribute(a)).map((a) => `[${a}${el.getAttribute(a) ? `=${el.getAttribute(a)!.slice(0, 30)}` : ""}]`).join("");
+      const label = el.getAttribute("aria-label");
+      const cls = typeof el.className === "string" ? el.className.trim().split(/\s+/).filter((c) => !/[:[\]]/.test(c)).slice(0, 3).join(".") : "";
+      return `${tag}${el.id ? "#" + el.id : ""}${attrs}${label ? `[aria-label="${label.slice(0, 40)}"]` : ""}${cls ? "." + cls : ""}`;
+    };
+    const areaOf = (el: Element) => {
+      // The nearest ancestor that names a section: a data-* marker, an aria-label, an id, or a section/article heading.
+      for (let e = el.parentElement; e && e.tagName !== "MAIN"; e = e.parentElement) {
+        const marker = [...e.attributes].find((a) => a.name.startsWith("data-") && !["data-state", "data-slot", "data-orientation", "data-side", "data-align"].includes(a.name));
+        if (marker || e.id || e.getAttribute("aria-label")) return name(e);
+        if (/^(SECTION|ARTICLE)$/.test(e.tagName)) { const h = e.querySelector("h1,h2,h3"); return `${e.tagName.toLowerCase()}${h ? ` «${(h.textContent ?? "").trim().slice(0, 40)}»` : ""}`; }
+      }
+      return "main";
+    };
+    const itemOf = (el: Element): Item => {
+      const r = el.getBoundingClientRect();
+      const busy = el.matches("[aria-busy='true']") && !el.matches(".animate-pulse, [data-skeleton]") && !el.querySelector(".animate-pulse, [data-skeleton]");
+      return { sel: name(el), area: areaOf(el), kind: busy ? (el.tagName === "BUTTON" ? "busy-button" : "busy-region") : "skeleton", rect: [Math.round(r.left + scrollX), Math.round(r.top + scrollY), Math.round(r.width), Math.round(r.height)] };
+    };
+    const overlap = (a: Item["rect"], b: Item["rect"]) => {
+      const w = Math.min(a[0] + a[2], b[0] + b[2]) - Math.max(a[0], b[0]), h = Math.min(a[1] + a[3], b[1] + b[3]) - Math.max(a[1], b[1]);
+      return w > 0 && h > 0 && w * h >= 0.5 * Math.min(a[2] * a[3], b[2] * b[3]);
+    };
+    // Skeletons seen in earlier episodes (cleared when the page had none for a frame).
+    const before: Item[] = [];
+    let current: Item[] = [];
     const start = performance.now();
     const frame = () => {
       const now = performance.now() - start;
@@ -71,9 +109,22 @@ export async function installInstantLoadMonitor(page: Page) {
         state.set(key, 1);
       }
       for (const [key, s] of state) if (s === 1 && !keys.has(key)) state.set(key, 2);
-      const skeleton = [...document.querySelectorAll("main .animate-pulse, main [data-skeleton], main [aria-busy='true']")].some((e) => shown(e) > 0.05);
-      if (skeleton && !skeletonWas && skeletonOff) m.skeletonRuns += 1;
-      if (!skeleton && skeletonWas) skeletonOff = true;
+      const showing = [...document.querySelectorAll("main .animate-pulse, main [data-skeleton], main [aria-busy='true']")].filter((e) => shown(e) > 0.05);
+      const skeleton = showing.length > 0;
+      if (skeleton) {
+        // Outermost matches only (a skeleton block is many pulsing bars), at most 6 per frame.
+        const roots = showing.filter((e) => !showing.some((o) => o !== e && o.contains(e))).slice(0, 6).map(itemOf);
+        if (!skeletonWas && skeletonOff) {
+          m.skeletonRuns += 1;
+          if (m.skeletonEvents.length < 12) m.skeletonEvents.push({ at: Math.round(now), items: roots });
+          for (const r of roots) {
+            const prev = before.find((b) => overlap(b.rect, r.rect));
+            if (prev && m.skeletonSameArea.length < 12) m.skeletonSameArea.push(`${Math.round(now)}ms ${r.area} > ${r.sel} (${r.kind}) again where ${prev.area} > ${prev.sel} was`);
+          }
+        } else if (!skeletonOff && m.skeletonEvents.length === 0) m.skeletonEvents.push({ at: Math.round(now), items: roots });
+        for (const r of roots) if (current.length < 24 && !current.some((c) => c.sel === r.sel && c.rect.join() === r.rect.join())) current.push(r);
+      }
+      if (!skeleton && skeletonWas) { skeletonOff = true; before.push(...current); current = []; }
       skeletonWas = skeleton;
       // The <main> the person sees. While a page streams in, React keeps the coming content in a hidden container
       // (<div hidden id="S:0">) until it swaps it in; innerText of a node that is not rendered is its raw textContent,

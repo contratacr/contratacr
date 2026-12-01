@@ -11,7 +11,7 @@ Es una empresa completa de construcción y remodelación del Valle Central, **S�
 - **Única marca de demostración:** la descripción de la empresa («Cuenta de demostración del entorno de pruebas»). Además, todos los correos terminan en `@contratacr.test`.
 - **No se envía nada.** Los correos `@contratacr.test` nunca reciben mensajes y no hay teléfonos. No se crean correos, push, SMS ni WhatsApp. Lo único que se genera son avisos dentro de la aplicación entre las cuentas de demostración.
 - **No hay fotos.** Los documentos son PDF, CSV y XLSX generados. El plano de mediciones es un dibujo de líneas, no una foto.
-- **Fuera de la búsqueda pública.** La ficha profesional está oculta del buscador y no disponible.
+- **Fuera de la búsqueda pública.** La ficha profesional está oculta del buscador y del mapa y no disponible. Desde el 1-dic-2026 (decisión de Isaac) abre por enlace directo en test, `/profesionales/sanchez-monge-construccion`, para revisar «Solicitar cotización» y «Ver perfil». La base cambia la dirección al nombre comercial más 10 caracteres del id, así que el seed (`sections/core.mjs`) guarda la dirección corta como alias.
 - **Sitio público solo en test.** El sitio de la empresa se publica en `/sitio/sanchez-monge-construccion`, y el formulario de contacto queda público por enlace.
 
 ## Cuentas

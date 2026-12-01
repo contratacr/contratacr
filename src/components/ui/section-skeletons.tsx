@@ -1,5 +1,6 @@
 import { Navbar } from "@/components/layout/navbar";
 import { cn } from "@/lib/utils";
+import { MarcaDeEsqueleto } from "./skeleton-continuity";
 
 // El esqueleto del panel: lo usa la propia pantalla mientras resuelve sesión y
 // datos, no una frontera de ruta. Las rutas ya no tienen pantalla de carga —
@@ -45,6 +46,7 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
       <>
       <div className="hidden lg:block"><PanelSkeleton /></div>
       <div className="min-h-screen bg-white lg:hidden" aria-busy="true" role="status">
+        <MarcaDeEsqueleto />
         <BarraSuperior />
         <div className="mx-auto w-full max-w-xl space-y-3 px-4 pt-6 lg:max-w-4xl lg:px-8 lg:pt-8">
           {[0, 1, 2, 3].map((fila) => (
@@ -63,6 +65,7 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
   }
   return (
     <div className="min-h-screen bg-white" aria-busy="true" role="status">
+      <MarcaDeEsqueleto />
       <BarraSuperior />
       {/* Hasta 1023px: la forma del teléfono (una columna). De 1024px en
           adelante: la forma REAL del panel de escritorio —tarjeta de cabecera

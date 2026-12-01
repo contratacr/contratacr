@@ -23,8 +23,9 @@ export function TeamShell({accountId}:{accountId:string}){
  // section shows the same placeholder shape as the other Pro lists instead of a line of text that jumps.
  // Wait for the session and the access check so the team screen mounts once (never re-parented).
  // Fix 13: while the session loads, show a visible loading state instead of an empty frame.
- if(loading)return <PanelListSkeleton compacto rows={3} className="p-6"/>;
- if(user&&user.id===accountId&&!access.ready&&!access.error)return <PanelListSkeleton compacto rows={3} className="p-6"/>;
+ // Same gate as ProSpace (2026-12-01): it takes over from the route skeleton (loading.tsx), so it shows at once and
+ // sits in <main> like the page that follows; the section skeleton after it then continues it (one skeleton, no blank).
+ if(loading||user&&user.id===accountId&&!access.ready&&!access.error)return <main className="p-6" aria-busy="true"><PanelListSkeleton compacto rows={3} inmediato/></main>;
  if(!user||user.id!==accountId||!access.enabled)return space;
  // Gaps round (2026-11-17): same Pro chrome as every other section (no «Volver a Pro», no second header).
  return <ProFrame tab="pro_team" labels={proSectionLabels(en)} navigating={false}><ProTeamSection accountId={accountId}/></ProFrame>;

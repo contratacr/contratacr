@@ -25,6 +25,34 @@ const excepciones = [
       "Solo llega por next-intl -> @parcel/watcher, el vigilante de archivos del extractor de mensajes " +
       "en desarrollo; los patrones los fija el proyecto, ninguna entrada de usuarios llega ahí.",
   },
+  {
+    id: "GHSA-7487-9gcw-9w8w",
+    paquete: "websocket-driver",
+    vence: "2026-12-10",
+    motivo:
+      "Consumo de memoria con fragmentos vacíos. " +
+      "Solo llega por firebase-admin -> @firebase/database-compat -> @firebase/database -> faye-websocket, el " +
+      "cliente de Realtime Database, que la app no usa: el Worker importa solo firebase-admin/app y " +
+      "firebase-admin/messaging (push), y desde ahí ninguna cadena de require llega a lib/database ni a @firebase; " +
+      "la compilación OpenNext del 30-nov-2026 no contiene @firebase, faye-websocket ni websocket-driver. Además los " +
+      "avisos son del lado servidor de WebSocket. Los otros 3 avisos ya se corrigen con el override websocket-driver " +
+      "0.8.0 (16-nov-2026). Este necesita 0.8.1, del 26-nov-2026, que tiene menos de 2 semanas. " +
+      "Pendiente: override websocket-driver ^0.8.1 desde el 10-dic-2026.",
+  },
+  {
+    id: "GHSA-v674-7268-hvqh",
+    paquete: "websocket-driver",
+    vence: "2026-12-10",
+    motivo:
+      "Consumo de memoria con datos recibidos tras cerrar el socket. " +
+      "Solo llega por firebase-admin -> @firebase/database-compat -> @firebase/database -> faye-websocket, el " +
+      "cliente de Realtime Database, que la app no usa: el Worker importa solo firebase-admin/app y " +
+      "firebase-admin/messaging (push), y desde ahí ninguna cadena de require llega a lib/database ni a @firebase; " +
+      "la compilación OpenNext del 30-nov-2026 no contiene @firebase, faye-websocket ni websocket-driver. Además los " +
+      "avisos son del lado servidor de WebSocket. Los otros 3 avisos ya se corrigen con el override websocket-driver " +
+      "0.8.0 (16-nov-2026). Este necesita 0.8.1, del 26-nov-2026, que tiene menos de 2 semanas. " +
+      "Pendiente: override websocket-driver ^0.8.1 desde el 10-dic-2026.",
+  },
 ];
 
 const hoy = new Date().toISOString().slice(0, 10);

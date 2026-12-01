@@ -202,7 +202,11 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
   useEffect(() => {
     const cached = readCachedNotifications(user?.id) as Notification[] | null;
     queueMicrotask(() => {
-      setNotificationState({ userId: user?.id, items: cached ?? [] });
+      // Sin nada guardado todavía NO se sabe si la lista está vacía: el estado no se adjudica a la persona y la
+      // lista sigue al caché compartido. Antes quedaba «esta persona: []», y cuando la campana guardaba sus avisos
+      // (antes que la consulta de esta lista) se pintaba «No tiene notificaciones» un instante antes de los datos
+      // (revisión visual de Pro, 2026-12-01).
+      setNotificationState({ userId: cached ? user?.id : undefined, items: cached ?? [] });
       // El caché guarda también la lista vacía, así que "no hay nada" (lista
       // vacía guardada) y "aún no se sabe" (sin entrada) sí se distinguen: solo
       // la segunda espera. Antes una cuenta sin notificaciones veía el esqueleto

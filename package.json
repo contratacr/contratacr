@@ -124,6 +124,8 @@
     "uuid": "11.1.1",
     "@node-minify/core": {
       "glob": "10.5.0"
-    }
+    },
+    "websocket-driver": "0.8.0",
+    "websocket-extensions": "0.2.0"
   }
 }

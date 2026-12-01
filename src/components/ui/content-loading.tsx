@@ -3,6 +3,7 @@
 import type { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
+import { useEsqueletoInmediato } from "./skeleton-continuity";
 
 export function Skeleton({ className, immediate = false }: { className: string; immediate?: boolean }) {
   return <span aria-hidden className={`${immediate ? "" : "ccr-delayed-loading "}ccr-skeleton-shimmer block ${className}`} />;
@@ -26,6 +27,7 @@ export function PanelListSkeleton({
   withSearch = false,
   withHeader = false,
   compacto = false,
+  inmediato,
   className,
 }: {
   rows?: number;
@@ -35,32 +37,38 @@ export function PanelListSkeleton({
   withHeader?: boolean;
   /** Filas de dos líneas (cotizaciones): la de tres líneas medía 114 px donde llegan 76. */
   compacto?: boolean;
+  /**
+   * Sin la espera de 180 ms. Sin indicarlo se decide solo: se ve en el acto cuando releva a otro esqueleto
+   * (skeleton-continuity.tsx), así una página muestra un esqueleto continuo y no esqueleto, blanco y esqueleto.
+   */
+  inmediato?: boolean;
   className?: string;
 }) {
   const t = useTranslations("loading");
+  const sinEspera = useEsqueletoInmediato(inmediato);
 
   return (
-    <div data-panel-loading="" className={cn("ccr-delayed-loading space-y-4", className)} aria-busy="true" role="status">
+    <div data-panel-loading="" className={cn(!sinEspera && "ccr-delayed-loading", "space-y-4", className)} aria-busy="true" role="status">
       <span className="sr-only">{t("generic")}</span>
       {withHeader && (
         // La cabecera real de Empleos/Promociones: título de 32 px y el botón
         // de publicar de 44 px; sin ella la lista llegaba 120 px más abajo.
         <div className="mb-5 flex flex-col gap-4">
-          <Skeleton className="h-8 w-40 rounded-full" />
-          <Skeleton className="h-11 w-full rounded-full" />
+          <Skeleton immediate={sinEspera} className="h-8 w-40 rounded-full" />
+          <Skeleton immediate={sinEspera} className="h-11 w-full rounded-full" />
         </div>
       )}
       {withSearch && (
         <div className="rounded-2xl border border-[#e5e7eb] bg-white p-3 shadow-sm">
-          <Skeleton className="h-11 w-full rounded-xl" />
+          <Skeleton immediate={sinEspera} className="h-11 w-full rounded-xl" />
         </div>
       )}
       {withTabs && (
         // Misma geometría que `StatusFilterTabs`: pastilla segmentada de 36px, a lo ancho.
         <div className="flex w-full gap-1 rounded-xl bg-[#e6edf4] p-1">
-          <Skeleton className="h-9 flex-1 rounded-lg" />
-          <Skeleton className="h-9 flex-1 rounded-lg" />
-          <Skeleton className="h-9 flex-1 rounded-lg" />
+          <Skeleton immediate={sinEspera} className="h-9 flex-1 rounded-lg" />
+          <Skeleton immediate={sinEspera} className="h-9 flex-1 rounded-lg" />
+          <Skeleton immediate={sinEspera} className="h-9 flex-1 rounded-lg" />
         </div>
       )}
       <div className="space-y-3">
@@ -71,13 +79,13 @@ export function PanelListSkeleton({
           // es ancha; la forma es la misma.
           <div key={index} className="rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5">
             <div className="flex items-start gap-3 lg:gap-4">
-              <Skeleton className="h-11 w-11 shrink-0 rounded-xl" />
+              <Skeleton immediate={sinEspera} className="h-11 w-11 shrink-0 rounded-xl" />
               <div className="min-w-0 flex-1 space-y-2.5">
-                <Skeleton className="h-4 w-2/3 rounded-full lg:w-1/4" />
-                <Skeleton className="h-3 w-1/2 rounded-full lg:w-1/3" />
-                {!compacto && <Skeleton className="h-3 w-5/6 rounded-full lg:w-1/4" />}
+                <Skeleton immediate={sinEspera} className="h-4 w-2/3 rounded-full lg:w-1/4" />
+                <Skeleton immediate={sinEspera} className="h-3 w-1/2 rounded-full lg:w-1/3" />
+                {!compacto && <Skeleton immediate={sinEspera} className="h-3 w-5/6 rounded-full lg:w-1/4" />}
               </div>
-              <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
+              <Skeleton immediate={sinEspera} className="h-6 w-6 shrink-0 rounded-full" />
             </div>
           </div>
         ))}

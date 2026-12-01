@@ -1,7 +1,11 @@
 // Core: the demo company's accounts (owner, five team members, one linked client: all fictitious, @contratacr.test),
 // the owner's active Pro grant, a hidden professionals row, and the workspace document (clients, projects/work,
 // catalogue, quotes, inventory movements, availability). Dates spread over the last 6 months and the next 3.
+import {createClient} from '@supabase/supabase-js';
 import {ACCOUNTS,DEMO_NAME,DEMO_MARKER,demoPasswords,must,tid,crTime,crDate,appModules} from '../lib.mjs';
+
+/** Short address of the demo profile, kept as an alias of the real slug (test only). */
+export const DEMO_PROFILE_LINK='sanchez-monge-construccion';
 
 // Client email: fictitious, reserved .test domain (never deliverable). No phone numbers anywhere in the demo.
 const mail=key=>`${key}.cliente.demo@contratacr.test`;
@@ -110,6 +114,28 @@ export async function seed(ctx){
    business_name:DEMO_NAME,account_type:'empresa',bio,oculto_del_buscador:true,is_available:false,availability_public:false,
    verification_status:'pending',created_app_environment:'pro-demo'},{onConflict:'profile_id',ignoreDuplicates:true}));
   else await must('professional hidden',db.from('professionals').update({business_name:DEMO_NAME,bio,oculto_del_buscador:true,is_available:false,availability_public:false}).eq('profile_id',ctx.owner));
+  // Direct link on test (Isaac, 2026-12-01): the profile stays out of search and the map, but opens by link so «Solicitar
+  // cotización» and «Ver perfil» on a proposal can be reviewed. The database rewrites the slug from the trade name
+  // («sanchez-monge-construccion-y-remodelacion-<10 characters of the id>», migration 256), so the short address
+  // never existed and gave «Perfil no encontrado». It is kept as an alias (the profile query resolves aliases).
+  const row=await must('professional slug',db.from('professionals').select('id,slug,is_banned,category_id').eq('profile_id',ctx.owner).maybeSingle());
+  if(row){
+   const alias=await must('profile alias read',db.from('professional_slug_aliases').select('professional_id').eq('slug',DEMO_PROFILE_LINK).maybeSingle());
+   if(alias&&alias.professional_id!==row.id)throw new Error(`the address /profesionales/${DEMO_PROFILE_LINK} belongs to another professional`);
+   if(!alias)await must('profile alias',db.from('professional_slug_aliases').insert({slug:DEMO_PROFILE_LINK,professional_id:row.id}));
+   if(row.is_banned)await must('profile not banned',db.from('professionals').update({is_banned:false}).eq('id',row.id));
+   // «Solicitar cotización» needs the profile's category (professional-schedule.tsx); without one the profile showed only
+   // WhatsApp. Set only when empty, so a category chosen in the app is kept.
+   if(!row.category_id)await must('profile category',db.from('professionals').update({category_id:'construccion'}).eq('id',row.id).is('category_id',null));
+   log('profile',`/profesionales/${DEMO_PROFILE_LINK} -> /profesionales/${row.slug}${alias?'':' (alias added)'}`);
+   // What a visitor gets (anon key, same read as the profile page). Logged so a failure is not mistaken for the page.
+   const anonKey=(process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY||'').trim();
+   if(anonKey){
+    const visitor=createClient(process.env.NEXT_PUBLIC_SUPABASE_URL.trim(),anonKey,{auth:{autoRefreshToken:false,persistSession:false}});
+    const seen=await visitor.from('professionals').select('id').eq('slug',row.slug).maybeSingle();
+    log('profile',`public read: ${seen.error?`error ${seen.error.code||''} ${seen.error.message}`:seen.data?'visible':'not visible'}`);
+   }
+  }
  }
  // 2. Workspace document, validated with the same schema and transition rules as PUT /api/pro/workspace.
  const app=appModules("export {businessSchema,emptyBusiness} from './src/lib/pro/business';export {validateWorkspaceTransition} from './src/lib/pro/validate-transition';");

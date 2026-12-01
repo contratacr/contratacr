@@ -177,8 +177,12 @@ export function BusinessPanel({
   const [localSearch, setLocalSearch] = useState(""), [localFilter, setLocalFilter] = useState("all");
   const search=catalog?.search??localSearch, filter=catalog?.filter??localFilter;
   const setSearch=catalog?.setSearch??setLocalSearch, setFilter=catalog?.setFilter??setLocalFilter;
+  // Carga inmediata (2026-12-01): on the job's own route the record is known from the address, so the first render
+  // already shows its skeleton. Waiting for the effect below left one blank frame between the section skeleton and the
+  // record skeleton (Pro visual review: «skeleton, blank, skeleton» on every /dashboard/pro/trabajo/<id> page).
+  const routeDetail=jobRoute&&!params.get("editar")&&params.get("nueva")!=="1"&&!params.get("movimiento")?params.get(section==="Clientes"?"cliente":section==="Inventario"?"producto":"cita"):null;
   const [editing, setEditing] = useState<string | null>(null),
-    [detail, setDetail] = useState<string | null>(null),
+    [detail, setDetail] = useState<string | null>(routeDetail),
     [stock, setStock] = useState<string | null>(null);
   const submitLock = useRef(false),detailRequest=useRef(0),discardPrompt=useRef(false);
   const pendingClose=useRef<'edit'|'stock'|null>(null),[closeCheck,setCloseCheck]=useState(0);
@@ -190,7 +194,7 @@ export function BusinessPanel({
   const warnNested=useCallback(()=>setNestedWarning(true),[]);
   useProChildGuard(nestedBlocked||finishing||writeBlocked,writeBlocked?()=>setFormError(tr("Compruebe el guardado antes de salir.","Check the saved result before leaving.")):warnNested);
   const [editReady,setEditReady]=useState(false),[editFailed,setEditFailed]=useState(false),[editRetry,setEditRetry]=useState(0);
-  const [detailBusy,setDetailBusy]=useState(false),[detailFailed,setDetailFailed]=useState(false);
+  const [detailBusy,setDetailBusy]=useState(()=>!!routeDetail&&!!(catalog?.detail??agenda?.detail)),[detailFailed,setDetailFailed]=useState(false);
   const [service, setService] = useState("");
   const [catalogItemType,setCatalogItemType]=useState<"product"|"service">("product");
   const [legacyQuote, setLegacyQuote] = useState(params.get("anterior") || "");
@@ -226,7 +230,8 @@ export function BusinessPanel({
     // Round 1 (2026-11-12): re-opening the record that is already on screen (a URL change inside the
     // job, e.g. from a nested view) refreshes it quietly; a transient failure keeps the open job
     // instead of replacing it with «No se pudo cargar el registro».
-    const already=detail===id&&!detailFailed;
+    // Still loading (the job route's first load) is not «already on screen»: a failure must show as such.
+    const already=detail===id&&!detailFailed&&!detailBusy;
     const request=++detailRequest.current;setDetail(id);setDetailFailed(false);if(!already)setDetailBusy(!!detailLoader.current);
     if(detailLoader.current){const ok=await detailLoader.current(id);if(request===detailRequest.current){if(!(already&&!ok))setDetailFailed(!ok);setDetailBusy(false);}}
   }
@@ -895,7 +900,7 @@ export function BusinessPanel({
             variant="pills"
             limpiable={false}
           />}
-          <ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Buscar producto, servicio o código","Search product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/>
+          <ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Producto, servicio o código","Product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/>
           </>}
           {(search.trim()||(filter!=="all"&&filter!=="archived"))&&section!=="Agenda"&&<div><Button variant="ghost" onClick={()=>{setSearch("");setFilter(filter==="archived"?"archived":"all");setVisible(20);}}>{ux("clearFilters")}</Button></div>}
           {(catalog?.loading||agenda?.loading)&&!list.length ? <PanelListSkeleton rows={3} compacto/> : !list.length ? (
