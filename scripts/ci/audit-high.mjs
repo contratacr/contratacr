@@ -7,6 +7,16 @@ import { spawnSync } from "node:child_process";
 
 const excepciones = [
   {
+    id: "GHSA-ghv9-86vm-4v8m",
+    paquete: "cross-spawn",
+    vence: "2026-12-14",
+    motivo:
+      "Inyección de comandos solo en Windows al lanzar archivos .bat/.cmd. Llega en 7.0.6 por herramientas de " +
+      "compilación y de línea de comandos (@capacitor/cli, la compilación de OpenNext vía foreground-child, eslint), " +
+      "nunca por el Worker; CI corre en Linux y el desarrollo en macOS. Las versiones arregladas (7.1.0-7.1.2 y 8.0.0, " +
+      "del 28 y 29-nov-2026) tienen menos de 2 semanas. Pendiente: override cross-spawn ^7.1.2 desde el 13-dic-2026.",
+  },
+  {
     id: "GHSA-fc5q-39xc-vjpf",
     paquete: "picomatch",
     vence: "2026-12-15",

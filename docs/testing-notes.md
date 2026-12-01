@@ -701,3 +701,12 @@ Regresión completa, segunda tanda (2026-12-01):
 - [ ] Teléfono, Completar perfil → un paso → flecha: vuelve a la lista y luego tocar "Precio" abre Servicios en el campo del precio (la dirección y la pantalla coinciden).
 - [ ] Teléfono, Mi panel → Currículum: abrir el editor, recargar y tocar la flecha de la barra vuelve a la lista de currículums, no a la portada del panel.
 - (2026-12-01) Sin cambio visible: la prueba del selector "Agregar servicio" busca su botón real, «Solicitar servicio» / «Request service».
+
+## Pendiente: CV vacío creado al abrir Currículum (2026-12-01)
+
+- [ ] Al abrir Mi panel → Currículum sin documentos guardados en el navegador (otro dispositivo o navegador borrado), el editor crea solo un documento vacío con el nombre del servicio, y la sincronización con la cuenta (`src/components/dashboard/cv-builder.tsx`, cerca de la línea 665) lo sube aunque nadie lo haya editado. Cada visita deja un CV vacío más en la cuenta.
+- Síntoma en la regresión completa: `cv-editor-navegacion` :47, :63 y :124 fallan en cadena (una prueba anterior que abre Currículum deja ese documento y :47 encuentra la lista en lugar del editor). Corridas 46607683257 y 46632585180.
+- Arreglo propuesto, sin aplicar por decisión de Isaac (el área se está corrigiendo en producción): no subir el documento creado solo hasta que se edite. Parche: `/private/tmp/claude-501/-Users-contratacr/856767fe-101a-4aaa-8927-aa0cf5e87baa/scratchpad/cv-builder-untouched-doc.patch`.
+- [ ] Verificar si se replica después de traer el arreglo de prod.
+
+Seguridad (2026-12-01): `audit:high` acepta hasta el 14-dic-2026 el aviso de cross-spawn (GHSA-ghv9-86vm-4v8m, solo Windows, herramientas de compilación). Pendiente: override a cross-spawn ^7.1.2 desde el 13-dic-2026.
