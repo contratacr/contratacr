@@ -720,3 +720,10 @@ Datos nuevos de la demostración (sección `marketplace` de `scripts/pro/demo`, 
 - [ ] «Asistente administrativa de proyectos», sin postulantes: la clienta de demostración abre `/empleos/<id>/postular` y ve el selector de CV y las preguntas.
 - [ ] La clienta de demostración tiene dos solicitudes guiadas enviadas solo a la empresa («Solicitar cotización»): «Pintura interior de sala y dos cuartos», con la propuesta de la empresa (rango ₡185 000 a ₡240 000, empieza la próxima semana), y «Fuga de agua en el baño principal», sin propuesta: la empresa ve «Enviar propuesta».
 - [ ] Ninguna de esas solicitudes aparece en `/solicitudes` para otras cuentas (van dirigidas a la empresa).
+
+Arreglos de la primera revisión visual (corrida 46726213684, artefacto `pro-visual-review`):
+- [ ] Mis empleos (teléfono, 375 px): un empleo con título de tres líneas ya no se sale por arriba de su tarjeta; la fila crece con el texto (antes medía 96 px fijos).
+- [ ] Solicitud con propuesta propia (vista del profesional): el botón principal dice «Cambiar propuesta» en lugar de «Enviar propuesta» cuando ya envió la suya.
+- [ ] Barra inferior de Pro en el teléfono (375 px): «Cotizaciones» activa ya no se parte en «Cotizacion / es»; la pestaña activa cambia de color, no de grosor.
+- [ ] Encabezado de un trabajo (teléfono): cada fecha y hora del período queda entera («10:00 a. m.» no se parte entre «a.» y «m.»).
+- [ ] Tareas (teléfono): los filtros Fecha, Trabajo y Responsable pasan a dos por fila y el texto de cada lista se lee completo (antes «Todas la…», «Cualquie…»).

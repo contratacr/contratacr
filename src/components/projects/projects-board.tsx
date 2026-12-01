@@ -79,6 +79,7 @@ const COPY = {
     ficha: "Solicitud",
     escribir: "WhatsApp",
     enviarPropuesta: "Enviar propuesta",
+    cambiarPropuesta: "Cambiar propuesta",
     algoMas: "Algo más",
     llamar: "Llamar",
     publicado: "Publicado por",
@@ -124,6 +125,7 @@ const COPY = {
     ficha: "Request",
     escribir: "WhatsApp",
     enviarPropuesta: "Send proposal",
+    cambiarPropuesta: "Change proposal",
     algoMas: "Anything else",
     llamar: "Call",
     publicado: "Posted by",
@@ -150,7 +152,9 @@ const COPY = {
 
 /** Escribirle al cliente. El número no está en la página: se pide al tocar, y
  *  la ruta exige cuenta profesional (ver /api/contact/project-lead). */
-function BotonEscribir({ proyecto, className = "" }: { proyecto: ProyectoPublico; className?: string }) {
+// tienePropia: el profesional ya envió su propuesta a esta solicitud; el botón de la ficha dice «Cambiar propuesta»
+// (2026-12-01, revisión visual: seguía diciendo «Enviar propuesta» encima de «Su propuesta»).
+function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proyecto: ProyectoPublico; className?: string; tienePropia?: boolean }) {
   const locale = marketplaceLocale(useLocale());
   const copy = COPY[locale];
   const [cargando, setCargando] = useState(false);
@@ -226,7 +230,7 @@ function BotonEscribir({ proyecto, className = "" }: { proyecto: ProyectoPublico
         onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (!irAPropuesta()) routerContacto.push(`${rutaProyecto(proyecto)}?propuesta=1`); }}
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-base font-semibold text-white transition hover:bg-[#0089bb]", className)}
       >
-        <span className="break-words">{copy.enviarPropuesta}</span>
+        <span className="break-words">{tienePropia ? copy.cambiarPropuesta : copy.enviarPropuesta}</span>
       </button>
     );
   }
@@ -830,7 +834,7 @@ export function ProjectsBoard({
                           </Link>
                         ) : (
                           <>
-                            <BotonEscribir proyecto={ficha} className="w-auto min-w-[9.5rem] px-6" />
+                            <BotonEscribir proyecto={ficha} className="w-auto min-w-[9.5rem] px-6" tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
                             <SaveItemButton grande className="w-auto px-6" itemType="project" itemId={ficha.id} snapshot={retrato(ficha)} userId={currentUserId} />
                           </>
                         )}
@@ -895,7 +899,7 @@ export function ProjectsBoard({
                             {copy.administrar}
                           </Link>
                         ) : (
-                          <BotonEscribir proyecto={ficha} />
+                          <BotonEscribir proyecto={ficha} tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
                         )}
                       </AccionesAlPie>
                     </article>
@@ -938,7 +942,7 @@ export function ProjectsBoard({
                       </div>
                     ) : (
                       <>
-                        <BotonEscribir proyecto={ficha} />
+                        <BotonEscribir proyecto={ficha} tienePropia={!!(solicitud && solicitud.projectId === ficha.id && solicitud.own)} />
                         <SaveItemButton grande itemType="project" itemId={ficha.id} snapshot={retrato(ficha)} userId={currentUserId} />
                       </>
                     )}

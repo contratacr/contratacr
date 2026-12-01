@@ -16,7 +16,7 @@ export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:s
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T00:00:00Z'));
  const chips=[facts?.estimateAccepted&&facts.phase!=='estimate_accepted'?(en?'Quote accepted':'Cotización aceptada'):null,facts?.contractStatus==='accepted'&&facts.phase!=='contracted'?(en?'Contract accepted':'Contrato aceptado'):facts?.contractStatus==='shared'&&facts.phase!=='contract_sent'?(en?'Contract sent':'Contrato enviado'):null].filter(Boolean);
  const hasDates=!!(period.start||period.end);
- const periodText=hasDates?<>{period.format(period.start)} — {period.format(period.end)}</>:facts?.planStart&&facts.planEnd?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:(en?'Not scheduled':'Sin programar');
+ const periodText=hasDates?<><span className="whitespace-nowrap">{period.format(period.start)}</span> — <span className="whitespace-nowrap">{period.format(period.end)}</span></>:facts?.planStart&&facts.planEnd?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:(en?'Not scheduled':'Sin programar');
  // Round 9: one line on the job page — phase chip · milestones · dates.
  if(compact)return <>
   <span data-work-stage className="rounded-full bg-[#eaf7fb] px-2.5 py-0.5 text-xs font-bold text-[#008bb5]">{facts?labels[facts.phase][en?1:0]:fallbackStage}</span>
@@ -26,7 +26,7 @@ export function WorkHeader({workId,fallbackStage,period,compact=false}:{workId:s
  return <>
   <p data-work-stage>{facts?labels[facts.phase][en?1:0]:fallbackStage}</p>
   {chips.length>0&&<p data-work-milestones className="text-sm text-[#52627a]">{chips.join(' · ')}</p>}
-  <p data-work-period>{hasDates?<>{period.format(period.start)} — {period.format(period.end)}</>:facts?.planStart&&facts.planEnd?(en?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`):(en?'Not scheduled':'Sin programar')}</p>
+  <p data-work-period>{hasDates?<><span className="whitespace-nowrap">{period.format(period.start)}</span> — <span className="whitespace-nowrap">{period.format(period.end)}</span></>:facts?.planStart&&facts.planEnd?(en?`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`:`Plan: ${day(facts.planStart)} – ${day(facts.planEnd)}`):(en?'Not scheduled':'Sin programar')}</p>
  </>;
 }
 /**

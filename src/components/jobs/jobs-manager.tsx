@@ -192,7 +192,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
             const isOpen = openId === job.id;
             return (
               <article key={job.id} className="relative overflow-visible rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
-                <button type="button" onClick={() => setOpenId(isOpen ? null : job.id)} aria-expanded={isOpen} className="flex h-24 w-full items-center gap-3 px-4 text-left sm:gap-4 sm:px-5">
+                <button type="button" onClick={() => setOpenId(isOpen ? null : job.id)} aria-expanded={isOpen} className="flex min-h-24 w-full items-center gap-3 px-4 py-3 text-left sm:gap-4 sm:px-5">
                   {/* Empleos era la única de las tres listas del panel sin caja al
                       inicio: la fila arrancaba en el título y no se alineaba con
                       Mis proyectos ni con Mis promociones. */}
