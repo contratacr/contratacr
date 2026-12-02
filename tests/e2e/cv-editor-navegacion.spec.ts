@@ -151,9 +151,12 @@ test.describe("editor de currículum", () => {
     // vista. Al estrenar la sección, irAlInicio() insiste arriba ~600 ms y solo lo
     // corta un gesto (touchmove/wheel); el desplazamiento de Playwright no lo es.
     await expect(async () => {
-      await lienzo.scrollIntoViewIfNeeded();
+      // Centrado: la barra fija de abajo (Atrás / Revisar) tapa el lienzo si solo
+      // queda "a la vista" (en WebKit pasaba), y el ratón firmaría sobre la barra.
+      await lienzo.evaluate((e) => e.scrollIntoView({ block: "center" }));
       await expect(lienzo).toBeInViewport({ ratio: 1, timeout: 500 });
       const caja = (await lienzo.boundingBox())!;
+      expect(await lienzo.evaluate((e, [x, y]) => document.elementFromPoint(x, y) === e, [caja.x + caja.width / 2, caja.y + caja.height / 2])).toBe(true);
       await page.mouse.move(caja.x + 20, caja.y + caja.height / 2);
       await page.mouse.down();
       await page.mouse.move(caja.x + caja.width / 2, caja.y + 15, { steps: 8 });

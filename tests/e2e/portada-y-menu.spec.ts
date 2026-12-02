@@ -300,7 +300,10 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await page.goto("/solicitudes", { waitUntil: "commit" });
     const campana = page.locator("nav.ccr-native-bottom-nav").getByRole("link", { name: "Notificaciones" });
     await campana.waitFor({ state: "attached" });
-    await campana.tap({ force: true });
+    // Sin force: la barra se anima al montarse y, con force, el toque caía en
+    // coordenadas viejas (sobre un div, no sobre el enlace) y no navegaba. Así
+    // Playwright espera a que esté quieta y reciba el toque, que es lo que hace un dedo.
+    await campana.tap();
     await expect(page).toHaveURL(/\/notificaciones/, { timeout: 5_000 });
   });
 
