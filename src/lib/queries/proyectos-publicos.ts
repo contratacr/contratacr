@@ -176,11 +176,16 @@ export async function cargarProyectoDelDueno(tramo: string, userId: string | nul
 export async function idsDeMisProyectos(
   supabase: SupabaseClient,
   userId: string | null | undefined,
+  { estricto = false }: { estricto?: boolean } = {},
 ): Promise<string[]> {
   if (!userId) return [];
   // En cualquier estado: una cerrada también es suya, y su ficha no puede
   // ofrecerle escribirse a sí mismo (18-nov-2026).
-  const { data, error } = await supabase.from("projects").select("id").eq("client_id", userId);
+  let { data, error } = await supabase.from("projects").select("id").eq("client_id", userId);
+  // La ficha de UNA solicitud (estricto) no convierte un error en «no tiene solicitudes»: la persona dueña la vería como
+  // ajena (con «Enviar propuesta» y sin sus propuestas). Se reintenta una vez y, si sigue fallando, la pantalla falla.
+  if (error && estricto) ({ data, error } = await supabase.from("projects").select("id").eq("client_id", userId));
+  if (error && estricto) throw new Error("No se pudieron leer las solicitudes de la persona");
   if (error) return [];
   return ((data ?? []) as Array<{ id: string }>).map((fila) => String(fila.id));
 }

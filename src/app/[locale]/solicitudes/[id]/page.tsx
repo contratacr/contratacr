@@ -78,7 +78,7 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
   // El tablero solo trae los abiertos. Si el proyecto ya se finalizó o se
   // canceló, su DUEÑO tiene que poder abrirlo igual —es suyo, y desde el panel
   // hay un enlace directo—: antes eso daba «página no encontrada».
-  const [{ proyectos, detalle }, mios] = await Promise.all([resolverProyecto(id, user?.id), idsDeMisProyectos(supabase, user?.id)]);
+  const [{ proyectos, detalle }, mios] = await Promise.all([resolverProyecto(id, user?.id), idsDeMisProyectos(supabase, user?.id, { estricto: true })]);
   if (!detalle) notFound();
   const solicitud = await vistaDeSolicitud(detalle.id, detalle.title, user?.id ?? null, mios.includes(detalle.id), (await searchParams)?.propuesta === "1");
   if (!mios.includes(detalle.id)) {

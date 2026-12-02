@@ -217,7 +217,7 @@ test.describe("Pro visual review (test, demo company)", () => {
               await Promise.all([page.waitForURL(/\/profesionales\//, { timeout: 20_000 }).catch(() => undefined), link.click()]);
               await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
               // The profile must be drawn, not still its skeleton: wait for its name, then take the picture.
-              const drawn = await page.locator("main h1").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+              const drawn = await page.getByRole("heading", { level: 1 }).first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
               await page.waitForTimeout(800);
               const second = join(dir, `${s.id}--ver-perfil.png`);
               await page.screenshot({ path: second, fullPage: true, animations: "disabled", caret: "hide" });
