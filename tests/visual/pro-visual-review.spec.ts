@@ -216,11 +216,13 @@ test.describe("Pro visual review (test, demo company)", () => {
             if (await link.isVisible().catch(() => false)) {
               await Promise.all([page.waitForURL(/\/profesionales\//, { timeout: 20_000 }).catch(() => undefined), link.click()]);
               await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
+              // The profile must be drawn, not still its skeleton: wait for its name, then take the picture.
+              const drawn = await page.locator("main h1").first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
               await page.waitForTimeout(800);
               const second = join(dir, `${s.id}--ver-perfil.png`);
               await page.screenshot({ path: second, fullPage: true, animations: "disabled", caret: "hide" });
               const notFound = await page.getByText(/Perfil no encontrado/i).first().isVisible().catch(() => false);
-              then = { ok: !notFound && /\/profesionales\//.test(page.url()), screenshot: `capturas/${vp.name}/${s.id}--ver-perfil.png`, ...(notFound ? { why: `«Perfil no encontrado» at ${new URL(page.url()).pathname}` } : {}) };
+              then = { ok: drawn && !notFound && /\/profesionales\//.test(page.url()), screenshot: `capturas/${vp.name}/${s.id}--ver-perfil.png`, ...(notFound ? { why: `«Perfil no encontrado» at ${new URL(page.url()).pathname}` } : !drawn ? { why: "the profile stayed on its skeleton for 30 s" } : {}) };
             } else then = { ok: false, why: "no «Ver perfil» link on the page" };
           }
           const record = {
