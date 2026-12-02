@@ -1148,6 +1148,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // bug). Meaningful deep-links (support tickets, gated pages) carry their OWN
   // ?redirect= via the proxy and are still honored by /login.
   const loginHref = "/login";
+  const quotesToolHref = "/dashboard/profesional?mode=offer&tab=quotes";
 
   // `isPro` = the account can OFFER services (Airbnb "host" capability). Auth
   // metadata is the fast path; the canonical professional row repairs stale
@@ -2170,7 +2171,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             (catálogo, clientes, facturación) son de Pro y viven
                             en su panel, no aquí. */}
                         <div className="mx-3 my-2 h-px bg-gray-100" aria-hidden />
-                        <p className="px-3 pb-1 pt-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#7a899d]">{t("freeTools")}</p>
+                        <p className="px-3 pb-1 pt-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#7a899d]">{t("tools")}</p>
+                        {/* Cotizaciones es del profesional: quien no ha iniciado sesión va al
+                            login y vuelve aquí; quien no es profesional, a ofrecer servicios. */}
+                        <Link href={isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional"} prefetch={false} onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <FileText className="h-5 w-5 shrink-0" />
+                          {t("quotes")}
+                        </Link>
                         <Link href="/dashboard/profesional?tab=cv" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                           <FileUser className="h-5 w-5 shrink-0" />
                           {t("createResume")}
@@ -2987,7 +2994,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <div className="ccr-menu-sub">
                       {[
                         // Cotizaciones es del profesional; el CV y la carta, de todos.
-                        ...(isPro ? [{ href: "/dashboard/profesional?mode=offer&tab=quotes", k: "quotes" as const }] : []),
+                        { href: isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional", k: "quotes" as const },
                         { href: "/dashboard/profesional?tab=cv", k: "createResume" as const },
                         { href: "/dashboard/profesional?tab=carta", k: "createCoverLetter" as const },
                       ].map((o) => (
