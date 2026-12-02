@@ -163,7 +163,7 @@ No regression suite can prove literally every possible user-data combination or 
   local Supabase stack, synthetic seed, isolation contracts, surface ownership,
   typecheck, lint and `next build`. It does **not** open a browser.
 - **Run workflow** (Actions > Regression Tests, branch `test`) additionally runs
-  the exhaustive Playwright release regression in four shards against
+  the exhaustive Playwright release regression in ten parallel shards against
   `next start` on the runner loopback, then requires zero failures, flakies and
   unexpected skips. This is the release gate; it is never triggered by a push.
 
