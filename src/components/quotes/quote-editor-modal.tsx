@@ -321,7 +321,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
-                    <input value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value })} maxLength={140} placeholder={t("itemDescription")} className={campo} />
+                    <input value={r.description} onChange={(e) => setRow(r.id, { description: e.target.value })} maxLength={140} placeholder={t("itemDescription")} aria-label={t("itemDescription")} className={campo} />
                     {/* Rótulos a la vista en vez de dentro del campo: «Precio (₡)»
                         no cabía como marcador y se cortaba en el teléfono. */}
                     <div className="mt-2 grid grid-cols-[5.5rem_minmax(0,1fr)] items-end gap-2">

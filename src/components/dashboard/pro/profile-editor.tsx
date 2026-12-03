@@ -401,10 +401,13 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
       return !username || isValidUsername(username);
     });
 
+  const nameRequiredMessage = locale === "en" ? "Full name is required." : "El nombre completo es obligatorio.";
+  const descriptionRequiredMessage = locale === "en" ? "Description is required." : "La descripción es obligatoria.";
+
   function sectionValidationError(sectionId: string | null): string | null {
     if (sectionId === "basic") {
-      if (!resolvedFullName.trim()) return locale === "en" ? "Full name is required." : "El nombre completo es obligatorio.";
-      if (!bio.trim()) return locale === "en" ? "Description is required." : "La descripción es obligatoria.";
+      if (!resolvedFullName.trim()) return nameRequiredMessage;
+      if (!bio.trim()) return descriptionRequiredMessage;
     }
     if (sectionId === "location" && localDraftPending) {
       return localDraftPendingText;
@@ -982,7 +985,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
             label={<>{t("fullName")} <span className="text-red-500">*</span></>}
             value={fullName}
             error={dirty && activeDirtySection === "basic" && !fullName.trim()
-              ? (locale === "en" ? "Full name is required." : "El nombre completo es obligatorio.")
+              ? nameRequiredMessage
               : undefined}
             maxLength={NAME_MAX_LENGTH}
             onChange={(e) => { setFullName(limitText(e.target.value, NAME_MAX_LENGTH)); touch("basic"); }}
@@ -1018,7 +1021,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
           </div>
           {dirty && activeDirtySection === "basic" && !bio.trim() ? (
             <p className="mt-1 text-xs text-red-500">
-              {locale === "en" ? "Description is required." : "La descripción es obligatoria."}
+              {descriptionRequiredMessage}
             </p>
           ) : null}
         </div>

@@ -3383,6 +3383,7 @@
     "accept": "Accept quote",
     "decline": "Don't accept",
     "withdraw": "Withdraw quote",
+    "duplicateEdit": "Duplicate and edit",
     "withdrawConfirmTitle": "Withdraw the quote?",
     "withdrawConfirmBody": "The client stops seeing it in that appointment or request. You can send another later.",
     "withdrawConfirm": "Yes, withdraw",

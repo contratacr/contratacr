@@ -3,7 +3,7 @@
 import {QuoteChangeRequests} from "@/components/pro/quote-change-requests";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Trash2, Undo2 } from "lucide-react";
+import { CopyPlus, Trash2, Undo2 } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { formatColones } from "@/lib/pricing";
@@ -38,10 +38,12 @@ export function Totales({ quote }: { quote: Pick<Quote, "subtotal" | "tax_amount
   );
 }
 
-export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proName, proSlug, recienCreada = false, proActions, onResponseStateChange }: {
+export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proName, proSlug, recienCreada = false, proActions, onResponseStateChange, onDuplicar }: {
   onResponseStateChange?:(state:{dirty:boolean;busy:boolean})=>void;
   proActions?: import("react").ReactNode;
   quote: Quote; role: "client" | "pro"; open: boolean; onClose: () => void; onChanged: (q: Quote) => void; proName?: string; proSlug?: string | null; recienCreada?: boolean;
+  /** Una cotización enviada no se cambia (el cliente ya pudo verla): se duplica y se edita la copia, que sale con número nuevo. */
+  onDuplicar?: (q: Quote) => void;
 }) {
   const t = useTranslations("quotes");
   const locale = useLocale();
@@ -122,11 +124,13 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
         // son cosas DEL REGISTRO y viven en el «···» de la cabecera, que es
         // donde están en la ficha de un empleo, de una promoción y de un
         // proyecto. Antes eran tres botones apilados a todo el ancho.
-        accionCabecera={!recienCreada && (puedeRetirar || puedeBorrar) ? (
+        accionCabecera={!recienCreada && (puedeRetirar || puedeBorrar || (role === "pro" && onDuplicar)) ? (
           <MenuFicha
-            opciones={[puedeRetirar
-              ? { id: "retirar", icono: <Undo2 className="h-4 w-4" />, texto: t("withdraw"), etiqueta: t("withdraw"), onSelect: () => void actuar("withdraw") }
-              : { id: "borrar", icono: <Trash2 className="h-4 w-4" />, texto: t("delete"), etiqueta: t("delete"), peligro: true, onSelect: () => void actuar("delete") }]}
+            opciones={[
+              ...(role === "pro" && onDuplicar ? [{ id: "duplicar", icono: <CopyPlus className="h-4 w-4" />, texto: t("duplicateEdit"), etiqueta: t("duplicateEdit"), onSelect: () => onDuplicar(quote) }] : []),
+              ...(puedeRetirar ? [{ id: "retirar", icono: <Undo2 className="h-4 w-4" />, texto: t("withdraw"), etiqueta: t("withdraw"), onSelect: () => void actuar("withdraw") }] : []),
+              ...(puedeBorrar ? [{ id: "borrar", icono: <Trash2 className="h-4 w-4" />, texto: t("delete"), etiqueta: t("delete"), peligro: true, onSelect: () => void actuar("delete") }] : []),
+            ]}
           />
         ) : undefined}
         // DESCARGAR VIVE EN EL PIE, no suelto al final del cuerpo. Era el unico

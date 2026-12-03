@@ -339,6 +339,9 @@ function ConfirmarBorrado({ texto, en, alConfirmar, alCancelar }: { texto: strin
 }
 
 function Entradas({ lista, alCambiar, en, tipo, ia }: { lista: CvEntry[]; alCambiar: (l: CvEntry[]) => void; en: boolean; tipo: TipoEntrada; ia?: { idioma: Idioma; titular: string } }) {
+  // Cada campo repetido necesita su propio id: con el que sale de la etiqueta,
+  // todos los "Título o curso" compartían uno y el lector de pantalla los mezclaba.
+  const idLista = useId();
   const c = CAMPOS[tipo];
   const k = en ? 1 : 0;
   const cambiar = (i: number, cambio: Partial<CvEntry>) => alCambiar(lista.map((e, j) => (j === i ? { ...e, ...cambio } : e)));
@@ -382,10 +385,10 @@ function Entradas({ lista, alCambiar, en, tipo, ia }: { lista: CvEntry[]; alCamb
               texto={en ? `Delete "${encabezadoDeEntrada(e) || "this entry"}"?` : `¿Eliminar "${encabezadoDeEntrada(e) || "esta entrada"}"?`} />
           )}
           <div className="grid gap-3 @[560px]:grid-cols-2">
-            <Input label={c.titulo[k]} value={e.title} maxLength={160} onChange={(ev) => cambiar(i, { title: ev.target.value })} />
-            <Input label={c.org[k]} value={e.organization} maxLength={160} onChange={(ev) => cambiar(i, { organization: ev.target.value })} />
+            <Input id={`${idLista}-${i}-titulo`} label={c.titulo[k]} value={e.title} maxLength={160} onChange={(ev) => cambiar(i, { title: ev.target.value })} />
+            <Input id={`${idLista}-${i}-org`} label={c.org[k]} value={e.organization} maxLength={160} onChange={(ev) => cambiar(i, { organization: ev.target.value })} />
             {/* La ubicación de cada puesto o estudio, como en FlowCV (18-nov-2026). */}
-            {c.ubicacion && <Input label={en ? "Location (optional)" : "Ubicación (opcional)"} placeholder={en ? "E.g. San José or Remote" : "Ej.: San José o Remoto"} value={e.location ?? ""} maxLength={80} onChange={(ev) => cambiar(i, { location: ev.target.value })} />}
+            {c.ubicacion && <Input id={`${idLista}-${i}-ubicacion`} label={en ? "Location (optional)" : "Ubicación (opcional)"} placeholder={en ? "E.g. San José or Remote" : "Ej.: San José o Remoto"} value={e.location ?? ""} maxLength={80} onChange={(ev) => cambiar(i, { location: ev.target.value })} />}
           </div>
           <Fechas periodo={e.period} en={en} alCambiar={(period) => cambiar(i, { period })} />
           {c.desc && <TextoConFormato etiqueta={c.desc[k]} vinetas={false} en={en} valor={e.description} alCambiar={(description) => cambiar(i, { description })} placeholder={c.ejemplo?.[k]} />}
@@ -555,6 +558,10 @@ export function CvBuilder({ pro, documento = "cv", alCambiarEditor }: { pro: Pro
   return <Documentos key={`${user.id}:${pro?.id ?? ""}:${documento}`} pro={pro} uid={user.id} tipo={documento} nombreCuenta={String(user.user_metadata?.full_name ?? "")} correo={user.email ?? ""} alCambiarEditor={alCambiarEditor} />;
 }
 
+/** El documento abierto solo, sin tocar todavía (ver Documentos). */
+type Auto = { id: string; json: string } | undefined;
+const esIntacto = (d: Documento, auto: Auto) => auto?.id === d.id && JSON.stringify(d.borrador) === auto.json;
+
 function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: { pro: ProData; uid: string; tipo: Tipo; nombreCuenta: string; correo: string; alCambiarEditor?: (abierto: boolean) => void }) {
   const idiomaApp: Idioma = useLocale() === "en" ? "en" : "es";
   const en = idiomaApp === "en";
@@ -568,8 +575,11 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     const cv = tipo === "carta" ? (docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv ?? base.cv) : base.cv;
     return { id: nuevoId(), tipo, actualizado: Date.now(), borrador: { cv, carta: cartaInicial(cv, vacante ?? {}) } };
   };
+  // El documento que se abrió solo (no había ninguno) no se guarda ni se sube
+  // mientras siga intacto: antes cada visita desde un dispositivo nuevo dejaba
+  // un documento vacío en la cuenta, que además contaba para el límite.
   // Si no hay ninguno, o se llegó desde una vacante, se abre uno nuevo directo.
-  const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string } }>(() => {
+  const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto }>(() => {
     const docs = leerDocumentos(uid);
     const v = leerVacante();
     const datos: OfertaDeEmpleo = { puesto: v?.puesto, empresa: v?.empresa, texto: v?.texto };
@@ -588,18 +598,19 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     }
     if (docs.some((d) => d.tipo === tipo)) return { docs, abierto: null };
     const doc = nuevo(docs);
-    return { docs: [doc, ...docs], abierto: doc.id };
+    return { docs: [doc, ...docs], abierto: doc.id, auto: { id: doc.id, json: JSON.stringify(doc.borrador) } };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   useEffect(() => { try { window.sessionStorage.removeItem(VACANTE); } catch { /* sin almacenamiento */ } }, []);
   useEffect(() => {
-    const t = window.setTimeout(() => guardarDocumentos(uid, estado.docs), 400);
+    const t = window.setTimeout(() => guardarDocumentos(uid, estado.docs.filter((d) => !esIntacto(d, estado.auto))), 400);
     return () => window.clearTimeout(t);
-  }, [estado.docs, uid]);
+  }, [estado.docs, estado.auto, uid]);
   // Al salir no se pierde lo último que se escribió.
   const ultimo = useRef(estado.docs);
-  useEffect(() => { ultimo.current = estado.docs; }, [estado.docs]);
-  useEffect(() => () => guardarDocumentos(uid, ultimo.current), [uid]);
+  const autoActual = useRef<Auto>(estado.auto);
+  useEffect(() => { ultimo.current = estado.docs; autoActual.current = estado.auto; }, [estado.docs, estado.auto]);
+  useEffect(() => () => guardarDocumentos(uid, ultimo.current.filter((d) => !esIntacto(d, autoActual.current))), [uid]);
 
   // ── EN LA CUENTA ── al abrir se trae lo de la cuenta y se junta con lo de
   // este dispositivo: gana lo editado más reciente. Lo que solo estaba aquí
@@ -654,17 +665,30 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
           subido.current.set(r.id, JSON.stringify(datos));
           docs.push({ id: r.id, tipo: r.tipo, actualizado: r.actualizado, borrador: datos, nube: true });
         }
+        // El que se abrió solo, sin tocar: si la cuenta ya tiene documentos de
+        // este tipo se muestra la lista; si es una carta, toma el encabezado del
+        // currículum de la cuenta editado más reciente.
+        const auto = docs.find((d) => d.id === s.abierto && esIntacto(d, s.auto));
+        if (auto && filas.some((f) => f.tipo === tipo)) return { ...s, docs: docs.filter((d) => d.id !== auto.id), abierto: null };
+        if (auto && tipo === "carta") {
+          const cv = docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv;
+          if (cv) {
+            const borrador = { cv, carta: cartaInicial(cv) };
+            return { ...s, docs: docs.map((d) => (d.id === auto.id ? { ...d, borrador } : d)), auto: { id: auto.id, json: JSON.stringify(borrador) } };
+          }
+        }
         return { ...s, docs };
       });
       setNube("guardado");
     });
     return () => { vivo = false; };
-  }, []);
+    // tipo no cambia mientras el componente vive (es parte de su key).
+  }, [tipo]);
   // Cada cambio se sube un momento después de dejar de escribir.
   const conectada = nube !== "cargando" && nube !== "local";
   useEffect(() => {
     if (!conectada) return;
-    const pendientes = estado.docs.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador));
+    const pendientes = estado.docs.filter((d) => !esIntacto(d, estado.auto) && subido.current.get(d.id) !== JSON.stringify(d.borrador));
     if (!pendientes.length) return;
     const t = window.setTimeout(() => {
       setNube("guardando");
@@ -679,7 +703,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       });
     }, 1200);
     return () => window.clearTimeout(t);
-  }, [estado.docs, conectada, reintento]);
+  }, [estado.docs, estado.auto, conectada, reintento]);
   // Al volver la conexión se reintenta.
   useEffect(() => {
     const volver = () => setReintento((n) => n + 1);
@@ -691,7 +715,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   useEffect(() => { conectadaRef.current = conectada; }, [conectada]);
   useEffect(() => () => {
     if (!conectadaRef.current) return;
-    const pendientes = ultimo.current.filter((d) => subido.current.get(d.id) !== JSON.stringify(d.borrador));
+    const pendientes = ultimo.current.filter((d) => !esIntacto(d, autoActual.current) && subido.current.get(d.id) !== JSON.stringify(d.borrador));
     if (pendientes.length) void guardarEnLaNube(pendientes.map((d) => ({ id: d.id, tipo: d.tipo, titulo: tituloDe(d, false), datos: d.borrador })));
   }, []);
 
@@ -808,7 +832,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
                   ? (en ? `"${tituloDe(estado.docs.find((d) => d.id === publico) ?? propios[0], en)}" opens at your link, without your email, phone or signature.` : `"${tituloDe(estado.docs.find((d) => d.id === publico) ?? propios[0], en)}" se abre en su enlace, sin su correo, teléfono ni firma.`)
                   : (en ? 'Pick one with "···" > "Show on my profile". Until then, your link shows the resume built from your profile.' : 'Elija uno en "···" > "Mostrar en mi perfil". Mientras tanto, su enlace muestra el que se arma con su perfil.')}
               </p>
-              <p className="mt-1 break-words text-[13px] font-semibold text-[#007fae]">{enlaceCvPublico.replace(/^https?:\/\//, "")}</p>
+              <p className="mt-1 break-all text-[13px] font-semibold text-[#007fae]">{enlaceCvPublico.replace(/^https?:\/\//, "")}</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-2 pl-[52px]">
@@ -959,6 +983,7 @@ const DECLARACION = {
   en: "I declare that the information in this resume is true and can be verified.",
 };
 function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Partial<CvDocumento>) => void; en: boolean }) {
+  const idLista = useId();
   const t = TITULOS[cv.idioma];
   const k = en ? 1 : 0;
   const referencias = cv.referencias ?? [], secciones = cv.secciones ?? [], intereses = cv.intereses ?? [];
@@ -1003,7 +1028,7 @@ function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Part
       {secciones.map((x, i) => (
         <Tarjeta key={i} titulo={x.titulo.trim() || (en ? "New section" : "Sección nueva")}>
           <div className="grid gap-3">
-            <Input label={en ? "Section name" : "Nombre de la sección"} placeholder={en ? "E.g. Volunteering" : "Ej.: Voluntariado"} value={x.titulo} maxLength={60} onChange={(e) => cambiarSec(i, { titulo: e.target.value })} />
+            <Input id={`${idLista}-sec-${i}-nombre`} label={en ? "Section name" : "Nombre de la sección"} placeholder={en ? "E.g. Volunteering" : "Ej.: Voluntariado"} value={x.titulo} maxLength={60} onChange={(e) => cambiarSec(i, { titulo: e.target.value })} />
             <TextoConFormato etiqueta={en ? "Content" : "Contenido"} en={en} valor={x.texto} alCambiar={(texto) => cambiarSec(i, { texto })} />
             {quitando === `libre-${i}`
               ? <ConfirmarBorrado en={en} alCancelar={() => setQuitando(null)} alConfirmar={() => { setQuitando(null); setCv({ secciones: secciones.filter((_, j) => j !== i) }); }} texto={en ? "Remove this section and what you wrote in it?" : "¿Quitar esta sección y lo que escribió en ella?"} />
@@ -1012,14 +1037,14 @@ function MasSecciones({ cv, setCv, en }: { cv: CvDocumento; setCv: (cambio: Part
         </Tarjeta>
       ))}
       {abiertas.has("referencias") && (
-        <Tarjeta titulo={cv.titulosPropios?.referencias?.trim() || t.referencias} ayuda={en ? "Ask first whether they agree to be contacted." : "Preguntales antes si están de acuerdo en que les llamen."}>
+        <Tarjeta titulo={cv.titulosPropios?.referencias?.trim() || t.referencias} ayuda={en ? "Ask first whether they agree to be contacted." : "Pregúnteles antes si están de acuerdo en que les llamen."}>
           <div className="grid gap-3">
             {referencias.map((r, i) => (
               <div key={i} className="grid gap-3 rounded-xl border border-[#eef2f6] bg-[#fbfcfd] p-3">
                 <div className="grid gap-3 @[560px]:grid-cols-2">
-                  <Input label={en ? "Name" : "Nombre"} value={r.nombre} maxLength={120} onChange={(e) => cambiarRef(i, { nombre: e.target.value })} />
-                  <Input label={en ? "Role and company" : "Cargo y empresa"} placeholder={en ? "E.g. Manager, Hotel Atenas" : "Ej.: Gerente, Hotel Atenas"} value={r.cargo} maxLength={160} onChange={(e) => cambiarRef(i, { cargo: e.target.value })} />
-                  <div className="@[560px]:col-span-2"><Input label={en ? "Phone or email" : "Teléfono o correo"} value={r.contacto} maxLength={160} onChange={(e) => cambiarRef(i, { contacto: e.target.value })} /></div>
+                  <Input id={`${idLista}-ref-${i}-nombre`} label={en ? "Name" : "Nombre"} value={r.nombre} maxLength={120} onChange={(e) => cambiarRef(i, { nombre: e.target.value })} />
+                  <Input id={`${idLista}-ref-${i}-cargo`} label={en ? "Role and company" : "Cargo y empresa"} placeholder={en ? "E.g. Manager, Hotel Atenas" : "Ej.: Gerente, Hotel Atenas"} value={r.cargo} maxLength={160} onChange={(e) => cambiarRef(i, { cargo: e.target.value })} />
+                  <div className="@[560px]:col-span-2"><Input id={`${idLista}-ref-${i}-contacto`} label={en ? "Phone or email" : "Teléfono o correo"} value={r.contacto} maxLength={160} onChange={(e) => cambiarRef(i, { contacto: e.target.value })} /></div>
                 </div>
                 {quitando === `ref-${i}`
                   ? <ConfirmarBorrado en={en} alCancelar={() => setQuitando(null)} alConfirmar={() => { setQuitando(null); setCv({ referencias: referencias.filter((_, j) => j !== i) }); }} texto={en ? `Remove ${r.nombre.trim() || "this reference"}?` : `¿Quitar a ${r.nombre.trim() || "esta referencia"}?`} />
