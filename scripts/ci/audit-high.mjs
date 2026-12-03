@@ -40,6 +40,18 @@ const excepciones = [
       "Pendiente: override websocket-driver ^0.8.1 desde el 10-dic-2026.",
   },
   {
+    id: "GHSA-j7r2-xppq-m353",
+    paquete: "websocket-driver",
+    vence: "2026-12-12",
+    motivo:
+      "Consumo de memoria con fragmentos pequeños que retienen lecturas TCP (aviso del 3-dic-2026). " +
+      "Solo llega por firebase-admin -> @firebase/database-compat -> @firebase/database -> faye-websocket, el " +
+      "cliente de Realtime Database, que la app no usa: el Worker importa solo firebase-admin/app y " +
+      "firebase-admin/messaging (push), y la compilación OpenNext no contiene @firebase, faye-websocket ni " +
+      "websocket-driver. Necesita 0.8.2, del 28-nov-2026, que tiene menos de 2 semanas. " +
+      "Pendiente: override websocket-driver ^0.8.2 desde el 12-dic-2026.",
+  },
+  {
     id: "GHSA-v674-7268-hvqh",
     paquete: "websocket-driver",
     vence: "2026-12-10",
