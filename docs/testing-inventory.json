@@ -915,7 +915,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 606,
+          "line": 619,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -923,7 +923,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 665,
+          "line": 678,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -931,7 +931,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 764,
+          "line": 778,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -939,7 +939,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 778,
+          "line": 792,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -947,7 +947,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 794,
+          "line": 808,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -955,7 +955,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 806,
+          "line": 820,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -963,7 +963,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 812,
+          "line": 826,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -971,7 +971,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 822,
+          "line": 836,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -83848,12 +83848,13 @@
       "exports": [
         "matchedBusinessSections",
         "loadBusinessMix",
+        "loadCategoryBusinessMix",
         "BusinessMixNote"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 48,
+          "line": 78,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -98927,8 +98928,16 @@
       "file": "tests/e2e/search-mixed-results.spec.ts",
       "cases": [
         {
-          "line": 7,
+          "line": 8,
           "title": "\"la búsqueda mezcla empresas y profesionales en una sola lista\""
+        },
+        {
+          "line": 35,
+          "title": "\"una categoría de servicio mezcla profesionales y empresas rotuladas en una lista\""
+        },
+        {
+          "line": 48,
+          "title": "\"una categoría sin empresas vinculadas no cambia la lista de profesionales\""
         }
       ]
     },

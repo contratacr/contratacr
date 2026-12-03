@@ -1,9 +1,10 @@
 import {Link} from '@/i18n/navigation';
 import {ChevronRight} from 'lucide-react';
-import {directorySectionHref,suggestDirectorySections,type DirectoryLocation} from '@/lib/search/directory-search';
+import {directorySectionHref,directorySectionLabel,suggestDirectorySections,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
+import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
 import {PlaceCard} from '@/components/directory/place-card';
 
 /**
@@ -36,6 +37,35 @@ export async function loadBusinessMix(q:string|undefined,sections:readonly strin
   const total=typeof page.facets?.total==='number'?page.facets.total:items.length;
   const extras=await placeCardExtras(items.map(i=>i.slug));
   return {section:match.section,label:match.label,href,total,items,extras};
+ })().catch(()=>null);
+ return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),1800))]);
+}
+
+/**
+ * Businesses that offer the service of a category page (owner 2026-12-03), mixed into the professionals' list.
+ * `direct` links keep the section's own order even when the name does not repeat the service; `related` links only keep
+ * businesses whose text names it. First link with results wins. Null on none / failure / after 1.8 s.
+ */
+export async function loadCategoryBusinessMix(categoryId:string,groupId:string|undefined,serviceLabel:string,sections:readonly string[],locale:string,location:DirectoryLocation):Promise<BusinessMix|null>{
+ const work=(async()=>{
+  for(const link of businessLinksForCategory(categoryId,groupId)){
+   if(!sections.includes(link.section))continue;
+   for(const withText of link.direct?[true,false]:[true]){
+    const base=directorySectionHref(link.section,'',location);
+    const params=Object.fromEntries(new URLSearchParams(base.split('?')[1]??'')) as Record<string,string>;
+    if(withText)params.q=serviceLabel;
+    const href=`/${link.section}${Object.keys(params).length?`?${new URLSearchParams(params).toString()}`:''}`;
+    params.limit=String(SHOWN);
+    const page=await loadDirectorySearch(link.section as Parameters<typeof loadDirectorySearch>[0],params);
+    if(!page.ok)continue;
+    const items=page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place').slice(0,SHOWN);
+    if(!items.length)continue;
+    const total=typeof page.facets?.total==='number'?page.facets.total:items.length;
+    const extras=await placeCardExtras(items.map(i=>i.slug));
+    return {section:link.section,label:directorySectionLabel(link.section,locale),href,total,items,extras};
+   }
+  }
+  return null;
  })().catch(()=>null);
  return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),1800))]);
 }

@@ -1,4 +1,5 @@
 import { test, expect } from "playwright/test";
+import { expectInstantLoad } from "./instant-load";
 import { directoryEnabled, gotoOK, isMobileProject } from "./helpers";
 
 // Búsqueda unificada (dueño, 22-nov-2026): profesionales y empresas en UN solo resultado, sin pestañas ni
@@ -26,4 +27,26 @@ test("la búsqueda mezcla empresas y profesionales en una sola lista", async ({ 
     await expect(lista.locator("[data-business-card]").first()).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: /^Profesionales$/ })).toHaveCount(0);
   }
+});
+
+// Dueño, 3-dic-2026: bajo una categoría de servicio, profesionales y empresas van JUNTOS en una sola lista, cada tarjeta
+// rotulada "Profesional" o "Empresa", sin tarjetas patrocinadas ni orden por pago. Las empresas llegan solo si la
+// categoría tiene sección vinculada y datos; si no, la lista de profesionales queda igual (sin rótulos).
+test("una categoría de servicio mezcla profesionales y empresas rotuladas en una lista", async ({ page }) => {
+  await expectInstantLoad(page, "/buscar?categoria=veterinaria");
+  await gotoOK(page, "/buscar?categoria=veterinaria");
+  const lista = page.locator(".ccr-search-results-list").first();
+  const empresas = lista.locator("[data-business-card]");
+  if (!(await empresas.count())) return;
+  await expect(empresas.first().locator("[data-kind-label='biz']")).toHaveText(/^Empresa$/);
+  const pros = lista.locator("[data-kind-label='pro']");
+  if (await pros.count()) await expect(pros.first()).toHaveText(/^Profesional$/);
+  await expect(page.locator("[data-result-tabs]")).toHaveCount(0);
+  await expect(page.getByText(/patrocinad/i)).toHaveCount(0);
+});
+
+test("una categoría sin empresas vinculadas no cambia la lista de profesionales", async ({ page }) => {
+  await gotoOK(page, "/buscar?categoria=contabilidad");
+  await expect(page.locator("[data-business-card]")).toHaveCount(0);
+  await expect(page.locator("[data-kind-label]")).toHaveCount(0);
 });

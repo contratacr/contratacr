@@ -756,3 +756,9 @@ Segunda vuelta (2026-12-01, corridas 46733898871, 46764888163 y 46764902044):
 - [ ] Buscadores de Pro en el teléfono (375 px): Productos y servicios («Producto, servicio o código») y Proveedores («Nombre, oficio o contacto») muestran el texto de ayuda entero. La X para borrar aparece solo cuando hay texto escrito.
 - [ ] Revisión visual: `hallazgos/*.json` trae `skeletonEvents` (qué esqueleto volvió y dónde) y `skeletonSameArea` (si volvió en la misma zona que uno anterior). El perfil guarda una segunda captura con el formulario de cotización abierto (`--formulario.png`) y la solicitud de la clienta otra tras tocar «Ver perfil» (`--ver-perfil.png`). Nunca se envía nada.
 - [ ] Seguridad (sin cambio visible): `npm run audit:high` pasa. `websocket-driver` sube a 0.8.0 (override) y dos avisos que necesitan 0.8.1 quedan como excepción hasta el 10-dic-2026. Solo llega por firebase-admin (Realtime Database), que el Worker no carga.
+
+Servicios: profesionales y empresas juntos (2026-12-03):
+- [ ] Categoría de servicio con empresas vinculadas (por ejemplo `/buscar?categoria=veterinaria`, `?categoria=peluqueria`, `?categoria=mecanica`): una sola lista con profesionales y empresas; cada tarjeta lleva el rótulo "Profesional" o "Empresa" entero (sin cortar); el mapa lleva los pines de ambos. Sin tarjetas patrocinadas ni orden por pago.
+- [ ] Categoría de oficio (por ejemplo `?categoria=plomeria`): aparecen ferreterías solo si su propio texto nombra el servicio; si no hay ninguna, la lista de profesionales queda igual y sin rótulos.
+- [ ] Categoría sin sección vinculada (`?categoria=contabilidad`): sin rótulos ni empresas. Los filtros no cambian el orden. Primer pintado inmediato (sin esqueleto nuevo). Las categorías de lugares (restaurantes, farmacias, parqueos) siguen abriendo sus páginas.
+- [ ] Búsqueda escrita con nombre de sección ("farmacias"): la mezcla de siempre, ahora con rótulos en cada tarjeta.
