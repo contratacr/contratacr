@@ -721,7 +721,16 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
 
   const propios = estado.docs.filter((d) => d.tipo === tipo).sort((x, y) => y.actualizado - x.actualizado);
   const abierto = estado.docs.find((d) => d.id === estado.abierto && d.tipo === tipo);
-  const hayAbierto = !!abierto;
+  // El documento que se abrió solo no se muestra hasta saber si la cuenta ya
+  // tiene los suyos: antes salía el editor un instante y luego la lista. Si la
+  // nube tarda más de 2,5 s o falla, se deja de esperar y sale el editor.
+  const [sinEspera, setSinEspera] = useState(false);
+  useEffect(() => {
+    const t = window.setTimeout(() => setSinEspera(true), 2500);
+    return () => window.clearTimeout(t);
+  }, []);
+  const esperandoNube = !!abierto && esIntacto(abierto, estado.auto) && nube === "cargando" && !sinEspera;
+  const hayAbierto = !!abierto && !esperandoNube;
   const avisarEditor = useRef(alCambiarEditor);
   useEffect(() => { avisarEditor.current = alCambiarEditor; }, [alCambiarEditor]);
   useEffect(() => {
@@ -790,6 +799,15 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       </button>
     </div>
   ) : null;
+  if (esperandoNube) {
+    return (
+      <div className="grid min-w-0 gap-4" aria-busy="true" data-testid="cv-cargando-cuenta">
+        <Skeleton className="h-6 w-40 rounded-full" />
+        <Skeleton className="h-11 w-48 rounded-full" />
+        <Skeleton className="h-20 w-full rounded-2xl" />
+      </div>
+    );
+  }
 
   if (abierto) {
     const setBorrador: Dispatch<SetStateAction<Borrador>> = (cambio) => setEstado((s) => ({

@@ -82,9 +82,17 @@ test.describe("@seeded currículum sin documentos basura", () => {
     try {
       const p2 = await otro.newPage();
       await loginAs(p2, PRO.email, PRO.password);
+      // (2-dic-2026) Ni un instante: el editor no puede llegar a pintarse mientras
+      // se averigua si la cuenta ya tiene documentos (antes salía y luego la lista).
+      await p2.addInitScript(() => {
+        const w = window as unknown as { __vioEditorCv: boolean };
+        w.__vioEditorCv = false;
+        new MutationObserver(() => { if (document.querySelector('[data-testid="cv-builder"]')) w.__vioEditorCv = true; }).observe(document, { childList: true, subtree: true });
+      });
       await gotoOK(p2, "/dashboard/profesional?tab=cv");
       await expect(p2.getByTestId("cv-documentos")).toBeVisible({ timeout: 20_000 });
       await expect(p2.getByTestId("cv-builder")).toHaveCount(0);
+      expect(await p2.evaluate(() => (window as unknown as { __vioEditorCv: boolean }).__vioEditorCv), "el editor se pintó antes de la lista").toBe(false);
       await expect(p2.getByTestId("cv-documento").filter({ hasText: "Prueba de la lista" })).toHaveCount(1);
       // Borrarlo desde la lista lo quita de la cuenta.
       const fila = p2.getByTestId("cv-documento").filter({ hasText: "Prueba de la lista" });
