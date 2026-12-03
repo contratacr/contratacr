@@ -818,7 +818,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const headerCategoryId = currentSearchParams.get("categoria");
   // Una FAMILIA entera ("Todos los servicios de Agro") también es contexto de
   // búsqueda: sin esto la barra se quedaba con su texto de ayuda —"¿Qué
-  // servicio estás buscando?"— aunque la búsqueda ya estuviera hecha.
+  // servicio está buscando?"— aunque la búsqueda ya estuviera hecha.
   const headerGroupId = currentSearchParams.get("grupo");
   const headerGroupLabel = headerGroupId && getAllCategoryGroups().some((group) => group.id === headerGroupId)
     ? getCategoryGroupLabel(headerGroupId, locale)

@@ -146,10 +146,14 @@ test('cookie notice stays compact on a phone: about 30 % of the screen at most, 
  await page.setViewportSize({width:390,height:844});
  await page.route('**/api/privacy/**',r=>r.fulfill({status:200,json:{ok:true}}));
  await page.route('**/cookie-harness',r=>r.fulfill({contentType:'text/html',body:`<!doctype html><html lang="es"><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body><div id="root"></div></body></html>`}));
+ // The app's own Inter files: without them Linux CI falls back to DejaVu Sans,
+ // which is much wider, and the height measured nothing a visitor ever sees.
+ await page.route('**/harness-fonts/*.woff2',r=>r.fulfill({contentType:'font/woff2',body:readFileSync(`src/fuentes/${new URL(r.request().url()).pathname.split('/').pop()}`)}));
  await page.goto('http://localhost/cookie-harness');
- await page.addStyleTag({content:css}); await page.addScriptTag({content:script});
+ await page.addStyleTag({content:css+[400,600,700,800].map(w=>`@font-face{font-family:"InterHarness";font-weight:${w};src:url("/harness-fonts/inter-latin-${w}.woff2") format("woff2")}`).join('')+`:root{--font-sans:"InterHarness"}`}); await page.addScriptTag({content:script});
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
- await page.evaluate(()=>document.fonts.ready);expect(await page.evaluate(()=>document.fonts.check('800 18px "Inter harness"'))).toBe(true);
+ await page.evaluate(async()=>{await Promise.all([400,600,700,800].map(w=>document.fonts.load(`${w} 16px InterHarness`)));});
+ expect(await page.evaluate(()=>document.fonts.check('400 16px InterHarness'))).toBe(true);
  const box=(await banner.boundingBox())!;
  // QA 2026-11-28: it took 38 % of a 375x667 phone; the copy is 12.5 px with tighter spacing on phones, about 25 % here.
  expect(box.height).toBeLessThanOrEqual(844*0.30);
