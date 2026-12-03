@@ -44,7 +44,7 @@ export default async function NotFound() {
         {en ? "Go home" : "Ir al inicio"}
       </HomeRecoveryLink>
       <a href={en ? "/en/profesionales" : "/profesionales"} className={errorSecondaryBtn}>
-        <Search className="h-4 w-4" /> {en ? "Search professionals" : "Buscar profesionales"}
+        <Search className="h-4 w-4" /> {en ? "Search services" : "Buscar servicios"}
       </a>
     </ErrorScreen>
     </>

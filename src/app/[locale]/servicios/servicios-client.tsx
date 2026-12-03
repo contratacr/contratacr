@@ -3,7 +3,7 @@ import { SectionBrand } from "@/components/layout/section-brand";
 
 import { serviceGroupPhoto } from "@/lib/visuals/section-visuals";
 import { categoryImageUrl } from "@/lib/data/category-images";
-import { startTransition, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Carril } from "@/components/ui/carril";
 import { useDesvanecidoVertical } from "@/hooks/use-desvanecido-vertical";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
@@ -31,12 +31,27 @@ import {
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { SERVICE_MENU_HIDE, groupPlaces } from "@/lib/directory/directory-groups";
-import { DirectoryQuickNav } from "@/components/landing/directory-nav";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
-import { PlaceTiles, useVisiblePlaceSections } from "@/components/directory/place-tiles";
+import { useVisiblePlaceSections } from "@/components/directory/place-tiles";
+import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
+import { sectionIcon } from "@/lib/visuals/section-visuals";
 
-const sinSuscripcion = () => () => {};
+/**
+ * Services first (owner 2026-12-02): the directory sections (restaurants, pharmacies, parking...) are categories of this
+ * page, in themed groups AFTER the service trades. A place entry has the id "lugar:<section>" and opens its own page
+ * (/restaurantes, /farmacias...); a service entry opens the professional search. Nothing is ordered by payment.
+ */
+const LUGAR = "lugar:";
+const GRUPOS_DE_LUGARES: { key: string; es: string; en: string; secciones: string[] }[] = [
+  { key: "lugares-comida", es: "Comida y bebida", en: "Food and drink", secciones: ["restaurantes", "cafes", "supermercados", "pulperias", "mercados-y-carnicerias"] },
+  { key: "lugares-compras", es: "Compras", en: "Shopping", secciones: ["tiendas", "ferreterias", "centros-comerciales"] },
+  { key: "lugares-salud", es: "Salud y bienestar", en: "Health and wellness", secciones: ["farmacias", "salud", "veterinarias", "gimnasios", "belleza"] },
+  { key: "lugares-vehiculos", es: "Parqueos, vehículos y transporte", en: "Parking, vehicles and transport", secciones: ["parqueos", "gasolineras", "talleres", "lavacar", "transporte"] },
+  { key: "lugares-turismo", es: "Hospedaje y turismo", en: "Lodging and tourism", secciones: ["hospedaje", "tours", "atracciones", "eventos"] },
+];
+const GRUPO_OTROS_LUGARES = { key: "lugares-otros", es: "Otros lugares y trámites", en: "Other places and errands" };
+const esLugar = (id: string) => id.startsWith(LUGAR);
 
 /** Service entries of the old "Comercios" group that are businesses: hidden while one of their Negocios sections is on. */
 const DIRECTORY_BUSINESS_SERVICES: Record<string, readonly string[]> = {
@@ -64,7 +79,7 @@ const DIRECTORY_GROUP_LABELS: Record<string, { es: string; en: string }> = {
   profesional: { es: "Servicios para empresas", en: "Business services" },
 };
 
-export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicial = null }: { catalogoInicial: string | null; placeTotals?: Record<string, number | null>; prosTotal?: number | null; /** `?vista` read on the server (page.tsx). */ vistaInicial?: "negocios" | null }) {
+export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalogoInicial: string | null; placeTotals?: Record<string, number | null>; prosTotal?: number | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
   // pre-renderiza en una capa de módulos donde el registro de servicios está
   // vacío: pintaba el catálogo fijo y, al hidratar, los diez grupos cambiaban de
@@ -94,6 +109,11 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
   // corte sin trabajo que hacer.
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const categoryCatalogVersion = JSON.stringify(customCategories);
+  const placeSectionsShown = useVisiblePlaceSections(placeTotals);
+  const en = locale === "en";
+  const etiqueta = (id: string) => esLugar(id) ? ((DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id) : getCategoryLabel(id, locale);
+  const enlace = (id: string) => esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
+  const icono = (id: string) => esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : categoryIcon(id);
   const groups = useMemo(() => {
     void categoryCatalogVersion;
     const categories = getAllCategories();
@@ -113,7 +133,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
     }
     // Los negocios viven en "Empresas" (arriba): aquí solo oficios, sin repetir los que ya son una sección del directorio,
     // y sin grupos que se quedan vacíos al quitarlos.
-    return getAllCategoryGroups().map((group) => {
+    const gruposDeServicios = getAllCategoryGroups().map((group) => {
       const hasPlaces = groupPlaces(group.id, directorySections).length > 0;
       return {
         key: group.id,
@@ -122,7 +142,16 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
         ids: (idsByGroup.get(group.id) ?? []).filter((id) => !(hasPlaces && SERVICE_MENU_HIDE.has(id))),
       };
     }).filter((group) => group.ids.length > 0);
-  }, [categoryCatalogVersion, directorySections, locale]);
+    const enUso = new Set(GRUPOS_DE_LUGARES.flatMap((g) => g.secciones));
+    const gruposDeLugares = [...GRUPOS_DE_LUGARES, { ...GRUPO_OTROS_LUGARES, secciones: placeSectionsShown.filter((x) => !enUso.has(x)) }]
+      .map((g) => {
+        const secciones = g.secciones.filter((x) => placeSectionsShown.includes(x));
+        return { key: g.key, Icon: sectionIcon(secciones[0] ?? ""), label: locale === "en" ? g.en : g.es, ids: secciones.map((x) => `${LUGAR}${x}`) };
+      })
+      .filter((g) => g.ids.length > 0);
+    // Service trades first, then the places.
+    return [...gruposDeServicios, ...gruposDeLugares];
+  }, [categoryCatalogVersion, directorySections, locale, placeSectionsShown]);
   const categoriesById = useMemo(
     () => {
       void categoryCatalogVersion;
@@ -133,8 +162,10 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
   const normalizedQuery = normalizeText(query.trim());
   const matchedIds = useMemo(() => {
     if (!normalizedQuery) return null;
-    return new Set(searchCategories(query, locale).map((category) => category.id));
-  }, [locale, normalizedQuery, query]);
+    const lugares = placeSectionsShown.map((x) => `${LUGAR}${x}`).filter((id) => normalizeText(etiqueta(id)).includes(normalizedQuery));
+    return new Set([...searchCategories(query, locale).map((category) => category.id), ...lugares]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- etiqueta only depends on the locale
+  }, [locale, normalizedQuery, query, placeSectionsShown]);
   const visibleGroups = useMemo(() => groups
     .map((group) => ({
       ...group,
@@ -170,12 +201,6 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
     [visibleGroups],
   );
   const activeGroup = groups.find((group) => group.key === activeGroupKey) ?? groups[0];
-  const placeSectionsShown = useVisiblePlaceSections(placeTotals);
-  const matchedPlaceSections = useVisiblePlaceSections(placeTotals, query);
-  const hasQuery = normalizedQuery.length > 0;
-  const placesTitle = tp("placesTitle");
-  const prosTitle = tp("prosTitle");
-  const placesMatchTitle = tp("placesMatchTitle");
   const mobileGroups = useMemo(() => [...visibleGroups].sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
@@ -186,7 +211,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
   const mobileGroup = mobileGroupKey
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
-  const servicesTitle = directorySections.length > 0 ? tp("pageTitleDirectory") : locale === "en" ? "Services" : "Servicios";
+  const servicesTitle = en ? "Services" : "Servicios";
   const serviceSearchPlaceholder = locale === "en" ? "What service are you looking for?" : "¿Qué servicio está buscando?";
   const serviceResultsTitle = locale === "en" ? "Matching services" : "Servicios encontrados";
 
@@ -197,8 +222,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
       return;
     }
     const first = searchResults[0]?.id;
-    if (first) router.push(rutaDeBusqueda({ categoria: first }));
-    else if (matchedPlaceSections[0]) router.push(`/${matchedPlaceSections[0]}`);
+    if (first) router.push(enlace(first));
     else router.push("/profesionales");
   }
 
@@ -238,39 +262,12 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
               </div>
             </form>
   );
-  // Owner, 2026-11-26: Categorías has two tabs, "Servicios" (open by default) and "Negocios", on phones and computers.
-  // `?vista=negocios` opens the Negocios tab (used by the home "Negocios" buttons).
-  const [vistaElegida, setVista] = useState<"servicios" | "negocios" | null>(null);
-  // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the server snapshot was null, so /servicios?vista=negocios
-  // hydrated on "Servicios" and switched afterwards. The server snapshot is now the `?vista` the page read on the server,
-  // so the first paint already shows the right tab; the browser keeps reading the URL as before.
-  const vistaDeLaUrl = useSyncExternalStore(sinSuscripcion, () => new URLSearchParams(window.location.search).get("vista"), () => vistaInicial);
-  const vista = vistaElegida ?? (vistaDeLaUrl === "negocios" ? "negocios" : "servicios");
-  // The navbar "Explorar" menu can switch the tab while this page is already open (same URL path, no remount).
-  useEffect(() => {
-    const cambiar = (e: Event) => { const v = (e as CustomEvent<string>).detail; if (v === "servicios" || v === "negocios") setVista(v); };
-    window.addEventListener("ccr:categorias-vista", cambiar);
-    return () => window.removeEventListener("ccr:categorias-vista", cambiar);
-  }, []);
-  const conPestanas = placeSectionsShown.length > 0;
-  const pestanas = (clase?: string) => conPestanas && (
-    <div role="tablist" aria-label={tp("tabsAria")} data-categorias-tabs className={cn("grid grid-cols-2 gap-1 rounded-full bg-[#eef2f6] p-1", clase)}>
-      {(["servicios", "negocios"] as const).map((v) => (
-        <button key={v} type="button" role="tab" aria-selected={vista === v} data-categorias-tab={v}
-          onClick={() => { setVista(v); window.scrollTo({ top: 0 }); }}
-          className={cn("h-10 rounded-full text-[15px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]",
-            vista === v ? "bg-white text-[#162543] shadow-sm" : "text-[#526277] hover:text-[#162543]")}>
-          {v === "servicios" ? prosTitle : placesTitle}
-        </button>
-      ))}
-    </div>
-  );
+  const hayNegocios = placeSectionsShown.length > 0;
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <div className="hidden lg:block">
         <LandingNavbar />
         <div className="ccr-navbar-spacer h-16" aria-hidden />
-        <DirectoryQuickNav />
       </div>
       <div className="lg:hidden">
         <LandingNavbar mobileSearch={false} drawerOnly />
@@ -322,13 +319,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
             {!(PHONE_DIRECTORY_HEADER && directorySections.length > 0) && renderServiciosSearch(false)}
           </header>
 
-          {hasQuery && matchedPlaceSections.length > 0 && !mobileGroup ? (
-            <section className="mx-4 mt-4" data-testid="services-places-match">
-              <h2 className="mb-2 text-[15px] font-bold text-[#526277]">{placesMatchTitle}</h2>
-              <PlaceTiles sections={matchedPlaceSections} totals={placeTotals} locale={locale} />
-            </section>
-          ) : null}
-          {query.trim() && resultCount === 0 && matchedPlaceSections.length === 0 ? (
+          {query.trim() && resultCount === 0 ? (
             <section className="mx-4 mt-4 rounded-2xl border border-[#e5e7eb] bg-white text-center shadow-sm">
               {/* El MISMO vacío del resto del app; el borde de antes era más
                   oscuro que el de cualquier tarjeta del sitio. */}
@@ -346,7 +337,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                 />
               </div>
             </section>
-          ) : query.trim() && resultCount === 0 ? null : query.trim() && resultCount > 0 ? (
+          ) : query.trim() && resultCount > 0 ? (
             <section className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
               <p className="border-b border-[#d7e1ea] px-4 py-3 text-[13px] font-bold uppercase tracking-wide text-[#64748b]">
                 {serviceResultsTitle}
@@ -366,13 +357,13 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                   tiene salida a `/profesionales` para quien quiera filtrar. Solo
                   faltaba el primero. */}
               {searchResults.map(({ id, groupLabel }) => {
-                const IconoFamilia = categoryIcon(id);
+                const IconoFamilia = icono(id);
                 return (
-                <Link key={id} href={rutaDeBusqueda({ categoria: id })} className="flex min-h-[62px] items-center justify-between gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+                <Link key={id} href={enlace(id)} className="flex min-h-[62px] items-center justify-between gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
                   <IconoFamilia className="h-5 w-5 shrink-0 text-[#64748b]" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">
-                      {getCategoryLabel(id, locale)}
+                      {etiqueta(id)}
                     </span>
                     <span className="mt-0.5 block text-xs font-semibold text-[#7b8794]">{groupLabel}</span>
                   </span>
@@ -381,7 +372,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                 );
               })}
             </section>
-          ) : mobileGroup && conPestanas ? (
+          ) : mobileGroup && hayNegocios ? (
             // Directory on (owner 2026-11-26): inside a group the services are photo tiles too, like the groups — the
             // service's own photo, else the group's. "Todos los servicios de X" leads the page as a link.
             <section className="mx-4 mt-3" data-group-service-tiles>
@@ -393,13 +384,13 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                   const foto = categoryImageUrl(id)?.replace("w=1100", "w=500") ?? serviceGroupPhoto(mobileGroup.key, 500, mobileGroup.visibleIds);
                   return (
                     <li key={id}>
-                      <Link href={rutaDeBusqueda({ categoria: id })} data-group-service-row={id}
+                      <Link href={enlace(id)} data-group-service-row={id}
                         className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-colors hover:border-[#009FD9]">
                         {foto
                           // eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL
                           ? <img src={foto} alt="" loading="lazy" className="h-24 w-full object-cover sm:h-28" />
                           : <span className="grid h-24 w-full place-items-center bg-[#eef8fc] text-[#009FD9] sm:h-28"><mobileGroup.Icon className="h-10 w-10" aria-hidden /></span>}
-                        <span className="flex min-w-0 flex-1 p-3 text-[15px] font-extrabold leading-tight text-[#162543] group-hover:text-[#0083b0] [overflow-wrap:anywhere]">{getCategoryLabel(id, locale)}</span>
+                        <span className="flex min-w-0 flex-1 p-3 text-[15px] font-extrabold leading-tight text-[#162543] group-hover:text-[#0083b0] [overflow-wrap:anywhere]">{etiqueta(id)}</span>
                       </Link>
                     </li>
                   );
@@ -418,24 +409,17 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                 {tp("allGroupServices", { group: mobileGroup.label })}
               </Link>
               {mobileGroup.visibleIds.map((id) => (
-                <Link key={id} href={rutaDeBusqueda({ categoria: id })} className="flex min-h-[62px] items-center border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+                <Link key={id} href={enlace(id)} className="flex min-h-[62px] items-center border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
                   <span className="min-w-0 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">
-                    {getCategoryLabel(id, locale)}
+                    {etiqueta(id)}
                   </span>
                 </Link>
               ))}
             </section>
           ) : (
             <>
-              {pestanas("mx-4 mt-4")}
-              {conPestanas && vista === "negocios" && (
-                <section data-testid="services-places" className="mx-4 mt-4">
-                  <PlaceTiles sections={placeSectionsShown} totals={placeTotals} locale={locale} />
-                </section>
-              )}
-              {!conPestanas && <h2 className="mx-4 mt-6 text-[15px] font-bold text-[#526277]">{prosTitle}</h2>}
               {/* Owner 2026-11-26: the service groups look like the business tiles (photo, name, count). */}
-              <ul data-services-tiles className={cn("mx-4 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3", conPestanas && vista !== "servicios" && "hidden")}>
+              <ul data-services-tiles className="mx-4 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
                 {mobileGroups.map((group) => {
                   const foto = serviceGroupPhoto(group.key, 500, group.ids);
                   const IconoGrupo = group.Icon;
@@ -497,13 +481,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
               </form>
             </div>
 
-            {hasQuery && matchedPlaceSections.length > 0 ? (
-              <section data-testid="services-places-match" className="border-b border-[#eef2f6] p-4">
-                <h2 className="mb-3 text-lg font-extrabold leading-tight text-[#162543]">{placesMatchTitle}</h2>
-                <PlaceTiles sections={matchedPlaceSections} totals={placeTotals} locale={locale} />
-              </section>
-            ) : null}
-            {query.trim() && resultCount === 0 && matchedPlaceSections.length === 0 ? (
+            {query.trim() && resultCount === 0 ? (
               <section className="text-center">
                 <PanelEmptyState plano icon={Search} title={tp("notListed")} description={tp("suggestDescription")} className="min-h-0 pb-0" />
                 <div className="mx-auto flex max-w-xl flex-col items-center px-4 pb-10 sm:px-6">
@@ -519,7 +497,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                   />
                 </div>
               </section>
-            ) : query.trim() && resultCount === 0 ? null : query.trim() && resultCount > 0 ? (
+            ) : query.trim() && resultCount > 0 ? (
               <section className="scroll-mt-32 lg:min-h-[460px]">
                 <div className="min-w-0 p-4">
                   <div className="mb-3 flex items-end justify-between gap-3">
@@ -537,11 +515,11 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                     {searchResults.map(({ id, groupLabel }) => (
                       <Link
                         key={id}
-                        href={rutaDeBusqueda({ categoria: id })}
+                        href={enlace(id)}
                         className="group flex min-h-12 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
                       >
                         <span className="min-w-0">
-                          <span className="block [overflow-wrap:anywhere]">{getCategoryLabel(id, locale)}</span>
+                          <span className="block [overflow-wrap:anywhere]">{etiqueta(id)}</span>
                           <span className="mt-0.5 block text-[11px] font-semibold text-[#8a94a6] group-hover:text-[#6b7280]">{groupLabel}</span>
                         </span>
                         <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#cbd5e1] transition-colors group-hover:bg-[#EAF7FD] group-hover:text-[#009FD9]">
@@ -554,14 +532,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
               </section>
             ) : (
               <>
-                {pestanas("mx-4 mt-4 max-w-sm")}
-                {conPestanas && vista === "negocios" && (
-                  <section data-testid="services-places" aria-label={placesTitle} className="p-4">
-                    <PlaceTiles sections={placeSectionsShown} totals={placeTotals} locale={locale} />
-                  </section>
-                )}
-                {!conPestanas && <h2 className="px-4 pb-1 pt-4 text-lg font-extrabold leading-tight text-[#162543]">{prosTitle}</h2>}
-                <section data-categorias-servicios className={cn("grid scroll-mt-32 lg:min-h-[560px] lg:grid-cols-[300px_minmax(0,1fr)]", conPestanas && "mt-3", conPestanas && vista !== "servicios" && "hidden")}>
+                <section data-categorias-servicios className="grid scroll-mt-32 lg:min-h-[560px] lg:grid-cols-[300px_minmax(0,1fr)]">
                   {/* EN COMPUTADORA LA LISTA SE DESPLAZA POR DENTRO Y SE DESVANECE
                       ABAJO. Medía lo que midiera la columna de al lado y estaba
                       en `overflow-hidden`: con un grupo corto elegido (Creatividad,
@@ -617,12 +588,12 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
                         {activeGroup.ids.map((id) => (
                           <Link
                             key={id}
-                            href={rutaDeBusqueda({ categoria: id })}
+                            href={enlace(id)}
                             className="group flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
                           >
                             <span className="min-w-0 [overflow-wrap:anywhere]">
                               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                              {getCategoryLabel(id, locale) || t(id as any)}
+                              {etiqueta(id) || t(id as any)}
                             </span>
                             <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#cbd5e1] transition-colors group-hover:bg-[#EAF7FD] group-hover:text-[#009FD9]">
                               <ChevronRight className="h-4 w-4" />
@@ -649,9 +620,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {}, vistaInicia
         </div>
       </main>
 
-      {/* With the directory on this is /categorias, a tool screen: no footer on phones (owner 2026-11-27). Production
-          /servicios (directory off) keeps the footer as today. */}
-      {directorySections.length > 0 ? <div className="hidden lg:block"><LandingFooter /></div> : <LandingFooter />}
+      <LandingFooter />
     </div>
   );
 }

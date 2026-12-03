@@ -124,10 +124,12 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await expect(page).toHaveURL(/tab=tools$/);
    await back(page).click();
    await expect.poll(()=>search(page).get('tab')).not.toBe('tools');
-   // Drawer link points into the panel while signed in.
+   // Services first (owner 2026-12-02): the drawer Herramientas is the same accordion as the computer menu (Cotizaciones,
+   // Crear currículum, Carta de presentación); the Pro tool groups are reached from the account menu above.
    await page.goto(origin+'/');
    await page.getByRole('button',{name:/menú|menu/i}).first().click();
-   await expect(page.locator('[data-testid="menu-herramientas"]').filter({visible:true}).first()).toHaveAttribute('href',/\/dashboard\/profesional\?tab=tools$/);
+   await page.locator('[data-testid="menu-herramientas"]').filter({visible:true}).first().click();
+   await expect(page.locator('.ccr-menu-sub a[href$="/dashboard/profesional?tab=cv"]').filter({visible:true}).first()).toBeVisible();
   }finally{await cleanup();}
  });
 

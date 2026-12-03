@@ -152,10 +152,10 @@ for (const ambiente of ["web", "app"] as const) {
     await exigirPanelConSesion(page);
   });
 
-  test(`${ambiente}: cliente recién creado: «Buscar profesionales» abre la búsqueda con la sesión puesta`, async ({ page }) => {
+  test(`${ambiente}: cliente recién creado: «Buscar servicios» abre la búsqueda con la sesión puesta`, async ({ page }) => {
       await entrarComo(page, ambiente);
     await crearCliente(page);
-    await page.locator("main").getByRole("button", { name: /^Buscar profesionales$/ }).click();
+    await page.locator("main").getByRole("button", { name: /^Buscar servicios$/ }).click();
     await page.waitForURL(/\/profesionales(?:\?|$)/, { timeout: 30_000 });
     await page.waitForTimeout(2_000);
     expect(new URL(page.url()).pathname).not.toMatch(/\/login/);

@@ -1,5 +1,5 @@
 import { test, expect } from "playwright/test";
-import { directoryEnabled, gotoOK, waitForInteractivePage } from "./helpers";
+import { gotoOK, waitForInteractivePage } from "./helpers";
 
 for (const locationFirst of [false, true]) {
   test(`second suggestion submits immediately (${locationFirst ? "location" : "service"} first)`, async ({ page }) => {
@@ -41,12 +41,6 @@ test("a recent service submits immediately with an existing location", async ({ 
   await waitForInteractivePage(page);
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("ccr:open-native-search")));
   const panel = page.locator(".ccr-native-search-panel");
-  // Directory on (375d53753, owner 2026-11-26): «Recientes» lists only opened profiles and businesses, never typed searches.
-  if (await directoryEnabled(page.request)) {
-    await expect(panel.getByRole("combobox").first()).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Desarrollo web", exact: true })).toHaveCount(0);
-    return;
-  }
   await panel.getByRole("button", { name: "Desarrollo web", exact: true }).click();
   await expect(page).toHaveURL(/\/profesionales\/desarrollo-web\/alajuela/);
 });
@@ -126,15 +120,7 @@ for (const field of ["Servicio", "Ubicación"]) {
     const service = page.getByRole("combobox", { name: /^(Servicio|Servicios, restaurantes y más)$/ }).filter({ visible: true }).first();
     const location = page.getByRole("combobox", { name: "Ubicación", exact: true }).filter({ visible: true }).first();
     await service.fill(""); await location.fill("");
-    const before = page.url();
     await (field === "Servicio" ? service : location).press("Enter");
-    // Directory on (40654154b, owner 2026-11-26; production unchanged): nothing to look for and no place → no search,
-    // the cursor goes to the first field so its suggestions open.
-    if (await directoryEnabled(page.request)) {
-      await expect(service).toBeFocused();
-      expect(page.url()).toBe(before);
-      return;
-    }
     await expect(page).toHaveURL(/\/profesionales\/?$/);
     if (mobile) await expect(page.locator(".ccr-native-search-panel")).toHaveCount(0);
   });
@@ -148,12 +134,6 @@ test("a recent service alone focuses location; the second selection submits", as
   const before = page.url();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("ccr:open-native-search")));
   const panel = page.locator(".ccr-native-search-panel");
-  // Directory on (375d53753): typed searches are not offered as recents.
-  if (await directoryEnabled(page.request)) {
-    await expect(panel.getByRole("combobox").first()).toBeVisible();
-    await expect(panel.getByRole("button", { name: "Desarrollo web", exact: true })).toHaveCount(0);
-    return;
-  }
   await panel.getByRole("button", { name: "Desarrollo web", exact: true }).click();
   const location = panel.getByRole("combobox", { name: "Ubicación", exact: true });
   await expect(location).toBeFocused();expect(page.url()).toBe(before);

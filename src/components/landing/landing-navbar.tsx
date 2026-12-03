@@ -7,10 +7,7 @@ import { DesktopAppMenu } from "./desktop-app-menu";
 import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-menu-link";
 import { SocialLinks } from "./social-links";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { useSiteFeatures } from "@/components/site-features";
-import { DirectorySuggestionRows, SuggestionGroupLabel } from "@/components/search/directory-suggestions";
-import { CategoryIcon, SectionIcon } from "@/lib/visuals/section-icon";
-import { DIRECTORY_SECTION_LABELS, directorySectionForQuery, directorySectionHref, suggestDirectorySections, unifiedSearchPlaceholder, withoutPlaceDuplicates, type DirectorySectionSuggestion } from "@/lib/search/directory-search";
+import { unifiedSearchPlaceholder } from "@/lib/search/directory-search";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter as useRouterDeNext } from "next/navigation";
 
@@ -40,7 +37,7 @@ import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { NativeAppInicial } from "@/hooks/native-app-inicial";
-import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS_EN, ALL_CATEGORIES, searchCategories, normalizeText, getCategoryLabel, getCategoryGroupLabel, resolveCategoryIntent, getAllCategories, getAllCategoryGroups, getCategoryGroupId, esServicioDelCatalogo } from "@/lib/data/categories";
+import { ALL_CATEGORIES, searchCategories, normalizeText, getCategoryLabel, getCategoryGroupLabel, resolveCategoryIntent, getAllCategories, getAllCategoryGroups, getCategoryGroupId, esServicioDelCatalogo } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { oficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 
@@ -580,7 +577,6 @@ function guardarCapacidad(capacidad: CapacidadGuardada) {
 let encabezadoYaHidratado = false;
 
 // Search sheet (owner 2026-11-26): the most used places first; the rest are one tap away in Categorías.
-const SEARCH_PLACE_ORDER = ["restaurantes", "farmacias", "hospedaje", "atracciones", "supermercados", "talleres", "gasolineras", "parqueos", "tiendas", "cafes"];
 
 /** Section bar known by the server (detail screens such as /negocios): the first paint already shows «← Título ···». */
 // Directory on (owner, 2026-11-27: texts are never cut): the bar title wraps to a second line instead of «…».
@@ -1245,19 +1241,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     return oficiosDeArranque().filter((id) => vivos.has(id)).slice(0, 8);
   })();
   const serviceMatches = matchCategories(searchQuery, 8, locale);
-  // ONE SEARCH (2026-11-19, Yelp style): with the directory on, the same field
-  // also offers the place sections («farm» → Farmacias). The group that Enter
-  // would open goes first, so the list and the keyboard agree.
-  const { directorySections } = useSiteFeatures();
-  const directoryOn = directorySections.length > 0;
-  const placeSuggestions = suggestDirectorySections(searchQuery, directorySections, locale);
-  const compactSuggestions = withoutPlaceDuplicates(serviceMatches, (c) => getCategoryLabel(c.id, locale), placeSuggestions);
-  const placesFirst = placeSuggestions.length > 0 && !!directorySectionForQuery(searchQuery, directorySections);
-  const serviceRowIndex = (i: number) => (placesFirst ? i + placeSuggestions.length : i);
-  const placeRowIndex = (i: number) => (placesFirst ? i : compactSuggestions.length + i);
-  const activePlace = placeSuggestions.find((_, i) => placeRowIndex(i) === searchActiveIdx) ?? null;
+  // Services first (owner 2026-12-02): one search entry and one Servicios section; the directory sections are categories there.
+  const compactSuggestions = serviceMatches;
   const showNativeServiceSuggestions =
-    nativeSearchOpen && searchFocused && searchQuery.trim().length >= 2 && (compactSuggestions.length > 0 || placeSuggestions.length > 0);
+    nativeSearchOpen && searchFocused && searchQuery.trim().length >= 2 && compactSuggestions.length > 0;
   const navLocSug = useMemo(() => searchLocations(navLocation), [navLocation]);
   const nativeLocationSuggestions = useMemo(() => {
     const typed = searchLocations(navLocation).filter((suggestion) => suggestion.type === "province" || suggestion.type === "canton");
@@ -1379,32 +1366,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
        *  partir del texto escrito —y podía adivinar otro—. */
       categoria?: string | null;
       servicio?: string;
-      /** A «Lugares» suggestion: open that directory section. */
-      directorySection?: string;
     } = {},
   ) {
     const svc = repairVisibleText(overrides.servicio ?? searchQuery).trim();
-    // Nothing to look for and no place (owner 2026-11-26): do not search; put the cursor in the first field so its
-    // suggestions open. With a place typed it still searches, like Yelp (the best of that area).
-    const sinLugar = !overrides.coords && !overrides.location && !navLocation.trim();
-    // Directory on only (test); production (flags off) keeps searching all professionals.
-    if (directoryOn && !svc && !overrides.directorySection && !overrides.categoria && sinLugar) {
-      const campo = nativeSearchOpen ? nativeSearchInputRef.current : compactSvcRef.current?.querySelector("input");
-      campo?.focus();
-      setSearchFocused(true);
-      return;
-    }
     if (nativeSearchOpen) irSinParpadeo();
     const params = new URLSearchParams();
     const categoriaElegida = "categoria" in overrides ? overrides.categoria : searchCategoryId;
     const picked = compactSuggestions.find((c) => c.id === categoriaElegida);
     const servicioElegido = !!(svc && categoriaElegida && (!picked || normalizeText(repairVisibleText(picked.label)) === normalizeText(svc)));
-    // Free text that clearly names a place («farmacia», «gasolina en Heredia»)
-    // opens that directory section; anything else stays a professionals search.
-    const directorySection = overrides.directorySection ?? (!servicioElegido && svc ? directorySectionForQuery(svc, directorySections) : null);
     if (servicioElegido && categoriaElegida) {
       params.set("categoria", categoriaElegida);
-    } else if (svc && !directorySection) {
+    } else if (svc) {
       const inferred = resolveCategoryIntent(svc, locale);
       if (inferred) params.set("categoria", inferred.id);
       else params.set("q", svc);
@@ -1439,19 +1411,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setBusquedasRecientes(leerBusquedasRecientesConFecha());
     }
     trackMetaEvent("Search", {
-      content_type: directorySection ? "place_directory" : "professional_service",
-      search_string: directorySection ? "section" : params.get("categoria") ? "category" : params.get("q") ? "text" : "general",
+      content_type: "professional_service",
+      search_string: params.get("categoria") ? "category" : params.get("q") ? "text" : "general",
       has_location: params.has("provincia") || params.has("canton") || params.has("lat") || params.has("lng"),
       source: "navbar",
     });
-    const destination = directorySection
-      ? directorySectionHref(directorySection, svc, {
-        provinceId: params.get("provincia"),
-        cantonId: params.get("canton"),
-        lat: params.has("lat") ? Number(params.get("lat")) : null,
-        lng: params.has("lng") ? Number(params.get("lng")) : null,
-      })
-      : rutaDeBusqueda(params);
+    const destination = rutaDeBusqueda(params);
     const target = new URL(destination, window.location.origin);
     const currentQuery = new URLSearchParams(window.location.search);
     target.searchParams.sort(); currentQuery.sort();
@@ -1658,12 +1623,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     }, 0);
   }
 
-  function selectDirectorySuggestion(item: DirectorySectionSuggestion) {
-    setSearchActiveIdx(-1);
-    setSearchFocused(false);
-    runCompactSearch({ directorySection: item.section });
-  }
-
   function selectNativeCompactSuggestion(id: string) {
     const picked = compactSuggestions.find((c) => c.id === id);
     setSearchQuery(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
@@ -1690,9 +1649,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   function handleCompactSearchKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.nativeEvent.isComposing) return;
-    if (e.key === "Enter") { e.preventDefault(); if (activePlace) selectDirectorySuggestion(activePlace); else runCompactSearch(); return; }
-    if (searchFocused && compactSuggestions.length + placeSuggestions.length > 0) {
-      if (e.key === "ArrowDown") { e.preventDefault(); setSearchActiveIdx(i => Math.min(i + 1, compactSuggestions.length + placeSuggestions.length - 1)); }
+    if (e.key === "Enter") { e.preventDefault(); runCompactSearch(); return; }
+    if (searchFocused && compactSuggestions.length > 0) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setSearchActiveIdx(i => Math.min(i + 1, compactSuggestions.length - 1)); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setSearchActiveIdx(i => Math.max(i - 1, 0)); }
       else if (e.key === "Escape") setSearchFocused(false);
     }
@@ -1785,11 +1744,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       // con flex-1 se corría hacia la derecha si el hueco de la
                       // derecha medía distinto que la flecha.
                       <>
-                        <p data-ccr-section-title="" className={cn(directoryOn ? tituloSinCorte : CABECERA_TITULO, "pointer-events-none absolute inset-x-14 text-center")}>{sectionTitle}</p>
+                        <p data-ccr-section-title="" className={cn(tituloSinCorte, "pointer-events-none absolute inset-x-14 text-center")}>{sectionTitle}</p>
                         <span className="flex-1" aria-hidden />
                       </>
                     ) : (
-                      <p data-ccr-section-title="" className={cn(directoryOn ? tituloSinCorte : CABECERA_TITULO, sectionVolver ? (directoryOn ? "mr-auto min-w-0" : "mr-auto min-w-0 break-words") : "flex-1 text-center")}>{sectionTitle}</p>
+                      <p data-ccr-section-title="" className={cn(tituloSinCorte, sectionVolver ? "mr-auto min-w-0" : "flex-1 text-center")}>{sectionTitle}</p>
                     )}
                     {!sectionTitle && <span className="flex-1" aria-hidden />}
                   </>
@@ -1885,7 +1844,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       type="button"
                       onClick={openNativeSearch}
                       className="flex min-w-0 flex-1 items-center gap-3 text-left"
-                      aria-label={unifiedSearchPlaceholder(locale, directoryOn)}
+                      aria-label={unifiedSearchPlaceholder(locale, false)}
                     >
                       <Search className="h-5 w-5 shrink-0 text-[#162543]" />
                       {searchRouteHasContext ? (
@@ -1894,9 +1853,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           place={headerLocationLabel}
                         />
                       ) : (
-                        directoryOn
-                          ? <RotatingSearchHint />
-                          : <span className="min-w-0 flex-1 break-words text-[15px] font-semibold text-[#8f9aaa]">{unifiedSearchPlaceholder(locale, directoryOn)}</span>
+                        <span className="min-w-0 flex-1 break-words text-[15px] font-semibold text-[#8f9aaa]">{unifiedSearchPlaceholder(locale, false)}</span>
                       )}
                     </button>
                     {showSearchViewToggle && (
@@ -1942,7 +1899,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 <nav className={cn("relative z-[70] hidden shrink-0 lg:flex items-center gap-1", effectiveMarketplaceDesktop && "gap-0.5")}>
                 {/* Categorias - mega-menu with autocomplete + curated columns */}
                   <Link
-                    href={directoryOn ? "/categorias" : "/servicios"}
+                    href="/servicios"
                     data-nav-categorias=""
                     onClick={() => setOpenMenu(null)}
                     className={cn(
@@ -1951,7 +1908,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       "text-[#1A2744] after:opacity-0 hover:text-[#009FD9] hover:bg-gray-50"
                     )}
                   >
-                    {directoryOn ? t("categoriesMenu") : t("categories")}
+                    {t("categories")}
                   </Link>
 
                   <div ref={exploreMenuRef} className="relative">
@@ -1974,25 +1931,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             entra a este menú. Antes solo se llegaba escribiendo
                             en el buscador de la barra, así que quien no sabía
                             que ese campo llevaba a algún lado no llegaba nunca. */}
-                        {/* Directory on (owner 2026-11-26): Servicios and Negocios first, the two tabs of Categorías. */}
-                        {directoryOn ? (
-                          <>
-                            <Link href="/categorias" data-explore-servicios onClick={() => { setOpenMenu(null); window.dispatchEvent(new CustomEvent("ccr:categorias-vista", { detail: "servicios" })); }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                              <Search className="h-5 w-5 shrink-0" />
-                              {t("searchServicesLabel")}
-                            </Link>
-                            <Link href="/categorias?vista=negocios" data-explore-negocios onClick={() => { setOpenMenu(null); window.dispatchEvent(new CustomEvent("ccr:categorias-vista", { detail: "negocios" })); }} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                              <Store className="h-5 w-5 shrink-0" />
-                              {t("searchBusinesses")}
-                            </Link>
-                            <div className="my-1 border-t border-gray-100" aria-hidden />
-                          </>
-                        ) : (
-                          <Link href="/profesionales" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <Search className="h-5 w-5 shrink-0" />
-                            {t("findProfessionals")}
-                          </Link>
-                        )}
+                        {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
+                        <Link href="/profesionales" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <Search className="h-5 w-5 shrink-0" />
+                          {t("findProfessionals")}
+                        </Link>
                         {EMPLEOS_VISIBLE && (
                           <Link href="/empleos" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                             <Briefcase className="h-5 w-5 shrink-0" />
@@ -2082,10 +2025,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 onKeyDown={handleCompactSearchKeyDown}
                                 onFocus={() => { if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current); setSearchFocused(true); }}
                                 onBlur={() => { searchBlurTimer.current = setTimeout(() => setSearchFocused(false), 150); }}
-                                placeholder={unifiedSearchPlaceholder(locale, directoryOn, "compact")}
+                                placeholder={unifiedSearchPlaceholder(locale, false, "compact")}
                                 className="min-w-0 flex-1 bg-transparent text-[15px] text-[#162543] placeholder:text-[#8f9aaa] focus:outline-none"
                                 role="combobox"
-                                aria-label={directoryOn ? t("searchServicesAndPlaces") : t("searchServiceLabel")}
+                                aria-label={t("searchServiceLabel")}
                                 aria-expanded={searchFocused && searchQuery.trim().length > 0}
                                 aria-autocomplete="list"
                                 aria-controls="navbar-service-suggestions"
@@ -2130,39 +2073,26 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               runs only on Buscar/Enter. */}
                           <AnchoredDropdown anchorRef={compactSvcRef} open={searchFocused && searchQuery.trim().length > 0} maxHeight={320} className="rounded-xl border-gray-100 shadow-2xl">
                             <div id="navbar-service-suggestions" role="listbox" className="flex flex-col py-1.5">
-                              {placeSuggestions.length > 0 && (
-                                <div className={placesFirst ? "order-first" : "order-last"}>
-                                  <DirectorySuggestionRows
-                                    items={placeSuggestions}
-                                    locale={locale}
-                                    activeIndex={placeSuggestions.findIndex((_, i) => placeRowIndex(i) === searchActiveIdx)}
-                                    onPick={selectDirectorySuggestion}
-                                  />
-                                </div>
-                              )}
                               {compactSuggestions.length === 0 ? (
-                                placeSuggestions.length === 0 && (
-                                  <button
-                                    type="button"
-                                    onMouseDown={(e) => { e.preventDefault(); runCompactSearch(); }}
-                                    className="w-full text-left px-4 py-2.5 text-sm text-gray-500 hover:bg-gray-50"
-                                  >
-                                    {t("searchAll", { q: searchQuery.trim() })}
-                                  </button>
-                                )
+                                <button
+                                  type="button"
+                                  onMouseDown={(e) => { e.preventDefault(); runCompactSearch(); }}
+                                  className="w-full text-left px-4 py-2.5 text-sm text-gray-500 hover:bg-gray-50"
+                                >
+                                  {t("searchAll", { q: searchQuery.trim() })}
+                                </button>
                               ) : (
-                                <div role="group" aria-label={placeSuggestions.length > 0 ? t("searchServicesLabel") : undefined}>
-                                  {placeSuggestions.length > 0 && <SuggestionGroupLabel>{t("searchServicesLabel")}</SuggestionGroupLabel>}
+                                <div role="group">
                                   {compactSuggestions.map((s, i) => (
                                     <button
                                       key={s.id}
                                       type="button"
                                       onMouseDown={(e) => { e.preventDefault(); selectCompactSuggestion(s.id); }}
                                       role="option"
-                                      aria-selected={serviceRowIndex(i) === searchActiveIdx}
+                                      aria-selected={i === searchActiveIdx}
                                       className={cn(
                                         "w-full flex items-center justify-between gap-3 px-4 py-2.5 text-left transition-colors",
-                                        serviceRowIndex(i) === searchActiveIdx ? "bg-[#EBF5FB]" : "hover:bg-[#EBF5FB]"
+                                        i === searchActiveIdx ? "bg-[#EBF5FB]" : "hover:bg-[#EBF5FB]"
                                       )}
                                     >
                                       <span className="text-sm font-medium text-[#1a2744]">{getCategoryLabel(s.id, locale)}</span>
@@ -2291,7 +2221,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           búsqueda de dos campos no le dejaba sitio) y justo en
                           Empleos, Promociones y Proyectos es donde un cliente ve
                           a otros ofreciendo y le dan ganas de hacerlo. */}
-                      {!directoryOn && (mostrarOfrecerServicios || reservarOfrecerServicios) && (
+                      {(mostrarOfrecerServicios || reservarOfrecerServicios) && (
                         <Link
                           href="/registro/profesional"
                           aria-hidden={reservarOfrecerServicios || undefined}
@@ -2401,9 +2331,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     }}
                     onFocus={() => setSearchFocused(true)}
                     onKeyDown={handleCompactSearchKeyDown}
-                    placeholder={directoryOn ? unifiedSearchPlaceholder(locale, true, true) : (locale === "en" ? "Service" : "Servicio")}
+                    placeholder={locale === "en" ? "Service" : "Servicio"}
                     className={SEARCH_SHEET_INPUT}
-                    aria-label={directoryOn ? t("searchServicesAndPlaces") : t("searchServiceLabel")}
+                    aria-label={t("searchServiceLabel")}
                     role="combobox"
                     aria-autocomplete="list"
                     aria-controls="native-service-suggestions"
@@ -2481,33 +2411,22 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               <div className="relative mt-4 min-h-0 flex-1">
               <div ref={listaBuscadorRef} className="ccr-search-suggestions-scroll h-full overflow-y-auto overscroll-contain pb-3 pr-2">
                 {showNativeServiceSuggestions ? (
-                  <div id="native-service-suggestions" className="flex flex-col gap-1" role="listbox" aria-label={directoryOn ? (locale === "en" ? "Suggestions" : "Sugerencias") : (locale === "en" ? "Suggested services" : "Servicios sugeridos")}>
-                    {placeSuggestions.length > 0 && (
-                      <div className={cn("space-y-1", placesFirst ? "order-first mb-2" : "order-last mt-2")}>
-                        <DirectorySuggestionRows
-                          variant="sheet"
-                          items={placeSuggestions}
-                          locale={locale}
-                          activeIndex={placeSuggestions.findIndex((_, i) => placeRowIndex(i) === searchActiveIdx)}
-                          onPick={selectDirectorySuggestion}
-                        />
-                      </div>
-                    )}
+                  <div id="native-service-suggestions" className="flex flex-col gap-1" role="listbox" aria-label={locale === "en" ? "Suggested services" : "Servicios sugeridos"}>
                     {compactSuggestions.length > 0 && (
                     <div className="space-y-1">
                     <p className="px-2 pb-1 pt-1 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#7a8797]">
-                      {directoryOn ? t("searchPros") : placeSuggestions.length > 0 ? (locale === "en" ? "Services" : "Servicios") : (locale === "en" ? "Suggested services" : "Servicios sugeridos")}
+                      {locale === "en" ? "Suggested services" : "Servicios sugeridos"}
                     </p>
                     {compactSuggestions.map((suggestion, index) => (
                       <button
                         key={suggestion.id}
                         type="button"
                         role="option"
-                        aria-selected={serviceRowIndex(index) === searchActiveIdx}
+                        aria-selected={index === searchActiveIdx}
                         onClick={() => selectNativeCompactSuggestion(suggestion.id)}
                         className={cn(
                           "flex w-full items-center gap-3 rounded-xl px-2 py-2.5 text-left active:bg-[#eef9fd]",
-                          serviceRowIndex(index) === searchActiveIdx && "bg-[#eef9fd]",
+                          index === searchActiveIdx && "bg-[#eef9fd]",
                         )}
                       >
                         <span className="grid h-9 w-9 shrink-0 place-items-center">
@@ -2540,7 +2459,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       «Vistos recientemente») partían la pantalla en dos y se veía mal. */}
                   {/* Owner 2026-11-26 (directory on only): «Recientes» shows only what the person opened (profiles and
                       businesses), not typed searches. Production (flags off) keeps the typed searches in the list. */}
-                  {searchFocused && !searchQuery.trim() && ((!directoryOn && busquedasRecientes.length > 0) || visitasRecientes.length > 0) && (
+                  {searchFocused && !searchQuery.trim() && (busquedasRecientes.length > 0 || visitasRecientes.length > 0) && (
                     // Sin línea al final: separaba los recientes de la lista de
                     // provincias que iba debajo, y esa lista ya no está aquí
                     // —ahora sale con el cursor en Ubicación—, así que la línea
@@ -2565,7 +2484,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         </button>
                       </div>
                       {[
-                        ...(directoryOn ? [] : busquedasRecientes).map((busqueda) => ({ clave: `b:${busqueda.termino}`, at: busqueda.at, busqueda, visita: null as RecentVisit | null })),
+                        ...busquedasRecientes.map((busqueda) => ({ clave: `b:${busqueda.termino}`, at: busqueda.at, busqueda, visita: null as RecentVisit | null })),
                         ...visitasRecientes.map((visita) => ({ clave: `v:${visita.id}`, at: visita.at ?? 0, busqueda: null as BusquedaReciente | null, visita })),
                       ]
                         .sort((primero, segundo) => segundo.at - primero.at)
@@ -2664,50 +2583,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       casa (hay abogados, contadores, desarrollo web). Van
                       DESPUÉS de los recientes: quien ya buscó algo ve primero
                       lo suyo, y de todos modos tiene ideas debajo. */}
-                  {directoryOn && searchFocused && !searchQuery.trim() && (
-                    <div data-search-pro-chips className="pb-4">
-                      {/* Everything, in order (owner 2026-11-26): every professional category, then every company section. */}
-                      <p className="px-2 pb-2 pt-1 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#7a8797]">{t("searchPros")}</p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {CATEGORY_GROUPS.filter((g) => g.id !== "otro" && g.id !== "restaurantes").slice(0, 6).map((g) => {
-                          return (
-                            <button key={g.id} type="button" data-search-pro-group={g.id} onClick={() => { closeNativeSearch(); router.push(`/profesionales?grupo=${g.id}`); }}
-                              className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]">
-                              <CategoryIcon group={g.id} size="sm" />
-                              <span className="min-w-0 break-words">{(locale === "en" && CATEGORY_GROUP_LABELS_EN[g.id]) || g.label}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <button type="button" data-search-see-all-services onClick={() => { closeNativeSearch(); router.push("/categorias"); }} className="mt-2 px-2 text-[14px] font-bold text-[#009FD9]">{t("searchSeeAllPros")}</button>
-                    </div>
-                  )}
-                  {/* Directory on (test): quick access to every business section, above the most searched services. */}
-                  {directoryOn && searchFocused && !searchQuery.trim() && (
-                    <div data-search-place-chips className="pb-3">
-                      <p className="px-2 pb-2 pt-1 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#7a8797]">
-                        {t("searchBusinesses")}
-                      </p>
-                      <div className="grid grid-cols-2 gap-2">
-                        {SEARCH_PLACE_ORDER.filter((id) => directorySections.includes(id) && DIRECTORY_SECTION_LABELS[id]).slice(0, 6).map((id) => {
-                          return (
-                            <button
-                              key={id}
-                              type="button"
-                              data-search-place-chip={id}
-                              onClick={() => { closeNativeSearch(); router.push(`/${id}`); }}
-                              className="flex min-h-12 min-w-0 items-center gap-2 rounded-xl border border-[#e5e9ee] bg-white px-2.5 text-left text-[14px] font-semibold text-[#1A2744] active:bg-[#eef9fd]"
-                            >
-                              <SectionIcon id={id} size="sm" />
-                              <span className="min-w-0 leading-tight [overflow-wrap:anywhere]">{(DIRECTORY_SECTION_LABELS[id] as Record<string, string>)[locale] ?? DIRECTORY_SECTION_LABELS[id].es}</span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                      <button type="button" data-search-see-all-businesses onClick={() => { closeNativeSearch(); window.dispatchEvent(new CustomEvent("ccr:categorias-vista", { detail: "negocios" })); router.push("/categorias?vista=negocios"); }} className="mt-2 px-2 text-[14px] font-bold text-[#009FD9]">{t("searchSeeAllPlaces")}</button>
-                    </div>
-                  )}
-                  {!directoryOn && searchFocused && !searchQuery.trim() && (
+                  {searchFocused && !searchQuery.trim() && (
                     <div className="space-y-1">
                       <p className="px-2 pb-1 pt-1 text-[12px] font-extrabold uppercase tracking-[0.12em] text-[#7a8797]">
                         {t("masBuscados")}
@@ -2807,8 +2683,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               const dy = Math.abs(e.changedTouches[0].clientY - start.y);
               if (dx > 55 && dx > dy * 1.5) setMobileOpen(false);
             }}
-            // Directory on (test): the curtain from the top (globals.css); production keeps the slide from the right.
-            data-menu-cortina={directoryOn ? "" : undefined}
             className={cn(
               // One full-screen surface: header and options enter together.
               // Once open, only the options scroll; the close control stays put.
@@ -2878,43 +2752,26 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <DrawerIcon><Search /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{t("searchProfessionals")}</span>
                 </button>
-                {/* Directory on (owner 2026-11-26): Categorías is the second row, right after Buscar. */}
-                {directoryOn && (
-                  <Link href="/categorias" prefetch={true} onClick={cerrarCajon} className={claseCajon("/categorias")}>
-                    <DrawerIcon><Compass /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{t("categoriesMenu")}</span>
-                  </Link>
-                )}
                 {/* Desde el menú flotante (30-sep-2026) Proyectos, Promociones y
                     Empleos viven aquí también en la app: abajo quedan buscar,
                     el asistente, crear, notificaciones y el panel. */}
-                {(
-                  <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
-                    <DrawerIcon><ClipboardList /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
-                  </Link>
-                )}
-                <Link href="/promociones" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/promociones"); }} className={claseCajon("/promociones")}>
-                  <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
-                </Link>
                 {EMPLEOS_VISIBLE && (
                   <Link href="/empleos" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/empleos"); }} className={claseCajon("/empleos")}>
                     <DrawerIcon><Briefcase /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Jobs" : "Empleos"}</span>
                   </Link>
                 )}
-                {/* Pro on (test): Herramientas opens the five tool groups. Signed in they are a section of «Mi panel»
-                    (owner, 2026-11-27); signed out, the public /herramientas page. The drawer is closed at first paint,
-                    so the address settles before anyone sees it (and /herramientas redirects a session anyway). */}
-                {PRO_UI_ENABLED ? (
-                  <Link href={user ? "/dashboard/profesional?tab=tools" : "/herramientas"} prefetch={false} onClick={cerrarCajon} className={cn(mobileDrawerItemClass, "gap-2")} data-testid="menu-herramientas">
-                    <DrawerIcon><Wrench /></DrawerIcon>
-                    <span className="min-w-0 flex-1 whitespace-nowrap">{t("tools")}</span>
+                <Link href="/promociones" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/promociones"); }} className={claseCajon("/promociones")}>
+                  <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
+                </Link>
+                <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
+                    <DrawerIcon><ClipboardList /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
                   </Link>
-                ) : (
-                /* Herramientas se despliega como «Ayuda y soporte»: cada opción
-                    abre su herramienta directo, sin pasar por la lista del panel. */
+                {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
+                {/* Herramientas se despliega como «Ayuda y soporte»: cada opción
+                    abre su herramienta directo, sin pasar por la lista del panel. */}
                 <div>
                   <button
                     type="button"
@@ -2942,13 +2799,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     </div>
                   )}
                 </div>
-                )}
-                {!directoryOn && (
-                  <Link href={directoryOn ? "/categorias" : "/servicios"} prefetch={true} onClick={cerrarCajon} className={claseCajon(directoryOn ? "/categorias" : "/servicios")}>
-                    <DrawerIcon><Compass /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{directoryOn ? t("categoriesMenu") : t("categories")}</span>
-                  </Link>
-                )}
+                <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
+                  <DrawerIcon><Compass /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{t("categories")}</span>
+                </Link>
                 {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). Solo en la
                     app: en la web el asistente no responde. */}
                 {nativeHeaderShell && (
@@ -3079,32 +2933,5 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
           </div>
       </>
     </div>
-  );
-}
-
-/** Directory on (owner 2026-11-26): "Encuentre los mejores restaurantes", "… las mejores farmacias"; the words roll up like a ticker every few seconds. */
-function RotatingSearchHint() {
-  const t = useTranslations("header");
-  const words = t("rotatingWords").split("|");
-  const [i, setI] = useState(0);
-  const [ticked, setTicked] = useState(false);
-  useEffect(() => {
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => { setTicked(true); setI((x) => (x + 1) % words.length); }, 2800);
-    return () => window.clearInterval(id);
-  }, [words.length]);
-  const prev = (i - 1 + words.length) % words.length;
-  // Ticker: the changing words sit at the end, so nothing moves to their right. In a one-line window, the old words slide
-  // up and out while the new ones slide up into place.
-  return (
-    <span className="flex min-w-0 flex-1 items-center gap-[0.3em] whitespace-nowrap text-[15px] font-medium text-[#8f9aaa]" data-rotating-search-hint>
-      <span className="shrink-0">{t("rotatingPrefix")}</span>
-      <span className="relative grid h-[22px] min-w-0 flex-1 overflow-hidden leading-[22px] [&>*]:col-start-1 [&>*]:row-start-1">
-        {ticked ? (
-          <span key={`out-${i}`} aria-hidden className="break-words font-semibold text-[#162543] opacity-0 animate-[ccr-word-out_450ms_cubic-bezier(.4,0,.2,1)]">{words[prev]}</span>
-        ) : null}
-        <span key={`in-${i}`} className="break-words font-semibold text-[#162543] animate-[ccr-word-in_450ms_cubic-bezier(.2,.7,.2,1)]">{words[i]}</span>
-      </span>
-    </span>
   );
 }

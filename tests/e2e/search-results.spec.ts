@@ -212,16 +212,9 @@ test.describe("@seeded search results", () => {
     await waitForInteractivePage(page);
     const search = page.getByRole("combobox", { name: /Qu[eé] servicio|Qu[eé] necesita|What service|What do you need|Servicios, restaurantes y más|Services, restaurants and more|Servicios, restaurantes|Services, restaurants/i }).filter({ visible: true }).first();
     // En el teléfono el campo de la portada abre el buscador a pantalla
-    // completa y el cursor pasa ahí: se escribe donde quedó el foco. Con el directorio encendido la portada del
-    // teléfono lleva la pastilla «Busque profesionales o lugares» (testing-notes §2) que abre la misma hoja.
-    const phoneDirectory = isMobileProject(test.info()) && await directoryEnabled(page.request);
-    if (phoneDirectory) {
-      await expect(async () => {
-        await page.getByRole("button", { name: /Busque profesionales o lugares|Search professionals or places/i }).filter({ visible: true }).first().click();
-        await expect(page.locator(".ccr-native-search-panel")).toBeVisible({ timeout: 1500 });
-      }).toPass({ timeout: 15_000 });
-      await expect(search).toBeFocused();
-    } else await search.click();
+    // completa y el cursor pasa ahí: se escribe donde quedó el foco. La portada es la de producción con el directorio
+    // encendido o apagado (2026-12-02).
+    await search.click();
     await page.keyboard.type("plomeria");
     await page.getByRole("option").filter({ hasText: /Plomer[ií]a|Plumbing/i }).filter({ visible: true }).first().click();
     const location = page.getByRole("combobox", { name: /Ubicaci[oó]n|Location/i }).filter({ visible: true }).first();

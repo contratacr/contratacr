@@ -62,9 +62,28 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] Los íconos van en el círculo "mejorado" de producción, el de la fila Profesionales · Negocios · Solicitudes · Promociones · Empleos: degradado celeste suave `.ccr-caja-icono` con dibujo azul marino; el elegido, degradado azul con dibujo blanco. Cambia el tamaño, nunca el dibujo.
 - [ ] `node scripts/verify-section-visuals.mjs` pasa: sin URLs de Unsplash ni mapas de íconos por pantalla, y ningún nombre con dos fotos o dos íconos.
 
+## 0. Servicios primero (decisión del dueño, 2026-12-02, corregida el mismo día)
+
+ContrataCR es "busco quién me haga este trabajo". Todo lo que agregó el directorio (restaurantes, parqueos, farmacias, gasolineras, hospedaje, tiendas...) vive como CATEGORÍAS dentro de la única sección Servicios (`/servicios`). No hay sección ni menú aparte de "Negocios y lugares". Esta sección REEMPLAZA lo que digan §1 a §4 cuando se contradigan.
+
+Qué cambió (con el directorio encendido o apagado, la portada y la navegación son las de producción):
+- [ ] Portada = producción: hero con foto única y buscador, cinta de marcas, "Profesionales para cada proyecto", "Así funciona" (4 pasos), zonas "Encuentre profesionales cerca de usted" (sin conteos de empresas ni pestañas). Sin diapositivas Yelp, "Mejor calificados", "Lo más buscado", "Categorías más buscadas", accesos rápidos ni feed en la app (la portada de la app instalada es la misma).
+- [ ] Buscador principal (portada, barra, hoja de teléfono): solo servicios, "¿Qué servicio está buscando?" / "Servicio". Sin secciones de negocios en las sugerencias ni frase rotativa. Enter con el campo vacío busca a todos y "Recientes" incluye búsquedas escritas, como producción.
+- [ ] "Buscar profesionales" pasa a "Buscar servicios" / "Find services" como entrada principal (Explorar, cajón, botón de la barra de abajo, pie, 404, pantalla tras el registro, ayuda). Ninguna dirección cambia.
+- [ ] Explorar (escritorio) y cajón (teléfono): mismas entradas y orden: Buscar servicios, Empleos, Promociones, Solicitudes, Herramientas (Cotizaciones, Crear currículum, Carta de presentación) y Servicios. Sin "Negocios y lugares" ni "Categorías" aparte. El cajón vuelve a deslizar desde la derecha. El pie de página es el de producción.
+- [ ] `/servicios` es la única página de categorías (`/categorias` redirige 308 a `/servicios`, también con directorio encendido). Primero los grupos de oficios y servicios; después, con el directorio encendido, grupos de lugares: Comida y bebida, Compras, Salud y bienestar, Parqueos/vehículos y transporte, Hospedaje y turismo, Otros lugares y trámites. Cada categoría de lugar abre su página (`/restaurantes`, `/farmacias`, `/cafes`, `/gasolineras`...) que sigue igual. La búsqueda de la página también encuentra estas categorías. Nunca se ordena por pago.
+- [ ] Resultados de una búsqueda: la mezcla existente (`loadBusinessMix`) añade un negocio cada dos profesionales solo cuando el texto buscado nombra una sección de negocios; una categoría de servicio (`?categoria=plomeria`) lista solo profesionales. NO está construido que negocios y profesionales aparezcan juntos dentro de cada categoría: pendiente de decisión.
+
+Qué volver a revisar (teléfono 390 px y escritorio 1280 px, es y en):
+- [ ] `/` con y sin sesión: sin diapositivas ni franjas de directorio, primera pantalla instantánea.
+- [ ] Menú del teléfono y Explorar: mismas entradas y orden; Herramientas despliega tres opciones.
+- [ ] `/servicios` y `/categorias` (redirige): grupos de servicios primero, luego los de lugares; abrir un grupo de lugares y una categoría de lugar (p. ej. Restaurantes); buscar "farmacia" en la página.
+- [ ] `/restaurantes`, `/farmacias`, `/cafes`, `/gasolineras`, `/negocios/<slug>` y `/lugares` (redirige) siguen funcionando.
+- [ ] Textos: nada de "Buscar profesionales" como entrada principal en es/en (también el botón de la barra de abajo). Frases sueltas del asistente, ayuda y SEO, y los correos de seguimiento, conservan el texto anterior.
+
 ## 1. Portada / Home (directorio encendido)
 
-Nota: el commit `d70c4261d` (2026-11-26) dejó test con la portada y la barra inferior de producción; commits posteriores reintrodujeron bloques del directorio. Confirmar con Isaac cuál es la decisión final antes de probar (ver "Pendiente").
+Superado por §0 (2026-12-02): diapositivas, Mejor calificados, Lo más buscado, Categorías más buscadas, pestañas de zonas y paso Empresas ya no están en la portada. Nota: el commit `d70c4261d` (2026-11-26) dejó test con la portada y la barra inferior de producción; commits posteriores reintrodujeron bloques del directorio. Confirmar con Isaac cuál es la decisión final antes de probar (ver "Pendiente").
 
 Comportamiento actual:
 - [ ] Hero con diapositivas tipo Yelp: una foto por diapositiva, barras de progreso arriba bajo el navbar, alternan un servicio profesional y una sección de negocios (Restaurantes, Parqueos, Farmacias, Hospedaje, Lavacar…).
@@ -117,15 +136,15 @@ Dispositivos/límites:
 
 - [ ] Menú de marca a pantalla completa desde arriba, se despliega hacia abajo en todas las pantallas (antes entraba por la derecha): cortina con borde redondeado que se aplana, fila de logo con X que gira, opciones que caen una a una.
 - [ ] Cerrar: la cortina sube con las opciones puestas (sin hoja blanca vacía); cierre más rápido; sin sombra bajo la fila del logo.
-- [ ] Orden con directorio: Buscar, Categorías (segunda fila), luego el resto. Explorar abre las pestañas Servicios y Negocios.
-- [ ] Herramientas en el menú: una sola flecha; abre `/herramientas`.
+- [ ] (Reemplazado por §0, 2026-12-02) Orden: Buscar servicios, Empleos, Promociones, Solicitudes, Herramientas, Servicios; igual en Explorar y en el cajón.
+- [ ] (Reemplazado por §0, 2026-12-02) Herramientas en el menú: desplegable de tres opciones, igual que producción.
 - [ ] En pantallas de mapa el menú cubre todo y trae su propio logo y fila de cierre; la flecha atrás vuelve de donde venía la persona (portada si se abrió directo).
 - [ ] Panel Favoritos: fila hacia las empresas guardadas ("Mis listas") con el estilo de fila del panel.
 - [ ] Reducir movimiento: instantáneo. Bandera apagada: menú de producción (entra deslizando desde la derecha). La cortina solo existe con el directorio encendido (`data-menu-cortina`, 2026-11-27: antes el CSS de la cortina no dependía de la bandera y habría llegado a producción).
 
 ## 4. Categorías (`/categorias`, `/servicios` redirige 308 con directorio)
 
-- [ ] Dos pestañas: **Servicios** y **Negocios**, fichas con foto (una foto por grupo, compartida con la portada).
+- [ ] (Reemplazado por §0, 2026-12-02) Sin pestañas: una sola lista de categorías (servicios primero, lugares después). Fichas con foto (una foto por grupo, compartida con la portada).
 - [ ] Ficha "Profesionales" con la cantidad de profesionales publicados; en teléfono abre los grupos de servicios.
 - [ ] Páginas de grupo: iconito del grupo y chevron en cada fila de servicio.
 - [ ] Comercios repartido: restaurantes, cafeterías, farmacias, gasolineras, súper, ferreterías, mercados, tiendas salen de Servicios y viven en Negocios; Pastelería/Repostería y Panadería van a Eventos; mascotas y papelería a Mascotas y Educación; grupo "Servicios para empresas".
@@ -509,7 +528,7 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] `/solicitudes`, `/promociones`, `/empleos` al refrescar: el título real de la sección aparece de inmediato y, si la lista tarda, filas en gris del mismo tamaño. El detalle, publicar y editar no cambian (un empleo inexistente sigue dando 404).
 - [ ] `/yo` sin sesión lleva al login (307). Con sesión: la barra real y luego la lista, sin pantalla en blanco.
 - [ ] Ficha de negocio: los votos "Útil" y el estado de su voto vienen con la página, sin aparecer después. Cambiar el orden de las reseñas sí vuelve a pedirlas.
-- [ ] `/categorias?vista=negocios` abre directo en la pestaña Negocios, sin pasar por Servicios.
+- [ ] (Reemplazado por §0) `/categorias?vista=negocios` ahora redirige a `/servicios`.
 - [ ] Panel Pro (equipo, tareas, solicitudes de anuncios, archivos): esqueleto de lista en vez del texto "Cargando...". Las tarjetas de inicio de Clientes potenciales no aparecen de golpe empujando la lista.
 - [ ] En computadora (directorio encendido) no se descarga ninguna foto `/hero/slides/`. En el iPhone, la diapositiva siguiente baja una sola vez y en vertical (`-p-`), sin bajar también la horizontal `-l-`.
 

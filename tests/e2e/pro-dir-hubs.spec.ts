@@ -16,9 +16,9 @@ test.afterAll(() => hideSeededPlaces());
 for (const language of ["es", "en"] as const) {
   const prefix = language === "en" ? "/en" : "";
 
-  test(`/lugares no longer exists: the old address goes to Categorías [${language}]`, async ({ page }) => {
+  test(`/lugares no longer exists: the old address goes to Servicios [${language}]`, async ({ page }) => {
     await page.goto(`${prefix}/lugares`, { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(new RegExp(`${prefix}/categorias$`));
+    await expect(page).toHaveURL(new RegExp(`${prefix}/servicios$`));
     await expect(page.locator("[data-places-hub-group]")).toHaveCount(0);
   });
 
@@ -34,33 +34,32 @@ for (const language of ["es", "en"] as const) {
 const ALL_SECTIONS = ["restaurantes", "cafes", "supermercados", "pulperias", "ferreterias", "farmacias", "gasolineras", "talleres", "parqueos", "lavacar", "bancos", "hospedaje", "atracciones", "tours", "salud", "gimnasios", "veterinarias", "belleza",
   "tiendas", "centros-comerciales", "mercados-y-carnicerias", "tramites", "educacion", "transporte"];
 
-test("desktop navbar: Categorías is a link to the full page, with no dropdown and no business entry", async ({ page }, testInfo) => {
+test("desktop navbar: Servicios is a link to the service categories; the directory sections are categories inside it", async ({ page }, testInfo) => {
   test.skip(isMobileProject(testInfo), "Desktop navigation only");
   await page.setViewportSize({ width: 1366, height: 900 });
   await gotoOK(page, "/");
   const header = page.getByRole("banner");
   await expect(header.getByRole("button", { name: /^Lugares$/ })).toHaveCount(0);
   await expect(header.locator("[data-nav-business]")).toHaveCount(0);
-  const link = header.getByRole("link", { name: /^Categorías$/ });
-  await expect(link).toHaveAttribute("href", "/categorias");
+  // Services first (owner 2026-12-02): one Servicios section at /servicios; the directory sections are categories in it.
+  const link = header.getByRole("link", { name: /^Servicios$/ });
+  await expect(link).toHaveAttribute("href", "/servicios");
   await link.click();
-  await expect(page).toHaveURL(/\/categorias$/);
+  await expect(page).toHaveURL(/\/servicios$/);
   await expect(page.getByTestId("services-mega-menu")).toHaveCount(0);
-  // Two tabs (owner 2026-11-26): "Servicios" is open first with the professional groups; "Negocios" shows the business tiles, once each.
   await expect(page.getByTestId("services-group-option").first()).toBeVisible();
-  // The server-rendered tabs are visible before /categorias hydrates (its chunk loads after the link click): retry the click.
-  const negocios = page.locator("[data-categorias-tab=negocios]").filter({ visible: true });
-  await expect(async () => {
-    await negocios.click();
-    await expect(negocios).toHaveAttribute("aria-selected", "true", { timeout: 1500 });
-  }).toPass({ timeout: 30000 });
-  const tiles = page.locator("[data-place-tiles] [data-place-tile]");
-  // The page renders a mobile and a desktop tree; only the one for this viewport is visible.
-  await expect(tiles.filter({ visible: true }).first()).toBeVisible();
-  for (const section of ALL_SECTIONS) expect(await page.locator(`[data-place-tile="${section}"]`).filter({ visible: true }).count(), section).toBeLessThanOrEqual(1);
-  // c7c8479b4 (2026-11-26): «Cafés y bares» is two tiles, Cafeterías and Bares, the same section filtered by kind.
-  for (const tile of await tiles.all()) await expect(tile).toHaveAttribute("href", /^\/[a-z]+(?:-[a-z]+)*(?:\?kind=[a-z_]+(?:,[a-z_]+)*)?$/);
-  await expect(page.locator("[data-nav-directory-section]")).toHaveCount(0);
+  await expect(page.locator("[data-categorias-tabs]")).toHaveCount(0);
+  await expect(page.locator("[data-place-tiles]")).toHaveCount(0);
+  // Place groups come after the service trades, as categories that open their own pages (/restaurantes, /farmacias...).
+  const grupos = await page.getByTestId("services-group-option").filter({ visible: true }).evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
+  const primerLugar = grupos.findIndex((t) => /Comida y bebida|Food and drink/.test(t));
+  expect(primerLugar, `grupos: ${JSON.stringify(grupos)}`).toBeGreaterThan(0);
+  await page.getByTestId("services-group-option").filter({ hasText: /Comida y bebida|Food and drink/ }).filter({ visible: true }).first().click();
+  await expect(page.locator('a[href$="/restaurantes"]').filter({ visible: true }).first()).toBeVisible();
+  // No separate directory entries in the Explorar menu.
+  await header.getByRole("button", { name: /^Explorar$/ }).click();
+  await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);
+  await expect(header.getByRole("link", { name: /Negocios y lugares/ })).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
 });
 
@@ -76,14 +75,14 @@ test("quick links row under the navbar: sections, Profesionales and Más, active
   await expect(row.locator('[data-quick-nav-link="more"]')).toHaveAttribute("href", "/categorias");
   await row.locator('[data-quick-nav-link="farmacias"]').focus();
   await expect(row.locator('[data-quick-nav-link="farmacias"]')).toBeFocused();
-  await row.locator('[data-quick-nav-link="more"]').click();
-  await expect(page).toHaveURL(/\/categorias$/);
-  await expect(page.getByRole("navigation", { name: /Accesos rápidos|Quick links/ }).locator('[data-quick-nav-link="more"]')).toHaveAttribute("aria-current", "page");
   // The row is in flow: the fixed bar keeps its height (64px) and the row starts right below it.
   const bar = await page.getByTestId("landing-navbar").filter({ visible: true }).boundingBox();
   const strip = await page.locator("[data-quick-nav]").boundingBox();
   expect(bar!.height).toBeLessThanOrEqual(65);
   expect(Math.abs(strip!.y - (bar!.y + bar!.height))).toBeLessThanOrEqual(1);
+  // "Más" leads to the single Servicios section (the old /categorias address moves there).
+  await row.locator('[data-quick-nav-link="more"]').click();
+  await expect(page).toHaveURL(/\/servicios$/);
   await expectNoHorizontalOverflow(page);
 });
 
@@ -115,14 +114,21 @@ test("footer: cookie and privacy settings is a discreet link in the legal row", 
   await expectNoHorizontalOverflow(page);
 });
 
-test("mobile drawer: Categorías is a plain link to the full page and there is no business entry", async ({ page }, testInfo) => {
+test("mobile drawer: same entries as the computer Explorar menu, in the same order, with no directory entries", async ({ page }, testInfo) => {
   test.skip(!isMobileProject(testInfo), "Mobile navigation only");
   await gotoOK(page, "/");
   await waitForInteractivePage(page);
   await page.getByRole("button", { name: /Abrir men[uú]|Open menu|Mi cuenta y men[uú]|My account and menu/i }).filter({ visible: true }).first().click();
   const drawer = page.getByRole("dialog", { name: /Men[uú]|Menu/i });
-  await expect(drawer.getByRole("link", { name: /^Categorías$|^Categories$/ })).toHaveAttribute("href", /\/categorias$/);
-  await expect(drawer.getByRole("button", { name: /^Categorías$|^Categories$/ })).toHaveCount(0);
+  // Services first (owner 2026-12-02): Buscar servicios, Empleos, Promociones, Solicitudes, Herramientas, Servicios.
+  await expect(drawer.getByRole("button", { name: /^Buscar servicios$|^Find services$/ })).toBeVisible();
+  const orden = await drawer.locator("a, button").evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
+  const posicion = (re: RegExp) => orden.findIndex((t) => re.test(t));
+  const entradas = [/^Buscar servicios$|^Find services$/, /^Empleos$|^Jobs$/, /^Promociones$|^Promotions$/, /^Solicitudes$|^Requests$/, /^Herramientas$|^Tools$/].map(posicion);
+  expect(entradas.every((n) => n >= 0), `entradas del menu: ${JSON.stringify(orden)}`).toBe(true);
+  expect([...entradas].sort((a, b) => a - b)).toEqual(entradas);
+  await expect(drawer.getByRole("link", { name: /Negocios y lugares|Businesses and places/ })).toHaveCount(0);
+  await expect(drawer.getByRole("link", { name: /^Servicios$|^Services$/ })).toHaveAttribute("href", /\/servicios$/);
   await expect(drawer.getByRole("link", { name: /Para negocios y profesionales|For businesses and professionals/ })).toHaveCount(0);
   await expect(drawer.getByRole("button", { name: /^Lugares$|^Places$/ })).toHaveCount(0);
 });

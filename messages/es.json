@@ -82,7 +82,7 @@
     "howItWorks": "Cómo usar",
     "login": "Iniciar sesión",
     "register": "Registrarse",
-    "searchProfessionals": "Buscar profesionales"
+    "searchProfessionals": "Buscar servicios"
   },
   "header": {
     "searchServicesAndPlaces": "Servicios, restaurantes y más",
@@ -108,7 +108,7 @@
     "openMenu": "Abrir menú",
     "closeMenu": "Cerrar menú",
     "menu": "Menú",
-    "searchProfessionals": "Buscar",
+    "searchProfessionals": "Buscar servicios",
     "account": "Cuenta",
     "favorites": "Mis favoritos",
     "quotes": "Cotizaciones",
@@ -180,7 +180,7 @@
     "help": "Ayuda",
     "downloadApp": "Descargar app",
     "publishRequest": "Publicar solicitud",
-    "findProfessionals": "Buscar profesionales",
+    "findProfessionals": "Buscar servicios",
     "freeBadge": "Gratis",
     "searchBusinesses": "Negocios",
     "searchTopServices": "Servicios más buscados",
@@ -642,7 +642,7 @@
     },
     "notFoundTitle": "Perfil no encontrado",
     "notFoundDesc": "El perfil que busca no existe o fue eliminado.",
-    "searchProfessionals": "Buscar profesionales",
+    "searchProfessionals": "Buscar servicios",
     "previewNote": "Está viendo su perfil como lo ven los clientes.",
     "backToPanel": "Volver a mi panel",
     "identityVerified": "Verificado",
@@ -917,7 +917,7 @@
     "tagline": "La plataforma de servicios hecha para Costa Rica. Busque profesionales y dé a conocer sus servicios.",
     "clients": {
       "title": "Buscar servicios",
-      "search": "Buscar profesionales",
+      "search": "Buscar servicios",
       "categories": "Categorías de servicios",
       "howItWorks": "Cómo funciona ContrataCR",
       "publish": "Publicar solicitud",
@@ -948,7 +948,7 @@
     "dir": {
       "tagline": "Servicios, negocios y reseñas de Costa Rica. Busque, compare y contacte con confianza.",
       "searchTitle": "Buscar",
-      "companies": "Buscar negocios",
+      "companies": "Negocios y lugares",
       "offerTitle": "Para profesionales y negocios",
       "company": "Agregar o reclamar mi negocio",
       "tools": "Herramientas"
@@ -1116,7 +1116,7 @@
           "body": "Cuente qué necesita y los profesionales le responden."
         },
         "search": {
-          "title": "Buscar profesionales",
+          "title": "Buscar servicios",
           "body": "Encuentre servicios por categoría, ubicación o nombre."
         },
         "myRequests": {
@@ -1271,9 +1271,9 @@
           "cta": "Ir a perfil"
         },
         "searchServices": {
-          "title": "Buscar profesionales",
+          "title": "Buscar servicios",
           "short": "Mapa, filtros y reseñas",
-          "body": "Buscar profesionales le permite encontrar opciones por servicio y ubicación, con mapa, filtros y reseñas.",
+          "body": "Buscar servicios le permite encontrar opciones por servicio y ubicación, con mapa, filtros y reseñas.",
           "steps": [
             "Escriba el servicio y la ubicación o use su ubicación actual.",
             "Use Buscar en esta zona cuando mueva el mapa.",
@@ -1281,7 +1281,7 @@
             "Revise verificación, reseñas, cobertura, disponibilidad y precio.",
             "Abra el perfil y elija la opción de contacto disponible."
           ],
-          "cta": "Buscar profesionales"
+          "cta": "Buscar servicios"
         },
         "notificationsGuide": {
           "title": "Notificaciones",
@@ -1893,7 +1893,7 @@
   "clientPage": {
     "greeting": "Hola, {name} 👋",
     "subtitle": "Su panel en ContrataCR",
-    "searchPros": "Buscar profesionales",
+    "searchPros": "Buscar servicios",
     "signOut": "Salir",
     "secBasic": "Datos básicos",
     "secBasicDesc": "Foto, nombre y teléfono",
@@ -2055,7 +2055,7 @@
     "unsave": "Quitar de favoritos",
     "empty": "No tiene favoritos",
     "emptySub": "Agregue profesionales, promociones y empleos a favoritos para encontrarlos aquí.",
-    "searchPros": "Buscar profesionales",
+    "searchPros": "Buscar servicios",
     "professionalsTab": "Profesionales",
     "offersTab": "Promociones",
     "jobsTab": "Empleos",
@@ -2079,7 +2079,7 @@
   "clientConnections": {
     "emptyTitle": "Todavía no hay nadie a quien volver a contratar",
     "emptyDescription": "Aquí aparecerán los profesionales que ya le atendieron, con una cita confirmada o una solicitud resuelta.",
-    "searchProfessionals": "Buscar profesionales",
+    "searchProfessionals": "Buscar servicios",
     "searchPlaceholder": "Buscar profesional o servicio",
     "count": "{count, plural, one {# profesional} other {# profesionales}}",
     "verified": "Verificado",
@@ -2195,7 +2195,7 @@
     "successTitle": "¡Le damos la bienvenida a ContrataCR!",
     "successBody": "Su cuenta está lista. Ahora puede buscar y contratar servicios cerca de usted.",
     "goToPanel": "Ir a mi panel",
-    "searchPros": "Buscar profesionales",
+    "searchPros": "Buscar servicios",
     "title": "Crear cuenta de cliente",
     "subtitle": "Encuentre profesionales cerca de usted. Gratis.",
     "identityConfirmed": "Identidad confirmada",
@@ -2602,7 +2602,7 @@
     "title": "Cómo usar ContrataCR",
     "subtitle": "Busque profesionales y conozca las solicitudes de clientes, empleos y promociones disponibles en Costa Rica.",
     "metric0Value": "2 formas",
-    "metric0Label": "Buscar profesionales o publicar lo que necesita.",
+    "metric0Label": "Buscar servicios o publicar lo que necesita.",
     "metric1Value": "0 comisiones",
     "metric1Label": "Cliente y profesional coordinan el pago directamente.",
     "metric2Value": "Costa Rica",
@@ -2610,7 +2610,7 @@
     "pathsEyebrow": "Para empezar",
     "pathsTitle": "Elija la forma que más le convenga",
     "pathsSubtitle": "Si ya sabe a quién quiere contactar, busque un profesional. Si prefiere recibir opciones, publique lo que necesita.",
-    "clientPathBadge": "Buscar profesionales",
+    "clientPathBadge": "Buscar servicios",
     "clientPathTitle": "Encuentre el servicio que necesita",
     "clientPathDesc": "Busque por servicio y zona. Compare la información de cada perfil antes de contactar.",
     "clientStep0Title": "Busque un servicio",
@@ -2619,7 +2619,7 @@
     "clientStep1Body": "Revise servicios, fotos, reseñas y precios de referencia disponibles.",
     "clientStep2Title": "Contacte al profesional",
     "clientStep2Body": "Use las opciones de contacto del perfil para acordar el precio y los detalles.",
-    "clientPathCta": "Buscar profesionales",
+    "clientPathCta": "Buscar servicios",
     "publishPathBadge": "Solicitudes",
     "publishPathTitle": "Publique lo que necesita",
     "publishPathDesc": "Describa el trabajo para que los profesionales interesados puedan contactarle.",
@@ -2724,7 +2724,7 @@
     "faq7A": "Sí. Puede buscar desde una reparación rápida hasta servicios profesionales, salud, educación, tecnología, hogar, eventos y más.",
     "ctaTitle": "¿Tiene alguna duda?",
     "ctaSubtitle": "Consulte las preguntas frecuentes o contacte a soporte.",
-    "ctaSearch": "Buscar profesionales",
+    "ctaSearch": "Buscar servicios",
     "ctaPublish": "Publicar solicitud",
     "ctaOffer": "Ofrecer mis servicios",
     "helpCta": "Ver preguntas frecuentes",
@@ -2757,7 +2757,7 @@
     "topicsSubtitle": "Seleccione un tema para ver su respuesta.",
     "cat0Title": "Cuenta profesional",
     "cat0Desc": "Regístrese con correo o Google. El proceso toma pocos minutos.",
-    "cat1Title": "Buscar profesionales",
+    "cat1Title": "Buscar servicios",
     "cat1Desc": "Busque profesionales por servicio, provincia y cantón. El buscador entiende sinónimos.",
     "cat2Title": "Verificación de identidad",
     "cat2Desc": "Cómo confirmamos la identidad con registros oficiales cuando aplica.",
@@ -2780,7 +2780,7 @@
     "faq2Q": "¿Cómo se verifica la identificación?",
     "faq2A": "En Mi perfil, abra Verificación de identidad y siga los pasos. Si necesita ayuda con su documento, contacte a soporte. El check confirma identidad; no garantiza la calidad del servicio.",
     "faq3Q": "¿Cómo busco profesionales?",
-    "faq3A": "En Buscar profesionales, escriba el servicio y elija una ubicación. Abra los perfiles para comparar servicios, fotos, reseñas y formas de contacto.",
+    "faq3A": "En Buscar servicios, escriba el servicio y elija una ubicación. Abra los perfiles para comparar servicios, fotos, reseñas y formas de contacto.",
     "faq4Q": "¿Cómo coordino el servicio?",
     "faq4A": "Si busca directamente, abra el perfil y use el contacto que el profesional tenga habilitado: WhatsApp, llamada o mensaje dentro de ContrataCR. Si publica una solicitud, los profesionales le escriben y usted sigue con el que prefiera.",
     "faq5Q": "¿Cómo dejo una reseña?",
@@ -3059,9 +3059,9 @@
       "guia": {
         "titulo": "Así funciona <marca></marca>",
         "profesionales": {
-          "titulo": "Busque profesionales",
+          "titulo": "Busque servicios",
           "texto": "Busque por servicio y ubicación, y escríbales directo por WhatsApp.",
-          "cta": "Buscar profesionales",
+          "cta": "Buscar servicios",
           "alt": "Resultados de profesionales en la app de ContrataCR",
           "pestana": "Profesionales"
         },
@@ -3185,7 +3185,7 @@
   "mensajesSoloApp": {
     "titulo": "Los mensajes están en la app",
     "cuerpo": "Los mensajes de ContrataCR se leen y se responden desde la app. Desde la web puede escribirle a cualquier profesional por WhatsApp desde su perfil.",
-    "accion": "Buscar profesionales"
+    "accion": "Buscar servicios"
   },
   "terminosCasilla": {
     "texto": "He leído y acepto los <terms>Términos de uso</terms> y la <privacy>Política de privacidad</privacy> de ContrataCR."
@@ -3276,7 +3276,7 @@
     "aria": "Navegación de la app",
     "quotes": "Cotizaciones",
     "projects": "Solicitudes",
-    "searchAria": "Buscar profesionales",
+    "searchAria": "Buscar servicios",
     "create": "Crear",
     "createTitle": "¿Qué quiere publicar?",
     "notifications": "Notificaciones",

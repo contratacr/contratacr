@@ -24,7 +24,7 @@ const LOCALES: LocaleContract[] = [
     // Barra flotante de solo íconos, la MISMA para toda cuenta: se reconoce
     // por el nombre accesible de cada botón. Promociones, Proyectos, Empleos y
     // Cotizaciones y el Asistente viven en el menú; Mensajes, en la barra.
-    navItems: ["Buscar profesionales", "Mensajes", "Crear", "Notificaciones", "Mi panel"],
+    navItems: ["Buscar servicios", "Mensajes", "Crear", "Notificaciones", "Mi panel"],
     messages: "Mensajes",
     assistant: "Asistente",
     assistantDialog: /Asistente ContrataCR/i,
@@ -36,7 +36,7 @@ const LOCALES: LocaleContract[] = [
   {
     locale: "en",
     navLabel: "App navigation",
-    navItems: ["Search professionals", "Messages", "Create", "Notifications", "My dashboard"],
+    navItems: ["Search services", "Messages", "Create", "Notifications", "My dashboard"],
     messages: "Messages",
     assistant: "Assistant",
     assistantDialog: /ContrataCR Assistant/i,

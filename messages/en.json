@@ -108,7 +108,7 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "menu": "Menu",
-    "searchProfessionals": "Search",
+    "searchProfessionals": "Find services",
     "account": "Account",
     "favorites": "My favorites",
     "quotes": "Quotes",
@@ -180,7 +180,7 @@
     "help": "Help",
     "downloadApp": "Download app",
     "publishRequest": "Post a request",
-    "findProfessionals": "Find professionals",
+    "findProfessionals": "Find services",
     "freeBadge": "Free",
     "searchBusinesses": "Businesses",
     "searchTopServices": "Most searched services",
@@ -917,7 +917,7 @@
     "tagline": "The services platform built for Costa Rica. Find professionals and promote your services.",
     "clients": {
       "title": "Find services",
-      "search": "Find professionals",
+      "search": "Find services",
       "categories": "Service categories",
       "howItWorks": "How ContrataCR works",
       "publish": "Post a request",
@@ -948,7 +948,7 @@
     "dir": {
       "tagline": "Services, businesses and reviews in Costa Rica. Search, compare and get in touch with confidence.",
       "searchTitle": "Search",
-      "companies": "Find businesses",
+      "companies": "Businesses and places",
       "offerTitle": "For professionals and businesses",
       "company": "Add or claim my business",
       "tools": "Tools"
@@ -1116,7 +1116,7 @@
           "body": "Say what you need and professionals reply."
         },
         "search": {
-          "title": "Search professionals",
+          "title": "Find services",
           "body": "Find services by category, location or name."
         },
         "myRequests": {
@@ -1393,9 +1393,9 @@
           "cta": "Go to profile"
         },
         "searchServices": {
-          "title": "Find professionals",
+          "title": "Find services",
           "short": "Map, filters and reviews",
-          "body": "Find professionals lets you search options by service and location, with a map, filters and reviews.",
+          "body": "Find services lets you search options by service and location, with a map, filters and reviews.",
           "steps": [
             "Type the service and location or use your current location.",
             "Use Search this area when you move the map.",
@@ -1403,7 +1403,7 @@
             "Review verification, reviews, coverage, availability and price.",
             "Open the profile and choose an available contact option."
           ],
-          "cta": "Find professionals"
+          "cta": "Find services"
         },
         "notificationsGuide": {
           "title": "Notifications",
@@ -2055,7 +2055,7 @@
     "unsave": "Remove from favorites",
     "empty": "You don't have any favorites",
     "emptySub": "Add professionals, promotions, and jobs to favorites to find them here.",
-    "searchPros": "Find professionals",
+    "searchPros": "Find services",
     "professionalsTab": "Professionals",
     "offersTab": "Promotions",
     "jobsTab": "Jobs",
@@ -2079,7 +2079,7 @@
   "clientConnections": {
     "emptyTitle": "No one to hire again yet",
     "emptyDescription": "Professionals who already served you — a confirmed appointment or a resolved request — will appear here.",
-    "searchProfessionals": "Find professionals",
+    "searchProfessionals": "Find services",
     "searchPlaceholder": "Search by professional or service",
     "count": "{count, plural, one {# professional} other {# professionals}}",
     "verified": "Verified",
@@ -2602,7 +2602,7 @@
     "title": "How to use ContrataCR",
     "subtitle": "Find professionals and explore requests, jobs and offers in Costa Rica.",
     "metric0Value": "2 ways",
-    "metric0Label": "Find professionals or post what you need.",
+    "metric0Label": "Find services or post what you need.",
     "metric1Value": "0 commissions",
     "metric1Label": "Client and professional coordinate payment directly.",
     "metric2Value": "Costa Rica",
@@ -2610,7 +2610,7 @@
     "pathsEyebrow": "Get started",
     "pathsTitle": "Choose the way that works best for you",
     "pathsSubtitle": "If you already know who you want to contact, search for a professional. If you prefer to receive options, post what you need.",
-    "clientPathBadge": "Find professionals",
+    "clientPathBadge": "Find services",
     "clientPathTitle": "Find the service you need",
     "clientPathDesc": "Search by service and area. Compare profiles before getting in touch.",
     "clientStep0Title": "Write what you need",
@@ -2619,7 +2619,7 @@
     "clientStep1Body": "Check available services, photos, reviews and reference prices.",
     "clientStep2Title": "Contact the professional",
     "clientStep2Body": "Use the contact options on the profile to agree on pricing and details.",
-    "clientPathCta": "Find professionals",
+    "clientPathCta": "Find services",
     "publishPathBadge": "Requests",
     "publishPathTitle": "Post what you need",
     "publishPathDesc": "Describe the work so interested professionals can contact you.",
@@ -2724,7 +2724,7 @@
     "faq7A": "Yes. You can search for everything from quick repairs to professional services, health, education, technology, home, events, and more.",
     "ctaTitle": "Have a question?",
     "ctaSubtitle": "Browse frequently asked questions or contact support.",
-    "ctaSearch": "Find professionals",
+    "ctaSearch": "Find services",
     "ctaPublish": "Post a request",
     "ctaOffer": "Offer my services",
     "helpCta": "See the FAQ",
@@ -2757,7 +2757,7 @@
     "topicsSubtitle": "Select a topic to read its answer.",
     "cat0Title": "Professional account",
     "cat0Desc": "Sign up with email or Google. It only takes a few minutes.",
-    "cat1Title": "Find professionals",
+    "cat1Title": "Find services",
     "cat1Desc": "Find professionals by service, province, and canton. Search understands synonyms.",
     "cat2Title": "Identity verification",
     "cat2Desc": "How we confirm identity against official records when applicable.",
@@ -2780,7 +2780,7 @@
     "faq2Q": "How is an ID verified?",
     "faq2A": "In My profile, open Identity verification and follow the steps. Contact support if you need help with your document. The check confirms identity, not service quality.",
     "faq3Q": "How do I find professionals?",
-    "faq3A": "In Find professionals, enter a service and choose a location. Open profiles to compare services, photos, reviews and contact options.",
+    "faq3A": "In Find services, enter a service and choose a location. Open profiles to compare services, photos, reviews and contact options.",
     "faq4Q": "How do I coordinate the service?",
     "faq4A": "If you search directly, open the profile and use whichever contact the professional enabled: WhatsApp, a call, or a message inside ContrataCR. If you post a request, professionals message you and you carry on with whoever you prefer.",
     "faq5Q": "How do I leave a review?",
@@ -3059,9 +3059,9 @@
       "guia": {
         "titulo": "How <marca></marca> works",
         "profesionales": {
-          "titulo": "Find professionals",
+          "titulo": "Find services",
           "texto": "Search by service and location, and message them on WhatsApp.",
-          "cta": "Find professionals",
+          "cta": "Find services",
           "alt": "Professional results in the ContrataCR app",
           "pestana": "Pros"
         },
@@ -3185,7 +3185,7 @@
   "mensajesSoloApp": {
     "titulo": "Messages live in the app",
     "cuerpo": "ContrataCR messages are read and answered in the app. From the web you can write to any professional on WhatsApp from their profile.",
-    "accion": "Find professionals"
+    "accion": "Find services"
   },
   "terminosCasilla": {
     "texto": "I have read and agree to ContrataCR's <terms>Terms of Use</terms> and <privacy>Privacy Policy</privacy>."
@@ -3276,7 +3276,7 @@
     "aria": "App navigation",
     "quotes": "Quotes",
     "projects": "Requests",
-    "searchAria": "Search professionals",
+    "searchAria": "Search services",
     "create": "Create",
     "createTitle": "What do you want to post?",
     "notifications": "Notifications",

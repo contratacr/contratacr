@@ -1,27 +1,15 @@
 import { Suspense } from "react";
 import { AppDownloadSection } from "@/components/landing/app-download";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
-import { DirectoryQuickNav } from "@/components/landing/directory-nav";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { LandingHero } from "@/components/landing/landing-hero";
-import { HomeFeed } from "@/components/landing/home-feed";
-import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { FeaturedBrands } from "@/components/landing/featured-brands";
-import { HomeTopRated, HomeTopRatedSkeleton } from "@/components/landing/home-top-rated";
-import { HomeCategories } from "@/components/landing/home-categories";
-import { HomeHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
-import { HOME_HERO_SLIDE_PHOTOS } from "@/components/landing/home-hero-photos";
-import { categoryGroupId } from "@/lib/data/category-images";
-import { getCategoryLabel } from "@/lib/data/categories";
 import { ProsSection } from "@/components/landing/pros-section";
 import { WhyContratacr } from "@/components/landing/why-contratacr";
 import { FindByZone } from "@/components/landing/find-by-zone";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
 import { getZoneCoverage } from "@/lib/queries/professionals";
-import { cleanCache } from "@/lib/edge-cache/clean-cache";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { PROVINCES } from "@/lib/data/cr-geography";
 import { CheckCircle2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
@@ -79,69 +67,10 @@ const DATOS_ESTRUCTURADOS = (locale: string) => JSON.stringify([
   },
 ]);
 
-/**
- * Phone hero slides (owner 2026-11-26): a professional service, then a company section, and so on. Instant first paint
- * (owner 2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the list is fixed and needs no database, so the hero comes
- * with the first HTML instead of a navy box waiting for the supply counts. The services are the ones that ranked first
- * by professionals (the same order the counts gave on 2026-11-29); every photo is self-hosted under public/hero/slides.
- */
-async function HomeHeroSlidesServer({ locale }: { locale: string }) {
-  const t = await getTranslations("landing.heroSlides");
-  // One short line per category (never the button's own words), so no two slides repeat the same text.
-  const used = new Set<string>();
-  const spare = ["default", "default2", "default3"];
-  const heroLine = (id: string) => {
-    const group = categoryGroupId(id);
-    const key = t.has(`groups.${group}`) && !used.has(group) ? `groups.${group}` : (spare.shift() ?? "default");
-    used.add(group);
-    return t(key);
-  };
-  const list: HeroSlide[] = ["electricidad", "plomeria", "carpinteria"]
-    .map((id) => ({ key: id, title: heroLine(id), button: `${t("seeButton")} ${getCategoryLabel(id, locale).toLowerCase()}`, href: `/buscar?categoria=${id}` }));
-  const enabled = sitemapSections().map((x) => x.section as string);
-  const companies: HeroSlide[] = ["restaurantes", "hospedaje", "parqueos", "farmacias"]
-    .filter((id) => enabled.includes(id) && HOME_HERO_SLIDE_PHOTOS.includes(id) && t.has(`places.${id}.title`))
-    .map((id) => ({ key: id, title: t(`places.${id}.title`), button: t(`places.${id}.button`), href: `/${id}` }));
-  const slides: HeroSlide[] = [];
-  for (let i = 0; i < Math.max(list.length, companies.length); i++) {
-    if (list[i]) slides.push(list[i]!);
-    if (companies[i]) slides.push(companies[i]!);
-  }
-  return <HomeHeroSlides slides={slides} />;
-}
-
 async function HomeZoneCoverage() {
-  // Directory on (owner 2026-11-26): the zones block also says how many companies each province has.
-  const directoryOn = sitemapSections().length > 0;
-  const [coverage, companies, pros] = await Promise.all([getZoneCoverage(), directoryOn ? companiesByProvince() : Promise.resolve(null), directoryOn ? prosByProvince() : Promise.resolve(null)]);
-  return <FindByZone coverage={coverage} companies={companies} pros={pros} />;
+  const coverage = await getZoneCoverage();
+  return <FindByZone coverage={coverage} />;
 }
-
-// A failed count throws inside the cache, so an outage is never cached as zeros for ten minutes; the caller renders
-// the zones block without counts instead (outage 2026-11-29).
-const companiesByProvinceCached = cleanCache(async (): Promise<Record<string, number>> => {
-  const db = createAdminClient();
-  const entries = await Promise.all(PROVINCES.map(async (p) => {
-    const { count, error } = await db.from("dir_places").select("id", { count: "exact", head: true }).eq("status", "published").eq("admin_area_1", p.name);
-    if (error) throw new Error("home companies count failed");
-    return [p.id, count ?? 0] as const;
-  }));
-  return Object.fromEntries(entries);
-}, ["home-companies-by-province-v1"], { revalidate: 600 });
-const companiesByProvince = () => companiesByProvinceCached().catch(() => null);
-
-/** Published professionals whose base province is each province (same visibility rule as the public listings). */
-const prosByProvinceCached = cleanCache(async (): Promise<Record<string, number>> => {
-  const db = createAdminClient();
-  const entries = await Promise.all(PROVINCES.map(async (p) => {
-    const { count, error } = await db.from("professionals").select("id", { count: "exact", head: true })
-      .eq("is_banned", false).eq("oculto_del_buscador", false).neq("verification_status", "rejected").eq("provincia_id", p.id);
-    if (error) throw new Error("home pros count failed");
-    return [p.id, count ?? 0] as const;
-  }));
-  return Object.fromEntries(entries);
-}, ["home-pros-by-province-v1"], { revalidate: 600 });
-const prosByProvince = () => prosByProvinceCached().catch(() => null);
 
 export default async function HomePage({
   searchParams,
@@ -151,8 +80,8 @@ export default async function HomePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  // Directory flag (DIR_ENABLED): with it off the home is exactly the production one.
-  const directoryOn = sitemapSections().length > 0;
+  // Services first (owner 2026-12-02): the home is the production one with the directory flag on or off. Businesses and
+  // places live on the second level (Negocios y lugares), never on the home.
   // Real zone coverage, without fabricated canton counts, for the find-by-zone band.
   const [query, t] = await Promise.all([
     searchParams,
@@ -167,9 +96,7 @@ export default async function HomePage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATOS_ESTRUCTURADOS(locale) }} />
-      {/* Directory on (owner 2026-11-26): the navbar always carries the search on phones (not only after scrolling). */}
-      <LandingNavbar forceCompactSearch={directoryOn} mobileSearch={directoryOn} />
-      <DirectoryQuickNav spacer />
+      <LandingNavbar />
 
       <main className="ccr-portada flex-1">
         {deletionStatus && (
@@ -182,36 +109,15 @@ export default async function HomePage({
           </div>
         )}
         {/* Hero: rotating headline + primary search. */}
-        {/* Directory on, phones: the header already has the search, so the page opens on recommendations (Yelp style). */}
-        {/* Owner 2026-11-26: the web (computer and phone browser) keeps the production landing, which explains and sells; the
-            installed app opens on the professional and company cards (people who installed it want results). */}
-        {directoryOn && <div className="hidden [.ccr-native-app_&]:block lg:[.ccr-native-app_&]:hidden"><Suspense fallback={null}><HomeFeed /></Suspense></div>}
-                <div className={directoryOn ? "[.ccr-native-app_&]:max-lg:hidden" : undefined}>
-        {/* Directory on, phones: the Yelp-like slides; computers keep the production hero. */}
-        {directoryOn && <div className="lg:hidden"><HomeHeroSlidesServer locale={locale} /></div>}
-        <div className={directoryOn ? "hidden lg:block" : undefined}><LandingHero soloPc={directoryOn} /></div>
+        <LandingHero />
 
         {/* Negocios reales justo bajo el hero, antes de los servicios: la
             prueba de que ContrataCR ya tiene negocios de verdad. */}
-        {/* Directory on: the best-rated professionals and companies instead of the brands strip (owner 2026-11-26). */}
-        {/* Directory on (owner 2026-11-26): the best-rated professionals and companies right under the photos (instead of the
-            brands strip), then Categorías (like the Categorías page). Directory off: production order. */}
-        {directoryOn ? (
-          <>
-            {/* Carga inmediata (2026-11-29): the ratings row holds its place with its skeleton; Categorías needs no data. */}
-            <Suspense fallback={<HomeTopRatedSkeleton />}><HomeTopRated /></Suspense>
-            <HomeCategories />
-          </>
-        ) : (
-          <>
-            <FeaturedBrands />
-            {/* Services carousel. */}
-            <FadeInUp>
-              <Suspense fallback={null}><ProsSection /></Suspense>
-            </FadeInUp>
-          </>
-        )}
-
+        <FeaturedBrands />
+        {/* Services carousel. */}
+        <FadeInUp>
+          <Suspense fallback={null}><ProsSection /></Suspense>
+        </FadeInUp>
 
         {/* How it works + trust, merged into one sticky-phone story. */}
         <FadeInUp>
@@ -229,14 +135,10 @@ export default async function HomePage({
             __html: `try{document.querySelectorAll(".fade-in-up").forEach(function(e){if(e.getBoundingClientRect().top<innerHeight)e.classList.add("visible")})}catch(e){}`,
           }}
         />
-        </div>
-
       </main>
 
-      <div className={directoryOn ? "[.ccr-native-app_&]:max-lg:hidden" : undefined}>
-        <AppDownloadSection />
-        <LandingFooter />
-      </div>
+      <AppDownloadSection />
+      <LandingFooter />
     </div>
   );
 }

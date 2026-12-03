@@ -12,8 +12,6 @@ import { SupportLink } from "@/components/support/support-link";
 import { AppStoreFooterLinks } from "./app-download";
 import { SocialLinks } from "./social-links";
 import { useAuth } from "@/hooks/use-auth";
-import { FooterPlacesColumn } from "./directory-nav";
-import { useSiteFeatures } from "@/components/site-features";
 import { useLocale } from "next-intl";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 
@@ -63,31 +61,6 @@ const COLUMNS = [
   },
 ];
 
-// Directory on (owner 2026-11-26): the footer speaks of professionals AND companies — one «Buscar» column for both, and one
-// column for those who offer (professionals and companies), with the claim/add-company page, Pro and the tools.
-const DIRECTORY_COLUMNS = [
-  {
-    headingKey: "dir.searchTitle",
-    links: [
-      { key: "clients.search", href: "/profesionales" },
-      { key: "dir.companies", href: "/categorias" },
-      { key: "clients.offers", href: "/promociones" },
-      { key: "clients.publish", href: "/publicar-solicitud" },
-    ],
-  },
-  {
-    headingKey: "dir.offerTitle",
-    links: [
-      { key: "pros.register", href: "/registro/profesional" },
-      { key: "dir.company", href: "/registro/empresa" },
-      { key: "pros.projects", href: "/solicitudes" },
-      ...(EMPLEOS_VISIBLE ? [{ key: "pros.jobs", href: "/empleos" }] : []),
-      ...(PRO_UI_ENABLED ? [{ key: "pros.pro", href: "/contratacr-pro" }, { key: "dir.tools", href: "/herramientas" }] : []),
-    ],
-  },
-  COLUMNS[2]!,
-];
-
 const subscribeToHydration = () => () => {};
 const clientReady = () => true;
 const serverReady = () => false;
@@ -95,8 +68,6 @@ const serverReady = () => false;
 export function LandingFooter() {
   const t = useTranslations("footer");
   const { user } = useAuth();
-  const locale = useLocale();
-  const placesOn = useSiteFeatures().directorySections.length > 0;
   const interactive = useSyncExternalStore(subscribeToHydration, clientReady, serverReady);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
     // Un solo panel para todos: `?mode=use` era del modo cliente, que ya no
@@ -117,15 +88,14 @@ export function LandingFooter() {
               <ContrataCRLogo />
             </Link>
             <p className="text-sm text-[#64748b] leading-6 max-w-sm lg:max-w-[280px]">
-              {placesOn ? t("dir.tagline") : t("tagline")}
+              {t("tagline")}
             </p>
 
           </div>
 
           {/* Link columns */}
-          {(placesOn ? DIRECTORY_COLUMNS : COLUMNS).map((col, index) => (
+          {COLUMNS.map((col) => (
             <Fragment key={col.headingKey}>
-            {index === 1 && !placesOn && <FooterPlacesColumn locale={locale} heading={t("places.title")} open={openGroup === "places"} onToggle={() => setOpenGroup(openGroup === "places" ? null : "places")} interactive={interactive} />}
             <nav aria-label={t(col.headingKey)} className="border-b border-[#162543]/10 md:border-0">
               <h3 className="text-[15px] font-semibold text-[#162543] md:mb-3 md:text-sm md:font-bold">
                 <span className="hidden md:inline">{t(col.headingKey)}</span>

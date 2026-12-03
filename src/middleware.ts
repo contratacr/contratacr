@@ -318,8 +318,8 @@ export async function middleware(request: NextRequest) {
   // un componente no llega a la respuesta; el del middleware sí. Los archivos
   // de página se dejan como respaldo para la navegación interna.
   const RENOMBRADAS: Record<string, string> = {
-    // Directory on (test, owner 2026-11-26): the catalog page is Categorías at /categorias; /servicios moves there.
-    ...(DIR_ENABLED ? { "/servicios": "/categorias" } : { "/categorias": "/servicios" }),
+    // Services first (owner 2026-12-02): the catalogue page is /servicios with the directory on or off.
+    "/categorias": "/servicios",
     "/contacto": "/soporte",
     // Dos direcciones con nombre de otra época. La página se llama «¿Qué es la
     // verificación de identidad?» y el enlace del pie «Mejorar mi perfil»; las

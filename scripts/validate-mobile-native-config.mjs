@@ -186,12 +186,12 @@ requireMatch(
   "Spanish native bottom navigation smoke",
   mobileShellSpec,
   // La pestaña se llama «Promociones»; /promociones es solo la ruta heredada.
-  /navItems:\s*\["Buscar profesionales",\s*"Mensajes",\s*"Crear",\s*"Notificaciones",\s*"Mi panel"\]/,
+  /navItems:\s*\["Buscar servicios",\s*"Mensajes",\s*"Crear",\s*"Notificaciones",\s*"Mi panel"\]/,
 );
 requireMatch(
   "English native bottom navigation smoke",
   mobileShellSpec,
-  /navItems:\s*\["Search professionals",\s*"Messages",\s*"Create",\s*"Notifications",\s*"My dashboard"\]/,
+  /navItems:\s*\["Search services",\s*"Messages",\s*"Create",\s*"Notifications",\s*"My dashboard"\]/,
 );
 requireMatch("Native assistant opens direct chat smoke", mobileShellSpec, /\/api\/direct-chat[\s\S]*actionKind:\s*"message"[\s\S]*\/mensajes\\\\\?conversation=/);
 requireMatch("Mobile-only Playwright workflow", mobileWorkflow, /npm run test:e2e:mobile/);
