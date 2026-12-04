@@ -762,3 +762,10 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - [ ] Categoría de oficio (por ejemplo `?categoria=plomeria`): aparecen ferreterías solo si su propio texto nombra el servicio; si no hay ninguna, la lista de profesionales queda igual y sin rótulos.
 - [ ] Categoría sin sección vinculada (`?categoria=contabilidad`): sin rótulos ni empresas. Los filtros no cambian el orden. Primer pintado inmediato (sin esqueleto nuevo). Las categorías de lugares (restaurantes, farmacias, parqueos) siguen abriendo sus páginas.
 - [ ] Búsqueda escrita con nombre de sección ("farmacias"): la mezcla de siempre, ahora con rótulos en cada tarjeta.
+
+## Búsqueda en frío (2026-12-03)
+
+- Causa: el cliente Supabase del servidor corta toda llamada a los 5 s (`bounded-fetch.ts`) y una primera `dir_search`/`dir_facets` en frío tarda 5-8 s en test. Se abortaba (y contaba para el cortacircuitos) mientras la base seguía trabajando; el segundo intento salía en ~0,1 s. Resultado: "La búsqueda no está disponible en este momento" para una consulta que sí funcionaba.
+- Arreglo: los lectores públicos del directorio (`public-rpc.ts`, `search-server.ts`, `/api/directorio/search`) usan un límite de 20 s (`DIRECTORY_READER_TIMEOUT_MS`); el resto del sitio sigue en 5 s. Los fallos nunca se guardan en caché (ya era así: solo se guardan respuestas buenas).
+- [ ] En test, primera búsqueda de un término nuevo (`/profesionales?q=farmacia`, `/api/directorio/search?q=restaurante&vertical=restaurantes`): devuelve resultados (puede tardar hasta ~8 s la primera vez), nunca el aviso de "no disponible".
+- [ ] Base caída de verdad: sigue mostrando el aviso (y no se guarda la página).

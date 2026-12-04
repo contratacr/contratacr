@@ -1,5 +1,6 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {despuesDeResponder} from '@/lib/after-response';
 import {peekThroughCache,readThroughCache,type PublicRpcOptions,type RpcSource} from '@/lib/edge-cache/public-rpc-core';
 
@@ -17,7 +18,7 @@ export type {CachedRpc,EdgeCacheState} from '@/lib/edge-cache/public-rpc-core';
 
 const source:RpcSource={
  async call(name,args){
-  const r=await createAdminClient().rpc(name,args);
+  const r=await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc(name,args);
   return {data:r.data??null,error:r.error??null};
  },
  later:despuesDeResponder,

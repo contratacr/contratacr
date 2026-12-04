@@ -16,6 +16,11 @@ import { requestStore } from "../edge-cache/gone-marks";
 // * The clients also pass `db: { retry: false }`: postgrest-js otherwise retries GETs on 503 three times with 1-4 s pauses.
 // * Storage and Edge Function calls (uploads, long jobs) keep the unbounded platform fetch.
 const REQUEST_TIMEOUT_MS = 5_000;
+// Directory readers (dir_search, dir_facets, dir_section_filter_stats, ...) scan every published place of a section: a
+// COLD call (database buffers not warm) takes 5-8 s on test. With the 5 s bound above the first search of a term was
+// aborted (and counted toward the breaker) while the database kept working, so the retry was fast: the page showed
+// "La busqueda no esta disponible" for a query that would have succeeded. These readers get a longer bound.
+export const DIRECTORY_READER_TIMEOUT_MS = 20_000;
 const BREAKER_FAILURES = 3;
 const BREAKER_WINDOW_MS = 30_000;
 const BREAKER_OPEN_MS = 30_000;

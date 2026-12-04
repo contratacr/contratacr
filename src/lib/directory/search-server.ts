@@ -2,7 +2,7 @@ import 'server-only';
 import type {SearchSort} from './search-schemas';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
-import {markDegradedRender} from '@/lib/supabase/bounded-fetch';
+import {markDegradedRender,DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
 import {DIR_HEALTH_ENABLED,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
@@ -36,7 +36,7 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  const facetArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
  // IO budget (2026-11-29): same answer for every viewer → edge cache (public-rpc.ts). A search near the person's own
  // location (lat/lng in the URL) is not shared: it goes straight to the database.
- const db=createAdminClient(),near=parsed.lat!=null;
+ const db=createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}),near=parsed.lat!=null;
  const [search,facets]=await Promise.all([
   near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:60}),
   near?db.rpc('dir_facets',facetArgs):publicRpc('dir_facets',facetArgs,{freshSeconds:120}),
@@ -73,7 +73,7 @@ export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPage
   if(!parsed.ok)return null;
   if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return null;
   const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
-  const {data,error}=parsed.lat!=null?await createAdminClient().rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
+  const {data,error}=parsed.lat!=null?await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
   if(error)return null;
   const total=(data as DirectoryFacets|null)?.total;
   return typeof total==='number'?total:null;

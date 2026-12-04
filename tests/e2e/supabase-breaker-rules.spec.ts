@@ -110,3 +110,8 @@ test("storage and Edge Functions are never bounded or blocked", async () => {
   expect((await call("https://db.example/storage/v1/object/x")).status).toBe(200);
   expect((await call("https://db.example/functions/v1/job")).status).toBe(200);
 });
+
+test("directory readers get a bound longer than a cold dir_search (5-8 s on test)", async () => {
+  const { DIRECTORY_READER_TIMEOUT_MS } = await import("../../src/lib/supabase/bounded-fetch");
+  expect(DIRECTORY_READER_TIMEOUT_MS).toBeGreaterThan(8_000);
+});

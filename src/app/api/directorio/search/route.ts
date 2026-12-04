@@ -1,4 +1,5 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_HEALTH_ENABLED,isHealthSearchVertical,isListingSearchVertical,withoutDisabledVerticals,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {peekPublicRpc,publicRpc,type EdgeCacheState} from '@/lib/edge-cache/public-rpc';
@@ -33,7 +34,7 @@ export async function GET(req:Request){
  if(!DIRECTORY_LISTINGS_ENABLED&&isListingSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
  const global=await enforceRateLimitKey('dir-search:'+parsed.vertical,1200,60_000);if(global)return global;
- const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:60}):{...await createAdminClient().rpc('dir_search',args!),cache:'BYPASS' as const};
+ const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:60}):{...await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc('dir_search',args!),cache:'BYPASS' as const};
  const {data,error}=r;
  if(error){
   const code=(error as {code?:string}).code;
