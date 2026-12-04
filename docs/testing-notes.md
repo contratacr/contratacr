@@ -777,3 +777,10 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - [ ] `/servicios` en teléfono y escritorio: no hay grupos repetidos; cada servicio y cada lugar sigue alcanzable (masajes, acupuntura, gimnasios, parqueos, transporte, hospedaje, tours, atracciones, eventos).
 - [ ] Pie de página, menú Categorías, `/lugares` (308 a `/servicios`) y sugerencias del buscador muestran los mismos nombres; el ícono del grupo de salud es el mismo en todas partes.
 - [ ] `/profesionales?grupo=bienestar` no queda vacío (cae en salud).
+
+## Revisión visual: capturas públicas (2026-12-03)
+
+- `tests/visual/pro-visual-review.spec.ts` agrega capturas SIN sesión en teléfono 390 y escritorio 1280: `/servicios`, `/farmacias`, `/restaurantes`, `/categorias` y `/lugares` (comprueba el 308 a `/servicios` sin seguir la redirección), `/profesionales/plomeria`, `/buscar?categoria=plomeria`, las dos de `construccion` (categoría de la empresa de demostración), la página 404 y el pie de página (captura aparte `--pie`). Las capturas de Pro siguen igual (375 y 1280).
+- Cada registro de `hallazgos/` trae ahora `url` (dirección final al abrir) y `redirect` (estado, destino y si coincide). El chequeo «Ver perfil» ya no da falso `ok:false`: antes esperaba el PRIMER nodo con el texto (podía estar oculto); ahora espera el texto visible de la página, y registra `then.url` y `then.matched`.
+- [ ] Corrida en el flujo `pro-visual-review.yml`: revisar que las capturas públicas salgan y que `redirect.ok` sea true en `/categorias` y `/lugares`.
+

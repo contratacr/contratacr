@@ -19,7 +19,9 @@ const PRODUCTION_REF = "kskueodxaksxvjrysouw";
 const OUT = process.env.PRO_VISUAL_OUTPUT_DIR || "test-results-visual";
 const ENABLED = process.env.PRO_VISUAL_REVIEW === "1";
 const ACCOUNTS = { owner: "demo-pro@contratacr.test", cliente: "gabriela.rojas.demo@contratacr.test" } as const;
-type AccountKey = keyof typeof ACCOUNTS;
+type PersonKey = keyof typeof ACCOUNTS;
+// "publico" = nobody signed in (public pages; 2026-12-03).
+type AccountKey = PersonKey | "publico";
 
 // Same deterministic ids as scripts/pro/demo/lib.mjs uuid() + sections/marketplace.mjs.
 function demoUuid(key: string) {
@@ -29,7 +31,27 @@ function demoUuid(key: string) {
 const IDS = { job1: demoUuid("marketplace:job1"), job2: demoUuid("marketplace:job2"), req1: demoUuid("marketplace:req1"), req2: demoUuid("marketplace:req2") };
 
 // `then`: after the screenshot, open this part of the screen and take a second one (`<id>--<then>.png`). Never submits.
-type Screen = { id: string; account: AccountKey; path: string; note: string; then?: "solicitar-cotizacion" | "ver-perfil" };
+// `viewports`: which of VIEWPORTS it runs at (default: the two Pro ones). `redirect`: the path must answer a redirect to it (checked
+// without following it) before the page is opened. `then: "pie"` also captures the footer alone.
+type Screen = { id: string; account: AccountKey; path: string; note: string; then?: "solicitar-cotizacion" | "ver-perfil" | "pie"; viewports?: readonly string[]; redirect?: string };
+const PRO_VIEWPORTS = ["telefono", "escritorio"] as const;
+const PUBLIC_VIEWPORTS = ["telefono-390", "escritorio"] as const;
+function publicScreens(): Screen[] {
+  const p = (id: string, path: string, note: string, extra: Partial<Screen> = {}): Screen => ({ id: `pub-${id}`, account: "publico", path, note, viewports: PUBLIC_VIEWPORTS, ...extra });
+  return [
+    p("servicios", "/servicios", "Servicios: grupos de oficios y lugares (sin grupos repetidos)"),
+    p("farmacias", "/farmacias", "Sección Farmacias"),
+    p("restaurantes", "/restaurantes", "Sección Restaurantes"),
+    p("categorias", "/categorias", "Debe redirigir (308) a /servicios", { redirect: "/servicios" }),
+    p("lugares", "/lugares", "Debe redirigir (308) a /servicios", { redirect: "/servicios" }),
+    p("categoria-plomeria", "/profesionales/plomeria", "Lista de una categoría con negocios mezclados"),
+    p("buscar-plomeria", "/buscar?categoria=plomeria", "Búsqueda por categoría con negocios mezclados"),
+    p("categoria-construccion", "/profesionales/construccion", "Categoría de la empresa de demostración"),
+    p("buscar-construccion", "/buscar?categoria=construccion", "Búsqueda por la categoría de la empresa de demostración"),
+    p("404", "/ruta-que-no-existe-ccr-visual", "Página 404"),
+    p("pie", "/", "Pie de página (portada)", { then: "pie" }),
+  ];
+}
 function screens(): Screen[] {
   const list: Screen[] = [{ id: "pro-inicio", account: "owner", path: "/dashboard/pro", note: "Inicio de Pro" }];
   const seen = new Set<string>();
@@ -58,18 +80,18 @@ function screens(): Screen[] {
     { id: "cliente-mis-empleos", account: "cliente", path: "/empleos/mis-empleos", note: "Mis empleos de la clienta (postulaciones)" },
     { id: "cliente-notificaciones", account: "cliente", path: "/notificaciones", note: "Notificaciones de la clienta" },
   );
-  return list;
+  return [...list, ...publicScreens()];
 }
 
 // ---------- login (Node only) ----------
-const sessions = new Map<AccountKey, { name: string; value: string }[]>();
+const sessions = new Map<PersonKey, { name: string; value: string }[]>();
 function passwords(): Record<string, string> {
   const raw = (process.env.PRO_DEMO_TEST_PASSWORD || "").trim();
   if (!raw) return {};
   if (!raw.startsWith("{")) return { owner: raw };
   try { return JSON.parse(raw); } catch { throw new Error("PRO_DEMO_TEST_PASSWORD is not valid JSON."); }
 }
-async function sessionCookies(key: AccountKey) {
+async function sessionCookies(key: PersonKey) {
   const cached = sessions.get(key);
   if (cached) return cached;
   const url = (process.env.NEXT_PUBLIC_SUPABASE_URL || "").trim().replace(/\/+$/, "");
@@ -89,6 +111,7 @@ async function sessionCookies(key: AccountKey) {
   return out;
 }
 async function signIn(context: BrowserContext, key: AccountKey) {
+  if (key === "publico") return;
   const cookies = await sessionCookies(key);
   await context.addCookies(cookies.map((c) => ({ ...c, domain: "test.contratacr.com", path: "/", secure: true, sameSite: "Lax" as const, httpOnly: false })));
 }
@@ -156,6 +179,7 @@ async function readFindings(page: Page) {
 
 const VIEWPORTS = [
   { name: "telefono", width: 375, height: 812, mobile: true },
+  { name: "telefono-390", width: 390, height: 844, mobile: true },
   { name: "escritorio", width: 1280, height: 800, mobile: false },
 ] as const;
 
@@ -163,6 +187,7 @@ test.describe("Pro visual review (test, demo company)", () => {
   test.skip(!ENABLED, "Only in .github/workflows/pro-visual-review.yml (PRO_VISUAL_REVIEW=1).");
   for (const vp of VIEWPORTS) {
     for (const s of screens()) {
+      if (!(s.viewports ?? PRO_VIEWPORTS).includes(vp.name)) continue;
       test(`${vp.name} ${s.id}`, async ({ browser }) => {
         const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.mobile, hasTouch: vp.mobile, deviceScaleFactor: vp.mobile ? 2 : 1, locale: "es-CR" });
         try {
@@ -185,6 +210,13 @@ test.describe("Pro visual review (test, demo company)", () => {
             await page.waitForTimeout(3000);
             await context.request.get(api).catch(() => undefined);
           }
+          let redirect: { ok: boolean; status: number; location: string | null; expected: string } | null = null;
+          if (s.redirect) {
+            const r = await context.request.get(`https://test.contratacr.com${s.path}`, { maxRedirects: 0 }).catch(() => null);
+            const location = r?.headers()["location"] ?? null;
+            const target = location ? new URL(location, "https://test.contratacr.com").pathname : null;
+            redirect = { ok: r?.status() === 308 && target === s.redirect, status: r?.status() ?? 0, location: target, expected: s.redirect };
+          }
           await installProbes(page);
           await installInstantLoadMonitor(page);
           const started = Date.now();
@@ -193,12 +225,13 @@ test.describe("Pro visual review (test, demo company)", () => {
           await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
           await page.waitForTimeout(800);
           const findings = await readFindings(page);
+          const landedUrl = page.url(); // before any "then" step navigates
           const dir = join(OUT, "capturas", vp.name);
           mkdirSync(dir, { recursive: true });
           const file = join(dir, `${s.id}.png`);
           await page.screenshot({ path: file, fullPage: true, animations: "disabled", caret: "hide" });
           // Second capture of the same screen with a part opened (never sent: the form is only shown).
-          let then: { ok: boolean; screenshot?: string; why?: string } | null = null;
+          let then: { ok: boolean; screenshot?: string; why?: string; url?: string; matched?: string[] } | null = null;
           if (s.then === "solicitar-cotizacion") {
             const button = page.locator("[data-solicitar-cotizacion]").filter({ visible: true }).first();
             if (await button.isVisible().catch(() => false)) {
@@ -210,23 +243,37 @@ test.describe("Pro visual review (test, demo company)", () => {
               await page.screenshot({ path: second, fullPage: !vp.mobile, animations: "disabled", caret: "hide" });
               then = { ok: opened, screenshot: `capturas/${vp.name}/${s.id}--formulario.png`, ...(opened ? {} : { why: "the form did not open" }) };
             } else then = { ok: false, why: "no «Solicitar cotización» button on the page" };
+          } else if (s.then === "pie") {
+            const pie = page.locator("footer").filter({ visible: true }).last();
+            if (await pie.count().then((n) => n > 0, () => false)) {
+              await pie.scrollIntoViewIfNeeded().catch(() => undefined);
+              await page.waitForTimeout(400);
+              const second = join(dir, `${s.id}--pie.png`);
+              await pie.screenshot({ path: second, animations: "disabled", caret: "hide" }).catch(() => undefined);
+              then = { ok: true, url: page.url(), screenshot: `capturas/${vp.name}/${s.id}--pie.png` };
+            } else then = { ok: false, url: page.url(), why: "no visible footer on the page" };
           } else if (s.then === "ver-perfil") {
             // «Ver perfil» on the proposal card must open the company profile (it showed «Perfil no encontrado»).
             const link = page.getByRole("link", { name: /^Ver perfil$/ }).first();
             if (await link.isVisible().catch(() => false)) {
               await Promise.all([page.waitForURL(/\/profesionales\//, { timeout: 20_000 }).catch(() => undefined), link.click()]);
               await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => undefined);
-              // The profile must be drawn, not still its skeleton: wait for its name, then take the picture.
-              const drawn = await page.getByText(/Servicios ofrecidos|Reseñas|Información/).first().waitFor({ state: "visible", timeout: 30_000 }).then(() => true, () => false);
+              // The profile must be drawn, not still its skeleton. It used to wait for the FIRST node matching the text, which can be a
+              // hidden one (a collapsed tab, a template), and reported ok:false while the profile was on screen. Now: poll the page text
+              // of what is visible and log which words matched and the final url.
+              const matcher = "Servicios ofrecidos|Reseñas|Información|Solicitar cotización|Acerca de";
+              const drawn = await page.waitForFunction((re) => new RegExp(re).test((document.body?.innerText || "")), matcher, { timeout: 30_000 }).then(() => true, () => false);
               await page.waitForTimeout(800);
+              const matched = await page.evaluate((re) => [...new Set(((document.body?.innerText || "").match(new RegExp(re, "g"))) || [])], matcher).catch(() => [] as string[]);
+              const finalUrl = new URL(page.url()).pathname + new URL(page.url()).search;
               const second = join(dir, `${s.id}--ver-perfil.png`);
               await page.screenshot({ path: second, fullPage: true, animations: "disabled", caret: "hide" });
               const notFound = await page.getByText(/Perfil no encontrado/i).first().isVisible().catch(() => false);
-              then = { ok: drawn && !notFound && /\/profesionales\//.test(page.url()), screenshot: `capturas/${vp.name}/${s.id}--ver-perfil.png`, ...(notFound ? { why: `«Perfil no encontrado» at ${new URL(page.url()).pathname}` } : !drawn ? { why: "the profile stayed on its skeleton for 30 s" } : {}) };
+              then = { ok: drawn && !notFound && /\/profesionales\//.test(page.url()), url: finalUrl, matched, screenshot: `capturas/${vp.name}/${s.id}--ver-perfil.png`, ...(notFound ? { why: `«Perfil no encontrado» at ${finalUrl}` } : !drawn ? { why: "the profile stayed on its skeleton for 30 s" } : {}) };
             } else then = { ok: false, why: "no «Ver perfil» link on the page" };
           }
           const record = {
-            viewport: vp.name, id: s.id, account: s.account, path: s.path, note: s.note, status: response?.status() ?? null, ms: Date.now() - started,
+            viewport: vp.name, id: s.id, account: s.account, path: s.path, note: s.note, url: landedUrl, redirect, status: response?.status() ?? null, ms: Date.now() - started,
             screenshot: `capturas/${vp.name}/${s.id}.png`, ...findings,
             blankFirstPaint: findings.firstPaint ? !(findings.firstPaint as { text: number; skeleton: boolean }).text && !(findings.firstPaint as { skeleton: boolean }).skeleton : null,
             skeletonRuns: monitor?.skeletonRuns ?? null,
