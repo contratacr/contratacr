@@ -93460,31 +93460,31 @@
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 66,
+          "line": 70,
           "title": "\"quick links row under the navbar: sections, Profesionales and Más, active state, keyboard\""
         },
         {
-          "line": 67,
+          "line": 71,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 89,
+          "line": 93,
           "title": "\"quick links row on phones: none with the production navbar; with PHONE_DIRECTORY_HEADER Profesionales, Restaurantes, Gasolineras, Farmacias and Más\""
         },
         {
-          "line": 90,
+          "line": 94,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 105,
+          "line": 109,
           "title": "\"footer: cookie and privacy settings is a discreet link in the legal row\""
         },
         {
-          "line": 117,
+          "line": 121,
           "title": "\"mobile drawer: same entries as the computer Explorar menu, in the same order, with no directory entries\""
         },
         {
-          "line": 118,
+          "line": 122,
           "title": "!isMobileProject(testInfo)"
         }
       ]

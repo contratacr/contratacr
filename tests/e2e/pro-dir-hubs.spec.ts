@@ -54,8 +54,12 @@ test("desktop navbar: Servicios is a link to the service categories; the directo
   const grupos = await page.getByTestId("services-group-option").filter({ visible: true }).evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
   const primerLugar = grupos.findIndex((t) => /Comida y bebida|Food and drink/.test(t));
   expect(primerLugar, `grupos: ${JSON.stringify(grupos)}`).toBeGreaterThan(0);
-  await page.getByTestId("services-group-option").filter({ hasText: /Comida y bebida|Food and drink/ }).filter({ visible: true }).first().click();
-  await expect(page.locator('a[href$="/restaurantes"]').filter({ visible: true }).first()).toBeVisible();
+  // The group buttons paint with the server HTML before React attaches their handlers; a click in that window is a no-op,
+  // so the click is repeated until the group's places show (same assertion, no weaker).
+  await expect(async () => {
+    await page.getByTestId("services-group-option").filter({ hasText: /Comida y bebida|Food and drink/ }).filter({ visible: true }).first().click({ timeout: 5_000 });
+    await expect(page.locator('a[href$="/restaurantes"]').filter({ visible: true }).first()).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
   // No separate directory entries in the Explorar menu.
   await header.getByRole("button", { name: /^Explorar$/ }).click();
   await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);

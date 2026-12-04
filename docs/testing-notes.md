@@ -80,6 +80,7 @@ Qué volver a revisar (teléfono 390 px y escritorio 1280 px, es y en):
 - [ ] `/servicios` y `/categorias` (redirige): grupos de servicios primero, luego los de lugares; abrir un grupo de lugares y una categoría de lugar (p. ej. Restaurantes); buscar "farmacia" en la página.
 - [ ] `/restaurantes`, `/farmacias`, `/cafes`, `/gasolineras`, `/negocios/<slug>` y `/lugares` (redirige) siguen funcionando.
 - [ ] Textos: nada de "Buscar profesionales" como entrada principal en es/en (también el botón de la barra de abajo). Frases sueltas del asistente, ayuda y SEO, y los correos de seguimiento, conservan el texto anterior.
+- Pruebas estables (2026-12-04): `pro-dir-hubs` (grupo "Comida y bebida" en /servicios) y `pro-native-section-scroll` (lista de Herramientas) repiten el toque hasta que la pantalla responde (un toque antes de la hidratación no hace nada en un corredor lento). Mismo contenido verificado; ningún cambio visible.
 
 ## 1. Portada / Home (directorio encendido)
 

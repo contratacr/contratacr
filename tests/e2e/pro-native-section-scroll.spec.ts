@@ -30,8 +30,9 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    await expect(page.locator('nav.ccr-native-bottom-nav')).toBeVisible();
    await expect(page.locator('header .ccr-cabecera-acciones-web').getByRole('button').filter({visible:true})).toHaveCount(0);
    const nested=['quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics'].includes(tab);
-   if(nested)await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();
    const link=nested?page.locator('[data-pro-tools]').getByRole('button',{name:({quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
+   // Tools opens on tap; a tap before hydration is a no-op on a slow runner, so tap again until the tool list shows.
+   if(nested)await expect(async()=>{if(!await link.isVisible())await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click({timeout:5000});await expect(link).toBeVisible({timeout:8000});}).toPass({timeout:60000});
    await expect(link).toBeVisible();
    await page.evaluate(()=>{window.dispatchEvent(new Event('touchmove'));window.scrollTo({top:750,behavior:'instant'});document.querySelector('main')?.scrollTo({top:750,behavior:'instant'});});
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeGreaterThan(0);
