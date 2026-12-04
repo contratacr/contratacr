@@ -769,3 +769,11 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Arreglo: los lectores públicos del directorio (`public-rpc.ts`, `search-server.ts`, `/api/directorio/search`) usan un límite de 20 s (`DIRECTORY_READER_TIMEOUT_MS`); el resto del sitio sigue en 5 s. Los fallos nunca se guardan en caché (ya era así: solo se guardan respuestas buenas).
 - [ ] En test, primera búsqueda de un término nuevo (`/profesionales?q=farmacia`, `/api/directorio/search?q=restaurante&vertical=restaurantes`): devuelve resultados (puede tardar hasta ~8 s la primera vez), nunca el aviso de "no disponible".
 - [ ] Base caída de verdad: sigue mostrando el aviso (y no se guarda la página).
+
+## Grupos de /servicios unificados (2026-12-03)
+
+- Un solo nombre, un ícono y una foto por tema: "Salud y bienestar" (antes "Salud" + "Bienestar" + "Salud y bienestar" de lugares), "Vehículos y transporte" (antes "Vehículos" + "Parqueos, vehículos y transporte"; en el hub de lugares antes "Autos y combustible"), "Turismo" (antes "Turismo" + "Hospedaje y turismo"; en el hub antes "Viajes"). EN: Health and wellness, Vehicles and transport, Tourism.
+- Los lugares (farmacias, parqueos, hospedaje, etc.) van DENTRO del grupo de servicios del mismo tema, después de los oficios. "Bienestar" desaparece como grupo: sus servicios (masajes, acupuntura, entrenamiento, coaching) están en "Salud y bienestar"; el id viejo `bienestar` sigue resolviendo a `salud`. Gimnasios pasó a Salud y bienestar en los menús.
+- [ ] `/servicios` en teléfono y escritorio: no hay grupos repetidos; cada servicio y cada lugar sigue alcanzable (masajes, acupuntura, gimnasios, parqueos, transporte, hospedaje, tours, atracciones, eventos).
+- [ ] Pie de página, menú Categorías, `/lugares` (308 a `/servicios`) y sugerencias del buscador muestran los mismos nombres; el ícono del grupo de salud es el mismo en todas partes.
+- [ ] `/profesionales?grupo=bienestar` no queda vacío (cae en salud).

@@ -351,11 +351,11 @@ const CATEGORY_SEGMENTS: CategorySegmentDefinition[] = [
   { id: "hogar", label: "Hogar", labelEn: "Home", emoji: "🏠", iconKey: "armchair" },
   { id: "construccion_ingenieria", label: "Construcción", labelEn: "Construction", emoji: "👷", iconKey: "hard-hat" },
   { id: "limpieza", label: "Limpieza", labelEn: "Cleaning", emoji: "🧹", iconKey: "sparkles" },
-  { id: "salud", label: "Salud", labelEn: "Health", emoji: "🩺", iconKey: "heart" },
-  { id: "bienestar", label: "Bienestar", labelEn: "Wellness", emoji: "🤝", iconKey: "heart-handshake" },
+  // 2026-12-03: "Salud" + "Bienestar" + "Salud y bienestar" (places) are ONE group. The old "bienestar" id still resolves here.
+  { id: "salud", label: "Salud y bienestar", labelEn: "Health and wellness", emoji: "🩺", iconKey: "heart" },
   { id: "belleza", label: "Belleza", labelEn: "Beauty & aesthetics", emoji: "✨", iconKey: "star" },
   { id: "moda_y_cuidado_personal", label: "Moda", labelEn: "Fashion", emoji: "👕", iconKey: "shirt" },
-  { id: "automotriz", label: "Vehículos", labelEn: "Vehicles", emoji: "🚗", iconKey: "car" },
+  { id: "automotriz", label: "Vehículos y transporte", labelEn: "Vehicles and transport", emoji: "🚗", iconKey: "car" },
   { id: "tecnologia", label: "Tecnología", labelEn: "Technology", emoji: "💻", iconKey: "laptop" },
   { id: "profesional", label: "Empresas", labelEn: "Business", emoji: "💼", iconKey: "briefcase" },
   { id: "comercios", label: "Comercios", labelEn: "Shops", emoji: "🏪", iconKey: "store" },
@@ -377,6 +377,7 @@ const SOURCE_GROUP_SEGMENT_OVERRIDES: Record<string, string> = {
   restaurantes_comida: "comercios",
   agricultura_y_agroindustria: "agricultura",
   transporte: "automotriz",
+  bienestar: "salud",
 };
 
 const CATEGORY_SEGMENT_OVERRIDES: Record<string, string> = {
@@ -388,11 +389,11 @@ const CATEGORY_SEGMENT_OVERRIDES: Record<string, string> = {
   ingenieria_mecanica: "construccion_ingenieria",
   arquitectura: "construccion_ingenieria",
   topografia: "construccion_ingenieria",
-  entrenamiento_personal: "bienestar",
-  entrenamiento_deportivo: "bienestar",
-  masajes: "bienestar",
-  acupuntura: "bienestar",
-  coaching: "bienestar",
+  entrenamiento_personal: "salud",
+  entrenamiento_deportivo: "salud",
+  masajes: "salud",
+  acupuntura: "salud",
+  coaching: "salud",
   belleza: "belleza",
   peluqueria: "belleza",
   maquillaje: "belleza",
@@ -592,6 +593,7 @@ export function normalizeCategoryGroupId(groupId?: string | null, label?: string
 }
 
 export function resolveCategoryGroupIconKey(groupId?: string | null, label?: string | null, iconKey?: string | null): string | undefined {
+  if (groupId === "salud") return "heart"; // its name now contains "bienestar": one icon for the merged group
   const normalized = normalizeText(`${groupId ?? ""} ${label ?? ""}`);
   if (normalized.includes("construccion") || normalized.includes("ingenieria") || normalized.includes("arquitectura")) return "hard-hat";
   if (normalized.includes("hogar") && normalized.includes("muebles")) return "armchair";
@@ -1655,9 +1657,8 @@ export const CATEGORY_GROUP_LABELS_EN: Record<string, string> = {
   hogar: "Home",
   construccion_ingenieria: "Construction",
   limpieza: "Cleaning",
-  salud: "Health",
-  bienestar: "Wellness",
-  automotriz: "Vehicles",
+  salud: "Health and wellness",
+  automotriz: "Vehicles and transport",
   tecnologia: "Technology",
   profesional: "Business",
   comercios: "Shops",

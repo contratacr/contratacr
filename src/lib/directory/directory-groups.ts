@@ -19,8 +19,8 @@ export const DIRECTORY_GROUPS: readonly DirectoryGroup[] = [
   { id: "comer", es: "Comer y beber", en: "Food and drink", icon: placeGroupIcon("comer"), sections: ["restaurantes", "cafes"] },
   { id: "compras", es: "Compras", en: "Shopping", icon: placeGroupIcon("compras"), sections: ["supermercados", "pulperias", "ferreterias", "farmacias", "mercados-y-carnicerias", "tiendas", "centros-comerciales"] },
   { id: "salud", es: "Salud y bienestar", en: "Health and wellness", icon: placeGroupIcon("salud"), sections: ["salud", "veterinarias", "belleza", "gimnasios"] },
-  { id: "autos", es: "Autos y combustible", en: "Cars and fuel", icon: placeGroupIcon("autos"), sections: ["gasolineras", "talleres", "parqueos", "lavacar"] },
-  { id: "viajes", es: "Viajes", en: "Travel", icon: placeGroupIcon("viajes"), sections: ["hospedaje", "atracciones", "tours", "transporte"] },
+  { id: "autos", es: "Vehículos y transporte", en: "Vehicles and transport", icon: placeGroupIcon("autos"), sections: ["gasolineras", "talleres", "parqueos", "lavacar", "transporte"] },
+  { id: "viajes", es: "Turismo", en: "Tourism", icon: placeGroupIcon("viajes"), sections: ["hospedaje", "atracciones", "tours"] },
   { id: "dinero", es: "Dinero", en: "Money", icon: placeGroupIcon("dinero"), sections: ["bancos"] },
   { id: "servicios-publicos", es: "Trámites y educación", en: "Public services and education", icon: placeGroupIcon("servicios-publicos"), sections: ["tramites", "educacion"] },
 ];
@@ -106,8 +106,7 @@ export const SERVICE_MENU_LIMIT = 10;
  * catalogue already keeps food shops there), farmacias with Salud, veterinarias with Mascotas, bancos with Empresas. */
 export const PLACE_MENU_GROUPS: Record<string, readonly string[]> = {
   comercios: ["restaurantes", "cafes", "supermercados", "pulperias", "ferreterias", "tiendas", "centros-comerciales", "mercados-y-carnicerias"],
-  salud: ["salud", "farmacias"],
-  bienestar: ["gimnasios"],
+  salud: ["salud", "farmacias", "gimnasios"],
   automotriz: ["gasolineras", "talleres", "parqueos", "lavacar", "transporte"],
   belleza: ["belleza"],
   mascotas: ["veterinarias"],

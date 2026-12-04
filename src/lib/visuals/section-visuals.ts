@@ -113,7 +113,7 @@ export function serviceGroupIcon(groupId: string, iconKey?: string | null): Luci
 /** One photo per service group: a service photo of the group; groups that share a label with a business section use the
  * section photo (same label → same photo); groups without any use the closest existing photo, never an invented one. */
 const GROUP_SERVICE_PHOTO: Record<string, string> = {
-  hogar: "electricidad", construccion_ingenieria: "construccion", limpieza: "limpieza", salud: "enfermeria", bienestar: "masajes",
+  hogar: "electricidad", construccion_ingenieria: "construccion", limpieza: "limpieza", salud: "enfermeria",
   belleza: "peluqueria", automotriz: "mecanica", tecnologia: "reparacion_computadoras", profesional: "contabilidad", comercios: "chef",
   creatividad: "diseno_grafico", eventos: "decoracion", educacion: "tutorias", agricultura: "jardineria", mascotas: "veterinaria",
 };

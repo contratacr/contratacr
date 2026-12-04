@@ -43,12 +43,15 @@ import { sectionIcon } from "@/lib/visuals/section-visuals";
  * (/restaurantes, /farmacias...); a service entry opens the professional search. Nothing is ordered by payment.
  */
 const LUGAR = "lugar:";
-const GRUPOS_DE_LUGARES: { key: string; es: string; en: string; secciones: string[] }[] = [
+const GRUPOS_DE_LUGARES: { key: string; es: string; en: string; secciones: string[]; en_grupo?: string }[] = [
   { key: "lugares-comida", es: "Comida y bebida", en: "Food and drink", secciones: ["restaurantes", "cafes", "supermercados", "pulperias", "mercados-y-carnicerias"] },
   { key: "lugares-compras", es: "Compras", en: "Shopping", secciones: ["tiendas", "ferreterias", "centros-comerciales"] },
-  { key: "lugares-salud", es: "Salud y bienestar", en: "Health and wellness", secciones: ["farmacias", "salud", "veterinarias", "gimnasios", "belleza"] },
-  { key: "lugares-vehiculos", es: "Parqueos, vehículos y transporte", en: "Parking, vehicles and transport", secciones: ["parqueos", "gasolineras", "talleres", "lavacar", "transporte"] },
-  { key: "lugares-turismo", es: "Hospedaje y turismo", en: "Lodging and tourism", secciones: ["hospedaje", "tours", "atracciones", "eventos"] },
+  // Health, vehicles and tourism exist as service groups too (names in lib/data/categories.ts): their places are listed INSIDE
+  // that group (owner 2026-12-03: no near-duplicate "Salud" / "Salud y bienestar", "Turismo" / "Hospedaje y turismo",
+  // "Vehículos" / "Parqueos, vehículos y transporte"). One name, one icon and one photo per group.
+  { key: "lugares-salud", es: "Salud y bienestar", en: "Health and wellness", secciones: ["farmacias", "salud", "veterinarias", "gimnasios", "belleza"], en_grupo: "salud" },
+  { key: "lugares-vehiculos", es: "Vehículos y transporte", en: "Vehicles and transport", secciones: ["parqueos", "gasolineras", "talleres", "lavacar", "transporte"], en_grupo: "automotriz" },
+  { key: "lugares-turismo", es: "Turismo", en: "Tourism", secciones: ["hospedaje", "tours", "atracciones", "eventos"], en_grupo: "turismo" },
 ];
 const GRUPO_OTROS_LUGARES = { key: "lugares-otros", es: "Otros lugares y trámites", en: "Other places and errands" };
 const esLugar = (id: string) => id.startsWith(LUGAR);
@@ -146,11 +149,19 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
     const gruposDeLugares = [...GRUPOS_DE_LUGARES, { ...GRUPO_OTROS_LUGARES, secciones: placeSectionsShown.filter((x) => !enUso.has(x)) }]
       .map((g) => {
         const secciones = g.secciones.filter((x) => placeSectionsShown.includes(x));
-        return { key: g.key, Icon: sectionIcon(secciones[0] ?? ""), label: locale === "en" ? g.en : g.es, ids: secciones.map((x) => `${LUGAR}${x}`) };
+        return { key: g.key, enGrupo: g.en_grupo, Icon: sectionIcon(secciones[0] ?? ""), label: locale === "en" ? g.en : g.es, ids: secciones.map((x) => `${LUGAR}${x}`) };
       })
       .filter((g) => g.ids.length > 0);
-    // Service trades first, then the places.
-    return [...gruposDeServicios, ...gruposDeLugares];
+    // Service trades first, then the places. Places of a themed group go inside the service group of the same theme (same name,
+    // icon and photo); only when that group has no services does the places group stand alone under the same name.
+    const fusionados = new Map<string, string[]>();
+    const sueltos: typeof gruposDeLugares = [];
+    for (const g of gruposDeLugares) {
+      const destino = g.enGrupo && gruposDeServicios.some((s) => s.key === g.enGrupo) ? g.enGrupo : null;
+      if (destino) fusionados.set(destino, [...(fusionados.get(destino) ?? []), ...g.ids]);
+      else sueltos.push(g);
+    }
+    return [...gruposDeServicios.map((g) => (fusionados.has(g.key) ? { ...g, ids: [...g.ids, ...fusionados.get(g.key)!] } : g)), ...sueltos];
   }, [categoryCatalogVersion, directorySections, locale, placeSectionsShown]);
   const categoriesById = useMemo(
     () => {
