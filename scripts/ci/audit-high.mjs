@@ -65,6 +65,25 @@ const excepciones = [
       "0.8.0 (16-nov-2026). Este necesita 0.8.1, del 26-nov-2026, que tiene menos de 2 semanas. " +
       "Pendiente: override websocket-driver ^0.8.1 desde el 10-dic-2026.",
   },
+  {
+    id: "GHSA-m6qr-m48x-3xhh",
+    paquete: "cross-spawn",
+    vence: "2026-12-14",
+    motivo:
+      "Inyección de argumentos solo en Windows (barras invertidas antes de comillas dobles). Mismo origen y mismo " +
+      "análisis que GHSA-ghv9-86vm-4v8m: llega por herramientas de compilación y de línea de comandos, nunca por el " +
+      "Worker; CI corre en Linux y el desarrollo en macOS. Arreglado en 7.1.0 (28-nov-2026), con menos de 2 semanas. " +
+      "Pendiente: override cross-spawn ^7.1.2 desde el 13-dic-2026.",
+  },
+  {
+    id: "GHSA-hrxw-jjj6-2g2j",
+    paquete: "dompurify",
+    vence: "2026-12-08",
+    motivo:
+      "Evasión de SAFE_FOR_TEMPLATES con formularios anidados. Solo llega como dependencia opcional de jspdf; el " +
+      "código del proyecto no usa dompurify ni la opción SAFE_FOR_TEMPLATES. Arreglado en 3.5.0 (22-nov-2026), que " +
+      "cumple 2 semanas el 6-dic-2026. Pendiente: override dompurify ^3.5.0 desde el 6-dic-2026.",
+  },
 ];
 
 const hoy = new Date().toISOString().slice(0, 10);
