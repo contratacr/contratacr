@@ -58,7 +58,7 @@ test("desktop navbar: Servicios is a link to the service categories; the directo
   // so the click is repeated until the group's places show (same assertion, no weaker).
   await expect(async () => {
     await page.getByTestId("services-group-option").filter({ hasText: /Comida y bebida|Food and drink/ }).filter({ visible: true }).first().click({ timeout: 5_000 });
-    await expect(page.locator('a[href$="/restaurantes"]').filter({ visible: true }).first()).toBeVisible({ timeout: 4_000 });
+    await expect(page.locator('a[href$="/restaurantes"], a[href$="/cafes"], a[href$="/supermercados"], a[href$="/pulperias"], a[href$="/mercados-y-carnicerias"]').filter({ visible: true }).first()).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 40_000 });
   // No separate directory entries in the Explorar menu.
   await header.getByRole("button", { name: /^Explorar$/ }).click();

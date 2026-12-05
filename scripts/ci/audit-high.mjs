@@ -66,6 +66,16 @@ const excepciones = [
       "Pendiente: override websocket-driver ^0.8.1 desde el 10-dic-2026.",
   },
   {
+    id: "GHSA-w3gc-668g-rf8f",
+    paquete: "cross-spawn",
+    vence: "2026-12-14",
+    motivo:
+      "Inyección de comandos solo en Windows cuando el comando no es un nombre de programa simple. Mismo origen y " +
+      "mismo análisis que GHSA-ghv9-86vm-4v8m: llega por herramientas de compilación y de línea de comandos, nunca " +
+      "por el Worker; CI corre en Linux y el desarrollo en macOS. Arreglado en 7.1.1 (28-nov-2026), con menos de 2 " +
+      "semanas. Pendiente: override cross-spawn ^7.1.2 desde el 13-dic-2026.",
+  },
+  {
     id: "GHSA-m6qr-m48x-3xhh",
     paquete: "cross-spawn",
     vence: "2026-12-14",
