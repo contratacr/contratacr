@@ -40,6 +40,30 @@ const excepciones = [
       "Pendiente: override websocket-driver ^0.8.1 desde el 10-dic-2026.",
   },
   {
+    id: "GHSA-mxfr-rg9v-vp3c",
+    paquete: "websocket-driver",
+    vence: "2026-12-15",
+    motivo:
+      "Caída del servidor si el cliente envía datos en el mismo bloque TCP que las cabeceras (aviso del 4-dic-2026). " +
+      "Solo llega por firebase-admin -> @firebase/database-compat -> @firebase/database -> faye-websocket, el " +
+      "cliente de Realtime Database, que la app no usa: el Worker importa solo firebase-admin/app y " +
+      "firebase-admin/messaging (push), y la compilación OpenNext no contiene @firebase, faye-websocket ni " +
+      "websocket-driver. Necesita 0.8.3, del 1-dic-2026, que tiene menos de 2 semanas. " +
+      "Pendiente: override websocket-driver ^0.8.3 desde el 15-dic-2026.",
+  },
+  {
+    id: "GHSA-pgmr-8h6h-x8vv",
+    paquete: "websocket-driver",
+    vence: "2026-12-15",
+    motivo:
+      "Consumo de memoria si el cliente sigue enviando datos tras el cierre del servidor (aviso del 4-dic-2026). " +
+      "Solo llega por firebase-admin -> @firebase/database-compat -> @firebase/database -> faye-websocket, el " +
+      "cliente de Realtime Database, que la app no usa: el Worker importa solo firebase-admin/app y " +
+      "firebase-admin/messaging (push), y la compilación OpenNext no contiene @firebase, faye-websocket ni " +
+      "websocket-driver. Necesita 0.8.3, del 1-dic-2026, que tiene menos de 2 semanas. " +
+      "Pendiente: override websocket-driver ^0.8.3 desde el 15-dic-2026.",
+  },
+  {
     id: "GHSA-j7r2-xppq-m353",
     paquete: "websocket-driver",
     vence: "2026-12-12",
