@@ -20,11 +20,13 @@ test('kind step on touch: no card looks hovered or raised, focus is on the headi
  await expect(kind.getByRole('heading',{name:'¿Cómo ofrece sus servicios?'})).toBeVisible();
  const cards=kind.locator('[data-register-pro-kind-option]');
  await expect(cards).toHaveText([/^Profesional\s*Con su nombre$/,/^Negocio\s*Agregar o reclamar mi negocio$/]);
+ // The finger stays where «Ofrezco servicios» was: a pointer resting on each card must not raise it on touch.
  for(const card of await cards.all()){
-  const style=await settled(card);
+  await card.hover();const style=await settled(card);
   expect(['none','matrix(1, 0, 0, 1, 0, 0)']).toContain(style.transform);
   expect(style.shadow).not.toContain('-28px');
  }
  await expect(page.locator('[data-pro-kind-heading]')).toBeFocused();
  expect(await page.evaluate(()=>!!document.activeElement?.closest('[data-register-pro-kind-option]'))).toBe(false);
+ expect(await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)).toBe(false);
 });
