@@ -7,7 +7,8 @@ import { DesktopAppMenu } from "./desktop-app-menu";
 import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-menu-link";
 import { SocialLinks } from "./social-links";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { unifiedSearchPlaceholder } from "@/lib/search/directory-search";
+import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
+import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter as useRouterDeNext } from "next/navigation";
 
@@ -554,6 +555,21 @@ function contextoDeBusquedaDesdeUrl(params: { get(name: string): string | null }
   };
 }
 
+// Directory section pages (/farmacias?q=&province=&canton=) are searches too: the sheet opens with their text and place.
+function contextoDeDirectorioDesdeUrl(pathname: string | null | undefined, params: { get(name: string): string | null }, locale: string) {
+  const section = (pathname ?? "").replace(/^\/(?:es|en)(?=\/|$)/, "").split("/")[1] ?? "";
+  if (!DIRECTORY_SECTION_LABELS[section]) return null;
+  const canton = params.get("canton")?.trim() ?? "";
+  const province = params.get("province")?.trim() ?? "";
+  return {
+    servicio: params.get("q")?.trim() || directorySectionLabel(section, locale),
+    ubicacion: canton && province ? `${canton}, ${province}` : canton || province,
+  };
+}
+
+/** A search with no place means the whole country: the sheet shows it instead of an empty field. */
+const TODO_EL_PAIS = "Costa Rica";
+
 type CapacidadGuardada = { userId: string; role: string | null; hasProfessionalProfile: boolean; capabilityKnown: boolean; businessName: string };
 const CLAVE_CAPACIDAD = "ccr:capacidad-cuenta:";
 
@@ -597,7 +613,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // nacía vacío y un efecto lo llenaba tras el primer pintado: se veía el texto
   // de ayuda («Servicio») y un instante después el oficio buscado. El efecto de
   // abajo sigue leyendo la dirección al navegar; aquí solo se adelanta el primer cuadro.
-  const contextoInicial = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale) : null;
+  const contextoBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale) : null;
+  const contextoDirectorio = contextoBusqueda ? null : contextoDeDirectorioDesdeUrl(pathname, currentSearchParams, locale);
+  const contextoInicial = contextoBusqueda
+    ? { ...contextoBusqueda, ubicacion: contextoBusqueda.ubicacion || TODO_EL_PAIS }
+    : contextoDirectorio
+      ? { servicio: contextoDirectorio.servicio, categoriaId: null, ubicacion: contextoDirectorio.ubicacion || TODO_EL_PAIS, ubicacionSel: null, coords: null }
+      : null;
   const [searchQuery, setSearchQuery] = useState(contextoInicial?.servicio ?? "");
   const [searchListDominant, setSearchListDominant] = useState(false);
   useCustomCategories();
@@ -848,21 +870,32 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     [headerLatitude, headerLongitude],
   );
   const searchRouteHasContext = esRutaDeBusqueda(pathname, esServicioDelCatalogo) && Boolean(explicitHeaderService || explicitHeaderLocation);
+  const contextoDirectorioActual = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? null : contextoDeDirectorioDesdeUrl(pathname, currentSearchParams, locale);
   const hasSearchService = searchQuery.trim().length > 0 || !!searchCategoryId;
 
   useEffect(() => {
-    if (!esRutaDeBusqueda(pathname, esServicioDelCatalogo)) return;
+    const enBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo);
+    if (!enBusqueda && !contextoDirectorioActual) return;
     let active = true;
     queueMicrotask(() => {
       if (!active) return;
+      if (!enBusqueda && contextoDirectorioActual) {
+        setSearchQuery(contextoDirectorioActual.servicio);
+        setSearchCategoryId(null);
+        setNavLocation(contextoDirectorioActual.ubicacion || TODO_EL_PAIS);
+        setNavLocationSel(null);
+        setNavCurrentCoords(null);
+        return;
+      }
       setSearchQuery(headerGroupLabel ? "" : explicitHeaderService);
       setSearchCategoryId(headerCategoryId && headerCategoryId !== "todas" ? headerCategoryId : null);
-      setNavLocation(explicitHeaderLocation);
+      setNavLocation(explicitHeaderLocation || TODO_EL_PAIS);
       setNavLocationSel(headerLocationSuggestion);
       setNavCurrentCoords(headerCoordinates);
     });
     return () => { active = false; };
-  }, [explicitHeaderLocation, explicitHeaderService, headerCategoryId, headerGroupLabel, headerCoordinates, headerLocationSuggestion, pathname]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- el contexto del directorio se rehace entero con la dirección
+  }, [explicitHeaderLocation, explicitHeaderService, headerCategoryId, headerGroupLabel, headerCoordinates, headerLocationSuggestion, pathname, contextoDirectorioActual?.servicio, contextoDirectorioActual?.ubicacion]);
 
   useEffect(() => {
     encabezadoYaHidratado = true;
@@ -1242,7 +1275,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   })();
   const serviceMatches = matchCategories(searchQuery, 8, locale);
   // Services first (owner 2026-12-02): one search entry and one Servicios section; the directory sections are categories there.
-  const compactSuggestions = serviceMatches;
+  // One row per concept («Farmacia» + «Farmacias»), showing the directory's own name when both exist.
+  const nombresDeDirectorio = new Set(Object.values(DIRECTORY_SECTION_LABELS).flatMap((l) => [normalizeText(l.es), normalizeText(l.en)]));
+  const compactSuggestions = dedupeSuggestionsByConcept(serviceMatches, (c) => getCategoryLabel(c.id, locale), (c) => nombresDeDirectorio.has(normalizeText(getCategoryLabel(c.id, locale))));
   const showNativeServiceSuggestions =
     nativeSearchOpen && searchFocused && searchQuery.trim().length >= 2 && compactSuggestions.length > 0;
   const navLocSug = useMemo(() => searchLocations(navLocation), [navLocation]);
@@ -1391,7 +1426,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
         ? overrides.location
         : navLocationSel && mismaUbicacion(navLocationSel, navLocation)
           ? navLocationSel
-          : resolveLocation(navLocation);
+          : normalizeText(navLocation.trim()) === normalizeText(TODO_EL_PAIS)
+            ? null
+            : resolveLocation(navLocation);
     if (loc) {
       if (loc.type === "province") params.set("provincia", loc.id);
       else {

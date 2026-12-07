@@ -9,6 +9,8 @@ import {
   resolveCategoryIntent,
   searchTextScore,
 } from "@/lib/data/categories";
+import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
+import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 
 const SUPABASE_CONFIGURED =
   !!process.env.NEXT_PUBLIC_SUPABASE_URL && !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -117,7 +119,12 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  const categorySuggestions: SearchSuggestion[] = [...staticCats, ...customCats].slice(0, 6);
+  const nombresDeDirectorio = new Set(Object.values(DIRECTORY_SECTION_LABELS).flatMap((l) => [normalizeText(l.es), normalizeText(l.en)]));
+  const categorySuggestions: SearchSuggestion[] = dedupeSuggestionsByConcept(
+    [...staticCats, ...customCats],
+    (c) => c.label,
+    (c) => nombresDeDirectorio.has(normalizeText(c.label)),
+  ).slice(0, 6);
 
   return NextResponse.json({
     suggestions: categorySuggestions.slice(0, 8),

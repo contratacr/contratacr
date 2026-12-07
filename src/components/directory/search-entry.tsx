@@ -8,6 +8,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { guardarBusquedaReciente, leerBusquedasRecientesConFecha, olvidarBusquedaReciente, readRecentVisits, type RecentVisit } from "@/lib/recent-visits";
 import { getCategoryLabel, searchCategories } from "@/lib/data/categories";
 import { suggestDirectorySections } from "@/lib/search/directory-search";
+import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 
 const RestaurantIcon = sectionIcon("restaurantes");
 
@@ -70,7 +71,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
   const term = text.trim();
   const kind: "place" | "service" = useMemo(() => (term.length >= 3 && suggestDirectorySections(term, directorySections, locale, 1).length > 0 ? "place" : "service"), [term, directorySections, locale]);
   const suggestions = term.length >= 2 ? buildSuggestions(term, kind, en) : [];
-  const related = useMemo(() => (term.length >= 2 ? searchCategories(term, locale).slice(0, 5).map((c) => ({ id: c.id, label: getCategoryLabel(c.id, locale) })) : []), [term, locale]);
+  const related = useMemo(() => (term.length >= 2 ? dedupeSuggestionsByConcept(searchCategories(term, locale).map((c) => ({ id: c.id, label: getCategoryLabel(c.id, locale) })), (c) => c.label).slice(0, 5) : []), [term, locale]);
 
   const go = (q: string, mod?: string) => {
     const value = q.trim();
