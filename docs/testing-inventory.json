@@ -8,7 +8,7 @@
     "handlers": 464,
     "components": 788,
     "hooks": 29,
-    "specs": 681
+    "specs": 685
   },
   "dashboardTabs": [
     "pro_tools",
@@ -3270,7 +3270,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 527,
+          "line": 529,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSubmit(onSubmit)}",
@@ -3278,7 +3278,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 551,
+          "line": 553,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3286,7 +3286,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 558,
+          "line": 560,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3294,7 +3294,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 580,
+          "line": 582,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => { void handleApple(); }}",
@@ -3302,7 +3302,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 601,
+          "line": 603,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleGoogle}",
@@ -3310,19 +3310,11 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 620,
+          "line": 622,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleGoogle}",
           "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 641,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "\"/terminos\"",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -3330,11 +3322,19 @@
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
+          "destination": "\"/terminos\"",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 645,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
           "destination": "\"/privacidad\"",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 649,
+          "line": 651,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3806,7 +3806,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 53,
+          "line": 56,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -3949,7 +3949,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 222,
+          "line": 225,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrarPaso}",
@@ -3957,7 +3957,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 232,
+          "line": 235,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => (id === \"empresa\" ? selectRole(\"client\", true) : selectRole(\"professional\"))}",
@@ -3965,7 +3965,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 250,
+          "line": 253,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => selectRole(\"client\")}",
@@ -3973,7 +3973,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 270,
+          "line": 273,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => (directoryOn ? abrirPaso() : selectRole(\"professional\"))}",
@@ -5086,7 +5086,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 53,
+          "line": 56,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrarPaso}",
@@ -5094,7 +5094,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 63,
+          "line": 66,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5102,7 +5102,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 130,
+          "line": 133,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{abrirPaso}",
@@ -5110,7 +5110,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 132,
+          "line": 135,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5118,7 +5118,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 135,
+          "line": 138,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5126,7 +5126,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 161,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28962,7 +28962,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 86,
+          "line": 100,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28970,15 +28970,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 93,
+          "line": 103,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{loginHref}",
+          "destination": "{rutaConIdioma(locale,`/negocios/${slug}`)}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 95,
+          "line": 111,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>{e.preventDefault();void verify(step.claimId);}}",
@@ -28986,7 +28986,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 100,
+          "line": 116,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -28994,7 +28994,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 102,
+          "line": 118,
           "tag": "input",
           "label": "\"code\"",
           "handler": "",
@@ -29002,7 +29002,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 103,
+          "line": 119,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -29010,7 +29010,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 104,
+          "line": 120,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void resend(step.claimId,step.method)}",
@@ -29018,7 +29018,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 110,
+          "line": 126,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void start('email_listed')}",
@@ -29026,7 +29026,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 114,
+          "line": 130,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{e=>{e.preventDefault();void start('email_domain',{email:emailRef.current?.value??''});}}",
@@ -29034,7 +29034,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 116,
+          "line": 132,
           "tag": "input",
           "label": "\"email\"",
           "handler": "",
@@ -29042,7 +29042,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 118,
+          "line": 134,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -29050,7 +29050,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 123,
+          "line": 139,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void start('phone_listed')}",
@@ -37826,7 +37826,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 15,
+          "line": 18,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setProStep(false)}",
@@ -37834,7 +37834,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 19,
+          "line": 22,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>onChoose?.(role)}",
@@ -37842,7 +37842,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 33,
+          "line": 36,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{if(role===\"professional\"&&businessOption&&onChoose)setProStep(true);else onChoose?.(role);}}",
@@ -37850,7 +37850,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 40,
+          "line": 43,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onLogin}",
@@ -93355,6 +93355,23 @@
       ]
     },
     {
+      "file": "tests/e2e/pro-dir-claim-flow.spec.ts",
+      "cases": [
+        {
+          "line": 43,
+          "title": "'claim signed out: one sign-in, then straight to the verification step of the same place'"
+        },
+        {
+          "line": 67,
+          "title": "'claim signed in: the claim row opens the verification step directly'"
+        },
+        {
+          "line": 82,
+          "title": "'claim redirect: only this place\\'s internal claim path, never an external target'"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/pro-dir-claims-reviews.spec.ts",
       "cases": [
         {
@@ -93362,15 +93379,15 @@
           "title": "`F3: claim by the e-mail on the place, code from the mock outbox [${language}]`"
         },
         {
-          "line": 106,
+          "line": 108,
           "title": "'F3: without e-mail nor website only staff review is offered'"
         },
         {
-          "line": 123,
+          "line": 125,
           "title": "`F5: reviews with account, and guest only after contacting [${language}]`"
         },
         {
-          "line": 166,
+          "line": 168,
           "title": "`P1: prices with source and date, stale greyed, prescription never shown [${language}]`"
         }
       ]
@@ -93607,11 +93624,11 @@
       "cases": [
         {
           "line": 101,
-          "title": "'«Ofrezco servicios» on /registro: the kind question is a history step; «Profesional independiente» signs up and publishes'"
+          "title": "'«Ofrezco servicios» on /registro: the kind question is a history step; «Profesional» signs up and publishes'"
         },
         {
           "line": 162,
-          "title": "'«Ofrezco servicios» in /onboarding (Google/Apple account): same history step; «Profesional independiente» keeps the intent and publishes'"
+          "title": "'«Ofrezco servicios» in /onboarding (Google/Apple account): same history step; «Profesional» keeps the intent and publishes'"
         }
       ]
     },
@@ -93765,6 +93782,19 @@
         {
           "line": 88,
           "title": "`Y12/Y13: professional profile reviews sort and «Útil» votes [${language}]`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/pro-dir-role-card-touch.spec.ts",
+      "cases": [
+        {
+          "line": 8,
+          "title": "!info.project.name.includes('mobile')"
+        },
+        {
+          "line": 15,
+          "title": "'kind step on touch: no card looks hovered or raised, focus is on the heading'"
         }
       ]
     },
