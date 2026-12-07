@@ -113,6 +113,7 @@
     "wrangler": "^4.123.0"
   },
   "overrides": {
+    "dompurify": "^3.5.0",
     "glob": {
       "minimatch": "10.2.5"
     },

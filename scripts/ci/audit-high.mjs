@@ -109,15 +109,6 @@ const excepciones = [
       "Worker; CI corre en Linux y el desarrollo en macOS. Arreglado en 7.1.0 (28-nov-2026), con menos de 2 semanas. " +
       "Pendiente: override cross-spawn ^7.1.2 desde el 13-dic-2026.",
   },
-  {
-    id: "GHSA-hrxw-jjj6-2g2j",
-    paquete: "dompurify",
-    vence: "2026-12-08",
-    motivo:
-      "Evasión de SAFE_FOR_TEMPLATES con formularios anidados. Solo llega como dependencia opcional de jspdf; el " +
-      "código del proyecto no usa dompurify ni la opción SAFE_FOR_TEMPLATES. Arreglado en 3.5.0 (22-nov-2026), que " +
-      "cumple 2 semanas el 6-dic-2026. Pendiente: override dompurify ^3.5.0 desde el 6-dic-2026.",
-  },
 ];
 
 const hoy = new Date().toISOString().slice(0, 10);
