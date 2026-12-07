@@ -50,13 +50,18 @@ export function pinSvg(): string {
 }
 
 /** THE shared marker: a real <button> or <a> (keyboard + screen reader), the same teardrop for every result. */
-export function teardropEl(num: string | number, label: string, tag: "button" | "a" = "button"): HTMLElement {
+export function teardropEl(num: string | number, label: string, tag: "button" | "a" = "button", glyphSvg?: string): HTMLElement {
   const el = document.createElement(tag);
   if (tag === "button") (el as HTMLButtonElement).type = "button";
   el.className = "ccr-pin";
   el.setAttribute("aria-label", label);
   const text = String(num);
-  el.innerHTML = `<span class="ccr-pin-body">${pinSvg()}${text !== "" ? `<span class="num${text.length > 3 ? " is-long" : ""}" aria-hidden="true">${text}</span>` : ""}</span>`;
+  // Unnumbered pin of a mixed-category map: the section's own glyph instead of a number (src/lib/maps/pin-glyphs.ts).
+  const inner = glyphSvg && text === ""
+    ? `<span class="num" aria-hidden="true" style="top:8px">${glyphSvg}</span>`
+    : text !== "" ? `<span class="num${text.length > 3 ? " is-long" : ""}" aria-hidden="true">${text}</span>` : "";
+  el.innerHTML = `<span class="ccr-pin-body">${pinSvg()}${inner}</span>`;
+  el.dataset.pinKind = glyphSvg && text === "" ? "glyph" : text !== "" ? "number" : "plain";
   return el;
 }
 

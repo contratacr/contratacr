@@ -91245,6 +91245,15 @@
       ]
     },
     {
+      "file": "tests/e2e/map-pin-glyphs-unit.spec.ts",
+      "cases": [
+        {
+          "line": 7,
+          "title": "'pins: numbered list keeps rank and numbered label; mixed map drops rank and keeps vertical'"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/maps-configuration.spec.ts",
       "cases": [
         {

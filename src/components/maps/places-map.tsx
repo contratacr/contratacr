@@ -14,6 +14,7 @@ import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
+import { loadPinGlyphs } from "@/lib/maps/pin-glyphs";
 
 export type PlacesMapPoint = {
   id: string;
@@ -25,6 +26,8 @@ export type PlacesMapPoint = {
   href?: string;
   /** Result number (1..N) mirrored from the list card, drawn on the pin (directory result lists). */
   rank?: number;
+  /** Directory vertical (restaurant, pharmacy…): an UNNUMBERED pin (no rank, mixed-category map) shows its section glyph. */
+  verticalId?: string;
   /** Mini-card data (same card as the professionals map): plain name, «sección · tipo», rating. */
   name?: string;
   sub?: string;
@@ -54,6 +57,8 @@ type Ctx = {
   points: Map<string, PlacesMapPoint>;
   /** Grouped into count bubbles (GeoJSON source) or one marker per point. */
   clustered: boolean;
+  /** verticalId → glyph SVG for unnumbered pins (null when every pin is numbered). */
+  glyph: ((verticalId: string) => string) | null;
 };
 
 function highlightCard(id: string, on: boolean, scroll: boolean) {
@@ -131,7 +136,8 @@ function hoverProximity(ctx: Ctx, e: React.MouseEvent) {
 
 function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): Marker {
   const interactive = !!p.href;
-  const el = teardropEl(p.rank ?? "", p.label, interactive ? "a" : "button");
+  const glyph = p.rank == null && p.verticalId ? ctx?.glyph?.(p.verticalId) : undefined;
+  const el = teardropEl(p.rank ?? "", p.label, interactive ? "a" : "button", glyph);
   el.title = p.label;
   if (p.href) (el as HTMLAnchorElement).href = p.href;
   else { el.setAttribute("role", "img"); el.setAttribute("tabindex", "-1"); }
@@ -285,8 +291,10 @@ export function PlacesMap({
     const start = () => {
       observer?.disconnect();
       if (!supportsWebGL()) { setState("failed"); return; }
-      loadMapLibre()
-        .then((lib) => {
+      // Glyph renderer first (only when some pin is unnumbered), so every pin is drawn complete: no number → glyph swap.
+      const needsGlyphs = points.some((p) => p.rank == null && p.verticalId);
+      Promise.all([loadMapLibre(), needsGlyphs ? loadPinGlyphs().catch(() => null) : Promise.resolve(null)])
+        .then(([lib, glyph]) => {
           if (cancelled || !boxRef.current) return;
           const map = createMap(lib, boxRef.current, {
             language: locale,
@@ -298,7 +306,7 @@ export function PlacesMap({
           mapRef.current = map;
           const clustered = cluster && points.length > 1;
           const ctx: Ctx = { lib, map, en, byId: new Map(), popup: null, popupId: null, active: null, canHover: !!window.matchMedia?.("(hover: hover)").matches,
-            points: new Map([...points, ...extraRef.current].map((p) => [p.id, p])), clustered };
+            points: new Map([...points, ...extraRef.current].map((p) => [p.id, p])), clustered, glyph };
           ctxRef.current = ctx;
           // Same controls as the professionals map: zoom (+ fullscreen on the desktop results/branch maps).
           const nav = new lib.NavigationControl({ showCompass: false });
