@@ -8,7 +8,7 @@
     "handlers": 464,
     "components": 788,
     "hooks": 29,
-    "specs": 680
+    "specs": 681
   },
   "dashboardTabs": [
     "pro_tools",
@@ -27898,8 +27898,10 @@
       ],
       "testIds": [],
       "relatedSpecs": [],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/business-signup-scroll.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -36715,7 +36717,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 539,
+          "line": 547,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{searchThisArea}",
@@ -89415,6 +89417,19 @@
         {
           "line": 101,
           "title": "`marketplace retains homonyms and shows each scope in ${locale}`"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/business-signup-scroll.spec.ts",
+      "cases": [
+        {
+          "line": 8,
+          "title": "\"add-my-business root does not use a dynamic viewport height\""
+        },
+        {
+          "line": 12,
+          "title": "\"add-my-business page scrolls natively and the document length does not follow the browser toolbar\""
         }
       ]
     },
