@@ -124,7 +124,7 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
    <Row href={`${prefix}/notificaciones`} icon={Activity} label={t('Actividad','Activity')}/></section>
 
   <section data-me-more aria-labelledby="me-more"><h2 id="me-more" className={h2}>{t('Más en ContrataCR','More on ContrataCR')}</h2>
-   <Row href={`${prefix}/profesionales`} icon={Users} label={t('Profesionales','Professionals')}/>
+   <Row href={`${prefix}/profesionales`} icon={Users} label={t('Servicios','Services')}/>
    {empleos&&<Row href={`${prefix}/empleos`} icon={Briefcase} label={t('Empleos','Jobs')}/>}
    {empleos&&<Row href={`${prefix}/empleos/mis-empleos`} icon={Briefcase} label={t('Mis empleos','My jobs')}/>}
    <Row href={`${prefix}/promociones`} icon={Tag} label={t('Promociones','Promotions')}/>

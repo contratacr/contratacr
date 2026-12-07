@@ -41,7 +41,7 @@ test.describe("invitación a publicar un proyecto", () => {
     const publicar = page.locator('a[href*="/publicar-solicitud"]').filter({ visible: true }).first();
     await expect(publicar).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Gratis · Tu número no se publica")).toHaveCount(0);
-    await expect(page.getByText(/Publique su solicitud y los profesionales le escriben por WhatsApp/).first()).toBeVisible();
+    await expect(page.getByText(/Aún no hay resultados en esta zona\. Pruebe otra zona o publique una solicitud\./).first()).toBeVisible();
   });
 
   test("el final de los resultados ofrece publicar, con el servicio de la búsqueda", async ({ page }) => {

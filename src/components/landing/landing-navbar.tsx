@@ -1849,7 +1849,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       <Search className="h-5 w-5 shrink-0 text-[#162543]" />
                       {searchRouteHasContext ? (
                         <SearchContextSummary
-                          service={explicitHeaderService || (locale === "en" ? "Professionals" : "Profesionales")}
+                          service={explicitHeaderService || (locale === "en" ? "Services" : "Servicios")}
                           place={headerLocationLabel}
                         />
                       ) : (

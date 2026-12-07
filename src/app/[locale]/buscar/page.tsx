@@ -682,7 +682,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 )}
                 <SearchEmptyState
                   title={t("noResults.title")}
-                  description={t("proyectoTarjeta.texto")}
+                  description={t("noResults.desc")}
                   cta={t("noResults.publishCta")}
                   href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />

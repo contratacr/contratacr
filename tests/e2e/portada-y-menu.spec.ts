@@ -176,7 +176,7 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
 
   test("las secciones de abajo de la portada se ven al bajar", async ({ page }) => {
     await gotoOK(page, "/");
-    const titulo = /Encuentre profesionales cerca de usted|Find professionals near you/;
+    const titulo = /Encuentre servicios cerca de usted|Find services near you/;
     const zona = page.locator("h2", { hasText: titulo });
     await zona.scrollIntoViewIfNeeded();
     await expect.poll(() => zona.evaluate((e) => Number(getComputedStyle(e.closest("section") ?? e).opacity))).toBe(1);

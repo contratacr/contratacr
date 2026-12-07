@@ -37,7 +37,7 @@ export function registerMeListsTests(){
     const order=['[data-me-quick]','[data-me-experience]','[data-me-impact]','[data-me-recent]','[data-me-contrib]','[data-me-community]','[data-me-more]','[data-me-account]'];
     const ys:number[]=[];for(const s of order)ys.push((await page.locator(s).boundingBox())!.y);
     expect([...ys].sort((a,b)=>a-b)).toEqual(ys);
-    await expect(page.locator('[data-me-more]')).toContainText('Profesionales');
+    await expect(page.locator('[data-me-more]')).toContainText('Servicios');
     await expect(page.locator('[data-me-more]')).toContainText('Mis solicitudes');
     await expect(page.locator('[data-me-impact]')).toContainText('¡Las reacciones lo esperan! Escriba su primera reseña para ayudar a otros a descubrir un negocio.');
     await expectNoHorizontalOverflow(page);

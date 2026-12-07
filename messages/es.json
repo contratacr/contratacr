@@ -54,7 +54,7 @@
     "messages": "Cargando mensajes…",
     "conversation": "Cargando conversación…",
     "profile": "Cargando su perfil…",
-    "search": "Buscando profesionales…",
+    "search": "Buscando servicios…",
     "notifications": "Cargando notificaciones…",
     "support": "Cargando soporte…",
     "jobs": "Cargando empleos…",
@@ -260,16 +260,16 @@
       "default": "Todos los servicios",
       "withQuery": "Resultados para \"{q}\""
     },
-    "resultsIn": "{count, plural, one {# profesional} other {# profesionales}} en {location}",
+    "resultsIn": "{count, plural, one {# servicio} other {# servicios}} en {location}",
     "thisArea": "esta área",
-    "resultsInCR": "{count, plural, one {# profesional} other {# profesionales}} en Costa Rica",
+    "resultsInCR": "{count, plural, one {# servicio} other {# servicios}} en Costa Rica",
     "resultsBusinessesOnly": "Resultados en Costa Rica",
     "list": "Lista",
     "map": "Mapa",
     "close": "Cerrar",
     "noResults": {
       "title": "No encontramos resultados",
-      "desc": "Intente con otra categoría o amplía la zona de búsqueda.",
+      "desc": "Aún no hay resultados en esta zona. Pruebe otra zona o publique una solicitud.",
       "publishCta": "Publicar solicitud"
     },
     "pagination": {
@@ -277,8 +277,8 @@
       "prev": "Anterior",
       "next": "Siguiente",
       "status": "Página {page} de {total}",
-      "loadingMore": "Cargando más profesionales",
-      "loadMoreFailed": "No se pudieron cargar más profesionales.",
+      "loadingMore": "Cargando más resultados",
+      "loadMoreFailed": "No se pudieron cargar más resultados.",
       "retry": "Volver a intentar"
     },
     "filters": {
@@ -335,15 +335,15 @@
       "por_consulta": "Por consulta",
       "por_proyecto": "Por trabajo"
     },
-    "metaTitle": "{category} en {place} · profesionales | ContrataCR",
-    "metaDesc": "Encuentre profesionales de {category} en {place}. Compare perfiles, consulte reseñas y contacte por WhatsApp.",
+    "metaTitle": "{category} en {place} | ContrataCR",
+    "metaDesc": "Encuentre {category} en {place}. Compare perfiles, consulte reseñas y contacte por WhatsApp.",
     "wholeProvince": "Toda la provincia",
     "proyectoTarjeta": {
       "titulo": "¿No se decide?",
       "texto": "Publique su solicitud y los profesionales le escriben por WhatsApp.",
       "boton": "Publicar solicitud"
     },
-    "metaTitleGeneral": "Encuentre profesionales en Costa Rica",
+    "metaTitleGeneral": "Encuentre servicios en Costa Rica",
     "metaDescGeneral": "Busque por servicio y ubicación y contacte directamente por WhatsApp."
   },
   "hero": {
@@ -887,7 +887,7 @@
     },
     "client": {
       "title": "Crear cuenta de cliente",
-      "subtitle": "Encuentre profesionales cerca de usted. Gratis.",
+      "subtitle": "Encuentre servicios cerca de usted. Gratis.",
       "fullName": "Nombre completo",
       "fullNamePlaceholder": "Su nombre completo",
       "email": "Correo electrónico",
@@ -914,7 +914,7 @@
   },
   "footer": {
     "followUs": "Síganos",
-    "tagline": "La plataforma de servicios hecha para Costa Rica. Busque profesionales y dé a conocer sus servicios.",
+    "tagline": "La plataforma de servicios hecha para Costa Rica. Busque servicios y dé a conocer los suyos.",
     "clients": {
       "title": "Buscar servicios",
       "search": "Buscar servicios",
@@ -1198,7 +1198,7 @@
         "title": "Su panel",
         "body": "Para buscar, contratar y dar seguimiento.",
         "points": [
-          "Busque profesionales por servicio, zona o nombre.",
+          "Busque servicios por nombre, zona o categoría.",
           "Guarde profesionales, promociones y empleos para revisarlos después.",
           "Publique una solicitud cuando necesite contratar y reciba respuestas.",
           "Revise sus solicitudes, favoritos y conexiones desde el panel."
@@ -1252,7 +1252,7 @@
           "short": "Sus favoritos",
           "body": "Favoritos reúne profesionales, promociones y empleos que quiere revisar después.",
           "steps": [
-            "Agregue profesionales a favoritos desde Buscar o desde su perfil.",
+            "Agregue servicios a favoritos desde Buscar o desde su perfil.",
             "Guarde empleos y promociones desde su publicación.",
             "Use los filtros para ver profesionales, promociones o empleos por separado.",
             "Abra cada favorito para comparar o contactar."
@@ -2096,7 +2096,7 @@
       "connected": "Conectado",
       "contact": "Contactado"
     },
-    "noResultsSub": "No encontramos profesionales con ese nombre o servicio.",
+    "noResultsSub": "No encontramos resultados con ese nombre o servicio.",
     "timesTogether": "{count, plural, one {# trabajo juntos} other {# trabajos juntos}}"
   },
   "registerChoice": {
@@ -2197,7 +2197,7 @@
     "goToPanel": "Ir a mi panel",
     "searchPros": "Buscar servicios",
     "title": "Crear cuenta de cliente",
-    "subtitle": "Encuentre profesionales cerca de usted. Gratis.",
+    "subtitle": "Encuentre servicios cerca de usted. Gratis.",
     "identityConfirmed": "Identidad confirmada",
     "fullName": "Nombre completo",
     "namePlaceholder": "Su nombre y apellidos",
@@ -2597,10 +2597,10 @@
   },
   "comoFunciona": {
     "metaTitle": "Cómo usar ContrataCR | Guía para clientes y profesionales",
-    "metaDesc": "Conozca cómo usar ContrataCR para buscar profesionales, publicar solicitudes, encontrar empleos, descubrir promociones y ofrecer servicios en Costa Rica.",
+    "metaDesc": "Conozca cómo usar ContrataCR para buscar servicios, publicar solicitudes, encontrar empleos, descubrir promociones y ofrecer servicios en Costa Rica.",
     "eyebrow": "Guía rápida",
     "title": "Cómo usar ContrataCR",
-    "subtitle": "Busque profesionales y conozca las solicitudes de clientes, empleos y promociones disponibles en Costa Rica.",
+    "subtitle": "Busque servicios y conozca las solicitudes de clientes, empleos y promociones disponibles en Costa Rica.",
     "metric0Value": "2 formas",
     "metric0Label": "Buscar servicios o publicar lo que necesita.",
     "metric1Value": "0 comisiones",
@@ -2758,7 +2758,7 @@
     "cat0Title": "Cuenta profesional",
     "cat0Desc": "Regístrese con correo o Google. El proceso toma pocos minutos.",
     "cat1Title": "Buscar servicios",
-    "cat1Desc": "Busque profesionales por servicio, provincia y cantón. El buscador entiende sinónimos.",
+    "cat1Desc": "Busque servicios por provincia y cantón. El buscador entiende sinónimos.",
     "cat2Title": "Verificación de identidad",
     "cat2Desc": "Cómo confirmamos la identidad con registros oficiales cuando aplica.",
     "cat3Title": "Solicitudes",
@@ -2779,7 +2779,7 @@
     "faq1A": "En Registrarme, elija Ofrezco servicios. Complete su cuenta y agregue sus servicios, zonas de trabajo y datos del perfil.",
     "faq2Q": "¿Cómo se verifica la identificación?",
     "faq2A": "En Mi perfil, abra Verificación de identidad y siga los pasos. Si necesita ayuda con su documento, contacte a soporte. El check confirma identidad; no garantiza la calidad del servicio.",
-    "faq3Q": "¿Cómo busco profesionales?",
+    "faq3Q": "¿Cómo busco servicios?",
     "faq3A": "En Buscar servicios, escriba el servicio y elija una ubicación. Abra los perfiles para comparar servicios, fotos, reseñas y formas de contacto.",
     "faq4Q": "¿Cómo coordino el servicio?",
     "faq4A": "Si busca directamente, abra el perfil y use el contacto que el profesional tenga habilitado: WhatsApp, llamada o mensaje dentro de ContrataCR. Si publica una solicitud, los profesionales le escriben y usted sigue con el que prefiera.",
@@ -2971,8 +2971,8 @@
       "geoUnsupported": "Su navegador no permite ubicación. Puede buscar por provincia o cantón.",
       "geoFailed": "No pudimos obtener su ubicación. Puede buscar por provincia o cantón.",
       "search": "Buscar",
-      "titular": "Encuentre profesionales|*verificados* en Costa Rica.",
-      "titularPc": "Encuentre profesionales *verificados*|en Costa Rica.",
+      "titular": "Encuentre servicios|*verificados* en Costa Rica.",
+      "titularPc": "Encuentre servicios *verificados*|en Costa Rica.",
       "titularLugares": "Encuentre servicios|y *negocios* en Costa Rica.",
       "titularLugaresPc": "Encuentre servicios y *negocios*|en Costa Rica.",
       "puertasAria": "Qué desea hacer",
@@ -3024,7 +3024,7 @@
     },
     "zones": {
       "eyebrow": "Cobertura local",
-      "heading": "Encuentre profesionales cerca de usted",
+      "heading": "Encuentre servicios cerca de usted",
       "mapAria": "Mapa de Costa Rica por provincia",
       "coverageCount": "{count, plural, one {# cantón con cobertura} other {# cantones con cobertura}}",
       "noPros": "Aún sin servicios",
@@ -3054,16 +3054,16 @@
     },
     "howItWorks": {
       "eyebrow": "Cómo funciona",
-      "heading": "Busque profesionales en Costa Rica",
-      "subtitle": "Encuentre profesionales por servicio, zona, reseñas y precio de referencia desde una experiencia más clara.",
+      "heading": "Busque servicios en Costa Rica",
+      "subtitle": "Encuentre servicios por zona, reseñas y precio de referencia desde una experiencia más clara.",
       "guia": {
         "titulo": "Así funciona <marca></marca>",
         "profesionales": {
           "titulo": "Busque servicios",
           "texto": "Busque por servicio y ubicación, y escríbales directo por WhatsApp.",
           "cta": "Buscar servicios",
-          "alt": "Resultados de profesionales en la app de ContrataCR",
-          "pestana": "Profesionales"
+          "alt": "Resultados de servicios en la app de ContrataCR",
+          "pestana": "Servicios"
         },
         "proyectos": {
           "titulo": "Publique su solicitud",
@@ -3269,7 +3269,7 @@
     "tabServices": "Servicios",
     "tabPlaces": "Categorías",
     "tabAccount": "Cuenta",
-    "search": "Profesionales",
+    "search": "Servicios",
     "deals": "Promociones",
     "assistant": "Asistente",
     "jobs": "Empleos",
@@ -3304,8 +3304,8 @@
     "viewProfile": "Ver perfil",
     "publishTitle": "Reciba hasta 3 cotizaciones sin compromiso",
     "publishCta": "Publicar solicitud",
-    "metaTitle": "{category} en {place} · profesionales | ContrataCR",
-    "metaDesc": "Encuentre {count} profesionales de {category} en {place}. Consulte sus perfiles y contacte directamente por WhatsApp.",
+    "metaTitle": "{category} en {place} | ContrataCR",
+    "metaDesc": "Encuentre {category} en {place}. Consulte perfiles y contacte directamente por WhatsApp.",
     "reviews": "{count, plural, one {# reseña} other {# reseñas}}",
     "noReviews": "Sin reseñas aún",
     "verified": "Verificado"
@@ -3650,7 +3650,7 @@
     "seccionProfesionales": {
       "etiqueta": "Profesionales",
       "corto": "Encuentre y ofrezca servicios en Costa Rica",
-      "titulo": "Encuentre profesionales en Costa Rica",
+      "titulo": "Encuentre servicios en Costa Rica",
       "detalle": "Busque por servicio y ubicación y contacte directamente por WhatsApp.",
       "pie": "Ofrezca y encuentre servicios en Costa Rica."
     },
@@ -3659,7 +3659,7 @@
       "corto": "Publique lo que necesita",
       "titulo": "Publique lo que necesita",
       "detalle": "Publique el servicio que necesita para que los profesionales le contacten por WhatsApp.",
-      "pie": "Encuentre profesionales para lo que necesita."
+      "pie": "Encuentre servicios para lo que necesita."
     },
     "seccionCotizar": {
       "etiqueta": "Cotizaciones",
