@@ -10,7 +10,7 @@ import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {PROVINCES,getCantonsByProvince} from '@/lib/data/cr-geography';
 
 /**
- * «Empresa o local» at sign-up (owner 2026-11-27, directory on only): «Agregar o reclamar mi empresa».
+ * «Negocio» at sign-up (owner 2026-11-27, directory on only): «Agregar o reclamar mi negocio».
  * 1. Search the directory by name (/api/negocio/buscar, every place section): a found business is claimed through
  *    the existing claim page (/negocios/<slug>/reclamar).
  * 2. Not found: a short request (section, name, zone, contact) → POST /api/negocio/solicitud, a draft place that the
@@ -27,9 +27,9 @@ export function BusinessSignup({locale,signedIn,redirect}:{locale:string;signedI
  const sections=useMemo(()=>PLACE_SECTIONS.filter(s=>directorySections.includes(s.section)),[directorySections]);
  const here=`${prefix}/registro/empresa${redirect?`?redirect=${encodeURIComponent(redirect)}`:''}`;
  const backPath=`/registro?paso=profesional${redirect?`&redirect=${encodeURIComponent(redirect)}`:''}`,back=prefix+backPath;
- // Phones (owner 2026-11-27): a child screen of «Crear cuenta», so the bar is «← Agregar mi empresa» (server-painted)
+ // Phones (owner 2026-11-27): a child screen of «Crear cuenta», so the bar is «← Agregar mi negocio» (server-painted)
  // and the arrow returns to the account-type step; the in-page «Volver» and the visible title stay only from lg.
- const barTitle=t('Agregar mi empresa','Add my business');
+ const barTitle=t('Agregar mi negocio','Add my business');
 
  const [q,setQ]=useState(''),[hits,setHits]=useState<Hit[]|null>(null),[searching,setSearching]=useState(false);
  useEffect(()=>{
@@ -51,7 +51,7 @@ export function BusinessSignup({locale,signedIn,redirect}:{locale:string;signedI
   <Navbar mobileSearch={false} seccionInicial={{title:barTitle,centrado:true}}/><SectionHeaderTitle title={barTitle} fallbackHref={backPath} tambienEnLaWeb centrado/>
   <main id="contenido" className="mx-auto w-full max-w-2xl flex-1 px-4 pb-14 pt-6 text-[#162543] lg:pt-12">
    <a href={back} data-business-signup-back className={`max-lg:hidden lg:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#009FD9] hover:underline ${ring}`}><ChevronLeft aria-hidden className="h-4 w-4"/>{t('Volver','Back')}</a>
-   <h1 className="max-lg:sr-only mt-2 text-[1.6rem] font-extrabold leading-tight tracking-tight sm:text-4xl">{t('Agregar o reclamar mi empresa','Add or claim my business')}</h1>
+   <h1 className="max-lg:sr-only mt-2 text-[1.6rem] font-extrabold leading-tight tracking-tight sm:text-4xl">{t('Agregar o reclamar mi negocio','Add or claim my business')}</h1>
    <p className="text-[15px] leading-relaxed text-[#526277] lg:mt-2">{t('Busque su negocio por nombre. Si ya aparece en ContrataCR, reclámelo gratis; si no aparece, solicite que lo agreguemos.','Search for your business by name. If it is already on ContrataCR, claim it for free; if not, ask us to add it.')}</p>
 
    <label className="relative mt-6 block">

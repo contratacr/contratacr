@@ -59,7 +59,7 @@ const pageRules: OwnershipRule[] = [
   { match: /^\/\[locale\]\/notificaciones$/, owner: "notifications-guides-regression.spec.ts" },
   { match: /^\/\[locale\]\/mensajes$/, owner: "direct-chat.spec.ts", parked: true },
   // Role choice, onboarding hand-off, profile completion and the recovery link are driven on the real pages.
-  // Sign-up «Empresa o local» (directory on, 2026-11-27): add or claim the business.
+  // Sign-up «Negocio» (directory on, 2026-11-27): add or claim the business.
   { match: /^\/\[locale\]\/registro\/empresa$/, owner: "pro-dir-business-signup.spec.ts" },
   { match: /^\/\[locale\]\/(?:registro|reset-password|onboarding|completar-perfil)$/, owner: "auth-screens.spec.ts" },
   { match: /^\/\[locale\]\/(?:login|registro|olvide-contrasena|reset-password|onboarding|completar-perfil)(?:\/|$)/, owner: "auth-support.spec.ts" },

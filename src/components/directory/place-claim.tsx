@@ -1,6 +1,6 @@
 'use client';
 import {rutaConIdioma} from '@/lib/prefijo-de-idioma';
-import {useRef,useState,useSyncExternalStore} from 'react';
+import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {ClaimReviewed} from './place-claim-reviewed';
 import {claimBenefits} from '@/lib/directory/place-verticals';
 
@@ -13,12 +13,15 @@ import {claimBenefits} from '@/lib/directory/place-verticals';
  *  phone_listed (SMS) appears only when DIR_CLAIM_SMS_ENABLED and the database switch are on (off by default).
  * Claiming is free and never changes the order of results. E-mail codes are never shown on screen: in local
  * development the mock sender keeps them in a test mailbox (link below the code field); nothing is sent for real.
+ * One linear flow with a progress line (owner 2026-12-07): the page only renders for signed-in people (signed out goes
+ * to sign-in once and comes back here), so this is «Paso 1 de 3» choose how to verify → «Paso 2 de 3» code →
+ * «Paso 3 de 3» confirmation (claimed, or sent to the team when the staff-reviewed way was used).
  */
 export type ClaimChoices={emailListed:string|null;websiteHost:string|null;sms:boolean};
 type Method='email_listed'|'email_domain'|'phone_listed';
-type Step={kind:'idle'}|{kind:'code';claimId:string;method:Method;masked:string;devCode?:string;testMailbox?:string}|{kind:'done'};
+type Step={kind:'idle'}|{kind:'code';claimId:string;method:Method;masked:string;devCode?:string;testMailbox?:string}|{kind:'done'}|{kind:'review';officialName:string};
+const STEPS=3;
 const REASONS:Record<string,[string,string]>={
- login:['Inicie sesión para reclamar este negocio.','Please sign in to claim this business.'],
  claim_email_unavailable:['El correo de esta ficha no se puede usar en este momento. Use otra forma de reclamar (abajo).','The e-mail on this listing cannot be used right now. Use another way to claim (below).'],
  claim_domain_mismatch:['El correo debe ser del dominio del sitio web del negocio (no se aceptan Gmail, Hotmail u otros gratuitos).','The e-mail must be on the business website domain (Gmail, Hotmail and other free mailboxes are not accepted).'],
  email_invalid:['Escriba un correo válido del dominio del sitio web.','Enter a valid e-mail on the website domain.'],
@@ -42,7 +45,7 @@ const secondary=`inline-flex min-h-11 items-center justify-center rounded-full b
 const field='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
 const card='space-y-2 rounded-xl border border-slate-200 bg-white p-3';
 
-export function PlaceClaim({slug,locale,loginHref,choices={emailListed:null,websiteHost:null,sms:false},vertical,proEnabled=false}:{slug:string;locale:string;loginHref:string|null;choices?:ClaimChoices;vertical:string;proEnabled?:boolean}){
+export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:null,sms:false},vertical,proEnabled=false}:{slug:string;locale:string;choices?:ClaimChoices;vertical:string;proEnabled?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,msg=(r:string)=>(REASONS[r]??REASONS.unavailable)![en?1:0];
  const [step,setStep]=useState<Step>({kind:'idle'}),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false);
  // One claim id per method attempt, created on first use in the browser and kept across retries of that method.
@@ -50,6 +53,12 @@ export function PlaceClaim({slug,locale,loginHref,choices={emailListed:null,webs
  // data-ready marks the block as interactive (true only after hydration).
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
  const hasCode=!!choices.emailListed||!!choices.websiteHost||choices.sms;
+ const stepNo=step.kind==='idle'?1:step.kind==='code'?2:3;
+ const stepTitle=step.kind==='idle'?t('Verifique que el negocio es suyo','Verify that the business is yours'):step.kind==='code'?t('Escriba el código','Enter the code')
+  :step.kind==='done'?t('Negocio reclamado','Business claimed'):t('Solicitud enviada','Request sent');
+ // Each new step moves focus to its title (screen readers hear «Paso N de 3»), never on first paint.
+ const heading=useRef<HTMLHeadingElement>(null),firstStep=useRef(true);
+ useEffect(()=>{if(firstStep.current){firstStep.current=false;return;}heading.current?.focus({preventScroll:false});},[step.kind]);
  const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','accept-language':en?'en':'es'},body:JSON.stringify(body)});return {status:r.status,data:await r.json().catch(()=>({})) as Record<string,unknown>};};
  const sendCode=async(claimId:string,method:Method)=>{
   const s=await post(`/api/reclamos/${claimId}/codigo`,{actionId:crypto.randomUUID()});
@@ -80,18 +89,25 @@ export function PlaceClaim({slug,locale,loginHref,choices={emailListed:null,webs
  };
  const resend=async(claimId:string,method:Method)=>{setBusy(true);setError(null);try{await sendCode(claimId,method);}catch{setError(msg('unavailable'));}finally{setBusy(false);}};
  return <section aria-labelledby="place-claim" data-place-claim={step.kind} data-ready={ready||undefined} className="space-y-4 rounded-2xl border border-[#e5e7eb] shadow-sm bg-[#F7FAFC] p-5 text-[#162543]">
-  <h2 id="place-claim" className="text-lg font-bold">{t('¿Es su negocio? Reclámelo gratis','Is this your business? Claim it for free')}</h2>
-  {step.kind==='done'
-   ?<div role="status" data-place-claim-done className="space-y-3"><p>{t('Listo: usted ya administra esta ficha. Desde "Mi negocio" puede actualizar sus datos, horario y más, gratis.','Done: you now manage this listing. From "My business" you can update your details, hours and more, for free.')}</p>
-    <a data-place-claim-manage href={rutaConIdioma(locale,'/dashboard/negocio')} className={button}>{t('Abrir Mi negocio','Open My business')}</a></div>
+  <div data-claim-progress={stepNo}>
+   <p className="text-[13px] font-bold text-[#007fae]" data-claim-step>{t(`Paso ${stepNo} de ${STEPS}`,`Step ${stepNo} of ${STEPS}`)}</p>
+   <div aria-hidden="true" className="mt-2 grid grid-cols-3 gap-1.5">{Array.from({length:STEPS},(_,i)=><span key={i} className={`h-1.5 rounded-full ${i<stepNo?'bg-[#009FD9]':'bg-[#d7e1ea]'}`}/>)}</div>
+   <h2 id="place-claim" ref={heading} tabIndex={-1} className="mt-3 text-lg font-bold outline-none">{stepTitle}</h2>
+  </div>
+  {step.kind==='done'||step.kind==='review'
+   ?<div role="status" data-place-claim-done={step.kind} className="space-y-3">{step.kind==='done'
+     ?<><p>{t('Listo: usted ya administra esta ficha. Desde "Mi negocio" puede actualizar sus datos, horario y más, gratis.','Done: you now manage this listing. From "My business" you can update your details, hours and more, for free.')}</p>
+      <a data-place-claim-manage href={rutaConIdioma(locale,'/dashboard/negocio')} className={button}>{t('Abrir Mi negocio','Open My business')}</a></>
+     :<><p data-claim-review-sent>{step.officialName?t(`Recibimos su solicitud. Hacienda registra la cédula a nombre de "${step.officialName}". El equipo de ContrataCR la revisará.`,`We received your request. Hacienda lists the ID under "${step.officialName}". The ContrataCR team will review it.`)
+       :t('Recibimos su solicitud y sus documentos. El equipo de ContrataCR los revisará.','We received your request and documents. The ContrataCR team will review them.')}</p>
+      <a data-place-claim-back-to-place href={rutaConIdioma(locale,`/negocios/${slug}`)} className={secondary}>{t('Volver a la ficha','Back to the listing')}</a></>}</div>
    :<>
     {step.kind==='idle'&&<div className="space-y-2 rounded-xl border border-[#cfe3ee] bg-white p-4" data-claim-benefits>
      <h3 className="font-semibold">{t('¿Qué gana al reclamar su negocio?','What do you get by claiming your business?')}</h3>
      <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{claimBenefits(vertical,proEnabled).map(([es,english])=><li key={es}>{t(es,english)}</li>)}</ul>
     </div>}
-    <p className="text-sm text-slate-700">{t('Reclamar y verificar su negocio es gratis.','Claiming and verifying your business is free.')}</p>
-    {loginHref?<a className={button} href={loginHref}>{t('Inicie sesión para reclamar','Sign in to claim')}</a>
-     :step.kind==='code'
+    {step.kind==='idle'&&<p className="text-sm text-slate-700">{t('Reclamar y verificar su negocio es gratis.','Claiming and verifying your business is free.')}</p>}
+    {step.kind==='code'
       ?<form className="space-y-3" onSubmit={e=>{e.preventDefault();void verify(step.claimId);}}>
         <p data-claim-sent-to={step.masked}>{step.method==='phone_listed'?t('Enviamos un código al teléfono ','We sent a code to the phone '):t('Enviamos un código al correo ','We sent a code to the e-mail ')}<span className="font-semibold">{step.masked}</span>.
          {step.method!=='phone_listed'&&<> {t('Revise también la carpeta de correo no deseado. El código vence en 10 minutos.','Please also check the spam folder. The code expires in 10 minutes.')}</>}</p>
@@ -125,6 +141,6 @@ export function PlaceClaim({slug,locale,loginHref,choices={emailListed:null,webs
        </ol>}
    </>}
   {error&&<p role="alert" className="text-sm font-semibold text-red-800" data-place-claim-error>{error}</p>}
-  {!loginHref&&step.kind==='idle'&&<ClaimReviewed slug={slug} locale={locale} afterCode={hasCode}/>}
+  {step.kind==='idle'&&<ClaimReviewed slug={slug} locale={locale} afterCode={hasCode} onDone={officialName=>{setError(null);setStep({kind:'review',officialName});}}/>}
  </section>;
 }

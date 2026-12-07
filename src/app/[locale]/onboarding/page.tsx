@@ -27,20 +27,23 @@ export default function OnboardingPage() {
   const tc = useTranslations("registerChoice");
   const router = useRouter();
   const [selecting, setSelecting] = useState<"client" | "professional" | "business" | null>(null);
-  // Directory on (2026-11-27): «Ofrezco servicios» asks one more thing, like /registro: «Profesional independiente»
-  // (the professional form, as before) or «Empresa o local» (client account first, then «Agregar o reclamar mi
-  // empresa» on /registro/empresa). Directory off: unchanged.
+  // Directory on (2026-11-27): «Ofrezco servicios» asks one more thing, like /registro: «Profesional»
+  // (the professional form, as before) or «Negocio» (client account first, then «Agregar o reclamar mi
+  // negocio» on /registro/empresa). Directory off: unchanged.
   const directoryOn = useSiteFeatures().directorySections.length > 0;
   // A history entry (?paso=profesional), as on /registro: Back returns to the first question instead of leaving.
   const proStep = useSearchParams().get("paso") === "profesional";
   const pasoAbiertoAqui = useRef(false);
   const abrirPaso = () => { pasoAbiertoAqui.current = true; abrirPasoProfesional(); };
   const cerrarPaso = () => { cerrarPasoProfesional(pasoAbiertoAqui.current); pasoAbiertoAqui.current = false; };
+  // Step change: focus the new heading (no ring), never a card, so nothing looks pre-selected on touch.
+  const kindHeading = useRef<HTMLHeadingElement>(null);
   // While we determine whether this is an EXISTING account, render a loader — never
   // the role cards — so an existing user logging in never sees the onboarding "flash".
   const [checkingExisting, setCheckingExisting] = useState(true);
   // Prevents the "already done" check from competing with selectRole's navigation
   const completing = useRef(false);
+  useEffect(() => { if (proStep && !checkingExisting) kindHeading.current?.focus({ preventScroll: true }); }, [proStep, checkingExisting]);
 
   // Decide, BEFORE rendering the role cards, whether this user already has an account:
   //  - canonical signal = `user_metadata.onboarding_completed`;
@@ -222,7 +225,7 @@ export default function OnboardingPage() {
               <button type="button" onClick={cerrarPaso} disabled={!!selecting} data-onboarding-kind-back className="hidden lg:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#009FD9] hover:underline">
                 <ChevronLeft className="h-4 w-4" aria-hidden />{tc("back")}
               </button>
-              <h2 className="mt-1 text-xl font-bold text-[#162543]">{tc("proKindTitle")}</h2>
+              <h2 ref={kindHeading} tabIndex={-1} data-pro-kind-heading className="mt-1 text-xl font-bold text-[#162543] outline-none">{tc("proKindTitle")}</h2>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-6">
               {([

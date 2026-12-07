@@ -2,7 +2,7 @@ import {test,expect} from 'playwright/test';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
 import {local,origin} from './pro-round2-fixture';
 import {openPlaceTab, dirDb,hideSeededPlaces,label,seedPlace} from './pro-dir-fixture';
-import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
+import {PLACE_SECTIONS,claimBenefits} from '@/lib/directory/place-verticals';
 
 // 2026-11-19: the places sections use the /profesionales layout; the complete GET form lives in the «Filtros» drawer
 // (chip next to the title on desktop, in the results sheet on phones). Open it before using a field.
@@ -104,10 +104,10 @@ for(const language of ['es','en'] as const)test(`cafés moved out of restaurants
  await expect(page.locator('[data-place-review-note]')).toContainText(en?'not about rates, fees, financial products':'No tratan sobre tasas, comisiones, productos financieros');
  await expect(page.locator('[data-place-price-report]')).toHaveCount(0);
  await openPlaceTab(page,'info'); await expect(page.locator('[data-place-claim-link]')).toBeVisible();// the business can still claim and fix its listing
- await gotoOK(page,`${prefix}/negocios/e2e-banco-${tag}/reclamar`);// 2026-11-19: the claim flow and its benefits have their own page
- await expect(page.locator('[data-place-claim]')).toBeVisible();
- await expect(page.locator('[data-claim-benefits]')).not.toContainText(en?'prices':'precios');
- await expect(page.locator('[data-claim-benefits]')).not.toContainText(en?'menu':'menú');
+ await page.goto(`${origin}${prefix}/negocios/e2e-banco-${tag}/reclamar`);await page.waitForURL(/\/login\?redirect=/);// 2026-12-07: signed out → sign-in once
+ const bankBenefits=claimBenefits('banking').map(([es,english])=>en?english:es).join(' ');// what the claim page lists once signed in
+ expect(bankBenefits).not.toContain(en?'prices':'precios');
+ expect(bankBenefits).not.toContain(en?'menu':'menú');
  // Without an account a review still needs a contact from this device first (same rule as every place).
  const review=await page.request.post(`${origin}/api/lugar/e2e-banco-${tag}/resenas`,{data:{actionId:crypto.randomUUID(),rating:5,comment:'Muy buen banco',authorName:'Ana'}});
  expect(review.status(),'guest review without contact').toBe(403);

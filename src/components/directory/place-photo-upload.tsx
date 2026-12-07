@@ -93,7 +93,7 @@ export function PlacePhotoUpload({slug,locale,signedIn,loginHref,isManager,popov
  return <div className={popover?'relative inline-flex':'space-y-3'} data-place-photo-add>
   {!hideButton&&(!open||popover)&&<button type="button" data-place-photo-open data-ready={ready||undefined} aria-expanded={popover?open:undefined} onClick={()=>{setOpen(popover?!open:true);setResult(null);}} className={openClass}><ImagePlus aria-hidden className="h-4 w-4"/>{label??t('Agregar fotos','Add photos')}</button>}
   {open&&<div ref={panel} className={`space-y-3 rounded-2xl border border-[#d7e1ea] p-4 ${float}`} data-place-photo-panel>
-   <p className="text-sm text-slate-700">{isManager?t('Como administrador de la empresa, sus fotos se publican de inmediato. Cualquier persona puede reportarlas.','As the business manager, your photos are published right away. Anyone can report them.')
+   <p className="text-sm text-slate-700">{isManager?t('Como administrador del negocio, sus fotos se publican de inmediato. Cualquier persona puede reportarlas.','As the business manager, your photos are published right away. Anyone can report them.')
     :t('Sus fotos se revisan antes de publicarse. Suba solo fotos tomadas por usted, sin personas reconocibles ni datos privados.','Your photos are reviewed before they are published. Only upload photos you took, without recognisable people or private data.')}</p>
    {categories&&<fieldset className="space-y-2" data-place-photo-category>
     <legend className="text-sm font-semibold text-[#162543]">{t('¿Qué muestra la foto?','What does the photo show?')}</legend>

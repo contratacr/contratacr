@@ -24,26 +24,17 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
  const errors=collectPageErrors(page);
  const shot=async(name:string)=>{if(!shotsDir)return;for(const width of [1440,390]){await page.setViewportSize({width,height:width>800?900:844});
   await page.locator('[data-place-claim]').screenshot({path:`${shotsDir}/${name}-${language}-${width}-${info.project.name}.png`});}};
- // Anonymous: the place page carries only the compact claim link (2026-11-19, Yelp model); the claim page explains
- // what claiming gives and invites to sign in; the API refuses.
+ // Anonymous: the place page carries only the compact claim link (2026-11-19, Yelp model); the claim page itself
+ // sends a signed-out visitor straight to sign-in ONCE (2026-12-07, no second «Inicie sesión» screen); the API refuses.
  await gotoOK(page,`${prefix}/negocios/${slug}`);await openPlaceTab(page,'info');
  await expect(page.locator('[data-claim-benefits]')).toHaveCount(0);
  await expect(page.locator('[data-place-claim-link] a')).toHaveAttribute('href',`${prefix}/negocios/${slug}/reclamar`);
- await gotoOK(page,`${prefix}/negocios/${slug}/reclamar`);
- await expect(page.getByRole('heading',{name:t('¿Es su negocio? Reclámelo gratis','Is this your business? Claim it for free')})).toBeVisible();
- const benefits=page.locator('[data-claim-benefits]');
- await expect(benefits.getByRole('heading',{name:t('¿Qué gana al reclamar su negocio?','What do you get by claiming your business?')})).toBeVisible();
- // Restaurant (2026-11-17): benefits tailored to the section — menu, reservations, «Pedir», events.
- await expect(benefits.locator('li')).toHaveCount(process.env.E2E_PRO_OFF==='1'?8:9);
- await expect(benefits).toContainText(t('Publicar su menú con precios finales.','Publish your menu with final prices.'));
- await expect(benefits).toContainText(t('Recibir reservas de mesa','Take table reservations'));
- await expect(benefits).toContainText(t('Responder las reseñas','Reply to your customers'));
- // Owner 2026-11-27 («Esto quítalo»): no «No puede pagar para salir primero ni borrar reseñas» line on the claim page.
- await expect(page.locator('[data-claim-neutrality]')).toHaveCount(0);
- await expect(page.getByRole('link',{name:t('Inicie sesión para reclamar','Sign in to claim')})).toBeVisible();
+ await page.goto(`${origin}${prefix}/negocios/${slug}/reclamar`);await page.waitForURL(/\/login\?redirect=/);
+ expect(new URL(page.url()).searchParams.get('redirect')).toBe(`${prefix}/negocios/${slug}/reclamar`);
+ await expect(page.locator('[data-place-claim]')).toHaveCount(0);
  expect((await postJson(page,`/api/lugar/${slug}/reclamo`,{actionId:uid(),claimId:uid(),method:'email_listed'})).status).toBe(401);
- // Let the anonymous page finish hydrating before the signed-in navigation (WebKit reports an aborted chunk load as a page error).
- await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
+ // Let the login page finish hydrating before the signed-in navigation (WebKit reports an aborted chunk load as a page error).
+ await page.waitForLoadState('load');
  const user=await createDisposableAccount({prefix:'dir-claim'});
  try{
   await login(context,user);
@@ -53,6 +44,16 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   expect((await postJson(context,`/api/lugar/${slug}/reclamo`,{actionId:uid(),claimId:uid(),method:'email_listed',email:'otra@gmail.com'})).status).toBe(400);
   await gotoOK(page,`${prefix}/negocios/${slug}/reclamar`);
   await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
+  await expect(page.locator('[data-claim-step]')).toHaveText(t('Paso 1 de 3','Step 1 of 3'));
+  const benefits=page.locator('[data-claim-benefits]');
+  await expect(benefits.getByRole('heading',{name:t('¿Qué gana al reclamar su negocio?','What do you get by claiming your business?')})).toBeVisible();
+  // Restaurant (2026-11-17): benefits tailored to the section — menu, reservations, «Pedir», events.
+  await expect(benefits.locator('li')).toHaveCount(process.env.E2E_PRO_OFF==='1'?8:9);
+  await expect(benefits).toContainText(t('Publicar su menú con precios finales.','Publish your menu with final prices.'));
+  await expect(benefits).toContainText(t('Recibir reservas de mesa','Take table reservations'));
+  await expect(benefits).toContainText(t('Responder las reseñas','Reply to your customers'));
+  // Owner 2026-11-27 («Esto quítalo»): no «No puede pagar para salir primero ni borrar reseñas» line on the claim page.
+  await expect(page.locator('[data-claim-neutrality]')).toHaveCount(0);
   // Order: (a) code to the listed e-mail, (b) website-domain e-mail, then documents / cédula jurídica. No SMS choice.
   const choices=page.locator('[data-claim-choices] > li');
   await expect(choices).toHaveCount(2);
@@ -71,6 +72,7 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   // Code to the listed e-mail.
   await page.getByRole('button',{name:t('Enviar código al correo','Send code to the e-mail')}).click();
   await expect(page.locator(`[data-claim-sent-to="${masked}"]`)).toContainText(t('Enviamos un código al correo','We sent a code to the e-mail'));
+  await expect(page.locator('[data-claim-step]')).toHaveText(t('Paso 2 de 3','Step 2 of 3'));
   await expect(page.locator('[data-claim-dev-code]')).toHaveCount(0);
   // A production build never shows the test-mailbox hint (claim-local-echo.ts); a local production build still reads
   // the mock code through the DIR_TEST_MAILBOX loopback route below. Which build runs is read from the server.
@@ -86,7 +88,7 @@ for(const language of ['es','en'] as const)test(`F3: claim by the e-mail on the 
   await expect(page.locator('[data-place-claim-error]')).toContainText(t('Intentos restantes: 4','Attempts left: 4'));
   await page.getByLabel(t('Código de 6 dígitos','6-digit code')).fill(mail.code!);
   await page.getByRole('button',{name:t('Confirmar código','Confirm code')}).click();
-  await expect(page.locator('[data-place-claim-done]')).toBeVisible();
+  await expect(page.locator('[data-place-claim-done="done"]')).toBeVisible();await expect(page.locator('[data-claim-step]')).toHaveText(t('Paso 3 de 3','Step 3 of 3'));
   const row=(await db.from('dir_places').select('claim_status,verification_level').eq('slug',slug).single()).data!;
   expect(row).toEqual({claim_status:'claimed',verification_level:'claimed'});
   await gotoOK(page,`${prefix}/negocios/${slug}`);
@@ -152,13 +154,13 @@ for(const language of ['es','en'] as const)test(`F5: reviews with account, and g
   await gform.locator('textarea').fill(t('Buen servicio.','Good service.'));
   await gform.locator('input[autocomplete="name"]').fill('Lucía Mora');
   await gform.getByRole('button',{name:t('Enviar reseña','Submit review')}).click();
-  await expect(gform).toContainText(t('contacte primero a la empresa','first contact the business'));
+  await expect(gform).toContainText(t('contacte primero al negocio','first contact the business'));
   const contact=await postJson(g,`/api/lugar/${slug}/contacto`,{channel:'call'});expect(contact.status).toBe(200);
   await gform.getByRole('button',{name:t('Enviar reseña','Submit review')}).click();
   await expect(gform).toContainText(t('¡Gracias por su reseña!','Thanks for your review!'));
   await g.reload();await openPlaceTab(g,'reviews');
   await expect(g.locator('[data-place-review]')).toHaveCount(2);
-  await expect(g.locator('[data-place-reviews]')).toContainText(t('Sin cuenta, contactó a la empresa','No account, contacted the business'));
+  await expect(g.locator('[data-place-reviews]')).toContainText(t('Sin cuenta, contactó al negocio','No account, contacted the business'));
  }finally{await guest.close();}
  expect(errors()).toEqual([]);
 });
@@ -185,7 +187,7 @@ for(const language of ['es','en'] as const)test(`P1: prices with source and date
  const prices=page.locator('[data-place-prices]');
  await expect(prices.getByRole('heading',{name:t('Precios','Prices')})).toBeVisible();
  const rice=prices.locator(`[data-price-item="arroz-${tag}"]`);
- await expect(rice).toContainText(t('Informado por la empresa','Reported by the business'));await expect(rice).toContainText(/1[\s.,\u00a0\u202f]?250/);
+ await expect(rice).toContainText(t('Informado por el negocio','Reported by the business'));await expect(rice).toContainText(/1[\s.,\u00a0\u202f]?250/);
  await expect(rice.locator('[data-price-stale]')).toHaveCount(0);
  await expect(prices.locator(`[data-price-item="frijol-${tag}"] [data-price-stale]`)).toHaveText(t('desactualizado','out of date'));
  await expectNoHorizontalOverflow(page);

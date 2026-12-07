@@ -2112,12 +2112,12 @@
     "clientRole": "Cliente",
     "back": "Volver",
     "proKindTitle": "¿Cómo ofrece sus servicios?",
-    "independentTitle": "Profesional independiente",
+    "independentTitle": "Profesional",
     "independentRole": "Con su nombre",
-    "businessTitle": "Empresa o local",
-    "businessRole": "Agregar o reclamar mi empresa",
+    "businessTitle": "Negocio",
+    "businessRole": "Agregar o reclamar mi negocio",
     "proKindNote": "Puede tener las dos cosas con la misma cuenta.",
-    "businessPageTitle": "Agregar o reclamar mi empresa | ContrataCR"
+    "businessPageTitle": "Agregar o reclamar mi negocio | ContrataCR"
   },
   "onboarding": {
     "greetingGeneric": "Hola",

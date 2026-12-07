@@ -2020,10 +2020,14 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
 }
-.ccr-tarjeta-rol:hover {
-  transform: translateY(-3px);
-  border-color: #cbd5e1;
-  box-shadow: 0 22px 44px -28px rgba(15, 23, 42, 0.45);
+/* Hover only where a real pointer hovers: on touch the tap that opened the step leaves :hover stuck on the card that
+   renders under the finger, which looked selected by default. :active and focus-visible stay for everyone. */
+@media (hover: hover) and (pointer: fine) {
+  .ccr-tarjeta-rol:hover {
+    transform: translateY(-3px);
+    border-color: #cbd5e1;
+    box-shadow: 0 22px 44px -28px rgba(15, 23, 42, 0.45);
+  }
 }
 .ccr-tarjeta-rol:active { transform: translateY(0) scale(0.99); }
 .ccr-tarjeta-rol-mosaico {
@@ -2037,7 +2041,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
 }
 .ccr-tarjeta-rol-mosaico { position: relative; }
 .ccr-tarjeta-rol-mosaico > svg { transition: transform 0.3s ease; }
-.ccr-tarjeta-rol:hover .ccr-tarjeta-rol-mosaico > svg { transform: scale(1.06); }
+@media (hover: hover) and (pointer: fine) { .ccr-tarjeta-rol:hover .ccr-tarjeta-rol-mosaico > svg { transform: scale(1.06); } }
 /* Azul de marca pleno para quien ofrece; el mismo azul, más tenue, para quien busca. */
 .ccr-mosaico-pro { background: linear-gradient(135deg, #c9ecfa 0%, #7fd0f2 48%, #d9f1fb 100%); }
 .ccr-mosaico-cliente { background: linear-gradient(135deg, #eaf6fc 0%, #cbe8f6 48%, #f0f8fd 100%); }
@@ -2087,7 +2091,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
 }
 .ccr-tarjeta-rol-flecha { transition: transform 0.25s ease; }
-.ccr-tarjeta-rol:hover .ccr-tarjeta-rol-flecha { transform: translateX(4px); }
+@media (hover: hover) and (pointer: fine) { .ccr-tarjeta-rol:hover .ccr-tarjeta-rol-flecha { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) {
   .ccr-entrada { animation: none; }
   .ccr-tarjeta-rol, .ccr-tarjeta-rol-mosaico > svg, .ccr-tarjeta-rol-flecha { transition: none; }

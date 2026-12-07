@@ -18,7 +18,10 @@ import type {PublicPlace} from '@/lib/directory/types';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
 // /negocios/<slug>/reclamar (2026-11-19, Yelp model): the claim flow on its own page, with the section's benefits
-// (place-verticals.ts claimBenefits). The place page keeps only a compact «¿Es su negocio? Reclámelo gratis» link.
+// (place-verticals.ts claimBenefits). The place page keeps only a compact «Reclamar este negocio gratis» row.
+// One linear flow (owner 2026-12-07): signed out → straight to sign-in ONCE (server redirect, no second «Inicie sesión»
+// screen), whose ?redirect= is this same page (slug validated above, rutaInternaSegura on the login side); signed in →
+// «Paso 1 de 3» (choose how to verify) → «Paso 2 de 3» (code) → «Paso 3 de 3» (confirmation).
 // Choices and rules are those of PlaceClaim (e-mail on the place, website-domain e-mail, staff review; SMS behind its
 // flags). A place that is not published or already has a manager goes back to its page. Never indexed.
 export const dynamic='force-dynamic';
@@ -41,10 +44,10 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  const back=`${prefix}/negocios/${slug}`;
  const [claim,user]=await Promise.all([db.from('dir_places').select('claim_status').eq('slug',slug).maybeSingle(),createClient().then(safeGetUser)]);
  if(place.status!=='published'||claim.data?.claim_status!=='unclaimed')redirect(back);
+ if(!user)redirect(`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}/reclamar`)}`);
  const options=await db.rpc('dir_claim_options',{p_slug:slug});
  const o=!options.error&&options.data?options.data as ClaimOptions:null;
  const choices={emailListed:o?.emailListed??null,websiteHost:o?.websiteHost??null,sms:DIR_CLAIM_SMS_ENABLED&&!!o?.smsEnabled&&!!o?.phoneListed};
- const loginHref=user?null:`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}/reclamar`)}`;
  const area=[place.address.locality??place.address.adminArea2,place.address.adminArea1].filter(Boolean).join(', ');
  // Phones (owner 2026-11-27): the same «← Reclamar negocio» bar as the place page, painted by the server (no jump on
  // hydrate); the arrow goes back to the listing. The in-page back link stays only from lg, where the bar does not exist.
@@ -56,6 +59,6 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
    <div className="min-w-0 flex-1"><ProfileIdentityName name={t(`Reclamar "${place.name}"`,`Claim "${place.name}"`)}/>
     {area&&<p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/>{area}</p>}</div>
   </header>
-  <PlaceClaim slug={slug} locale={locale} loginHref={loginHref} choices={choices} vertical={place.vertical.id} proEnabled={PRO_ENABLED}/>
+  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_ENABLED}/>
  </main></DirectoryShell>;
 }

@@ -75,6 +75,8 @@ function meaningfulRedirect(raw: string | null): string | null {
   if (/^\/profesionales\/[a-z0-9][a-z0-9-]*$/.test(pathname) && params.get("pendingAppointment") === "1") return raw;
   // Quien quiso escribirle al cliente de un proyecto vuelve a ese proyecto.
   if (/^\/solicitudes\/[^/]+$/.test(pathname)) return raw;
+  // Reclamar un negocio: entra una sola vez y vuelve directo al paso de verificación de ese negocio.
+  if (/^\/negocios\/[a-z0-9][a-z0-9-]*\/reclamar$/.test(pathname)) return raw;
   return null;
 }
 

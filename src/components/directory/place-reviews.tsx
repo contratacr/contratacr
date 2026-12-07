@@ -23,8 +23,8 @@ import {LeaveReviewModal} from '@/components/professionals/leave-review-modal';
  * the card posts to /api/lugar/<slug>/resenas through its `enviar` prop.
  */
 const REASONS:Record<string,[string,string]>={
- review_contact_required:['Para reseñar sin cuenta, contacte primero a la empresa desde ContrataCR (botón "Llamar") o inicie sesión.','To review without an account, first contact the business from ContrataCR ("Call" button) or sign in.'],
- review_own_place:['No puede reseñar una empresa que usted administra.','You cannot review a business you manage.'],
+ review_contact_required:['Para reseñar sin cuenta, contacte primero al negocio desde ContrataCR (botón "Llamar") o inicie sesión.','To review without an account, first contact the business from ContrataCR ("Call" button) or sign in.'],
+ review_own_place:['No puede reseñar un negocio que usted administra.','You cannot review a business you manage.'],
  review_cap:['Alcanzó el máximo de reseñas por hoy.','You reached the daily limit of reviews.'],
  name_required:['Escriba su nombre.','Please write your name.'],
  reload:['La reseña cambió en otra pestaña. Recargue la página.','The review changed in another tab. Please reload the page.'],
@@ -110,7 +110,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    note={note?<p role="note" data-place-review-note className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">{note}</p>:null}/>
   {/* The write card ABOVE the list, the professional profile's own component. */}
   <div className="mb-6">
-   {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra esta empresa: puede responder las reseñas, pero no reseñarla.','You manage this business: you can reply to reviews, but not review it.')}</p>
+   {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra este negocio: puede responder las reseñas, pero no reseñarlo.','You manage this business: you can reply to reviews, but not review it.')}</p>
    :<div data-place-review-form data-ready={ready||undefined}>
     <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} pedirNombre={!signedIn}
      pregunta={t('¿Ya visitó este lugar?','Have you been here?')} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
@@ -136,12 +136,12 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   <div className="flex flex-col" data-review-list={sort}>
    {items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
     <ReviewCard directory={false} wrap name={r.name} rating={r.rating} createdAt={r.createdAt} comment={r.comment}
-     subtitle={r.guest?t('Sin cuenta, contactó a la empresa','No account, contacted the business'):null}
+     subtitle={r.guest?t('Sin cuenta, contactó al negocio','No account, contacted the business'):null}
      report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
      helpful={<ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}
       blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onToggle={()=>toggleHelpful(r as VotedReview)}/>}>
      {r.ownerReply&&<div className="mt-3 rounded-xl border-l-[3px] border-[#009FD9] bg-[#f5fafd] px-4 py-3 text-sm" data-owner-reply>
-      <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[#0083b0]">{t('Respuesta de la empresa','Reply from the business')}</p>
+      <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[#0083b0]">{t('Respuesta del negocio','Reply from the business')}</p>
       <p className="break-words leading-6 text-[#1f2937]">{r.ownerReply.text}</p>
       <p className="mt-1 text-xs text-slate-600">{new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'America/Costa_Rica'}).format(new Date(r.ownerReply.at))}{r.ownerReply.edited?` · ${t('editada','edited')}${r.ownerReply.editedAt?` ${new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'America/Costa_Rica'}).format(new Date(r.ownerReply.editedAt))}`:''}`:''}</p></div>}
      {manage?(()=>{const target=manage.find(m=>m.reviewId===r.id);return target?<OwnerReplyEditor target={target} locale={locale}/>:null;})():null}

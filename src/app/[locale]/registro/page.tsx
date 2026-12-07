@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { useSearchParams } from "next/navigation";
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { abrirPasoProfesional, cerrarPasoProfesional } from "@/lib/navigation/paso-profesional";
 import { UserRoundSearch, BriefcaseBusiness, ArrowRight, ChevronLeft, HardHat, Store } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -21,7 +21,7 @@ export default function RegisterPage() {
   // type" screen — send them to their panel. Genuinely-new visitors see the chooser.
   const { checking } = useRedirectIfRegistered();
   // Directory on (2026-11-27): «Profesional» asks one more thing, independent professional or business with premises
-  // («Empresa o local» → add or claim the place). With the directory off (production) the card is the same link as always.
+  // («Negocio» → add or claim the place). With the directory off (production) the card is the same link as always.
   const directoryOn = useSiteFeatures().directorySections.length > 0;
   // The second question is a history entry (?paso=profesional): the phone's back gesture and the browser's Back return
   // to the first question instead of leaving sign-up, and Back from /registro/profesional lands on this question again.
@@ -29,6 +29,9 @@ export default function RegisterPage() {
   const pasoAbiertoAqui = useRef(false);
   const abrirPaso = () => { pasoAbiertoAqui.current = true; abrirPasoProfesional(); };
   const cerrarPaso = () => { cerrarPasoProfesional(pasoAbiertoAqui.current); pasoAbiertoAqui.current = false; };
+  // Step change: focus the new heading (no ring), never a card, so nothing looks pre-selected on touch.
+  const kindHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => { if (proStep && !checking) kindHeading.current?.focus({ preventScroll: true }); }, [proStep, checking]);
   // Directory on (owner 2026-11-27): «Crear cuenta» is a step of the sign-in flow when it came from login
   // (cabecera-de-entrada.tsx) and the professional-kind question is a step of «Crear cuenta»: phones get «← paso» in
   // the bar instead of an in-page «Volver». Directory off: the site bar, as always.
@@ -53,7 +56,7 @@ export default function RegisterPage() {
               <button type="button" data-register-kind-back onClick={cerrarPaso} className="mb-3 hidden lg:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#009FD9] hover:underline">
                 <ChevronLeft className="h-4 w-4" aria-hidden />{t("back")}
               </button>
-              <h1 className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-[#162543] sm:text-4xl lg:text-[2.75rem]">{t("proKindTitle")}</h1>
+              <h1 ref={kindHeading} tabIndex={-1} data-pro-kind-heading className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-[#162543] outline-none sm:text-4xl lg:text-[2.75rem]">{t("proKindTitle")}</h1>
             </div>
             <div className="grid grid-cols-2 gap-3 sm:gap-6">
               {([

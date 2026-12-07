@@ -27,11 +27,11 @@ for(const language of ['es','en'] as const)test(`M1: owner reply with edit histo
   await gotoOK(page,`${prefix}/negocios/${slug}`);await openPlaceTab(page,'reviews');
   const editor=page.locator(`[data-owner-reply-editor="${reviewId}"]`);await expect(page.locator(`[data-owner-reply-editor="${reviewId}"][data-ready]`)).toBeVisible({timeout:45000});
   await expect(page.locator('[data-place-review-manager]')).toBeVisible();await expect(page.locator('[data-place-review-form]')).toHaveCount(0);
-  const box=editor.getByLabel(t('Respuesta pública de la empresa (máximo 1000 caracteres, sin enlaces)','Public reply from the business (up to 1000 characters, no links)'));
+  const box=editor.getByLabel(t('Respuesta pública del negocio (máximo 1000 caracteres, sin enlaces)','Public reply from the business (up to 1000 characters, no links)'));
   // Opens the reply form and waits for its box. The click is repeated only while the box is not there yet (2026-11-30:
   // on mobile [en] one click right after the reload did not open it, run 46443396183 shard 8); no fixed pause.
   const openForm=async(name:string)=>expect(async()=>{if(!await box.isVisible())await editor.getByRole('button',{name,exact:true}).click({timeout:5000});await expect(box).toBeVisible({timeout:2000});}).toPass({timeout:30000});
-  await openForm(t('Responder como la empresa','Reply as the business'));
+  await openForm(t('Responder como el negocio','Reply as the business'));
   await box.fill(t('Gracias por su visita. Ya reforzamos el equipo de cocina.','Thank you for visiting. We have added staff in the kitchen.'));
   await editor.getByRole('button',{name:t('Publicar respuesta','Post reply')}).click();
   await expect(editor.locator('[data-owner-reply-saved]')).toBeVisible();

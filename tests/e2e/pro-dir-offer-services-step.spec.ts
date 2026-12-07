@@ -7,7 +7,7 @@ import {regressionAdminClient} from './seed';
 import {cleanupDisposableAccount} from './disposable-account';
 
 // «Ofrezco servicios» step of sign-up (directory on, owner 2026-11-27), end to end:
-// /registro → «Ofrezco servicios» → «¿Cómo ofrece sus servicios?» → «Profesional independiente» → account, code, service,
+// /registro → «Ofrezco servicios» → «¿Cómo ofrece sus servicios?» → «Profesional» → account, code, service,
 // location → «Publicar mi perfil» → the panel with the session; and the same question in /onboarding (Google/Apple accounts).
 // The question is a history entry (?paso=profesional): Back returns to the first question and, from /registro/profesional,
 // to this question (before 2026-11-28 it was page state: Back left sign-up and came back to the first question).
@@ -98,7 +98,7 @@ async function publishProfile(page:Page,email:string){
  expect(new URL(page.url()).pathname).not.toMatch(/\/login/);
 }
 
-test('«Ofrezco servicios» on /registro: the kind question is a history step; «Profesional independiente» signs up and publishes',async({page})=>{
+test('«Ofrezco servicios» on /registro: the kind question is a history step; «Profesional» signs up and publishes',async({page})=>{
  test.setTimeout(240_000);
  const errors=collectPageErrors(page);
  await gotoOK(page,'/');
@@ -108,7 +108,7 @@ test('«Ofrezco servicios» on /registro: the kind question is a history step; �
  const kind=page.locator('[data-register-pro-kind]');
  await expect(kind.getByRole('heading',{name:KIND_TITLE})).toBeVisible();
  await expect(page).toHaveURL(/\/registro\?paso=profesional$/);
- await expect(page.locator('[data-register-pro-kind-option=independiente]')).toHaveAttribute('href',/\/registro\/profesional$/);
+ await expect(page.locator('[data-register-pro-kind-option=independiente]')).toHaveAttribute('href',/\/registro\/profesional$/);await expect(kind.locator('[data-register-pro-kind-option]')).toHaveText([/^Profesional\s*Con su nombre$/,/^Negocio\s*Agregar o reclamar mi negocio$/]);
  await expectNoHorizontalOverflow(page);
 
  // Browser Back (the phone's back gesture) returns to the first question, Forward to the step again.
@@ -123,7 +123,7 @@ test('«Ofrezco servicios» on /registro: the kind question is a history step; �
  await expect(page).toHaveURL(/\/registro$/);
  await expect(page.locator('[data-register-pro]')).toBeVisible();
 
- // «Profesional independiente» → the professional form; Back from there lands on the kind question, not the first one.
+ // «Profesional» → the professional form; Back from there lands on the kind question, not the first one.
  await page.locator('[data-register-pro]').click();
  await page.locator('[data-register-pro-kind-option=independiente]').click();
  await page.waitForURL(/\/registro\/profesional$/);
@@ -159,7 +159,7 @@ async function signInAs(context:BrowserContext,baseURL:string,email:string,passw
  expect((await auth.auth.signInWithPassword({email,password})).error).toBeNull();
 }
 
-test('«Ofrezco servicios» in /onboarding (Google/Apple account): same history step; «Profesional independiente» keeps the intent and publishes',async({page,context,baseURL})=>{
+test('«Ofrezco servicios» in /onboarding (Google/Apple account): same history step; «Profesional» keeps the intent and publishes',async({page,context,baseURL})=>{
  test.setTimeout(240_000);
  const admin=regressionAdminClient();
  // A brand-new social account: verified identity, no role yet, onboarding not completed.

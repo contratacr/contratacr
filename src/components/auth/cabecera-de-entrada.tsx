@@ -48,7 +48,7 @@ function fraseDelDestino(destino: string): Frase | null {
   if (ruta === "/empleos/publicar") return ["publicar un empleo", "post a job"];
   if (ruta === "/promociones/publicar") return ["publicar una promoción", "post a promotion"];
   if (ruta === "/cotizar") return ["pedir una cotización", "request a quote"];
-  if (ruta === "/registro/empresa") return ["agregar su empresa", "add your business"];
+  if (ruta === "/registro/empresa") return ["agregar su negocio", "add your business"];
   if (/^\/negocios\/[^/]+\/reclamar$/.test(ruta)) return ["reclamar este negocio", "claim this business"];
   if (ruta.startsWith("/profesionales/") && p.get("pendingReview") === "1") return ["escribir una reseña", "write a review"];
   if (ruta.startsWith("/profesionales/") && p.get("pendingAppointment") === "1") return ["reservar una cita", "book an appointment"];

@@ -42,7 +42,7 @@ async function children():Promise<Child[]>{
  const brand=(await db.from('dir_brands').select('slug').limit(1).maybeSingle()).data?.slug as string|undefined;
  const item=(await db.from('price_items').select('slug').limit(1).maybeSingle()).data?.slug as string|undefined;
  const list:Child[]=[
-  {name:'registro-empresa',parent:'/registro?paso=profesional',child:'/registro/empresa',title:'Agregar mi empresa',inPageBack:'[data-business-signup-back]'},
+  {name:'registro-empresa',parent:'/registro?paso=profesional',child:'/registro/empresa',title:'Agregar mi negocio',inPageBack:'[data-business-signup-back]'},
   {name:'precios-categoria',parent:'/precios',child:'/precios?categoria=granos',title:'Granos',inPageBack:'[data-price-back]'},
  ];
  if(item)list.push({name:'precios-producto',parent:'/precios',child:`/precios?producto=${item}`,title:'Producto',inPageBack:'[data-price-back]'});

@@ -5,7 +5,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {dirDb,hideSeededPlaces,label,postJson,seedPlace,trackPlace,uid} from './pro-dir-fixture';
 import {placeRequestQueue} from '@/lib/directory/place-request';
 
-// Sign-up «Profesional» → «Profesional independiente» or «Empresa o local» (owner 2026-11-27, directory on). Owner of
+// Sign-up «Profesional» → «Profesional» or «Negocio» (owner 2026-11-27, wording 2026-12-07, directory on). Owner of
 // /registro/empresa, /api/negocio/buscar and /api/negocio/solicitud: the business searches itself by name and claims it (existing claim page),
 // or asks the team to add it → a DRAFT place (source owner, not public) in the staff queue «Lugares nuevos».
 // BUSINESS_SIGNUP_SHOTS_DIR=<dir> saves the screens at 390 and 1280.
@@ -32,9 +32,9 @@ test('sign-up: Profesional asks independiente or empresa; empresa finds and clai
  await expectNoHorizontalOverflow(page);
  await shot('registro-tipo');
 
- // Empresa o local: search by name → the claim page of the place.
+ // Negocio: search by name → the claim page of the place.
  await page.locator('[data-register-pro-kind-option=empresa]').click();
- await expect(page.getByRole('heading',{name:'Agregar o reclamar mi empresa'})).toBeVisible();
+ await expect(page.getByRole('heading',{name:'Agregar o reclamar mi negocio'})).toBeVisible();
  const hit=page.locator(`[data-business-claim="${slug}"]`);
  // Typed again until the page is hydrated (a value typed before hydration is not searched).
  await expect(async()=>{await page.locator('[data-business-search]').fill(`Soda Alta ${tag}`);await expect(hit).toBeVisible({timeout:4000});}).toPass({timeout:45000});

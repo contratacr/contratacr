@@ -73,8 +73,8 @@ for(const language of ['es','en'] as const)test(`Mi negocio insights: statistics
   await gotoOK(page,`${prefix}${received.link}&filtro=sin-responder`);
   await expect(page.locator(`[data-business-review="${reviewId}"]`)).toHaveAttribute('data-answered','no');
   const editor=page.locator(`[data-business-review="${reviewId}"] [data-owner-reply-editor="${reviewId}"][data-ready]`);await expect(editor).toBeVisible({timeout:45000});
-  await editor.getByRole('button',{name:t('Responder como la empresa','Reply as the business')}).click();
-  await editor.getByLabel(t('Respuesta pública de la empresa (máximo 1000 caracteres, sin enlaces)','Public reply from the business (up to 1000 characters, no links)')).fill(t('Gracias. Ya sumamos personal a la cocina.','Thank you. We added kitchen staff.'));
+  await editor.getByRole('button',{name:t('Responder como el negocio','Reply as the business')}).click();
+  await editor.getByLabel(t('Respuesta pública del negocio (máximo 1000 caracteres, sin enlaces)','Public reply from the business (up to 1000 characters, no links)')).fill(t('Gracias. Ya sumamos personal a la cocina.','Thank you. We added kitchen staff.'));
   await editor.getByRole('button',{name:t('Publicar respuesta','Post reply')}).click();
   await expect(editor.locator('[data-owner-reply-saved]')).toBeVisible();
   await page.reload();

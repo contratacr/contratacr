@@ -31,7 +31,7 @@ const REASONS:Record<string,[string,string]>={
  claim_evidence:['Adjunte al menos un documento válido.','Attach at least one valid document.'],
  unavailable:['No disponible en este momento. Intente de nuevo.','Not available right now. Please try again.'],
 };
-export function ClaimReviewed({slug,locale,afterCode=true}:{slug:string;locale:string;afterCode?:boolean}){
+export function ClaimReviewed({slug,locale,afterCode=true,onDone}:{slug:string;locale:string;afterCode?:boolean;/** The claim page shows its own «Paso 3 de 3» confirmation. */onDone?:(officialName:string)=>void}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,msg=(r:unknown)=>(REASONS[String(r)]??REASONS.unavailable)![en?1:0];
  const ids=useRef({claim:'',action:''});
  const [done,setDone]=useState<string|null>(null),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false),[docs,setDocs]=useState<{kind:string;path:string;name:string}[]>([]);
@@ -42,7 +42,7 @@ export function ClaimReviewed({slug,locale,afterCode=true}:{slug:string;locale:s
   try{
    const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/reclamo`,{method:'POST',headers:{'content-type':'application/json','accept-language':en?'en':'es'},body:JSON.stringify({actionId:actionId(),claimId:claimId(),...body})});
    const j=await r.json().catch(()=>({})) as {reason?:string;officialName?:string};
-   if(r.ok){setDone(j.officialName??'');return;}
+   if(r.ok){if(onDone)onDone(j.officialName??'');else setDone(j.officialName??'');return;}
    if(r.status!==503)ids.current.action='';
    setError(msg(j.reason));
   }catch{setError(msg('unavailable'));}finally{setBusy(false);}
