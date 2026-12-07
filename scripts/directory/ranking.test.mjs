@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 const root = new URL("../../src/lib/", import.meta.url).href;
 registerHooks({ resolve(s, c, next) { return next(c.parentURL?.startsWith(root) && s.startsWith(".") && !/\.[a-z]+$/i.test(s) ? s + ".ts" : s, c); } });
-const { rankDirectory, textMatchScore, freshnessBucket, profileCompleteness, normalizeText } = await import("../../src/lib/directory/ranking.ts");
+const { rankDirectory, textMatchScore, freshnessBucket, profileCompleteness, normalizeText, listingBand, nearBand } = await import("../../src/lib/directory/ranking.ts");
 
 const now = new Date("2026-11-16T00:00:00Z");
 const ids = (r) => r.map((x) => x.item.id);
@@ -84,4 +84,33 @@ test("ignores payment-like fields: input extras do not alter order", () => {
   const a = { id: "a", kind: "place", ratingAvg: 4, reviewCount: 5, isFeatured: false, tier: "free" };
   const b = { id: "b", kind: "place", ratingAvg: 4, reviewCount: 5, isFeatured: true, tier: "gold" };
   assert.deepEqual(ids(rankDirectory([b, a], { now })), ["a", "b"]);
+});
+
+// Owner 2026-12-07: reviewed first (weighted by count), then owner-managed / team-added, then the rest; place first.
+test("default order: reviewed, then owner-managed or team-added, then the rest", () => {
+  const items = [
+    { id: "plain", kind: "place" },
+    { id: "team", kind: "place", teamAdded: true },
+    { id: "owner", kind: "place", ownerManaged: true },
+    { id: "three", kind: "place", ratingAvg: 3, reviewCount: 1 },
+  ];
+  assert.deepEqual(items.map(listingBand), [2, 1, 1, 0]);
+  const r = rankDirectory(items, { now });
+  assert.deepEqual(ids(r), ["three", "owner", "team", "plain"]);
+  assert.ok(r[1].ranking_reason.includes("owner_managed") && r[2].ranking_reason.includes("team_added"));
+});
+
+test("best rated: a real 3-star review beats the 4.0 prior of a place without reviews", () => {
+  const items = [{ id: "none", kind: "place", ownerManaged: true }, { id: "three", kind: "place", ratingAvg: 3, reviewCount: 1 }];
+  assert.deepEqual(ids(rankDirectory(items, { sort: "rating", now })), ["three", "none"]);
+});
+
+test("around a point: distance bands first, then the same order", () => {
+  assert.deepEqual([1, 2, 4, 9, 20, 30, null].map(nearBand), [0, 0, 1, 2, 3, 4, 9]);
+  const items = [
+    { id: "far-rated", kind: "place", distanceKm: 12, ratingAvg: 5, reviewCount: 30 },
+    { id: "near-plain", kind: "place", distanceKm: 1.5 },
+    { id: "near-rated", kind: "place", distanceKm: 1.9, ratingAvg: 4, reviewCount: 2 },
+  ];
+  assert.deepEqual(ids(rankDirectory(items, { now })), ["near-rated", "near-plain", "far-rated"]);
 });

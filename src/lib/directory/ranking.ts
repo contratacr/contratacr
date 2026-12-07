@@ -2,9 +2,17 @@
  * Directory ordering (places and listings). Pure functions, no I/O.
  *
  * Neutrality rule: order NEVER depends on payment. Inputs are only text match,
- * geography, client ratings, profile completeness, listing freshness, price,
- * distance and date. scripts/pro/verify-directory-ranking-neutrality.mjs
- * enforces that this file stays free of commercial signals.
+ * geography, client ratings, who keeps the profile up to date (an owner who
+ * claimed it, or the ContrataCR team that added it by hand; both free),
+ * profile completeness, listing freshness, price, distance and date.
+ * scripts/pro/verify-directory-ranking-neutrality.mjs enforces that this file
+ * stays free of commercial signals.
+ *
+ * Default order (owner 2026-12-07): after the text match and the chosen place
+ * (district/canton/province, or distance bands around a point), places WITH
+ * reviews come first (rating weighted by the number of reviews), then the ones
+ * an owner manages or the team added by hand, then the rest. Mirrored by
+ * dir_search in supabase/migrations/670_dir_legacy_businesses.sql.
  */
 import { compareByRating } from "../search/ranking";
 
@@ -31,6 +39,10 @@ export type DirectoryItem = {
   updatedAt?: string | Date | null;
   distanceKm?: number | null;
   priceCrcNorm?: number | null;
+  /** An owner claimed it and manages it (active owner), or the provider's own account in the old model. */
+  ownerManaged?: boolean | null;
+  /** Added by hand by the ContrataCR team (data source `equipo`). */
+  teamAdded?: boolean | null;
 };
 
 export type DirectoryQuery = {
@@ -117,6 +129,18 @@ export function freshnessBucket(item: DirectoryItem, now: Date = new Date()): nu
   return 0;
 }
 
+/** 0 has reviews, 1 managed by its owner or added by the team, 2 the rest (lower comes first). */
+export function listingBand(item: DirectoryItem): number {
+  if ((item.reviewCount ?? 0) > 0) return 0;
+  return item.ownerManaged || item.teamAdded ? 1 : 2;
+}
+
+/** Distance bands around a searched point (km): ≤2, ≤5, ≤10, ≤25, farther; 9 without a distance. */
+export function nearBand(distanceKm: number | null | undefined): number {
+  if (typeof distanceKm !== "number" || !Number.isFinite(distanceKm)) return 9;
+  return distanceKm <= 2 ? 0 : distanceKm <= 5 ? 1 : distanceKm <= 10 ? 2 : distanceKm <= 25 ? 3 : 4;
+}
+
 const byId = (a: DirectoryItem, b: DirectoryItem) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const num = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -143,6 +167,8 @@ function reasons(query: DirectoryQuery, item: DirectoryItem, now: Date): string[
   else if (loc === 1) out.push("locality_province");
   if ((item.reviewCount ?? 0) >= 3) out.push("rating_credible");
   if (item.verificationStatus === "verified") out.push("verified");
+  if (item.ownerManaged) out.push("owner_managed");
+  if (item.teamAdded) out.push("team_added");
   if (profileCompleteness(item) >= 0.8) out.push("profile_complete");
   if (freshnessBucket(item, now) >= 2) out.push("fresh_listing");
   if (sort === "distance" && num(item.distanceKm) != null) out.push("distance");
@@ -159,9 +185,10 @@ export function compareDirectoryItems(query: DirectoryQuery, a: DirectoryItem, b
   const sort = query.sort ?? "relevance";
   switch (sort) {
     case "rating":
-      return compareByRating(a, b) || byId(a, b);
+      // Reviewed first: without reviews the prior (4.0) would otherwise beat a real 3-star review.
+      return Number(listingBand(a) > 0) - Number(listingBand(b) > 0) || compareByRating(a, b) || listingBand(a) - listingBand(b) || byId(a, b);
     case "distance":
-      return nullsLast(num(a.distanceKm), num(b.distanceKm)) || compareByRating(a, b) || byId(a, b);
+      return nullsLast(num(a.distanceKm), num(b.distanceKm)) || listingBand(a) - listingBand(b) || compareByRating(a, b) || byId(a, b);
     case "priceAsc":
       return nullsLast(num(a.priceCrcNorm), num(b.priceCrcNorm)) || compareByRating(a, b) || byId(a, b);
     case "priceDesc":
@@ -172,6 +199,8 @@ export function compareDirectoryItems(query: DirectoryQuery, a: DirectoryItem, b
       return (
         textMatchScore(query.text, b) - textMatchScore(query.text, a) ||
         localityRank(query, b) - localityRank(query, a) ||
+        nearBand(a.distanceKm) - nearBand(b.distanceKm) ||
+        listingBand(a) - listingBand(b) ||
         compareByRating(a, b) ||
         profileCompleteness(b) - profileCompleteness(a) ||
         freshnessBucket(b, now) - freshnessBucket(a, now) ||

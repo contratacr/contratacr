@@ -34,8 +34,9 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
-import { BusinessMixNote, loadBusinessMix, loadCategoryBusinessMix, matchedBusinessSections } from "@/components/search/businesses-block";
-import { directorySectionHref } from "@/lib/search/directory-search";
+import { loadCategoryBusinessMix, matchedBusinessSections } from "@/components/search/businesses-block";
+import { directorySectionHref, directorySectionQuery } from "@/lib/search/directory-search";
+import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { PlaceCard } from "@/components/directory/place-card";
@@ -167,10 +168,11 @@ function KindLabel({ kind, locale }: { kind: "pro" | "biz"; locale: string }) {
   return <p data-kind-label={kind} className="px-4 pb-0.5 pt-1 text-[12px] font-bold uppercase tracking-wide text-[#526277] lg:px-1">{kind === "pro" ? (en ? "Professional" : "Profesional") : (en ? "Business" : "Empresa")}</p>;
 }
 
-function BusinessMixCard({ item, extra, locale }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string }) {
+/** `labeled`: the "Empresa" line of a service category's mix; a business section's own list has no labels (one list). */
+function BusinessMixCard({ item, extra, locale, labeled = true }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; labeled?: boolean }) {
   return (
     <div id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
-      <KindLabel kind="biz" locale={locale} />
+      {labeled && <KindLabel kind="biz" locale={locale} />}
       <PlaceCard item={item} locale={locale} extra={extra} />
     </div>
   );
@@ -236,6 +238,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // Lo de un usuario bloqueado no se muestra (6-oct-2026, regla 1.2 de Apple).
   const bloqueadosPorMi = await perfilesBloqueadosPor(viewerProfileId);
   const orderedResults = bloqueadosPorMi.size ? allResults.filter((pro) => !bloqueadosPorMi.has(String(pro.profileId ?? ""))) : allResults;
+  // One list per business section (owner 2026-12-07): the section the search is about and its providers of the old model
+  // (already out of the professionals' list, query-core.ts). They are listed with the section's places, page 1 only.
+  const businessSection = resolvedSearch.businessSection;
+  const businessPros = bloqueadosPorMi.size ? resolvedSearch.businessPros.filter((pro) => !bloqueadosPorMi.has(String(pro.profileId ?? ""))) : resolvedSearch.businessPros;
 
   const videoMode = videoOnly;
 
@@ -271,9 +277,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const results = orderedResults.slice(resultOffset, resultOffset + RESULTS_PER_PAGE);
   // Resolve the first batch once, before hydration, instead of a separate browser round trip.
   // On timeout keep the existing client retry; never guess the channel.
+  const shownBusinessPros = currentPage === 1 ? businessPros : [];
   const [initialContacts, contactos] = await Promise.all([
-    initialContactAvailability(viewerProfileId, results),
-    contactosDelMes(results.map((pro) => pro.id)),
+    initialContactAvailability(viewerProfileId, [...shownBusinessPros, ...results]),
+    contactosDelMes([...shownBusinessPros, ...results].map((pro) => pro.id)),
   ]);
   if (currentPage === 1) {
     void recordServerInteraction({
@@ -314,7 +321,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   };
   // Every professional with a pin marked on the map shows there, not just the
   // ones already rendered as cards: the map is the overview of the whole search.
-  const mapData: MapProfessional[] = orderedResults.flatMap((pro) => {
+  const mapData: MapProfessional[] = [...shownBusinessPros, ...orderedResults].flatMap((pro) => {
     const base = {
       id: pro.id,
       proId: pro.id,
@@ -353,10 +360,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const mixSections = sitemapSections().map((s) => s.section);
   const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
   // Owner 2026-12-03: a service category page lists professionals AND the businesses that offer that service together.
-  const businessMix = currentPage === 1
-    ? (serviceCategory
-        ? await loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
-        : null) ?? await loadBusinessMix(params.q, mixSections, locale, mixLocation)
+  // A business section (a business category or a typed section) is one list instead (sectionEntries below).
+  const businessMix = currentPage === 1 && serviceCategory && !businessSection
+    ? await loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
     : null;
   // App results on phones: a search that names a place section ("restaurantes", "farmacias en Heredia") shows the places
   // as the Yelp list (rows, place chips). Desktop keeps the mixed list below; services keep the professional cards.
@@ -370,19 +376,37 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     orden: params.orden === "rating" || params.orden === "distance" || params.orden === "reviews" ? params.orden : "relevance",
   };
   // Same 1.8 s race as the business mix: the list never waits for them (desktop ignores this block).
-  const placeResults = directoryOn && !selectedCategory && !selectedGroupId && currentPage === 1
+  const placeResults = directoryOn && businessSection && currentPage === 1
     ? await Promise.race([
-        loadPlaceResults(params.q, directorySectionIds, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
+        loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
         new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
       ])
     : null;
+  // ONE list for the section: its places and its providers of the old model (minus the ones that are already one of these
+  // places), ranked together by ranking.ts. No side note and no second list (owner 2026-12-07).
+  const sectionPros = businessSection && currentPage === 1 ? withoutDuplicatePros(businessPros, placeResults?.items ?? []) : [];
+  const sectionPlaceFilter = (() => {
+    const province = selectedProvinceId ? PROVINCES.find((p) => p.id === selectedProvinceId) : undefined;
+    return { adminArea1: province?.name, adminArea2: selectedCantonId ? province?.cantons.find((c) => c.id === selectedCantonId)?.name : undefined };
+  })();
+  const sectionEntriesRanked = businessSection && currentPage === 1
+    ? mergeSectionEntries(placeResults?.items ?? [], sectionPros, {
+        text: selectedCategory ? "" : directorySectionQuery(businessSection, params.q ?? ""),
+        ...sectionPlaceFilter,
+        sort: placeFilters.orden === "rating" ? "rating" : placeFilters.orden === "distance" && nearLat != null ? "distance" : "relevance",
+      }, nearLat != null && nearLng != null ? { lat: nearLat, lng: nearLng } : null)
+    : [];
+  const entryReviews = (e: (typeof sectionEntriesRanked)[number]) => e.kind === "place" ? e.item.rating.count : e.pro.reviewCount ?? 0;
+  const sectionEntries = placeFilters.orden === "reviews" ? [...sectionEntriesRanked].sort((a, b) => entryReviews(b) - entryReviews(a)) : sectionEntriesRanked;
+  const hasSectionList = sectionEntries.length > 0;
   // Sin resultados ni empresas cargadas (falló o tardó la consulta) pero la búsqueda nombra una sección: el camino sigue abierto.
-  const fallbackMatch = !businessMix ? matchedBusinessSections(params.q, sitemapSections().map((s) => s.section), locale)[0] : undefined;
+  const fallbackMatch = !businessMix && !hasSectionList ? matchedBusinessSections(params.q, sitemapSections().map((s) => s.section), locale)[0] : undefined;
   const sectionFallback = fallbackMatch
     ? { section: fallbackMatch.section, label: fallbackMatch.label, href: directorySectionHref(fallbackMatch.section, (params.q ?? "").trim(), { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }) }
     : null;
-  if (businessMix) {
-    for (const item of businessMix.items) {
+  const mappedPlaces = [...(businessMix?.items ?? []), ...sectionEntries.flatMap((e) => (e.kind === "place" ? [e.item] : []))];
+  if (mappedPlaces.length) {
+    for (const item of mappedPlaces) {
       if (!item.location) continue;
       mapData.push({
         id: `biz-${item.slug}`, proId: `biz-${item.slug}`, slug: item.slug, fullName: item.name,
@@ -481,7 +505,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // Area-aware count label: exact map bounds -> "esta area"; otherwise canton
   // (most specific) -> province -> generic "en Costa Rica".
   const areaName = mapBounds ? t("thisArea") : nearReference?.canton.name ?? params.ubicacion ?? activeCanton?.name ?? activeProvince?.name;
-  const subtitle = allResults.length === 0 && businessMix
+  const subtitle = hasSectionList || (allResults.length === 0 && businessMix)
     ? t("resultsBusinessesOnly")
     : areaName
     ? t("resultsIn", { count: allResults.length, location: areaName })
@@ -584,6 +608,31 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     return Array.from({ length: PAGE_WINDOW }, (_, index) => start + index);
   })();
 
+  // One professional card (the list, and a provider inside a business section's list). data-pro-id + scroll-mt let the
+  // map highlight/scroll to this card on pin hover; the number badge matches the map pin.
+  const proCard = (pro: (typeof allResults)[number], rank?: number, kindLabel = false) => (
+    <div key={pro.id} id={`pro-card-${pro.id}`} data-pro-id={pro.id} className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
+      {kindLabel && <KindLabel kind="pro" locale={locale} />}
+      <SearchCardContactBoundary professionalId={pro.id}>
+      <SaveableCard pro={pro} isOwn={!!viewerProfileId && viewerProfileId === pro.profileId}>
+        <ProfessionalCard
+          professional={redactContactEnListado({ ...cardData(pro), contactsThisMonth: contactos[pro.id] })}
+          activeCategory={activeCategoryId}
+          viewerProfileId={viewerProfileId}
+          rank={rank}
+          highlightMetric={sortBy === "experience" ? "experience" : "rating"}
+          forceContactOnly={shouldShowContactOnly(pro)}
+          preferredLocationId={shouldPreferVideoLocation(pro) ? "videoconsulta" : undefined}
+          restrictToPreferredLocation={shouldPreferVideoLocation(pro)}
+          searchedPlace={searchedPlace}
+          searchReturnHref={searchReturnHref}
+          workStatus={workHours.statusById[pro.id] ?? null}
+        />
+      </SaveableCard>
+      </SearchCardContactBoundary>
+    </div>
+  );
+
   return (
     <div className="ccr-buscar-pagina min-h-screen flex flex-col bg-white">
       {/* Mobile keeps the header to logo + search + menu; filters float over the map. */}
@@ -645,7 +694,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             hasActiveFilters={hasActiveFilters}
             mapFocusTarget={mapFocusTarget}
             resetKey={`${currentPage}:${paginationParams.toString()}`}
-            sinResultados={allResults.length === 0 && !businessMix}
+            sinResultados={allResults.length === 0 && !businessMix && !hasSectionList}
             hojaAbiertaAlInicio={enLaApp}
             filters={<Suspense fallback={null}><SearchFilters initialValues={filterInitialValues} /></Suspense>}
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
@@ -660,13 +709,15 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             {/* Phones, place search: the Yelp-style list of places (the mixed list below stays for lg and up). */}
             {placeResults && (
               <div className="lg:hidden" data-app-place-results>
-                <PlaceResultsMobile results={placeResults} locale={locale} query={queryText} nearText={typeof areaName === "string" ? areaName : null} />
+                <ContactAvailabilityProvider {...initialContacts}>
+                  <PlaceResultsMobile results={placeResults} locale={locale} query={queryText} nearText={typeof areaName === "string" ? areaName : null}
+                    entries={sectionEntries.map((e) => e.kind === "place" ? { key: e.key, place: e.item } : { key: e.key, node: proCard(e.pro) })} />
+                </ContactAvailabilityProvider>
               </div>
             )}
             {/* Results list */}
             <div className={placeResults ? "hidden min-w-0 lg:block" : "min-w-0"}>
-              {businessMix && <BusinessMixNote mix={businessMix} locale={locale} />}
-              {allResults.length === 0 && !businessMix ? (
+              {allResults.length === 0 && !businessMix && !hasSectionList ? (
                 // Tres cosas y en este orden: qué pasó, qué hacer, y la salida,
                 // con el MISMO dibujo que el resto del app en su tamaño
                 // compacto. Sobre el mapa el alto es caro: con el mosaico de
@@ -697,34 +748,23 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       height - one card per row, each grows to its content. */}
                   <div className="ccr-search-results-list -mx-4 flex min-h-full w-[calc(100%+2rem)] min-w-0 max-w-none flex-col gap-1.5 overflow-x-clip bg-white lg:mx-0 lg:min-h-0 lg:w-full lg:gap-3 lg:bg-transparent lg:overflow-visible">
                     <ContactAvailabilityProvider {...initialContacts}>
+                    {/* The business section first, as ONE list: places and the section's providers ranked together. */}
+                    {sectionEntries.map((entry) => entry.kind === "place"
+                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={placeResults?.extras[entry.item.slug] ?? null} locale={locale} labeled={false} />
+                      : proCard(entry.pro))}
+                    {hasSectionList && placeResults && placeResults.total > placeResults.items.length && (
+                      <p data-section-more={placeResults.section} className="px-4 py-2 text-center lg:px-0">
+                        <Link href={placeResults.sectionHref} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
+                          {t("moreSectionResults")}<ChevronRight aria-hidden className="h-4 w-4" />
+                        </Link>
+                      </p>
+                    )}
                     {results.flatMap((pro, i) => [
                       ...(businessMix && i % 2 === 0 && businessMix.items[i / 2]
                         ? [<BusinessMixCard key={`biz-${businessMix.items[i / 2]!.slug}`} item={businessMix.items[i / 2]!} extra={businessMix.extras[businessMix.items[i / 2]!.slug] ?? null} locale={locale} />]
                         : []),
-                      (
-                      // data-pro-id + scroll-mt let the map highlight/scroll to this
-                      // card on pin hover; the number badge matches the map pin.
-                      <div key={pro.id} id={`pro-card-${pro.id}`} data-pro-id={pro.id} className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
-                        {businessMix && <KindLabel kind="pro" locale={locale} />}
-                        <SearchCardContactBoundary professionalId={pro.id}>
-                        <SaveableCard pro={pro} isOwn={!!viewerProfileId && viewerProfileId === pro.profileId}>
-                          <ProfessionalCard
-                            professional={redactContactEnListado({ ...cardData(pro), contactsThisMonth: contactos[pro.id] })}
-                            activeCategory={activeCategoryId}
-                            viewerProfileId={viewerProfileId}
-                            rank={resultOffset + i + 1}
-                            highlightMetric={sortBy === "experience" ? "experience" : "rating"}
-                            forceContactOnly={shouldShowContactOnly(pro)}
-                            preferredLocationId={shouldPreferVideoLocation(pro) ? "videoconsulta" : undefined}
-                            restrictToPreferredLocation={shouldPreferVideoLocation(pro)}
-                            searchedPlace={searchedPlace}
-                            searchReturnHref={searchReturnHref}
-                            workStatus={workHours.statusById[pro.id] ?? null}
-                          />
-                        </SaveableCard>
-                        </SearchCardContactBoundary>
-                      </div>
-                    )]).concat(businessMix ? businessMix.items.slice(Math.ceil(results.length / 2)).map((item) => (
+                      proCard(pro, resultOffset + i + 1, !!businessMix),
+                    ]).concat(businessMix ? businessMix.items.slice(Math.ceil(results.length / 2)).map((item) => (
                       <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={businessMix.extras[item.slug] ?? null} locale={locale} />
                     )) : [])}
                     {/* From here the list grows on its own as the person scrolls. */}

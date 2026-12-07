@@ -10,6 +10,9 @@ import { profileWorkHours } from "@/lib/work-hours-server";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { proDisplayName } from "@/lib/utils";
+import { permanentRedirect } from "next/navigation";
+import { movedLegacyProfile } from "@/lib/directory/legacy-links-server";
+import { legacyBusinessCategory } from "@/lib/directory/service-business-sections";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
 //
@@ -26,17 +29,23 @@ export const revalidate = 300;
 
 export default async function ProfilePage({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
+  // Negocio del modelo anterior que ya es un perfil de negocio (migración 670, owner 2026-12-07): la dirección vieja
+  // lleva en un solo salto permanente a /negocios/<slug>. Sin migración aplicada no hay vínculo y nada cambia. Solo se
+  // consulta para fichas de una categoría de negocio, y a la vez que lo demás (carga inmediata).
   // Las promociones y los empleos también vienen pintados: si no, la fila de
   // pestañas nace con cinco y salta a siete al llegar el navegador. Se piden A
   // LA VEZ que las comprobaciones en vivo de la ficha (el id sale de la caché):
   // en serie eran tres viajes a la base y casi un segundo de esqueleto.
   const base = await fichaEnCache(slug);
-  const [ficha, publicaciones, horarios] = await Promise.all([
+  const negocio = !!base && [base.categoryId, ...(base.professions ?? [])].some((id) => !!legacyBusinessCategory(id));
+  const [movedTo, ficha, publicaciones, horarios] = await Promise.all([
+    negocio ? movedLegacyProfile(slug) : Promise.resolve(null),
     getProfessionalBySlug(slug),
     base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
     // Horario de atención (630): the same cached list the search reads; no query of its own.
     base ? profileWorkHours(base.id) : Promise.resolve(null),
   ]);
+  if (movedTo) permanentRedirect(`${prefijoDeIdioma(locale)}/negocios/${movedTo}`);
   const horario = ficha && horarios && ficha.id === base?.id ? horarios : null;
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;

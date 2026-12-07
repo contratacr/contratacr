@@ -36,6 +36,8 @@ export const REASON_LABELS:Record<RankingReason,{es:string;en:string}>={
  locality_province:{es:'Está en la provincia elegida',en:'In the chosen province'},
  rating_credible:{es:'Tiene calificaciones de varios clientes',en:'Rated by several customers'},
  verified:{es:'Verificado por ContrataCR',en:'Verified by ContrataCR'},
+ owner_managed:{es:'Lo administra su dueño',en:'Managed by its owner'},
+ team_added:{es:'Agregado por el equipo de ContrataCR',en:'Added by the ContrataCR team'},
  profile_complete:{es:'Ficha completa',en:'Complete listing'},
  fresh_listing:{es:'Publicado recientemente',en:'Recently published'},
  distance:{es:'Ordenado por cercanía',en:'Sorted by distance'},

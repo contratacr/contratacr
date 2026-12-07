@@ -9,17 +9,17 @@ test("la búsqueda mezcla empresas y profesionales en una sola lista", async ({ 
   await gotoOK(page, "/buscar?q=farmacias");
   await expect(page.locator("[data-result-tabs]")).toHaveCount(0);
   await expect(page.getByText(/\bLugares\b/)).toHaveCount(0);
-  const nota = page.locator("[data-businesses-block]");
-  if (await nota.count()) {
-    // The note names the section since 8fab64479 (2026-11-26, Yelp naming): «Incluye resultados de Farmacias».
-    await expect(nota.first()).toContainText(/Incluye resultados de Farmacias/);
+  // Owner 2026-12-07: no side note («Incluye resultados de … Ver las N»): the section is ONE list.
+  await expect(page.locator("[data-businesses-block]")).toHaveCount(0);
+  const negocios = page.locator("[data-business-card]");
+  if (await negocios.count()) {
     // Directory on, phones: a place search shows the app rows («Mejores resultados», directory-app-search.spec.ts)
-    // and the interleaved business cards stay for the computer layout.
+    // and the same single list of cards stays for the computer layout.
     if (isMobileProject(test.info()) && await directoryEnabled(page.request)) {
       await expect(page.locator("[data-app-place-results] [data-place-row]").first()).toBeVisible();
       return;
     }
-    const negocios = page.locator("[data-business-card]");
+    // Places and the section's providers of the old model are ranked together (ranking.ts), not interleaved.
     await expect(negocios.first()).toBeVisible();
     await expect(negocios.first().locator("article[data-search-item]")).toHaveCount(1);
     // Mismo contenedor de lista que los profesionales (no un bloque aparte).
@@ -29,12 +29,13 @@ test("la búsqueda mezcla empresas y profesionales en una sola lista", async ({ 
   }
 });
 
-// Dueño, 3-dic-2026: bajo una categoría de servicio, profesionales y empresas van JUNTOS en una sola lista, cada tarjeta
-// rotulada "Profesional" o "Empresa", sin tarjetas patrocinadas ni orden por pago. Las empresas llegan solo si la
-// categoría tiene sección vinculada y datos; si no, la lista de profesionales queda igual (sin rótulos).
+// Dueño, 3-dic-2026: bajo una categoría de SERVICIO (Peluquería canina) profesionales y empresas van en una lista, rotuladas,
+// sin patrocinio ni orden por pago. 7-dic-2026: una categoría que ES un negocio (Veterinaria) es su sección: sin rótulos ni nota.
 test("una categoría de servicio mezcla profesionales y empresas rotuladas en una lista", async ({ page }) => {
   await expectInstantLoad(page, "/buscar?categoria=veterinaria");
   await gotoOK(page, "/buscar?categoria=veterinaria");
+  await expect(page.locator("[data-kind-label], [data-businesses-block]")).toHaveCount(0);
+  await gotoOK(page, "/buscar?categoria=peluqueria_canina");
   const lista = page.locator(".ccr-search-results-list").first();
   const empresas = lista.locator("[data-business-card]");
   if (!(await empresas.count())) return;

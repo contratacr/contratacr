@@ -1,6 +1,7 @@
 import {Plus} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
-import {directorySectionHref,type DirectoryLocation} from '@/lib/search/directory-search';
+import type {ReactNode} from 'react';
+import {directorySectionHref,directorySectionLabel,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras,type CardExtra} from '@/lib/directory/card-extras';
 import type {PlaceSearchItem,SearchVertical} from '@/lib/directory/search-schemas';
@@ -19,8 +20,9 @@ const LIMIT=40;
 
 export function placeIntent(q:string|undefined,sections:readonly string[],locale:string){return matchedBusinessSections(q,sections,locale)[0]??null;}
 
-export async function loadPlaceResults(q:string|undefined,sections:readonly string[],locale:string,location:DirectoryLocation,f:PlaceFilters):Promise<PlaceResults|null>{
- const match=placeIntent(q,sections,locale);if(!match)return null;
+/** Places of `section` (the business section the search is about, query-core businessSectionForSearch), filtered by the chips. */
+export async function loadPlaceResults(q:string|undefined,section:string,locale:string,location:DirectoryLocation,f:PlaceFilters):Promise<PlaceResults|null>{
+ const match={section,label:directorySectionLabel(section,locale)};
  const text=(q??'').trim();
  const sectionHref=directorySectionHref(match.section,text,location);
  const params=Object.fromEntries(new URLSearchParams(sectionHref.split('?')[1]??'')) as Record<string,string>;
@@ -40,10 +42,15 @@ export async function loadPlaceResults(q:string|undefined,sections:readonly stri
  return {section:match.section,label:match.label,sectionHref,items,extras,total,failed:false};
 }
 
-export function PlaceResultsMobile({results,locale,query,nearText}:{results:PlaceResults;locale:string;query:string;nearText:string|null}){
+/**
+ * `entries` (owner 2026-12-07, one list per section): the places AND the section's providers of the old model, already
+ * ranked together (section-merge.ts); a provider row is rendered by the page. Without it, the places alone.
+ */
+export function PlaceResultsMobile({results,locale,query,nearText,entries}:{results:PlaceResults;locale:string;query:string;nearText:string|null;entries?:{key:string;place?:PlaceSearchItem;node?:ReactNode}[]}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const {items,extras}=results;
- if(items.length===0)return <div data-place-empty className="px-1 py-5">
+ const rows=entries??items.map(item=>({key:item.key,place:item,node:undefined as ReactNode}));
+ if(rows.length===0)return <div data-place-empty className="px-1 py-5">
   <p className="text-[16px] font-extrabold text-[#162543]">{t('Sin resultados para: ','No results for: ')}{query}</p>
   {nearText&&<p className="mt-0.5 text-[14px] font-semibold text-[#6b7280]">{t('Cerca de: ','Near: ')}{nearText}</p>}
   <p className="mt-2 text-[14px] leading-snug text-[#475569]">{results.failed?t('La búsqueda no está disponible en este momento. Intente de nuevo en unos minutos.','Search is not available right now. Please try again in a few minutes.'):t('Pruebe con otras palabras o mueva el mapa y repita la búsqueda aquí.','Try other words or move the map and search here again.')}</p>
@@ -54,7 +61,8 @@ export function PlaceResultsMobile({results,locale,query,nearText}:{results:Plac
  </div>;
  return <section data-place-results={results.section} aria-labelledby="place-results-title" className="pb-6">
   <h2 id="place-results-title" className="pt-4 text-[20px] font-extrabold text-[#162543]">{t('Mejores resultados','Top results')}</h2>
-  <div>{items.map((item,i)=><PlaceResultRow key={item.key} item={item} extra={extras[item.slug]??null} rank={i+1} locale={locale}/>)}</div>
+  {/* Places keep their own 1, 2, 3… (the map pins); a provider row carries its own card without a number. */}
+  <div>{rows.map((row,i)=>row.place?<PlaceResultRow key={row.key} item={row.place} extra={extras[row.place.slug]??null} rank={rows.slice(0,i+1).filter(r=>r.place).length} locale={locale}/>:<div key={row.key} data-place-row-pro="">{row.node}</div>)}</div>
   {results.total>items.length&&<p className="pt-4 text-center"><Link href={results.sectionHref} className="text-[14px] font-extrabold text-[#007fae]">{t(`Ver los ${results.total.toLocaleString('es-CR')} resultados`,`See all ${results.total.toLocaleString('en-US')} results`)}</Link></p>}
   <div className="mt-5 rounded-3xl border border-[#d7e1ea] bg-[#f4f7fa] p-5 text-center" data-missing-card>
    <p className="text-[16px] font-extrabold text-[#162543]">{t('¿Nota que falta algo?','Notice something missing?')}</p>

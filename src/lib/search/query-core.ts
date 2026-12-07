@@ -6,6 +6,10 @@ import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { compareByRating } from "@/lib/search/ranking";
 import { workHoursIndex } from "@/lib/work-hours-server";
 import { matchesWorkFilter, parseWorkFilter, workHoursUseful, workStatus, type WorkFilter, type WorkStatus } from "@/lib/work-hours";
+import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { suggestDirectorySections } from "@/lib/search/directory-search";
+import { legacyBusinessCategory, legacyCategoriesForSection, sectionForCategory } from "@/lib/directory/service-business-sections";
+import { confirmedLegacyLinks } from "@/lib/directory/legacy-links-server";
 
 // Everything /buscar needs to turn a URL into an ordered list of professionals,
 // in one place so the page and the "load more" endpoint can never drift apart:
@@ -283,7 +287,7 @@ export function locationDecisions(params: SearchPageParams, filters: SearchFilte
 // screen renders it, and every "load more" of the same search reads it back
 // instead of running the query and the sort again. Regression runs bypass it.
 const RESOLVED_TTL_MS = 60_000;
-const resolved = new Map<string, { at: number; value: Promise<{ filters: SearchFiltersResolved; ordered: SearchResult[]; workHours: SearchWorkHours }> }>();
+const resolved = new Map<string, { at: number; value: Promise<{ filters: SearchFiltersResolved; ordered: SearchResult[]; workHours: SearchWorkHours; businessSection: string | null; businessPros: SearchResult[] }> }>();
 
 function resolvedKey(params: SearchPageParams) {
   return Object.entries(params)
@@ -340,7 +344,21 @@ async function resolveSearchResultsUncached(params: SearchPageParams) {
   }, {
     fresh: process.env.E2E_FIXTURES_READY === "1" && Boolean(params.regression),
   });
-  const ordered = ordenFinal(sortResults(results, filters.sortBy), filters);
+  const all = ordenFinal(sortResults(results, filters.sortBy), filters);
+  // One list per business section (owner 2026-12-07): providers that ARE that kind of business leave the
+  // professionals' list (here, so the page and the "load more" endpoint agree) and the page lists them with the places.
+  // Providers already turned into a place (migration 670) are dropped: the place is their profile.
+  const businessSection = businessSectionForSearch(params);
+  const sectionCategories = new Set(businessSection ? legacyCategoriesForSection(businessSection) : []);
+  const isBusiness = (pro: SearchResult) => {
+    // Main category only (the migration uses the same rule): a plumber who also lists "Ferreterías" stays a professional.
+    const id = legacyBusinessCategory(pro.categoryId);
+    return !!id && sectionCategories.has(id);
+  };
+  const ordered = sectionCategories.size ? all.filter((pro) => !isBusiness(pro)) : all;
+  const businessCandidates = sectionCategories.size ? all.filter(isBusiness) : [];
+  const linked = await confirmedLegacyLinks(businessCandidates.map((pro) => pro.id));
+  const businessPros = businessCandidates.filter((pro) => !linked.has(pro.id));
   const workHours = await resolveWorkHours(ordered, params);
   // The filter runs AFTER the final order and only removes cards: the order of who stays is exactly the same
   // (ranking neutrality, /como-ordenamos). Without enough hours in this result set it is ignored, never emptied.
@@ -348,7 +366,27 @@ async function resolveSearchResultsUncached(params: SearchPageParams) {
     filters,
     ordered: workHours.active ? ordered.filter((pro) => matchesWorkFilter(workHours.statusById[pro.id], workHours.active!)) : ordered,
     workHours,
+    businessSection,
+    businessPros,
   };
+}
+
+/**
+ * The business section a search is about, or null: the old business category chosen ("Veterinaria" → veterinarias,
+ * "Restaurantes y comida" → restaurantes) or, without a category or group, the typed text when it names a section.
+ * Only sections that are on (none in production while the directory is off).
+ */
+export function businessSectionForSearch(params: Pick<SearchPageParams, "categoria" | "grupo" | "q">): string | null {
+  const enabled = sitemapSections().map((s) => s.section as string);
+  if (!enabled.length) return null;
+  const category = params.categoria && params.categoria !== "todas" ? params.categoria : undefined;
+  if (category) {
+    const section = sectionForCategory(category);
+    return section && enabled.includes(section) ? section : null;
+  }
+  if (params.grupo) return null;
+  const text = (params.q ?? "").trim();
+  return text.length >= 3 ? suggestDirectorySections(text, enabled, "es", 1)[0]?.section ?? null : null;
 }
 
 export type SearchWorkHours = {

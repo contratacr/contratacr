@@ -264,6 +264,7 @@
     "thisArea": "this area",
     "resultsInCR": "{count, plural, one {# service} other {# services}} in Costa Rica",
     "resultsBusinessesOnly": "Businesses in Costa Rica",
+    "moreSectionResults": "See more results",
     "list": "List",
     "map": "Map",
     "close": "Close",
