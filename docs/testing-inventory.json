@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1485,
-    "controls": 6751,
+    "controls": 6749,
     "pages": 159,
     "handlers": 464,
     "components": 788,
@@ -5683,7 +5683,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 254,
+          "line": 261,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submitSearch}",
@@ -5691,7 +5691,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 257,
+          "line": 264,
           "tag": "input",
           "label": "{serviceSearchPlaceholder}",
           "handler": "{(event) => {\n                    setQuery(event.target.value);\n                    setMobileGroupKey(null);\n                  }}",
@@ -5699,7 +5699,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 269,
+          "line": 276,
           "tag": "button",
           "label": "{tp(\"clearSearch\")}",
           "handler": "{clearMobileSearch}",
@@ -5707,7 +5707,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 292,
+          "line": 298,
           "tag": "button",
           "label": "{locale === \"en\" ? \"Back to categories\" : \"Volver a categorías\"}",
           "handler": "{() => setMobileGroupKey(null)}",
@@ -5715,7 +5715,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 305,
+          "line": 311,
           "tag": "button",
           "label": "{locale === \"en\" ? \"Open menu\" : \"Abrir menú\"}",
           "handler": "{() => window.dispatchEvent(new Event(\"ccr:open-mobile-menu\"))}",
@@ -5723,19 +5723,11 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 373,
+          "line": 379,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
           "destination": "{enlace(id)}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 390,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{`/profesionales?grupo=${mobileGroup.key}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
@@ -5743,19 +5735,11 @@
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{enlace(id)}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 413,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
           "destination": "{`/profesionales?grupo=${mobileGroup.key}`}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 423,
+          "line": 409,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5763,7 +5747,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 439,
+          "line": 423,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => selectGroup(group.key, true)}",
@@ -5771,7 +5755,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 473,
+          "line": 454,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submitSearch}",
@@ -5779,7 +5763,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 479,
+          "line": 460,
           "tag": "input",
           "label": "{serviceSearchPlaceholder}",
           "handler": "{(e) => setQuery(e.target.value)}",
@@ -5787,7 +5771,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 488,
+          "line": 469,
           "tag": "button",
           "label": "{tp(\"clearSearch\")}",
           "handler": "{() => setQuery(\"\")}",
@@ -5795,7 +5779,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 527,
+          "line": 508,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5803,7 +5787,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 560,
+          "line": 541,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => selectGroup(group.key, false)}",
@@ -5811,7 +5795,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 600,
+          "line": 581,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -93444,47 +93428,55 @@
       "file": "tests/e2e/pro-dir-hubs.spec.ts",
       "cases": [
         {
-          "line": 19,
+          "line": 14,
           "title": "`/lugares no longer exists: the old address goes to Servicios [${language}]`"
         },
         {
-          "line": 25,
+          "line": 20,
           "title": "`/negocios-y-profesionales no longer exists: old links go to the professional registration [${language}]`"
         },
         {
-          "line": 37,
-          "title": "\"desktop navbar: Servicios is a link to the service categories; the directory sections are categories inside it\""
+          "line": 27,
+          "title": "\"phone /servicios: group rows like production; Comida y bebida opens its places even without listings\""
         },
         {
-          "line": 38,
-          "title": "isMobileProject(testInfo)"
-        },
-        {
-          "line": 70,
-          "title": "\"quick links row under the navbar: sections, Profesionales and Más, active state, keyboard\""
-        },
-        {
-          "line": 71,
-          "title": "isMobileProject(testInfo)"
-        },
-        {
-          "line": 93,
-          "title": "\"quick links row on phones: none with the production navbar; with PHONE_DIRECTORY_HEADER Profesionales, Restaurantes, Gasolineras, Farmacias and Más\""
-        },
-        {
-          "line": 94,
+          "line": 28,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 109,
+          "line": 40,
+          "title": "\"desktop navbar: Servicios is a link to the service categories; the directory sections are categories inside it\""
+        },
+        {
+          "line": 41,
+          "title": "isMobileProject(testInfo)"
+        },
+        {
+          "line": 73,
+          "title": "\"quick links row under the navbar: sections, Profesionales and Más, active state, keyboard\""
+        },
+        {
+          "line": 74,
+          "title": "isMobileProject(testInfo)"
+        },
+        {
+          "line": 96,
+          "title": "\"quick links row on phones: none with the production navbar; with PHONE_DIRECTORY_HEADER Profesionales, Restaurantes, Gasolineras, Farmacias and Más\""
+        },
+        {
+          "line": 97,
+          "title": "!isMobileProject(testInfo)"
+        },
+        {
+          "line": 112,
           "title": "\"footer: cookie and privacy settings is a discreet link in the legal row\""
         },
         {
-          "line": 121,
+          "line": 124,
           "title": "\"mobile drawer: same entries as the computer Explorar menu, in the same order, with no directory entries\""
         },
         {
-          "line": 122,
+          "line": 125,
           "title": "!isMobileProject(testInfo)"
         }
       ]

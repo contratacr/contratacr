@@ -1,8 +1,6 @@
 "use client";
 import { SectionBrand } from "@/components/layout/section-brand";
 
-import { serviceGroupPhoto } from "@/lib/visuals/section-visuals";
-import { categoryImageUrl } from "@/lib/data/category-images";
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Carril } from "@/components/ui/carril";
 import { useDesvanecidoVertical } from "@/hooks/use-desvanecido-vertical";
@@ -30,10 +28,10 @@ import {
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { SERVICE_MENU_HIDE, groupPlaces } from "@/lib/directory/directory-groups";
+import { CURATED_PLACE_SECTIONS, SERVICE_MENU_HIDE, groupPlaces } from "@/lib/directory/directory-groups";
+import { placeSection } from "@/lib/directory/place-verticals";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
-import { useVisiblePlaceSections } from "@/components/directory/place-tiles";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 
@@ -82,7 +80,7 @@ const DIRECTORY_GROUP_LABELS: Record<string, { es: string; en: string }> = {
   profesional: { es: "Servicios para empresas", en: "Business services" },
 };
 
-export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalogoInicial: string | null; placeTotals?: Record<string, number | null>; prosTotal?: number | null }) {
+export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
   // pre-renderiza en una capa de módulos donde el registro de servicios está
   // vacío: pintaba el catálogo fijo y, al hidratar, los diez grupos cambiaban de
@@ -112,7 +110,15 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
   // corte sin trabajo que hacer.
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const categoryCatalogVersion = JSON.stringify(customCategories);
-  const placeSectionsShown = useVisiblePlaceSections(placeTotals);
+  // Every directory section that is ON is a category here, with or without places yet (owner 2026-12-07): a section with
+  // no listings still leads to its page, which shows the calm empty state. Built from static data only, so the first paint
+  // is the final list (no counts from the database, nothing appears after hydration). Sections that are OFF (health
+  // while DIR_HEALTH_ENABLED is off, everything in production) are not offered: their pages answer 404.
+  const placeSectionsShown = useMemo(() => {
+    const on = directorySections as readonly string[];
+    const extra = on.filter((s) => !CURATED_PLACE_SECTIONS.includes(s));
+    return [...CURATED_PLACE_SECTIONS.filter((s) => on.includes(s)), ...extra].filter((s) => DIRECTORY_SECTION_LABELS[s] && placeSection(s));
+  }, [directorySections]);
   const en = locale === "en";
   const etiqueta = (id: string) => esLugar(id) ? ((DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id) : getCategoryLabel(id, locale);
   const enlace = (id: string) => esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
@@ -225,6 +231,7 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
   const servicesTitle = en ? "Services" : "Servicios";
   const serviceSearchPlaceholder = locale === "en" ? "What service are you looking for?" : "¿Qué servicio está buscando?";
   const serviceResultsTitle = locale === "en" ? "Matching services" : "Servicios encontrados";
+  const allCategoriesTitle = en ? "All services" : "Todos los servicios";
 
   function submitSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -273,7 +280,6 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
               </div>
             </form>
   );
-  const hayNegocios = placeSectionsShown.length > 0;
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <div className="hidden lg:block">
@@ -383,44 +389,24 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
                 );
               })}
             </section>
-          ) : mobileGroup && hayNegocios ? (
-            // Directory on (owner 2026-11-26): inside a group the services are photo tiles too, like the groups — the
-            // service's own photo, else the group's. "Todos los servicios de X" leads the page as a link.
-            <section className="mx-4 mt-3" data-group-service-tiles>
-              <Link href={`/profesionales?grupo=${mobileGroup.key}`} className="mb-3 inline-flex items-center gap-1 text-[15px] font-bold text-[#0083b0]">
-                {tp("allGroupServices", { group: mobileGroup.label })}<ChevronRight className="h-4 w-4" aria-hidden />
-              </Link>
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {mobileGroup.visibleIds.map((id) => {
-                  const foto = categoryImageUrl(id)?.replace("w=1100", "w=500") ?? serviceGroupPhoto(mobileGroup.key, 500, mobileGroup.visibleIds);
-                  return (
-                    <li key={id}>
-                      <Link href={enlace(id)} data-group-service-row={id}
-                        className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-colors hover:border-[#009FD9]">
-                        {foto
-                          // eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL
-                          ? <img src={foto} alt="" loading="lazy" className="h-24 w-full object-cover sm:h-28" />
-                          : <span className="grid h-24 w-full place-items-center bg-[#eef8fc] text-[#009FD9] sm:h-28"><mobileGroup.Icon className="h-10 w-10" aria-hidden /></span>}
-                        <span className="flex min-w-0 flex-1 p-3 text-[15px] font-extrabold leading-tight text-[#162543] group-hover:text-[#0083b0] [overflow-wrap:anywhere]">{etiqueta(id)}</span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
           ) : mobileGroup ? (
-            <section className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              <Link
-                href={`/profesionales?grupo=${mobileGroup.key}`}
-                className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 text-[16px] font-extrabold leading-tight text-[#009FD9]"
-              >
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
-                  <mobileGroup.Icon className="h-[18px] w-[18px]" />
-                </span>
-                {tp("allGroupServices", { group: mobileGroup.label })}
-              </Link>
+            // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
+            // pharmacies...) is one more row and opens its own page.
+            <section data-group-service-rows className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
+              {/* "Todos los servicios de X" only for a group of trades: a group made only of places has no professional search. */}
+              {!mobileGroup.key.startsWith("lugares-") && (
+                <Link
+                  href={`/profesionales?grupo=${mobileGroup.key}`}
+                  className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 text-[16px] font-extrabold leading-tight text-[#009FD9]"
+                >
+                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
+                    <mobileGroup.Icon className="h-[18px] w-[18px]" />
+                  </span>
+                  {tp("allGroupServices", { group: mobileGroup.label })}
+                </Link>
+              )}
               {mobileGroup.visibleIds.map((id) => (
-                <Link key={id} href={enlace(id)} className="flex min-h-[62px] items-center border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
                   <span className="min-w-0 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">
                     {etiqueta(id)}
                   </span>
@@ -429,32 +415,27 @@ export function ServiciosClient({ catalogoInicial, placeTotals = {} }: { catalog
             </section>
           ) : (
             <>
-              {/* Owner 2026-11-26: the service groups look like the business tiles (photo, name, count). */}
-              <ul data-services-tiles className="mx-4 mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <p className="mx-4 mt-4 text-[15px] font-bold text-[#526277]">{allCategoriesTitle}</p>
+              <section data-services-groups className="mx-4 mt-2 overflow-hidden rounded border border-[#d7e1ea] bg-white">
                 {mobileGroups.map((group) => {
-                  const foto = serviceGroupPhoto(group.key, 500, group.ids);
                   const IconoGrupo = group.Icon;
                   return (
-                    <li key={group.key}>
-                      <button
-                        type="button"
-                        data-testid="services-mobile-group-option"
-                        onClick={() => selectGroup(group.key, true)}
-                        className="group flex h-full w-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white text-left shadow-sm transition-colors hover:border-[#009FD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]"
-                      >
-                        {foto
-                          // eslint-disable-next-line @next/next/no-img-element -- remote CDN photo
-                          ? <img src={foto} alt="" loading="lazy" className="h-24 w-full object-cover sm:h-28" />
-                          : <span className="grid h-24 w-full place-items-center bg-[#eef8fc] text-[#009FD9] sm:h-28"><IconoGrupo className="h-10 w-10" aria-hidden /></span>}
-                        <span className="flex min-w-0 flex-1 flex-col gap-0.5 p-3">
-                          <span className="text-[15px] font-extrabold leading-tight text-[#162543] group-hover:text-[#0083b0] [overflow-wrap:anywhere]">{group.label}</span>
-                          <span className="text-xs font-semibold text-[#0083b0]">{tp("servicesCount", { count: group.visibleIds.length })}</span>
-                        </span>
-                      </button>
-                    </li>
+                    <button
+                      key={group.key}
+                      type="button"
+                      data-testid="services-mobile-group-option"
+                      onClick={() => selectGroup(group.key, true)}
+                      className="flex min-h-[62px] w-full items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 text-left last:border-b-0"
+                    >
+                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
+                        <IconoGrupo className="h-[18px] w-[18px]" />
+                      </span>
+                      <span className="min-w-0 flex-1 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">{group.label}</span>
+                      <ChevronRight className="h-6 w-6 shrink-0 text-[#c2c7cc]" />
+                    </button>
                   );
                 })}
-              </ul>
+              </section>
             </>
           )}
         </section>

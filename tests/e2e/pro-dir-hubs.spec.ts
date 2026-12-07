@@ -1,17 +1,12 @@
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { test, expect } from "playwright/test";
 import { expectNoHorizontalOverflow, gotoOK, isMobileProject, waitForInteractivePage } from "./helpers";
-import { dirDb, hideSeededPlaces, label, seedPlace } from "./pro-dir-fixture";
 
 // IA 2026-11-21 (owner decision): "Lugares" hub, "Para negocios y profesionales" page and the Categorias menu.
 // Owner of those two pages in verify-app-surface-ownership.mjs. Needs the directory ON (DIR_ENABLED): without it the
 // hubs answer 404 and the navbar keeps the classic "Explorar" menu (covered by public-smoke).
-// The Categorías page offers a business tile only for a section whose total is above 0 (the total is cached on the server for
-// ten minutes). The local stack has no OSM seed, so one synthetic published place is created before any test visits /servicios.
-test.beforeAll(async () => {
-  await seedPlace(dirDb(), { slug: `e2e-hubs-${label()}`, vertical: "restaurant", name: `E2E Hubs ${label()}`, adminArea1: "Heredia" });
-});
-test.afterAll(() => hideSeededPlaces());
+// Owner 2026-12-07: every directory section that is on is a category of /servicios whether or not it has places yet, so
+// nothing is seeded here: the local stack has no OSM data and the place categories must still be offered.
 
 for (const language of ["es", "en"] as const) {
   const prefix = language === "en" ? "/en" : "";
@@ -28,11 +23,19 @@ for (const language of ["es", "en"] as const) {
   });
 }
 
-// Categorías (2026-11-23, Yelp style): the directory sections are a grid of brand tiles ("Empresas") ABOVE the professional
-// categories, each section once; the professional groups no longer repeat them. A section whose total is a confirmed 0 is
-// not offered, so the tiles asserted are the ones present, never a fixed list.
-const ALL_SECTIONS = ["restaurantes", "cafes", "supermercados", "pulperias", "ferreterias", "farmacias", "gasolineras", "talleres", "parqueos", "lavacar", "bancos", "hospedaje", "atracciones", "tours", "salud", "gimnasios", "veterinarias", "belleza",
-  "tiendas", "centros-comerciales", "mercados-y-carnicerias", "tramites", "educacion", "transporte"];
+// Phones (owner 2026-12-07): /servicios is production's list of group rows (icon, name, chevron), never photo tiles.
+test("phone /servicios: group rows like production; Comida y bebida opens its places even without listings", async ({ page }, testInfo) => {
+  test.skip(!isMobileProject(testInfo), "Phone layout only");
+  await gotoOK(page, "/servicios");
+  await waitForInteractivePage(page);
+  await expect(page.locator("[data-services-tiles], [data-group-service-tiles], [data-place-tiles]")).toHaveCount(0);
+  await expect(async () => {
+    await page.getByTestId("services-mobile-group-option").filter({ hasText: /Comida y bebida/ }).first().click({ timeout: 5_000 });
+    await expect(page.locator('[data-group-service-rows] a[href$="/restaurantes"]')).toBeVisible({ timeout: 4_000 });
+  }).toPass({ timeout: 40_000 });
+  for (const s of ["cafes", "supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Todos los servicios de/ })).toHaveCount(0);
+});
 
 test("desktop navbar: Servicios is a link to the service categories; the directory sections are categories inside it", async ({ page }, testInfo) => {
   test.skip(isMobileProject(testInfo), "Desktop navigation only");
