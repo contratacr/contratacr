@@ -144,6 +144,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   const [unavailable, setUnavailable] = useState(false);
   // «Buscar en esta zona» appears only after a USER move; programmatic fits set this.
   const suppressMoveRef = useRef(false);
+  const userMoveRef = useRef(false);
 
   function setSearchAreaVisible(visible: boolean) {
     setShowArea(visible);
@@ -350,7 +351,14 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       if (target?.closest?.(".ccr-pin, .ccr-popwrap")) return;
       hidePopup();
     });
-    map.on("moveend", () => { if (!suppressMoveRef.current) setSearchAreaVisible(true); });
+    // Only a gesture by the person (touch, drag, wheel) counts: camera moves made by the page (fit to results,
+    // re-framing for the sheet) carry no originalEvent, so they never offer «Buscar en esta zona».
+    map.on("movestart", (e) => { userMoveRef.current = Boolean((e as { originalEvent?: unknown }).originalEvent); });
+    map.on("moveend", () => {
+      const byUser = userMoveRef.current;
+      userMoveRef.current = false;
+      if (byUser && !suppressMoveRef.current) setSearchAreaVisible(true);
+    });
     return map;
   }
 

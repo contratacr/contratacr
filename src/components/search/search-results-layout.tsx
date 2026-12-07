@@ -248,7 +248,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     if (typeof window === "undefined") return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    const frame = window.requestAnimationFrame(() => setAreaSearching(false));
+    const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); });
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
 
@@ -573,7 +573,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             se vino a ver. Con 3:2 la lista crece con la pantalla y se detiene en
             max-w-4xl: más ancha que eso, una tarjeta de profesional deja el
             nombre a un lado y los botones al otro con un desierto en medio. */}
-        <aside className="min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2]">
+        <aside className="max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2]">
           <div className="relative isolate h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:bg-transparent">
             {map ?? <SearchMapPanel apiKey={apiKey} professionals={mapData} locale={locale} numbering={numbering} focusTarget={mapFocusTarget} />}
           </div>
@@ -704,7 +704,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             <div className="pointer-events-auto flex gap-2">{floatingFilters}</div>
           </div>
         )}
-        {searchAreaVisible && (
+        {searchAreaVisible && !dragging && heightFr <= CARD_PEEK + 0.05 && (
         <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+132px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center px-4 lg:hidden`}>
           <button
             type="button"

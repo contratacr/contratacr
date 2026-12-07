@@ -255,7 +255,7 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
           </li>
         ))}
       </ul>
-      <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 px-3 pb-1.5 pt-2 lg:hidden", floating && "rounded-[10px] border border-[#d7dde3] bg-white pl-2 pr-2 transition-[padding] duration-300", floating && "py-1")}>
+      <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 px-3 pb-1.5 pt-2 lg:hidden", floating && "rounded-xl border border-[#d7dde3] bg-white pl-2 pr-2 shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition-[padding] duration-300", floating && "py-1")}>
         {/* Search and map screens (owner 2026-11-26): ← goes back to wherever the person was; straight in, to the home. */}
         {floating ? (
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
