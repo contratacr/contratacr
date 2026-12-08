@@ -616,9 +616,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const contextoBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale) : null;
   const contextoDirectorio = contextoBusqueda ? null : contextoDeDirectorioDesdeUrl(pathname, currentSearchParams, locale);
   const contextoInicial = contextoBusqueda
-    ? { ...contextoBusqueda, ubicacion: contextoBusqueda.ubicacion || TODO_EL_PAIS }
+    ? { ...contextoBusqueda, ubicacion: contextoBusqueda.ubicacion }
     : contextoDirectorio
-      ? { servicio: contextoDirectorio.servicio, categoriaId: null, ubicacion: contextoDirectorio.ubicacion || TODO_EL_PAIS, ubicacionSel: null, coords: null }
+      ? { servicio: contextoDirectorio.servicio, categoriaId: null, ubicacion: contextoDirectorio.ubicacion, ubicacionSel: null, coords: null }
       : null;
   const [searchQuery, setSearchQuery] = useState(contextoInicial?.servicio ?? "");
   const [searchListDominant, setSearchListDominant] = useState(false);
@@ -882,14 +882,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       if (!enBusqueda && contextoDirectorioActual) {
         setSearchQuery(contextoDirectorioActual.servicio);
         setSearchCategoryId(null);
-        setNavLocation(contextoDirectorioActual.ubicacion || TODO_EL_PAIS);
+        setNavLocation(contextoDirectorioActual.ubicacion);
         setNavLocationSel(null);
         setNavCurrentCoords(null);
         return;
       }
       setSearchQuery(headerGroupLabel ? "" : explicitHeaderService);
       setSearchCategoryId(headerCategoryId && headerCategoryId !== "todas" ? headerCategoryId : null);
-      setNavLocation(explicitHeaderLocation || TODO_EL_PAIS);
+      setNavLocation(explicitHeaderLocation);
       setNavLocationSel(headerLocationSuggestion);
       setNavCurrentCoords(headerCoordinates);
     });
