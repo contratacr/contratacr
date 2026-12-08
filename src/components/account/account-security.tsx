@@ -416,12 +416,11 @@ export function AccountSecuritySection({ showHeading = true }: { showHeading?: b
                 </div>
               </div>
             ) : (
-              /* EN GRIS Y SEPARADO, no en azul de marca justo debajo de
-                 «Guardar»: eran dos acciones distintas con el mismo aspecto y
-                 el enlace quedaba pegado al botón, así que al intentar cambiar
-                 la contraseña aquí mismo se terminaba pidiendo el correo de
-                 restablecer. El primario es guardar; esto es la salida. */
-              <button type="button" onClick={sendReset} disabled={resetBusy} className="mt-3 self-start pt-3 text-xs text-[#68778d] hover:text-[#374151] hover:underline disabled:opacity-60">
+              /* Se ve como ENLACE (azul de marca, subrayado, cursor de mano) para que
+                 se note que se puede pulsar. Sigue SEPARADO del botón «Guardar»
+                 (mt-3 pt-3) para no confundirlas: guardar es la acción primaria
+                 y esto es la salida si no recuerda la contraseña actual. */
+              <button type="button" onClick={sendReset} disabled={resetBusy} className="mt-3 cursor-pointer self-start pt-3 text-sm font-semibold text-[#009FD9] underline underline-offset-4 hover:text-[#007BB0] disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">
                 {resetBusy ? t("sending") : t("forgotPassword")}
               </button>
             )}
