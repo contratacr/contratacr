@@ -1,4 +1,5 @@
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { getCantonBySlugOrId, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 
 /**
@@ -101,7 +102,8 @@ export function rutaDeBusqueda(params: URLSearchParams | Record<string, string |
   const province = provinciaValor && provinciaValor !== "todas" ? getProvinceBySlugOrId(provinciaValor) : undefined;
   const cantonValor = p.get("canton");
   const canton = province && cantonValor && cantonValor !== "todos" ? getCantonBySlugOrId(province, cantonValor) : undefined;
-  if (categoria && categoria !== "todas") tramos.push(categorySlug(categoria));
+  // A duplicate service id (service-id-aliases.ts) goes straight to its live id: one redirect, never two.
+  if (categoria && categoria !== "todas") tramos.push(categorySlug(canonicalServiceId(categoria)));
   else if (province) tramos.push(SIN_SERVICIO);
   if (province) tramos.push(province.slug);
   if (canton?.slug) tramos.push(canton.slug);

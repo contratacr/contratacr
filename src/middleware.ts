@@ -7,6 +7,7 @@ import { MIDDLEWARE_PRINT_ROUTES, PRINT_NONCE_HEADER, newPrintNonce, printConten
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
 import { createServerClient } from "@supabase/ssr";
 import { categorySlug, idDesdeDireccion } from "@/lib/data/category-slug";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { ALL_CATEGORIES } from "@/lib/data/categories";
 import { RAIZ_DE_BUSQUEDA, SIN_SERVICIO, esProvinciaDeRuta, filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
@@ -417,6 +418,17 @@ export async function middleware(request: NextRequest) {
     // aunque la cookie diga inglés (ver el bloque «Sin prefijo = español» abajo).
     const idioma = busqueda[1] ?? "es";
     const [, , primero, segundo] = busqueda;
+    // A duplicate service id (taxonomy 2026-12-09, service-id-aliases.ts): 308 to the live id's address in one hop, with
+    // the same provincia/cantón and parameters. Hidden duplicates would otherwise read as a profile slug and 404.
+    if (primero && primero.toLowerCase() !== SIN_SERVICIO) {
+      const id = idDesdeDireccion(primero.toLowerCase());
+      const vivo = canonicalServiceId(id);
+      if (vivo !== id) {
+        const destino = request.nextUrl.clone();
+        destino.pathname = pathname.replace(/\/profesionales\/[^/?#]+/, `/profesionales/${categorySlug(vivo)}`);
+        return NextResponse.redirect(destino, 308);
+      }
+    }
     if (!primero && conFiltrosEnParametros) {
       const bonita = rutaDeBusqueda(request.nextUrl.searchParams);
       if (bonita.split("?")[0] !== RAIZ_DE_BUSQUEDA) return NextResponse.redirect(new URL(rutaConIdioma(busqueda[1], bonita), request.url), 308);

@@ -10,6 +10,10 @@
 //   osm-filter-attributes.mjs  (cuisines, sodas, bank/fuel brand, grocery chain, MEP, cabinas; migration 546)
 //   backfill-menu-links.mjs    (attributes.menuUrl from the OSM menu tags)
 //   backfill-contacts.mjs      (phone, WhatsApp and social links of places imported before 2026-11-27)
+//   taxonomy-reclassify.mjs    (taxonomy steps 3-4, 2026-12-09: OSM subtypes split out of «Otra tienda» and neighbours,
+//                               greengrocers → Mercados and tiles → Ferreterías through dir_import_reclassify, wholesale,
+//                               vegetarian; name rules: government institutions, restaurant cuisines, bars out of cafés.
+//                               Prints counts and samples per rule; its dry run executes the writes and rolls them back)
 // All scripts are dry-run by default, idempotent (deterministic action ids through dir_place_mutate) and touch only
 // unclaimed places without a manager. This wrapper:
 //   * refuses anything but target "test" and a SUPABASE_DB_URL whose project ref is oqheayqqprpciqdvdaqo
@@ -98,6 +102,8 @@ const steps = [
   ["osm-filter-attributes.mjs", ["--pois", pois, ...mode], env],
   ["backfill-menu-links.mjs", ["--pois", pois, ...mode], env],
   ["backfill-contacts.mjs", ["--pois", pois, ...mode], env],
+  // After the filters: OSM cuisines win, the name only fills restaurants that still have none.
+  ["taxonomy-reclassify.mjs", ["--pois", pois, ...mode], env],
 ];
 let failed = false;
 for (const [script, scriptArgs, scriptEnv] of steps) {

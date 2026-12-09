@@ -55,7 +55,8 @@ export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = {
   hotel: ["hoteles", "hospedaje en hotel", "hotel accommodation"],
   cabina: ["cabinas", "alquiler de cabinas", "cabinas de hospedaje", "vacation cabins"],
   hostel: ["hostales", "hostal", "albergue turistico", "hostels"],
-  airbnb: ["alquiler tipo airbnb", "alojamiento airbnb", "vacation rental"],
+  // Label «Casas y apartamentos por días» since 2026-12-09 (no platform names); the platform word stays searchable.
+  airbnb: ["airbnb", "alquiler tipo airbnb", "alojamiento airbnb", "alquiler vacacional", "casa por dias", "apartamento por dias", "vacation rental"],
   accesorios_para_bicicletas: ["accesorios de bici", "accesorios para cleta", "bike accessories"],
   miel: ["miel de abeja", "miel pura", "bee honey"],
   cacao: ["cacao en grano", "cacao puro", "cocoa beans"],

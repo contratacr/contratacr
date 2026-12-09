@@ -166,7 +166,15 @@ test("2026-11-26 sections: atracciones, tiendas, centros comerciales, mercados, 
   assert.deepEqual(c({ shop: "mall", name: "Multiplaza Escazú" }), ["mall", "mall"]);
   assert.deepEqual(c({ shop: "butcher" }), ["food_shop", "butcher"]);
   assert.deepEqual(c({ amenity: "marketplace" }), ["food_shop", "market"]);
-  assert.equal(verticalFromTags({ shop: "greengrocer" }), "grocery");
+  // 2026-12-09 taxonomy: greengrocers are food shops; wholesale stays in supermarkets as format wholesale.
+  assert.deepEqual(c({ shop: "greengrocer" }), ["food_shop", "greengrocer"]);
+  assert.deepEqual(classifyTags({ shop: "wholesale", name: "PriceSmart" }), { vertical: "grocery", attributes: { format: "wholesale" } });
+  assert.deepEqual(c({ shop: "pastry" }), ["cafe_bar", "pastry"]);
+  assert.deepEqual(c({ shop: "bed" }), ["retail", "mattress"]);
+  assert.deepEqual(c({ shop: "telecommunication" }), ["retail", "telecom"]);
+  assert.deepEqual(c({ shop: "copyshop" }), ["retail", "copyshop"]);
+  assert.deepEqual(c({ shop: "tiles" }), ["hardware", "tiles"]);
+  assert.deepEqual(c({ natural: "cave_entrance", name: "Cueva" }), ["attraction", "cave"]);
   assert.deepEqual(c({ amenity: "townhall" }), ["government", "municipality"]);
   assert.deepEqual(c({ office: "government", name: "Dirección General de Migración" }), ["government", "registry"]);
   assert.deepEqual(c({ amenity: "police" }), ["government", "police"]);

@@ -16,7 +16,14 @@ export type CategoryBusinessLink = { section: string; direct: boolean };
  * (AGENTS.md: ids keep their professionals). Trades done for the client (cakes to order, grooming, pet sitting) are NOT
  * here: they stay services and only link to a section in CATEGORY_LINKS below.
  */
-export type LegacyBusinessCategory = { section: string; vertical: string; kind?: string };
+export type LegacyBusinessCategory = {
+  section: string;
+  vertical: string;
+  kind?: string;
+  /** Taxonomy 2026-12-09 (step 5): the category is ONE subcategory of the section, so its page lists only that subtype
+   *  (`kind` or `cuisine`, the section's own filters). Without it, the page lists the whole section as before. */
+  filter?: { kind?: string; cuisine?: string };
+};
 export const LEGACY_BUSINESS_CATEGORIES: Readonly<Record<string, LegacyBusinessCategory>> = {
   restaurantes_comida: { section: "restaurantes", vertical: "restaurant" },
   cafeterias: { section: "cafes", vertical: "cafe_bar", kind: "cafe" },
@@ -30,6 +37,22 @@ export const LEGACY_BUSINESS_CATEGORIES: Readonly<Record<string, LegacyBusinessC
   tiendas_mascotas: { section: "veterinarias", vertical: "vet_pets", kind: "pet_shop" },
   veterinaria: { section: "veterinarias", vertical: "vet_pets", kind: "veterinary" },
   optica_lentes: { section: "salud", vertical: "health", kind: "optician" },
+  // Taxonomy 2026-12-09 (step 5, owner OK). Duplicate ids of the business categories above (service-id-aliases.ts sends
+  // their pages to the live id; their providers still count as businesses of the section).
+  cafeteria: { section: "cafes", vertical: "cafe_bar", kind: "cafe" },
+  farmacia: { section: "farmacias", vertical: "pharmacy" },
+  gasolinera: { section: "gasolineras", vertical: "fuel" },
+  gimnasio: { section: "gimnasios", vertical: "fitness", kind: "gym", filter: { kind: "gym" } },
+  // Lodging types and cuisines that were services: each one points to its directory subcategory. Ids never change;
+  // «airbnb» is labelled «Casas y apartamentos por días» (no platform names, migration 700).
+  hotel: { section: "hospedaje", vertical: "lodging", kind: "hotel", filter: { kind: "hotel" } },
+  hostel: { section: "hospedaje", vertical: "lodging", kind: "hostel", filter: { kind: "hostel" } },
+  cabina: { section: "hospedaje", vertical: "lodging", kind: "cabins", filter: { kind: "cabins" } },
+  airbnb: { section: "hospedaje", vertical: "lodging", kind: "vacation_rental", filter: { kind: "vacation_rental" } },
+  pizzeria: { section: "restaurantes", vertical: "restaurant", filter: { cuisine: "pizza" } },
+  mariscos: { section: "restaurantes", vertical: "restaurant", filter: { cuisine: "mariscos" } },
+  comida_asiatica: { section: "restaurantes", vertical: "restaurant", filter: { cuisine: "asiatica" } },
+  comida_rapida: { section: "restaurantes", vertical: "restaurant", filter: { cuisine: "comida-rapida" } },
 };
 
 /** The business category of a provider: its MAIN category when it is a business (other professions never count), or null. */
@@ -40,6 +63,11 @@ export function legacyBusinessCategory(categoryId: string | null | undefined): s
 /** Old-model categories whose providers are listed inside a section ("veterinarias" → veterinaria, tiendas_mascotas). */
 export function legacyCategoriesForSection(section: string): string[] {
   return Object.entries(LEGACY_BUSINESS_CATEGORIES).filter(([, v]) => v.section === section).map(([id]) => id);
+}
+
+/** The subtype filter of a business category that is one subcategory of its section (hotel → kind hotel), or null. */
+export function sectionFilterForCategory(categoryId: string | null | undefined): { kind?: string; cuisine?: string } | null {
+  return (categoryId && LEGACY_BUSINESS_CATEGORIES[categoryId]?.filter) || null;
 }
 
 /** The section a service category page becomes when its providers are businesses (business categories only). */

@@ -14,7 +14,8 @@ import {PlaceResultRow} from './place-result-row';
  * (open now, order, area) go to dir_search; price level and takeout are attributes of the place, applied here over the
  * loaded page (honest: only the places loaded are filtered). Sponsored sections do not exist in the data, so none is drawn.
  */
-export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews'};
+// kind/cuisine (taxonomy 2026-12-09): a service category that is one subcategory of the section (hotel, pizzería) lists only it.
+export type PlaceFilters={abierto?:boolean;nivel?:number[];llevar?:boolean;orden?:'relevance'|'rating'|'distance'|'reviews';kind?:string;cuisine?:string};
 export type PlaceResults={section:string;label:string;sectionHref:string;items:PlaceSearchItem[];extras:Record<string,CardExtra>;total:number;failed:boolean};
 const LIMIT=40;
 
@@ -28,6 +29,8 @@ export async function loadPlaceResults(q:string|undefined,section:string,locale:
  const params=Object.fromEntries(new URLSearchParams(sectionHref.split('?')[1]??'')) as Record<string,string>;
  params.limit=String(LIMIT);
  if(f.abierto)params.openNow='1';
+ if(f.kind)params.kind=f.kind;
+ if(f.cuisine)params.cuisine=f.cuisine;
  const hasPoint=!!params.lat&&!!params.lng;
  if(f.orden==='rating')params.sort='best_rated';
  else if(f.orden==='distance'&&hasPoint)params.sort='distance';

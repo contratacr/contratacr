@@ -90,7 +90,9 @@ for (const g of c.CATEGORY_GROUPS) add(c.getCategoryGroupLabel(g.id, "es"), `gru
 // Services hidden from the menus because a business section covers them (SERVICE_MENU_HIDE) are production catalogue
 // entries; they are listed but not compared (their production icon is the group's).
 const { SERVICE_MENU_HIDE } = await jiti.import(path.join(root, "src/lib/directory/directory-groups.ts"));
-for (const item of c.ALL_CATEGORIES) if (!SERVICE_MENU_HIDE.has(item.id)) add(c.getCategoryLabel(item.id, "es"), `servicio ${item.id}`, v.categoryPhoto(item.id), v.categoryIcon(item.id));
+// Duplicate ids (service-id-aliases.ts, taxonomy 2026-12-09) are hidden and show their live service's name: not a tile.
+const aliases = (await jiti.import(path.join(root, "src/lib/data/service-id-aliases.ts"))).SERVICE_ID_ALIASES;
+for (const item of c.ALL_CATEGORIES) if (!SERVICE_MENU_HIDE.has(item.id) && !aliases[item.id]) add(c.getCategoryLabel(item.id, "es"), `servicio ${item.id}`, v.categoryPhoto(item.id), v.categoryIcon(item.id));
 for (const [label, entries] of byLabel) {
   if (entries.length < 2) continue;
   const photos = new Set(entries.map((e) => e.photo).filter(Boolean));

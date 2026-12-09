@@ -48,6 +48,7 @@ import { treeGroup, treeGroupLabel } from "@/lib/directory/group-tree";
 import { loadPlaceResults, PlaceResultsMobile, type PlaceFilters } from "@/components/directory/place-results";
 import { ResultChips } from "@/components/directory/result-chips";
 import { TAKEOUT_SECTIONS } from "@/lib/directory/section-filters";
+import { sectionFilterForCategory } from "@/lib/directory/service-business-sections";
 
 interface SearchPageProps {
   searchParams: Promise<{
@@ -380,6 +381,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     // «Para llevar» only exists for food and drink sections (owner 2026-12-09); elsewhere an old URL value is ignored.
     llevar: (params.llevar === "1" || params.mod === "takeout") && TAKEOUT_SECTIONS.has(businessSection ?? ""),
     orden: params.orden === "rating" || params.orden === "distance" || params.orden === "reviews" ? params.orden : "relevance",
+    // Taxonomy 2026-12-09: «Hotel», «Pizzería»… list only their subcategory of the section.
+    ...(sectionFilterForCategory(params.categoria) ?? {}),
   };
   // Same 1.8 s race as the business mix: the list never waits for them (desktop ignores this block).
   const placeResults = directoryOn && businessSection && currentPage === 1

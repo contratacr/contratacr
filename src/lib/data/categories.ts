@@ -1,5 +1,6 @@
 import { hasBrokenVisibleText, repairVisibleText } from "@/lib/text/repair-visible-text";
 import { SERVICE_SEARCH_ALIASES } from "@/lib/data/service-search-aliases";
+import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 
 export type CategoryItem = {
   id: string;
@@ -1728,7 +1729,17 @@ export function esServicioDelCatalogo(id: string): boolean {
 }
 
 /* ─── Get category label from ID (locale-aware) ─── */
+/** Listed in the catalogue right now (code or admin-created, not flagged hidden in the database). */
+function isVisibleCategoryId(id: string): boolean {
+  if (CATEGORY_FEATURE_OVERRIDES.get(id)?.isHidden === true || CATEGORY_CATALOG_OVERRIDES.get(id)?.isHidden === true) return false;
+  return ALL_CATEGORIES.some((c) => c.id === id) || CUSTOM_CATEGORIES.some((c) => c.id === id);
+}
+
 export function getCategoryLabel(id: string, locale?: string): string {
+  // A duplicate id (service-id-aliases.ts, taxonomy 2026-12-09) shows its live service's name once it is hidden (migration
+  // 700). While it is still visible in the catalogue it keeps its own name, so a list never shows two identical rows.
+  const live = canonicalServiceId(id);
+  if (live !== id && !isVisibleCategoryId(id)) return getCategoryLabel(live, locale);
   const override = CATEGORY_CATALOG_OVERRIDES.get(id);
   if (override) {
     if (locale === "en" && override.labelEn) return repairCategoryLabel(override.labelEn);

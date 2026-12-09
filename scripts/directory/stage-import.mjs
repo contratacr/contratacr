@@ -79,7 +79,8 @@ const FIT_NAME=/\b(gym|gimnasio|fitness|crossfit|yoga|pilates|dojo|box|muay|kara
 const TOURS={museum:'museum',gallery:'gallery'};
 /** 2026-11-26 atracciones: OSM tourism/natural/leisure/boundary tags → kind (a tourism=attraction is refined by its name). */
 const ATTRACTION_TOURISM={viewpoint:'viewpoint',theme_park:'theme_park',zoo:'zoo',aquarium:'zoo'};
-const NATURAL_KIND={waterfall:'waterfall',hot_spring:'hot_spring',beach:'beach',volcano:'volcano',cave_entrance:'other'};
+// 2026-12-09 taxonomy (step 3): caves get their own kind (taxonomy-reclassify.mjs moves the ones imported as «other»).
+const NATURAL_KIND={waterfall:'waterfall',hot_spring:'hot_spring',beach:'beach',volcano:'volcano',cave_entrance:'cave'};
 export const attractionKindFromName=name=>{const f=fold(name);
  return /\b(catarata|cataratas|cascada|waterfall|falls|salto)\b/.test(f)?'waterfall':/\b(termal|termales|aguas termales|hot springs?)\b/.test(f)?'hot_spring'
   :/\b(volcan|volcano)\b/.test(f)?'volcano':/\b(parque nacional|national park|reserva|refugio|biological reserve|reserva biologica)\b/.test(f)?'national_park'
@@ -99,8 +100,12 @@ function attractionOf(t){
  return null;
 }
 const amenityIs=(t,v)=>t.amenity===v;
-/** 2026-11-26 tiendas: OSM shop → kind. shop=yes (no recognisable type) and services (laundry, repair…) are never retail. */
-const RETAIL={clothes:'clothes',boutique:'clothes',fashion:'clothes',fashion_accessories:'clothes',shoes:'shoes',electronics:'electronics',hifi:'electronics',
+/** 2026-11-26 tiendas: OSM shop → kind. shop=yes (no recognisable type) and services (laundry, repair…) are never retail.
+ *  2026-12-09 taxonomy (step 3, owner OK): the shop types that were flattened into a neighbour or «other» get their own kind
+ *  (second_hand, bags, telecom, video_games, photo, mattress, home_decor, outdoor, copyshop, baby, party, crafts, cosmetics,
+ *  musical_instrument, fabric, agrarian, garden_centre, medical_supply). RETAIL_BEFORE_TAXONOMY keeps the old value of each
+ *  so taxonomy-reclassify.mjs only moves places that still carry it. */
+export const RETAIL_BEFORE_TAXONOMY=Object.freeze({clothes:'clothes',boutique:'clothes',fashion:'clothes',fashion_accessories:'clothes',shoes:'shoes',electronics:'electronics',hifi:'electronics',
  radiotechnics:'electronics',mobile_phone:'mobile_phone',mobile_phone_accessories:'mobile_phone',telecommunication:'mobile_phone',furniture:'furniture',bed:'furniture',
  interior_decoration:'furniture',kitchen:'furniture',lighting:'furniture',houseware:'furniture',curtain:'furniture',household_linen:'furniture',books:'books',
  florist:'florist',toys:'toys',baby_goods:'toys',appliance:'appliance',computer:'computer',printer_ink:'computer',video_games:'computer',jewelry:'jewelry',
@@ -108,17 +113,43 @@ const RETAIL={clothes:'clothes',boutique:'clothes',fashion:'clothes',fashion_acc
  variety_store:'variety_store',department_store:'department_store',stationery:'stationery',copyshop:'stationery',bicycle:'bicycle',
  hairdresser_supply:'other',cosmetics:'other',perfumery:'other',musical_instrument:'other',music:'other',fabric:'other',sewing:'other',bag:'other',
  leather:'other',photo:'other',second_hand:'other',antiques:'other',frame:'other',agrarian:'other',garden_centre:'other',medical_supply:'other',
- tiles:'other',flooring:'other',collector:'other',religion:'other',swimming_pool:'other'};
-/** 2026-11-26 mercados y carnicerías (food shops other than supermarkets, bakeries and greengrocers, which keep their sections). */
-const FOOD_SHOP={butcher:'butcher',seafood:'seafood',cheese:'dairy',dairy:'dairy',deli:'deli',health_food:'natural',nutrition_supplements:'natural',farm:'market'};
+ tiles:'other',flooring:'other',collector:'other',religion:'other',swimming_pool:'other'});
+export const RETAIL=Object.freeze({...RETAIL_BEFORE_TAXONOMY,
+ second_hand:'second_hand',bag:'bags',leather:'bags',fashion_accessories:'bags',telecommunication:'telecom',video_games:'video_games',
+ photo:'photo',bed:'mattress',interior_decoration:'home_decor',houseware:'home_decor',curtain:'home_decor',household_linen:'home_decor',lighting:'home_decor',
+ outdoor:'outdoor',fishing:'outdoor',scuba_diving:'outdoor',copyshop:'copyshop',baby_goods:'baby',party:'party',craft:'crafts',art:'crafts',frame:'crafts',
+ cosmetics:'cosmetics',perfumery:'cosmetics',hairdresser_supply:'cosmetics',musical_instrument:'musical_instrument',music:'musical_instrument',
+ fabric:'fabric',sewing:'fabric',agrarian:'agrarian',garden_centre:'garden_centre',medical_supply:'medical_supply'});
+/** 2026-12-09 taxonomy: floor and tile shops are hardware («Pisos y azulejos»), no longer «Otra tienda». */
+const HARDWARE_TILES=new Set(['tiles','flooring']);
+/** 2026-11-26 mercados y carnicerías (food shops other than supermarkets and bakeries, which keep their sections). */
+// 2026-12-09 taxonomy: greengrocers left Supermercados for this section («Verdulerías y fruterías»).
+const FOOD_SHOP={butcher:'butcher',seafood:'seafood',cheese:'dairy',dairy:'dairy',deli:'deli',health_food:'natural',nutrition_supplements:'natural',farm:'market',greengrocer:'greengrocer'};
 const mallKind=t=>/\b(mall|multiplaza|city mall|terramall)\b/.test(fold(t.name))||Number(t['building:levels'])>=2?'mall':'plaza';
 /** 2026-11-26 trámites: public offices. office=government is refined by its name (registry / migration offices). */
 const governmentKind=t=>{const a=t.amenity;if(a==='townhall')return 'municipality';if(a==='post_office')return 'post_office';if(a==='courthouse')return 'court';if(a==='police')return 'police';
- return /\b(registro|migracion|dgme|tribunal supremo de elecciones|tse|pasaportes|licencias|cosevi)\b/.test(fold(t.name))?'registry':'office';};
+ return governmentKindFromName(t.name)??'office';};
+/** 2026-12-09 taxonomy (step 4, owner OK): an office=government place's kind from its name, or null («Otras oficinas de
+ *  gobierno»). Registry/migration offices keep their 2026-11-26 rule; municipalities by name; the national institutions
+ *  people go to (CCSS, ICE, AyA, INS, MOPT, IMAS, INDER, MAG, MEP, INA…) become «Instituciones». Short acronyms only match
+ *  as whole words of the folded name (\bice\b never matches «police» or «servicentro»). taxonomy-reclassify.mjs applies
+ *  the same rule to places imported as «office». */
+export const GOVERNMENT_INSTITUTION=/\b(ccss|caja costarricense|seguro social|ice|kolbi|instituto costarricense de electricidad|aya|a y a|acueductos y alcantarillados|ins|instituto nacional de seguros|mopt|ministerio de obras publicas|imas|instituto mixto de ayuda social|inder|instituto de desarrollo rural|mag|ministerio de agricultura|mep|ministerio de educacion|direccion regional de educacion|ina|instituto nacional de aprendizaje|minae|sinac|hacienda|ministerio de hacienda|tributacion|ministerio de salud|ministerio de trabajo|mtss|patronato nacional de la infancia|pani|inamu|invu|senasa|conapam|conavi|cnfl|jasec|esph|setena|inta|cnp|consejo nacional de produccion|inec|incop|japdeva|recope|bomberos)\b/;
+export function governmentKindFromName(name){
+ const f=fold(name);if(!f)return null;
+ if(/\b(registro|migracion|dgme|tribunal supremo de elecciones|tse|pasaportes|licencias|cosevi)\b/.test(f))return 'registry';
+ if(/^(municipalidad|concejo municipal|palacio municipal)\b/.test(f))return 'municipality';
+ if(/^correos\b|\bcorreos de costa rica\b/.test(f))return 'post_office';
+ if(/\b(fuerza publica|delegacion policial|delegacion de policia|policia|oij|organismo de investigacion judicial|policia de transito)\b/.test(f))return 'police';
+ if(/\b(tribunal(es)?|juzgados?|poder judicial)\b/.test(f))return 'court';
+ if(GOVERNMENT_INSTITUTION.test(f))return 'institution';
+ return null;
+}
 const EDUCATION={university:'university',college:'college',school:'school',kindergarten:'kindergarten',childcare:'kindergarten',language_school:'language_school',
  driving_school:'driving_school',music_school:'music_school'};
 const CAFE={cafe:'cafe',bar:'bar',pub:'pub',biergarten:'bar',ice_cream:'ice_cream'};
-const CAFE_SHOP={bakery:'bakery',pastry:'bakery',confectionery:'bakery',coffee:'coffee_shop',ice_cream:'ice_cream'};
+// 2026-12-09 taxonomy: pastry shops and confectioners are «Pastelerías y reposterías» (pastry), no longer bakeries.
+const CAFE_SHOP={bakery:'bakery',pastry:'pastry',confectionery:'pastry',coffee:'coffee_shop',ice_cream:'ice_cream'};
 // 2026-11-27 cleanup (owner: «A169 - DEPOSITO ADUANERO ENCASPI S.A.» under Supermercados): obvious mis-hits of the shop /
 // amenity tag, found by sampling every section. {reason, to} where to = {vertical, attributes} (moved) or null (not
 // listed). Applied first by classifyTags (future imports) and to imported places by osm-reclassify-cleanup.mjs.
@@ -146,7 +177,7 @@ export function osmMisHit(t={}){
   if(/^carniceria\b/.test(n))return {reason:'butcher_not_supermarket',to:{vertical:'food_shop',attributes:{kind:'butcher'}}};
   if(/^(bodega de )?(pescaderia|marisqueria)\b/.test(n))return {reason:'seafood_not_supermarket',to:{vertical:'food_shop',attributes:{kind:'seafood'}}};
   if(/^bazar\b/.test(n))return {reason:'variety_store_not_supermarket',to:{vertical:'retail',attributes:{kind:'variety_store'}}};
-  if(/^agroservicios?\b/.test(n))return {reason:'farm_supply_not_supermarket',to:{vertical:'retail',attributes:{kind:'other'}}};
+  if(/^agroservicios?\b/.test(n))return {reason:'farm_supply_not_supermarket',to:{vertical:'retail',attributes:{kind:'agrarian'}}};
  }
  return null;
 }
@@ -176,7 +207,10 @@ export function classifyTags(tags={}){
  if(['restaurant','fast_food','food_court'].includes(amenity))return {vertical:'restaurant'};
  if(CAFE[amenity])return {vertical:'cafe_bar',attributes:{kind:CAFE[amenity]}};
  if(CAFE_SHOP[shop])return {vertical:'cafe_bar',attributes:{kind:CAFE_SHOP[shop]}};
- if(['supermarket','greengrocer','wholesale'].includes(shop))return {vertical:'grocery'};
+ // 2026-12-09 taxonomy: wholesale stores are «Mayoristas y bodegas» (the grocery `format` key, schemas.ts); greengrocers are
+ // food shops (FOOD_SHOP below; osmMisHit above still catches butchers or bazaars tagged greengrocer).
+ if(shop==='supermarket')return {vertical:'grocery'};
+ if(shop==='wholesale')return {vertical:'grocery',attributes:{format:'wholesale'}};
  if(['convenience','general','kiosk'].includes(shop)||(inList(shop,['yes','variety_store','grocery','food'])&&CORNER_NAME.test(t.name??''))){
   const kind=shop==='kiosk'?'kiosk':/mini ?-?s[uú]per/i.test(t.name??'')?'minisuper':'pulperia';
   return {vertical:'convenience',attributes:{kind}};
@@ -206,6 +240,7 @@ export function classifyTags(tags={}){
  if(shop==='electrical')return {vertical:'hardware',attributes:{kind:'electrical'}};
  if(shop==='bathroom_furnishing')return {vertical:'hardware',attributes:{kind:'bathroom'}};
  if(shop==='trade')return {vertical:'hardware',attributes:{kind:'trade'}};
+ if(HARDWARE_TILES.has(shop))return {vertical:'hardware',attributes:{kind:'tiles'}};
  {const kind=attractionOf(t);if(kind)return {vertical:'attraction',attributes:{kind}};}
  if(TOURS[tourism])return {vertical:'tours',attributes:{kind:TOURS[tourism]}};
  if(shop==='travel_agency'||t.office==='travel_agent')return {vertical:'tours',attributes:{kind:'travel_agency'}};

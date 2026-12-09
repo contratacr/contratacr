@@ -12,6 +12,7 @@ import type { ProfessionalCardData, Certification } from "@/components/professio
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deriveDisplayPricing, type PricingType } from "@/lib/pricing";
 import { getCategoryLabel, getMatchingCategoryIds, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
+import { serviceIdsFor } from "@/lib/data/service-id-aliases";
 import { getProvinceById, PROVINCES, haversineKm } from "@/lib/data/cr-geography";
 import { languageSearchValues } from "@/lib/data/languages";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
@@ -301,9 +302,15 @@ function normalizeSearchFilters(filters: SearchFilters): SearchFilters {
   const modalities = [...new Set(filters.modalities ?? (
     filters.modality && filters.modality !== "any" ? [filters.modality] : []
   ))];
+  // Duplicate service ids (service-id-aliases.ts, taxonomy 2026-12-09): a search for the live id also matches the
+  // professionals saved under one of its duplicates, through the same OR filter a whole group uses.
+  const selectedIds = filters.categoryIds?.filter(Boolean).length
+    ? filters.categoryIds.filter(Boolean)
+    : filters.categoryId && filters.categoryId !== "todas" && serviceIdsFor(filters.categoryId).length > 1 ? [filters.categoryId] : [];
+  const expandedIds = [...new Set(selectedIds.flatMap(serviceIdsFor))];
   const normalized: SearchFilters = {
     categoryId: filters.categoryId || undefined,
-    categoryIds: filters.categoryIds?.filter(Boolean).length ? [...new Set(filters.categoryIds.filter(Boolean))] : undefined,
+    categoryIds: expandedIds.length ? expandedIds : undefined,
     provinceId: filters.provinceId || undefined,
     cantonId: filters.cantonId || undefined,
     sortBy: filters.sortBy || undefined,
@@ -640,7 +647,7 @@ async function searchProfessionalsUncached(
       if (filters.categoryId && filters.categoryId !== "todas") requestedCategoryIds.add(filters.categoryId);
       for (const id of filters.categoryIds ?? []) requestedCategoryIds.add(id);
       if (filters.query) {
-        for (const id of getMatchingCategoryIds(filters.query.trim())) requestedCategoryIds.add(id);
+        for (const id of getMatchingCategoryIds(filters.query.trim())) for (const same of serviceIdsFor(id)) requestedCategoryIds.add(same);
       }
       if (requestedCategoryIds.size > 0) {
         mapped = mapped.filter((p) => (p.professions ?? []).some((id) => requestedCategoryIds.has(id)));

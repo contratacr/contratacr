@@ -24,10 +24,12 @@ const { mergeSectionEntries, withoutDuplicatePros, phoneKey } = await import("..
 const { applyInput, summarize, categoryMap } = await import("./migrate-legacy-businesses.mjs");
 
 const categories = new Map(getAllCategories().map((c) => [c.id, c]));
+// Taxonomy 2026-12-09 (step 5): admin-created ids of the `categories` table (not in the code catalogue) that are businesses.
+const DATABASE_ONLY = new Set(["cafeteria", "farmacia", "gasolinera", "gimnasio", "hotel", "hostel", "cabina", "airbnb", "pizzeria", "mariscos", "comida_asiatica", "comida_rapida"]);
 
 test("every business category exists and points at a real section, vertical and kind", () => {
   for (const [id, m] of Object.entries(LEGACY_BUSINESS_CATEGORIES)) {
-    assert.ok(categories.has(id), `category ${id}`);
+    assert.ok(categories.has(id) || DATABASE_ONLY.has(id), `category ${id}`);
     const section = PLACE_SECTIONS.find((s) => s.section === m.section);
     assert.ok(section, `section ${m.section}`);
     assert.equal(section.id, m.vertical, `${id}: vertical of ${m.section}`);
