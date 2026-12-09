@@ -66,7 +66,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
 
   const body = (
     <div data-more-categories className="flex min-h-full flex-col bg-[#f4f7fa] text-[#162543]">
-      <header className="sticky top-0 z-10 flex items-center gap-3 border-b border-[#e5e9ee] bg-white px-4 py-3">
+      <header className={`${variant === "page" ? "" : "ccr-tope-seguro "}sticky top-0 z-10 flex items-center gap-3 border-b border-[#e5e9ee] bg-white px-4 py-3`}>
         {variant === "sheet" ? (
           <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-more-back className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]">
             <ArrowLeft className="h-5 w-5" aria-hidden />
@@ -102,5 +102,5 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   );
 
   if (variant === "page") return <main>{body}</main>;
-  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="ccr-tope-seguro fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]">{body}</div>;
+  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]">{body}</div>;
 }

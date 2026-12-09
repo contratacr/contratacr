@@ -942,7 +942,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     const roots = [document.documentElement, document.body];
     const updateHeaderHeight = () => {
       const mobile = window.matchMedia("(max-width: 1023px)").matches;
-      root.style.setProperty("--ccr-native-header-height", `calc(${mobile && showMobileNavbarSearch ? 124 : 64}px + var(--ccr-app-safe-top, 0px))`);
+      // Plain px (search-results-layout parses it); in the app the body rules in globals.css add the status-bar inset.
+      root.style.setProperty("--ccr-native-header-height", mobile && showMobileNavbarSearch ? "124px" : "64px");
       roots.forEach((item) => item.classList.toggle("ccr-mobile-navbar-search-visible", mobile && showMobileNavbarSearch));
     };
     updateHeaderHeight();
@@ -2736,7 +2737,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
             className={cn(
               // One full-screen surface: header and options enter together.
               // Once open, only the options scroll; the close control stays put.
-              "ccr-menu-completo ccr-tope-seguro lg:hidden fixed inset-0 z-[10060] flex flex-col bg-white !pb-0",
+              "ccr-menu-completo lg:hidden fixed inset-0 z-[10060] flex flex-col bg-white !pb-0",
               mobileOpen ? "ccr-menu-abierto visible pointer-events-auto" : "invisible pointer-events-none"
             )}
           >

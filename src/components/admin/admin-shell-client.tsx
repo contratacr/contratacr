@@ -83,7 +83,7 @@ function AdminShellContent({
   // window focus so resolving an item updates its badge.
   const en = useLocale() === "en";
   // Dark mobile admin header: light status-bar text in the iPhone app.
-  useDarkStatusBar(true);
+  useDarkStatusBar(true, true);
   const [counts, setCounts] = useState<Record<string, number>>(countsCache);
   const countsRef = useRef<Record<string, number>>(countsCache);
   useEffect(() => {

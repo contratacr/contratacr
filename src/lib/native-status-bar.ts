@@ -30,6 +30,9 @@ let applied: Promise<unknown> | null = null;
 /** Puts the iOS app web view under the status bar with dark text. Resolves when done (or at once off iOS). */
 export function applyAppStatusBar(): Promise<unknown> {
   if (!isIosApp()) return Promise.resolve();
+  // Normally already set by the head script in layout.tsx; scopes --ccr-app-safe-top to iOS (globals.css).
+  document.documentElement.classList.add("ccr-ios-app");
+  document.body.classList.add("ccr-ios-app");
   applied ??= run(async ({ StatusBar, Style }) => {
     await StatusBar.setOverlaysWebView({ overlay: true });
     await StatusBar.setStyle({ style: Style.Light });
@@ -41,16 +44,17 @@ export function applyAppStatusBar(): Promise<unknown> {
 let darkLayers = 0;
 
 /** Light status-bar text while a dark surface covers the top of the screen (iOS app only). */
-export function useDarkStatusBar(active: boolean) {
+export function useDarkStatusBar(active: boolean, phoneOnly = false) {
   useEffect(() => {
     if (!active || !isIosApp()) return;
+    if (phoneOnly && !window.matchMedia("(max-width: 1023px)").matches) return;
     darkLayers += 1;
     if (darkLayers === 1) void run(({ StatusBar, Style }) => StatusBar.setStyle({ style: Style.Dark }));
     return () => {
       darkLayers -= 1;
       if (darkLayers === 0) void run(({ StatusBar, Style }) => StatusBar.setStyle({ style: Style.Light }));
     };
-  }, [active]);
+  }, [active, phoneOnly]);
 }
 
 /** Same as useDarkStatusBar(true), for layers that mount only while open (a Radix portal). */

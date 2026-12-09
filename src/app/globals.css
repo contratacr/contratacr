@@ -148,11 +148,18 @@ body.ccr-native-app .ccr-app-header {
    other top bars / full-screen layers with `ccr-tope-seguro`, a transparent top border (the background paints under
    the border, and the element's own padding stays untouched). Layouts below the app header add it to
    --ccr-native-header-height. Android: env() is 0 there, so nothing changes. */
-html.ccr-native-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
+html.ccr-native-app { --ccr-app-safe-top: 0px; }
+/* ccr-ios-app: set by the head script (layout.tsx) and native-status-bar.ts; Android keeps 0 by construction. */
+html.ccr-native-app.ccr-ios-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
 body.ccr-native-app .ccr-app-header { padding-top: var(--ccr-app-safe-top); }
 html.ccr-native-app .ccr-tope-seguro { border-top: var(--ccr-app-safe-top) solid transparent !important; }
-/* The h-16 spacer pages put under the fixed app header grows by the inset with the header. */
-body.ccr-native-app .ccr-navbar-spacer { height: calc(4rem + var(--ccr-app-safe-top, 0px)); }
+/* The h-16 spacer pages put under the fixed app header grows by the inset with the header (:where keeps it below the
+   navbar's own 124px <style>, which also adds the inset). */
+:where(body.ccr-native-app) .ccr-navbar-spacer { height: calc(4rem + var(--ccr-app-safe-top, 0px)); }
+/* The message thread fills the screen from y=0 with the app header hidden: its white panel starts under the clock. */
+html.ccr-native-app.contratacr-chat-thread-open .direct-chat-shell--thread { border-top: var(--ccr-app-safe-top) solid transparent; }
+/* First-run prepaint (layout.tsx / mobile-app-bridge.tsx): its header row sits where the hydrated app header does. */
+html.ccr-native-app #ccr-native-first-run-prepaint { border-top: var(--ccr-app-safe-top) solid transparent; }
 /* Screens with no top bar of their own (no visible app header, no `ccr-tope-seguro` bar, not the map, not Pro which
    pads its own header): the page itself starts under the clock, so the status bar shows the page background. */
 body.ccr-native-app:not(:has(.ccr-tope-seguro, [data-quick-nav-floating], [data-independent-pro], [data-team-space])):is(:not(:has(.ccr-app-header:not(.hidden))), .ccr-native-fullscreen-route) {
@@ -369,6 +376,11 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
      cuadro y la hoja de resultados no cambia de alto al hidratar. */
   body.ccr-native-app.ccr-native-search-route {
     --ccr-native-header-height: calc(124px + var(--ccr-app-safe-top, 0px));
+  }
+  /* Map with the floating card: the card already sits at env(safe-area-inset-top) + 12px and the sheet's top gap
+     includes the inset, so this keeps its previous value. */
+  body.ccr-native-app.ccr-native-search-route:has([data-quick-nav-floating]) {
+    --ccr-native-header-height: 124px;
   }
 }
 
