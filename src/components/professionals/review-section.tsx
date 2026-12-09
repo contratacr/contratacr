@@ -15,6 +15,8 @@ import { nombreCorto } from "@/lib/nombre-corto";
 import { ALL_CATEGORIES, getCategoryLabel } from "@/lib/data/categories";
 import type { Review } from "@/lib/queries/professionals";
 import type { ProReviewVoteState, ReviewVoteResult } from "@/lib/directory/review-votes";
+import { HiredPrompt, ReviewFinder, ReviewReactions, filterReviews, type StarFilter } from "@/components/profile-page/review-extras";
+import { EMPTY_REACTIONS, type ReviewReactionMap } from "@/lib/directory/review-reactions";
 
 interface ReviewSectionProps {
   professionalId: string;
@@ -139,7 +141,22 @@ export function ReviewSection({
       return null;
     } catch { return "error"; }
   };
-  const shownReviews = directory ? sortReviews(reviews, sort, (id) => votes?.counts[id] ?? 0) : reviews;
+  // 2026-12-09 (directory on, Yelp pattern): «Gracias / Me encanta / Uy» (migration 720; hidden while it is not applied,
+  // read with the «Útil» state), search inside the reviews and a stars filter.
+  const [reactions, setReactions] = useState<ReviewReactionMap | null>(null);
+  useEffect(() => {
+    if (!directory || !reviewIdsKey) return;
+    let active = true;
+    fetch(`/api/review-reactions?kind=pro&ids=${encodeURIComponent(reviewIdsKey.split(",").slice(0, 50).join(","))}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { reactions?: ReviewReactionMap } | null) => { if (active && data?.reactions && typeof data.reactions === "object") setReactions(data.reactions); })
+      .catch(() => undefined);
+    return () => { active = false; };
+  }, [directory, reviewIdsKey, isAuthenticated]);
+  const [query, setQuery] = useState("");
+  const [stars, setStars] = useState<StarFilter>(0);
+  const sortedReviews = directory ? sortReviews(reviews, sort, (id) => votes?.counts[id] ?? 0) : reviews;
+  const shownReviews = directory ? filterReviews(sortedReviews, query, stars) : sortedReviews;
 
   const reviewRedirectPath =
     typeof window === "undefined"
@@ -169,7 +186,8 @@ export function ReviewSection({
 
       {/* Dejar o corregir la reseña va ARRIBA: quien entra a esta pestaña con algo
           que decir no debería recorrer toda la lista para encontrar dónde decirlo. */}
-      <div className="mb-6">
+      {directory && <div className="mb-4"><HiredPrompt en={locale === "en"} subject="pro" /></div>}
+      <div className="mb-6" {...(directory ? { id: "escribir-resena", "data-review-form-anchor": "" } : {})}>
         <LeaveReviewModal
           professionalId={professionalId}
           professionalName={professionalName}
@@ -182,6 +200,7 @@ export function ReviewSection({
       </div>
 
       {directory && reviews.length > 1 && <ReviewSortControl value={sort} onChange={setSort} />}
+      {directory && reviews.length > 1 && <ReviewFinder en={locale === "en"} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={shownReviews.length} total={reviews.length} />}
       <div className={directory ? "flex flex-col gap-3" : "flex flex-col gap-5"} data-review-list={directory ? sort : undefined}>
         {shownReviews.map((review) => {
           const clientName = nombreCorto(review.clientName === "Cliente" && locale === "en" ? "Client" : review.clientName);
@@ -198,6 +217,7 @@ export function ReviewSection({
               comment={locale === "en" ? translatedComments[review.id] ?? review.comment : review.comment}
               report={<button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration("reportReview")}</button>}
               helpful={directory ? (
+                <div className="flex flex-wrap items-start gap-2" data-review-actions>
                 <ReviewHelpfulButton
                   reviewId={review.id}
                   count={votes ? votes.counts[review.id] ?? 0 : null}
@@ -207,6 +227,11 @@ export function ReviewSection({
                   onToggle={() => toggleHelpful(review.id)}
                   loginReturn={() => `${window.location.pathname}?tab=resenas#resenas`}
                 />
+                <ReviewReactions kind="pro" reviewId={review.id} en={locale === "en"} signedIn={isAuthenticated}
+                  counts={reactions ? reactions[review.id] ?? EMPTY_REACTIONS : null}
+                  blocked={!!votes && (votes.self || votes.own.includes(review.id))}
+                  onChange={(next) => setReactions((prev) => prev && { ...prev, [review.id]: next })} />
+                </div>
               ) : undefined}
             />
           );

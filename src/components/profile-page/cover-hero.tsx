@@ -16,13 +16,14 @@ const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
 /** Identity-card pieces repeated by the cover (name, rating): kept for screen readers, hidden on phones. */
 export const CARD_HIDDEN_WITH_COVER='max-lg:sr-only';
 export const COVER_BUTTON='grid h-10 w-10 shrink-0 place-items-center rounded-full bg-black/45 text-white backdrop-blur-sm transition-colors hover:bg-black/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white';
-export function CoverHero({src,srcSet,alt,name,rating,photos,photosHref='#fotos',actions,en}:{
+export function CoverHero({src,srcSet,alt,name,rating,photos,photosHref='#fotos',onPhotos,actions,en}:{
  src:string;srcSet?:string;alt:string;
  /** Visual title only (aria-hidden): the page's h1 and rating line stay in the identity card, which hides them on
   *  phones with sr-only while the cover shows (CARD_HIDDEN_WITH_COVER), so readers hear them once. */
  name:ReactNode;
  rating:{average:number;label:string}|null;
  /** Number of photos; the pill shows only when there are photos to see. */photos:number;photosHref?:string;
+ /** Client pages whose photos live in a tab (professional «Casos»): a button instead of the anchor. */onPhotos?:()=>void;
  actions?:ReactNode;en:boolean;
 }){
  const sizes='100vw';
@@ -39,8 +40,9 @@ export function CoverHero({src,srcSet,alt,name,rating,photos,photosHref='#fotos'
    {rating&&<p aria-hidden="true" className="flex flex-wrap items-center gap-x-1.5 text-[14px] font-semibold" data-cover-rating>
     <span aria-hidden="true" className="flex items-center gap-0.5">{[1,2,3,4,5].map(i=><Star key={i} className={`h-4 w-4 ${rating.average>=i-0.25?'fill-[#ff9b32] text-[#ff9b32]':rating.average>=i-0.75?'fill-[#ff9b32]/60 text-[#ff9b32]':'fill-white/30 text-white/60'}`}/>)}</span>
     <span aria-hidden="true">{rating.average.toFixed(1)}</span><span aria-hidden="true">({rating.label})</span></p>}
-   {photos>0&&<a href={photosHref} data-cover-photos className="flex h-10 w-full items-center justify-center rounded-full bg-white/20 text-[14px] font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">
-    {photos===1?(en?'See the photo':'Ver la foto'):(en?`See all ${photos} photos`:`Ver las ${photos} fotos`)}</a>}
+   {photos>0&&(()=>{const cls='flex h-10 w-full items-center justify-center rounded-full bg-white/20 text-[14px] font-bold text-white backdrop-blur-sm transition-colors hover:bg-white/30 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white';
+    const label=photos===1?(en?'See the photo':'Ver la foto'):(en?`See all ${photos} photos`:`Ver las ${photos} fotos`);
+    return onPhotos?<button type="button" onClick={onPhotos} data-cover-photos className={cls}>{label}</button>:<a href={photosHref} data-cover-photos className={cls}>{label}</a>;})()}
   </div>
  </div>;
 }
