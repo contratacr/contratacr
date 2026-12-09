@@ -42,7 +42,7 @@ function useInPlace(after?:()=>void){
  const router=useRouter();
  const go:Go=href=>{router.replace(href,{scroll:false});after?.();};
  const samePage=(url:URL)=>url.origin===location.origin&&url.pathname===location.pathname;
- const onClickCapture=(e:React.MouseEvent)=>{
+ const onClick=(e:React.MouseEvent)=>{
   if(e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
   const a=(e.target as Element|null)?.closest?.('a[href]') as HTMLAnchorElement|null;
   if(!a||a.target==='_blank'||a.hasAttribute('download'))return;
@@ -62,7 +62,7 @@ function useInPlace(after?:()=>void){
   const qs=params.toString();
   go(qs?`${url.pathname}?${qs}`:url.pathname);
  };
- return {go,onClickCapture,onSubmitCapture};
+ return {go,onClick,onSubmitCapture};
 }
 
 function Menu({menu,openKey,setOpenKey,go}:{menu:ChipMenu;openKey:string|null;setOpenKey:(k:string|null)=>void;go:Go}){
@@ -84,7 +84,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
  const [openKey,setOpenKey]=useState<string|null>(null);
  const [failedKey,setFailedKey]=useState<string|null>(null);
  const root=useRef<HTMLDivElement>(null);
- const {go,onClickCapture}=useInPlace();
+ const {go,onClick}=useInPlace();
  useEffect(()=>{
   if(!openKey)return;
   const away=(e:PointerEvent)=>{const t=e.target as Element;if(!root.current?.contains(t))setOpenKey(null);};
@@ -110,7 +110,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
  const toggleChips=toggles.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active} onClick={x.needsLocation&&!x.active?askLocation(x):undefined} className={x.active?`${pill} border-[#009FD9] !bg-[#009FD9] text-white`:idle}>{x.active?<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>:x.needsLocation?<Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:null}{failedKey===x.key&&x.locationFailed?x.locationFailed:x.label}</a>);
  const nearChip=toggles[0]?.key==='near-me'?toggleChips[0]:null;
  const otherToggles=nearChip?toggleChips.slice(1):toggleChips;
- return <div ref={root} onClickCapture={onClickCapture} className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label={en?'Filters':'Filtros'} role="group">
+ return <div ref={root} onClick={onClick} className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label={en?'Filters':'Filtros'} role="group">
   {nearChip}
   {menus.map(m=><Menu key={m.key} menu={m} openKey={openKey} setOpenKey={setOpenKey} go={go}/>)}
   {otherToggles}
@@ -144,7 +144,7 @@ export function PlacesFiltersDrawer({title,closeLabel,children,groups}:{title:st
  groups?:{menus:ChipMenu[];toggles:ChipToggle[];togglesTitle:string;locationFailed:string}}){
  const [open,setOpen]=useState(false);
  const panel=useRef<HTMLDivElement>(null);
- const {go,onClickCapture,onSubmitCapture}=useInPlace(()=>setOpen(false));
+ const {go,onClick,onSubmitCapture}=useInPlace(()=>setOpen(false));
  useEffect(()=>{
   const show=()=>setOpen(true);
   window.addEventListener(OPEN_DIR_FILTERS,show);
@@ -158,7 +158,7 @@ export function PlacesFiltersDrawer({title,closeLabel,children,groups}:{title:st
   return ()=>document.removeEventListener('keydown',esc);
  },[open]);
  // CAPA_HOJA: above the mobile tab bar (data-directory-tabs), which otherwise covered the «Aplicar filtros» footer.
- return <div className={open?`fixed inset-0 ${CAPA_HOJA}`:'hidden'} data-dir-filters-drawer={open?'open':'closed'} onClickCapture={onClickCapture} onSubmitCapture={onSubmitCapture}>
+ return <div className={open?`fixed inset-0 ${CAPA_HOJA}`:'hidden'} data-dir-filters-drawer={open?'open':'closed'} onClick={onClick} onSubmitCapture={onSubmitCapture}>
   <div className="absolute inset-0 bg-black/40" onClick={()=>setOpen(false)} aria-hidden="true"/>
   <div ref={panel} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby="dir-filters-title" className="absolute inset-y-0 left-0 flex w-[88%] max-w-sm flex-col bg-white shadow-xl outline-none">
    <div className="flex h-14 shrink-0 items-center justify-between border-b border-[#eef2f6] px-4">

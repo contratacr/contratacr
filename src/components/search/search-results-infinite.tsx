@@ -24,6 +24,7 @@ export function SearchResultsInfinite({
   query,
   initialCount,
   initialOffset = 0,
+  rankOffset = 0,
   total,
   activeCategory,
   viewerProfileId,
@@ -37,6 +38,8 @@ export function SearchResultsInfinite({
   query: string;
   initialCount: number;
   initialOffset?: number;
+  /** Cards listed before these ones (a business section list): numbers continue after them, like the pins. */
+  rankOffset?: number;
   total: number;
   activeCategory?: string;
   viewerProfileId?: string;
@@ -232,7 +235,7 @@ export function SearchResultsInfinite({
               professional={item.professional}
               activeCategory={activeCategory}
               viewerProfileId={viewerProfileId}
-              rank={initialOffset + initialCount + index + 1}
+              rank={rankOffset + initialOffset + initialCount + index + 1}
               highlightMetric={highlightMetric}
               forceContactOnly={item.forceContactOnly}
               workStatus={item.workStatus ?? null}

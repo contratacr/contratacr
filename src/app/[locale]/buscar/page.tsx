@@ -45,6 +45,7 @@ import type { CardExtra } from "@/lib/directory/card-extras";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { loadPlaceResults, PlaceResultsMobile, type PlaceFilters } from "@/components/directory/place-results";
 import { ResultChips } from "@/components/directory/result-chips";
+import { TAKEOUT_SECTIONS } from "@/lib/directory/section-filters";
 
 interface SearchPageProps {
   searchParams: Promise<{
@@ -169,11 +170,11 @@ function KindLabel({ kind, locale }: { kind: "pro" | "biz"; locale: string }) {
 }
 
 /** `labeled`: the "Empresa" line of a service category's mix; a business section's own list has no labels (one list). */
-function BusinessMixCard({ item, extra, locale, labeled = true }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; labeled?: boolean }) {
+function BusinessMixCard({ item, extra, locale, labeled = true, rank }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; labeled?: boolean; rank?: number }) {
   return (
     <div id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
       {labeled && <KindLabel kind="biz" locale={locale} />}
-      <PlaceCard item={item} locale={locale} extra={extra} />
+      <PlaceCard item={item} locale={locale} extra={extra} rank={rank} />
     </div>
   );
 }
@@ -372,7 +373,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const placeFilters: PlaceFilters = {
     abierto: params.abierto === "1" || params.mod === "open",
     nivel: (params.nivel ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 4),
-    llevar: params.llevar === "1" || params.mod === "takeout",
+    // «Para llevar» only exists for food and drink sections (owner 2026-12-09); elsewhere an old URL value is ignored.
+    llevar: (params.llevar === "1" || params.mod === "takeout") && TAKEOUT_SECTIONS.has(businessSection ?? ""),
     orden: params.orden === "rating" || params.orden === "distance" || params.orden === "reviews" ? params.orden : "relevance",
   };
   // Same 1.8 s race as the business mix: the list never waits for them (desktop ignores this block).
@@ -422,14 +424,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     for (const key of Object.keys(numbering)) numbering[key] += sectionOffset;
     sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
   }
-  // The icon inside every pin: the business section, else the service's group icon (section-visuals.ts).
-  const mapPinIcon = businessSection
-    ? { kind: "section" as const, id: businessSection }
-    : selectedCategory
-      ? { kind: "category" as const, id: selectedCategory }
-      : selectedGroupId
-        ? { kind: "group" as const, id: selectedGroupId }
-        : undefined;
 
   // Con ?categoria= viene explícito. Si se buscó escribiendo el servicio, se
   // resuelve desde el texto para que la tarjeta destaque ese y no la lista
@@ -444,6 +438,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const activeCategoryId = params.categoria && params.categoria !== "todas"
     ? params.categoria
     : categoryFromText;
+  // The icon inside every pin: the business section, else the service's group icon (section-visuals.ts).
+  const mapPinIcon = businessSection
+    ? { kind: "section" as const, id: businessSection }
+    : activeCategoryId
+      ? { kind: "category" as const, id: activeCategoryId }
+      : selectedGroupId
+        ? { kind: "group" as const, id: selectedGroupId }
+        : undefined;
   const activeProvince = selectedProvinceId
     ? PROVINCES.find((p) => p.id === selectedProvinceId)
     : undefined;
@@ -765,9 +767,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   <div className="ccr-search-results-list -mx-4 flex min-h-full w-[calc(100%+2rem)] min-w-0 max-w-none flex-col gap-1.5 overflow-x-clip bg-white lg:mx-0 lg:min-h-0 lg:w-full lg:gap-3 lg:bg-transparent lg:overflow-visible">
                     <ContactAvailabilityProvider {...initialContacts}>
                     {/* The business section first, as ONE list: places and the section's providers ranked together. */}
-                    {sectionEntries.map((entry) => entry.kind === "place"
-                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={placeResults?.extras[entry.item.slug] ?? null} locale={locale} labeled={false} />
-                      : proCard(entry.pro))}
+                    {sectionEntries.map((entry, i) => entry.kind === "place"
+                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={placeResults?.extras[entry.item.slug] ?? null} locale={locale} labeled={false} rank={i + 1} />
+                      : proCard(entry.pro, i + 1))}
                     {hasSectionList && placeResults && placeResults.total > placeResults.items.length && (
                       <p data-section-more={placeResults.section} className="px-4 py-2 text-center lg:px-0">
                         <Link href={placeResults.sectionHref} className="inline-flex min-h-11 items-center gap-1 text-[14px] font-bold text-[#007fae] hover:underline">
@@ -796,6 +798,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       query={infiniteQuery}
                       initialCount={results.length}
                       initialOffset={resultOffset}
+                      rankOffset={sectionOffset}
                       total={orderedResults.length}
                       activeCategory={activeCategoryId}
                       viewerProfileId={viewerProfileId}

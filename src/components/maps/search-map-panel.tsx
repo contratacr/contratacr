@@ -26,7 +26,8 @@ import { esServicioDelCatalogo } from "@/lib/data/categories";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
 import { attachUserLocation } from "@/lib/maps/user-location";
-import { loadPinIcons, type PinIconKey } from "@/lib/maps/pin-glyphs";
+// Type only: the icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
+import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 
 export interface MapProfessional {
   id: string;
@@ -460,7 +461,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         libRef.current = lib;
         const draw = (glyph?: string) => { if (!cancelled) { try { renderMarkers(lib, glyph); } catch { setUnavailable(true); } } };
         // The icon renderer loads first, so every pin is drawn complete (never a plain pin that changes).
-        if (pinIcon) loadPinIcons().then((icons) => draw(icons(pinIcon))).catch(() => draw());
+        if (pinIcon) import("@/lib/maps/pin-glyphs").then(({ loadPinIcons }) => loadPinIcons()).then((icons) => draw(icons(pinIcon))).catch(() => draw());
         else draw();
       })
       .catch(() => { if (!cancelled) setUnavailable(true); });

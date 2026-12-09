@@ -5,6 +5,7 @@ import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
 import {SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
+import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 
 /**
  * Chips of the app results (phones, inside the draggable sheet header). Two modes:
@@ -76,8 +77,6 @@ export function ServiceChipExtras({auto=false,videoOk=false}:{auto?:boolean;vide
  </>;
 }
 
-/** Sections where «Para llevar» means something (food and drink). Owner 2026-12-09: never on a veterinary. */
-const TAKEOUT_SECTIONS=new Set(['restaurantes','cafes','pulperias','supermercados','mercados-y-carnicerias']);
 
 /** Place chips (owner 2026-12-09, Yelp): ONE «Filtros» chip with a count badge; the panel holds every filter together
  *  (Abierto ahora, Para llevar where it applies, Precio and Ordenar). Every change writes the URL in place. */

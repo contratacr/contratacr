@@ -51,3 +51,6 @@ export const MIN_VALUE_PLACES=5;
 export const OPEN_NOW_MIN_SHARE=0.3;
 export const OPEN_NOW_MIN_PLACES=20;
 export const openNowUseful=(s:SectionFilterStats|null)=>!!s&&s.total>0&&s.withHours>=OPEN_NOW_MIN_PLACES&&s.withHours/s.total>=OPEN_NOW_MIN_SHARE;
+
+/** Sections where «Para llevar» means something (food and drink). Owner 2026-12-09: never on a veterinary. */
+export const TAKEOUT_SECTIONS:ReadonlySet<string>=new Set(['restaurantes','cafes','pulperias','supermercados','mercados-y-carnicerias']);

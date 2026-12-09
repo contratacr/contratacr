@@ -14,7 +14,7 @@ import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
-import { loadPinGlyphs } from "@/lib/maps/pin-glyphs";
+// The pin icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import { attachUserLocation } from "@/lib/maps/user-location";
 
 export type PlacesMapPoint = {
@@ -296,7 +296,7 @@ export function PlacesMap({
       if (!supportsWebGL()) { setState("failed"); return; }
       // Icon renderer first, so every pin is drawn complete (no plain pin → icon swap).
       const needsGlyphs = points.some((p) => p.verticalId);
-      Promise.all([loadMapLibre(), needsGlyphs ? loadPinGlyphs().catch(() => null) : Promise.resolve(null)])
+      Promise.all([loadMapLibre(), needsGlyphs ? import("@/lib/maps/pin-glyphs").then(({ loadPinGlyphs }) => loadPinGlyphs()).catch(() => null) : Promise.resolve(null)])
         .then(([lib, glyph]) => {
           if (cancelled || !boxRef.current) return;
           const map = createMap(lib, boxRef.current, {
