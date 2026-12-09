@@ -415,6 +415,21 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       });
     }
   }
+  // One numbering for a section list (owner 2026-12-09): its places and providers are 1..N in list order and their pins
+  // carry the same numbers; the professionals after them continue from N+1.
+  const sectionOffset = hasSectionList ? sectionEntries.length : 0;
+  if (hasSectionList) {
+    for (const key of Object.keys(numbering)) numbering[key] += sectionOffset;
+    sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
+  }
+  // The icon inside every pin: the business section, else the service's group icon (section-visuals.ts).
+  const mapPinIcon = businessSection
+    ? { kind: "section" as const, id: businessSection }
+    : selectedCategory
+      ? { kind: "category" as const, id: selectedCategory }
+      : selectedGroupId
+        ? { kind: "group" as const, id: selectedGroupId }
+        : undefined;
 
   // Con ?categoria= viene explícito. Si se buscó escribiendo el servicio, se
   // resuelve desde el texto para que la tarjeta destaque ese y no la lista
@@ -693,6 +708,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
             hasActiveFilters={hasActiveFilters}
             mapFocusTarget={mapFocusTarget}
+            mapPinIcon={mapPinIcon}
             resetKey={`${currentPage}:${paginationParams.toString()}`}
             sinResultados={allResults.length === 0 && !businessMix && !hasSectionList}
             hojaAbiertaAlInicio={enLaApp}
@@ -711,7 +727,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               <div className="lg:hidden" data-app-place-results>
                 <ContactAvailabilityProvider {...initialContacts}>
                   <PlaceResultsMobile results={placeResults} locale={locale} query={queryText} nearText={typeof areaName === "string" ? areaName : null}
-                    entries={sectionEntries.map((e) => e.kind === "place" ? { key: e.key, place: e.item } : { key: e.key, node: proCard(e.pro) })} />
+                    entries={sectionEntries.map((e, i) => e.kind === "place" ? { key: e.key, place: e.item } : { key: e.key, node: proCard(e.pro, i + 1) })} />
                 </ContactAvailabilityProvider>
               </div>
             )}
@@ -763,7 +779,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       ...(businessMix && i % 2 === 0 && businessMix.items[i / 2]
                         ? [<BusinessMixCard key={`biz-${businessMix.items[i / 2]!.slug}`} item={businessMix.items[i / 2]!} extra={businessMix.extras[businessMix.items[i / 2]!.slug] ?? null} locale={locale} />]
                         : []),
-                      proCard(pro, resultOffset + i + 1, !!businessMix),
+                      proCard(pro, sectionOffset + resultOffset + i + 1, !!businessMix),
                     ]).concat(businessMix ? businessMix.items.slice(Math.ceil(results.length / 2)).map((item) => (
                       <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={businessMix.extras[item.slug] ?? null} locale={locale} />
                     )) : [])}

@@ -1,23 +1,51 @@
-// Glyph of a directory section on its map pin (paw for veterinarias, pill for farmacias, fork for restaurantes…). Used only
-// by unnumbered pins of mixed-category maps (the list order means nothing there); numbered result lists keep the card number.
-// The icon is the SAME one every other screen shows for the section (section-visuals.ts), rendered once to static SVG.
+// The icon inside every map pin (owner 2026-12-09): what is being searched, the SAME icon every other screen shows for it
+// (section-visuals.ts) — paw for veterinarias, pill for farmacias, fork and knife for restaurantes, a service's group icon
+// for a trade. The list number rides on a small badge of the pin (pins.ts). Rendered once to static SVG, on demand.
 
-import { createElement } from "react";
-import { sectionIconForVertical } from "@/lib/visuals/section-visuals";
+import { createElement, type ReactElement } from "react";
+import { PawPrint, type LucideIcon } from "lucide-react";
+import { categoryIcon, sectionIcon, sectionIconForVertical, serviceGroupIcon } from "@/lib/visuals/section-visuals";
+
+/** What a results map is about: a business section ("veterinarias"), a service ("electricista") or a service group. */
+export type PinIconKey = { kind: "section" | "category" | "group" | "vertical"; id: string };
 
 const cache = new Map<string, string>();
 
-/** Loads the static renderer on demand (never in the first paint) and returns a verticalId → white outline SVG function. */
-export async function loadPinGlyphs(): Promise<(verticalId: string) => string> {
+function iconFor(key: PinIconKey): LucideIcon {
+  if (key.kind === "vertical") return sectionIconForVertical(key.id);
+  if (key.kind === "section") return sectionIcon(key.id);
+  if (key.kind === "category") return categoryIcon(key.id);
+  return serviceGroupIcon(key.id);
+}
+
+type Render = (Icon: LucideIcon) => string;
+function makeRender(renderToStaticMarkup: (el: ReactElement) => string): Render {
+  return (Icon) =>
+    renderToStaticMarkup(
+      // Filled paw: an outline paw at pin size read as dots (owner: «no se entiende»).
+      createElement(Icon, Icon === PawPrint
+        ? { width: 17, height: 17, color: "#fff", fill: "#fff", strokeWidth: 1.6, "aria-hidden": true }
+        : { width: 17, height: 17, color: "#fff", strokeWidth: 2.4, "aria-hidden": true }),
+    );
+}
+
+/** Loads the static renderer on demand (never in the first paint) and returns a key → white SVG function. */
+export async function loadPinIcons(): Promise<(key: PinIconKey) => string> {
   const { renderToStaticMarkup } = await import("react-dom/server");
-  return (verticalId: string) => {
-    let svg = cache.get(verticalId);
+  const render = makeRender(renderToStaticMarkup);
+  return (key: PinIconKey) => {
+    const id = `${key.kind}:${key.id}`;
+    let svg = cache.get(id);
     if (!svg) {
-      svg = renderToStaticMarkup(
-        createElement(sectionIconForVertical(verticalId), { width: 14, height: 14, color: "#fff", strokeWidth: 2.2, "aria-hidden": true }),
-      );
-      cache.set(verticalId, svg);
+      svg = render(iconFor(key));
+      cache.set(id, svg);
     }
     return svg;
   };
+}
+
+/** Directory places maps: verticalId → glyph SVG (same icons, same renderer). */
+export async function loadPinGlyphs(): Promise<(verticalId: string) => string> {
+  const icons = await loadPinIcons();
+  return (verticalId: string) => icons({ kind: "vertical", id: verticalId });
 }

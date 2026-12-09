@@ -1,6 +1,6 @@
 import {Plus} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
-import type {ReactNode} from 'react';
+import {Fragment,type ReactNode} from 'react';
 import {directorySectionHref,directorySectionLabel,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras,type CardExtra} from '@/lib/directory/card-extras';
@@ -61,8 +61,12 @@ export function PlaceResultsMobile({results,locale,query,nearText,entries}:{resu
  </div>;
  return <section data-place-results={results.section} aria-labelledby="place-results-title" className="pb-6">
   <h2 id="place-results-title" className="pt-4 text-[20px] font-extrabold text-[#162543]">{t('Mejores resultados','Top results')}</h2>
-  {/* Places keep their own 1, 2, 3… (the map pins); a provider row carries its own card without a number. */}
-  <div>{rows.map((row,i)=>row.place?<PlaceResultRow key={row.key} item={row.place} extra={extras[row.place.slug]??null} rank={rows.slice(0,i+1).filter(r=>r.place).length} locale={locale}/>:<div key={row.key} data-place-row-pro="">{row.node}</div>)}</div>
+  {/* One numbering for the whole list (owner 2026-12-09): places and providers 1, 2, 3… like their map pins. */}
+  {/* Production separation (owner 2026-12-09): the same full-width bands between cards as the /profesionales list
+      (.ccr-search-results-list > .ccr-search-card-slot in globals.css). A provider row is already such a slot. */}
+  <div className="ccr-search-results-list -mx-4 mt-3 flex w-[calc(100%+2rem)] min-w-0 flex-col" data-place-rows>{rows.map((row,i)=>row.place
+   ?<div key={row.key} className="ccr-search-card-slot min-w-0"><PlaceResultRow item={row.place} extra={extras[row.place.slug]??null} rank={i+1} locale={locale}/></div>
+   :<Fragment key={row.key}>{row.node}</Fragment>)}</div>
   {results.total>items.length&&<p className="pt-4 text-center"><Link href={results.sectionHref} className="text-[14px] font-extrabold text-[#007fae]">{t(`Ver los ${results.total.toLocaleString('es-CR')} resultados`,`See all ${results.total.toLocaleString('en-US')} results`)}</Link></p>}
   <div className="mt-5 rounded-3xl border border-[#d7e1ea] bg-[#f4f7fa] p-5 text-center" data-missing-card>
    <p className="text-[16px] font-extrabold text-[#162543]">{t('¿Nota que falta algo?','Notice something missing?')}</p>

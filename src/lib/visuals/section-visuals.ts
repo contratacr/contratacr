@@ -1,7 +1,7 @@
 import {
   Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer, Heart,
-  HeartPulse, Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking, Star,
-  Store, Utensils, Wrench, Car, Plane, GraduationCap, type LucideIcon,
+  HeartPulse, Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
+  Store, Utensils, Wrench, Car, Plane, GraduationCap, Scissors, type LucideIcon,
 } from "lucide-react";
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
@@ -42,7 +42,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   salud: { photo: "1576765608535-5f04d1e3f289", icon: Heart }, // = service group Salud (production icon, Enfermería photo)
   gimnasios: { photo: "1534438327276-14e5300c3a48", icon: Dumbbell },
   veterinarias: { photo: "1628009368231-7bb7cfcb0def", icon: PawPrint },
-  belleza: { photo: "1560066984-138dadb4c035", icon: Star }, // = service group Belleza (production icon)
+  belleza: { photo: "1560066984-138dadb4c035", icon: Scissors }, // = service group Belleza (2026-12-09: scissors, a star did not say «beauty» on a map pin)
   parqueos: { photo: "1470224114660-3f6686c562eb", icon: SquareParking },
   lavacar: { photo: "1754296577179-0e14f78a1262", icon: Droplets },
   atracciones: { photo: "1432405972618-c60b0225b8f9", icon: Mountain },

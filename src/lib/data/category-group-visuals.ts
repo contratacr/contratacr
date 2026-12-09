@@ -14,6 +14,7 @@ import {
   Shield,
   Shirt,
   Sparkles,
+  Scissors,
   Star,
   Store,
   Tag,
@@ -43,7 +44,7 @@ const CATEGORY_GROUP_VISUALS: Record<string, CategoryGroupVisual> = {
   comercios: { iconKey: "store", from: "#0f4c81", to: "#009FD9", Icon: Store },
   creatividad: { iconKey: "palette", from: "#6d28d9", to: "#a855f7", Icon: Palette },
   mascotas: { iconKey: "paw-print", from: "#92400e", to: "#f59e0b", Icon: PawPrint },
-  belleza: { iconKey: "star", from: "#9d174d", to: "#db2777", Icon: Star },
+  belleza: { iconKey: "scissors", from: "#9d174d", to: "#db2777", Icon: Scissors },
   moda_y_cuidado_personal: { iconKey: "shirt", from: "#7c2d12", to: "#ea580c", Icon: Shirt },
   educacion: { iconKey: "book-open", from: "#9a3412", to: "#ea580c", Icon: BookOpen },
   transporte: { iconKey: "truck", from: "#3730a3", to: "#4f46e5", Icon: Truck },
@@ -61,6 +62,8 @@ const ICON_KEY_VISUALS = Object.values(CATEGORY_GROUP_VISUALS).reduce<Record<str
   acc[visual.iconKey] = visual;
   return acc;
 }, {});
+// Groups saved with the older "star" key (custom groups) keep their star.
+ICON_KEY_VISUALS.star ??= { iconKey: "star", from: "#9d174d", to: "#db2777", Icon: Star };
 
 const DEFAULT_CATEGORY_GROUP_VISUAL: CategoryGroupVisual = {
   iconKey: "tag",

@@ -11,13 +11,17 @@ export const PIN_CSS =
   ".ccr-pin:focus-visible{outline:none;}" +
   ".ccr-pin:focus-visible .ccr-pin-body{outline:3px solid " + PIN_HOVER + ";outline-offset:2px;border-radius:12px;}" +
   ".ccr-pin-body{position:relative;display:block;width:30px;height:40px;transform-origin:center bottom;transition:transform .15s ease;}" +
-  ".ccr-pin svg{display:block;width:30px;height:40px;filter:drop-shadow(0 2px 3px rgba(15,23,42,.35));}" +
-  ".ccr-pin path{transition:fill .15s ease;}" +
+  ".ccr-pin-body>svg{display:block;width:30px;height:40px;filter:drop-shadow(0 2px 3px rgba(15,23,42,.35));}" +
+  ".ccr-pin-body>svg path{transition:fill .15s ease;}" +
   ".ccr-pin .num{position:absolute;top:6px;left:0;right:0;text-align:center;color:#fff;font:700 12px/1 Inter,system-ui,sans-serif;}" +
   ".ccr-pin .num.is-long{font-size:10px;top:7px;}" +
-  ".ccr-pin-biz path{fill:#e8780a;}" +
+  // Icon pins (owner 2026-12-09): the searched category's icon inside the teardrop and the list number on a navy badge.
+  ".ccr-pin .glyph{position:absolute;top:5px;left:0;right:0;display:flex;justify-content:center;}" +
+  ".ccr-pin .glyph svg{width:17px;height:17px;filter:none;}" +
+  ".ccr-pin .badge{position:absolute;top:-7px;right:-9px;min-width:19px;height:19px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:" + PIN_HOVER + ";border:2px solid #fff;color:#fff;font:800 10.5px/15px Inter,system-ui,sans-serif;text-align:center;box-shadow:0 1px 3px rgba(15,23,42,.35);}" +
+  ".ccr-pin.is-active .badge,.ccr-pin:hover .badge{background:" + PIN_BASE + ";}" +
   ".ccr-pin.is-active .ccr-pin-body,.ccr-pin:hover .ccr-pin-body{transform:scale(1.15);}" +
-  ".ccr-pin.is-active path,.ccr-pin:hover path{fill:" + PIN_HOVER + ";}" +
+  ".ccr-pin.is-active .ccr-pin-body>svg path,.ccr-pin:hover .ccr-pin-body>svg path{fill:" + PIN_HOVER + ";}" +
   ".ccr-pin[role=img]{cursor:default;}" +
   ".ccr-popwrap{pointer-events:none;}" +
   ".ccr-pop{pointer-events:auto;position:relative;width:min(248px,calc(100vw - 32px));background:#fff;border-radius:14px;box-shadow:0 10px 30px -8px rgba(15,23,42,.30),0 2px 6px rgba(15,23,42,.10);padding:12px;font-family:Inter,system-ui,sans-serif;text-decoration:none;display:block;cursor:pointer;}" +
@@ -56,12 +60,13 @@ export function teardropEl(num: string | number, label: string, tag: "button" | 
   el.className = "ccr-pin";
   el.setAttribute("aria-label", label);
   const text = String(num);
-  // Unnumbered pin of a mixed-category map: the section's own glyph instead of a number (src/lib/maps/pin-glyphs.ts).
-  const inner = glyphSvg && text === ""
-    ? `<span class="num" aria-hidden="true" style="top:8px">${glyphSvg}</span>`
+  // With an icon (pin-glyphs.ts): the icon inside and, when the pin has a list number, the number on a badge. Without
+  // one: the number inside, as before (clusters keep their count inside).
+  const inner = glyphSvg
+    ? `<span class="glyph" aria-hidden="true">${glyphSvg}</span>${text !== "" ? `<span class="badge" aria-hidden="true">${text}</span>` : ""}`
     : text !== "" ? `<span class="num${text.length > 3 ? " is-long" : ""}" aria-hidden="true">${text}</span>` : "";
   el.innerHTML = `<span class="ccr-pin-body">${pinSvg()}${inner}</span>`;
-  el.dataset.pinKind = glyphSvg && text === "" ? "glyph" : text !== "" ? "number" : "plain";
+  el.dataset.pinKind = glyphSvg ? (text !== "" ? "glyph-number" : "glyph") : text !== "" ? "number" : "plain";
   return el;
 }
 

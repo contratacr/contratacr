@@ -26,6 +26,7 @@ import { esServicioDelCatalogo } from "@/lib/data/categories";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
 import { attachUserLocation } from "@/lib/maps/user-location";
+import { loadPinIcons, type PinIconKey } from "@/lib/maps/pin-glyphs";
 
 export interface MapProfessional {
   id: string;
@@ -74,6 +75,8 @@ interface SearchMapPanelProps {
   numbering?: Record<string, number>;
   /** Active location filter. When present, the map centers here instead of fitting all result pins. */
   focusTarget?: MapFocusTarget | null;
+  /** What the search is about: every pin (professionals and businesses alike) shows its icon, number on a badge. */
+  pinIcon?: PinIconKey;
 }
 
 // Default view: the Greater Metropolitan Area (GAM). The map pans/zooms freely
@@ -83,8 +86,6 @@ const GAM_CENTER: [number, number] = [-84.08, 9.9325];
 const z = (googleZoom: number) => googleZoom - 1;
 
 const MAP_CSS = PIN_CSS;
-// Storefront glyph inside the orange business pin (businesses are told apart from professionals by colour AND shape).
-const BIZ_GLYPH = '<span class="num" aria-hidden="true" style="top:8px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l1.5-5h15L21 9"/><path d="M4 9v11h16V9"/><path d="M9 20v-6h6v6"/></svg></span>';
 
 function positionFor(pro: MapProfessional): { lat: number; lng: number } | null {
   if (typeof pro.lat === "number" && typeof pro.lng === "number") return { lat: pro.lat, lng: pro.lng };
@@ -104,7 +105,7 @@ function highlightCard(proId: string | undefined, on: boolean, scroll: boolean) 
   }
 }
 
-export function SearchMapPanel({ professionals, locale = "es", numbering, focusTarget }: SearchMapPanelProps) {
+export function SearchMapPanel({ professionals, locale = "es", numbering, focusTarget, pinIcon }: SearchMapPanelProps) {
   const en = locale === "en";
   const mapRef = useRef<HTMLDivElement>(null);
   const libRef = useRef<MapLibreModule | null>(null);
@@ -365,7 +366,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     return map;
   }
 
-  function renderMarkers(lib: MapLibreModule) {
+  function renderMarkers(lib: MapLibreModule, glyph: string | undefined) {
     const map = ensureMap(lib);
     if (!map) return;
 
@@ -392,16 +393,17 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         : (en ? `${titleName}, view profile` : `${titleName}, ver perfil`);
 
       if (pro.kind === "business") {
-        const bizLabel = en ? `Business: ${pro.fullName}, view page` : `Empresa: ${pro.fullName}, ver ficha`;
-        const bel = teardropEl("", bizLabel);
-        bel.classList.add("ccr-pin-biz");
-        bel.querySelector(".ccr-pin-body")?.insertAdjacentHTML("beforeend", BIZ_GLYPH);
-        bel.dataset.basez = "1";
+        // The SAME pin as the professionals (owner 2026-12-09): icon of the search and its list number.
+        const bizLabel = num
+          ? (en ? `${num}. ${pro.fullName}, view page` : `${num}. ${pro.fullName}, ver ficha`)
+          : (en ? `${pro.fullName}, view page` : `${pro.fullName}, ver ficha`);
+        const bel = teardropEl(num ?? "", bizLabel, "button", glyph);
+        bel.dataset.basez = String(zIndex);
         // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
         // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).
         bel.dataset.pinProId = proId;
         const bmarker = new lib.Marker({ element: bel, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
-        bel.style.zIndex = "1";
+        bel.style.zIndex = String(zIndex);
         pinsByProRef.current.set(proId, [bel]);
         bel.addEventListener("mouseenter", () => { if (canHover) setActive(proId, true, true); });
         bel.addEventListener("mouseleave", () => { if (canHover) setActive(proId, false, false); });
@@ -409,7 +411,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         markers.push(bmarker);
         continue;
       }
-      const el = teardropEl(num ?? "", label);
+      const el = teardropEl(num ?? "", label, "button", glyph);
       el.dataset.basez = String(zIndex);
       el.dataset.pinProId = proId;
       const marker = new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
@@ -456,12 +458,15 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         if (cancelled) return;
         if (!supportsWebGL()) { setUnavailable(true); return; }
         libRef.current = lib;
-        try { renderMarkers(lib); } catch { setUnavailable(true); }
+        const draw = (glyph?: string) => { if (!cancelled) { try { renderMarkers(lib, glyph); } catch { setUnavailable(true); } } };
+        // The icon renderer loads first, so every pin is drawn complete (never a plain pin that changes).
+        if (pinIcon) loadPinIcons().then((icons) => draw(icons(pinIcon))).catch(() => draw());
+        else draw();
       })
       .catch(() => { if (!cancelled) setUnavailable(true); });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [professionals, numbering, focusTarget?.key]);
+  }, [professionals, numbering, focusTarget?.key, pinIcon?.kind, pinIcon?.id]);
 
   // Remove the WebGL context when the panel unmounts.
   useEffect(() => () => {

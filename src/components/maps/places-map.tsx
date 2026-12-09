@@ -27,7 +27,7 @@ export type PlacesMapPoint = {
   href?: string;
   /** Result number (1..N) mirrored from the list card, drawn on the pin (directory result lists). */
   rank?: number;
-  /** Directory vertical (restaurant, pharmacy…): an UNNUMBERED pin (no rank, mixed-category map) shows its section glyph. */
+  /** Directory vertical (restaurant, pharmacy…): the pin shows its section icon (and its rank on a badge). */
   verticalId?: string;
   /** Mini-card data (same card as the professionals map): plain name, «sección · tipo», rating. */
   name?: string;
@@ -58,7 +58,7 @@ type Ctx = {
   points: Map<string, PlacesMapPoint>;
   /** Grouped into count bubbles (GeoJSON source) or one marker per point. */
   clustered: boolean;
-  /** verticalId → glyph SVG for unnumbered pins (null when every pin is numbered). */
+  /** verticalId → icon SVG of the pin (null when no point has a vertical). */
   glyph: ((verticalId: string) => string) | null;
 };
 
@@ -137,7 +137,8 @@ function hoverProximity(ctx: Ctx, e: React.MouseEvent) {
 
 function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): Marker {
   const interactive = !!p.href;
-  const glyph = p.rank == null && p.verticalId ? ctx?.glyph?.(p.verticalId) : undefined;
+  // Every place pin carries its section icon; a numbered one adds the number on a badge (pins.ts, owner 2026-12-09).
+ const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId) : undefined;
   const el = teardropEl(p.rank ?? "", p.label, interactive ? "a" : "button", glyph);
   el.title = p.label;
   if (p.href) (el as HTMLAnchorElement).href = p.href;
@@ -293,8 +294,8 @@ export function PlacesMap({
     const start = () => {
       observer?.disconnect();
       if (!supportsWebGL()) { setState("failed"); return; }
-      // Glyph renderer first (only when some pin is unnumbered), so every pin is drawn complete: no number → glyph swap.
-      const needsGlyphs = points.some((p) => p.rank == null && p.verticalId);
+      // Icon renderer first, so every pin is drawn complete (no plain pin → icon swap).
+      const needsGlyphs = points.some((p) => p.verticalId);
       Promise.all([loadMapLibre(), needsGlyphs ? loadPinGlyphs().catch(() => null) : Promise.resolve(null)])
         .then(([lib, glyph]) => {
           if (cancelled || !boxRef.current) return;

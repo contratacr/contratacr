@@ -5,6 +5,7 @@ import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, Navigation } from "lucide-react";
 import { LOCATE_ME_EVENT, MAP_USER_MOVED_EVENT } from "@/lib/maps/user-location";
+import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
@@ -30,6 +31,8 @@ interface SearchResultsLayoutProps {
   numbering?: Record<string, number>;
   hasActiveFilters?: boolean;
   mapFocusTarget?: MapFocusTarget | null;
+  /** The icon inside every pin of the professionals map (what is being searched). */
+  mapPinIcon?: PinIconKey;
   resetKey?: string;
   /** Sin resultados el mapa no tiene nada que enseñar: el panel abre extendido
    *  para que el aviso y su salida se lean sin arrastrarlo. */
@@ -194,7 +197,7 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  *  DESKTOP is unchanged (same `lg:` classes). The bottom-sheet wrapper is `lg:contents`, so on
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
-export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
+export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -648,7 +651,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             nombre a un lado y los botones al otro con un desierto en medio. */}
         <aside className="max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2]">
           <div className="relative isolate h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:bg-transparent">
-            {map ?? <SearchMapPanel apiKey={apiKey} professionals={mapData} locale={locale} numbering={numbering} focusTarget={mapFocusTarget} />}
+            {map ?? <SearchMapPanel apiKey={apiKey} professionals={mapData} locale={locale} numbering={numbering} focusTarget={mapFocusTarget} pinIcon={mapPinIcon} />}
           </div>
         </aside>
 
