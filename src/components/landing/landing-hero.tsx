@@ -14,6 +14,7 @@ import { resolveCategoryIntent } from "@/lib/data/categories";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { RodilloDeEjemplos } from "@/components/landing/rodillo-de-ejemplos";
+import { HeroSlideDots, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
 // location field autocompletes real addresses (not just province/cantón names).
@@ -384,7 +385,16 @@ function useLetraQueCabe(ref: RefObject<HTMLInputElement | null>, texto: string,
   }, [texto, ...deps]);
 }
 
-export function LandingHero({ soloPc = false }: { soloPc?: boolean } = {}) {
+/**
+ * `slides` (directory on only, built by the home page on the server): the photos rotate through business sections and
+ * the most-searched services, each with its own headline and link; the search stays the same. Without it the hero is
+ * production's, unchanged.
+ */
+export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slides?: readonly HeroSlide[] } = {}) {
+  const sectionRef = useRef<HTMLElement>(null);
+  const conSlides = !!slides?.length;
+  const rotacion = useHeroSlides(slides ?? [], sectionRef);
+  const slideActual = conSlides ? slides![rotacion.current] : undefined;
   const [service, setService] = useState("");
   // Qué campo se está usando: ese crece (con transición) y el otro se achica.
   const [foco, setFoco] = useState<"svc" | "loc" | null>(null);
@@ -724,17 +734,31 @@ export function LandingHero({ soloPc = false }: { soloPc?: boolean } = {}) {
   }
 
   return (
-    <section className="ccr-hero-foto relative isolate flex min-h-[440px] items-end overflow-hidden sm:min-h-[480px] sm:items-center lg:min-h-[640px] lg:items-end">
+    <section ref={sectionRef} className="ccr-hero-foto relative isolate flex min-h-[440px] items-end overflow-hidden sm:min-h-[480px] sm:items-center lg:min-h-[640px] lg:items-end">
       {/* Medidas de Angi en el teléfono: foto de ~373 px de alto, panel abajo
           con 35 px de margen inferior y 24 a los lados, negro al 32 %. En
           computadora, centrado. */}
-      <FotoDeFondo soloPc={soloPc} />
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0">
+      {/* Directory on: the slides replace the professional photos (FotoDeFondo is not rendered, so its photo is not preloaded). */}
+      {conSlides ? <HeroSlidePhotos slides={slides!} rotation={rotacion} /> : <FotoDeFondo soloPc={soloPc} />}
+      {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
+      <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0", conSlides && "pointer-events-none")}>
+      {conSlides && <HeroSlideDots slides={slides!} rotation={rotacion} className="pointer-events-auto mb-2 justify-center lg:justify-start" />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
-      <div className="ccr-hero-entra rounded-lg bg-black/[0.32] px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:bg-black/[0.22] lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9">
+      <div className={cn("ccr-hero-entra rounded-lg bg-black/[0.32] px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:bg-black/[0.22] lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides && "pointer-events-auto")} data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
       <div className="relative mx-auto max-w-3xl pb-3.5 text-center sm:pb-7 lg:mx-0 lg:text-left">
         <div>
+        {slideActual ? (
+          // Slide headline: two lines reserved on phones (one on computers), so the search never moves when it changes.
+          // The first one is drawn as it is; only a later change slides the new text in.
+          <h1
+            className="flex min-h-[2.28em] flex-col justify-end font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] lg:min-h-[1.14em]"
+            style={{ fontSize: "clamp(1.3rem, 5.9vw, 2.6rem)", lineHeight: 1.14 }}
+            data-titular-portada=""
+          >
+            <Link key={slideActual.key} href={slideActual.href} prefetch={false} data-hero-slide-title={slideActual.key} className={cn("break-words hover:underline hover:decoration-[#7fd3f7] hover:decoration-2 hover:underline-offset-4", rotacion.changed && "motion-safe:animate-[ccr-hero-text_600ms_ease-out]")}>{slideActual.title}</Link>
+          </h1>
+        ) : (
         <h1
           className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
           style={{ fontSize: "clamp(1.3rem, 5.9vw, 2.6rem)", lineHeight: 1.14 }}
@@ -753,6 +777,7 @@ export function LandingHero({ soloPc = false }: { soloPc?: boolean } = {}) {
             </span>
           )))}
         </h1>
+        )}
         </div>
       </div>
 
@@ -843,10 +868,18 @@ export function LandingHero({ soloPc = false }: { soloPc?: boolean } = {}) {
 
         </form>
         {/* La otra forma de conseguir quien te ayude, en una línea: pedirlo y que te escriban. */}
+        {conSlides ? (
+          // Directory on (owner 2026-12-09): requests are little used, so only a small secondary text link (it wraps, never cut).
+          <p className="mt-3 text-center text-[12.5px] font-medium text-white/85 drop-shadow sm:text-[13.5px] lg:text-left" data-hero-solicitud="">
+            {t("prefiereEscriban")}{" "}
+            <Link href="/publicar-solicitud" className="font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-[#7fd3f7]">{t("publiqueSolicitud")}</Link>
+          </p>
+        ) : (
         <p className={cn("mt-3 text-center whitespace-nowrap text-[12.5px] font-semibold sm:text-[14px] text-white/90 drop-shadow lg:text-left")}>
           {t("pidePrefijo")}{" "}
           <Link href="/publicar-solicitud" className="font-extrabold text-white underline decoration-[#7fd3f7] decoration-2 underline-offset-4">{t("pideEnlace")}</Link>
         </p>
+        )}
 
         {/* Sentinel — IntersectionObserver in navbar watches this */}
         <div id="hero-search-sentinel" aria-hidden className="h-0" />

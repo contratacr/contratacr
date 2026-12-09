@@ -3,6 +3,9 @@ import { AppDownloadSection } from "@/components/landing/app-download";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { LandingHero } from "@/components/landing/landing-hero";
+import { HOME_HERO_SLIDES } from "@/components/landing/home-hero-photos";
+import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { FeaturedBrands } from "@/components/landing/featured-brands";
 import { ProsSection } from "@/components/landing/pros-section";
 import { WhyContratacr } from "@/components/landing/why-contratacr";
@@ -67,6 +70,21 @@ const DATOS_ESTRUCTURADOS = (locale: string) => JSON.stringify([
   },
 ]);
 
+/**
+ * Hero slides, directory on only (owner 2026-12-09): business sections and most-searched services, alternating. Static
+ * (no database), so the first slide comes with the first HTML. A business slide is listed only when its section is
+ * public on this server. Directory off: undefined, and the hero is production's.
+ */
+function homeHeroSlides(locale: string) {
+  const sections = new Set<string>(sitemapSections().map((s) => s.section));
+  if (!sections.size) return undefined;
+  return HOME_HERO_SLIDES.flatMap((s) => {
+    if ("section" in s && !sections.has(s.section)) return [];
+    const href = "section" in s ? `/${s.section}` : rutaDeBusqueda({ categoria: s.categoria });
+    return [{ key: s.key, title: locale === "en" ? s.en : s.es, href }];
+  });
+}
+
 async function HomeZoneCoverage() {
   const coverage = await getZoneCoverage();
   return <FindByZone coverage={coverage} />;
@@ -109,7 +127,7 @@ export default async function HomePage({
           </div>
         )}
         {/* Hero: rotating headline + primary search. */}
-        <LandingHero />
+        <LandingHero slides={homeHeroSlides(locale)} />
 
         {/* Negocios reales justo bajo el hero, antes de los servicios: la
             prueba de que ContrataCR ya tiene negocios de verdad. */}

@@ -1,6 +1,6 @@
 import { build } from "esbuild";
 import { test, expect } from "playwright/test";
-import { blockThirdParty, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
+import { blockThirdParty, directoryEnabled, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
 import { canRunSeededRegression, E2E_USERS } from "./seed";
 
 test("service tabs request their four photos before scrolling and retain visited groups", async ({ page }) => {
@@ -70,6 +70,7 @@ test("download artwork waits near the viewport without changing reserved height"
 });
 
 test("hero keeps its current photo while the next slide is downloading", async ({ page }) => {
+  test.skip(await directoryEnabled(page.request), "Directory on: the slides wait for the next photo themselves (home-hero-slides.tsx), driven by CSS time, not the page clock.");
   await page.clock.install();
   await blockThirdParty(page);
   let release = () => {};

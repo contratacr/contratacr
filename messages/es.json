@@ -2961,6 +2961,8 @@
       "buscaPrefijo": "Busque",
       "pidePrefijo": "¿No sabe a quién llamar?",
       "pideEnlace": "Cree una solicitud",
+      "prefiereEscriban": "¿Prefiere que le escriban?",
+      "publiqueSolicitud": "Publique una solicitud",
       "ejemplosBusqueda": [
         "electricidad",
         "plomería",

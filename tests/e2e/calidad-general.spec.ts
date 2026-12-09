@@ -97,9 +97,9 @@ test.describe("inglés", () => {
     await page.setViewportSize(TELEFONO);
     await gotoOK(page, "/en");
     await expect(page.locator("html")).toHaveAttribute("lang", /^en/);
-    await expect(page.getByText("Don't know who to call?")).toBeVisible();
+    await expect(page.getByText(/Don't know who to call\?|Would you rather be contacted\?/)).toBeVisible();
     await expect(page.getByRole("main").getByRole("link", { name: "Post a request" })).toBeVisible();
-    await expect(page.getByText(/No sabe a quién llamar|Cree una solicitud/)).toHaveCount(0);
+    await expect(page.getByText(/No sabe a quién llamar|Cree una solicitud|Prefiere que le escriban|Publique una solicitud/)).toHaveCount(0);
 
     await gotoOK(page, "/en/publicar-solicitud?categoria=desarrollo_web");
     await page.locator("#publish-project-title").waitFor({ timeout: 30_000 });

@@ -1,5 +1,5 @@
 import { expect, test } from "playwright/test";
-import { gotoOK, loginAs, waitForInteractivePage } from "./helpers";
+import { directoryEnabled, gotoOK, loginAs, waitForInteractivePage } from "./helpers";
 import { completeAdminMfa } from "./admin-mfa-helper";
 import { nombreCorto } from "../../src/lib/nombre-corto";
 import { canRunSeededRegression, E2E_USERS, ensureRegressionSeed, regressionAdminClient, regressionProfessionalWithoutPro } from "./seed";
@@ -26,8 +26,9 @@ test.describe("invitación a publicar un proyecto", () => {
   test("la portada invita a crear un proyecto y la flecha del formulario vuelve a la portada", async ({ page }) => {
     await gotoOK(page, "/");
     await waitForInteractivePage(page);
-    await expect(page.getByText("¿No sabe a quién llamar?")).toBeVisible();
-    await page.getByRole("link", { name: "Cree una solicitud" }).click();
+    // Directory on (2026-12-09) the hero keeps it as a small secondary line with other words.
+    await expect(page.getByText(/¿No sabe a quién llamar\?|¿Prefiere que le escriban\?/)).toBeVisible();
+    await page.getByRole("link", { name: /^(Cree|Publique) una solicitud$/ }).click();
     const titulo = page.locator("#publish-project-title");
     await titulo.waitFor({ timeout: 30_000 });
     // El formulario ya no lleva frases debajo del título ni de los campos.
@@ -203,6 +204,7 @@ test.describe("portada: foto y cinta de marcas", () => {
   test.use(TELEFONO);
 
   test("la primera foto sale del propio sitio y se pide con la página", async ({ page }) => {
+    test.skip(await directoryEnabled(page.request), "Directory on: the hero shows the slides (carga-inmediata-cases.ts covers their first photo).");
     await gotoOK(page, "/");
     // Pedida a otro servidor tardaba segundos con red de teléfono y la portada
     // «enfocaba» de golpe; ahora es un archivo propio, liviano, precargado.

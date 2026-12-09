@@ -2961,6 +2961,8 @@
       "buscaPrefijo": "Find",
       "pidePrefijo": "Don't know who to call?",
       "pideEnlace": "Post a request",
+      "prefiereEscriban": "Would you rather be contacted?",
+      "publiqueSolicitud": "Post a request",
       "ejemplosBusqueda": [
         "electrical",
         "plumbing",

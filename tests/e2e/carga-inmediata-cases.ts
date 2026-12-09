@@ -17,8 +17,9 @@ import { expectInstantLoad, HERO_IMAGE_BUDGET_MS } from "./instant-load";
  * pro-carga-inmediata.spec.ts (Pro Local Regression, directory ON: the home must be the same one).
  */
 export function defineCargaInmediataTests() {
-  test("home: hero photo, headline and button are in the first HTML and paint without JavaScript", async ({ browser }, testInfo) => {
+  test("home: hero photo, headline and button are in the first HTML and paint without JavaScript", async ({ browser, request }, testInfo) => {
     const mobile = isMobileProject(testInfo);
+    const directorio = await directoryEnabled(request);
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: mobile ? { width: 390, height: 844 } : { width: 1366, height: 900 }, isMobile: mobile, hasTouch: mobile });
     const page = await context.newPage();
     await page.goto("/", { waitUntil: "load" });
@@ -32,18 +33,27 @@ export function defineCargaInmediataTests() {
     // No entry animation on the first headline: fully opaque from the first paint.
     const opacity = await title.evaluate((el) => { let o = 1; for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; });
     expect(opacity).toBeGreaterThan(0.99);
-    // Services first (owner 2026-12-02): the home is the production one with the directory on or off; the phone slides do not exist.
+    // Directory on (owner 2026-12-09): the hero rotates business and service slides, the first one in the first HTML.
+    // Directory off: production's hero, no slides.
     const html = await page.content();
-    expect(html, "no directory slides on the home").not.toContain("data-home-hero-slides");
+    if (directorio) expect(html, "directory slides in the first HTML").toContain("data-home-hero-slides");
+    else expect(html, "no directory slides on the home").not.toContain("data-home-hero-slides");
     await context.close();
   });
 
-  test("home: hero photo decoded and headline visible within budget, no flicker", async ({ page }) => {
+  test("home: hero photo decoded and headline visible within budget, no flicker", async ({ page, request }, testInfo) => {
     const images: string[] = [];
     page.on("request", (r) => { if (r.resourceType() === "image") images.push(new URL(r.url()).pathname); });
     const m = await expectInstantLoad(page, "/");
-    // Services first (owner 2026-12-02): no phone slide photos on any viewport.
-    expect(images.filter((u) => u.startsWith("/hero/slides/")), "directory slide photo downloaded on the home").toEqual([]);
+    const slides = images.filter((u) => u.startsWith("/hero/slides/"));
+    if (await directoryEnabled(request)) {
+      // Directory on: phones get only portrait cuts, computers only landscape ones, and no professional (liniero) photo.
+      expect(slides.length, "first slide photo downloaded").toBeGreaterThan(0);
+      expect(slides.filter((u) => u.includes(isMobileProject(testInfo) ? "-l-" : "-p-")), "slide cut of the other breakpoint downloaded").toEqual([]);
+      expect(images.filter((u) => u.includes("/hero/liniero-")), "production hero photo downloaded with the slides").toEqual([]);
+    } else {
+      expect(slides, "directory slide photo downloaded on the home").toEqual([]);
+    }
     expect(m.heroTitleFirstOpacity, "headline drawn opaque at its first frame").toBeGreaterThan(0.99);
     expect(m.heroImageReadyAt, `hero photo decoded within ${HERO_IMAGE_BUDGET_MS} ms of the first byte`).not.toBeNull();
     expect(m.heroImageReadyAt!).toBeLessThan(HERO_IMAGE_BUDGET_MS);
