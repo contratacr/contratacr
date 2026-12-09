@@ -202,7 +202,7 @@ export function sheetAwarePadding(container: HTMLElement, base: number) {
   // The results sheet publishes where its top edge is (search-results-layout); 50% of the screen is the old default.
   const sheetTop = (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop ?? window.innerHeight * 0.5;
   // A floating search card over the map (phones, owner 2026-11-26) also covers the top of the map.
-  const top = document.querySelector("[data-quick-nav-floating]") ? Math.max(base, 84) : base;
+  const top = document.querySelector("[data-quick-nav-floating]") ? Math.max(base, 90) : base;
   const hidden = rect.bottom - sheetTop;
   if (hidden <= 0 || rect.height <= 0) return top === base ? base : { top, left: base, right: base, bottom: base };
   const bottom = Math.min(Math.round(hidden + base / 2), Math.round(rect.height * 0.8));

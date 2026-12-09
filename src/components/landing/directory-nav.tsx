@@ -236,11 +236,13 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
     <PhoneHeaderFlag navRef={navRef} floating={!!floating} />
     {spacer && <div className="hidden h-16 lg:block" aria-hidden />}
     {floating && <FloatingStatusVeil />}
-    <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:top-0 max-lg:z-[60] max-lg:flex max-lg:flex-col lg:border-b lg:border-[#162543]/10", floating
+    <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:z-[60] max-lg:flex max-lg:flex-col lg:border-b lg:border-[#162543]/10", floating
       // Floating card: fixed with equal side margins, never sticky (on a Safari reload sticky won and it hugged the left edge).
-      // Yelp app (owner 2026-12-09): 16px side margins, just under the status bar, which shows the map behind a soft blur.
-      ? "max-lg:fixed max-lg:left-4 max-lg:right-4 max-lg:bg-transparent max-lg:pt-[calc(env(safe-area-inset-top)+6px)]"
-      : "max-lg:sticky max-lg:pt-[env(safe-area-inset-top)] max-lg:shadow-[0_6px_12px_-10px_rgba(22,37,67,0.35)]", className)}>
+      // Yelp app (owner 2026-12-09): 16px side margins, 12px under the status bar. The box itself starts there (top, not
+      // padding): Safari 26 samples the fixed element at the middle of the top edge to colour the status bar, and this
+      // transparent box reaching y=0 made it pixel-sample the map + veil into one solid near-white colour.
+      ? "max-lg:fixed max-lg:left-4 max-lg:right-4 max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:bg-transparent"
+      : "max-lg:sticky max-lg:top-0 max-lg:pt-[env(safe-area-inset-top)] max-lg:shadow-[0_6px_12px_-10px_rgba(22,37,67,0.35)]", className)}>
       <ul data-quick-nav-collapsed={collapsed ? "" : undefined} className={cn(floating && "max-lg:!hidden", "mx-auto grid w-full max-w-[1920px] grid-cols-5 overflow-hidden px-1 pb-1.5 transition-[max-height,opacity,padding] duration-200 max-lg:max-h-24", collapsed && "max-lg:max-h-0 max-lg:pb-0 max-lg:opacity-0", "sm:flex sm:items-center sm:gap-0.5 sm:px-6 sm:py-1.5 lg:px-8")}>
         {items.map(({ key, href, label, icon: Icon, active }) => (
           <li key={key} className="min-w-0 sm:shrink-0">
@@ -349,6 +351,9 @@ function FloatingListToggle({ labels }: { labels: { list: string; map: string } 
 }
 
 /** Behind the status bar the map shows through a soft translucent blur (Yelp), never a solid white strip. */
+// Safari 26 (iPhone): this veil must stay FIXED, full width and with backdrop-filter, and be the top fixed element at the
+// middle of the top edge. WebKit then classifies that edge as "multiple colours" and draws its own soft blur over the map
+// instead of extending one solid colour into the status bar (LocalFrameView::fixedContainerEdges).
 function FloatingStatusVeil() {
   return <div aria-hidden data-status-veil className="ccr-status-veil pointer-events-none fixed inset-x-0 top-0 z-[59] lg:hidden" />;
 }

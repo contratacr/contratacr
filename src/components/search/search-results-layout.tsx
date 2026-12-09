@@ -768,7 +768,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
           </div>
         </div>
         {soloMapa && floatingFilters && (
-          <div data-floating-filters className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+76px)] z-40 flex justify-center gap-2 px-4 lg:hidden">
+          <div data-floating-filters className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+82px)] z-40 flex justify-center gap-2 px-4 lg:hidden">
             <div className="pointer-events-auto flex gap-2">{floatingFilters}</div>
           </div>
         )}
@@ -776,7 +776,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             and, right beside it, a square button of the same height that recentres on the blue dot (it asks for the
             location only when tapped). Hidden while dragging and when the sheet is full (the map is covered). */}
         {(searchAreaVisible || mapMoved) && !dragging && snapIndex(heightFr, currentSnapPoints) < currentSnapPoints.length - 1 && (
-        <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+132px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center gap-2 px-4 lg:hidden`}>
+        <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+138px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center gap-2 px-4 lg:hidden`}>
           {searchAreaVisible && (
           <button
             type="button"

@@ -2628,9 +2628,9 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
      page and the floating card peeked out behind the sheet. */
   html:has(.ccr-native-search-panel) [data-quick-nav] { visibility: hidden; }
   html:has(.ccr-native-search-panel) body { overflow: hidden; }
-  /* «Buscar en esta zona» + locate sit just under the floating search card (card: safe-area + 6px, 60px tall). */
-  html:has([data-quick-nav-floating]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 76px) !important; }
-  html:has([data-floating-filters]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 116px) !important; }
+  /* «Buscar en esta zona» + locate sit just under the floating search card (card: safe-area + 12px, 60px tall). */
+  html:has([data-quick-nav-floating]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 82px) !important; }
+  html:has([data-floating-filters]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 122px) !important; }
   /* Yelp search card (owner 2026-12-09): ~60px over the map, ~42px with the results sheet full. --ccr-card-p (0..1) is
      written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
      height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
@@ -2641,17 +2641,20 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   [data-sheet-dragging] .ccr-floating-card,
   [data-sheet-dragging] .ccr-floating-card .ccr-card-icon-list,
   [data-sheet-dragging] .ccr-floating-card .ccr-card-icon-map { transition: none; }
-  /* The full results sheet stops under the COMPACT card with a strip of map between them (card top safe-area + 6px,
+  /* The full results sheet stops under the COMPACT card with a strip of map between them (card top safe-area + 12px,
      compact 42px, 12px gap). The sheet's CSS height uses it from the first paint. */
-  html:has([data-quick-nav-floating]) { --ccr-sheet-top-gap: calc(env(safe-area-inset-top) + 60px); }
-  /* Status bar area over the map: a soft translucent blur that fades out, never a solid white strip. */
+  html:has([data-quick-nav-floating]) { --ccr-sheet-top-gap: calc(env(safe-area-inset-top) + 66px); }
+  /* Status bar area over the map (Yelp app): the map shows through behind a light frosted fade, never a white strip.
+     Safari 26: being the fixed, full-width element with backdrop-filter at the top edge makes WebKit treat that edge as
+     "multiple colours" (its own soft blur) instead of a solid sampled colour. Keep it fixed, full width and above the
+     card's box (the card starts at safe-area + 12px, so the veil, safe-area + 16px, is what the top-edge test hits). */
   .ccr-status-veil {
-    height: calc(env(safe-area-inset-top) + 18px);
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0));
-    -webkit-backdrop-filter: blur(6px);
-    backdrop-filter: blur(6px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
-    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    height: calc(env(safe-area-inset-top) + 16px);
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
+    mask-image: linear-gradient(to bottom, #000 40%, transparent);
   }
   html body.ccr-dir-header .ccr-search-results-layout { height: calc(100dvh - var(--ccr-native-header-height, 126px)) !important; padding-top: 0 !important; }
 }
