@@ -19,9 +19,27 @@ const FLAGS:[string,string,string,string][]=[
  ['terrace','Store','Terraza o mesas afuera','Outdoor seating'],['accessible','Accessibility','Acceso para silla de ruedas','Wheelchair accessible'],
  ['newVehicles','Car','Vehículos nuevos','New vehicles'],['usedVehicles','Car','Vehículos usados','Used vehicles'],['financing','Landmark','Financiamiento','Financing'],['workshop','Wrench','Taller','Workshop'],
 ];
-export function placeAmenities(attributes:Record<string,unknown>,{open24}:{open24?:boolean}={}):Amenity[]{
+/** Sections where takeaway / delivery / dine-in make sense (owner 2026-12-09: no «Para llevar» on a veterinary). */
+export const FOOD_VERTICALS:ReadonlySet<string>=new Set(['restaurant','cafe_bar','convenience','grocery','food_shop']);
+/** Per section, a flag that only makes sense in some sections, or that needs its own words there. */
+function flagFor(verticalId:string|undefined,key:string,es:string,en:string):[string,string]|null{
+ if(!verticalId)return [es,en];
+ if(key==='takeaway')return FOOD_VERTICALS.has(verticalId)?[es,en]:null;
+ // A vet that comes to the house: home visits (not food delivery). Pharmacies keep «Servicio a domicilio».
+ if(key==='delivery'){
+  if(verticalId==='vet_pets'||verticalId==='health')return ['Visitas a domicilio','Home visits'];
+  return FOOD_VERTICALS.has(verticalId)||verticalId==='pharmacy'||verticalId==='hardware'?[es,en]:null;
+ }
+ if(key==='vegetarianOptions'||key==='serviceCharge'||key==='reservations')return FOOD_VERTICALS.has(verticalId)||verticalId==='lodging'||key==='reservations'?[es,en]:null;
+ return [es,en];
+}
+export function placeAmenities(attributes:Record<string,unknown>,{open24,verticalId}:{open24?:boolean;verticalId?:string}={}):Amenity[]{
  const out:Amenity[]=[];const a=attributes??{};
- for(const [key,icon,es,en] of FLAGS){if(a[key]===true||(key==='open24h'&&open24))out.push({key,icon,es,en});}
+ for(const [key,icon,es,en] of FLAGS){
+  if(!(a[key]===true||(key==='open24h'&&open24)))continue;
+  const words=flagFor(verticalId,key,es,en);
+  if(words)out.push({key,icon,es:words[0],en:words[1]});
+ }
  const list=(k:string)=>Array.isArray(a[k])?(a[k] as unknown[]).filter((x):x is string=>typeof x==='string'):[];
  for(const f of list('fuels'))if(FUELS[f])out.push({key:'fuel:'+f,icon:f==='electric'?'Zap':'Fuel',es:FUELS[f][0],en:FUELS[f][1]});
  for(const s of list('services'))if(SERVICES[s])out.push({key:'service:'+s,icon:SERVICES[s][0],es:SERVICES[s][1],en:SERVICES[s][2]});

@@ -103,7 +103,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const phone=checkPlacePhone(place.phone);
  const status=place.status==='published'?openStatus(place.hours):null,statusText=status?openStatusText(status,en,days):null;
  // 548: «Según clientes» rows (community-confirmed «yes», never over the place's own value) after the place's own amenities.
- const amenities=[...placeAmenities(place.attributes,{open24:status?.state==='open24'}).map(a=>({...a,community:false})),
+ const amenities=[...placeAmenities(place.attributes,{open24:status?.state==='open24',verticalId:place.vertical.id}).map(a=>({...a,community:false})),
   ...Object.entries(attrState?.confirmed??{}).filter(([,v])=>v).map(([k])=>({key:'community:'+k,icon:attrIcon(k),es:attrValueText(k,true,false),en:attrValueText(k,true,true),community:true}))];
  // Questions still open for this viewer, in section order (one card shows them one at a time).
  const attrQueue=(()=>{const out:string[]=[];for(let n=0;n<(ATTR_QUESTION_KEYS[place.vertical.id]?.length??0);n++){const k=nextAttrQuestion(place.vertical.id,place.attributes,attrState,out);if(!k)break;out.push(k);}return out;})();

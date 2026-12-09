@@ -3,7 +3,7 @@ import {useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
-import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
+import {SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 
 /**
@@ -76,17 +76,23 @@ export function ServiceChipExtras({auto=false,videoOk=false}:{auto?:boolean;vide
  </>;
 }
 
-/** Place chips: filters sheet | Ordenar | Abierto ahora | Precio | Ofrece para llevar. */
-export function ResultChips(){
+/** Sections where «Para llevar» means something (food and drink). Owner 2026-12-09: never on a veterinary. */
+const TAKEOUT_SECTIONS=new Set(['restaurantes','cafes','pulperias','supermercados','mercados-y-carnicerias']);
+
+/** Place chips (owner 2026-12-09, Yelp): ONE «Filtros» chip with a count badge; the panel holds every filter together
+ *  (Abierto ahora, Para llevar where it applies, Precio and Ordenar). Every change writes the URL in place. */
+export function ResultChips({section}:{section?:string}={}){
  const locale=useLocale(),en=locale==='en',t=(es:string,e:string)=>en?e:es;
  const {get,write}=useParamWriter();
- const [sheet,setSheet]=useState<null|'sort'|'price'|'filters'>(null);
+ const [open,setOpen]=useState(false);
  const [geoMsg,setGeoMsg]=useState<string|null>(null);
  const placeSort=get('orden')??'relevance';
  const hasPoint=!!get('lat')&&!!get('lng');
+ const takeoutOk=!section||TAKEOUT_SECTIONS.has(section);
  const abierto=get('abierto')==='1'||get('mod')==='open';
- const llevar=get('llevar')==='1'||get('mod')==='takeout';
+ const llevar=takeoutOk&&(get('llevar')==='1'||get('mod')==='takeout');
  const niveles=(get('nivel')??'').split(',').filter(Boolean);
+ const active=(abierto?1:0)+(llevar?1:0)+(niveles.length?1:0)+(placeSort!=='relevance'?1:0);
  const withLocation=(apply:(lat:string,lng:string)=>void)=>{
   if(hasPoint){apply(get('lat')!,get('lng')!);return;}
   if(!navigator.geolocation){setGeoMsg(t('Su navegador no ofrece ubicación.','Your browser does not provide location.'));return;}
@@ -99,43 +105,30 @@ export function ResultChips(){
  const options:{v:string;label:string}[]=[
   {v:'relevance',label:t('Recomendado','Recommended')},{v:'distance',label:t('Distancia','Distance')},
   {v:'rating',label:t('Calificación','Rating')},{v:'reviews',label:t('Más reseñas','Most reviewed')}];
- const levelNames=[t('Económico','Inexpensive'),t('Moderado','Moderate'),t('Caro','Pricey'),t('Muy caro','Very pricey')];
+ const switches=([['abierto',t('Abierto ahora','Open now'),abierto],...(takeoutOk?[['llevar',t('Ofrece para llevar','Offers takeout'),llevar]]:[])] as ['abierto'|'llevar',string,boolean][]);
+ const filtersLabel=t('Filtros','Filters');
 
- return <div data-result-chips="place" role="group" aria-label={t('Filtros','Filters')} className="scrollbar-none flex w-full min-w-0 items-center gap-1.5 overflow-x-auto pb-0.5">
-  <button type="button" data-chip="filters" aria-haspopup="dialog" aria-label={t('Filtros','Filters')} onClick={()=>setSheet('filters')} className={`${idle} !px-2.5`}><SlidersHorizontal className="h-4 w-4" aria-hidden="true"/></button>
-  <button type="button" data-chip="sort" onClick={()=>setSheet('sort')} className={placeSort!=='relevance'?on:idle}>{sortLabel}<ChevronDown className="h-3.5 w-3.5" aria-hidden="true"/></button>
-  <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={abierto?on:idle}>{t('Abierto ahora','Open now')}</button>
-  <button type="button" data-chip="price" onClick={()=>setSheet('price')} className={niveles.length?on:idle}>{t('Precio','Price')}{niveles.length>0&&` · ${niveles.map(n=>'₡'.repeat(Number(n))).join(' ')}`}<ChevronDown className="h-3.5 w-3.5" aria-hidden="true"/></button>
-  <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={llevar?on:idle}>{t('Ofrece para llevar','Offers takeout')}</button>
+ return <div data-result-chips="place" role="group" aria-label={filtersLabel} className="flex w-full min-w-0 items-center">
+  <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={()=>setOpen(true)} className={active?on:idle}>
+   <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/>{filtersLabel}
+   {active>0&&<span data-filters-count className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[11px] font-extrabold text-white">{active}</span>}
+  </button>
 
-  {sheet==='sort'&&<Sheet title={sortLabel} onClose={()=>setSheet(null)}>
-   <div role="radiogroup" aria-label={sortLabel}>
-    {options.map(o=><Radio key={o.v} checked={placeSort===o.v} label={o.label} hint={o.v==='distance'&&!hasPoint?t('Pedirá su ubicación','Will ask for your location'):undefined}
-     onSelect={()=>{
-      const apply=(extra:Record<string,string|null>={})=>{write({orden:o.v==='relevance'?null:o.v,...extra});setSheet(null);};
-      if(o.v==='distance')withLocation((lat,lng)=>apply({lat,lng}));else apply();
-     }}/>)}
-   </div>
-   {geoMsg&&<p role="status" className="mt-3 text-[13px] font-semibold text-[#c0392b]">{geoMsg}</p>}
-  </Sheet>}
-
-  {sheet==='price'&&<Sheet title={t('Precio','Price')} onClose={()=>setSheet(null)}>
-   <ul>{[1,2,3,4].map(n=>{const checked=niveles.includes(String(n));return <li key={n}>
-    <button type="button" role="checkbox" aria-checked={checked} data-price-level={n} onClick={()=>toggleLevel(n)} className="flex min-h-12 w-full items-center gap-3 border-b border-[#eef2f6] py-2 text-left text-[16px] font-semibold">
-     <span className={`inline-flex h-6 w-6 items-center justify-center rounded-md border-2 ${checked?'border-[#009FD9] bg-[#009FD9] text-white':'border-[#b6c2d1]'}`}>{checked&&<Check className="h-4 w-4" aria-hidden="true"/>}</span>
-     <span className="font-extrabold tracking-wide">{'₡'.repeat(n)}</span><span className="text-[#6b7280]">{levelNames[n-1]}</span></button></li>;})}</ul>
-  </Sheet>}
-
-  {sheet==='filters'&&<Sheet title={t('Filtros','Filters')} onClose={()=>setSheet(null)}
-   footer={<button type="button" onClick={()=>setSheet(null)} className="mt-5 h-12 w-full rounded-full bg-[#009FD9] text-[15px] font-extrabold text-white">{t('Ver resultados','See results')}</button>}>
+  {open&&<Sheet title={filtersLabel} onClose={()=>setOpen(false)}
+   footer={<button type="button" onClick={()=>setOpen(false)} className="mt-5 h-12 w-full rounded-full bg-[#009FD9] text-[15px] font-extrabold text-white">{t('Ver resultados','See results')}</button>}>
    <div>
-    {([['abierto',t('Abierto ahora','Open now'),abierto],['llevar',t('Ofrece para llevar','Offers takeout'),llevar]] as const).map(([k,label,val])=>
-     <button key={k} type="button" role="switch" aria-checked={val} onClick={()=>toggle(k,val)} className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#eef2f6] py-2 text-left text-[16px] font-semibold">{label}
+    {switches.map(([k,label,val])=>
+     <button key={k} type="button" role="switch" aria-checked={val} data-chip={k==='abierto'?'open-now':'takeout'} onClick={()=>toggle(k,val)} className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#eef2f6] py-2 text-left text-[16px] font-semibold">{label}
       <span className={`relative inline-flex h-7 w-12 shrink-0 rounded-full transition-colors ${val?'bg-[#009FD9]':'bg-[#cbd5e1]'}`}><span className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${val?'left-[22px]':'left-0.5'}`}/></span></button>)}
     <p className="pt-4 text-[13px] font-extrabold uppercase tracking-wide text-[#5b6b82]">{t('Precio','Price')}</p>
-    <div className="flex gap-2 pb-2 pt-2">{[1,2,3,4].map(n=><button key={n} type="button" aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${niveles.includes(String(n))?on:idle} min-w-14`}>{'₡'.repeat(n)}</button>)}</div>
+    <div className="flex gap-2 pb-2 pt-2">{[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${niveles.includes(String(n))?on:idle} min-w-14`}>{'₡'.repeat(n)}</button>)}</div>
     <p className="pt-3 text-[13px] font-extrabold uppercase tracking-wide text-[#5b6b82]">{sortLabel}</p>
-    <div role="radiogroup" aria-label={sortLabel}>{options.map(o=><Radio key={o.v} checked={placeSort===o.v} label={o.label} disabled={o.v==='distance'&&!hasPoint} hint={o.v==='distance'&&!hasPoint?t('Use Ordenar para dar su ubicación','Use Sort to share your location'):undefined} onSelect={()=>write({orden:o.v==='relevance'?null:o.v})}/>)}</div>
+    <div role="radiogroup" aria-label={sortLabel}>{options.map(o=><Radio key={o.v} checked={placeSort===o.v} label={o.label} hint={o.v==='distance'&&!hasPoint?t('Pedirá su ubicación','Will ask for your location'):undefined}
+     onSelect={()=>{
+      const apply=(extra:Record<string,string|null>={})=>write({orden:o.v==='relevance'?null:o.v,...extra});
+      if(o.v==='distance')withLocation((lat,lng)=>apply({lat,lng}));else apply();
+     }}/>)}</div>
+    {geoMsg&&<p role="status" className="mt-3 text-[13px] font-semibold text-[#c0392b]">{geoMsg}</p>}
    </div>
   </Sheet>}
  </div>;

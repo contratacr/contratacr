@@ -52,7 +52,8 @@ function Text({name,label,values,list,placeholder}:{name:string;label:string;val
 
 /** `panel`: rendered inside the places filters drawer (places-search-view.tsx), which brings its own title and close
  * button; the fields are then always open (no «Filtros» fold) and the buttons sit side by side. */
-export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=false}:{vertical:SearchVertical;values:Values;facets?:DirectoryFacets['facets']|null;locale:string;action:string;sorts?:SearchSort[];panel?:boolean}){
+export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=false,sortOnDesktopOnly=false}:{vertical:SearchVertical;values:Values;facets?:DirectoryFacets['facets']|null;locale:string;action:string;sorts?:SearchSort[];panel?:boolean;
+ /** Phones choose the order in the panel's «Ordenar» group (places-search-controls); the select stays for desktop and still submits. */sortOnDesktopOnly?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,any=t('Cualquiera','Any');
  const listing=isListingVertical(vertical),priceMode=placePriceMode(vertical);
  // Price sorts: listings and restaurants always; pharmacies/supermarkets only once a product is typed; never fuel stations.
@@ -141,7 +142,7 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
     {t('Abierto 24 horas','Open 24 hours')}{facets?.open24h!=null?` (${facets.open24h})`:''}</label>
   </fieldset>}
 
-  <label className={field}>{t('Ordenar por','Sort by')}
+  <label className={`${field} ${sortOnDesktopOnly?'max-lg:hidden':''}`}>{t('Ordenar por','Sort by')}
    <select name="sort" defaultValue={values.sort??'relevance'} className={input}>
     {sortOptions.map(s=><option key={s} value={s} disabled={s==='distance'&&!values.lat}>{sortLabel(s,en)}{s==='distance'&&!values.lat?t(' (requiere su ubicación)',' (needs your location)'):''}</option>)}
    </select></label>

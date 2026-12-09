@@ -700,10 +700,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
             // only the place search keeps the directory chips and title row.
             quickFilters={placeResults
-              ? <Suspense fallback={null}><ResultChips /></Suspense>
-              : <Suspense fallback={null}><SearchFilters variant="chips" initialValues={filterInitialValues} trailingChips={workHoursChips} /></Suspense>}
+              ? <Suspense fallback={null}><ResultChips section={placeResults.section} /></Suspense>
+              : <Suspense fallback={null}><SearchFilters variant="chips" single initialValues={filterInitialValues} /></Suspense>}
             titleRow={placeResults ? { title: placeResults.label ?? pageTitle, subtitle: areaName ?? "Costa Rica", mapLabel: appEnglish ? "Map" : "Mapa", listLabel: appEnglish ? "List" : "Lista" } : undefined}
-            drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} /></Suspense>}
+            drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={placeResults ? undefined : workHoursChips} /></Suspense>}
           >
 
             {/* Phones, place search: the Yelp-style list of places (the mixed list below stays for lg and up). */}

@@ -168,6 +168,11 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const extras=await placeCardExtras(places.map(p=>p.slug));
  const points=placeMapPoints(places,locale);
  const filtersLabel=t('Filtros','Filters');
+ // Group headings of the single filters panel on phones (the chips show the current value instead).
+ const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
+  rating:t('Calificación','Rating'),'price-level':t('Nivel de precio','Price level'),
+  brand:section==='bancos'?t('Banco','Bank'):section==='supermercados'?t('Cadena','Chain'):t('Marca','Brand')};
+ const panelMenus=menus.filter(m=>m.key!=='province').map(m=>({...m,title:groupTitles[m.key]??m.label}));
  const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={menus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en}/>;
  const map=points.length?<PlacesMap cluster bare cooperative={false} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;
@@ -219,8 +224,10 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
     </SearchResultsLayout>
    </div>
   </main>
-  <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}>
-   <SearchFilters panel vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
+  <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}
+   groups={{menus:panelMenus,toggles,togglesTitle:t('Opciones','Options'),locationFailed:t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}}>
+   {/* key: a filter applied in place re-renders the page; the form starts again from the new values. */}
+   <SearchFilters key={JSON.stringify(values)} panel sortOnDesktopOnly vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
   </PlacesFiltersDrawer>
   <LandingFooter/>
  </div>;

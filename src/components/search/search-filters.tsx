@@ -7,7 +7,7 @@ import { Carril } from "@/components/ui/carril";
 import { useToquePropio } from "@/hooks/use-toque-propio";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Search, X, Loader2, MapPin, ChevronDown, Check } from "lucide-react";
+import { Search, X, Loader2, MapPin, ChevronDown, Check, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { matchProvinceCanton, PROVINCES } from "@/lib/data/cr-geography";
@@ -380,6 +380,11 @@ type SearchFiltersProps = {
   /** Chips variant only: extra chips before / after the existing ones, inside the same scrolling row (app results). */
   leadingChips?: React.ReactNode;
   trailingChips?: React.ReactNode;
+  /** Chips variant, phones (owner 2026-12-09, Yelp): ONE «Filtros» chip with a count badge that opens the filters
+   *  drawer, which holds every filter together (sort included). The desktop row keeps its chips. */
+  single?: boolean;
+  /** Sidebar variant: extra controls shown at the top of the panel (the work-hours chips in the phone drawer). */
+  panelExtras?: React.ReactNode;
 };
 
 // «Cerca de mí» sin preguntar, solo si la persona YA dio permiso de ubicación
@@ -397,7 +402,7 @@ function cercaAutomaticaYaIntentada() {
   try { return sessionStorage.getItem(CERCA_AUTOMATICA) === "1"; } catch { return false; }
 }
 
-export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips }: SearchFiltersProps = {}) {
+export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips, single = false, panelExtras }: SearchFiltersProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParametrosDeBusqueda();
@@ -1013,6 +1018,27 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // A single horizontally-scrollable row of pill controls (NO vertical sidebar, NO
   // search input - that lives in the header search bar). Reuses every handler above,
   // so the filtering/URL logic is identical; only the presentation differs.
+  if (variant === "chips" && single) {
+    const atiende = params.get("atiende");
+    const badge =
+      (showVideoFilter && modalities.length ? 1 : 0) +
+      (showInsurerFilter && insurers.length ? 1 : 0) +
+      (languages.length > 0 ? 1 : 0) +
+      (areaActive ? 1 : 0) +
+      (sortBy && sortBy !== "rating" ? 1 : 0) +
+      (atiende === "hoy" || atiende === "ahora" ? 1 : 0);
+    return (
+      <div className="flex w-full min-w-0 items-center" role="group" aria-label={t("filters.title")}>
+        <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("ccr:open-filters"))}
+          className={`ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-bold shadow-sm ${badge ? "border-[#009FD9] bg-[#EBF5FB] text-[#00688f]" : "border-[#d7e1ea] bg-white text-[#162543]"}`}>
+          <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden />
+          {t("filters.title")}
+          {badge > 0 && <span data-filters-count className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[11px] font-extrabold text-white">{badge}</span>}
+        </button>
+      </div>
+    );
+  }
+
   if (variant === "chips") {
     const sortOptions = selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) }));
     const languageOptions = [
@@ -1136,6 +1162,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           Select triggers EXACTLY (it used to be a label-less, icon-indented `pl-9` input,
           which read as a different size next to the px-4 dropdowns). */}
       <div className="flex flex-col gap-3">
+        {panelExtras && <div data-panel-extras className="flex flex-wrap gap-2">{panelExtras}</div>}
         {/* Ordenar no es filtrar: no quita ni un resultado, solo los acomoda.
             Mezclado entre Precio e Idioma parecía uno más —y el contador de
             «Limpiar filtros» nunca lo contó, que es la prueba—. Va arriba, con

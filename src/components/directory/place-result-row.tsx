@@ -41,7 +41,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
  const independent=!item.attributes.brand&&!item.attributes.chain&&(item.verificationLevel==='claimed'||item.verificationLevel==='verified'||item.verificationLevel==='license_verified');
  const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
  const chips=[...(food?cuisineLabels(placeCuisines(item.attributes),en).slice(0,2):[]),kind,en?item.vertical.nameEn:item.vertical.nameEs].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i).slice(0,2);
- const amenities=placeAmenities(item.attributes).filter(a=>a.key==='takeaway'||a.key==='delivery').map(a=>en?a.en:a.es);
+ const amenities=placeAmenities(item.attributes,{verticalId:item.vertical.id}).filter(a=>a.key==='takeaway'||a.key==='delivery').map(a=>en?a.en:a.es);
  return <article data-search-item={item.key} data-place-row className="relative border-b border-[#eef2f6] py-4 text-[#162543]">
   {photos.length>0&&<ul className="scrollbar-none -mx-4 mb-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4" data-row-photos aria-label={t('Fotos','Photos')}>
    {photos.map((p,i)=><li key={p} className="shrink-0 snap-start">

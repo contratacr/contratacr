@@ -3,7 +3,7 @@
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Map as MapIcon, Navigation } from "lucide-react";
+import { Loader2, Navigation } from "lucide-react";
 import { LOCATE_ME_EVENT, MAP_USER_MOVED_EVENT } from "@/lib/maps/user-location";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
@@ -741,20 +741,10 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             >
               <span className="h-1.5 w-10 rounded-full bg-[#d1d5db]" />
             </div>
+            {/* No Map/List button here: the floating search card switches map and list (Yelp, 2026-12-09). */}
             {titleRow && (
               <div data-results-title-row className="flex items-center gap-3 px-4 pb-1 pt-0.5">
                 <p className="min-w-0 flex-1 break-words text-[17px] font-extrabold leading-6 text-[#162543]">{titleRow.title}{titleRow.subtitle && <span className="ml-2 text-[14px] font-semibold text-[#6b7280]">{titleRow.subtitle}</span>}</p>
-                <button
-                  type="button"
-                  data-results-map-toggle
-                  onClick={() => {
-                    const points = mobileSheetSnapPoints();
-                    setHeightFr(heightFr > points[0] + 0.05 ? points[0] : points[points.length - 1]);
-                  }}
-                  className="inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[13px] font-bold text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]"
-                >
-                  <MapIcon className="h-4 w-4 text-[#009FD9]" aria-hidden />{heightFr > MAP_PEEK + 0.05 ? titleRow.mapLabel : titleRow.listLabel}
-                </button>
               </div>
             )}
             {quickFilters && (
