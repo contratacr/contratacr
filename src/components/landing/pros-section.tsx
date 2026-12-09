@@ -6,7 +6,7 @@ import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-import { GROUP_TREE, serviceShownBySection, treeGroupOfService } from "@/lib/directory/group-tree";
+import { GROUP_TREE, isDuplicateServiceId, serviceShownBySection, treeGroupOfService } from "@/lib/directory/group-tree";
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
    cada una, sus servicios MÁS BUSCADOS (DEMANDA_DE_SERVICIOS). Solo servicios con
@@ -50,7 +50,7 @@ export async function ProsSection() {
     const secciones = directorio.map((s) => s.section);
     const porGrupo = new Map<string, string[]>();
     for (const id of todos) {
-      if (oferta(id) < 1 || !categoryImageUrl(id) || serviceShownBySection(id, secciones)) continue;
+      if (oferta(id) < 1 || !categoryImageUrl(id) || isDuplicateServiceId(id) || serviceShownBySection(id, secciones)) continue;
       const grupo = treeGroupOfService(id, categoryGroupId(id));
       porGrupo.set(grupo, [...(porGrupo.get(grupo) ?? []), id]);
     }

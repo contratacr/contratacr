@@ -5,7 +5,7 @@ import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
 import {Accessibility,ArrowLeftRight,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,MapPin,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Star,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
 import {VERIFICATION_LABELS,WEEKDAYS,type PublicPlace} from '@/lib/directory/types';
 import {PlaceReportForm} from './place-report-form';
-import {DIRECTORY_LISTINGS_ENABLED} from '@/lib/directory/feature-flags';
+import {DIRECTORY_LISTINGS_ENABLED,placeSectionPath} from '@/lib/directory/feature-flags';
 import {kindLabel,placeSectionById,reviewsOn} from '@/lib/directory/place-verticals';
 import type {OrderLink,PlaceBrand} from '@/lib/directory/place-features';
 import {PlaceMapDialog} from './place-map-dialog';
@@ -94,7 +94,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const days=en?WEEKDAYS.en:WEEKDAYS.es,vertical=en?place.vertical.nameEn:place.vertical.nameEs;
  // Section pages use the Spanish segment in both languages (/restaurantes, /en/restaurantes), like the rest of the site.
  // Dealers and agencies share the path of the classified listings, which are OFF (feature-flags.ts): no link then.
- const sectionHref=!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:(en?'/en/':'/')+place.vertical.pathEs;
+ const sectionHref=!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:(en?'/en/':'/')+placeSectionPath(place);
  const verification=VERIFICATION_LABELS[place.verificationLevel][en?'en':'es'];
  const section=placeSectionById(place.vertical.id),kind=kindLabel(place.vertical.id,place.attributes.kind,en);
  const trusted=place.verificationLevel==='verified'||place.verificationLevel==='license_verified'||place.verificationLevel==='claimed';

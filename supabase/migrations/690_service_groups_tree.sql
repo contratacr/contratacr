@@ -140,7 +140,7 @@ begin
     and (cuis is null or (jsonb_typeof(p.attributes->'cuisines')='array' and p.attributes->'cuisines' ?| cuis))
     and (brands is null or public.dir_filter_slug(coalesce(p.attributes->>'brand',p.attributes->>'chain'))=any(brands))
     -- 690: «Sodas y comida típica» = a soda OR a Costa Rican (comida-tipica) kitchen.
-    and (not coalesce(want_soda,false) or p.attributes @> '{"soda":true}' or p.attributes->'cuisines' @> '["comida-tipica"]')
+    and (not coalesce(want_soda,false) or p.attributes @> '{"soda":true}' or p.attributes @> '{"cuisines":["comida-tipica"]}')
     and (not coalesce(want_atm,false) or p.attributes @> '{"atm":true}' or p.attributes->>'kind'='atm')
     and (not coalesce(want_public,false) or p.attributes @> '{"publicService":true}')
     and (not coalesce(want_res,false) or (p.claim_status='claimed' and public.dir_reservation_vertical_ok(p.vertical_id)
@@ -287,7 +287,7 @@ begin
   'brands',(select coalesce(jsonb_agg(jsonb_build_object('value',z.v,'label',z.l,'count',z.n) order by z.n desc,z.v),'[]') from
     (select public.dir_filter_slug(coalesce(p.a->>'brand',p.a->>'chain')) v,mode() within group(order by coalesce(p.a->>'brand',p.a->>'chain')) l,count(*) n
      from p where public.dir_filter_slug(coalesce(p.a->>'brand',p.a->>'chain')) is not null group by 1) z),
-  'soda',(select count(*) from p where p.a @> '{"soda":true}' or p.a->'cuisines' @> '["comida-tipica"]'),
+  'soda',(select count(*) from p where p.a @> '{"soda":true}' or p.a @> '{"cuisines":["comida-tipica"]}'),
   'atm',(select count(*) from p where p.a @> '{"atm":true}' or p.a->>'kind'='atm'),
   'public',(select count(*) from p where p.a @> '{"publicService":true}'),
   -- 599: places with a price level (the «₡ / ₡₡ / ₡₡₡ / ₡₡₡₡» chip shows only where there are enough).

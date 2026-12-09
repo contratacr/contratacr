@@ -14,7 +14,7 @@ import {PlacePrices} from '@/components/directory/place-prices';
 import {PlaceReviews} from '@/components/directory/place-reviews';
 import {PlaceListingsSection} from '@/components/directory/place-listings-section';
 import {placeSlugSchema} from '@/lib/directory/schemas';
-import {DIRECTORY_LISTINGS_ENABLED,healthKindPublic,DIR_ENABLED,placeIndexable} from '@/lib/directory/feature-flags';
+import {DIRECTORY_LISTINGS_ENABLED,healthKindPublic,placeSectionPath,DIR_ENABLED,placeIndexable} from '@/lib/directory/feature-flags';
 import {placeJsonLd} from '@/lib/directory/place-jsonld';
 import {DatosEstructurados} from '@/components/seo/datos-estructurados';
 import {mapPublicListing,type PublicListing} from '@/lib/directory/listing-public';
@@ -248,6 +248,6 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,
    similar:similar.length&&searchVertical?<PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:cardExtras[item.slug]?.photo??null,streetView:cardExtras[item.slug]?.streetView??null}))}
     title={loc?(en?'Similar businesses nearby':'Negocios similares cerca'):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
-    moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${place.vertical.pathEs}`}/>:null,
+    moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/>:null,
   }}/>{published&&!managesHere&&<PlaceActivityBeacon slug={slug}/>}</DirectoryShell>;
 }

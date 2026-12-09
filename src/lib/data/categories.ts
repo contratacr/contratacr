@@ -448,7 +448,12 @@ function getCategorySegmentId(itemId: string, sourceGroupId: string): string {
   return CATEGORY_SEGMENT_OVERRIDES[itemId] || SOURCE_GROUP_SEGMENT_OVERRIDES[sourceGroupId] || sourceGroupId;
 }
 
+/** Groups of the directory group tree that exist only as database rows (migration 690): kept as they are, never folded
+ * by name into a production segment ("Comida y bebida" would otherwise become "comercios"). */
+const TREE_ONLY_GROUP_IDS = new Set(["comer", "dinero", "servicios-publicos"]);
+
 function normalizeSegmentGroupId(groupId?: string | null, label?: string | null): string {
+  if (groupId && TREE_ONLY_GROUP_IDS.has(groupId)) return groupId;
   const id = normalizeCategoryGroupId(groupId, label);
   if (isOtherCategoryGroup(id, label)) return CUSTOM_GROUP_ID;
   if (SOURCE_GROUP_SEGMENT_OVERRIDES[id]) return SOURCE_GROUP_SEGMENT_OVERRIDES[id];

@@ -30,6 +30,9 @@ export const isHealthSearchVertical=(v:string)=>v==='salud';
 export const HEALTH_PUBLIC_KINDS:readonly string[]=['optician'];
 /** A health place of this kind (attributes.kind) is public. */
 export const healthKindPublic=(kind:unknown)=>DIR_HEALTH_ENABLED||(typeof kind==='string'&&HEALTH_PUBLIC_KINDS.includes(kind));
+/** Section path of a place's «more» links: with Salud off a health place (an optician) goes to the opticians view. */
+export const placeSectionPath=(place:{vertical:{id:string;pathEs:string};attributes?:Record<string,unknown>})=>
+ place.vertical.id==='health'&&!DIR_HEALTH_ENABLED?`${place.vertical.pathEs}?kind=${HEALTH_PUBLIC_KINDS.join(',')}`:place.vertical.pathEs;
 /** A search of the health section may run: the section is on, or every kind of its filter is public (?kind=optician). */
 export function healthSearchAllowed(filters:unknown):boolean{
  if(DIR_HEALTH_ENABLED)return true;

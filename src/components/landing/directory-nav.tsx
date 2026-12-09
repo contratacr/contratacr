@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
 import { DIRECTORY_SECTION_ICONS, groupPlaces, pick } from "@/lib/directory/directory-groups";
-import { GROUP_TREE, serviceShownBySection, treeGroupServiceIds } from "@/lib/directory/group-tree";
+import { GROUP_TREE, isDuplicateServiceId, serviceShownBySection, treeGroupServiceIds } from "@/lib/directory/group-tree";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { SectionIcon } from "@/lib/visuals/section-icon";
 import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
@@ -73,7 +73,7 @@ export function useThemes(locale: string): Theme[] {
   const all = getAllCategories();
   return GROUP_TREE.map((g) => {
     const places = groupPlaces(g.id, directorySections);
-    const services = treeGroupServiceIds(g.id, all).filter((id) => !serviceShownBySection(id, directorySections));
+    const services = treeGroupServiceIds(g.id, all).filter((id) => !isDuplicateServiceId(id) && !serviceShownBySection(id, directorySections));
     return {
       id: g.id,
       label: locale === "en" ? g.en : g.es,

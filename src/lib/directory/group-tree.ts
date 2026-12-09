@@ -11,8 +11,9 @@ import { sectionForCategory } from "./service-business-sections";
  * read while the directory is off.
  *
  * Rules:
- * - Every service id of the catalogue (code + the admin categories of the database), every place section and every
- *   place subcategory (place-subcategories.ts) lands EXACTLY ONCE (tests/ci/group-tree.test.mjs).
+ * - Every LIVE service id of the catalogue (code + the admin categories of the database), every place section and every
+ *   place subcategory (place-subcategories.ts) lands EXACTLY ONCE; duplicate ids resolve to their live id
+ *   (DUPLICATE_SERVICE_IDS) (tests/e2e/group-tree-unit.spec.ts).
  * - Group and category ids/URLs are the existing ones: a category opens a section (/restaurantes), a subcategory filter
  *   (/cafes?kind=bar,pub), a view ("/salud?kind=optician") or its first service (/servicios/plomeria). No id is renamed.
  * - The order of the groups is the order shown (deterministic, never the database sort_order): service trades first, as
@@ -53,7 +54,7 @@ const c = (key: string, es: string, en: string, rest: Omit<TreeCategory, "key" |
 
 export const GROUP_TREE: readonly TreeGroup[] = [
   { id: "hogar", es: "Hogar y jardín", en: "Home and garden", categories: [
-    c("plomeria", "Plomería, gas y agua", "Plumbing, gas and water", { icon: "shower-head", services: ["plomeria", "calentadores", "bombas_agua", "servicio_gas", "instalacion_y_certificacion_de_red_de_gl", "drenajes_y_alcantarillados", "captacion_y_reuso_de_agua_de_lluvia"] }),
+    c("plomeria", "Plomería, gas y agua", "Plumbing, gas and water", { icon: "shower-head", services: ["plomeria", "calentadores", "bombas_agua", "servicio_gas", "drenajes_y_alcantarillados", "captacion_y_reuso_de_agua_de_lluvia"] }),
     c("electricidad", "Electricidad y energía", "Electrical and energy", { icon: "zap", services: ["electricidad", "energia_solar_instalaciones", "reparacion_de_plantas_electricas", "electromecanica"] }),
     c("aire", "Aire acondicionado y refrigeración", "Air conditioning and refrigeration", { icon: "snowflake", services: ["aire_acondicionado", "refrigeracion"] }),
     c("electrodomesticos", "Electrodomésticos", "Appliance repair", { icon: "plug-zap", services: ["reparacion_electrodomesticos"] }),
@@ -62,8 +63,8 @@ export const GROUP_TREE: readonly TreeGroup[] = [
     c("techos", "Techos y canoas", "Roofs and gutters", { icon: "house", services: ["techos", "instalacion_de_canoas"] }),
     c("puertas", "Puertas, ventanas y metal", "Doors, windows and metalwork", { icon: "door-open", services: ["ventanas_puertas", "vidrieria", "herreria", "soldadura", "portones_electricos", "cortinas_y_persianas"] }),
     c("carpinteria", "Carpintería y muebles a la medida", "Carpentry and custom furniture", { icon: "axe", services: ["carpinteria", "ebanisteria", "closets", "tapiceria", "instalaciones_y_armado_de_muebles"] }),
-    c("jardin", "Jardín y exterior", "Garden and outdoors", { icon: "leaf", services: ["jardineria", "poda_arboles", "paisajismo", "cesped_sintetico", "riego_automatizado", "sistemas_de_riego", "pergolas", "limpieza_piscinas"] }),
-    c("plagas", "Fumigación y control de plagas", "Pest control", { icon: "bug", services: ["fumigacion", "control_plagas"] }),
+    c("jardin", "Jardín y exterior", "Garden and outdoors", { icon: "leaf", services: ["jardineria", "poda_arboles", "paisajismo", "cesped_sintetico", "riego_automatizado", "pergolas", "limpieza_piscinas"] }),
+    c("plagas", "Fumigación y control de plagas", "Pest control", { icon: "bug", services: ["fumigacion"] }),
   ] },
   { id: "construccion_ingenieria", es: "Construcción e ingeniería", en: "Construction and engineering", categories: [
     c("construccion", "Construcción y remodelación", "Construction and remodeling", { icon: "hard-hat", services: ["construccion", "maestro_obras", "remodelacion", "microcemento", "pulido_de_concreto", "instalacion_de_adoquin_y_colocacion_de_a", "pavimentacion_asfaltica", "construccion_de_gaviones", "alquiler_de_maquinaria_y_equipo"] }),
@@ -81,12 +82,12 @@ export const GROUP_TREE: readonly TreeGroup[] = [
     c("medicos", "Médicos y especialistas", "Doctors and specialists", { icon: "stethoscope", services: ["medicina_domicilio", "medico_especialista", "pediatria", "cardiologia", "dermatologia", "ginecologia", "urologia", "neurologia", "neumologia", "ortopedia", "psiquiatria", "cirugia_general", "cirugia_bariatrica", "cirugia_plastica", "medicina_estetetica"] }),
     c("odontologia", "Odontología", "Dentistry", { icon: "smile", services: ["odontologia", "ortodoncia"] }),
     c("salud-mental", "Salud mental", "Mental health", { icon: "brain", services: ["psicologia", "neuropsicologa"] }),
-    c("terapias", "Terapias y rehabilitación", "Therapy and rehabilitation", { icon: "activity", services: ["fisioterapia", "terapia_lenguaje", "terapia_ocupacional", "audiologia", "podologia", "quiropodia", "osteopatia", "acupuntura"] }),
+    c("terapias", "Terapias y rehabilitación", "Therapy and rehabilitation", { icon: "activity", services: ["fisioterapia", "terapia_lenguaje", "terapia_ocupacional", "audiologia", "podologia", "osteopatia", "acupuntura"] }),
     c("nutricion", "Nutrición", "Nutrition", { icon: "apple", services: ["nutricion", "nutricion_pediatrica", "consultoria_en_lactancia_materna"] }),
     c("vision", "Optometría", "Optometry", { icon: "eye", services: ["optometria"] }),
     c("laboratorios", "Laboratorios", "Laboratories", { icon: "flask-conical", services: ["laboratorio_clinico"] }),
     c("enfermeria", "Enfermería y ambulancias", "Nursing and ambulances", { icon: "ambulance", services: ["enfermeria", "ambulancias_privadas"] }),
-    c("farmacias", "Farmacias y equipo médico", "Pharmacies and medical equipment", { section: "farmacias", services: ["farmacias", "farmacia", "venta_equipo_medico_dental", "mantenimiento_equipo_medico"] }),
+    c("farmacias", "Farmacias y equipo médico", "Pharmacies and medical equipment", { section: "farmacias", services: ["farmacias", "venta_equipo_medico_dental", "mantenimiento_equipo_medico"] }),
     c("gimnasios", "Gimnasios y deporte", "Gyms and sports", { section: "gimnasios", services: ["gimnasio", "yoga", "entrenamiento_personal", "entrenamiento_deportivo"] }),
   ] },
   { id: "belleza", es: "Belleza", en: "Beauty", categories: [
@@ -103,7 +104,7 @@ export const GROUP_TREE: readonly TreeGroup[] = [
     c("talleres", "Talleres mecánicos", "Auto repair", { section: "talleres", services: ["mecanica", "mecanica_de_motos", "hojalateria", "electricidad_automotriz", "aire_acondicionado_automotriz", "transmisiones_automaticas", "tapiceria_automotriz", "polarizado"] }),
     c("llantas", "Llantas y repuestos", "Tires and parts", { icon: "cog", services: ["cambio_llantas", "venta_repuestos_automotris"] }),
     c("lavacar", "Lavacar", "Car washes", { section: "lavacar", services: ["lavado_vehiculos", "detailing"] }),
-    c("gasolineras", "Gasolineras", "Fuel stations", { section: "gasolineras", services: ["gasolineras", "gasolinera"] }),
+    c("gasolineras", "Gasolineras", "Fuel stations", { section: "gasolineras", services: ["gasolineras"] }),
     c("parqueos", "Parqueos", "Parking", { section: "parqueos" }),
     c("grua", "Grúas y asistencia", "Towing and roadside help", { icon: "triangle-alert", services: ["grua"] }),
     c("bicicletas", "Bicicletas", "Bicycles", { icon: "bike", services: ["mecanica_bicicletas", "accesorios_para_bicicletas"] }),
@@ -117,7 +118,7 @@ export const GROUP_TREE: readonly TreeGroup[] = [
     c("audio-domotica", "Audio, video y casa inteligente", "Audio, video and smart home", { icon: "speaker", services: ["domotica", "venta_sistemas_de_sonido", "radios_de_comunicacion", "impresion_3d"] }),
   ] },
   { id: "seguridad", es: "Seguridad", en: "Security", categories: [
-    c("camaras", "Cámaras y alarmas", "Cameras and alarms", { icon: "cctv", services: ["camaras_seguridad", "cctv", "alarmas", "sistemas_de_seguridad", "monitoreo_alarmas"] }),
+    c("camaras", "Cámaras y alarmas", "Cameras and alarms", { icon: "cctv", services: ["camaras_seguridad", "alarmas", "monitoreo_alarmas"] }),
     c("cercas", "Cercas y control de acceso", "Fences and access control", { icon: "fence", services: ["cercas_electricas", "control_acceso"] }),
     c("vigilancia", "Vigilancia e investigación", "Guards and investigation", { icon: "shield", services: ["guardas_seguridad", "investigacion_privada", "servicio_de_rastreo_por_gps"] }),
   ] },
@@ -140,7 +141,7 @@ export const GROUP_TREE: readonly TreeGroup[] = [
   ] },
   { id: "creatividad", es: "Marketing, diseño y medios", en: "Marketing, design and media", categories: [
     c("marketing", "Marketing y publicidad", "Marketing and advertising", { icon: "megaphone", services: ["marketing_digital", "publicidad", "rotulacion", "redaccion_contenido"] }),
-    c("diseno", "Diseño", "Design", { icon: "pen-tool", services: ["diseno_grafico", "diseno", "sublimacion_y_personalizacion", "sublimaciones"] }),
+    c("diseno", "Diseño", "Design", { icon: "pen-tool", services: ["diseno_grafico", "diseno", "sublimaciones"] }),
     c("foto-video", "Fotografía y video", "Photo and video", { icon: "camera", services: ["fotografia", "produccion_video", "fotografia_y_video_con_drones", "audio_video"] }),
     c("artesania", "Artesanía y restauración", "Crafts and restoration", { icon: "brush", services: ["restauracion_de_piezas_decorativas", "velas"] }),
   ] },
@@ -153,7 +154,7 @@ export const GROUP_TREE: readonly TreeGroup[] = [
   { id: "educacion", es: "Educación y clases", en: "Education and classes", categories: [
     c("centros-educativos", "Centros educativos", "Schools and universities", { section: "educacion" }),
     c("idiomas", "Idiomas", "Languages", { icon: "languages", services: ["idiomas", "clases_frances", "clases_portugues", "clases_mandarin", "clases_japones"] }),
-    c("tutorias", "Tutorías y exámenes", "Tutoring and exams", { icon: "notebook-pen", services: ["tutorias", "matematicas", "preparacion_universitaria", "preparacion_para_examenes_de_admision"] }),
+    c("tutorias", "Tutorías y exámenes", "Tutoring and exams", { icon: "notebook-pen", services: ["tutorias", "matematicas", "preparacion_universitaria"] }),
     c("musica-baile", "Música y baile", "Music and dance", { icon: "music", services: ["musica", "clases_baile"] }),
     c("manejo", "Manejo", "Driving lessons", { icon: "traffic-cone", services: ["clases_manejo"] }),
     c("cocina-oficios", "Cocina, oficios y coaching", "Cooking, trades and coaching", { icon: "cooking-pot", services: ["clases_cocina", "capacitacion_en_manipulacion_de_alimento", "coaching"] }),
@@ -178,7 +179,7 @@ export const GROUP_TREE: readonly TreeGroup[] = [
     c("restaurantes", "Restaurantes", "Restaurants", { section: "restaurantes",
       subcategories: ["restaurantes:sodas", "restaurantes:pizza", "restaurantes:pollo", "restaurantes:hamburguesas", "restaurantes:mariscos", "restaurantes:mexicana", "restaurantes:china", "restaurantes:italiana", "restaurantes:japonesa", "restaurantes:carnes", "restaurantes:sandwiches", "restaurantes:asiatica"],
       services: ["restaurantes_comida", "mariscos", "pizzeria", "comida_rapida", "comida_asiatica"] }),
-    c("cafeterias", "Cafeterías", "Coffee shops", { section: "cafes", link: "cafes:cafeterias", services: ["cafeterias", "cafeteria"] }),
+    c("cafeterias", "Cafeterías", "Coffee shops", { section: "cafes", link: "cafes:cafeterias", services: ["cafeterias"] }),
     c("panaderias", "Panaderías y postres", "Bakeries and desserts", { link: "cafes:postres", services: ["panaderia"] }),
     c("bares", "Bares", "Bars", { link: "cafes:bares" }),
     c("supermercados", "Supermercados", "Supermarkets", { section: "supermercados", services: ["supermercados_minisuper"] }),
@@ -212,12 +213,27 @@ const DB_GROUP_ALIASES: Readonly<Record<string, string>> = {
   hogar_y_muebles: "hogar", agricultura_y_agroindustria: "agricultura", compras: "comercios", autos: "automotriz", viajes: "turismo",
 };
 
+/** Duplicate service ids → their live id (taxonomy study 1.5; mirrors SERVICE_ID_ALIASES of the catalogue cleanup,
+ * src/lib/data/service-id-aliases.ts + migration 700). Only LIVE ids are listed in the tree; a duplicate still in the
+ * catalogue resolves to its live id's group and category, never gets a row of its own, and still widens a group search. */
+export const DUPLICATE_SERVICE_IDS: Readonly<Record<string, string>> = {
+  cafeteria: "cafeterias", farmacia: "farmacias", gasolinera: "gasolineras", cctv: "camaras_seguridad",
+  control_plagas: "fumigacion", sublimacion_y_personalizacion: "sublimaciones", sistemas_de_seguridad: "alarmas",
+  sistemas_de_riego: "riego_automatizado", instalacion_y_certificacion_de_red_de_gl: "servicio_gas",
+  preparacion_para_examenes_de_admision: "preparacion_universitaria", quiropodia: "podologia",
+};
+export const isDuplicateServiceId = (id: string) => id in DUPLICATE_SERVICE_IDS;
+
 const GROUP_BY_ID = new Map(GROUP_TREE.map((g) => [g.id, g]));
 const SERVICE_PLACE = new Map<string, { group: TreeGroup; category: TreeCategory }>();
 const SECTION_PLACE = new Map<string, { group: TreeGroup; category: TreeCategory }>();
 for (const group of GROUP_TREE) for (const category of group.categories) {
   for (const id of category.services ?? []) if (!SERVICE_PLACE.has(id)) SERVICE_PLACE.set(id, { group, category });
   if (category.section && !SECTION_PLACE.has(category.section)) SECTION_PLACE.set(category.section, { group, category });
+}
+for (const [duplicate, live] of Object.entries(DUPLICATE_SERVICE_IDS)) {
+  const placed = SERVICE_PLACE.get(live);
+  if (placed && !SERVICE_PLACE.has(duplicate)) SERVICE_PLACE.set(duplicate, placed);
 }
 
 export const treeGroup = (id: string | null | undefined): TreeGroup | null => (id ? GROUP_BY_ID.get(id) ?? null : null);
@@ -241,7 +257,8 @@ export function treeGroupOfService(serviceId: string, catalogueGroupId?: string 
 /** The service ids of the catalogue that belong to a tree group, in tree order (then the unlisted ones, alphabetically). */
 export function treeGroupServiceIds(groupId: string, catalogue: readonly { id: string; groupId?: string | null }[]): string[] {
   const inGroup = new Set(catalogue.filter((x) => treeGroupOfService(x.id, x.groupId) === groupId).map((x) => x.id));
-  const ordered = (treeGroup(groupId)?.categories ?? []).flatMap((cat) => (cat.services ?? []).filter((id) => inGroup.has(id)));
+  // A duplicate id follows its live id (it keeps the providers not yet moved by the cleanup in the group's search).
+  const ordered = (treeGroup(groupId)?.categories ?? []).flatMap((cat) => (cat.services ?? []).flatMap((id) => [id, ...Object.keys(DUPLICATE_SERVICE_IDS).filter((d) => DUPLICATE_SERVICE_IDS[d] === id)]).filter((id) => inGroup.has(id)));
   const listed = new Set(ordered);
   return [...ordered, ...[...inGroup].filter((id) => !listed.has(id)).sort()];
 }

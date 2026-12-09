@@ -22,6 +22,7 @@ import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisin
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
 import {activeSubcategory,subcategoriesOf,subcategoryCounts,subcategoryParams,subcategoryShown} from '@/lib/directory/place-subcategories';
 import {SubcategoryPicker} from './subcategory-picker';
+import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
 
 /**
  * LOCAL PRO ONLY (multivertical F6): landing of a places section (/restaurantes, /farmacias, /supermercados,
@@ -76,8 +77,12 @@ const fmt=(n:number,en:boolean)=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,en?',
 const NOT_FILTERS=['q','sort','cursor','page','lat','lng'];
 
 export async function PlacesSectionHome({section,locale,page,basePath,banner}:{section:PlaceSection;locale:string;page:DirectorySearchPage;basePath:string;banner?:ReactNode}){
- const en=locale==='en',i=en?1:0,c=COPY[section],t=(es:string,english:string)=>en?english:es;
- const values=page.values,def=placeSection(section),kinds=def?.kinds??[],priceMode=placePriceMode(section);
+ const en=locale==='en',i=en?1:0,t=(es:string,english:string)=>en?english:es;
+ // Ópticas (group tree, owner 2026-12-09): with Salud off only the opticians view is served, so it offers only that kind and
+ // carries its own title (no «Todos los tipos»: every other kind answers 404).
+ const opticasOnly=section==='salud'&&!DIR_HEALTH_ENABLED;
+ const c=opticasOnly?{title:['Ópticas en Costa Rica','Opticians in Costa Rica'] as [string,string]}:COPY[section];
+ const values=page.values,def=placeSection(section),kinds=(def?.kinds??[]).filter(k=>!opticasOnly||HEALTH_PUBLIC_KINDS.includes(k.value)),priceMode=placePriceMode(section);
  const link=(patch:Record<string,string|undefined>)=>hrefWith(basePath,{...values,cursor:undefined,...patch});
  const activeFilters=Object.entries(values).filter(([k,v])=>!!v&&!NOT_FILTERS.includes(k)).length;
  // Same sort rule as the filters form: price sorts only where a price exists; distance only with the visitor's position.
@@ -93,7 +98,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined}),current:!values.province},
    ...CR_PROVINCES.map(p=>({value:p,label:p,href:link({province:p,canton:undefined}),current:values.province===p}))]},
   ...(kinds.length?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
-   options:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind},...kinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
+   options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...kinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
  ];
  const on=(k:string)=>values[k]==='1'||values[k]==='true';
  const facets=page.ok?page.facets:null;
@@ -162,7 +167,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // Taxonomy step 1 (2026-12-09): a page filtered to exactly one subcategory (Moda, Pizza, Bares...) carries its name.
  const sub=activeSubcategory(section,values),subTitle=sub?(en?sub.en:sub.es):null;
  const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Cafés'):null):null;
- const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q}),label:t('Limpiar filtros','Clear filters')}:undefined;
+ const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const total=facets?.total??null,where=values.canton??values.province;
  const count=total==null?null:`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
  const items=page.ok?page.result.items:[];
@@ -190,7 +195,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  return <div className="ccr-buscar-pagina flex min-h-screen flex-col bg-white" data-places-home={section}>
   <LandingNavbar forceCompactSearch mobileSearch/>
   <div className="ccr-navbar-spacer hidden h-16 lg:block" aria-hidden/>
-  <DirectoryQuickNav floating={{title:subTitle??cafesTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
+  <DirectoryQuickNav floating={{title:subTitle??cafesTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
   {/* Title row: the same strip as /profesionales (accent bar · H1 · count · chips). Phones carry the title in the sheet. */}
   <div className="hidden bg-white lg:block">
    <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">
