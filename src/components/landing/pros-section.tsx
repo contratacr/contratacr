@@ -5,6 +5,15 @@ import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS_EN, getCategoryLabel } from "@/l
 import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
+import { sitemapSections } from "@/lib/directory/sitemap-sections";
+
+// Directory on: businesses shown in the first tab, next to the top trades. Their photos come from section-visuals.
+const NEGOCIOS_POPULARES = [
+  { section: "restaurantes", es: "Restaurantes", en: "Restaurants" },
+  { section: "farmacias", es: "Farmacias", en: "Pharmacies" },
+  { section: "supermercados", es: "Supermercados", en: "Supermarkets" },
+  { section: "veterinarias", es: "Veterinarias", en: "Vets" },
+] as const;
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
    cada una, sus servicios MÁS BUSCADOS (DEMANDA_DE_SERVICIOS). Solo servicios con
@@ -38,8 +47,8 @@ export async function ProsSection() {
     return [...fuertes, ...resto].slice(0, 4);
   };
 
-  // Services first (owner 2026-12-02): the home carousel is services only, with production's rule (four services with
-  // professionals per section). Business sections live on the second level (Negocios y lugares).
+  // Each section tab follows production's rule: four services with professionals. With the directory on, a first
+  // "Populares" tab mixes businesses and trades (static data, no query); with it off the section is production's.
   const secciones: SeccionDeServicios[] = CATEGORY_GROUPS
     .map((g) => ({ g, ids: cuatro(porSeccion.get(g.id) ?? []) }))
     .filter(({ ids }) => ids.length === 4)
@@ -51,13 +60,28 @@ export async function ProsSection() {
       servicios: ids.map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
     }));
 
+  const directorio = sitemapSections();
+  const negocios = NEGOCIOS_POPULARES.flatMap((n) => {
+    const place = directorio.find((s) => s.section === n.section);
+    return place ? [{ id: n.section, label: locale === "en" ? n.en : n.es, href: `/${n.section}`, place: place.id }] : [];
+  });
+  // Business, trade, business, trade: 2×4 on phone, 4×2 on desktop. The trade is the top one of each leading section.
+  const oficios = secciones.slice(0, NEGOCIOS_POPULARES.length).map((s) => s.servicios[0]);
+  const conNegocios = negocios.length === NEGOCIOS_POPULARES.length && oficios.length === negocios.length;
+  const pestanas: SeccionDeServicios[] = conNegocios
+    ? [
+        { id: "populares", label: t("popularTab"), icono: "popular", servicios: negocios.flatMap((n, i) => [n, oficios[i]]) },
+        ...secciones.slice(0, 8),
+      ]
+    : secciones;
+
   return (
     <section className="ccr-home-services-section bg-white pb-5 pt-5 sm:pb-7 sm:pt-7">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 className={`mb-4 whitespace-nowrap text-[clamp(1.15rem,6.3vw,2.25rem)] font-extrabold leading-tight text-[#1a2744] sm:mb-8 sm:text-center sm:text-4xl`}>
-          {t("titlePre")} <span className="text-[#009FD9]">{t("titleHighlight")}</span>
+          {t(conNegocios ? "titleDirectoryPre" : "titlePre")} <span className="text-[#009FD9]">{t(conNegocios ? "titleDirectoryHighlight" : "titleHighlight")}</span>
         </h2>
-        <ServiciosPorSeccion secciones={secciones} verTodos={{ href: "/servicios", label: t("viewAll") }} masSecciones={t("moreSections")} />
+        <ServiciosPorSeccion secciones={pestanas} verTodos={{ href: "/servicios", label: t("viewAll") }} masSecciones={t("moreSections")} />
       </div>
     </section>
   );

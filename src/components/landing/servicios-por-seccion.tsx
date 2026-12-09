@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight, Store } from "lucide-react";
+import { ChevronRight, TrendingUp } from "lucide-react";
 import { HeroTile } from "@/components/directory/biz-ui";
 import { sectionPhoto } from "@/lib/visuals/section-visuals";
 import { Link } from "@/i18n/navigation";
@@ -13,8 +13,8 @@ export type SeccionDeServicios = {
   id: string;
   label: string;
   servicios: { id: string; label: string; href: string; place?: string }[];
-  /** "store": the Empresas tab (directory on) — its items are business sections drawn with their brand tile, not photos. */
-  icono?: "store";
+  /** "popular": the first tab with the directory on — eight tiles, business sections (`place`) mixed with services. */
+  icono?: "popular";
 };
 
 // SERVICIOS POR SECCIÓN, como Thumbtack: una fila de pestañas con el ícono de
@@ -63,7 +63,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
         className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#e3e9ef] px-4 sm:mx-0 sm:px-0 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:gap-0"
       >
         {secciones.map((s, indice) => {
-          const Icon = s.icono === "store" ? Store : getCategoryGroupVisual(s.id).Icon;
+          const Icon = s.icono === "popular" ? TrendingUp : getCategoryGroupVisual(s.id).Icon;
           const elegida = indice === activa;
           return (
             <button
@@ -118,7 +118,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
               indice === activa ? "relative opacity-100" : "pointer-events-none invisible absolute inset-x-0 top-0 opacity-0",
             )}
           >
-            {s.servicios.slice(0, 4).map((servicio) => (
+            {s.servicios.slice(0, s.icono === "popular" ? 8 : 4).map((servicio) => (
               <Link
                 key={servicio.id}
                 href={servicio.href}
