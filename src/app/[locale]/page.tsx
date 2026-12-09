@@ -7,6 +7,8 @@ import { HOME_HERO_SLIDES } from "@/components/landing/home-hero-photos";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { FeaturedBrands } from "@/components/landing/featured-brands";
+import { HomeBestRated } from "@/components/landing/home-best-rated";
+import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { ProsSection } from "@/components/landing/pros-section";
 import { WhyContratacr } from "@/components/landing/why-contratacr";
 import { FindByZone } from "@/components/landing/find-by-zone";
@@ -131,7 +133,7 @@ export default async function HomePage({
 
         {/* Negocios reales justo bajo el hero, antes de los servicios: la
             prueba de que ContrataCR ya tiene negocios de verdad. */}
-        <FeaturedBrands />
+        {DIR_ENABLED ? <HomeBestRated /> : <FeaturedBrands />}
         {/* Services carousel. */}
         <FadeInUp>
           <Suspense fallback={null}><ProsSection /></Suspense>

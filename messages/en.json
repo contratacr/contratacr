@@ -3116,6 +3116,12 @@
       "heading": "The app you need for everything.",
       "subtitle": "From personalized guides to effortless planning — all in one free app."
     },
+    "bestRated": {
+      "title": "Best rated",
+      "review": "review",
+      "reviews": "reviews",
+      "seeMore": "See more"
+    },
     "topRated": {
       "title": "Top rated",
       "review": "review",

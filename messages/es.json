@@ -3116,6 +3116,12 @@
       "heading": "La app que necesita para todo.",
       "subtitle": "Desde guías personalizadas hasta planificación sin esfuerzo — todo en una app gratuita."
     },
+    "bestRated": {
+      "title": "Los mejor calificados",
+      "review": "reseña",
+      "reviews": "reseñas",
+      "seeMore": "Ver más"
+    },
     "topRated": {
       "title": "Mejor calificados",
       "review": "reseña",
