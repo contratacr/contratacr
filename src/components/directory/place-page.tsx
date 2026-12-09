@@ -344,7 +344,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {wa&&<ActionButton action={wa} slug={place.slug} locale={locale} className={PHONE_CHIP}><WhatsAppLogo className="h-4 w-4 shrink-0"/>WhatsApp</ActionButton>}
   {website&&<a className={PHONE_CHIP} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-chip="website"><Globe aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Sitio web','Website')}</a>}
   {slots.message&&<a className={PHONE_CHIP} href="#contacto" data-place-chip="message"><MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Escribir','Message')}</a>}
-  <a className={PHONE_CHIP} href="#informacion" data-place-chip="info"><Info aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Más info','More info')}</a>
+  <a className={PHONE_CHIP} href="#informacion" data-place-chip="info"><Info aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Más información','More info')}</a>
   <ShareButton title={place.name} locale={locale} suggest sheet className={PHONE_CHIP}/>
  </PlaceChipRail>:null;
  const kindLine=[kind??vertical,place.address.adminArea2??place.address.adminArea1??null].filter(Boolean);

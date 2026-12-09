@@ -10,7 +10,7 @@ import {ReviewCard,ReviewHelpfulButton,ReviewSortControl,ReviewsEmpty,ReviewsSum
 import type {ReviewVoteResult} from '@/lib/directory/review-votes';
 import {LeaveReviewModal} from '@/components/professionals/leave-review-modal';
 import {HiredPrompt,ReviewFinder,ReviewReactions,filterReviews,type StarFilter} from '@/components/profile-page/review-extras';
-import {EMPTY_REACTIONS,type ReviewReactionMap} from '@/lib/directory/review-reactions';
+import type {ReviewReactionMap} from '@/lib/directory/review-reactions';
 
 /**
  * LOCAL PRO ONLY (multivertical F5): reviews of a place. Same rules as professional reviews (half stars, 300
@@ -149,7 +149,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
      report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
      helpful={<div className="flex flex-wrap items-start gap-2" data-review-actions><ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}
       blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onToggle={()=>toggleHelpful(r as VotedReview)}/>
-      <ReviewReactions kind="place" reviewId={r.id} counts={reactions?reactions[r.id]??EMPTY_REACTIONS:null} signedIn={signedIn} en={en}
+      <ReviewReactions kind="place" reviewId={r.id} counts={reactions?.[r.id]??null} signedIn={signedIn} en={en}
        blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onChange={next=>setReactions(prev=>prev&&{...prev,[r.id]:next})}/></div>}>
      {r.ownerReply&&<div className="mt-3 rounded-xl border-l-[3px] border-[#009FD9] bg-[#f5fafd] px-4 py-3 text-sm" data-owner-reply>
       <p className="mb-1 text-[12px] font-extrabold uppercase tracking-wide text-[#0083b0]">{t('Respuesta del negocio','Reply from the business')}</p>

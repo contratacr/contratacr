@@ -1077,7 +1077,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     alt={professional.fullName}
                     openLabel={locale === "en" ? "View profile photo" : "Ver foto de perfil"}
                     closeLabel={locale === "en" ? "Close" : "Cerrar"}
-                    className="sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1"
+                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", portada && "max-lg:order-last")}
                   >
                     {/* LA FOTO LA PINTA EL SERVIDOR, Y LAS INICIALES SON LAS DEL
                         NOMBRE QUE SE LEE ARRIBA.
@@ -1121,6 +1121,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       </div>
                       <MenuFicha className="hidden shrink-0 lg:block" opciones={opcionesDeLaFicha} />
                     </div>
+                    {/* Under the phone cover (2026-12-09): the trade and the zone, since the name and the figures are on the cover. */}
+                    {portada && (() => {
+                      const oficios = serviciosDelPerfil.map((id) => catLabel(id)).filter(Boolean);
+                      const zonas = Array.isArray(professional.workplaces) ? professional.workplaces.length : 0;
+                      const linea = [oficios.length > 2 ? `${oficios[0]} ${enLocale ? `and ${oficios.length - 1} more services` : `y ${oficios.length - 1} servicios más`}` : oficios.join(", "),
+                        zonas > 1 ? (enLocale ? `${zonas} service areas` : `${zonas} zonas de servicio`) : locationText].filter(Boolean).join(" · ");
+                      return linea ? <p className="text-[15px] font-semibold leading-snug text-[#162543] lg:hidden" data-pro-trade-line>{linea}</p> : null;
+                    })()}
                     {/* La ubicación NO va aquí: las zonas de trabajo están en la
                         tarjeta de contacto, completas, y el cantón del perfil
                         repetía una de ellas a medias. */}
@@ -1177,7 +1185,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       {llamar && <ContactButton method="phone" professionalId={professional.id} professionalName={nombre} contextTitle={catLabel(servicioElegido)} categoryId={servicioElegido ?? null} source="profile" isOwn={isOwn} onSelfAction={() => undefined} className={`!w-auto !border-0 ${chip}`} label={enLocale ? "Call" : "Llamar"} />}
                       <DirectChatLauncher categoryId={servicioElegido} professionalId={professional.id} professionalName={nombre} contextTitle={catLabel(servicioElegido)} isOwn={isOwn} onSelfAction={() => undefined} analyticsSource="profile" className={`!h-10 !w-auto shrink-0 !rounded-full !px-4 !text-[14px] !font-bold`} buttonLabel="WhatsApp" />
                       {web && <a href={web} target="_blank" rel="noopener noreferrer" className={chip} data-pro-chip="website"><Globe className="h-4 w-4 shrink-0" aria-hidden />{enLocale ? "Website" : "Sitio web"}</a>}
-                      <button type="button" className={chip} data-pro-chip="info" onClick={() => { setActiveTab("sobre"); requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}><Info className="h-4 w-4 shrink-0" aria-hidden />{enLocale ? "More info" : "Más info"}</button>
+                      <button type="button" className={chip} data-pro-chip="info" onClick={() => { setActiveTab("sobre"); requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}><Info className="h-4 w-4 shrink-0" aria-hidden />{enLocale ? "More info" : "Más información"}</button>
                       <button type="button" className={chip} data-pro-chip="share" onClick={shareProfile}><Share2 className="h-4 w-4 shrink-0" aria-hidden />{tMenu("share")}</button>
                     </div>
                   );

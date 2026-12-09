@@ -28,7 +28,8 @@ export function CoverTitleSwap({name}:{name:string}){
    else if(!past&&swapped){swapped=false;if(original)publish(original);}
   },{rootMargin:'-64px 0px 0px 0px'});
   io.observe(cover);
-  return()=>{io.disconnect();if(swapped&&original&&g.__ccrSectionActive)publish(original);};
+  // Restore only while the bar still shows this name: after a navigation the next screen owns the bar.
+  return()=>{io.disconnect();if(swapped&&original&&g.__ccrSectionActive&&g.__ccrSectionHeader===name)publish(original);};
  },[name]);
  return null;
 }

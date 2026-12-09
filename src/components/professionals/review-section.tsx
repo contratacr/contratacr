@@ -16,7 +16,7 @@ import { ALL_CATEGORIES, getCategoryLabel } from "@/lib/data/categories";
 import type { Review } from "@/lib/queries/professionals";
 import type { ProReviewVoteState, ReviewVoteResult } from "@/lib/directory/review-votes";
 import { HiredPrompt, ReviewFinder, ReviewReactions, filterReviews, type StarFilter } from "@/components/profile-page/review-extras";
-import { EMPTY_REACTIONS, type ReviewReactionMap } from "@/lib/directory/review-reactions";
+import type { ReviewReactionMap } from "@/lib/directory/review-reactions";
 
 interface ReviewSectionProps {
   professionalId: string;
@@ -228,7 +228,7 @@ export function ReviewSection({
                   loginReturn={() => `${window.location.pathname}?tab=resenas#resenas`}
                 />
                 <ReviewReactions kind="pro" reviewId={review.id} en={locale === "en"} signedIn={isAuthenticated}
-                  counts={reactions ? reactions[review.id] ?? EMPTY_REACTIONS : null}
+                  counts={reactions?.[review.id] ?? null}
                   blocked={!!votes && (votes.self || votes.own.includes(review.id))}
                   onChange={(next) => setReactions((prev) => prev && { ...prev, [review.id]: next })} />
                 </div>
