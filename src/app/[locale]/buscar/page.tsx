@@ -556,7 +556,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const countLabelFor = (count: number) => areaName ? t("resultsIn", { count, location: areaName }) : t("resultsInCR", { count });
   // The section list shows its first places and links to the rest ("Ver los N resultados"): it counts the section's total,
   // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
-  const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
+  const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel?.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
   const listTotal = sectionTotal + orderedResults.length + shownMix;
   const subtitle = countLabelFor(listTotal);
   const phoneCountLabel = placeResults ? countLabelFor(sectionTotal) : subtitle;
