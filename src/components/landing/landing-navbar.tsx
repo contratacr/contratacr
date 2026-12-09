@@ -8,6 +8,8 @@ import { MobileAppStoreMenuLink } from "@/components/mobile/mobile-app-store-men
 import { SocialLinks } from "./social-links";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { DIRECTORY_SECTION_LABELS, directorySectionLabel, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
+import { useSiteFeatures } from "@/components/site-features";
+import { treeGroup, treeGroupLabel, treeGroupOfService } from "@/lib/directory/group-tree";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter as useRouterDeNext } from "next/navigation";
@@ -524,12 +526,20 @@ function ResourceIcon({ name, className = "h-5 w-5 shrink-0" }: { name: string; 
 
 // Lo que la dirección de /buscar dice sobre la búsqueda en curso, en un solo
 // lugar, para que el primer pintado de la barra ya lo lleve puesto.
-function contextoDeBusquedaDesdeUrl(params: { get(name: string): string | null }, locale: string) {
+/** Name of a service group: with the directory on, the group of the group tree (lib/directory/group-tree.ts). */
+function nombreDeGrupo(grupoId: string, locale: string, arbol: boolean): string {
+  if (arbol && treeGroup(grupoId)) return treeGroupLabel(grupoId, locale) ?? "";
+  return getAllCategoryGroups().some((group) => group.id === grupoId) ? getCategoryGroupLabel(grupoId, locale) : "";
+}
+/** Group name shown next to a service suggestion (directory on: its group in the tree). */
+function grupoDeServicio(servicioId: string, grupoId: string | null | undefined, locale: string, arbol: boolean): string {
+  return arbol ? (treeGroupLabel(treeGroupOfService(servicioId, grupoId), locale) ?? getCategoryGroupLabel(grupoId ?? "", locale)) : getCategoryGroupLabel(grupoId ?? "", locale);
+}
+
+function contextoDeBusquedaDesdeUrl(params: { get(name: string): string | null }, locale: string, arbol: boolean) {
   const categoriaId = params.get("categoria");
   const grupoId = params.get("grupo");
-  const grupoLabel = grupoId && getAllCategoryGroups().some((group) => group.id === grupoId)
-    ? getCategoryGroupLabel(grupoId, locale)
-    : "";
+  const grupoLabel = grupoId ? nombreDeGrupo(grupoId, locale, arbol) : "";
   const servicioExplicito =
     categoriaId && categoriaId !== "todas"
       ? getCategoryLabel(categoriaId, locale)
@@ -609,11 +619,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const locale = useLocale();
   const pathname = usePathname();
   const currentSearchParams = useParametrosDeBusqueda();
+  // Directory on: group names come from the group tree (lib/directory/group-tree.ts).
+  const arbol = useSiteFeatures().directorySections.length > 0;
   // En /buscar el campo de la barra nace YA con lo que dice la dirección. Antes
   // nacía vacío y un efecto lo llenaba tras el primer pintado: se veía el texto
   // de ayuda («Servicio») y un instante después el oficio buscado. El efecto de
   // abajo sigue leyendo la dirección al navegar; aquí solo se adelanta el primer cuadro.
-  const contextoBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale) : null;
+  const contextoBusqueda = esRutaDeBusqueda(pathname, esServicioDelCatalogo) ? contextoDeBusquedaDesdeUrl(currentSearchParams, locale, arbol) : null;
   const contextoDirectorio = contextoBusqueda ? null : contextoDeDirectorioDesdeUrl(pathname, currentSearchParams, locale);
   const contextoInicial = contextoBusqueda
     ? { ...contextoBusqueda, ubicacion: contextoBusqueda.ubicacion }
@@ -842,9 +854,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // búsqueda: sin esto la barra se quedaba con su texto de ayuda —"¿Qué
   // servicio está buscando?"— aunque la búsqueda ya estuviera hecha.
   const headerGroupId = currentSearchParams.get("grupo");
-  const headerGroupLabel = headerGroupId && getAllCategoryGroups().some((group) => group.id === headerGroupId)
-    ? getCategoryGroupLabel(headerGroupId, locale)
-    : "";
+  const headerGroupLabel = headerGroupId ? nombreDeGrupo(headerGroupId, locale, arbol) : "";
   const explicitHeaderService =
     headerCategoryId && headerCategoryId !== "todas"
       ? getCategoryLabel(headerCategoryId, locale)
@@ -2133,7 +2143,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                       )}
                                     >
                                       <span className="text-sm font-medium text-[#1a2744]">{getCategoryLabel(s.id, locale)}</span>
-                                      <span className="text-[11px] text-gray-400 shrink-0">{getCategoryGroupLabel(s.groupId, locale)}</span>
+                                      <span className="text-[11px] text-gray-400 shrink-0">{grupoDeServicio(s.id, s.groupId, locale, arbol)}</span>
                                     </button>
                                   ))}
                                 </div>
@@ -2474,7 +2484,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             {getCategoryLabel(suggestion.id, locale)}
                           </span>
                           <span className="block break-words text-[12px] font-semibold text-[#6b7280]">
-                            {getCategoryGroupLabel(suggestion.groupId, locale)}
+                            {grupoDeServicio(suggestion.id, suggestion.groupId, locale, arbol)}
                           </span>
                         </span>
                       </button>
@@ -2640,7 +2650,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               {getCategoryLabel(id, locale)}
                             </span>
                             <span className="block break-words text-[12px] font-semibold text-[#6b7280]">
-                              {getCategoryGroupLabel(getCategoryGroupId(id) ?? "", locale)}
+                              {grupoDeServicio(id, getCategoryGroupId(id), locale, arbol)}
                             </span>
                           </span>
                         </button>

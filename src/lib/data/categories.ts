@@ -348,6 +348,9 @@ type CategorySegmentDefinition = Omit<CategoryGroup, "items"> & {
   iconKey: string;
 };
 
+// PRODUCTION catalogue grouping (directory off). While the directory is on, every directory screen groups services with
+// the group tree instead (src/lib/directory/group-tree.ts, taxonomy study 2026-12-09); this list and its overrides stay
+// for production, the admin, Pro and the forms.
 const CATEGORY_SEGMENTS: CategorySegmentDefinition[] = [
   { id: "hogar", label: "Hogar", labelEn: "Home", emoji: "🏠", iconKey: "armchair" },
   { id: "construccion_ingenieria", label: "Construcción", labelEn: "Construction", emoji: "👷", iconKey: "hard-hat" },
@@ -637,7 +640,13 @@ export function getAllCategoryGroups(): { id: string; label: string; labelEn?: s
     sortOrder: (index + 1) * 10,
   }));
   const fixedIds = new Set(fixed.map((group) => group.id));
-  const custom = CUSTOM_CATEGORY_GROUPS.filter((group) => !fixedIds.has(group.id));
+  // A database group with no category is not listed (2026-12-09: the group-tree groups comer, dinero and
+  // servicios-publicos exist in the table for the admin before any category is filed there; migration 690).
+  const usedGroupIds = new Set([
+    ...CUSTOM_CATEGORIES.map((category) => category.groupId),
+    ...Array.from(CATEGORY_CATALOG_OVERRIDES.values()).map((override) => override.groupId),
+  ]);
+  const custom = CUSTOM_CATEGORY_GROUPS.filter((group) => !fixedIds.has(group.id) && usedGroupIds.has(group.id));
   const knownIds = new Set([...fixedIds, ...custom.map((group) => group.id)]);
   const missingGroups = Array.from(
     new Set([

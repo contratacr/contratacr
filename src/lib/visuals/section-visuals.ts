@@ -1,7 +1,7 @@
 import {
   Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer, Heart,
-  HeartPulse, Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
-  Store, Utensils, Wrench, Car, Plane, GraduationCap, Scissors,
+  Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
+  Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
   ChefHat, CookingPot, Drumstick, EggFried, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Library, Pizza, Shirt,
   ShoppingBasket, Smartphone, Sofa, Soup, Volleyball, Wine, type LucideIcon,
@@ -56,6 +56,8 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "hospedaje:por-dias": { photo: null, icon: House },
   tours: { photo: "1519046904884-53103b34b206", icon: Compass },
   salud: { photo: "1576765608535-5f04d1e3f289", icon: Heart }, // = service group Salud (production icon, Enfermería photo)
+  // Ópticas (group tree, owner 2026-12-09): opticians shown under Compras, served while Salud is off (?kind=optician).
+  "salud:opticas": { photo: null, icon: Glasses },
   gimnasios: { photo: "1534438327276-14e5300c3a48", icon: Dumbbell },
   veterinarias: { photo: "1628009368231-7bb7cfcb0def", icon: PawPrint },
   belleza: { photo: "1560066984-138dadb4c035", icon: Scissors }, // = service group Belleza (2026-12-09: scissors, a star did not say «beauty» on a map pin)
@@ -109,12 +111,11 @@ export function sectionPhotoForVertical(verticalId: string, width = 700): string
   return section ? sectionPhoto(section, width) : null;
 }
 
-/** Icons of the place groups of the /lugares hub and menus (lib/directory/directory-groups.ts DIRECTORY_GROUPS). */
-const PLACE_GROUP_ICONS: Record<string, LucideIcon> = {
-  comer: Utensils, compras: ShoppingCart, salud: HeartPulse, autos: Car, viajes: Plane, dinero: Landmark, "servicios-publicos": GraduationCap,
-};
-export function placeGroupIcon(groupId: string): LucideIcon {
-  return PLACE_GROUP_ICONS[groupId] ?? Store;
+/** Icon of a group of the group tree (lib/directory/group-tree.ts, directory on): the production icon of the service group,
+ * and its own icon for the three groups that exist only in the tree. */
+const TREE_ONLY_GROUP_ICONS: Record<string, LucideIcon> = { comer: Utensils, dinero: Landmark, "servicios-publicos": ScrollText };
+export function treeGroupIcon(groupId: string): LucideIcon {
+  return TREE_ONLY_GROUP_ICONS[groupId] ?? getCategoryGroupIcon(groupId);
 }
 
 // ─── Professional services ──────────────────────────────────────────────────────────────────────────────────────────

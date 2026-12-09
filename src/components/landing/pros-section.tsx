@@ -6,14 +6,7 @@ import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-
-// Directory on: business tabs (four places each, photos from section-visuals), interleaved with the service tabs.
-const GRUPOS_DE_NEGOCIOS = [
-  { id: "lugares-comida", es: "Comida y bebida", en: "Food and drink", icono: "comer", secciones: ["restaurantes", "cafes", "supermercados", "mercados-y-carnicerias"] },
-  { id: "lugares-compras", es: "Compras", en: "Shopping", icono: "compras", secciones: ["farmacias", "tiendas", "ferreterias", "centros-comerciales"] },
-  { id: "lugares-salud", es: "Salud y bienestar", en: "Health and wellness", icono: "salud", secciones: ["salud", "veterinarias", "belleza", "gimnasios"] },
-  { id: "lugares-otros", es: "Otros lugares", en: "Other places", icono: "viajes", secciones: ["gasolineras", "bancos", "hospedaje", "atracciones"] },
-] as const;
+import { GROUP_TREE, serviceShownBySection, treeGroupOfService } from "@/lib/directory/group-tree";
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
    cada una, sus servicios MÁS BUSCADOS (DEMANDA_DE_SERVICIOS). Solo servicios con
@@ -49,42 +42,59 @@ export async function ProsSection() {
 
   const directorio = sitemapSections();
   const conDirectorio = directorio.length > 0;
-  // Each section tab follows production's rule: four services with professionals. With the directory off the list is
-  // production's (nine tabs); with it on, every group is listed (static data, no query) and the business groups interleave.
-  const todasLasSecciones: SeccionDeServicios[] = CATEGORY_GROUPS
+  // Directory on: one tab per group of the group tree (lib/directory/group-tree.ts): the group's place sections first
+  // (their section photo), then its most searched services, four tiles per tab; a tab that cannot fill four tiles is left
+  // out, as in production. Order (33c519174): business, service, business, service…, each kind in tree order, with
+  // «Comida y bebida» as the first business tab.
+  if (conDirectorio) {
+    const secciones = directorio.map((s) => s.section);
+    const porGrupo = new Map<string, string[]>();
+    for (const id of todos) {
+      if (oferta(id) < 1 || !categoryImageUrl(id) || serviceShownBySection(id, secciones)) continue;
+      const grupo = treeGroupOfService(id, categoryGroupId(id));
+      porGrupo.set(grupo, [...(porGrupo.get(grupo) ?? []), id]);
+    }
+    const grupos = [...GROUP_TREE].sort((a, b) => Number(b.id === "comer") - Number(a.id === "comer"));
+    const todas = grupos.flatMap((g) => {
+      const lugares = g.categories.flatMap((c) => {
+        const place = c.section ? directorio.find((s) => s.section === c.section) : undefined;
+        return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id }] : [];
+      });
+      const servicios = cuatro(porGrupo.get(g.id) ?? []).map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) }));
+      const fichas = [...lugares, ...servicios].slice(0, 4);
+      return fichas.length === 4 ? [{ id: g.id, label: locale === "en" ? g.en : g.es, iconoArbol: g.id, servicios: fichas }] : [];
+    });
+    const negocios = todas.filter((p) => p.servicios.some((f) => "place" in f));
+    const oficios = todas.filter((p) => !p.servicios.some((f) => "place" in f));
+    const pestanas: SeccionDeServicios[] = [
+      ...negocios.flatMap((n, i) => (oficios[i] ? [n, oficios[i]] : [n])),
+      ...oficios.slice(negocios.length),
+    ];
+    return <ServiciosLayout titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]} pestanas={pestanas} verTodos={t("viewAll")} masSecciones={t("moreSections")} />;
+  }
+
+  // Production: each section tab is four services with professionals (nine tabs).
+  const pestanas: SeccionDeServicios[] = CATEGORY_GROUPS
     .map((g) => ({ g, ids: cuatro(porSeccion.get(g.id) ?? []) }))
     .filter(({ ids }) => ids.length === 4)
     .sort((a, b) => orden(a.ids[0]) - orden(b.ids[0]))
-    .slice(0, conDirectorio ? undefined : 9)
+    .slice(0, 9)
     .map(({ g, ids }) => ({
       id: g.id,
       label: (locale === "en" && CATEGORY_GROUP_LABELS_EN[g.id]) || g.label,
       servicios: ids.map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
     }));
+  return <ServiciosLayout titulo={[t("titlePre"), t("titleHighlight")]} pestanas={pestanas} verTodos={t("viewAll")} masSecciones={t("moreSections")} />;
+}
 
-  const negocios: SeccionDeServicios[] = GRUPOS_DE_NEGOCIOS.flatMap((g) => {
-    const lugares = g.secciones.flatMap((section) => {
-      const place = directorio.find((s) => s.section === section);
-      return place ? [{ id: section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${section}`, place: place.id }] : [];
-    });
-    return lugares.length === 4 ? [{ id: g.id, label: locale === "en" ? g.en : g.es, iconoLugar: g.icono, servicios: lugares }] : [];
-  });
-  // Business, service, business, service...; the remaining service groups follow.
-  const pestanas: SeccionDeServicios[] = conDirectorio
-    ? [
-        ...negocios.flatMap((n, i) => (todasLasSecciones[i] ? [n, todasLasSecciones[i]] : [n])),
-        ...todasLasSecciones.slice(negocios.length),
-      ]
-    : todasLasSecciones;
-  const conNegocios = conDirectorio;
-
+function ServiciosLayout({ titulo, pestanas, verTodos, masSecciones }: { titulo: [string, string]; pestanas: SeccionDeServicios[]; verTodos: string; masSecciones: string }) {
   return (
     <section className="ccr-home-services-section bg-white pb-5 pt-5 sm:pb-7 sm:pt-7">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
         <h2 className={`mb-4 whitespace-nowrap text-[clamp(1.15rem,6.3vw,2.25rem)] font-extrabold leading-tight text-[#1a2744] sm:mb-8 sm:text-center sm:text-4xl`}>
-          {t(conNegocios ? "titleDirectoryPre" : "titlePre")} <span className="text-[#009FD9]">{t(conNegocios ? "titleDirectoryHighlight" : "titleHighlight")}</span>
+          {titulo[0]} <span className="text-[#009FD9]">{titulo[1]}</span>
         </h2>
-        <ServiciosPorSeccion secciones={pestanas} verTodos={{ href: "/servicios", label: t("viewAll") }} masSecciones={t("moreSections")} />
+        <ServiciosPorSeccion secciones={pestanas} verTodos={{ href: "/servicios", label: verTodos }} masSecciones={masSecciones} />
       </div>
     </section>
   );

@@ -14,7 +14,7 @@ import {PlacePrices} from '@/components/directory/place-prices';
 import {PlaceReviews} from '@/components/directory/place-reviews';
 import {PlaceListingsSection} from '@/components/directory/place-listings-section';
 import {placeSlugSchema} from '@/lib/directory/schemas';
-import {DIRECTORY_LISTINGS_ENABLED,DIR_HEALTH_ENABLED,DIR_ENABLED,placeIndexable} from '@/lib/directory/feature-flags';
+import {DIRECTORY_LISTINGS_ENABLED,healthKindPublic,DIR_ENABLED,placeIndexable} from '@/lib/directory/feature-flags';
 import {placeJsonLd} from '@/lib/directory/place-jsonld';
 import {DatosEstructurados} from '@/components/seo/datos-estructurados';
 import {mapPublicListing,type PublicListing} from '@/lib/directory/listing-public';
@@ -105,7 +105,7 @@ async function load(slug:string){
  if(!result.data)return null;
  const place=result.data as PublicPlace;
  // Launch flag: a health place does not exist publicly while the section is off.
- return !DIR_HEALTH_ENABLED&&place.vertical?.id==='health'?null:place;
+ return place.vertical?.id==='health'&&!healthKindPublic(place.attributes?.kind)?null:place;
 }
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};

@@ -25,8 +25,9 @@ const tienda = (v: string, es: string, en: string, kinds: string[]): PlaceSubcat
 const cocina = (v: string, es: string, en: string, cuisines: string[]): PlaceSubcategory => ({ key: `restaurantes:${v}`, section: "restaurantes", es, en, cuisines });
 
 export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
-  // Restaurants by type. «Sodas y comida típica» is the soda flag (710 places): the SQL joins soda and cuisine with AND, so
-  // adding cuisine=comida-tipica to the same link would narrow it instead of widening it.
+  // Restaurants by type. «Sodas y comida típica» is the soda flag: since migration 690 the soda filter of dir_search (and its
+  // chip count) means soda OR cuisine comida-tipica. Before 690 is applied the same link lists the sodas only (710 places).
+  // Never add cuisine=comida-tipica to the link: soda and cuisine are joined with AND, it would narrow the list.
   { key: "restaurantes:sodas", section: "restaurantes", es: "Sodas y comida típica", en: "Sodas and Costa Rican food", soda: true },
   cocina("pizza", "Pizza", "Pizza", ["pizza"]),
   cocina("pollo", "Pollo", "Chicken", ["pollo"]),
@@ -106,6 +107,6 @@ export function placeVisualKey(section: string | null, attributes: Record<string
   const kind = typeof attributes.kind === "string" ? attributes.kind : null;
   const cuisines = Array.isArray(attributes.cuisines) ? attributes.cuisines.filter((x): x is string => typeof x === "string") : [];
   const hit = subcategoriesOf(section).find((s) =>
-    s.kinds ? !!kind && s.kinds.includes(kind) : s.cuisines ? cuisines.some((c) => s.cuisines!.includes(c)) : s.soda ? attributes.soda === true : false);
+    s.kinds ? !!kind && s.kinds.includes(kind) : s.cuisines ? cuisines.some((c) => s.cuisines!.includes(c)) : s.soda ? attributes.soda === true || cuisines.includes("comida-tipica") : false);
   return hit?.key ?? section;
 }

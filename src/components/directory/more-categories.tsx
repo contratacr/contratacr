@@ -4,52 +4,38 @@ import { useLocale } from "next-intl";
 import { ArrowLeft, Briefcase, ChevronRight, FileText, Megaphone, Users, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
-import { enabledDirectoryGroups, pick, type Bilingual } from "@/lib/directory/directory-groups";
+import { pick, type Bilingual } from "@/lib/directory/directory-groups";
+import { GROUP_TREE, isTreeView, treeLinkHref, treeLinkSection } from "@/lib/directory/group-tree";
+import { getAllCategories } from "@/lib/data/categories";
+import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { categoryIcon, sectionIcon, serviceGroupIcon } from "@/lib/visuals/section-visuals";
+import { treeCategoryIcon } from "@/lib/visuals/category-tree-icons";
 import { IconBadge } from "@/lib/visuals/section-icon";
 
 /**
  * "Más categorías" (Yelp "More Categories" model, our own colours and icons). ONE component for the sheet opened by the
- * "Más" tile of the home and for /categorias. Every row links to a route that already exists: a place section
- * (/restaurantes...), a filter of that section (/cafes?kind=bar) or the professional search of a service of the
- * catalogue. Groups come from this list plus lib/directory/directory-groups.ts (sections already shown are not repeated).
+ * "Más" tile of the home and for /categorias. The groups and rows are the group tree (lib/directory/group-tree.ts): one row
+ * per category, with its icon, linking to a route that already exists — its place section (/restaurantes), its filtered
+ * view (/cafes?kind=bar,pub, /salud?kind=optician) or the professional search of its first service. A category whose place
+ * section is off and that has no visible service is left out; an empty group is hidden.
  */
-type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string; section?: string };
+type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string };
 type Group = { id: string; label: Bilingual; rows: Row[] };
 
-// Icons come from the single visuals module: a service shows its group's icon, a place row its section/variant icon.
-const service = (key: string, es: string, en: string, categoria: string): Row => ({ key, label: { es, en }, icon: categoryIcon(categoria), href: rutaDeBusqueda({ categoria }) });
-const place = (key: string, es: string, en: string, visual: string, href: string, section?: string): Row => ({ key, label: { es, en }, icon: sectionIcon(visual), href, section });
-
-const CURATED: Group[] = [
-  { id: "populares", label: { es: "Populares", en: "Popular" }, rows: [
-    service("contadores", "Contadores", "Accountants", "contabilidad"),
-    { key: "hogar", label: { es: "Mantenimiento del hogar", en: "Home maintenance" }, icon: serviceGroupIcon("hogar"), href: "/buscar?grupo=hogar" },
-    service("electricistas", "Electricistas", "Electricians", "electricidad"),
-  ] },
-  { id: "snacks", label: { es: "Snacks y bebidas", en: "Snacks and drinks" }, rows: [
-    place("cafe", "Café y té", "Coffee and tea", "cafes:cafeterias", "/cafes?kind=cafe,coffee_shop", "cafes"),
-    place("bares", "Bares", "Bars", "cafes:bares", "/cafes?kind=bar,pub", "cafes"),
-    place("postres", "Postres", "Desserts", "cafes:postres", "/cafes?kind=bakery,ice_cream", "cafes"),
-  ] },
-  { id: "spas", label: { es: "Spas y salones", en: "Spas and salons" }, rows: [
-    service("peluquerias", "Peluquerías", "Hair salons", "peluqueria"),
-    service("masajes", "Masajes", "Massage", "masajes"),
-    service("spas", "Spas", "Spas", "spa"),
-  ] },
-  { id: "autos", label: { es: "Servicios automotrices", en: "Auto services" }, rows: [
-    place("lavacar", "Lavacar", "Car washes", "lavacar", "/lavacar", "lavacar"),
-    place("taller", "Taller mecánico", "Auto repair", "talleres", "/talleres", "talleres"),
-    place("gasolineras", "Gasolineras", "Fuel stations", "gasolineras", "/gasolineras", "gasolineras"),
-    place("parqueos", "Parqueos", "Parking", "parqueos", "/parqueos", "parqueos"),
-  ] },
-  // Owner 2026-11-26: hotels and houses/apartments by the day, one tap away (kind filters of /hospedaje).
-  { id: "hospedaje", label: { es: "Dónde quedarse", en: "Places to stay" }, rows: [
-    place("hoteles", "Hoteles", "Hotels", "hospedaje:hoteles", "/hospedaje?kind=hotel", "hospedaje"),
-    place("por-dias", "Casas y apartamentos por días", "Vacation rentals", "hospedaje:por-dias", "/hospedaje?kind=vacation_rental", "hospedaje"),
-  ] },
-];
+function treeGroups(enabled: readonly string[], visible: ReadonlySet<string>): Group[] {
+  return GROUP_TREE.map((g) => ({
+    id: g.id,
+    label: { es: g.es, en: g.en },
+    rows: g.categories.flatMap((c): Row[] => {
+      const linkSection = c.link ? treeLinkSection(c.link) : null;
+      const service = (c.services ?? []).find((id) => visible.has(id));
+      const href = c.link && linkSection && ((isTreeView(c.link) && enabled.length > 0) || enabled.includes(linkSection)) ? treeLinkHref(c.link)
+        : c.section && enabled.includes(c.section) ? `/${c.section}`
+          : service ? rutaDeBusqueda({ categoria: service }) : null;
+      return href ? [{ key: c.key, label: { es: c.es, en: c.en }, icon: treeCategoryIcon(c, g.id), href }] : [];
+    }),
+  })).filter((g) => g.rows.length > 0);
+}
 
 const MORE_IN_APP: Group = { id: "mas", label: { es: "Más en ContrataCR", en: "More on ContrataCR" }, rows: [
   { key: "profesionales", label: { es: "Servicios", en: "Services" }, icon: Users, href: "/profesionales" },
@@ -64,6 +50,8 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   const t = (es: string, english: string) => (en ? english : es);
   const { directorySections } = useSiteFeatures();
   const enabled = directorySections as readonly string[];
+  useCustomCategories();
+  const visible = new Set(getAllCategories().map((c) => c.id));
 
   useEffect(() => {
     if (variant !== "sheet") return;
@@ -74,17 +62,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
   }, [variant, onClose]);
 
-  // A place row of the curated groups only exists when its section is on; services always exist.
-  const curated = CURATED.map((g) => ({ ...g, rows: g.rows.filter((r) => !r.section || enabled.includes(r.section)) })).filter((g) => g.rows.length > 0);
-  const used = new Set(CURATED.flatMap((g) => g.rows.flatMap((r) => (r.section && r.href === `/${r.section}` ? [r.section] : []))));
-  const own: Group[] = enabledDirectoryGroups(enabled)
-    .map((g) => ({
-      id: `own-${g.id}`,
-      label: g.label,
-      rows: g.sections.filter((s) => !used.has(s.section)).map((s): Row => ({ key: s.section, label: s.label, icon: sectionIcon(s.section), href: `/${s.section}` })),
-    }))
-    .filter((g) => g.rows.length > 0);
-  const groups = [...curated, ...own, MORE_IN_APP];
+  const groups = [...treeGroups(enabled, visible), MORE_IN_APP];
 
   const body = (
     <div data-more-categories className="flex min-h-full flex-col bg-[#f4f7fa] text-[#162543]">

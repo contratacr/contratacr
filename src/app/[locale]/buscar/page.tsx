@@ -44,6 +44,7 @@ import { PlaceCard } from "@/components/directory/place-card";
 import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
 import type { CardExtra } from "@/lib/directory/card-extras";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { treeGroup, treeGroupLabel } from "@/lib/directory/group-tree";
 import { loadPlaceResults, PlaceResultsMobile, type PlaceFilters } from "@/components/directory/place-results";
 import { ResultChips } from "@/components/directory/result-chips";
 import { TAKEOUT_SECTIONS } from "@/lib/directory/section-filters";
@@ -194,8 +195,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const inPersonOnly = modalities.length === 1 && modalities[0] === "in_person";
   const selectedCategory = params.categoria && params.categoria !== "todas" ? params.categoria : undefined;
   // "Todos los servicios de Agro": una familia entera, no una sola categoría.
+  // Directory on: the groups are those of the group tree (lib/directory/group-tree.ts), e.g. "comer" or "dinero".
+  const arbolActivo = sitemapSections().length > 0;
   const selectedGroupId = !selectedCategory && params.grupo
-    ? (getAllCategoryGroups().find((group) => group.id === params.grupo)?.id)
+    ? (arbolActivo ? treeGroup(params.grupo)?.id : undefined) ?? (getAllCategoryGroups().find((group) => group.id === params.grupo)?.id)
     : undefined;
   const selectedCantonId = params.canton && params.canton !== "todos" ? params.canton : undefined;
   const selectedProvinceId = params.provincia && params.provincia !== "todas"
@@ -517,7 +520,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const pageTitle = activeCategoryId
     ? catLabel(activeCategoryId)
     : selectedGroupId
-      ? getCategoryGroupLabel(selectedGroupId, locale)
+      ? (arbolActivo && treeGroupLabel(selectedGroupId, locale)) || getCategoryGroupLabel(selectedGroupId, locale)
       : queryText
         ? t("title.withQuery", { q: queryText })
         : t("title.default");

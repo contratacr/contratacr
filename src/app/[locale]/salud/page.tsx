@@ -2,22 +2,32 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import {loadDirectorySearch,type SearchPageParams} from '@/lib/directory/search-server';
-import {DIR_HEALTH_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {DIR_HEALTH_ENABLED,DIR_ENABLED,healthSearchAllowed} from '@/lib/directory/feature-flags';
+
+/** Ópticas (group tree, owner 2026-12-09): with the section off, only the opticians view (?kind=optician) is served. */
+const served=(sp:Record<string,string|string[]|undefined>)=>DIR_HEALTH_ENABLED||healthSearchAllowed({kind:typeof sp.kind==='string'?sp.kind.split(','):undefined});
 
 // LOCAL PRO ONLY (multivertical F6, development only like /negocios): section page /salud (2026-11-17 sections, place-verticals.ts). dir_search with the section
 // fixed by the page; plain GET filters; order never depends on payment (/como-ordenamos).
 export const dynamic='force-dynamic';
 export async function generateMetadata({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}):Promise<Metadata>{
- if(!DIR_ENABLED||!DIR_HEALTH_ENABLED)return {};
+ const sp=await searchParams;
+ if(!DIR_ENABLED||!served(sp))return {};
  const {locale}=await params,en=locale==='en',path='/salud';
+ if(!DIR_HEALTH_ENABLED){
+  // Opticians only (the section stays off): a filtered view, never indexed.
+  const title=en?'Opticians in Costa Rica':'Ópticas en Costa Rica',description=en?'Opticians in Costa Rica with location and hours.':'Ópticas de Costa Rica con ubicación y horario.';
+  return {title:`${title} | ContrataCR`,description,robots:{index:false,follow:true}};
+ }
  const title=en?'Health facilities in Costa Rica':'Establecimientos de salud en Costa Rica',description=en?'Clinics, practices, laboratories and opticians in Costa Rica with location and hours. No medical advice.':'Clínicas, consultorios, laboratorios y ópticas de Costa Rica con ubicación y horario. Sin consejo médico.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
- const filtered=Object.keys(await searchParams).length>0;
+ const filtered=Object.keys(sp).length>0;
  return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title,description,type:'website'}};
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
- if(!DIR_ENABLED||!DIR_HEALTH_ENABLED)notFound();
- const {locale}=await params,sp=await searchParams,en=locale==='en',basePath=(en?'/en':'')+'/salud';
+ const sp=await searchParams;
+ if(!DIR_ENABLED||!served(sp))notFound();
+ const {locale}=await params,en=locale==='en',basePath=(en?'/en':'')+'/salud';
  const page=await loadDirectorySearch('salud',sp,{defaultSort:'best_rated'});
  return <PlacesSectionHome section="salud" locale={locale} page={page} basePath={basePath}/>;
 }

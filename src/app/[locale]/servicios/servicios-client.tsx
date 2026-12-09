@@ -17,7 +17,8 @@ import { avisarCambioDeCatalogo, instalarCatalogoDelServidor, useCustomCategorie
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useAuth } from "@/hooks/use-auth";
 import { categorySearchScore, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isOtherCategoryGroup, normalizeText, searchCategories } from "@/lib/data/categories";
-import { categoryIcon, serviceGroupIcon } from "@/lib/visuals/section-visuals";
+import { categoryIcon, serviceGroupIcon, treeGroupIcon } from "@/lib/visuals/section-visuals";
+import { treeServiceIcon } from "@/lib/visuals/category-tree-icons";
 import {
   ArrowLeft,
   ChevronRight,
@@ -28,58 +29,23 @@ import {
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { CURATED_PLACE_SECTIONS, SERVICE_MENU_HIDE, groupPlaces } from "@/lib/directory/directory-groups";
-import { placeSection } from "@/lib/directory/place-verticals";
+import { GROUP_TREE, isTreeView, serviceShownBySection, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeLinkLabel, treeServicePlace } from "@/lib/directory/group-tree";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
-import { subcategoriesOf, subcategoryByKey, subcategoryHref, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
+import { subcategoryByKey, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
 
 /**
- * Services first (owner 2026-12-02): the directory sections (restaurants, pharmacies, parking...) are categories of this
- * page, in themed groups AFTER the service trades. A place entry has the id "lugar:<section>" and opens its own page
- * (/restaurantes, /farmacias...); a service entry opens the professional search. Nothing is ordered by payment.
+ * Services first (owner 2026-12-02). Directory on: the groups and their rows are the group tree
+ * (lib/directory/group-tree.ts, taxonomy study 2026-12-09): service trades first, then the groups that are mostly places.
+ * Inside a group the rows follow its categories: the place section ("lugar:<section>", opens /restaurantes...), its
+ * subcategories and filtered views ("lugar:cafes:bares", "lugar:salud:opticas"), then the services, each row with its
+ * category's icon. A service whose providers are listed inside an enabled section (LEGACY_BUSINESS_CATEGORIES) is that
+ * section's row. Production (directory off) keeps its catalogue groups exactly as they are. Nothing is ordered by payment.
  */
 const LUGAR = "lugar:";
-const GRUPOS_DE_LUGARES: { key: string; es: string; en: string; secciones: string[]; en_grupo?: string }[] = [
-  { key: "lugares-comida", es: "Comida y bebida", en: "Food and drink", secciones: ["restaurantes", "cafes", "supermercados", "pulperias", "mercados-y-carnicerias"] },
-  { key: "lugares-compras", es: "Compras", en: "Shopping", secciones: ["tiendas", "ferreterias", "centros-comerciales"] },
-  // Health, vehicles and tourism exist as service groups too (names in lib/data/categories.ts): their places are listed INSIDE
-  // that group (owner 2026-12-03: no near-duplicate "Salud" / "Salud y bienestar", "Turismo" / "Hospedaje y turismo",
-  // "Vehículos" / "Parqueos, vehículos y transporte"). One name, one icon and one photo per group.
-  { key: "lugares-salud", es: "Salud y bienestar", en: "Health and wellness", secciones: ["farmacias", "salud", "veterinarias", "gimnasios", "belleza"], en_grupo: "salud" },
-  { key: "lugares-vehiculos", es: "Vehículos y transporte", en: "Vehicles and transport", secciones: ["parqueos", "gasolineras", "talleres", "lavacar", "transporte"], en_grupo: "automotriz" },
-  { key: "lugares-turismo", es: "Turismo", en: "Tourism", secciones: ["hospedaje", "tours", "atracciones", "eventos"], en_grupo: "turismo" },
-];
-const GRUPO_OTROS_LUGARES = { key: "lugares-otros", es: "Otros lugares y trámites", en: "Other places and errands" };
 const esLugar = (id: string) => id.startsWith(LUGAR);
-
-/** Service entries of the old "Comercios" group that are businesses: hidden while one of their Negocios sections is on. */
-const DIRECTORY_BUSINESS_SERVICES: Record<string, readonly string[]> = {
-  restaurantes_comida: ["restaurantes"],
-  cafeterias: ["cafes"],
-  farmacias: ["farmacias"],
-  gasolineras: ["gasolineras"],
-  supermercados_minisuper: ["supermercados", "pulperias"],
-  ferreterias: ["ferreterias"],
-  carnicerias_verdulerias: ["mercados-y-carnicerias"],
-  papelerias_librerias: ["tiendas"],
-  tiendas_mascotas: ["tiendas", "veterinarias"],
-};
-/** Trades of "Comercios" that stay as services, moved to the group where people look for them (directory on only). */
-const DIRECTORY_SERVICE_MOVES: Record<string, string> = {
-  tiendas_mascotas: "mascotas",
-  papelerias_librerias: "educacion",
-  // Owner 2026-11-26: no "Comercios" group of services any more. Cakes and bread made to order are a trade, and people
-  // look for them for parties: they go to Eventos.
-  panaderias: "eventos",
-  panaderia: "eventos",
-};
-/** Group names while the directory is on: "Empresas" would clash with Negocios. */
-const DIRECTORY_GROUP_LABELS: Record<string, { es: string; en: string }> = {
-  profesional: { es: "Servicios para empresas", en: "Business services" },
-};
 
 export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: { catalogoInicial: string | null; subcategoryCounts?: SubcategoryCounts | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
@@ -114,68 +80,67 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   // Every directory section that is ON is a category here, with or without places yet (owner 2026-12-07): a section with
   // no listings still leads to its page, which shows the calm empty state. Built from static data only, so the first paint
   // is the final list (no counts from the database, nothing appears after hydration). Sections that are OFF (health
-  // while DIR_HEALTH_ENABLED is off, everything in production) are not offered: their pages answer 404.
-  const placeSectionsShown = useMemo(() => {
-    const on = directorySections as readonly string[];
-    const extra = on.filter((s) => !CURATED_PLACE_SECTIONS.includes(s));
-    return [...CURATED_PLACE_SECTIONS.filter((s) => on.includes(s)), ...extra].filter((s) => DIRECTORY_SECTION_LABELS[s] && placeSection(s));
-  }, [directorySections]);
-  // Taxonomy step 1 (2026-12-09): the subcategories of Tiendas, Restaurantes and Cafés ("lugar:tiendas:moda") are rows right
-  // after their section. Static list; the counts came with the page (server), so a subcategory with fewer than 5 places is
-  // already left out of the first paint.
-  const lugarIds = useCallback((section: string) => [`${LUGAR}${section}`,
-    ...subcategoriesOf(section).filter((x) => subcategoryShown(x, subcategoryCounts)).map((x) => `${LUGAR}${x.key}`)], [subcategoryCounts]);
+  // while DIR_HEALTH_ENABLED is off, everything in production) are not offered: their pages answer 404. Subcategories with
+  // fewer than 5 places are already left out (counts came with the page, from the server).
+  const dirOn = directorySections.length > 0;
   const en = locale === "en";
-  const subcategoria = (id: string) => (esLugar(id) ? subcategoryByKey(id.slice(LUGAR.length)) : null);
-  const etiqueta = (id: string) => subcategoria(id) ? subcategoria(id)![en ? "en" : "es"] : esLugar(id) ? ((DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id) : getCategoryLabel(id, locale);
-  const enlace = (id: string) => subcategoria(id) ? subcategoryHref(subcategoria(id)!) : esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
-  const icono = (id: string) => esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : categoryIcon(id);
+  // A place row is a section ("lugar:tiendas") or a link of the tree ("lugar:tiendas:moda", "lugar:salud:opticas").
+  const vinculo = (id: string) => (esLugar(id) && id.includes(":", LUGAR.length) ? id.slice(LUGAR.length) : null);
+  const etiqueta = (id: string) => {
+    const link = vinculo(id);
+    if (link) return treeLinkLabel(link)?.[en ? "en" : "es"] ?? link;
+    if (esLugar(id)) return (DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id;
+    return getCategoryLabel(id, locale);
+  };
+  const enlace = (id: string) => {
+    const link = vinculo(id);
+    if (link) return treeLinkHref(link) ?? `/${link.split(":")[0]}`;
+    return esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
+  };
+  // Directory on: one icon per category of the tree (owner 2026-12-09), the same on every row; production keeps its icons.
+  const icono = (id: string) => esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : dirOn ? treeServiceIcon(id, categoriesGroupOf(id)) : categoryIcon(id);
   const groups = useMemo(() => {
     void categoryCatalogVersion;
     const categories = getAllCategories();
-    const idsByGroup = new Map<string, string[]>();
-    // Directory on (owner 2026-11-26): the "Comercios" group is split. Businesses live in the Negocios tab, so their
-    // service entries leave this list; real trades move to the group where people look for them. Production
-    // (directory off) keeps the catalogue exactly as it is.
-    const dirOn = directorySections.length > 0;
-    const onSection = (s: string) => (directorySections as readonly string[]).includes(s);
-    const negocio = (id: string) => DIRECTORY_BUSINESS_SERVICES[id]?.some(onSection) ?? false;
-    for (const category of categories) {
-      if (dirOn && negocio(category.id)) continue;
-      const groupId = dirOn ? (DIRECTORY_SERVICE_MOVES[category.id] ?? category.groupId) : category.groupId;
-      const ids = idsByGroup.get(groupId) ?? [];
-      ids.push(category.id);
-      idsByGroup.set(groupId, ids);
-    }
-    // Los negocios viven en "Empresas" (arriba): aquí solo oficios, sin repetir los que ya son una sección del directorio,
-    // y sin grupos que se quedan vacíos al quitarlos.
-    const gruposDeServicios = getAllCategoryGroups().map((group) => {
-      const hasPlaces = groupPlaces(group.id, directorySections).length > 0;
-      return {
+    if (!dirOn) {
+      // Production (directory off): the catalogue groups exactly as they are.
+      const idsByGroup = new Map<string, string[]>();
+      for (const category of categories) idsByGroup.set(category.groupId, [...(idsByGroup.get(category.groupId) ?? []), category.id]);
+      return getAllCategoryGroups().map((group) => ({
         key: group.id,
         Icon: serviceGroupIcon(group.id, group.iconKey),
-        label: (directorySections.length > 0 && DIRECTORY_GROUP_LABELS[group.id]?.[locale === "en" ? "en" : "es"]) || getCategoryGroupLabel(group.id, locale),
-        ids: (idsByGroup.get(group.id) ?? []).filter((id) => !(hasPlaces && SERVICE_MENU_HIDE.has(id))),
-      };
-    }).filter((group) => group.ids.length > 0);
-    const enUso = new Set(GRUPOS_DE_LUGARES.flatMap((g) => g.secciones));
-    const gruposDeLugares = [...GRUPOS_DE_LUGARES, { ...GRUPO_OTROS_LUGARES, secciones: placeSectionsShown.filter((x) => !enUso.has(x)) }]
-      .map((g) => {
-        const secciones = g.secciones.filter((x) => placeSectionsShown.includes(x));
-        return { key: g.key, enGrupo: g.en_grupo, Icon: sectionIcon(secciones[0] ?? ""), label: locale === "en" ? g.en : g.es, ids: secciones.flatMap(lugarIds) };
-      })
-      .filter((g) => g.ids.length > 0);
-    // Service trades first, then the places. Places of a themed group go inside the service group of the same theme (same name,
-    // icon and photo); only when that group has no services does the places group stand alone under the same name.
-    const fusionados = new Map<string, string[]>();
-    const sueltos: typeof gruposDeLugares = [];
-    for (const g of gruposDeLugares) {
-      const destino = g.enGrupo && gruposDeServicios.some((s) => s.key === g.enGrupo) ? g.enGrupo : null;
-      if (destino) fusionados.set(destino, [...(fusionados.get(destino) ?? []), ...g.ids]);
-      else sueltos.push(g);
+        label: getCategoryGroupLabel(group.id, locale),
+        ids: idsByGroup.get(group.id) ?? [],
+      })).filter((group) => group.ids.length > 0);
     }
-    return [...gruposDeServicios.map((g) => (fusionados.has(g.key) ? { ...g, ids: [...g.ids, ...fusionados.get(g.key)!] } : g)), ...sueltos];
-  }, [categoryCatalogVersion, directorySections, locale, placeSectionsShown, lugarIds]);
+    const on = directorySections as readonly string[];
+    const subShown = (key: string) => {
+      const sub = subcategoryByKey(key);
+      return !!sub && on.includes(sub.section) && subcategoryShown(sub, subcategoryCounts);
+    };
+    const servicio = (id: string) => !serviceShownBySection(id, on);
+    const tree = GROUP_TREE.map((g) => {
+      const visibles = new Set(treeGroupServiceIds(g.id, categories));
+      const ids: string[] = [];
+      for (const c of g.categories) {
+        if (c.section && on.includes(c.section)) ids.push(`${LUGAR}${c.section}`);
+        if (c.link && (isTreeView(c.link) || subShown(c.link))) ids.push(`${LUGAR}${c.link}`);
+        for (const key of c.subcategories ?? []) if (subShown(key)) ids.push(`${LUGAR}${key}`);
+        for (const id of c.services ?? []) if (visibles.has(id) && servicio(id)) ids.push(id);
+      }
+      // Admin categories approved after the tree was written: at the end of the group their catalogue group maps to.
+      for (const id of visibles) if (!treeServicePlace(id) && servicio(id)) ids.push(id);
+      return { key: g.id, Icon: treeGroupIcon(g.id), label: locale === "en" ? g.en : g.es, ids };
+    });
+    // A catalogue group that is not in the tree (a new database group): after the tree, as the catalogue names it.
+    const otros = new Map<string, string[]>();
+    for (const category of categories) {
+      const groupId = treeGroupOfService(category.id, category.groupId);
+      if (!treeGroup(groupId) && servicio(category.id)) otros.set(groupId, [...(otros.get(groupId) ?? []), category.id]);
+    }
+    const sueltos = [...otros].map(([groupId, ids]) => ({ key: groupId, Icon: serviceGroupIcon(groupId), label: getCategoryGroupLabel(groupId, locale), ids }));
+    return [...tree, ...sueltos].filter((group) => group.ids.length > 0);
+  }, [categoryCatalogVersion, dirOn, directorySections, locale, subcategoryCounts]);
   const categoriesById = useMemo(
     () => {
       void categoryCatalogVersion;
@@ -183,13 +148,14 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
     },
     [categoryCatalogVersion],
   );
+  const categoriesGroupOf = (id: string) => categoriesById.get(id)?.groupId ?? null;
   const normalizedQuery = normalizeText(query.trim());
   const matchedIds = useMemo(() => {
     if (!normalizedQuery) return null;
-    const lugares = placeSectionsShown.flatMap(lugarIds).filter((id) => normalizeText(etiqueta(id)).includes(normalizedQuery));
+    const lugares = groups.flatMap((group) => group.ids).filter((id) => esLugar(id) && normalizeText(etiqueta(id)).includes(normalizedQuery));
     return new Set([...searchCategories(query, locale).map((category) => category.id), ...lugares]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- etiqueta only depends on the locale
-  }, [locale, normalizedQuery, query, placeSectionsShown, lugarIds]);
+  }, [locale, normalizedQuery, query, groups]);
   const visibleGroups = useMemo(() => groups
     .map((group) => ({
       ...group,
@@ -400,8 +366,8 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
             // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
             // pharmacies...) is one more row and opens its own page.
             <section data-group-service-rows className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              {/* "Todos los servicios de X" only for a group of trades: a group made only of places has no professional search. */}
-              {!mobileGroup.key.startsWith("lugares-") && (
+              {/* "Todos los servicios de X" only for a group with trades: a group made only of places has no professional search. */}
+              {mobileGroup.ids.some((id) => !esLugar(id)) && (
                 <Link
                   href={`/profesionales?grupo=${mobileGroup.key}`}
                   className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 text-[16px] font-extrabold leading-tight text-[#009FD9]"
@@ -412,13 +378,21 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                   {tp("allGroupServices", { group: mobileGroup.label })}
                 </Link>
               )}
-              {mobileGroup.visibleIds.map((id) => (
-                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+              {mobileGroup.visibleIds.map((id) => {
+                const IconoFila = dirOn ? icono(id) : null;
+                return (
+                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+                  {IconoFila && (
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
+                      <IconoFila className="h-[18px] w-[18px]" aria-hidden />
+                    </span>
+                  )}
                   <span className="min-w-0 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">
                     {etiqueta(id)}
                   </span>
                 </Link>
-              ))}
+                );
+              })}
             </section>
           ) : (
             <>
@@ -584,13 +558,21 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
 
                     {activeGroup.ids.length > 0 ? (
                       <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-                        {activeGroup.ids.map((id) => (
+                        {activeGroup.ids.map((id) => {
+                          const IconoFila = dirOn ? icono(id) : null;
+                          return (
                           <Link
                             key={id}
                             href={enlace(id)}
+                            data-group-service-row={dirOn ? id : undefined}
                             className="group flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
                           >
-                            <span className="min-w-0 [overflow-wrap:anywhere]">
+                            {IconoFila && (
+                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF7FD] text-[#0089bb]">
+                                <IconoFila className="h-4 w-4" aria-hidden />
+                              </span>
+                            )}
+                            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
                               {etiqueta(id) || t(id as any)}
                             </span>
@@ -598,7 +580,8 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                               <ChevronRight className="h-4 w-4" />
                             </span>
                           </Link>
-                        ))}
+                          );
+                        })}
                       </div>
                     ) : (
                       <PanelEmptyState

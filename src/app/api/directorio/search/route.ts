@@ -1,6 +1,6 @@
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
-import {DIRECTORY_LISTINGS_ENABLED,DIR_HEALTH_ENABLED,isHealthSearchVertical,isListingSearchVertical,withoutDisabledVerticals,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {DIRECTORY_LISTINGS_ENABLED,healthSearchAllowed,isHealthSearchVertical,isListingSearchVertical,withoutDisabledVerticals,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {peekPublicRpc,publicRpc,type EdgeCacheState} from '@/lib/edge-cache/public-rpc';
 import {encodeCursor,parseSearchParams,type DirectorySearchResult} from '@/lib/directory/search-schemas';
@@ -22,7 +22,7 @@ export async function GET(req:Request){
  // the person's own location (lat/lng).
  const args=parsed.ok?{p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
   p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit}:null;
- const shared=!!parsed.ok&&parsed.lat==null&&(DIRECTORY_LISTINGS_ENABLED||!isListingSearchVertical(parsed.vertical))&&(DIR_HEALTH_ENABLED||!isHealthSearchVertical(parsed.vertical));
+ const shared=!!parsed.ok&&parsed.lat==null&&(DIRECTORY_LISTINGS_ENABLED||!isListingSearchVertical(parsed.vertical))&&(!isHealthSearchVertical(parsed.vertical)||healthSearchAllowed(parsed.filters));
  if(shared&&args){const hit=await peekPublicRpc<DirectorySearchResult>('dir_search',args,{freshSeconds:60});if(hit?.data)return ok(hit.data,parsed.ok?parsed.q:null,hit.cache);}
  const limited=await enforceRateLimit(req,'dir-search',60,60_000);if(limited)return limited;
  if(!parsed.ok){
@@ -32,7 +32,7 @@ export async function GET(req:Request){
  // Second key: the whole service per vertical, so a burst spread over many addresses still has a ceiling.
  // Classified listings (vehiculos/inmuebles) are OFF by owner decision: the section does not exist publicly.
  if(!DIRECTORY_LISTINGS_ENABLED&&isListingSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
- if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return fail(404,'vertical','Esta sección no está disponible.');
+ if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return fail(404,'vertical','Esta sección no está disponible.');
  const global=await enforceRateLimitKey('dir-search:'+parsed.vertical,1200,60_000);if(global)return global;
  const r=shared?await publicRpc<DirectorySearchResult>('dir_search',args!,{freshSeconds:60}):{...await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc('dir_search',args!),cache:'BYPASS' as const};
  const {data,error}=r;

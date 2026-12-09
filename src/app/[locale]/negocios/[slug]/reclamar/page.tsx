@@ -12,7 +12,7 @@ import {PlaceClaim} from '@/components/directory/place-claim';
 import {BIZ,ring} from '@/components/directory/biz-ui';
 import {PlaceSectionAvatar} from '@/components/directory/place-section-avatar';
 import {placeSlugSchema} from '@/lib/directory/schemas';
-import {DIR_CLAIM_SMS_ENABLED,DIR_HEALTH_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {DIR_CLAIM_SMS_ENABLED,healthKindPublic,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import type {ClaimOptions} from '@/lib/directory/claim-schemas';
 import type {PublicPlace} from '@/lib/directory/types';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -30,7 +30,7 @@ async function load(slug:string){
  const result=await createAdminClient().rpc('dir_place_public',{p_slug:slug});
  if(result.error||!result.data)return null;
  const place=result.data as PublicPlace;
- return !DIR_HEALTH_ENABLED&&place.vertical?.id==='health'?null:place;
+ return place.vertical?.id==='health'&&!healthKindPublic(place.attributes?.kind)?null:place;
 }
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};

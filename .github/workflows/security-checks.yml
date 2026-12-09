@@ -73,6 +73,9 @@ jobs:
       - name: Verify instant first paint (AGENTS.md, Carga inmediata y sin parpadeos)
         run: node scripts/ci/verify-instant-paint.mjs
 
+      - name: Verify the group tree (every service, section and subcategory once)
+        run: node --test tests/unit/group-tree.test.mjs
+
       - name: Security smoke
         run: npm run security:smoke
 

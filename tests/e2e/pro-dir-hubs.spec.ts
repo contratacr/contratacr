@@ -34,7 +34,8 @@ test("phone /servicios: group rows like production; Comida y bebida opens its pl
     await expect(page.locator('[data-group-service-rows] a[href$="/restaurantes"]')).toBeVisible({ timeout: 4_000 });
   }).toPass({ timeout: 40_000 });
   for (const s of ["cafes", "supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
-  await expect(page.getByRole("link", { name: /Todos los servicios de/ })).toHaveCount(0);
+  // Group tree (2026-12-09): Comida y bebida also holds trades (cakes and meals to order), so its professional search exists.
+  await expect(page.getByRole("link", { name: /Todos los servicios de Comida y bebida/ })).toHaveAttribute("href", /grupo=comer/);
 });
 
 test("desktop navbar: Servicios is a link to the service categories; the directory sections are categories inside it", async ({ page }, testInfo) => {

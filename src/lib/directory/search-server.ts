@@ -4,7 +4,7 @@ import {createAdminClient} from '@/lib/supabase/admin';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {markDegradedRender,DIRECTORY_READER_TIMEOUT_MS} from '@/lib/supabase/bounded-fetch';
 import {parseSectionParams,type DirectoryFacets,type DirectorySearchResult,type SearchParseError,type SearchVertical} from './search-schemas';
-import {DIR_HEALTH_ENABLED,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
+import {healthSearchAllowed,isHealthSearchVertical,withoutDisabledFacetValues,withoutDisabledVerticals} from './feature-flags';
 
 // LOCAL PRO ONLY (multivertical F6): server-side search for the section pages (/restaurantes, /vehiculos, …).
 // Same reader as /api/directorio/search (dir_search + dir_facets through the service role); the section is fixed by
@@ -29,8 +29,9 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
  const {parsed,kept}=parseSectionParams(params);
  const values=Object.fromEntries(Object.entries(raw).filter(([k,v])=>kept.get(k)===v));
  if(!parsed.ok)return {ok:false,values,reason:parsed.reason};
- // Launch flag: the health section is off (feature-flags.ts) → the page itself answers 404; never query it here.
- if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return {ok:false,values,reason:'invalid'};
+ // Launch flag: the health section is off (feature-flags.ts) → the page itself answers 404; never query it here. Only the
+ // public kinds (Ópticas, ?kind=optician) are served then.
+ if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return {ok:false,values,reason:'invalid'};
  const searchArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
   p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit};
  const facetArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
@@ -71,7 +72,7 @@ export async function countDirectoryPlaces(vertical:SearchVertical,sp:SearchPage
   const params=new URLSearchParams(searchValues(sp) as Record<string,string>);params.set('vertical',vertical);
   const {parsed}=parseSectionParams(params,{facets:true});
   if(!parsed.ok)return null;
-  if(!DIR_HEALTH_ENABLED&&isHealthSearchVertical(parsed.vertical))return null;
+  if(isHealthSearchVertical(parsed.vertical)&&!healthSearchAllowed(parsed.filters))return null;
   const args={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
   const {data,error}=parsed.lat!=null?await createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}).rpc('dir_facets',args):await publicRpc('dir_facets',args,{freshSeconds:120});
   if(error)return null;

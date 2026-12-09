@@ -6,10 +6,11 @@ import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
-import { DIRECTORY_SECTION_ICONS, groupPlaces, curatedGroupItems, pick } from "@/lib/directory/directory-groups";
+import { DIRECTORY_SECTION_ICONS, groupPlaces, pick } from "@/lib/directory/directory-groups";
+import { GROUP_TREE, serviceShownBySection, treeGroupServiceIds } from "@/lib/directory/group-tree";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { SectionIcon } from "@/lib/visuals/section-icon";
-import { getAllCategories, getAllCategoryGroups, getCategoryLabel, getCategoryGroupLabel } from "@/lib/data/categories";
+import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { BrandMenuMark, toggleBrandMenu } from "@/components/layout/brand-menu-mark";
@@ -27,7 +28,6 @@ function useSections() {
   return Object.keys(SECTIONS).filter((s) => directorySections.includes(s));
 }
 
-export { DIRECTORY_GROUPS } from "@/lib/directory/directory-groups";
 const TXT = {
   allCategories: { es: "Ver todas las categorías", en: "See all categories" },
   prices: { es: "Comparar precios", en: "Compare prices" },
@@ -62,23 +62,25 @@ export function CategoriesPlaceRows({ groupId, locale, onNavigate }: { groupId: 
   );
 }
 
-/** The themes (service groups with their places merged in), each with the rows shown in menus: places first, then services. */
+/** The themes (the groups of the group tree, lib/directory/group-tree.ts), each with the rows shown in menus: places first,
+ * then services (at most THEME_SERVICE_ROWS; a service listed inside an enabled section is that section's row). */
 export type ThemeRow = { key: string; label: string; href: string };
 export type Theme = { id: string; label: string; count: number; rows: ThemeRow[] };
+const THEME_SERVICE_ROWS = 10;
 export function useThemes(locale: string): Theme[] {
   const { directorySections } = useSiteFeatures();
   useCustomCategories();
   const all = getAllCategories();
-  return getAllCategoryGroups().map((g) => {
+  return GROUP_TREE.map((g) => {
     const places = groupPlaces(g.id, directorySections);
-    const services = all.filter((c) => c.groupId === g.id);
+    const services = treeGroupServiceIds(g.id, all).filter((id) => !serviceShownBySection(id, directorySections));
     return {
       id: g.id,
-      label: getCategoryGroupLabel(g.id, locale),
+      label: locale === "en" ? g.en : g.es,
       count: services.length + places.length,
       rows: [
         ...places.map(({ section, label }) => ({ key: `p-${section}`, label: pick(label, locale), href: `/${section}` })),
-        ...curatedGroupItems(g.id, services, places.length).map((item) => ({ key: item.id, label: getCategoryLabel(item.id, locale), href: rutaDeBusqueda({ categoria: item.id }) })),
+        ...services.slice(0, THEME_SERVICE_ROWS).map((id) => ({ key: id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
       ],
     };
   }).filter((t) => t.rows.length > 0);
@@ -138,7 +140,7 @@ export function CategoriesDrawerGroup({ locale, itemClass, textClass, icon, onNa
 /** Footer column "Categorías": one representative entry per top theme (its first place, else its first service; themes have
  * no page of their own), then all categories and price comparison. Same accordion on phones as the other footer columns.
  * Renders nothing while the directory is off (the flag-off footer has no such column). */
-export const FOOTER_THEMES: readonly string[] = ["comercios", "hogar", "salud", "automotriz", "belleza", "turismo", "mascotas", "profesional"];
+export const FOOTER_THEMES: readonly string[] = ["comer", "comercios", "hogar", "salud", "automotriz", "belleza", "turismo", "mascotas", "profesional"];
 export function FooterPlacesColumn({ locale, heading, open, onToggle, interactive }: { locale: string; heading: string; open: boolean; onToggle: () => void; interactive: boolean }) {
   const themes = useThemes(locale);
   const { directorySections } = useSiteFeatures();

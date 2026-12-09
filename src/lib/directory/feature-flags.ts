@@ -24,9 +24,21 @@ export const DIR_CLAIM_SMS_ENABLED=process.env.DIR_CLAIM_SMS_ENABLED==='true';
 // it. Data and SQL stay untouched. Documented in docs/pro/required-env.md.
 export const DIR_HEALTH_ENABLED=process.env.DIR_HEALTH_ENABLED==='true'||(process.env.DIR_HEALTH_ENABLED!=='false'&&process.env.NODE_ENV==='development');
 export const isHealthSearchVertical=(v:string)=>v==='salud';
-/** Drops health places from a result page while the section is off (item.vertical.id === 'health'). */
+// Ópticas (group tree, owner 2026-12-09, lib/directory/group-tree.ts): opticians are shops, shown under «Compras» even while
+// the Salud section is off. They are the only health places served then: the view /salud?kind=optician, their place pages
+// and their rows in other result lists. Every other health kind stays off until the lawyer's review.
+export const HEALTH_PUBLIC_KINDS:readonly string[]=['optician'];
+/** A health place of this kind (attributes.kind) is public. */
+export const healthKindPublic=(kind:unknown)=>DIR_HEALTH_ENABLED||(typeof kind==='string'&&HEALTH_PUBLIC_KINDS.includes(kind));
+/** A search of the health section may run: the section is on, or every kind of its filter is public (?kind=optician). */
+export function healthSearchAllowed(filters:unknown):boolean{
+ if(DIR_HEALTH_ENABLED)return true;
+ const kinds=(filters as {kind?:unknown}|null)?.kind;
+ return Array.isArray(kinds)&&kinds.length>0&&kinds.every(k=>HEALTH_PUBLIC_KINDS.includes(String(k)));
+}
+/** Drops health places from a result page while the section is off (item.vertical.id === 'health'), except the public kinds. */
 export function withoutDisabledVerticals<T>(items:T[]):T[]{
- return DIR_HEALTH_ENABLED?items:items.filter(item=>{const v=(item as {vertical?:unknown}).vertical;return !(v&&typeof v==='object'&&(v as {id?:unknown}).id==='health');});
+ return DIR_HEALTH_ENABLED?items:items.filter(item=>{const v=(item as {vertical?:unknown}).vertical;return !(v&&typeof v==='object'&&(v as {id?:unknown}).id==='health')||healthKindPublic((item as {attributes?:Record<string,unknown>}).attributes?.kind);});
 }
 /** Drops the health value from a facet list while the section is off. */
 export function withoutDisabledFacetValues<T extends {value:string|number}>(values:T[]|undefined):T[]|undefined{
