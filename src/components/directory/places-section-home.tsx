@@ -192,7 +192,11 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   rating:t('Calificación','Rating'),'price-level':t('Nivel de precio','Price level'),
   brand:section==='bancos'?t('Banco','Bank'):section==='supermercados'?t('Cadena','Chain'):t('Marca','Brand')};
  const panelMenus=menus.filter(m=>m.key!=='province').map(m=>({...m,title:groupTitles[m.key]??m.label}));
- const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={menus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en}/>;
+ // Phones (owner 2026-12-09): no combined panel; what only its form offered (24 horas, price range) is a chip of its own.
+ // «Abierto 24 horas» only where hours are known (same rule as «Abierto ahora»), or when it is on.
+ const sheetMore={toggles:openNowUseful(stats)||on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[],
+  priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null};
+ const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={variant==='sheet'?menus.map(m=>({...m,title:groupTitles[m.key]})):menus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} more={variant==='sheet'?sheetMore:undefined}/>;
  // With a map area the map stays even without results, so the person can move it and search again.
  const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;

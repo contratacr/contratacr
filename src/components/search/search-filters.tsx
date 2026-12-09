@@ -7,7 +7,7 @@ import { Carril } from "@/components/ui/carril";
 import { useToquePropio } from "@/hooks/use-toque-propio";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Search, X, Loader2, MapPin, ChevronDown, Check, SlidersHorizontal } from "lucide-react";
+import { Search, X, Loader2, MapPin, ChevronDown, Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { matchProvinceCanton, PROVINCES } from "@/lib/data/cr-geography";
@@ -380,9 +380,11 @@ type SearchFiltersProps = {
   /** Chips variant only: extra chips before / after the existing ones, inside the same scrolling row (app results). */
   leadingChips?: React.ReactNode;
   trailingChips?: React.ReactNode;
-  /** Chips variant, phones (owner 2026-12-09, Yelp): ONE «Filtros» chip with a count badge that opens the filters
-   *  drawer, which holds every filter together (sort included). The desktop row keeps its chips. */
+  /** Chips variant, phones (owner 2026-12-09, Yelp/production): separate chips in a fixed order, each with its own small
+   *  sheet, URL replaced in place. The desktop row keeps its chips. */
   single?: boolean;
+  /** `single` only: the search has enough working hours to offer «Atiende ahora / hoy» (workHours.useful). */
+  workNow?: boolean;
   /** Sidebar variant: extra controls shown at the top of the panel (the work-hours chips in the phone drawer). */
   panelExtras?: React.ReactNode;
 };
@@ -402,7 +404,7 @@ function cercaAutomaticaYaIntentada() {
   try { return sessionStorage.getItem(CERCA_AUTOMATICA) === "1"; } catch { return false; }
 }
 
-export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips, single = false, panelExtras }: SearchFiltersProps = {}) {
+export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras }: SearchFiltersProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParametrosDeBusqueda();
@@ -735,10 +737,12 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       // «Atiende hoy / ahora» (work-hours-chips.tsx) is its own chip: changing another filter keeps it.
       const atiende = params.get("atiende");
       if (atiende === "hoy" || atiende === "ahora") next.set("atiende", atiende);
-      if (opciones.reemplazar) router.replace(rutaDeBusqueda(next));
+      // Phone chip row (single): every chip change replaces the URL in place, so the sheet keeps its position.
+      if (single) router.replace(rutaDeBusqueda(next), { scroll: false });
+      else if (opciones.reemplazar) router.replace(rutaDeBusqueda(next));
       else router.push(rutaDeBusqueda(next));
     },
-    [query, category, province, canton, sortBy, modalities, insurers, languages, params, router, pathname, variant]
+    [query, category, province, canton, sortBy, modalities, insurers, languages, params, router, pathname, variant, single]
   );
 
   // Request geolocation on demand; the visible sort label matches the order.
@@ -1019,23 +1023,78 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // search input - that lives in the header search bar). Reuses every handler above,
   // so the filtering/URL logic is identical; only the presentation differs.
   if (variant === "chips" && single) {
+    // Phones (owner 2026-12-09, Yelp/production): separate chips in a fixed order, each opening only its own small sheet
+    // or toggling at once: Ordenar · Atiende ahora · Idioma · Atención · Aseguradora · Atiende hoy. There is no rating,
+    // price or verified filter for professionals, so those chips are not offered. Active chips are filled and say the value.
     const atiende = params.get("atiende");
-    const badge =
-      (showVideoFilter && modalities.length ? 1 : 0) +
-      (showInsurerFilter && insurers.length ? 1 : 0) +
-      (languages.length > 0 ? 1 : 0) +
-      (areaActive ? 1 : 0) +
-      (sortBy && sortBy !== "rating" ? 1 : 0) +
-      (atiende === "hoy" || atiende === "ahora" ? 1 : 0);
+    const setAtiende = (value: "hoy" | "ahora") => {
+      const next = new URLSearchParams(params.toString());
+      if (atiende === value) next.delete("atiende"); else next.set("atiende", value);
+      next.delete("page");
+      router.replace(rutaDeBusqueda(next), { scroll: false });
+    };
+    const sortOptions = selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) }));
+    const languageOptions = idiomasOfrecidos.map((item) => ({ value: item.id, label: languageLabel(item.id, locale) }));
+    const modalityOptions = [
+      { value: "in_person", label: t("filters.attentionInPerson") },
+      { value: "video", label: t("filters.attentionVideo") },
+    ];
+    const base = "ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-3 text-[13px] font-bold shadow-sm transition-colors";
+    const chip = (active: boolean) => `${base} ${active ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#d7e1ea] bg-white text-[#162543]"}`;
+    const caret = <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />;
+    const sortOn = !!sortBy && sortBy !== "rating";
+    const sortTitle = locale === "en" ? "Sort" : "Ordenar";
+    const languageValue = languages.length === 1
+      ? languageOptions.find((option) => option.value === languages[0])?.label ?? ""
+      : String(languages.length);
+    const modalityValue = modalityOptions.find((option) => option.value === modalities[0])?.label;
+    const toggle = (key: "hoy" | "ahora", label: string) => (
+      <button key={key} type="button" data-chip={key === "ahora" ? "works-now" : "works-today"} aria-pressed={atiende === key} onClick={() => setAtiende(key)} className={chip(atiende === key)}>
+        {atiende === key && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden />}{label}
+      </button>
+    );
     return (
-      <div className="flex w-full min-w-0 items-center" role="group" aria-label={t("filters.title")}>
-        <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("ccr:open-filters"))}
-          className={`ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border px-3 text-[13px] font-bold shadow-sm ${badge ? "border-[#009FD9] bg-[#EBF5FB] text-[#00688f]" : "border-[#d7e1ea] bg-white text-[#162543]"}`}>
-          <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden />
-          {t("filters.title")}
-          {badge > 0 && <span data-filters-count className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[11px] font-extrabold text-white">{badge}</span>}
-        </button>
-      </div>
+      <Carril className="scrollbar-none flex w-full min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5" role="group" ariaLabel={t("filters.title")}>
+        <div className="flex w-max min-w-full items-center justify-start gap-1.5" data-chip-row="professionals">
+          <button type="button" data-chip="sort" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("sort"))} className={chip(sortOn)}>
+            <span>{sortOn ? `${sortTitle}: ${sortLabel}` : sortTitle}</span>{caret}
+          </button>
+          {workNow && toggle("ahora", locale === "en" ? "Available now" : "Atiende ahora")}
+          {idiomasOfrecidos.length > 0 && <button data-testid="mobile-language-filter" data-chip="language" type="button" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("language"))} className={chip(languages.length > 0)}>
+            <span>{languages.length ? `${t("filters.languageShort")}: ${languageValue}` : t("filters.languageShort")}</span>{caret}
+          </button>}
+          {showVideoFilter && <button type="button" data-chip="modality" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("modality"))} className={chip(!!modalityValue)}>
+            <span>{modalityValue ? `${t("filters.attention")}: ${modalityValue}` : t("filters.attention")}</span>{caret}
+          </button>}
+          {showInsurerFilter && <button type="button" data-chip="insurer" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("insurer"))} className={chip(insurers.length > 0)}>
+            <span>{insurers.length ? `${t("filters.insurer")}: ${insurers.length === 1 ? aseguradorasOfrecidas.find((item) => item.id === insurers[0])?.label ?? insurers.length : insurers.length}` : t("filters.insurer")}</span>{caret}
+          </button>}
+          {workNow && toggle("hoy", locale === "en" ? "Available today" : "Atiende hoy")}
+        </div>
+        <FilterSheet
+          open={openChip === "sort"}
+          title={sortTitle}
+          value={sortBy}
+          options={sortOptions}
+          onClose={() => setOpenChip(null)}
+          onSelect={(value) => {
+            setSortBy(value);
+            if (value === "cercania" && !geoActive) requestMyLocation();
+            else applyFilters({ sortBy: value });
+            setOpenChip(null);
+          }}
+        />
+        <MultiFilterSheet
+          open={openChip === "language"}
+          title={t("filters.language")}
+          values={languages}
+          options={languageOptions}
+          onClose={() => setOpenChip(null)}
+          onApply={(next) => { setLanguages(next); applyFilters({ idioma: serializeMultiParam(next) }); setOpenChip(null); }}
+        />
+        {showVideoFilter && <FilterSheet open={openChip === "modality"} title={t("filters.attention")} value={modalities[0] ?? ""} options={[{ value: "", label: t("filters.attentionAny") }, ...modalityOptions]} onClose={() => setOpenChip(null)} onSelect={(value) => { const next = isSearchModality(value) ? [value] : []; setModalities(next); applyFilters({ modalidad: serializeMultiParam(next) }); setOpenChip(null); }} />}
+        {showInsurerFilter && <MultiFilterSheet open={openChip === "insurer"} title={t("filters.insurer")} values={insurers} options={aseguradorasOfrecidas.map((item) => ({ value: item.id, label: item.label }))} onClose={() => setOpenChip(null)} onApply={(next) => { setInsurers(next); applyFilters({ aseguradora: serializeMultiParam(next) }); setOpenChip(null); }} />}
+      </Carril>
     );
   }
 

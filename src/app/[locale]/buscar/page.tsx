@@ -728,7 +728,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             // only the place search keeps the directory chips and title row.
             quickFilters={placeResults
               ? <Suspense fallback={null}><ResultChips section={placeResults.section} /></Suspense>
-              : <Suspense fallback={null}><SearchFilters variant="chips" single initialValues={filterInitialValues} /></Suspense>}
+              : <Suspense fallback={null}><SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} /></Suspense>}
             titleRow={placeResults ? { title: placeResults.label ?? pageTitle, subtitle: areaName ?? "Costa Rica", mapLabel: appEnglish ? "Map" : "Mapa", listLabel: appEnglish ? "List" : "Lista" } : undefined}
             drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={placeResults ? undefined : workHoursChips} /></Suspense>}
           >

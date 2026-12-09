@@ -3,12 +3,13 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {Check,ChevronDown,Navigation,SlidersHorizontal,X} from 'lucide-react';
 import {CAPA_HOJA} from '@/lib/capas';
+import {ChipRow,ChipSheet,chipClass} from './result-chips';
 
 /**
  * Filter chips + filters drawer of the places sections (/restaurantes, /farmacias…), 2026-11-19: the same row of pills
- * as /profesionales (same pill geometry) next to the title on desktop. Phones (owner 2026-12-09): ONE «Filtros» chip in
- * the results sheet, with a count badge, that opens the single panel holding every filter (the chip menus and toggles
- * on top, then the full GET form: search, place, price, kind, hours).
+ * as /profesionales (same pill geometry) next to the title on desktop. Phones (owner 2026-12-09, Yelp/production): one
+ * scrolling row of separate chips in the results sheet (SheetChips), each opening only its own small sheet or switching at
+ * once; nothing else opens the filters drawer on phones.
  *
  * Changing a filter stays on the results view (owner 2026-12-09): links and the form to the SAME page are replaced in
  * place (router.replace, no scroll reset), so the map + sheet layout stays mounted, the sheet keeps its position and
@@ -79,8 +80,9 @@ function Menu({menu,openKey,setOpenKey,go}:{menu:ChipMenu;openKey:string|null;se
  </div>;
 }
 
-export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilters,clear,en}:{variant:'bar'|'sheet';menus:ChipMenu[];toggles:ChipToggle[];
- filtersLabel:string;activeFilters:number;clear?:{href:string;label:string};en:boolean}){
+export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilters,clear,en,more}:{variant:'bar'|'sheet';menus:ChipMenu[];toggles:ChipToggle[];
+ filtersLabel:string;activeFilters:number;clear?:{href:string;label:string};en:boolean;
+ /** Phones only: filters that used to live only in the panel's form, each as its own chip (24 horas, price range). */more?:SheetMore}){
  const [openKey,setOpenKey]=useState<string|null>(null);
  const [failedKey,setFailedKey]=useState<string|null>(null);
  const root=useRef<HTMLDivElement>(null);
@@ -92,13 +94,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
   document.addEventListener('pointerdown',away);document.addEventListener('keydown',esc);
   return ()=>{document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',esc);};
  },[openKey]);
- // Phones (owner 2026-12-09, Yelp): one «Filtros» chip with the sliders icon and a count badge; every filter is in the panel.
- if(variant==='sheet')return <div className="flex w-full min-w-0 items-center" aria-label={en?'Filters':'Filtros'} role="group">
-  <button type="button" data-dir-filters-button aria-haspopup="dialog" onClick={()=>window.dispatchEvent(new Event(OPEN_DIR_FILTERS))} className={activeFilters>0?on:idle}>
-   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span>{filtersLabel}</span>
-   {activeFilters>0&&<span data-filters-count className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[11px] font-extrabold text-white">{activeFilters}</span>}
-  </button>
- </div>;
+ if(variant==='sheet')return <SheetChips menus={menus} toggles={toggles} more={more} en={en} go={go} onClick={onClick}/>;
  const filters=<button type="button" data-dir-filters-button aria-haspopup="dialog" onClick={()=>window.dispatchEvent(new Event(OPEN_DIR_FILTERS))} className={activeFilters>0?on:idle}>
   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span>{filtersLabel}{activeFilters>0?` (${activeFilters})`:''}</span></button>;
  // A toggle that is on reads as on (owner 2026-11-26): filled brand blue, white text and a check.
@@ -117,6 +113,100 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
   {filters}
   {clear&&<a href={clear.href} className="ml-1 text-[12px] font-semibold text-[#007fae] hover:underline">{clear.label}</a>}
  </div>;
+}
+
+/** A price range of the section (menu prices or one product's price): the panel's fields, as one chip and its sheet. */
+export type PriceRange={mode:'menu'|'product';
+ /** The current page without priceMin / priceMax / product (and cursor): the range is appended to it. */baseHref:string;
+ product?:string;priceMin?:string;priceMax?:string;example?:string};
+export type SheetMore={toggles?:ChipToggle[];priceRange?:PriceRange|null};
+
+const check=<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>;
+/** Chip titles on phones: idle chips say what they filter, active ones «Title: value» (owner 2026-12-09, «Precio: ₡₡»). */
+function chipTitle(m:ChipMenu,en:boolean){
+ const t=(es:string,e:string)=>en?e:es;
+ const titles:Record<string,string>={sort:t('Ordenar','Sort'),rating:t('Calificación','Rating'),'price-level':t('Precio','Price'),distance:t('Distancia','Distance'),
+  province:t('Provincia','Province'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine')};
+ return titles[m.key]??m.title??m.label;
+}
+/** Phone order (owner 2026-12-09): Ordenar, Abierto ahora, Calificación, Precio, the section's own filters, then the rest. */
+const FIRST=['sort','open-now','rating','price-level'];
+const SECTION_OWN=['cuisine','brand','soda','reservations','atm','public'];
+const rank=(key:string)=>{const f=FIRST.indexOf(key);if(f>=0)return f;const o=SECTION_OWN.indexOf(key);return o>=0?10+o:100;};
+
+/** Phones (owner 2026-12-09, Yelp/production): separate chips in one scrolling row, each opening only its own small sheet
+ *  or switching at once; every change replaces the URL in place (the sheet keeps its position). No combined panel. */
+function SheetChips({menus,toggles,more,en,go,onClick}:{menus:ChipMenu[];toggles:ChipToggle[];more?:SheetMore;en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void}){
+ const t=(es:string,e:string)=>en?e:es;
+ const [openKey,setOpenKey]=useState<string|null>(null);
+ const [failed,setFailed]=useState<string|null>(null);
+ const allToggles=[...toggles,...(more?.toggles??[])];
+ const range=more?.priceRange??null;
+ const items:{key:string;node:ReactNode}[]=[
+  ...menus.map(m=>{
+   const title=chipTitle(m,en);
+   const active=m.key==='sort'?!m.options[0]?.current:m.active;
+   const text=active?`${title}: ${m.label}`:title;
+   return {key:m.key,node:<button key={m.key} type="button" data-chip-menu={m.key} aria-haspopup="dialog" onClick={()=>setOpenKey(m.key)} className={chipClass(active)}>
+    <span>{text}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/></button>};
+  }),
+  ...allToggles.map(x=>({key:x.key,node:<a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active}
+   onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>{setFailed(x.key);window.setTimeout(()=>setFailed(null),3500);},go);}:undefined}
+   className={chipClass(x.active)}>{x.active&&check}{failed===x.key&&x.locationFailed?x.locationFailed:x.label}</a>})),
+  ...(range?[{key:'price-range',node:<PriceRangeChip key="price-range" range={range} en={en} go={go} open={openKey==='price-range'} setOpen={v=>setOpenKey(v?'price-range':null)}/>}]:[]),
+ ];
+ items.sort((a,b)=>rank(a.key)-rank(b.key));
+ const menu=menus.find(m=>m.key===openKey);
+ const multi=menu?.key==='price-level';
+ return <div onClick={onClick} className="w-full min-w-0">
+  <ChipRow label={t('Filtros','Filters')} kind="places">{items.map(x=>x.node)}</ChipRow>
+  {menu&&<ChipSheet title={chipTitle(menu,en)} onClose={()=>setOpenKey(null)}
+   footer={multi?<button type="button" onClick={()=>setOpenKey(null)} className="mt-5 h-12 w-full rounded-full bg-[#009FD9] text-[15px] font-extrabold text-white">{t('Listo','Done')}</button>:undefined}>
+   {menu.note&&<p className="pb-2 text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={menu.key}>{menu.note}</p>}
+   <ul role="list">{menu.options.map(o=><li key={o.value}><a href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined}
+    onClick={e=>{e.preventDefault();if(o.needsLocation)goWithLocation(o.href,()=>setFailed(menu.key),href=>{go(href);setOpenKey(null);});else{go(o.href);if(!multi)setOpenKey(null);}}}
+    className="flex min-h-12 w-full items-center justify-between gap-3 border-b border-[#eef2f6] py-2 text-left text-[16px] font-semibold text-[#162543]">
+    <span className={`min-w-0 break-words ${o.current?'text-[#008fbe]':''}`}>{o.label}</span>
+    <span className={`grid h-6 w-6 shrink-0 place-items-center ${multi?'rounded-md':'rounded-full'} border-2 ${o.current?'border-[#009FD9] bg-[#009FD9]':'border-[#d7e1ea] bg-white'}`}>{o.current&&<Check className="h-4 w-4 text-white" strokeWidth={3} aria-hidden="true"/>}</span>
+   </a></li>)}</ul>
+   {failed===menu.key&&<p role="status" className="mt-2 text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
+  </ChipSheet>}
+ </div>;
+}
+
+/** Price range chip (menu prices, or a product's price in pharmacies / supermarkets…) with its own small form sheet. */
+function PriceRangeChip({range,en,go,open,setOpen}:{range:PriceRange;en:boolean;go:Go;open:boolean;setOpen:(v:boolean)=>void}){
+ const t=(es:string,e:string)=>en?e:es;
+ const title=range.mode==='product'?t('Precio de un producto','Product price'):t('Rango de precio','Price range');
+ const money=(v?:string)=>v?`₡${v.replace(/\B(?=(\d{3})+(?!\d))/g,'.')}`:'';
+ const span=range.priceMin||range.priceMax?`${money(range.priceMin)||'₡0'} – ${money(range.priceMax)||'…'}`:'';
+ const value=[range.product,span].filter(Boolean).join(' · ');
+ const active=!!value;
+ const field='mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
+ const submit=(e:React.FormEvent<HTMLFormElement>)=>{
+  e.preventDefault();
+  const u=new URL(range.baseHref,location.href);
+  for(const [k,v] of new FormData(e.currentTarget))if(typeof v==='string'&&v.trim())u.searchParams.set(k,v.trim());
+  go(u.pathname+u.search);setOpen(false);
+ };
+ return <>
+  <button type="button" data-chip="price-range" aria-haspopup="dialog" onClick={()=>setOpen(true)} className={chipClass(active)}>
+   <span>{active?`${title}: ${value}`:title}</span><ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/></button>
+  {open&&<ChipSheet title={title} onClose={()=>setOpen(false)}>
+   <form onSubmit={submit} className="space-y-3 pt-1" data-price-range-form={range.mode}>
+    {range.mode==='product'&&<label className="block text-sm font-semibold">{t('Producto','Product')}{range.example?` (${t('por ejemplo','for example')}: ${range.example})`:''}
+     <input type="text" name="product" maxLength={80} defaultValue={range.product??''} className={field} autoComplete="off"/></label>}
+    <div className="grid grid-cols-2 gap-3">
+     <label className="block text-sm font-semibold">{t('Mínimo (₡)','Minimum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMin" defaultValue={range.priceMin??''} className={field}/></label>
+     <label className="block text-sm font-semibold">{t('Máximo (₡)','Maximum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMax" defaultValue={range.priceMax??''} className={field}/></label>
+    </div>
+    <div className="flex gap-2 pt-2">
+     {active&&<a href={range.baseHref} onClick={e=>{e.preventDefault();go(range.baseHref);setOpen(false);}} className="inline-flex h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[15px] font-bold text-[#162543]">{t('Quitar','Remove')}</a>}
+     <button type="submit" className="h-12 flex-[2] rounded-full bg-[#009FD9] text-[15px] font-extrabold text-white">{t('Aplicar','Apply')}</button>
+    </div>
+   </form>
+  </ChipSheet>}
+ </>;
 }
 
 /** The chip menus and toggles as groups of the filters panel (phones have no other place for them). */
