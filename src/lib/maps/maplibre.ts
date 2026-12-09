@@ -73,6 +73,40 @@ const BRAND_FILLS: Record<string, string> = {
   landuse_hospital: "#f8e3e8",
   building: "#e6e8ec",
 };
+/** Land (background layer) of the branded map: mint up to zoom 11.5, easing to urban grey at 13.5. */
+export const MAP_LAND_COLOR = BRAND_FILLS.background;
+const MAP_LAND_URBAN = "#f3f4f4";
+const LAND_ZOOM_FROM = 11.5;
+const LAND_ZOOM_TO = 13.5;
+
+/** The land colour the branded map paints at a zoom (same linear RGB interpolation as its background layer). */
+export function mapLandColorAt(zoom: number): string {
+  const t = Math.min(1, Math.max(0, (zoom - LAND_ZOOM_FROM) / (LAND_ZOOM_TO - LAND_ZOOM_FROM)));
+  const rgb = (hex: string, i: number) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  const ch = [0, 1, 2].map((i) => Math.round(rgb(MAP_LAND_COLOR, i) + (rgb(MAP_LAND_URBAN, i) - rgb(MAP_LAND_COLOR, i)) * t));
+  return `rgb(${ch.join(",")})`;
+}
+
+/**
+ * Keeps the phone map's status-bar strip ([data-status-strip], DirectoryQuickNav) the colour of the land under it as
+ * the map zooms, so Safari's solid status bar matches the map. Writes to the strip only, never the root (no restyle
+ * of the page per pinch frame). No strip or a custom style: nothing to do.
+ */
+export function syncStatusStripColor(map: MapLibreMap) {
+  if (!isBrandedStyle(mapStyleUrl())) return;
+  let last = "";
+  const paint = () => {
+    const strip = document.querySelector<HTMLElement>("[data-status-strip]");
+    if (!strip) return;
+    const colour = mapLandColorAt(map.getZoom());
+    if (colour !== last) strip.style.backgroundColor = last = colour;
+  };
+  paint();
+  map.on("zoom", paint);
+}
+
+const isBrandedStyle = (styleUrl: string) => /^https:\/\/tiles\.openfreemap\.org\/styles\/liberty\/?$/.test(styleUrl);
+
 const BRAND_WATERWAYS = new Set(["waterway_river", "waterway_other", "waterway_tunnel"]);
 // natural_earth is the grey shaded-relief raster of the country view: it made the land read grey and hatched.
 const HIDDEN_LAYER = /^poi_|^building-3d$|one_way_arrow|^natural_earth$|^park_outline$/;
@@ -91,7 +125,7 @@ function brandLayer(layer: StyleLayer): StyleLayer | null {
   const fill = BRAND_FILLS[layer.id];
   // Land: mint from country to district zoom, easing to the light grey of built-up streets at street zoom (the
   // production map is grey where it is urban and mint where it is green; parks and grass stay mint on top).
-  if (fill && layer.type === "background") return { ...layer, paint: { ...layer.paint, "background-color": ["interpolate", ["linear"], ["zoom"], 11.5, fill, 13.5, "#f3f4f4"] } };
+  if (fill && layer.type === "background") return { ...layer, paint: { ...layer.paint, "background-color": ["interpolate", ["linear"], ["zoom"], LAND_ZOOM_FROM, fill, LAND_ZOOM_TO, MAP_LAND_URBAN] } };
   if (fill && layer.type === "fill") return { ...layer, paint: { ...layer.paint, "fill-color": fill, ...(layer.id === "park" ? { "fill-outline-color": "rgba(0,0,0,0)" } : {}) } };
   if (layer.type === "line" && BRAND_WATERWAYS.has(layer.id)) return { ...layer, paint: { ...layer.paint, "line-color": "#83d7ea" } };
   if (layer.type === "line" && layer["source-layer"] === "transportation") {
@@ -104,7 +138,7 @@ function brandLayer(layer: StyleLayer): StyleLayer | null {
 
 /** Recolours OpenFreeMap «liberty» for ContrataCR; any other style is returned unchanged. */
 export function brandMapStyle(style: StyleSpecification, styleUrl: string): StyleSpecification {
-  if (!/^https:\/\/tiles\.openfreemap\.org\/styles\/liberty\/?$/.test(styleUrl)) return style;
+  if (!isBrandedStyle(styleUrl)) return style;
   return { ...style, layers: style.layers.flatMap((layer) => brandLayer(layer) ?? []) };
 }
 

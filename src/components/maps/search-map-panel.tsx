@@ -17,7 +17,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin, RefreshCw } from "lucide-react";
 import type { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, FullscreenControl } from "maplibre-gl";
-import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
+import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
 import { areaView } from "@/lib/maps/cr-area-centers";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
@@ -370,6 +370,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       cooperativeGestures: false,
     });
     mapInstanceRef.current = map;
+    syncStatusStripColor(map);
     userLocationCleanupRef.current = attachUserLocation(lib, map);
     controlsRef.current = {
       nav: new lib.NavigationControl({ showCompass: false }),

@@ -2644,18 +2644,12 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   /* The full results sheet stops under the COMPACT card with a strip of map between them (card top safe-area + 12px,
      compact 42px, 12px gap). The sheet's CSS height uses it from the first paint. */
   html:has([data-quick-nav-floating]) { --ccr-sheet-top-gap: calc(env(safe-area-inset-top) + 66px); }
-  /* Status bar area over the map (Yelp app): the map shows through behind a light frosted fade, never a white strip.
-     Safari 26: being the fixed, full-width element with backdrop-filter at the top edge makes WebKit treat that edge as
-     "multiple colours" (its own soft blur) instead of a solid sampled colour. Keep it fixed, full width and above the
-     card's box (the card starts at safe-area + 12px, so the veil, safe-area + 16px, is what the top-edge test hits). */
-  .ccr-status-veil {
-    height: calc(env(safe-area-inset-top) + 16px);
-    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0));
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-    -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent);
-    mask-image: linear-gradient(to bottom, #000 40%, transparent);
-  }
+  /* Status-bar strip of the phone map (DirectoryQuickNav MapStatusBar): Safari takes its solid status-bar colour from
+     it. Not in the app (the map itself is drawn under the status bar there), nor while the search sheet or the full
+     menu covers the map (Safari then falls back to those white screens). */
+  html.ccr-native-app .ccr-status-strip,
+  html:has(.ccr-native-search-panel) .ccr-status-strip,
+  html:has(.ccr-menu-completo.ccr-menu-abierto) .ccr-status-strip { display: none; }
   html body.ccr-dir-header .ccr-search-results-layout { height: calc(100dvh - var(--ccr-native-header-height, 126px)) !important; padding-top: 0 !important; }
 }
 

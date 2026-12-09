@@ -15,6 +15,9 @@ import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { BrandMenuMark, toggleBrandMenu } from "@/components/layout/brand-menu-mark";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
+import { MAP_LAND_COLOR } from "@/lib/maps/maplibre";
+import { isNativeAppRuntime } from "@/hooks/use-native-app";
+import { Capacitor } from "@capacitor/core";
 
 // Public navigation to the place directory (2026-11-18): the «Categorías» menu (desktop) and the mobile drawer list the
 // sections that are on (useSiteFeatures, from the server flags). Short menu labels; the section page keeps its full name.
@@ -235,7 +238,7 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
         (opens the menu) and one search bar on the first row, the sections below. The navbar's own phone row hides while this one shows (body.ccr-dir-header). */}
     <PhoneHeaderFlag navRef={navRef} floating={!!floating} />
     {spacer && <div className="hidden h-16 lg:block" aria-hidden />}
-    {floating && <FloatingStatusVeil />}
+    {floating && <MapStatusBar />}
     <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:z-[60] max-lg:flex max-lg:flex-col lg:border-b lg:border-[#162543]/10", floating
       // Floating card: fixed with equal side margins, never sticky (on a Safari reload sticky won and it hugged the left edge).
       // Yelp app (owner 2026-12-09): 16px side margins, 12px under the status bar. The box itself starts there (top, not
@@ -350,10 +353,36 @@ function FloatingListToggle({ labels }: { labels: { list: string; map: string } 
   );
 }
 
-/** Behind the status bar the map shows through a soft translucent blur (Yelp), never a solid white strip. */
-// Safari 26 (iPhone): this veil must stay FIXED, full width and with backdrop-filter, and be the top fixed element at the
-// middle of the top edge. WebKit then classifies that edge as "multiple colours" and draws its own soft blur over the map
-// instead of extending one solid colour into the status bar (LocalFrameView::fixedContainerEdges).
-function FloatingStatusVeil() {
-  return <div aria-hidden data-status-veil className="ccr-status-veil pointer-events-none fixed inset-x-0 top-0 z-[59] lg:hidden" />;
+/**
+ * Status bar over the phone results map (Yelp app): it should read as part of the map.
+ * - Safari (iOS 26) paints the status-bar strip itself with ONE solid colour taken from the fixed element at the top
+ *   edge; it never shows the live map through it (the earlier backdrop-filter veil only gave a near-white band). This
+ *   1px fixed, opaque strip at top:0 hands it the map's land colour (maplibre.ts; syncStatusStripColor follows the
+ *   zoom), so the bar continues the map. No alpha, mask or blur: those make WebKit fall back to its own colour.
+ * - iPhone app (Capacitor): the web view is extended under the status bar while this map is mounted, with dark text,
+ *   and put back (white bar under the status bar, the configured style) when it unmounts. The card already sits at
+ *   env(safe-area-inset-top) + 12px. iOS only: on Android the top inset does not reach env() with the overlay on.
+ *   The app loads the production site, so this reaches it only once the website is promoted.
+ */
+// Status-bar calls run one after another, so leaving one map page for another never lands as "restore" last.
+let statusBarQueue: Promise<unknown> = Promise.resolve();
+function queueStatusBar(run: (mod: typeof import("@capacitor/status-bar")) => Promise<unknown>) {
+  statusBarQueue = statusBarQueue.then(() => import("@capacitor/status-bar")).then(run).catch(() => undefined);
+}
+
+function MapStatusBar() {
+  useEffect(() => {
+    if (!isNativeAppRuntime() || Capacitor.getPlatform() !== "ios") return;
+    queueStatusBar(async ({ StatusBar, Style }) => {
+      await StatusBar.setOverlaysWebView({ overlay: true });
+      await StatusBar.setStyle({ style: Style.Light });
+    });
+    // capacitor.config.ts StatusBar defaults: not overlaying, white, style LIGHT (dark text).
+    return () => queueStatusBar(async ({ StatusBar, Style }) => {
+      await StatusBar.setOverlaysWebView({ overlay: false });
+      await StatusBar.setBackgroundColor({ color: "#FFFFFF" }).catch(() => undefined);
+      await StatusBar.setStyle({ style: Style.Light });
+    });
+  }, []);
+  return <div aria-hidden data-status-strip className="ccr-status-strip pointer-events-none fixed inset-x-0 top-0 z-[59] h-px lg:hidden" style={{ backgroundColor: MAP_LAND_COLOR }} />;
 }

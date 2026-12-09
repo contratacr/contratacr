@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { MapLibreModule } from "@/lib/maps/maplibre";
-import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet } from "@/lib/maps/maplibre";
+import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
@@ -384,6 +384,7 @@ export function PlacesMap({
             cooperativeGestures: cooperative,
           });
           mapRef.current = map;
+          syncStatusStripColor(map);
           // The results map under the phone sheet: the person's blue dot and «locate me» (Yelp).
           if (bare) userLocationCleanup.current = attachUserLocation(lib, map);
           const clustered = cluster && points.length > 1;
