@@ -87,7 +87,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
   const chip = "inline-flex min-h-9 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-3.5 text-[14px] font-semibold text-[#162543] hover:border-[#009FD9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]";
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={t("Buscar", "Search")} data-search-entry className="fixed inset-0 z-[95] overflow-y-auto overscroll-contain bg-white text-[#162543]">
+    <div role="dialog" aria-modal="true" aria-label={t("Buscar", "Search")} data-search-entry className="ccr-tope-seguro fixed inset-0 z-[95] overflow-y-auto overscroll-contain bg-white text-[#162543]">
       <form onSubmit={(e) => { e.preventDefault(); go(text); }} className="sticky top-0 z-10 border-b border-[#e5e9ee] bg-white px-3 pb-3 pt-3">
         <div className="flex items-center gap-1">
           <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-search-back className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]"><ArrowLeft className="h-5 w-5" aria-hidden /></button>

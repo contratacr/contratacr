@@ -416,7 +416,7 @@ export function MarketplaceSearch({
       {open && (
         <div onMouseDown={(event) => {
           if (event.target instanceof Element && event.target.closest("button")) event.preventDefault();
-        }} className="ccr-hoja-buscador fixed inset-0 z-[1300] flex flex-col bg-white text-[#162543] lg:hidden">
+        }} className="ccr-hoja-buscador ccr-tope-seguro fixed inset-0 z-[1300] flex flex-col bg-white text-[#162543] lg:hidden">
           <div className="shrink-0 space-y-3 px-4 py-4">
             <div className={SEARCH_SHEET_ROW}>
               <button type="button" onClick={() => closeMobileSearch()} aria-label={copy.back} className={SEARCH_SHEET_LEADING}>

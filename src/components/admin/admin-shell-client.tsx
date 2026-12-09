@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
 import { ADMIN_REFRESH_EVENT, ADMIN_COUNTS_REFRESH_EVENT } from "@/hooks/use-admin-auto-refresh";
+import { useDarkStatusBar } from "@/lib/native-status-bar";
 
 export type AdminTab =
   | "pro" | "directorio"
@@ -81,6 +82,8 @@ function AdminShellContent({
   // endpoint so the counts stay accurate and consistent. Polled + refreshed on
   // window focus so resolving an item updates its badge.
   const en = useLocale() === "en";
+  // Dark mobile admin header: light status-bar text in the iPhone app.
+  useDarkStatusBar(true);
   const [counts, setCounts] = useState<Record<string, number>>(countsCache);
   const countsRef = useRef<Record<string, number>>(countsCache);
   useEffect(() => {
@@ -228,7 +231,7 @@ function AdminShellContent({
       </aside>
 
       {/* ── Mobile top bar (horizontal scroll) ── */}
-      <header className="lg:hidden bg-[#0f172a] text-white">
+      <header className="ccr-tope-seguro lg:hidden bg-[#0f172a] text-white">
         <div className="px-4 py-3 flex items-center justify-between">
           <Link href="/admin" className="flex items-center gap-2">
             <ContrataCRLogo tone="dark" />

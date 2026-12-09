@@ -111,7 +111,7 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
   return (
     <div className="flex flex-col gap-3">
       {covering && (
-        <div className="fixed inset-0 z-[300] bg-white" aria-busy="true">
+        <div className="ccr-tope-seguro fixed inset-0 z-[300] bg-white" aria-busy="true">
           {/* Velo neutro: la marca no se usa como pantalla de carga. */}
           <div className="h-16 bg-white shadow-[0_1px_0_#e5e7eb]" />
         </div>

@@ -38,6 +38,7 @@ import { getImageUploadPreparationErrorCode, prepareImageForUpload } from "@/lib
 import { readCachedConversations, storeConversations } from "@/lib/direct-chat/conversations-cache";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
+import { useDarkStatusBar } from "@/lib/native-status-bar";
 
 type Person = { id?: string; full_name?: string | null; avatar_url?: string | null };
 type Conversation = {
@@ -499,6 +500,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
 
   const [selectedAttachments, setSelectedAttachments] = useState<SelectedAttachment[]>([]);
   const [imagePreview, setImagePreview] = useState<DirectAttachment | null>(null);
+  useDarkStatusBar(!!imagePreview?.url);
   const imageSwipe = useImageSwipeDismiss(() => setImagePreview(null));
   const [reportOpen, setReportOpen] = useState(false);
   const [reportMessageId,setReportMessageId]=useState<string|null>(null);

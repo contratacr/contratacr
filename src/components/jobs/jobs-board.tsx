@@ -346,7 +346,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     {avisoNode}
     {showingMobileDetail && selected && (
       <section className="ccr-tablero-ficha lg:hidden">
-        <header className={cn(CABECERA_FILA_CENTRADA, "ccr-cabecera-pegada ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
+        <header className={cn(CABECERA_FILA_CENTRADA, "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
           <Link
             href={detailBackHref}
             data-native-back="job-detail"
@@ -378,7 +378,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         />
       </section>
     )}
-    <section ref={cabeceraRef} className={cn(showingMobileDetail && "hidden", "ccr-cabecera-pegada ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200 lg:hidden", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
+    <section ref={cabeceraRef} className={cn(showingMobileDetail && "hidden", "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200 lg:hidden", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
       <div className="px-0">
         <div className={CABECERA_FILA}>
           <button data-ccr-menu-burger="" type="button" onClick={() => window.dispatchEvent(new Event("ccr:open-mobile-menu"))} aria-label={copy.openMenu} className={cn(CABECERA_BOTON, "order-last")}>

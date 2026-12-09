@@ -840,7 +840,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // Declaring it in CSS whenever this navbar variant is rendered makes the first
   // paint right; the effect keeps it right on resize.
   const headerHeightStyle = showMobileNavbarSearch
-    ? "@media (max-width: 1023px) { :root { --ccr-native-header-height: 124px; } .ccr-navbar-spacer { height: 124px; } main { scroll-padding-top: 124px; } }"
+    // + --ccr-app-safe-top: in the iPhone app the header also paints the status-bar inset (globals.css); 0 on the web.
+    ? "@media (max-width: 1023px) { :root { --ccr-native-header-height: calc(124px + var(--ccr-app-safe-top, 0px)); } .ccr-navbar-spacer { height: calc(124px + var(--ccr-app-safe-top, 0px)); } main { scroll-padding-top: calc(124px + var(--ccr-app-safe-top, 0px)); } }"
     : null;
   useEffect(() => {
     const updateSearchView = (event: Event) => {
@@ -941,7 +942,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     const roots = [document.documentElement, document.body];
     const updateHeaderHeight = () => {
       const mobile = window.matchMedia("(max-width: 1023px)").matches;
-      root.style.setProperty("--ccr-native-header-height", mobile && showMobileNavbarSearch ? "124px" : "64px");
+      root.style.setProperty("--ccr-native-header-height", `calc(${mobile && showMobileNavbarSearch ? 124 : 64}px + var(--ccr-app-safe-top, 0px))`);
       roots.forEach((item) => item.classList.toggle("ccr-mobile-navbar-search-visible", mobile && showMobileNavbarSearch));
     };
     updateHeaderHeight();
@@ -2735,7 +2736,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
             className={cn(
               // One full-screen surface: header and options enter together.
               // Once open, only the options scroll; the close control stays put.
-              "ccr-menu-completo lg:hidden fixed inset-0 z-[10060] flex flex-col bg-white !pb-0",
+              "ccr-menu-completo ccr-tope-seguro lg:hidden fixed inset-0 z-[10060] flex flex-col bg-white !pb-0",
               mobileOpen ? "ccr-menu-abierto visible pointer-events-auto" : "invisible pointer-events-none"
             )}
           >

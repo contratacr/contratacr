@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { DarkStatusBar } from "@/lib/native-status-bar";
 
 type ImagePreviewDialogProps = {
   src?: string | null;
@@ -66,6 +67,7 @@ export function ImagePreviewDialog({
         </button>
       </Dialog.Trigger> : null}
       <Dialog.Portal>
+        <DarkStatusBar />
         <Dialog.Overlay className="fixed inset-0 z-[220] bg-[#111827]/85 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
           className="fixed left-1/2 top-1/2 z-[221] max-h-[90vh] max-w-[94vw] -translate-x-1/2 -translate-y-1/2 outline-none"

@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {X} from 'lucide-react';
 import {streetViewLabel,type StreetView} from '@/lib/directory/street-view';
+import { useDarkStatusBar } from "@/lib/native-status-bar";
 
 /**
  * «Vista de la calle» (2026-11-27, owner-approved): a Mapillary street-level image (CC BY-SA 4.0) shown ONLY for places
@@ -49,6 +50,7 @@ export function StreetViewThumb({view,en,className='',credit=true}:{view:StreetV
 export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetView;en:boolean;placeName:string;className?:string}){
  const t=(es:string,english:string)=>en?english:es;
  const [open,setOpen]=useState(false);
+ useDarkStatusBar(open);
  const trigger=useRef<HTMLButtonElement>(null),closeBtn=useRef<HTMLButtonElement>(null);
  useEffect(()=>{
   if(!open)return;closeBtn.current?.focus();const back=trigger.current;
@@ -71,7 +73,7 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
    <StreetViewCredit view={view} en={en} className="block font-semibold text-[#374151]"/>
    <span className="block">{note}</span>
   </figcaption>
-  {open&&<div role="dialog" aria-modal="true" aria-label={streetViewLabel(en)} data-street-view-lightbox className="fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white"
+  {open&&<div role="dialog" aria-modal="true" aria-label={streetViewLabel(en)} data-street-view-lightbox className="ccr-tope-seguro fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white"
    onClick={e=>{if(e.target===e.currentTarget)setOpen(false);}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm font-semibold">{streetViewLabel(en)}</p>

@@ -3,6 +3,7 @@
 import {useEffect,useRef,useState,type CSSProperties,type KeyboardEvent,type PointerEvent} from 'react';
 import {CAPA_HOJA} from '@/lib/capas';
 import {MOOD_COORD_MAX,MOOD_MIN_SIZE,MOOD_POINTS_MAX,clampBox,moodPageRatio,type MoodPageFormat,type MoodRotation} from '@/lib/pro/mood-boards';
+import { useDarkStatusBar } from "@/lib/native-status-bar";
 
 /**
  * One fixed-size page of an idea board. Geometry is normalized (0..10000), so the
@@ -140,6 +141,7 @@ export function MoodPresenter({format,title,pages,start=0,onClose,en}:{
  format:MoodPageFormat;title:string;pages:Array<{id:string;name:string|null;background:string;items:CanvasItem[]}>;start?:number;onClose:()=>void;en:boolean;
 }){
  const [index,setIndex]=useState(Math.min(Math.max(0,start),pages.length-1));
+ useDarkStatusBar(true);
  const root=useRef<HTMLDivElement>(null),close=useRef<HTMLButtonElement>(null),closeRef=useRef(onClose);
  useEffect(()=>{closeRef.current=onClose;},[onClose]);
  useEffect(()=>{
@@ -157,7 +159,7 @@ export function MoodPresenter({format,title,pages,start=0,onClose,en}:{
  // inside a managed ProModal, whose focus trap and Escape handling must keep treating it as part of the dialog.
  return <div ref={root} role="dialog" aria-modal="true" aria-label={title} data-mood-presenter
   onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();onClose();}else if(event.key==='ArrowRight'||event.key==='PageDown'){event.preventDefault();setIndex(i=>Math.min(pages.length-1,i+1));}else if(event.key==='ArrowLeft'||event.key==='PageUp'){event.preventDefault();setIndex(i=>Math.max(0,i-1));}}}
-  className={`fixed inset-0 ${CAPA_HOJA} flex flex-col bg-[#0f1b2d] text-white`}>
+  className={`ccr-tope-seguro fixed inset-0 ${CAPA_HOJA} flex flex-col bg-[#0f1b2d] text-white`}>
   <div className="flex min-h-14 items-center gap-3 px-4 py-2">
    <p className="min-w-0 flex-1 break-words text-sm font-semibold">{title}{page.name?` · ${page.name}`:''}</p>
    <p aria-live="polite" className="shrink-0 text-sm text-white/80">{t.page(index+1,pages.length)}</p>

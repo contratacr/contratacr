@@ -11,6 +11,7 @@ import { StatusFilterTabs } from "@/components/dashboard/status-filter-tabs";
 import { cn } from "@/lib/utils";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
+import { useDarkStatusBar } from "@/lib/native-status-bar";
 
 export type ShowcaseCase = {
   id: string;
@@ -47,6 +48,7 @@ export function CaseShowcase({
   const [active, setActive] = useState<string>(() => serviceBuscado ?? "");
   // The opened case (detail modal) + the current photo index — null when closed.
   const [detail, setDetail] = useState<ShowcaseCase | null>(null);
+  useDarkStatusBar(!!detail);
   const [pi, setPi] = useState(0);
 
   const profLabel = useCallback(

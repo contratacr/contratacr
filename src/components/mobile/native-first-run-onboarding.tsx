@@ -16,6 +16,7 @@ import {
   NATIVE_ONBOARDING_PENDING_PATH_KEY,
   type NativeOnboardingPendingPath,
 } from "@/lib/mobile-onboarding";
+import { applyAppStatusBar } from "@/lib/native-status-bar";
 
 // Bump this key whenever the first-run journey changes materially so an
 // existing native installation gets one clean chance to see the new flow.
@@ -46,7 +47,9 @@ function hideNativeSplashAfterPaint() {
       return;
     }
     done = true;
-    void import("@capacitor/splash-screen")
+    // iPhone: status-bar overlay first (src/lib/native-status-bar.ts), so nothing shifts once the splash lifts.
+    void applyAppStatusBar()
+      .then(() => import("@capacitor/splash-screen"))
       .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 0 }))
       .catch(() => {});
   };

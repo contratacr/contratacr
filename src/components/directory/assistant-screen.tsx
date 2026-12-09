@@ -236,7 +236,7 @@ function AssistantScreenContent() {
   const vacio = messages.length === 0 && !loading;
 
   return (
-    <div data-assistant-screen className="fixed inset-0 z-[70] flex flex-col bg-white text-[#162543] lg:static lg:mx-auto lg:h-dvh lg:max-w-[720px] lg:border-x lg:border-[#e8eef3]">
+    <div data-assistant-screen className="ccr-tope-seguro fixed inset-0 z-[70] flex flex-col bg-white text-[#162543] lg:static lg:mx-auto lg:h-dvh lg:max-w-[720px] lg:border-x lg:border-[#e8eef3]">
       <header className="relative flex min-h-14 shrink-0 items-center justify-between border-b border-[#e8eef3] bg-white px-2">
         <button type="button" onClick={() => { setHistorial(leerHistorial()); setPanel(true); }} aria-label={t.historial} data-assistant-history
           className="grid h-11 w-11 place-items-center rounded-full hover:bg-[#eef7fb] active:scale-95"><Menu className="h-6 w-6" /></button>

@@ -142,6 +142,23 @@ body.ccr-native-app .ccr-app-header {
   transform: translateZ(0);
 }
 
+/* iPhone app: the web view runs under the status bar (src/lib/native-status-bar.ts, owner 2026-12-09), so the clock
+   area continues whatever is right under it instead of a fixed white band. --ccr-app-safe-top is that inset in the
+   app and 0 on the web. Every top bar pads itself with it ON ITS OWN BACKGROUND: the app header with padding, and
+   other top bars / full-screen layers with `ccr-tope-seguro`, a transparent top border (the background paints under
+   the border, and the element's own padding stays untouched). Layouts below the app header add it to
+   --ccr-native-header-height. Android: env() is 0 there, so nothing changes. */
+html.ccr-native-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
+body.ccr-native-app .ccr-app-header { padding-top: var(--ccr-app-safe-top); }
+html.ccr-native-app .ccr-tope-seguro { border-top: var(--ccr-app-safe-top) solid transparent !important; }
+/* The h-16 spacer pages put under the fixed app header grows by the inset with the header. */
+body.ccr-native-app .ccr-navbar-spacer { height: calc(4rem + var(--ccr-app-safe-top, 0px)); }
+/* Screens with no top bar of their own (no visible app header, no `ccr-tope-seguro` bar, not the map, not Pro which
+   pads its own header): the page itself starts under the clock, so the status bar shows the page background. */
+body.ccr-native-app:not(:has(.ccr-tope-seguro, [data-quick-nav-floating], [data-independent-pro], [data-team-space])):is(:not(:has(.ccr-app-header:not(.hidden))), .ccr-native-fullscreen-route) {
+  padding-top: var(--ccr-app-safe-top, 0px);
+}
+
 .ccr-native-app .ccr-page-route-loading {
   z-index: 100000;
   background: #ffffff !important;
@@ -271,7 +288,7 @@ html.ccr-native-app .ccr-ventana-sin-pie > .ccr-cuerpo-sin-pie {
 }
 
 .ccr-native-app {
-  --ccr-native-header-height: 64px;
+  --ccr-native-header-height: calc(64px + var(--ccr-app-safe-top, 0px));
   --ccr-native-bottom-nav-height: calc(44px + max(calc(env(safe-area-inset-bottom) - 6px), 1rem));
   --ccr-native-bottom-nav-total: 0px;
   --ccr-barra-flotante: var(--ccr-native-bottom-nav-height);
@@ -339,11 +356,11 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
 
 @media (max-width: 1023px) {
   body.ccr-mobile-navbar-search-visible .ccr-navbar-spacer {
-    height: 124px;
+    height: calc(124px + var(--ccr-app-safe-top, 0px));
   }
 
   body.ccr-mobile-navbar-search-visible main {
-    scroll-padding-top: 124px;
+    scroll-padding-top: calc(124px + var(--ccr-app-safe-top, 0px));
   }
 
   body.ccr-native-app.ccr-mobile-navbar-search-visible,
@@ -351,7 +368,7 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
      siembra el script de arranque, así el alto de 124 ya vale en el primer
      cuadro y la hoja de resultados no cambia de alto al hidratar. */
   body.ccr-native-app.ccr-native-search-route {
-    --ccr-native-header-height: 124px;
+    --ccr-native-header-height: calc(124px + var(--ccr-app-safe-top, 0px));
   }
 }
 

@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState,useSyncExternalStore} from 'react'
 const noSubscribe=()=>()=>{};
 import {Camera,ChevronLeft,ChevronRight,Flag,Maximize2,X} from 'lucide-react';
 import {PHOTO_FLAG_REASONS,photoAlt,photoReasonText,placePhotoId,placePhotoSrc} from '@/lib/directory/place-photos';
+import { useDarkStatusBar } from "@/lib/native-status-bar";
 
 /**
  * Launch round (2026-11-18): photo gallery of a place. Grid (first photo large from sm up) + lightbox dialog: arrows,
@@ -41,6 +42,7 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
  },[open,close,step]);
  const alt=(i:number)=>photoAlt(photos[i]?.caption,placeName,i+1,en);
  const cur=open===null?null:photos[open]!;
+ useDarkStatusBar(open!==null);
  const [slide,setSlide]=useState(0);
  const shown=photos.slice(0,5),n=shown.length;
  const heroGrid=n===1?'sm:grid-cols-1':n===2?'sm:grid-cols-2':n===3?'sm:grid-cols-3 sm:grid-rows-2':'sm:grid-cols-4 sm:grid-rows-2';
@@ -114,7 +116,7 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
     </button></li>)}
   </ul>}
   {cur&&open!==null&&<div ref={dialog} role="dialog" aria-modal="true" aria-label={t(`Foto ${open+1} de ${photos.length}`,`Photo ${open+1} of ${photos.length}`)} tabIndex={-1} data-place-lightbox
-   className="fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white outline-none" onClick={e=>{if(e.target===e.currentTarget)close();}}>
+   className="ccr-tope-seguro fixed inset-0 z-[60] flex flex-col bg-[#0b1220] text-white outline-none" onClick={e=>{if(e.target===e.currentTarget)close();}}>
    <div className="flex items-center justify-between gap-2 p-3">
     <p className="text-sm" aria-live="polite">{open+1} / {photos.length}</p>
     <button type="button" onClick={close} aria-label={t('Cerrar (Esc)','Close (Esc)')} data-place-lightbox-close className={`grid h-11 w-11 place-items-center rounded-full bg-white/10 hover:bg-white/20 ${ring}`}><X aria-hidden className="h-5 w-5"/></button>

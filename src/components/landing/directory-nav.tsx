@@ -16,8 +16,6 @@ import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { BrandMenuMark, toggleBrandMenu } from "@/components/layout/brand-menu-mark";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { MAP_LAND_COLOR } from "@/lib/maps/maplibre";
-import { isNativeAppRuntime } from "@/hooks/use-native-app";
-import { Capacitor } from "@capacitor/core";
 
 // Public navigation to the place directory (2026-11-18): the «Categorías» menu (desktop) and the mobile drawer list the
 // sections that are on (useSiteFeatures, from the server flags). Short menu labels; the section page keeps its full name.
@@ -359,30 +357,10 @@ function FloatingListToggle({ labels }: { labels: { list: string; map: string } 
  *   edge; it never shows the live map through it (the earlier backdrop-filter veil only gave a near-white band). This
  *   1px fixed, opaque strip at top:0 hands it the map's land colour (maplibre.ts; syncStatusStripColor follows the
  *   zoom), so the bar continues the map. No alpha, mask or blur: those make WebKit fall back to its own colour.
- * - iPhone app (Capacitor): the web view is extended under the status bar while this map is mounted, with dark text,
- *   and put back (white bar under the status bar, the configured style) when it unmounts. The card already sits at
- *   env(safe-area-inset-top) + 12px. iOS only: on Android the top inset does not reach env() with the overlay on.
- *   The app loads the production site, so this reaches it only once the website is promoted.
+ * - iPhone app: the whole app already runs under the status bar (src/lib/native-status-bar.ts), so the map shows
+ *   behind the clock by itself; the strip is hidden there (globals.css) and the card sits at env(safe-area-inset-top)
+ *   + 12px. Reaches the app only once the website is promoted to production.
  */
-// Status-bar calls run one after another, so leaving one map page for another never lands as "restore" last.
-let statusBarQueue: Promise<unknown> = Promise.resolve();
-function queueStatusBar(run: (mod: typeof import("@capacitor/status-bar")) => Promise<unknown>) {
-  statusBarQueue = statusBarQueue.then(() => import("@capacitor/status-bar")).then(run).catch(() => undefined);
-}
-
 function MapStatusBar() {
-  useEffect(() => {
-    if (!isNativeAppRuntime() || Capacitor.getPlatform() !== "ios") return;
-    queueStatusBar(async ({ StatusBar, Style }) => {
-      await StatusBar.setOverlaysWebView({ overlay: true });
-      await StatusBar.setStyle({ style: Style.Light });
-    });
-    // capacitor.config.ts StatusBar defaults: not overlaying, white, style LIGHT (dark text).
-    return () => queueStatusBar(async ({ StatusBar, Style }) => {
-      await StatusBar.setOverlaysWebView({ overlay: false });
-      await StatusBar.setBackgroundColor({ color: "#FFFFFF" }).catch(() => undefined);
-      await StatusBar.setStyle({ style: Style.Light });
-    });
-  }, []);
   return <div aria-hidden data-status-strip className="ccr-status-strip pointer-events-none fixed inset-x-0 top-0 z-[59] h-px lg:hidden" style={{ backgroundColor: MAP_LAND_COLOR }} />;
 }

@@ -102,5 +102,5 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
   );
 
   if (variant === "page") return <main>{body}</main>;
-  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]">{body}</div>;
+  return <div role="dialog" aria-modal="true" aria-label={t("Más categorías", "More categories")} data-more-sheet className="ccr-tope-seguro fixed inset-0 z-[90] overflow-y-auto overscroll-contain bg-[#f4f7fa]">{body}</div>;
 }

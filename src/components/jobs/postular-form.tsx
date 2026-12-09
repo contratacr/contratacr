@@ -44,7 +44,7 @@ export function PostularForm({ job, preguntas, documentos, borrador, enviada, en
   const titulo = en ? "Apply" : "Postularme";
   return (
     <main className="min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8" data-route-content="postular" data-job-id={job.id}>
-      <header className={cn(CABECERA_FILA_CENTRADA, "sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
+      <header className={cn(CABECERA_FILA_CENTRADA, "ccr-tope-seguro sticky top-0 z-20 border-b border-[#e5e7eb] bg-white lg:hidden")}>
         <Link href={volver} data-native-back="postular" aria-label={en ? "Back to the job" : "Volver al empleo"} className={cn("absolute left-4", CABECERA_BOTON)}>
           <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
         </Link>
