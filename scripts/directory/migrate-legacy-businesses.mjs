@@ -6,8 +6,9 @@
 // (src/lib/directory/service-business-sections.ts — the only list; this script sends it to the database).
 // What each verdict means (dir_legacy_business_candidates):
 //   create             no place of that section matches → a new place is created from the profile (owner = same account)
-//   match_phone/email  one existing place has the same phone / e-mail → merged with --merge-matches (owner granted
-//                      only when the place has no owner yet)
+//   match_phone/email  one existing place has the same phone / e-mail → merged ONLY with --merge-matches (OFF by default,
+//                      opt-in). A phone/e-mail match is not proof of ownership: the merge NEVER grants the owner role
+//                      (grantOwner:false); the person becomes the owner through the normal claim flow.
 //   match_name_canton  one place with the same name in the same canton → NEVER automatic: staff confirms (--place)
 //   conflict_multiple  several places match; conflict_claimed: another account already owns the match;
 //   conflict_name      unusable name → staff decides
@@ -17,8 +18,10 @@
 // photos, phone/WhatsApp/e-mail, address, coordinates, province/canton, opening hours, the old URL (permanent redirect
 // /profesionales/<slug> → /negocios/<slug>) and the whole original row (legacy_snapshot: service area, bio, prices and
 // avatar live only there). The provider row is never deleted; only oculto_del_buscador is set (rollback restores it).
-// A provider with reviews the place rules reject (reviewsBlocked: over 300 characters or with links) is NOT applied
-// unless --include-blocked-reviews: those reviews would stay behind the redirect.
+// A provider with reviews the place rules reject (reviewsBlocked: over 300 characters or with links) is SKIPPED by default
+// (owner 2026-12-09): no link is written, so the old profile stays public with its reviews and the redirect is NOT
+// enabled for it. Only --include-blocked-reviews (a person's decision) migrates it anyway.
+// Veterinarias and ópticas (veterinaria, tiendas_mascotas, optica_lentes) DO migrate to business profiles.
 //
 // Usage (dry run by default, writes nothing; prints counts per category and the cases that need a decision):
 //   node scripts/directory/migrate-legacy-businesses.mjs [--category veterinaria] [--json]
@@ -59,7 +62,8 @@ export function applyInput(row,{mergeMatches=false,unclaimed=false,includeBlocke
  if((row.detail?.reviewsBlocked??0)>0&&!includeBlockedReviews)return null;
  const base={professionalId:row.professional_id,categoryId:row.category_id,vertical:row.vertical,...(row.kind?{kind:row.kind}:{}),...(unclaimed?{grantOwner:false}:{})};
  if(row.verdict==='create')return base;
- if(mergeMatches&&(row.verdict==='match_phone'||row.verdict==='match_email'))return {...base,placeId:row.place_id,matchMethod:row.verdict.slice(6)};
+ // Owner 2026-12-09: a phone/e-mail match never grants ownership; the claim flow does.
+ if(mergeMatches&&(row.verdict==='match_phone'||row.verdict==='match_email'))return {...base,grantOwner:false,placeId:row.place_id,matchMethod:row.verdict.slice(6)};
  return null;
 }
 
@@ -93,9 +97,12 @@ async function main(){
   if(review.length){console.log('Necesitan una decisión / need a decision:');console.table(review.map(r=>({category:r.category_id,name:r.name,verdict:r.verdict,place:r.place_id,slug:r.detail?.slug,reviewsBlocked:r.detail?.reviewsBlocked})));}
  }
  if(!flag('--apply')){console.log('Simulación: no se escribió nada. / Dry run: nothing written.');return;}
+ if(flag('--merge-matches'))console.warn('AVISO / WARNING: --merge-matches funde con lugares existentes por teléfono/correo; no otorga propiedad (reclamo normal). / merges into existing places by phone/e-mail; grants NO ownership (normal claim flow).');
+ const skippedBlocked=rows.filter(r=>(r.detail?.reviewsBlocked??0)>0&&!flag('--include-blocked-reviews')).length;
+ if(skippedBlocked)console.log(`Omitidos por reseñas que no pueden moverse (perfil antiguo intacto, sin redirección): ${skippedBlocked}. / Skipped: reviews cannot move (old profile kept, no redirect).`);
  const one=value('--professional'),place=value('--place');
  const todo=one
-  ?rows.filter(r=>r.professional_id===one).map(r=>place?{professionalId:r.professional_id,categoryId:r.category_id,vertical:r.vertical,...(r.kind?{kind:r.kind}:{}),placeId:place,matchMethod:'staff',...(flag('--unclaimed')?{grantOwner:false}:{})}:applyInput(r,{mergeMatches:true,unclaimed:flag('--unclaimed'),includeBlockedReviews:flag('--include-blocked-reviews')}))
+  ?rows.filter(r=>r.professional_id===one).map(r=>place?{professionalId:r.professional_id,categoryId:r.category_id,vertical:r.vertical,...(r.kind?{kind:r.kind}:{}),placeId:place,matchMethod:'staff',...(flag('--unclaimed')?{grantOwner:false}:{})}:applyInput(r,{mergeMatches:flag('--merge-matches'),unclaimed:flag('--unclaimed'),includeBlockedReviews:flag('--include-blocked-reviews')}))
   :rows.map(r=>applyInput(r,{mergeMatches:flag('--merge-matches'),unclaimed:flag('--unclaimed'),includeBlockedReviews:flag('--include-blocked-reviews')}));
  let ok=0,failed=0;
  for(const input of todo.filter(Boolean)){

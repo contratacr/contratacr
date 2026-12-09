@@ -35,6 +35,7 @@ export const CATEGORY_GROUP_ICON_KEYS: Record<string, string> = {
   belleza: "star",
   moda_y_cuidado_personal: "shirt",
   seguridad: "shield",
+  cuidado: "heart-handshake",
   restaurantes: "utensils",
   otras: "tag",
 };
@@ -357,12 +358,13 @@ const CATEGORY_SEGMENTS: CategorySegmentDefinition[] = [
   { id: "moda_y_cuidado_personal", label: "Moda", labelEn: "Fashion", emoji: "👕", iconKey: "shirt" },
   { id: "automotriz", label: "Vehículos y transporte", labelEn: "Vehicles and transport", emoji: "🚗", iconKey: "car" },
   { id: "tecnologia", label: "Tecnología", labelEn: "Technology", emoji: "💻", iconKey: "laptop" },
+  { id: "seguridad", label: "Seguridad", labelEn: "Security", emoji: "🛡️", iconKey: "shield" },
+  { id: "cuidado", label: "Cuidado", labelEn: "Care", emoji: "🤝", iconKey: "heart-handshake" },
   { id: "profesional", label: "Empresas", labelEn: "Business", emoji: "💼", iconKey: "briefcase" },
   { id: "comercios", label: "Comercios", labelEn: "Shops", emoji: "🏪", iconKey: "store" },
   { id: "creatividad", label: "Creatividad", labelEn: "Creative", emoji: "🎨", iconKey: "palette" },
   { id: "eventos", label: "Eventos", labelEn: "Events", emoji: "🎉", iconKey: "calendar-days" },
   { id: "educacion", label: "Educación", labelEn: "Education", emoji: "📚", iconKey: "book-open" },
-  { id: "agricultura", label: "Agro", labelEn: "Agro", emoji: "🌾", iconKey: "wheat" },
   { id: "turismo", label: "Turismo", labelEn: "Tourism", emoji: "🧭", iconKey: "map" },
   { id: "mascotas", label: "Mascotas", labelEn: "Pets", emoji: "🐾", iconKey: "paw-print" },
 ];
@@ -371,7 +373,7 @@ const SOURCE_GROUP_SEGMENT_OVERRIDES: Record<string, string> = {
   jardin: "hogar",
   belleza: "belleza",
   moda_y_cuidado_personal: "moda_y_cuidado_personal",
-  seguridad: "profesional",
+  seguridad: "seguridad",
   restaurantes: "comercios",
   hogar_y_muebles: "hogar",
   restaurantes_comida: "comercios",
@@ -393,7 +395,7 @@ const CATEGORY_SEGMENT_OVERRIDES: Record<string, string> = {
   entrenamiento_deportivo: "salud",
   masajes: "salud",
   acupuntura: "salud",
-  coaching: "salud",
+  coaching: "educacion",
   belleza: "belleza",
   peluqueria: "belleza",
   maquillaje: "belleza",
@@ -404,7 +406,15 @@ const CATEGORY_SEGMENT_OVERRIDES: Record<string, string> = {
   spa: "belleza",
   bronceado: "belleza",
   costura_y_arreglos_de_ropa: "moda_y_cuidado_personal",
-  lavanderia: "moda_y_cuidado_personal",
+  lavanderia: "limpieza",
+  sistemas_contra_incendio: "construccion_ingenieria",
+  automatizacion_industrial: "construccion_ingenieria",
+  floristeria: "comercios",
+  venta_equipo_medico_dental: "comercios",
+  venta_sistemas_de_sonido: "comercios",
+  cuidado_infantil: "cuidado",
+  cuidado_adultos: "cuidado",
+  cuidado_discapacidad: "cuidado",
   zapateria: "moda_y_cuidado_personal",
   relojeria: "moda_y_cuidado_personal",
   joyeria: "moda_y_cuidado_personal",
@@ -421,13 +431,14 @@ const CATEGORY_SEGMENT_OVERRIDES: Record<string, string> = {
   diseno_grafico: "creatividad",
   audio_video: "creatividad",
   lavado_vehiculos: "automotriz",
-  alarmas: "hogar",
-  monitoreo_alarmas: "hogar",
-  cercas_electricas: "hogar",
-  cctv: "tecnologia",
-  control_acceso: "tecnologia",
-  guardas_seguridad: "profesional",
-  investigacion_privada: "profesional",
+  alarmas: "seguridad",
+  monitoreo_alarmas: "seguridad",
+  cercas_electricas: "seguridad",
+  cctv: "seguridad",
+  control_acceso: "seguridad",
+  camaras_seguridad: "seguridad",
+  guardas_seguridad: "seguridad",
+  investigacion_privada: "seguridad",
 };
 
 function getCategorySegmentId(itemId: string, sourceGroupId: string): string {
@@ -455,10 +466,11 @@ function normalizeSegmentGroupId(groupId?: string | null, label?: string | null)
   ) return "moda_y_cuidado_personal";
   if (normalized.includes("restaurante") || normalized.includes("comida") || normalized.includes("farmacia") || normalized.includes("gasolinera") || normalized.includes("comercio")) return "comercios";
   if (normalized.includes("agricultura") || normalized.includes("agroindustria") || normalized === "agro") return "agricultura";
-  if (normalized.includes("seguridad")) return "profesional";
+  if (normalized.includes("seguridad")) return "seguridad";
   return id;
 }
 
+// A group with no category is never shown (owner 2026-12-09): "Agro" had none, so it is no longer a segment.
 export const CATEGORY_GROUPS: CategoryGroup[] = CATEGORY_SEGMENTS.map((segment) => ({
   id: segment.id,
   label: segment.label,
@@ -468,7 +480,7 @@ export const CATEGORY_GROUPS: CategoryGroup[] = CATEGORY_SEGMENTS.map((segment) 
       .filter((item) => getCategorySegmentId(item.id, group.id) === segment.id)
       .map((item) => ({ ...item }))
   ),
-}));
+})).filter((group) => group.items.length > 0);
 
 export const ALL_CATEGORIES: (CategoryItem & { groupId: string; groupLabel: string })[] =
   CATEGORY_GROUPS.flatMap((g) =>
@@ -1673,6 +1685,7 @@ export const CATEGORY_GROUP_LABELS_EN: Record<string, string> = {
   belleza: "Beauty & aesthetics",
   moda_y_cuidado_personal: "Fashion",
   seguridad: "Security",
+  cuidado: "Care",
   restaurantes: "Restaurants & food",
 };
 

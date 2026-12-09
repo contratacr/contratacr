@@ -115,7 +115,7 @@ export function serviceGroupIcon(groupId: string, iconKey?: string | null): Luci
 const GROUP_SERVICE_PHOTO: Record<string, string> = {
   hogar: "electricidad", construccion_ingenieria: "construccion", limpieza: "limpieza", salud: "enfermeria",
   belleza: "peluqueria", automotriz: "mecanica", tecnologia: "reparacion_computadoras", profesional: "contabilidad", comercios: "chef",
-  creatividad: "diseno_grafico", eventos: "decoracion", educacion: "tutorias", agricultura: "jardineria", mascotas: "veterinaria",
+  creatividad: "diseno_grafico", eventos: "decoracion", educacion: "tutorias", agricultura: "jardineria", seguridad: "guardas_seguridad", mascotas: "veterinaria",
 };
 const GROUP_SECTION_PHOTO: Record<string, string> = { turismo: "tours", moda_y_cuidado_personal: "tiendas", restaurantes: "restaurantes" };
 

@@ -8,7 +8,7 @@
     "handlers": 464,
     "components": 788,
     "hooks": 29,
-    "specs": 685
+    "specs": 686
   },
   "dashboardTabs": [
     "pro_tools",
@@ -99420,6 +99420,19 @@
         {
           "line": 4,
           "title": "\"short upward select stays attached to its trigger inside a scrolled modal\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/service-category-groups-unit.spec.ts",
+      "cases": [
+        {
+          "line": 7,
+          "title": "\"every category appears in exactly one group and no group is empty\""
+        },
+        {
+          "line": 18,
+          "title": "\"Seguridad and Cuidado groups hold their categories; regrouped categories moved\""
         }
       ]
     },

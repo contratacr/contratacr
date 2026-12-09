@@ -48,6 +48,7 @@ const CATEGORY_GROUP_VISUALS: Record<string, CategoryGroupVisual> = {
   educacion: { iconKey: "book-open", from: "#9a3412", to: "#ea580c", Icon: BookOpen },
   transporte: { iconKey: "truck", from: "#3730a3", to: "#4f46e5", Icon: Truck },
   eventos: { iconKey: "calendar-days", from: "#7e22ce", to: "#a855f7", Icon: CalendarDays },
+  cuidado: { iconKey: "heart-handshake", from: "#047857", to: "#10b981", Icon: HeartHandshake },
   seguridad: { iconKey: "shield", from: "#1e293b", to: "#475569", Icon: Shield },
   automotriz: { iconKey: "car", from: "#7f1d1d", to: "#dc2626", Icon: Car },
   turismo: { iconKey: "map", from: "#0f766e", to: "#14b8a6", Icon: MapIcon },
