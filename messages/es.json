@@ -260,10 +260,9 @@
       "default": "Todos los servicios",
       "withQuery": "Resultados para \"{q}\""
     },
-    "resultsIn": "{count, plural, one {# servicio} other {# servicios}} en {location}",
+    "resultsIn": "{count, plural, one {# resultado} other {# resultados}} en {location}",
     "thisArea": "esta área",
-    "resultsInCR": "{count, plural, one {# servicio} other {# servicios}} en Costa Rica",
-    "resultsBusinessesOnly": "Resultados en Costa Rica",
+    "resultsInCR": "{count, plural, one {# resultado} other {# resultados}} en Costa Rica",
     "moreSectionResults": "Ver más resultados",
     "list": "Lista",
     "map": "Mapa",

@@ -384,6 +384,8 @@ export async function searchProfessionals(
   return nationwide.filter((professional) => professional.videoconsulta || professional.coverage?.country);
 }
 
+/** Work photos a result card can swipe through (owner 2026-12-09: all of them, a carousel past 3); capped for the payload. */
+const CARD_CASE_PHOTOS = 12;
 const searchProfessionalsCached = cleanCache(
   async (filters: SearchFilters, revision: string) => { void revision; return searchProfessionalsUncached(filters); },
   ["public-professional-search-v7-cantonal-nearby"],
@@ -632,7 +634,7 @@ async function searchProfessionalsUncached(
         videoconsulta: !!row.videoconsulta,
         portfolioCount: Array.isArray(row.portfolio_urls) ? (row.portfolio_urls as unknown[]).filter((u) => typeof u === "string" && !!u && u !== row.profiles?.avatar_url).length : 0,
         // Case photos only: the profile photo is never repeated in the strip (owner 2026-11-22).
-        casePhotos: Array.isArray(row.portfolio_urls) ? (row.portfolio_urls as unknown[]).filter((u): u is string => typeof u === "string" && !!u && u !== row.profiles?.avatar_url).slice(0, 3).map((u) => r2Thumb(u, 360)) : undefined,
+        casePhotos: Array.isArray(row.portfolio_urls) ? (row.portfolio_urls as unknown[]).filter((u): u is string => typeof u === "string" && !!u && u !== row.profiles?.avatar_url).slice(0, CARD_CASE_PHOTOS).map((u) => r2Thumb(u, 360)) : undefined,
         certificationCount: Array.isArray(row.certifications) ? row.certifications.length : 0,
         insuranceNetworks: (row.insurance_networks as string[]) ?? [],
         coverage: buildCoverage(row),

@@ -29,9 +29,9 @@ test("la búsqueda mezcla empresas y profesionales en una sola lista", async ({ 
   }
 });
 
-// Dueño, 3-dic-2026: bajo una categoría de SERVICIO (Peluquería canina) profesionales y empresas van en una lista, rotuladas,
+// Dueño, 3-dic-2026: bajo una categoría de SERVICIO (Peluquería canina) profesionales y empresas van en una lista (sin rótulos desde 9-dic),
 // sin patrocinio ni orden por pago. 7-dic-2026: una categoría que ES un negocio (Veterinaria) es su sección: sin rótulos ni nota.
-test("una categoría de servicio mezcla profesionales y empresas rotuladas en una lista", async ({ page }) => {
+test("una categoría de servicio mezcla profesionales y empresas en una lista numerada", async ({ page }) => {
   await expectInstantLoad(page, "/buscar?categoria=veterinaria");
   await gotoOK(page, "/buscar?categoria=veterinaria");
   await expect(page.locator("[data-kind-label], [data-businesses-block]")).toHaveCount(0);
@@ -39,9 +39,9 @@ test("una categoría de servicio mezcla profesionales y empresas rotuladas en un
   const lista = page.locator(".ccr-search-results-list").first();
   const empresas = lista.locator("[data-business-card]");
   if (!(await empresas.count())) return;
-  await expect(empresas.first().locator("[data-kind-label='biz']")).toHaveText(/^Empresa$/);
-  const pros = lista.locator("[data-kind-label='pro']");
-  if (await pros.count()) await expect(pros.first()).toHaveText(/^Profesional$/);
+  // Owner 2026-12-09: no «Profesional» / «Empresa» labels on the cards; every card carries its number instead.
+  await expect(lista.locator("[data-kind-label]")).toHaveCount(0);
+  await expect(empresas.first().locator("h3")).toHaveText(/^\d+\. /);
   await expect(page.locator("[data-result-tabs]")).toHaveCount(0);
   await expect(page.getByText(/patrocinad/i)).toHaveCount(0);
 });

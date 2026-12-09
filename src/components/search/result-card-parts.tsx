@@ -1,4 +1,5 @@
 import type {ReactNode} from 'react';
+import {ResultPhotoCarousel} from './result-photo-carousel';
 
 /**
  * Shared anatomy of a search result card (owner request 2026-11-22, Yelp model): ProfessionalCard (/profesionales) and
@@ -39,12 +40,21 @@ export function ResultThumb({src,alt='',fallback,rank,priority=false,kind}:{src?
 
 /**
  * Photo strip under the info block of a result card (Yelp model: a business shows several photos). Up to 3 large photos
+ * (more than 3 with `href`: ResultPhotoCarousel, swipeable through all of them)
  * (equal columns filling the info width, fixed aspect so nothing shifts while they load, lazy); the last carries «+N» when more photos
  * exist. Renders NOTHING without photos (no empty placeholders). Decorative: the whole card is the link.
  */
-export function ResultPhotoStrip({photos,more=0,className=''}:{photos:string[];more?:number;className?:string}){
- const list=photos.filter(Boolean).slice(0,3);
+export function ResultPhotoStrip({photos,more=0,className='',href,intlLink=false}:{photos:string[];more?:number;className?:string;
+ /** The card's page: with it, more than 3 photos become a swipeable carousel (owner 2026-12-09) whose taps open this page. */
+ href?:string;
+ /** `href` is unprefixed and goes through next-intl's Link (professional cards); otherwise it is used as is. */
+ intlLink?:boolean}){
+ const all=photos.filter(Boolean);
+ if(href&&all.length>3)return <ResultPhotoCarousel photos={all} more={more} href={href} intlLink={intlLink} className={className}/>;
+ const list=all.slice(0,3);
  if(!list.length)return null;
+ // A card without `href` still caps at 3: the hidden photos count in «+N».
+ more+=all.length-list.length;
  return <div aria-hidden="true" data-result-photo-strip={list.length} className={`grid w-full gap-1.5 sm:gap-2 ${list.length===1?"max-w-[360px] grid-cols-1":list.length===2?"max-w-[480px] grid-cols-2":"max-w-[560px] grid-cols-3"} ${className}`}>
   {list.map((src,i)=><span key={`${i}-${src}`} className={`relative block min-w-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${list.length===1?"aspect-[16/10]":"aspect-[4/5] sm:aspect-[4/3]"}`}>
    {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}

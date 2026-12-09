@@ -80,7 +80,7 @@ function Rating({ avg, count, en }: { avg: number | null; count: number; en: boo
 }
 
 function ProCard({ p, locale }: { p: ProfessionalCardData; locale: string }) {
-  const photos = ((p as ProfessionalCardData & { casePhotos?: string[] }).casePhotos ?? []).filter(Boolean);
+  const photos = ((p as ProfessionalCardData & { casePhotos?: string[] }).casePhotos ?? []).filter(Boolean).slice(0, 3);
   const avatar = p.avatarUrl
     // eslint-disable-next-line @next/next/no-img-element -- remote avatar
     ? <img src={p.avatarUrl} alt="" className="h-full w-full object-cover" loading="lazy" />

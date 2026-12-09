@@ -453,14 +453,15 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
               {contactosDelMes(desktopMetricClass)}
           </div>
           )}
-          {workStatus && <WorkStatusLine status={workStatus} className="mt-1.5" />}
+          {workStatus && <WorkStatusLine status={workStatus} />}
         </div>
       </div>
       {(professional.casePhotos?.length ?? 0) > 0 && (
         <ResultPhotoStrip
           photos={professional.casePhotos ?? []}
           more={Math.max(0, portfolioCount - (professional.casePhotos?.length ?? 0))}
-          className="mt-1"
+          href={profileHref}
+          intlLink
         />
       )}
     </>

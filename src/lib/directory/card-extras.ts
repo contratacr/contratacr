@@ -2,7 +2,7 @@ import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
 
 /**
- * Result-card extras (2026-11-19, Yelp result-card model): up to 4 approved, non-seed photos (same order as the place gallery; `photo` = the first) and a one-line snippet of the newest published review, for the places of ONE results page
+ * Result-card extras (2026-11-19, Yelp result-card model): up to 12 approved, non-seed photos (same order as the place gallery; `photo` = the first) and a one-line snippet of the newest published review, for the places of ONE results page
  * (≤ ~25 slugs). Three bounded reads with the service client; only public data (approved photos, published reviews)
  * leaves this function. Any error → no extras (the card falls back to the section tile and no snippet).
  */
@@ -13,7 +13,8 @@ import {placeStreetViews} from './street-view-server';
 export type CardExtra={photo:string|null;photos:string[];snippet:string|null;hours?:PlaceHour[];reservation?:boolean;whatsapp?:string|null;
  /** Website, only for the sections whose card shows «Sitio web» (lodging and education, owner 2026-11-26). */website?:string|null;
  /** «Vista de la calle» (Mapillary, CC BY-SA 4.0), only when the place has NO photo of its own (2026-11-27). */streetView?:StreetView|null};
-const MAX_PHOTOS=4;
+/** Result cards swipe through every photo past 3 (owner 2026-12-09); capped for the payload. */
+const MAX_PHOTOS=12;
 const CARD_WEBSITE=new Set(['lodging','education']);
 export async function placeCardExtras(slugs:string[]):Promise<Record<string,CardExtra>>{
  const out:Record<string,CardExtra>={};

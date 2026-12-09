@@ -127,7 +127,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  const contact=byId('whatsapp')?{...byId('whatsapp')!,label:t('Contactar por WhatsApp','Contact on WhatsApp')}:byId('call');
  const second=byId('reserve')??(maps?{id:'directions',label:t('Cómo llegar','Directions'),href:maps.google,icon:<Navigation className="h-4 w-4 shrink-0" aria-hidden="true"/>,external:true}:undefined);
  const cardButtons=[contact,second].filter((x):x is NonNullable<typeof x>=>!!x);
- const photos=(extra?.photos??[]).slice(0,4).map(u=>placePhotoSrc(u,320));
+ const photos=(extra?.photos??[]).map(u=>placePhotoSrc(u,320));
  const noPhoto=photos.length===0&&!extra?.streetView;
  return <article data-search-item={item.key} data-ranking-reasons={item.ranking_reason.join(' ')}
   className={`${RESULT_CARD} relative flex flex-col gap-1 text-[#162543]`}>
@@ -146,7 +146,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    </div>
   </div>
   {/* Photos the owner or the reviewers added go right under the name (owner 2026-11-26). */}
-  {photos.length>0&&<ResultPhotoStrip className="mt-1" photos={photos}/>}
+  {photos.length>0&&<ResultPhotoStrip className="mt-1" photos={photos} href={href}/>}
   {/* No photo of its own: the Mapillary «Vista de la calle», labelled and credited (never as the business's photo). */}
   {photos.length===0&&extra?.streetView&&<StreetViewThumb view={extra.streetView} en={en} className="mt-1 w-full max-w-[360px]"/>}
   {rated&&<div data-place-rating><RatingLine average={Number(item.rating.average)} count={item.rating.count} en={en} compact/></div>}

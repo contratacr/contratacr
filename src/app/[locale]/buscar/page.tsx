@@ -166,17 +166,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   return { ...compartir, alternates: { canonical: `${prefijoDeIdioma(locale)}/servicios/${categorySlug(categoria)}${provincia ? `/${provincia.slug}` : ""}${provincia && canton?.slug ? `/${canton.slug}` : ""}` } };
 }
 
-/** Clear kind label on every card of a mixed list ("Profesional" / "Empresa"); plain wrapping text, never truncated. */
-function KindLabel({ kind, locale }: { kind: "pro" | "biz"; locale: string }) {
-  const en = locale === "en";
-  return <p data-kind-label={kind} className="px-4 pb-0.5 pt-1 text-[12px] font-bold uppercase tracking-wide text-[#526277] lg:px-1">{kind === "pro" ? (en ? "Professional" : "Profesional") : (en ? "Business" : "Empresa")}</p>;
-}
-
-/** `labeled`: the "Empresa" line of a service category's mix; a business section's own list has no labels (one list). */
-function BusinessMixCard({ item, extra, locale, labeled = true, rank }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; labeled?: boolean; rank?: number }) {
+/** A business card in the results list (no kind label: the card never says what kind it is, owner 2026-12-09). */
+function BusinessMixCard({ item, extra, locale, rank }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; rank?: number }) {
   return (
     <div id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
-      {labeled && <KindLabel kind="biz" locale={locale} />}
       <PlaceCard item={item} locale={locale} extra={extra} rank={rank} />
     </div>
   );
@@ -358,7 +351,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // A pin carries the number its card has in the list; if one professional has
   // several pins, every pin repeats that same number.
   const numbering: Record<string, number> = {};
-  orderedResults.forEach((pro, index) => { numbering[pro.id] = index + 1; });
 
   // Businesses named by the search (e.g. "farmacias") are mixed into the SAME list and map (page 1 only):
   // one business after every two professionals, never ordered by payment.
@@ -424,13 +416,22 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       });
     }
   }
-  // One numbering for a section list (owner 2026-12-09): its places and providers are 1..N in list order and their pins
-  // carry the same numbers; the professionals after them continue from N+1.
+  // One numbering for the whole list (owner 2026-12-09): every card is 1..N in display order, with no gaps, and its pin
+  // carries the same number. First the section list (places and its providers), then this page's professionals with the
+  // service's businesses interleaved (one business before every two professionals, the rest after them), then the
+  // professionals the infinite list adds.
   const sectionOffset = hasSectionList ? sectionEntries.length : 0;
-  if (hasSectionList) {
-    for (const key of Object.keys(numbering)) numbering[key] += sectionOffset;
-    sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
-  }
+  const mixItems = businessMix?.items ?? [];
+  type PageEntry = { kind: "pro"; pro: (typeof results)[number] } | { kind: "biz"; item: PlaceSearchItem };
+  const pageEntries: PageEntry[] = results.flatMap((pro, i): PageEntry[] => [
+    ...(i % 2 === 0 && mixItems[i / 2] ? [{ kind: "biz" as const, item: mixItems[i / 2]! }] : []),
+    { kind: "pro" as const, pro },
+  ]).concat(mixItems.slice(Math.ceil(results.length / 2)).map((item) => ({ kind: "biz" as const, item })));
+  const shownMix = pageEntries.filter((e) => e.kind === "biz").length;
+  // Professionals not on this page (the infinite list, other pages): after everything this page shows.
+  orderedResults.forEach((pro, index) => { numbering[pro.id] = sectionOffset + shownMix + index + 1; });
+  sectionEntries.forEach((e, i) => { numbering[e.kind === "place" ? `biz-${e.item.slug}` : e.pro.id] = i + 1; });
+  pageEntries.forEach((e, i) => { numbering[e.kind === "biz" ? `biz-${e.item.slug}` : e.pro.id] = sectionOffset + resultOffset + i + 1; });
 
   // Con ?categoria= viene explícito. Si se buscó escribiendo el servicio, se
   // resuelve desde el texto para que la tarjeta destaque ese y no la lista
@@ -531,11 +532,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // Area-aware count label: exact map bounds -> "esta area"; otherwise canton
   // (most specific) -> province -> generic "en Costa Rica".
   const areaName = mapBounds ? t("thisArea") : nearReference?.canton.name ?? params.ubicacion ?? activeCanton?.name ?? activeProvince?.name;
-  const subtitle = hasSectionList || (allResults.length === 0 && businessMix)
-    ? t("resultsBusinessesOnly")
-    : areaName
-    ? t("resultsIn", { count: allResults.length, location: areaName })
-    : t("resultsInCR", { count: allResults.length });
+  // The header count is the TOTAL of cards this list shows (owner 2026-12-09), computed here on the server so the first
+  // paint already carries it: the section list + the professionals of every page/infinite load (blocked ones excluded,
+  // the same total the pagination uses) + the businesses mixed into page 1. Phones with the place list
+  // (PlaceResultsMobile) show only the section list, so their count is that list.
+  const countLabelFor = (count: number) => areaName ? t("resultsIn", { count, location: areaName }) : t("resultsInCR", { count });
+  const listTotal = sectionEntries.length + orderedResults.length + shownMix;
+  const subtitle = countLabelFor(listTotal);
+  const phoneCountLabel = placeResults ? countLabelFor(sectionEntries.length) : subtitle;
   const filterInitialValues = {
     q: params.q,
     categoria: params.categoria,
@@ -636,9 +640,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   // One professional card (the list, and a provider inside a business section's list). data-pro-id + scroll-mt let the
   // map highlight/scroll to this card on pin hover; the number badge matches the map pin.
-  const proCard = (pro: (typeof allResults)[number], rank?: number, kindLabel = false) => (
+  const proCard = (pro: (typeof allResults)[number], rank?: number) => (
     <div key={pro.id} id={`pro-card-${pro.id}`} data-pro-id={pro.id} className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
-      {kindLabel && <KindLabel kind="pro" locale={locale} />}
       <SearchCardContactBoundary professionalId={pro.id}>
       <SaveableCard pro={pro} isOwn={!!viewerProfileId && viewerProfileId === pro.profileId}>
         <ProfessionalCard
@@ -715,7 +718,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             apiKey={MAPS_API_KEY}
             locale={locale}
             numbering={numbering}
-            countLabel={placeResults ? (placeResults.items.length > 0 ? (appEnglish ? `${placeResults.total} places` : `${placeResults.total} lugares`) : undefined) : subtitle}
+            countLabel={placeResults && sectionEntries.length === 0 ? undefined : phoneCountLabel}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
             hasActiveFilters={hasActiveFilters}
             mapFocusTarget={mapFocusTarget}
@@ -777,7 +780,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     <ContactAvailabilityProvider {...initialContacts}>
                     {/* The business section first, as ONE list: places and the section's providers ranked together. */}
                     {sectionEntries.map((entry, i) => entry.kind === "place"
-                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={placeResults?.extras[entry.item.slug] ?? null} locale={locale} labeled={false} rank={i + 1} />
+                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={placeResults?.extras[entry.item.slug] ?? null} locale={locale} rank={i + 1} />
                       : proCard(entry.pro, i + 1))}
                     {hasSectionList && placeResults && placeResults.total > placeResults.items.length && (
                       <p data-section-more={placeResults.section} className="px-4 py-2 text-center lg:px-0">
@@ -786,14 +789,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                         </Link>
                       </p>
                     )}
-                    {results.flatMap((pro, i) => [
-                      ...(businessMix && i % 2 === 0 && businessMix.items[i / 2]
-                        ? [<BusinessMixCard key={`biz-${businessMix.items[i / 2]!.slug}`} item={businessMix.items[i / 2]!} extra={businessMix.extras[businessMix.items[i / 2]!.slug] ?? null} locale={locale} />]
-                        : []),
-                      proCard(pro, sectionOffset + resultOffset + i + 1, !!businessMix),
-                    ]).concat(businessMix ? businessMix.items.slice(Math.ceil(results.length / 2)).map((item) => (
-                      <BusinessMixCard key={`biz-${item.slug}`} item={item} extra={businessMix.extras[item.slug] ?? null} locale={locale} />
-                    )) : [])}
+                    {pageEntries.map((entry, i) => entry.kind === "biz"
+                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={sectionOffset + resultOffset + i + 1} />
+                      : proCard(entry.pro, sectionOffset + resultOffset + i + 1))}
                     {/* From here the list grows on its own as the person scrolls. */}
                     {/* `key` con la búsqueda: al buscar otra cosa sin recargar (la
                         barra de arriba navega dentro de la app), React reusaba el
@@ -807,7 +805,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                       query={infiniteQuery}
                       initialCount={results.length}
                       initialOffset={resultOffset}
-                      rankOffset={sectionOffset}
+                      rankOffset={sectionOffset + shownMix}
                       total={orderedResults.length}
                       activeCategory={activeCategoryId}
                       viewerProfileId={viewerProfileId}
