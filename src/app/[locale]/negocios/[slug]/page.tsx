@@ -48,6 +48,8 @@ import {PlaceActivityBeacon} from '@/components/directory/place-activity-beacon'
 import {PlaceMessageBox} from '@/components/directory/place-message-box';
 import {PlaceCheckin} from '@/components/directory/place-checkin';
 import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
+import {COVER_BUTTON} from '@/components/profile-page/cover-hero';
+import {reviewReactionCounts} from '@/lib/directory/review-reactions';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
 // Only published (or permanently closed) places; every pharmacy since the owner decision of 2026-11-17 (its permit
@@ -170,7 +172,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): these reads used to go one after another (five
  // waves before the first byte); everything that only needs the place, the claim or the person now goes out together.
  const placeId=claim.data?.id as string|undefined;
- const [manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,nearby]=await Promise.all([
+ const [manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,nearby,reactions]=await Promise.all([
   user?replyTargets(db,user.id,slug):Promise.resolve(null),
   user?businessPlaces(db,user.id):Promise.resolve([] as {slug:string}[]),
   placeId?placePhotoMeta(db,placeId):Promise.resolve(undefined),
@@ -183,6 +185,9 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   // location, never the visitor's) → edge cache (public-rpc.ts), 10 minutes.
   place.status==='published'&&searchVertical?publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
    p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:600}):Promise.resolve(null),
+  // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
+  // the migration is not applied or the read fails.
+  reviewData&&reviewData.items.length?reviewReactionCounts(db,'place',reviewData.items.map(r=>r.id),user?.id??null):Promise.resolve(null),
  ]);
  const manage=manageP;
  const managesHere=!!user&&businessList.some(p=>p.slug===slug);
@@ -220,6 +225,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   orderLink={orderLink} brand={placeBrand} priceNote={priceNote} viewer={{signedIn:!!user,loginHref,isManager:!!manage}} claimable={unclaimed} photoMeta={photoMeta} attrState={attrState} menuManageHref={managesHere?(vertical==='restaurant'||vertical==='cafe_bar'?`${prefix}/dashboard/negocio/menu?lugar=${slug}`:`${prefix}/dashboard/negocio`):null} hasMenu={!!menuData&&menuData.sections.length>0} reservation={!!reservationConfig}
   photoSlot={published?<PlacePhotoUpload slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} isManager={!!manage} popover buttonClass={PAGE_CHIP} vertical={photoVertical}/>:null}
   saveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} chipClass={PAGE_CHIP}/>:null}
+  coverSaveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} variant="icon" chipClass={COVER_BUTTON}/>:null}
   slots={{
    ...streetViewSlot,
    ownerAbout:aboutText?<section aria-labelledby="place-owner-about" data-place-owner-about className="space-y-2">
@@ -244,7 +250,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    </>:null,
    events:upcoming.length?<PlaceEvents events={upcoming} locale={locale}/>:null,
    // Q&A is not rendered on the place page (6ac114902), so its data is not fetched; the API and component stay.
-   reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution}/>:null,
+   reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution} reactions={reactions}/>:null,
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,
    similar:similar.length&&searchVertical?<PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:cardExtras[item.slug]?.photo??null,streetView:cardExtras[item.slug]?.streetView??null}))}
     title={loc?(en?'Similar businesses nearby':'Negocios similares cerca'):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}

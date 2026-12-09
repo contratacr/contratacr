@@ -2,7 +2,7 @@ import {createElement,type ReactNode} from 'react';
 import {cn} from '@/lib/utils';
 import {RecordRecentVisit} from '@/components/mobile/record-recent-visit';
 import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
-import {Accessibility,ArrowLeftRight,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,MapPin,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Star,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
+import {Accessibility,ArrowLeftRight,BadgeCheck,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,MapPin,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Star,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
 import {VERIFICATION_LABELS,WEEKDAYS,type PublicPlace} from '@/lib/directory/types';
 import {PlaceReportForm} from './place-report-form';
 import {DIRECTORY_LISTINGS_ENABLED,placeSectionPath} from '@/lib/directory/feature-flags';
@@ -23,7 +23,12 @@ import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/plac
 import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
 import {ProfileIdentityName,profileIdentityAvatarClass} from '@/components/professionals/profile-identity-name';
-import {PlaceTabs,type PlaceTab} from './place-tabs';
+import {CARD_HIDDEN_WITH_COVER,COVER_BUTTON,CoverHero} from '@/components/profile-page/cover-hero';
+import {CoverTitleSwap} from '@/components/profile-page/cover-title-swap';
+import {SpyTabs,type SpyTab} from '@/components/profile-page/spy-tabs';
+import {ShowAfterContactCard} from '@/components/profile-page/show-after';
+import {HighlightsGrid,type Highlight} from '@/components/profile-page/highlights-grid';
+import {Info,MessageCircle} from 'lucide-react';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
 import {ShareButton} from './share-button';
 import {PlaceFichaMenu} from './place-ficha-menu';
@@ -88,7 +93,7 @@ function offerTabLabel(vertical:string,en:boolean):string{
  if(vertical==='vehicle_dealer'||vertical==='real_estate')return en?'Listings':'Anuncios';
  return en?'Prices':'Precios';
 }
-export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
+export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,coverSaveSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** Round «Guardar» floating over the phone cover (SaveToList variant icon). */coverSaveSlot?:ReactNode;/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const area=joinPlaceParts([place.address.adminArea3,place.address.adminArea2,place.address.adminArea1]);
  const days=en?WEEKDAYS.en:WEEKDAYS.es,vertical=en?place.vertical.nameEn:place.vertical.nameEs;
@@ -189,6 +194,9 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    {address&&<p className="mt-2 text-center text-[13px] text-[#68778d]">{address}</p>}
   </div>
  </div>;
+ // Phones (2026-12-09, Yelp «Contactar» card): the same card as the first section of the page; the bottom bar appears
+ // once it has scrolled away (ShowAfterContactCard).
+ const contactSection=published&&sideActions.length>0?<section id="contactar" aria-label={t('Contactar','Contact')} data-contact-card className="scroll-mt-32 overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm lg:hidden">{sideCard}</section>:null;
 
  // ── «Contacto» and «Ubicación» tabs ──
  const about=(summary||phone?.kind==='other'||place.vertical.id==='pharmacy'||section?.policy.health||brand)&&<section aria-label={t('Acerca de este lugar','About this place')} data-place-about className="space-y-2">
@@ -253,18 +261,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {slots.top&&<div className="space-y-4">{slots.top}</div>}
   {about}
   {slots.ownerAbout}
-  {slots.offers}
   {contactRows}
   {slots.message}
   {slots.checkin}
   {hoursTable&&<section id="horario" aria-label={t('Horario','Opening hours')} className="scroll-mt-32">{hoursTable}</section>}
-  {amenities.length>0&&<section id="comodidades" aria-labelledby="place-amenities" data-place-amenities={amenities.length} className="scroll-mt-32 space-y-3">
-   <h2 id="place-amenities" className={H2}>{t('Comodidades y más','Amenities and more')}</h2>
-   <ul className="grid gap-2 sm:grid-cols-2">{amenities.map(a=><li key={a.key} data-place-amenity={a.key} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5">
-    <span aria-hidden="true" className="grid h-6 w-6 shrink-0 place-items-center text-[#0083b0]">{createElement(iconOf(a.icon),{className:'h-5 w-5'})}</span><span className="min-w-0 text-[15px] font-semibold text-[#162543]">{en?a.en:a.es}
-     {a.community&&<span className="mt-0.5 block text-xs font-semibold text-[#68778d]" data-place-amenity-community>{t('Según clientes','According to customers')}</span>}</span></li>)}</ul>
-  </section>}
-  {published&&viewer&&!viewer.isManager&&attrQueue.length>0&&<PlaceAttributeQuestion slug={place.slug} locale={locale} keys={attrQueue} signedIn={viewer.signedIn} loginHref={viewer.loginHref} where="info"/>}
   {slots.reservation}
   {brand&&brandAbout&&<section id="acerca" aria-labelledby="place-about" data-place-brand-about={brand.slug} className="scroll-mt-32 space-y-3">
    <h2 id="place-about" className={H2}>{t(`Acerca de ${brand.name}`,`About ${brand.name}`)}</h2>
@@ -285,31 +285,42 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   </section>}
  </div>;
 
- // ── Tabs (only the ones with content), in the approved order: Menú/Precios · Reseñas · Fotos · Ubicación · Información ──
+ // ── One page with every section (2026-12-09, Yelp pattern) and a sticky scroll-spy bar: Contactar (phones; computers
+ // keep the side card) · Destacados · Información · Reseñas. Every block of the former tabs is kept, regrouped.
  const offerLabel=offerTabLabel(place.vertical.id,en);
  // «Ver menú» fallback (owner 2026-11-27): only while ContrataCR has NO menu here (no typed menu, no approved menu photos);
  // food places always get a link (their site, Instagram, Facebook, else Google Maps), other sections only a real price list.
  const menuFallback=published&&!hasMenu&&!menuPhotos.length&&!(slots.offer&&!menuSectionOf(place.vertical.id,place.attributes.kind))
   ?placeMenuLink({vertical:place.vertical.id,kind:place.attributes.kind,name:place.name,area:joinPlaceParts([place.address.locality??place.address.adminArea3,place.address.adminArea1])||null,website:place.website,attributes:place.attributes}):null;
- const tabs:PlaceTab[]=[
-  // 547: customers' menu photos also open the «Menú» tab of a restaurant/café without a typed menu (never an empty tab).
-  ...(slots.offer||menuPhotos.length>0||menuFallback?[{id:'offer',label:slots.offer?offerLabel:menuSectionOf(place.vertical.id,place.attributes.kind)?t('Menú','Menu'):t('Precios','Prices'),anchors:['precios','menu'],content:<div className="space-y-6">{slots.offer}
-   {menuPhotos.length>0&&viewer&&<PlaceMenuPhotos photos={menuPhotos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>}
-   {menuFallback&&viewer&&<PlaceMenuFallback link={menuFallback} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer} manageHref={menuManageHref}/>}</div>}]:[]),
-  ...(!reviews?[]:[{id:'reviews',label:t('Reseñas','Reviews'),anchors:['resenas','escribir-resena'],content:slots.reviews??<section id="resenas" className="space-y-3"><h2 className={H2}>{t('Reseñas','Reviews')}</h2><p className={BIZ.sub} data-place-reviews-empty>{t('Todavía no hay reseñas.','No reviews yet.')}</p></section>}]),
-  // 547: on a published page the «Fotos» tab is always there; empty, it invites the first photos (Google Maps / Yelp model).
-  ...(published&&viewer?[{id:'photos',label:photos.length?`${t('Fotos','Photos')} (${photos.length})`:t('Fotos','Photos'),anchors:['fotos'],
-   content:<PlacePhotosTab photos={photos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>}]
-  :photos.length>0?[{id:'photos',label:`${t('Fotos','Photos')} (${photos.length})`,anchors:['fotos'],content:<section id="fotos" aria-labelledby="place-photos" data-place-photos className="scroll-mt-32 space-y-4">
+ const hasOffer=!!(slots.offer||menuPhotos.length>0||menuFallback);
+ // «Destacados»: what the place really has (its own amenities, community-confirmed ones, the verification), as icons.
+ const highlights:Highlight[]=[
+  ...(trusted?[{key:'verified',icon:<BadgeCheck/>,label:verification}]:[]),
+  ...amenities.map(a=>({key:a.key,icon:createElement(iconOf(a.icon)),label:en?a.en:a.es,...(a.community?{note:t('Según clientes','According to customers')}:{})})),
+ ];
+ const photosBlock=published&&viewer?<PlacePhotosTab photos={photos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>
+  :photos.length>0?<section id="fotos" aria-labelledby="place-photos" data-place-photos className="scroll-mt-32 space-y-4">
    <h2 id="place-photos" className={H2}>{t('Fotos','Photos')} <span className="font-semibold text-[#94a3b8]">{photos.length}</span></h2>
    {/* 2+ photos: shown like the production professional's «Casos de éxito» (owner 2026-11-27); one photo keeps the grid. */}
-   <PlacePhotoGallery en={en} placeName={place.name} photos={photos} variant={photos.length>1?'cases':'grid'}/></section>}]:[]),
-  // «Ubicación» then «Información» (owner 2026-11-27); old #mas/#contacto links land in «Información».
-  {id:'location',label:t('Ubicación','Location'),anchors:['ubicacion','mapa'],content:locationTab},
-  {id:'info',label:t('Información','Information'),anchors:['informacion','ofertas','sugerir-cambio','contacto','horario','comodidades','acerca','eventos','sucursales','place-reservations','mas','reportar'],content:infoTab},
+   <PlacePhotoGallery en={en} placeName={place.name} photos={photos} variant={photos.length>1?'cases':'grid'}/></section>:null;
+ const attrAsk=published&&viewer&&!viewer.isManager&&attrQueue.length>0?<PlaceAttributeQuestion slug={place.slug} locale={locale} keys={attrQueue} signedIn={viewer.signedIn} loginHref={viewer.loginHref} where="info"/>:null;
+ const highlightsSection=highlights.length||hasOffer||slots.offers||photosBlock||attrAsk?<section id="destacados" aria-labelledby="place-highlights" data-place-highlights className="scroll-mt-32 space-y-8">
+  <h2 id="place-highlights" className={H2}>{t('Destacados','Highlights')}</h2>
+  {highlights.length>0&&<div id="comodidades" className="scroll-mt-32" data-place-amenities={amenities.length}><HighlightsGrid id="place-amenities" title={t('Comodidades y más','Amenities and more')} items={highlights}/></div>}
+  {attrAsk}
+  {hasOffer&&<div id="precios" className="scroll-mt-32 space-y-6" data-place-offer={offerLabel}>{slots.offer}
+   {menuPhotos.length>0&&viewer&&<PlaceMenuPhotos photos={menuPhotos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>}
+   {menuFallback&&viewer&&<PlaceMenuFallback link={menuFallback} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer} manageHref={menuManageHref}/>}</div>}
+  {slots.offers}
+  {photosBlock}
+ </section>:null;
+ const reviewsSection=reviews?<div id="seccion-resenas" className="scroll-mt-32">{slots.reviews??<section id="resenas" className="space-y-3"><h2 className={H2}>{t('Reseñas','Reviews')}</h2><p className={BIZ.sub} data-place-reviews-empty>{t('Todavía no hay reseñas.','No reviews yet.')}</p></section>}</div>:null;
+ const spyTabs:SpyTab[]=[
+  ...(contactSection?[{id:'contactar',label:t('Contactar','Contact'),phoneOnly:true}]:[]),
+  ...(highlightsSection?[{id:'destacados',label:t('Destacados','Highlights')}]:[]),
+  {id:'informacion',label:t('Información','Information')},
+  ...(reviewsSection?[{id:'seccion-resenas',label:t('Reseñas','Reviews')}]:[]),
  ];
- // Like the professional profile, the page opens on its first tab: Menú/Precios when there is one, else Reseñas, else Información.
- const defaultTab=tabs[0]!.id;
 
  // ── Identity card (the classic professional profile card) ──
  const nameBadge=trusted?<span data-place-verification={place.verificationLevel} className="inline-flex text-[#009FD9]"><VerifiedSeal className="h-5 w-5 sm:h-6 sm:w-6" label={verification}/></span>:null;
@@ -317,11 +328,25 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Owner 2026-11-27, «cuando hay foto la foto, si no el ícono mejorado»: the first real photo, else the section's improved
  // icon (PlaceSectionAvatar, production style); never a stock photo or street view.
  const avatarClass=`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#EBF5FB] ${profileIdentityAvatarClass}`;
+ // Phone cover (2026-12-09, Yelp pattern): only with a real photo of the place (the first non-menu one when it exists).
+ const coverPhoto=published?photos[0]??null:null;
+ const avatarPhone=coverPhoto?'max-lg:order-last max-lg:!h-14 max-lg:!w-14':'';
  const avatar=hasPhotos
-  ?<a href="#fotos" data-place-avatar="photo" aria-label={t(`Ver las fotos de ${place.name}`,`See photos of ${place.name}`)} className={cn(avatarClass,ring,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}>
+  ?<a href="#fotos" data-place-avatar="photo" aria-label={t(`Ver las fotos de ${place.name}`,`See photos of ${place.name}`)} className={cn(avatarClass,ring,avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}>
    {/* eslint-disable-next-line @next/next/no-img-element -- approved place photo (R2), painted by the server like the professional avatar */}
    <img src={placePhotoSrc(photos[0]!.url,320)} alt={photos[0]!.caption??place.name} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full bg-white object-cover"/></a>
   :<PlaceSectionAvatar verticalId={place.vertical.id} className="sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1"/>;
+ // Phones: a row of round-cornered chips under the status line (Yelp «Call · Website · More info · Share»), only the
+ // channels that exist. Computers keep the side card and the icon row.
+ const PHONE_CHIP='inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f1f4f8] px-4 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#e6ecf2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
+ const phoneChips=published?<PlaceChipRail className={cn(CHIP_ROW,'lg:hidden')} data-place-phone-chips>
+  {call&&<ActionButton action={call} slug={place.slug} locale={locale} className={PHONE_CHIP}><Phone aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Llamar','Call')}</ActionButton>}
+  {wa&&<ActionButton action={wa} slug={place.slug} locale={locale} className={PHONE_CHIP}><WhatsAppLogo className="h-4 w-4 shrink-0"/>WhatsApp</ActionButton>}
+  {website&&<a className={PHONE_CHIP} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-chip="website"><Globe aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Sitio web','Website')}</a>}
+  {slots.message&&<a className={PHONE_CHIP} href="#contacto" data-place-chip="message"><MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Escribir','Message')}</a>}
+  <a className={PHONE_CHIP} href="#informacion" data-place-chip="info"><Info aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Más info','More info')}</a>
+  <ShareButton title={place.name} locale={locale} suggest sheet className={PHONE_CHIP}/>
+ </PlaceChipRail>:null;
  const kindLine=[kind??vertical,place.address.adminArea2??place.address.adminArea1??null].filter(Boolean);
  // Owner 2026-11-27, «como en prod con los perfiles»: on phones the contact buttons sit in the fixed bar at the bottom
  // (the same AccionesAlPie strip as the professional profile): WhatsApp, Llamar and Cómo llegar, only those that exist.
@@ -357,18 +382,26 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {/* The search's «Recientes» lists the businesses opened, like the profiles (owner 2026-11-26). */}
   <RecordRecentVisit surface="negocios" visita={{id:`lugar:${place.slug}`,titulo:place.name,subtitulo:[vertical,place.address.adminArea2].filter(Boolean).join(' · '),imagen:photos[0]?.url,iniciales:place.name.slice(0,2).toUpperCase(),href:`${en?'/en':''}/negocios/${place.slug}`}}/>
 
-  {/* Same two columns as the professional profile: identity card + tab card | sticky contact card (from lg).
-      Phones have no side card: its actions are in the card's icon row and the bottom bar. */}
+  {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name, rating, «Ver las N
+      fotos» and round Guardar/Compartir; the bar shows the name once the cover is gone. */}
+  {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
+   alt={coverPhoto.caption??place.name} name={place.name} photos={photos.length}
+   rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
+   actions={<>{coverSaveSlot}<ShareButton title={place.name} locale={locale} suggest sheet iconOnly className={COVER_BUTTON}/></>}/>
+   <CoverTitleSwap name={place.name}/></>}
+  {/* Same two columns as the professional profile: identity card + sections | sticky contact card (from lg).
+      Phones have no side card: the «Contactar» section and the bottom bar carry its actions. */}
   <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_352px]">
    <div className="min-w-0">
     {/* ── IDENTITY CARD: photo | name, rating, kind · zone, today's status | (lg) actions row ── */}
-    <header data-place-header data-place-hero className="relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6">
+    <header data-place-header data-place-hero className={cn('relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6',
+     coverPhoto&&'max-lg:mb-4 max-lg:rounded-none max-lg:border-0 max-lg:!px-0 max-lg:pb-0 max-lg:pt-4 max-lg:shadow-none')}>
      <div className="flex min-w-0 flex-col items-start gap-2 text-left min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 sm:contents sm:gap-0">
       {avatar}
       <div className="w-full min-w-0 sm:col-start-2 sm:row-start-1 sm:w-auto sm:self-center">
-       <ProfileIdentityName testId="place-name" name={place.name} badge={nameBadge}/>
+       <div className={coverPhoto?CARD_HIDDEN_WITH_COVER:undefined}><ProfileIdentityName testId="place-name" name={place.name} badge={nameBadge}/></div>
        {reviews&&(rated
-        ?<p className="mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-[#68778d] sm:mt-2 sm:text-[13px]" data-rating-line={place.rating.count}>
+        ?<p className={cn(coverPhoto&&CARD_HIDDEN_WITH_COVER,'mt-1.5 flex flex-wrap items-center gap-x-1.5 text-[12.5px] text-[#68778d] sm:mt-2 sm:text-[13px]')} data-rating-line={place.rating.count}>
          <a href="#resenas" aria-label={ratingAria} className={`relative inline-flex min-w-0 items-center gap-1.5 rounded ${ring}`}>
           <Star aria-hidden="true" className="h-3.5 w-3.5 shrink-0 fill-[#ff9b32] text-[#ff9b32]"/>
           <span className="text-[14px] font-bold text-[#162543] sm:text-[15px]">{ratingNumber(place.rating.average!)}</span>
@@ -398,6 +431,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
       {place.address.line&&fullAddress&&<><div className="mt-4 h-px w-full bg-[#e5e7eb]" aria-hidden="true"/>
        <p data-place-address-line className="mt-1.5 text-[11px] leading-snug text-[#6b7280]"><span className="font-semibold text-[#374151]">{place.name} · </span>{fullAddress}</p></>}
       <div className={cn('flex flex-col gap-3',place.address.line?'mt-3':'mt-4')}>
+       {phoneChips}
        {extras}
        <PlaceSocialLinks links={social} placeName={place.name} en={en} website={website&&published?website:null} className="justify-center"
         directions={goChip?.maps?{waze:goChip.maps.waze,google:goChip.maps.google}:null}/>
@@ -405,10 +439,20 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
      </div>}
     </header>
     {!hasPhotos&&slots.streetView&&<div className="mb-6">{slots.streetView}</div>}
-    {contactBar}
+    {contactBar&&<ShowAfterContactCard>{contactBar}</ShowAfterContactCard>}
     {published&&viewer&&<PlaceFichaMenu slug={place.slug} vertical={photoVertical} name={place.name} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager}/>}
 
-    <PlaceTabs variant="card" tabs={tabs} label={t('Secciones del negocio','Business sections')} defaultTab={defaultTab}/>
+    <SpyTabs tabs={spyTabs} label={t('Secciones del negocio','Business sections')}/>
+    <div className="space-y-12 pt-6" data-place-sections>
+     {contactSection}
+     {highlightsSection}
+     <div id="informacion" className="scroll-mt-32 space-y-8" data-place-info>
+      <h2 className={cn(H2,'sr-only')}>{t('Información','Information')}</h2>
+      {locationTab}
+      {infoTab}
+     </div>
+     {reviewsSection}
+    </div>
    </div>
 
    <aside aria-label={t('Contacto y ubicación','Contact and location')} className="min-w-0 max-lg:hidden">

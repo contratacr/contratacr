@@ -8,7 +8,7 @@ import {Copy,PenLine,Send,Share2} from 'lucide-react';
  * report form at #reportar). Never sends data anywhere else; the link is always the page address without hash.
  */
 /** `sheet`: the button sits in a sliding chip row (which clips overflow), so on phones the menu opens as a bottom sheet. */
-export function ShareButton({title,locale,className,suggest=false,sheet=false}:{title:string;locale:string;className:string;suggest?:boolean;sheet?:boolean}){
+export function ShareButton({title,locale,className,suggest=false,sheet=false,iconOnly=false}:{title:string;locale:string;className:string;suggest?:boolean;sheet?:boolean;/** Round icon button (phone cover, 2026-12-09); the label stays for screen readers. */iconOnly?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const [open,setOpen]=useState(false),[copied,setCopied]=useState<null|'ok'|'error'>(null);
  const box=useRef<HTMLSpanElement>(null);
@@ -28,7 +28,7 @@ export function ShareButton({title,locale,className,suggest=false,sheet=false}:{
  };
  const item='flex min-h-11 w-full items-center gap-3 rounded-lg px-3 text-left text-sm font-semibold text-[#162543] hover:bg-[#f1f5f9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]';
  return <span ref={box} className="relative inline-flex">
-  <button type="button" data-share-button aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)} className={className}><Share2 aria-hidden="true" className="h-4 w-4"/>{t('Compartir','Share')}</button>
+  <button type="button" data-share-button aria-haspopup="menu" aria-expanded={open} onClick={()=>setOpen(o=>!o)} className={className} aria-label={iconOnly?t('Compartir','Share'):undefined}><Share2 aria-hidden="true" className={iconOnly?'h-5 w-5':'h-4 w-4'}/>{iconOnly?null:t('Compartir','Share')}</button>
   {open&&<div role="menu" data-share-sheet aria-label={t('Compartir este lugar','Share this place')} className={sheet?'fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-[120] rounded-2xl border border-[#e5e7eb] bg-white p-1.5 shadow-2xl lg:absolute lg:inset-x-auto lg:bottom-auto lg:left-0 lg:top-full lg:z-30 lg:mt-2 lg:w-60 lg:shadow-lg':'absolute left-0 top-full z-30 mt-2 w-60 rounded-2xl border border-[#e5e7eb] bg-white p-1.5 shadow-lg'}>
    <button type="button" role="menuitem" data-share-copy onClick={()=>void copy()} className={item}><Copy aria-hidden="true" className="h-4 w-4"/>{t('Copiar enlace','Copy link')}</button>
    <button type="button" role="menuitem" data-share-send onClick={()=>void send()} className={item}><Send aria-hidden="true" className="h-4 w-4"/>{t('Enviar a amigos','Send to friends')}</button>
