@@ -8,7 +8,7 @@ import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
 import { imagenDeSeccion } from "@/lib/seo/imagen-social";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import type { Metadata } from "next";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
 import { cookies } from "next/headers";
 import { ChevronLeft, ChevronRight } from "lucide-react";
@@ -48,6 +48,7 @@ import type { CardExtra } from "@/lib/directory/card-extras";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { treeGroup, treeGroupLabel } from "@/lib/directory/group-tree";
 import { loadPlaceResults, PlaceResultsMobile, type PlaceFilters } from "@/components/directory/place-results";
+import { AddListingCard } from "@/components/search/add-listing-card";
 import { ResultChips } from "@/components/directory/result-chips";
 import { TAKEOUT_SECTIONS } from "@/lib/directory/section-filters";
 import { sectionFilterForCategory } from "@/lib/directory/service-business-sections";
@@ -562,6 +563,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
   const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel?.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
   const listTotal = sectionTotal + orderedResults.length + shownMix;
+  // «¿Ofrece este servicio?» card (owner 2026-12-09): phones, pure professional lists, page 1 only.
+  const showProAddCard = currentPage === 1 && !placeResults && !hasSectionList;
   const subtitle = countLabelFor(listTotal);
   const phoneCountLabel = placeResults ? countLabelFor(sectionTotal) : subtitle;
   const filterInitialValues = {
@@ -791,6 +794,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   cta={sinSolicitudes ? undefined : t("noResults.publishCta")}
                   href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />
+                {!placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:hidden" />}
                 </>
               ) : (
                 <>
@@ -813,9 +817,17 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                         </Link>
                       </p>
                     )}
-                    {pageEntries.map((entry, i) => entry.kind === "biz"
-                      ? <BusinessMixCard key={`biz-${entry.item.slug}`} item={entry.item} extra={businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={sectionOffset + resultOffset + i + 1} />
-                      : proCard(entry.pro, sectionOffset + resultOffset + i + 1))}
+                    {pageEntries.map((entry, i) => (
+                      <Fragment key={entry.kind === "biz" ? `biz-${entry.item.slug}` : `pro-${entry.pro.id}`}>
+                        {entry.kind === "biz"
+                          ? <BusinessMixCard item={entry.item} extra={businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={sectionOffset + resultOffset + i + 1} />
+                          : proCard(entry.pro, sectionOffset + resultOffset + i + 1)}
+                        {/* Phones, professional search (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result of page 1. */}
+                        {showProAddCard && i === Math.min(5, pageEntries.length) - 1 && (
+                          <div className="ccr-search-card-slot min-w-0 lg:hidden"><AddListingCard kind="professional" locale={locale} /></div>
+                        )}
+                      </Fragment>
+                    ))}
                     {/* From here the list grows on its own as the person scrolls. */}
                     {/* `key` con la búsqueda: al buscar otra cosa sin recargar (la
                         barra de arriba navega dentro de la app), React reusaba el

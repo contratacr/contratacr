@@ -2,14 +2,10 @@ import {VERIFICATION_LABELS,type VerificationLevel} from '@/lib/directory/types'
 import type {PlaceSearchItem,PlaceSearchPrice,RankingReason} from '@/lib/directory/search-schemas';
 import {crDay,money,sourceLine} from '@/lib/directory/price-compare';
 import {kindLabel,reviewsOn} from '@/lib/directory/place-verticals';
-import {CalendarCheck,Globe,MapPin,Navigation,Phone,Star} from 'lucide-react';
+import {MapPin} from 'lucide-react';
 import type {ReactNode} from 'react';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
-import {mapLinks} from '@/lib/directory/place-actions';
-import {WhatsAppLogo} from '@/components/ui/whatsapp-logo';
-import {GoogleMapsIcon,WazeIcon} from '@/components/ui/nav-app-icons';
-import {CardDirections} from './card-directions';
-import {resolvePlaceAction} from '@/lib/directory/place-actions';
+import {PlaceCardButtons} from './place-card-buttons';
 import {PlaceSaveBookmark} from './place-save-bookmark';
 import {SectionIcon} from '@/lib/visuals/section-icon';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
@@ -70,8 +66,6 @@ export function PlacePriceLine({price,en}:{price:PlaceSearchPrice;en:boolean}){
 
 const VERIFIED=new Set(['verified','license_verified']);
 // Quick action chip on result cards (Google Maps style): outline, icon + one word, 32px.
-/** Secondary card button: the white pill of production's «Contactar por llamada». */
-const CARD_SECONDARY='border border-[#d7e1ea] bg-white text-[#162543] hover:border-[#b9c8d6] hover:bg-[#f6f9fb]';
 export const CHIP='inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#eaf7fd] px-3 text-[12.5px] font-bold text-[#0083b0] transition-colors hover:bg-[#d9f0fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]';
 /** Maps-like status line shared by the card and the place page: «Abierto · cierra a las 21:00», «Cerrado · abre…». */
 export function PlaceStatusLine({status,className='',children,...rest}:{status:{label:string;detail:string|null;open:boolean};className?:string;children?:ReactNode}&Record<`data-${string}`,string|undefined>){
@@ -79,7 +73,8 @@ export function PlaceStatusLine({status,className='',children,...rest}:{status:{
   <span className={status.open?'text-[#047857]':'text-[#b91c1c]'}>{status.label.replace(/ ahora$/,'').replace(/ now$/,'')}</span>
   {status.detail&&<span className="text-[#526277]"> · {status.detail}</span>}{children}</p>;
 }
-const DAYS_ES=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'] as const,DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] as const;
+export const DAYS_ES=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'] as const;
+export const DAYS_EN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'] as const;
 
 /**
  * Result card of a place, same anatomy as ProfessionalCard (one visual system, owner decision 2026-11-21): round photo (first approved one) or
@@ -99,9 +94,6 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  const brand=typeof item.attributes.brand==='string'?item.attributes.brand:typeof item.attributes.chain==='string'?item.attributes.chain:null;
  const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
  const verified=VERIFIED.has(level);
- // Owner tools (reservations, WhatsApp order link) only count on claimed places, like the place page.
- const claimed=level==='claimed'||verified;
- const actionInput={slug:item.slug,name:item.name,verticalId:item.vertical.id,locale,phone:item.phone,location:item.location};
  const priceLevel=placePriceLevel(item.attributes);
  // No reviews at all for public offices, malls, schools and terminals (owner 2026-11-26): no rating, no «Reseñar».
  const reviews=reviewsOn(item.vertical.id,item.attributes.kind);
@@ -111,23 +103,6 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  const status=extra?.hours?.length?openStatus(extra.hours):null;
  const statusText=status?openStatusText(status,en,en?DAYS_EN:DAYS_ES):item.open24h?{label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true}
   :item.openNow===true?{label:t('Abierto ahora','Open now'),detail:null,open:true}:item.openNow===false?{label:t('Cerrado','Closed'),detail:null,open:false}:null;
- // Every action this place has, in this order (Reservar, Reseñar, WhatsApp, Llamar, Waze, Maps), each with its own icon and in the ContrataCR colours.
- const maps=item.location?mapLinks(item.location.lat,item.location.lng):null;
- const wa=claimed&&extra?.whatsapp?`https://wa.me/${extra.whatsapp.replace(/[^0-9]/g,'').replace(/^(\d{8})$/,'506$1')}`:null;
- const call=resolvePlaceAction('call',actionInput);
- const actions:{id:string;label:string;href:string;icon:ReactNode;external?:boolean}[]=[
-  ...(claimed&&extra?.reservation?[{id:'reserve',label:t('Reservar','Reserve'),href:`${href}#place-reservations`,icon:<CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true"/>}]:[]),
-  ...(reviews?[{id:'review',label:t('Reseñar','Review'),href:`${href}#escribir-resena`,icon:<Star className="h-4 w-4 shrink-0" aria-hidden="true"/>}]:[]),
-  ...(wa?[{id:'whatsapp',label:'WhatsApp',href:wa,icon:<WhatsAppLogo className="h-4 w-4 shrink-0"/>,external:true}]:[]),
-  ...(call?[{id:'call',label:t('Llamar','Call'),href:call.href,icon:<Phone className="h-4 w-4 shrink-0" aria-hidden="true"/>}]:[]),
-  ...(maps?[{id:'waze',label:'Waze',href:maps.waze,icon:<WazeIcon className="h-4 w-4 shrink-0"/>,external:true},{id:'maps',label:'Maps',href:maps.google,icon:<GoogleMapsIcon className="h-4 w-4 shrink-0"/>,external:true}]:[]),
-  // «Sitio web» last, only on lodging and education cards (card-extras.ts fills it for those sections only).
-  ...(extra?.website?[{id:'website',label:t('Sitio web','Website'),href:extra.website,icon:<Globe className="h-4 w-4 shrink-0" aria-hidden="true"/>,external:true}]:[]),
- ];
- const byId=(id:string)=>actions.find(x=>x.id===id);
- const contact=byId('whatsapp')?{...byId('whatsapp')!,label:t('Contactar por WhatsApp','Contact on WhatsApp')}:byId('call');
- const second=byId('reserve')??(maps?{id:'directions',label:t('Cómo llegar','Directions'),href:maps.google,icon:<Navigation className="h-4 w-4 shrink-0" aria-hidden="true"/>,external:true}:undefined);
- const cardButtons=[contact,second].filter((x):x is NonNullable<typeof x>=>!!x);
  const photos=(extra?.photos??[]).map(u=>placePhotoSrc(u,320));
  const noPhoto=photos.length===0&&!extra?.streetView;
  return <article data-search-item={item.key} data-ranking-reasons={item.ranking_reason.join(' ')}
@@ -160,13 +135,9 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    {level==='claimed'&&<li className={`${resultChip('brand')}`} data-place-claimed>{VERIFICATION_LABELS.claimed[en?'en':'es']}</li>}
   </ul>}
   {item.price&&<PlacePriceLine price={item.price} en={en}/>}
-  {/* Same buttons as the professional cards in production (owner 2026-11-26): full-width pills, one above the other,
-      at most two. First the way to contact (WhatsApp in its green, else Llamar in ContrataCR blue), then Reservar
-      or Cómo llegar in white (2026-11-27: it opens a small sheet — Ver en el mapa, Waze, Google Maps). Reseñar and the
-      website stay on the place page. */}
-  {cardButtons.length>0&&<div className="relative z-10 mt-2 grid grid-cols-1 gap-2" data-place-quick-actions={cardButtons.map(a=>a.id).join(' ')}>
-   {cardButtons.map((a,i)=>a.id==='directions'&&maps?<CardDirections key={a.id} id={item.slug} name={item.name} maps={maps} en={en} className={`relative z-10 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] ${i>0?CARD_SECONDARY:'bg-[#009FD9] text-white hover:bg-[#0089bb]'}`}/>:<a key={a.id} href={a.href} data-place-action={a.id} className={`relative z-10 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] ${i>0?CARD_SECONDARY:a.id==='whatsapp'?'ccr-boton-whatsapp text-white':'bg-[#009FD9] text-white hover:bg-[#0089bb]'}`} {...(a.external?{target:'_blank',rel:'noopener noreferrer'}:{})}>{a.icon}{a.label}</a>)}
-  </div>}
+  {/* Same buttons row as the professional cards in production (owner 2026-12-09): the way to contact (WhatsApp in its
+      green, else Llamar in ContrataCR blue) and Reservar or Cómo llegar in white, side by side. */}
+  <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2"/>
   {/* Whole card → the place page (stretched low-z overlay); the name link is the focusable one. */}
   <PlaceLink href={href} className="absolute inset-0 z-0" tabIndex={-1} ariaHidden/>
  </article>;

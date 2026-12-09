@@ -1,4 +1,4 @@
-import type {ReactNode} from 'react';
+import {Fragment,type ReactNode} from 'react';
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import {Check} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
@@ -11,6 +11,7 @@ import {SearchResultsLayout} from '@/components/search/search-results-layout';
 import {PlacesMap} from '@/components/maps/places-map';
 import {hrefWith} from './listing-home-parts';
 import {PlaceCard} from './place-card';
+import {AddListingCard} from '@/components/search/add-listing-card';
 import {placeMapPoints} from '@/lib/directory/place-map-points';
 import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
@@ -240,9 +241,14 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
           {area&&<a href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</a>}
           {on('openNow')&&activeFilters>1&&<a href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</a>}
           {activeFilters>0&&<a href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</a>}
+          <AddListingCard kind="business" locale={locale} className="-mx-6 -mb-10 mt-8 rounded-b-2xl border-t border-[#e5e7eb] text-left lg:hidden"/>
          </div>
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
-          {places.map((item,n)=><li key={item.key} className="ccr-search-card-slot min-w-0"><PlaceCard item={item} locale={locale} rank={n+1} extra={extras[item.slug]??null}/></li>)}
+          {places.map((item,n)=><Fragment key={item.key}>
+           <li className="ccr-search-card-slot min-w-0"><PlaceCard item={item} locale={locale} rank={n+1} extra={extras[item.slug]??null}/></li>
+           {/* Phones (owner 2026-12-09): «¿No encuentra su negocio?» after the 5th result, or the last of a shorter list. */}
+           {n===Math.min(5,places.length)-1&&<li className="ccr-search-card-slot min-w-0 lg:hidden"><AddListingCard kind="business" locale={locale}/></li>}
+          </Fragment>)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}
           <InfiniteMore key={JSON.stringify(plainValues)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={places.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
          </ol>}

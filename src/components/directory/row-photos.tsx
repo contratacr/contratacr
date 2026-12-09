@@ -23,7 +23,7 @@ export function RowPhotos({photos,href,eagerFirst,label,allLabel}:{photos:string
   el.addEventListener('scroll',onScroll,{passive:true});
   return()=>{el.removeEventListener('scroll',onScroll);cancelAnimationFrame(frame);};
  },[photos.length]);
- return <div className="relative z-10 -mx-4 mb-3">
+ return <div className="relative z-10 -mx-4 my-1">
   <ul ref={ref} className="scrollbar-none flex snap-x scroll-pl-4 gap-2 overscroll-x-contain px-4" style={{overflowX:'auto',touchAction:'pan-x pan-y'}} data-row-photos aria-label={label}>
    {photos.map((p,i)=><li key={p} className="shrink-0 snap-start">
     <a href={href} tabIndex={-1} aria-hidden="true" draggable={false} className="block">

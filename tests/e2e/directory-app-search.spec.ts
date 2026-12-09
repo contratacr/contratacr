@@ -36,7 +36,8 @@ for (const locale of ["es", "en"] as const) {
         await expect(cta.first()).toBeVisible();
       } else {
         await expect(page.locator("[data-place-empty]")).toContainText(es ? "Sin resultados para: restaurantes" : "No results for: restaurantes");
-        await expect(page.locator("[data-add-business]").first()).toContainText(es ? "Agregar negocio" : "Add business");
+        await expect(page.locator("[data-add-business]").first()).toContainText(es ? "Agregar mi negocio" : "Add my business");
+        await expect(page.locator("[data-add-business]").first()).toHaveAttribute("href", /\/registro\/empresa\?crear=1$/);
       }
       await expect(page.locator("body")).not.toContainText(/Patrocinado|Sponsored/);
     });
