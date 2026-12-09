@@ -19,6 +19,7 @@ export default async function BusinessProfileRoute({params,searchParams}:{params
   <BusinessNav locale={locale} current="profile" sections={sections}/>
   <h1 className="text-2xl font-bold">{en?'Contact, hours and description':'Contacto, horario y descripción'}</h1>
   <p className="text-slate-700">{en?'What you save here appears on your public page right away. To change the name, section or location, use "Report a problem" on your page.':'Lo que guarde aquí aparece de inmediato en su ficha pública. Para cambiar el nombre, la sección o la ubicación, use "Reportar un problema" en su ficha.'}</p>
+  {place?.status==='draft'&&<p data-business-profile-pending className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-950">{en?'This business is pending verification: only you can see it until it is published. Verify the phone from "My business".':'Este negocio está pendiente de verificación: solo usted lo ve hasta que se publique. Verifique el teléfono desde "Mi negocio".'}</p>}
   {place?<><BusinessProfileEditor key={place.id} locale={locale} expectedActor={user.id} places={places.map(p=>({id:p.id,slug:p.slug,name:p.name}))} placeId={place.id}/>
    <BusinessAboutEditor key={'about-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/>
    <BusinessAttributesEditor key={'attrs-'+place.id} locale={locale} expectedActor={user.id} placeId={place.id}/></>

@@ -47,7 +47,7 @@ const HINT_STATUS:Record<string,number>={
  dir_claim_phone_unavailable:400,dir_claim_domain_mismatch:400,dir_claim_email_unavailable:400,dir_claim_sms_disabled:400,dir_claim_evidence:400,dir_claim_dispute_method:400,dir_claim_requires_code:400,
  dir_claim_no_code:400,dir_claim_no_code_sent:400,dir_claim_closed:409,dir_claim_conflict:409,dir_claim_no_dispute:400,dir_claim_already_manager:409,
  dir_place_already_claimed:409,dir_claim_pending:409,dir_place_possible_duplicate:409,
- dir_claim_cap:429,dir_claim_send_cap:429,dir_claim_code_cooldown:429,dir_signup_cap:429,
+ dir_claim_cap:429,dir_claim_send_cap:429,dir_claim_code_cooldown:429,dir_signup_cap:429,dir_signup_open_cap:429,dir_owner_phone_not_pending:409,dir_owner_create_own_pending:409,
  dir_review_contact_required:403,dir_review_own_place:403,dir_review_cap:429,dir_contact_cap:429,
  // Moderation round M1: flags, owner replies, staff queue, claim documents, user price reports.
  dir_flag_own_review:403,dir_flag_cap:429,dir_reply_not_manager:403,dir_reply_role:403,dir_review_reply_final:409,dir_report_closed:409,dir_permit_vertical:400,

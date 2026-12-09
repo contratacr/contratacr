@@ -366,7 +366,10 @@ function notificationCopy(notification: NotificationCopyInput, locale: string) {
   if (notification.type === "place_request_published" || notification.type === "place_request_rejected") {
     const place = stringData(data, "place_name") || quotedValue(normalizedMessage) || (en ? "your business" : "su negocio");
     return { title, message: notification.type === "place_request_published"
-      ? (en ? `"${place}" is now published on ContrataCR. Claim it to manage its page.` : `"${place}" ya está publicado en ContrataCR. Reclámelo para administrar su ficha.`)
+      ? (stringData(data, "link").startsWith("/dashboard/negocio")
+        // «Crear mi negocio» (2026-12-09): the business is already the person's; the link opens «Mi negocio».
+        ? (en ? `"${place}" is now published on ContrataCR. Manage it from "My business".` : `"${place}" ya está publicado en ContrataCR. Adminístrelo desde "Mi negocio".`)
+        : (en ? `"${place}" is now published on ContrataCR. Claim it to manage its page.` : `"${place}" ya está publicado en ContrataCR. Reclámelo para administrar su ficha.`))
       : (en ? `Your request to add "${place}" was not approved. If you think this is a mistake, write to support.` : `Su solicitud para agregar "${place}" no fue aprobada. Si cree que es un error, escriba a soporte.`) };
   }
 

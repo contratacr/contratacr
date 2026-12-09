@@ -216,21 +216,23 @@ function ReportCard({row,en,t,pick,date,busy,decide}:{row:Row;en:boolean;t:T;pic
 }
 
 // 2026-11-27: a place someone asked to add at sign-up («Empresa o local»). Publicar makes it public (then they claim it
-// from its page); Rechazar retires the draft. Both are the ordinary status action (dir_place_mutate), kept in its history.
+// from its page); Rechazar retires the draft. 2026-12-09: also the businesses created with «Crear mi negocio» whose phone
+// is not verified yet (already owned; Publicar makes them public without the code, Rechazar removes them). Both are the ordinary status action (dir_place_mutate), kept in its history.
 function PlaceRequestCard({row,en,t,date,busy,decide}:{row:Row;en:boolean;t:T;date:(iso:unknown)=>string;busy:string|null;decide:Decide}){
  const id=s(row.placeId),section=VERTICALS.find(v=>v[0]===s(row.vertical));
  const send=(decision:'publish'|'reject')=>decide(id+decision,{kind:'place_request',placeId:id,revision:Number(row.revision),decision});
  return <div className="space-y-2" data-admin-place-request={id}>
   <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{s(row.name)}</span>
    <span className="rounded-full border border-slate-300 px-2 py-0.5 text-xs">{section?section[en?2:1]:s(row.vertical)}</span>
-   <span className="text-xs text-slate-600">{date(row.at)}</span></p>
+   <span className="text-xs text-slate-600">{date(row.at)}</span>
+   {row.ownerCreated===true&&<span data-admin-place-request-owner className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{t('Creado por el dueño, teléfono sin verificar','Created by the owner, phone not verified')}</span>}</p>
   <dl className="grid gap-x-4 gap-y-1 text-sm sm:grid-cols-[auto_1fr]">
    {row.area?<><dt className="text-slate-600">{t('Zona','Area')}</dt><dd>{s(row.area)}</dd></>:null}
    {row.address?<><dt className="text-slate-600">{t('Dirección','Address')}</dt><dd>{s(row.address)}</dd></>:null}
    {row.phone?<><dt className="text-slate-600">{t('Teléfono','Phone')}</dt><dd>{s(row.phone)}</dd></>:null}
    {row.whatsapp?<><dt className="text-slate-600">WhatsApp</dt><dd>{s(row.whatsapp)}</dd></>:null}
    {row.website?<><dt className="text-slate-600">{t('Sitio web','Website')}</dt><dd className="break-all">{s(row.website)}</dd></>:null}
-   <dt className="text-slate-600">{t('Lo pidió','Requested by')}</dt><dd className="break-all">{[row.requesterName,row.requesterEmail].filter(Boolean).map(s).join(' · ')||t('Cuenta sin nombre','Unnamed account')}</dd>
+   <dt className="text-slate-600">{row.ownerCreated===true?t('Dueño','Owner'):t('Lo pidió','Requested by')}</dt><dd className="break-all">{[row.requesterName,row.requesterEmail].filter(Boolean).map(s).join(' · ')||t('Cuenta sin nombre','Unnamed account')}</dd>
   </dl>
   <div className="flex flex-wrap gap-2">
    <button type="button" disabled={!!busy} onClick={()=>void send('publish')} data-admin-place-request-publish className={`${btn} bg-[#162543] text-white`}>{t('Publicar','Publish')}</button>

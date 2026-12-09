@@ -1,13 +1,11 @@
 'use client';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useMemo,useRef,useState} from 'react';
 import {useTranslations} from 'next-intl';
-import type {Map as MapLibreMap,Marker} from 'maplibre-gl';
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {PROVINCES,getCantonsByProvince} from '@/lib/data/cr-geography';
 import {DISTRICTS} from '@/lib/data/cr-districts';
-import {createMap,loadMapLibre,supportsWebGL} from '@/lib/maps/maplibre';
-import 'maplibre-gl/dist/maplibre-gl.css';
+import {PinPicker} from './place-pin-picker';
 
 /**
  * LOCAL PRO ONLY (owner 2026-11-26, «los agregamos nosotros»): the ContrataCR team adds a place by hand (parqueos, lavacar,
@@ -18,38 +16,9 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 type Hours={open:boolean;opens:string;closes:string};
 // Display order Monday → Sunday; weekday values as stored (0 = Sunday, like dir_search_open_at).
 const WEEK=[1,2,3,4,5,6,0] as const;
-const CR_CENTER:[number,number]=[-84.0907,9.9281];
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 const field='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
 const label='flex flex-col gap-1 text-sm font-semibold text-[#162543]';
-
-function PinPicker({lat,lng,onPick,locale,hint,failed}:{lat:number|null;lng:number|null;onPick:(lat:number,lng:number)=>void;locale:string;hint:string;failed:string}){
- const box=useRef<HTMLDivElement>(null),map=useRef<MapLibreMap|null>(null),marker=useRef<Marker|null>(null),lib=useRef<typeof import('maplibre-gl')|null>(null);
- const pick=useRef(onPick);useEffect(()=>{pick.current=onPick;},[onPick]);
- const [error,setError]=useState(false);
- useEffect(()=>{
-  let alive=true;
-  loadMapLibre().then(m=>{
-   if(!alive||!box.current)return;if(!supportsWebGL()){setError(true);return;}
-   lib.current=m;
-   const inst=createMap(m,box.current,{language:locale,center:CR_CENTER,zoom:8,cooperativeGestures:true});
-   inst.addControl(new m.NavigationControl({showCompass:false}),'top-right');
-   inst.on('click',e=>pick.current(Math.round(e.lngLat.lat*1e6)/1e6,Math.round(e.lngLat.lng*1e6)/1e6));
-   map.current=inst;
-  }).catch(()=>{if(alive)setError(true);});
-  return ()=>{alive=false;map.current?.remove();map.current=null;};
- },[locale]);
- useEffect(()=>{
-  const m=lib.current,inst=map.current;if(!m||!inst)return;
-  if(lat==null||lng==null){marker.current?.remove();marker.current=null;return;}
-  if(!marker.current)marker.current=new m.Marker({color:'#009FD9'}).setLngLat([lng,lat]).addTo(inst);else marker.current.setLngLat([lng,lat]);
- },[lat,lng]);
- return <div className="space-y-1">
-  {error?<p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">{failed}</p>
-   :<div ref={box} data-admin-place-map className="h-56 w-full overflow-hidden rounded-xl border border-slate-300"/>}
-  {!error&&<p className="text-xs text-slate-600">{hint}</p>}
- </div>;
-}
 
 export function AdminPlaceCreate({locale,sections}:{locale:string;sections:readonly string[]}){
  const t=useTranslations('adminPlaceCreate');

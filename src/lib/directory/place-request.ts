@@ -42,7 +42,8 @@ export function requestPlaceSlug(name:string,placeId:string){
 
 type AdminDb=ReturnType<typeof import('@/lib/supabase/admin').createAdminClient>;
 
-/** Staff queue «Lugares nuevos»: draft places created by people (source `owner`), newest first, with who asked. */
+/** Staff queue «Lugares nuevos»: draft places created by people (source `owner`), newest first, with who asked. Also lists
+ *  the businesses created with «Crear mi negocio» whose phone is not verified yet (ownerCreated): publish or remove. */
 export async function placeRequestQueue(db:AdminDb){
  const acts=await db.from('dir_place_actions').select('actor_id,input,created_at').eq('input->>action','create').eq('input->source->>id','owner')
   .order('created_at',{ascending:false}).limit(200);
@@ -50,7 +51,7 @@ export async function placeRequestQueue(db:AdminDb){
  const byPlace=new Map((acts.data??[]).map(a=>[(a.input as {placeId?:string}).placeId??'',a]));
  const ids=[...byPlace.keys()].filter(Boolean);
  if(!ids.length)return {items:[]};
- const places=await db.from('dir_places').select('id,slug,name,vertical_id,admin_area_1,admin_area_2,admin_area_3,address_line,phone,website,attributes,revision,created_at')
+ const places=await db.from('dir_places').select('id,slug,name,vertical_id,admin_area_1,admin_area_2,admin_area_3,address_line,phone,website,attributes,revision,created_at,claim_status')
   .in('id',ids).eq('status','draft').order('created_at',{ascending:false}).limit(100);
  if(places.error)return {error:places.error};
  const actors=[...new Set((places.data??[]).map(p=>byPlace.get(p.id)?.actor_id).filter((x):x is string=>!!x))];
@@ -59,6 +60,8 @@ export async function placeRequestQueue(db:AdminDb){
  return {items:(places.data??[]).map(p=>{const by=who.get(byPlace.get(p.id)?.actor_id??'');return {
   placeId:p.id,slug:p.slug,name:p.name,vertical:p.vertical_id,area:[p.admin_area_3,p.admin_area_2,p.admin_area_1].filter(Boolean).join(', '),address:p.address_line,
   phone:p.phone,whatsapp:(p.attributes as {whatsapp?:string}|null)?.whatsapp??null,website:p.website,revision:p.revision,at:p.created_at,
+  // «Crear mi negocio» (2026-12-09, migration 680): already owned by the person, waiting for the phone code.
+  ownerCreated:p.claim_status==='claimed',
   requesterName:by?.full_name??null,requesterEmail:by?.email??null};})};
 }
 

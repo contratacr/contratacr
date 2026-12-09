@@ -3,9 +3,13 @@ import {businessPage} from '@/lib/directory/business-page';
 import {placeSectionById} from '@/lib/directory/place-verticals';
 import {BusinessNav} from '@/components/directory/business-nav';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
+import {PendingVerificationBanner} from '@/components/directory/owner-phone-verify';
+import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 
 // Launch without Pro (2026-11-18): «Mi negocio» hub — the free owner tools of the claimed places this account manages
 // (owner or manager), outside ContrataCR Pro. 2026-11-28 (Yelp parity): statistics, reviews inbox and messages.
+// 2026-12-09: a business created with «Crear mi negocio» and not verified yet (draft) shows «Pendiente de verificación»
+// with the phone code step, and no «Ver ficha pública» nor «Fotos» (photos need a published place: dir_place_photo_add).
 export const dynamic='force-dynamic';
 export const metadata:Metadata={robots:{index:false,follow:false}};
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
@@ -27,17 +31,18 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
      <h2 className="text-lg font-bold">{p.name}</h2>
      <p className="text-sm text-[#52627a]">{s?(en?s.nameEn:s.nameEs):''} · {p.role==='owner'?t('Dueño','Owner'):t('Administrador','Manager')}</p>
     </div>
+    {p.status==='draft'&&<PendingVerificationBanner placeId={p.id} locale={locale} smsEnabled={DIR_CLAIM_SMS_ENABLED}/>}
     <ul className="flex flex-wrap gap-2">
      <li><a className={chip} data-business-link="stats" href={`${base}/estadisticas?lugar=${p.slug}`}>{t('Estadísticas','Statistics')}</a></li>
      <li><a className={chip} data-business-link="reviews" href={`${base}/resenas?lugar=${p.slug}`}>{t('Reseñas','Reviews')}</a></li>
      <li><a className={chip} data-business-link="offers" href={`${base}/ofertas?lugar=${p.slug}`}>{t('Promociones','Promotions')}</a></li>
-     <li><a className={chip} data-business-link="photos" href={`${base}/fotos?lugar=${p.slug}`}>{t('Fotos','Photos')}</a></li>
+     {p.status!=='draft'&&<li><a className={chip} data-business-link="photos" href={`${base}/fotos?lugar=${p.slug}`}>{t('Fotos','Photos')}</a></li>}
      <li><a className={chip} data-business-link="messages" href={`${base}/mensajes?lugar=${p.slug}`}>{t('Mensajes y cotizaciones','Messages and quotes')}</a></li>
      <li><a className={chip} href={`${base}/perfil?lugar=${p.slug}`}>{t('Contacto, horario y descripción','Contact, hours and description')}</a></li>
      {dining&&<li><a className={chip} href={`${base}/menu?lugar=${p.slug}`}>{t('Menú','Menu')}</a></li>}
      {dining&&<li><a className={chip} href={`${base}/reservas`}>{t('Reservas de mesa','Table reservations')}</a></li>}
      {p.vertical!=='banking'&&<li><a className={chip} href={`${base}/lugar`}>{t('Eventos y "Pedir"','Events and "Order"')}</a></li>}
-     <li><a data-business-public className={chip} href={`${prefix}/negocios/${p.slug}`}>{t('Ver ficha pública','Open public page')}</a></li>
+     {p.status!=='draft'&&<li><a data-business-public className={chip} href={`${prefix}/negocios/${p.slug}`}>{t('Ver ficha pública','Open public page')}</a></li>}
     </ul>
    </li>;})}</ul>}
  </main>;

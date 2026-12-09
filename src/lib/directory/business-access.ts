@@ -24,7 +24,8 @@ export async function businessContext(req:Request):Promise<{ctx:BusinessContext;
  return {ctx:{db,actor:user.id},error:null};
 }
 
-export type BusinessPlace={id:string;slug:string;name:string;vertical:string;role:'owner'|'manager'};
+/** status 'draft' = «Pendiente de verificación» (created with «Crear mi negocio», not public yet; migration 680). */
+export type BusinessPlace={id:string;slug:string;name:string;vertical:string;role:'owner'|'manager';status:string};
 /** Claimed places the account actively manages (optionally only some sections), by name. */
 export async function businessPlaces(db:BusinessDb,actor:string,verticals?:readonly string[]):Promise<BusinessPlace[]>{
  const m=await db.from('dir_place_managers').select('place_id,role').eq('user_id',actor).eq('status','active');
@@ -32,7 +33,7 @@ export async function businessPlaces(db:BusinessDb,actor:string,verticals?:reado
  const rows=(await db.from('dir_places').select('id,slug,name,vertical_id,claim_status,status').in('id',[...roles.keys()])).data??[];
  return (rows as {id:string;slug:string;name:string;vertical_id:string;claim_status:string;status:string}[])
   .filter(p=>p.claim_status==='claimed'&&p.status!=='removed'&&(!verticals||verticals.includes(p.vertical_id)))
-  .map(p=>({id:p.id,slug:p.slug,name:p.name,vertical:p.vertical_id,role:roles.get(p.id)!})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
+  .map(p=>({id:p.id,slug:p.slug,name:p.name,vertical:p.vertical_id,role:roles.get(p.id)!,status:p.status})).sort((a,b)=>a.name.localeCompare(b.name,'es'));
 }
 export const DINING_VERTICALS=['restaurant','cafe_bar'] as const;
 /** Which «Mi negocio» sections apply to these places (menu and table reservations: restaurants/cafés only). */

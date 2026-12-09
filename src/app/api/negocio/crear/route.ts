@@ -1,0 +1,57 @@
+import {createAdminClient} from '@/lib/supabase/admin';
+import {createClient} from '@/lib/supabase/server';
+import {safeGetUser} from '@/lib/supabase/get-user';
+import {enforceRateLimit} from '@/lib/rate-limit';
+import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
+import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
+import {DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
+import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
+import {buildOwnerCreate,isMissingFunction,nameWords,normName,ownerCreateIds} from '@/lib/directory/owner-create';
+
+// «Crear mi negocio» (owner 2026-12-09): POST {actionId, place, hours?, ignoreDuplicates?} → dir_place_owner_create
+// (migration 680). Signed-in only; same-origin; per-account limiter here + daily/open caps in SQL.
+// Likely duplicates (published places of the same canton sharing a significant word of the name) answer 409
+// possible_duplicates with the list, unless the person already answered "No es ninguno" (ignoreDuplicates). The same
+// normalized name in the same canton is always refused (409 duplicate_exact, also checked in SQL).
+// Answer: {placeId, slug} — the place is a DRAFT owned by the person until the phone is verified.
+type Row={slug:string;name:string;vertical_id:string;locality:string|null;admin_area_1:string|null;admin_area_2:string|null};
+export async function POST(req:Request){
+ const off=dirEnabledOnly();if(off)return off;
+ if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
+ const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión para crear su negocio.');
+ const limited=await enforceRateLimit(req,'dir-owner-create-'+user.id,10,60*60_000);if(limited)return limited;
+ let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch{return dirFail(400,'invalid');}
+ const built=buildOwnerCreate(raw);
+ if(!built.ok)return dirFail(400,'invalid_'+built.field.replace(/[^a-zA-Z0-9]/g,'').slice(0,30),'Revise los datos.');
+ const vertical=String(built.place.vertical);
+ if(!DIR_HEALTH_ENABLED&&vertical==='health')return dirFail(400,'invalid_vertical','Revise los datos.');
+ const db=createAdminClient(),name=String(built.place.name),canton=String(built.place.adminArea2);
+ const profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
+ if(profile.error)return dirFail(503,'unavailable');
+ if(!profile.data||profile.data.is_disabled)return dirFail(403,'forbidden','Sin acceso.');
+
+ // Likely duplicates in the same canton (published places only: drafts are never shown to other people).
+ const words=nameWords(name);
+ let q=db.from('dir_places').select('slug,name,vertical_id,locality,admin_area_1,admin_area_2').eq('status','published').ilike('admin_area_2',canton.replace(/[%_\\]/g,'\\$&'));
+ if(words.length)q=q.or(words.map(w=>`name_normalized.like.%${w}%`).join(','));else q=q.eq('name_normalized',normName(name));
+ if(!DIR_HEALTH_ENABLED)q=q.neq('vertical_id','health');
+ const dup=await q.order('name').limit(6);
+ if(dup.error)return dirDbError(dup.error);
+ const rows=(dup.data??[]) as Row[];
+ const en=new URL(req.url).searchParams.get('locale')==='en';
+ const items=rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id);return {slug:p.slug,name:p.name,section:s?(en?s.nameEn:s.nameEs):'',
+  area:[p.locality??p.admin_area_2,p.admin_area_1].filter(Boolean).join(', '),exact:normName(p.name)===normName(name)};});
+ if(items.some(i=>i.exact))return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
+ if(items.length&&!built.ignoreDuplicates)return Response.json({error:'Puede que su negocio ya aparezca.',reason:'possible_duplicates',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
+
+ const ids=await ownerCreateIds(user.id,built.actionId,name);
+ const r=await db.rpc('dir_place_owner_create',{p_actor:user.id,p_input:{actionId:built.actionId,placeId:ids.placeId,claimId:ids.claimId,
+  place:{...built.place,slug:ids.slug},...(built.hours.length?{hours:built.hours}:{})}});
+ if(r.error){
+  if(isMissingFunction(r.error))return dirFail(503,'migration_missing','Crear un negocio no está disponible en este momento.');
+  if(r.error.hint==='dir_place_possible_duplicate')return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items:[]},{status:409,headers:{'Cache-Control':'no-store, private'}});
+  return dirDbError(r.error);
+ }
+ const out=r.data as {placeId:string;slug:string};
+ return dirOk({ok:true,placeId:out.placeId,slug:out.slug,status:'pending_verification'});
+}

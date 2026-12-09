@@ -25,13 +25,14 @@ export async function notifyPlaceRequestDecision(db:AdminDb,input:{placeId:strin
   const act=await db.from('dir_place_actions').select('actor_id').eq('input->>action','create').eq('input->source->>id','owner')
    .eq('input->>placeId',input.placeId).limit(1).maybeSingle();
   const userId=act.data?.actor_id as string|undefined;if(act.error||!userId)return {notified:false};
-  const place=await db.from('dir_places').select('slug,name').eq('id',input.placeId).maybeSingle();
+  const place=await db.from('dir_places').select('slug,name,claim_status').eq('id',input.placeId).maybeSingle();
   if(place.error||!place.data)return {notified:false};
-  const {slug,name}=place.data as {slug:string;name:string};
+  const {slug,name,claim_status}=place.data as {slug:string;name:string;claim_status?:string};
   const type=input.decision==='publish'?'place_request_published':'place_request_rejected';
   // Stored in Spanish; the list re-renders it in the reader's language (localized-notification.ts).
   const copy=localizedNotificationCopy({type,title:'',message:'',data:{place_name:name}},'es');
-  const link=input.decision==='publish'?placeRequestClaimLink(slug):undefined;
+  // A business created with «Crear mi negocio» is already the person's (claimed): link to «Mi negocio», not to the claim.
+  const link=input.decision==='publish'?(claim_status==='claimed'?'/dashboard/negocio':placeRequestClaimLink(slug)):undefined;
   const row={id:await derivedId(`place-request-notice:${input.placeId}:${input.decision}:${userId}`),user_id:userId,type,title:copy.title,message:copy.message,
    data:{place_id:input.placeId,place_name:name,place_slug:slug,...(link?{link}:{})}};
   const ins=await db.from('notifications').upsert(row,{onConflict:'id',ignoreDuplicates:true}).select('id');
