@@ -36,7 +36,12 @@ export function defineCargaInmediataTests() {
     // Directory on (owner 2026-12-09): the hero rotates business and service slides, the first one in the first HTML.
     // Directory off: production's hero, no slides.
     const html = await page.content();
-    if (directorio) expect(html, "directory slides in the first HTML").toContain("data-home-hero-slides");
+    if (directorio) {
+      // Owner 2026-12-09: photo, fixed headline, search and the story progress bars all come with the first HTML.
+      expect(html, "directory slides in the first HTML").toContain("data-home-hero-slides");
+      expect(html, "slide progress bars in the first HTML").toContain("data-hero-slide-bars");
+      expect(html, "slide caption chip in the first HTML").toContain("data-hero-slide-chip=");
+    }
     else expect(html, "no directory slides on the home").not.toContain("data-home-hero-slides");
     await context.close();
   });

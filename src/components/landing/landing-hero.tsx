@@ -18,7 +18,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { isDuplicateServiceId } from "@/lib/directory/group-tree";
-import { HeroSlideDots, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
+import { HeroSlideBars, HeroSlideChips, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
 // location field autocompletes real addresses (not just province/cantón names).
@@ -403,7 +403,6 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   const sectionRef = useRef<HTMLElement>(null);
   const conSlides = !!slides?.length;
   const rotacion = useHeroSlides(slides ?? [], sectionRef);
-  const slideActual = conSlides ? slides![rotacion.current] : undefined;
   const [service, setService] = useState("");
   // Qué campo se está usando: ese crece (con transición) y el otro se achica.
   const [foco, setFoco] = useState<"svc" | "loc" | null>(null);
@@ -774,24 +773,31 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
           computadora, centrado. */}
       {/* Directory on: the slides replace the professional photos (FotoDeFondo is not rendered, so its photo is not preloaded). */}
       {conSlides ? <HeroSlidePhotos slides={slides!} rotation={rotacion} /> : <FotoDeFondo soloPc={soloPc} />}
+      {/* Story-style progress bars along the top of the photo (under the navbar), in the first HTML. */}
+      {conSlides && <HeroSlideBars slides={slides!} rotation={rotacion} className="absolute inset-x-3 top-1 z-20 sm:inset-x-6 lg:inset-x-[10%] lg:top-2" />}
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
       <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0", conSlides && "pointer-events-none")}>
-      {conSlides && <HeroSlideDots slides={slides!} rotation={rotacion} className="pointer-events-auto mb-2 justify-center lg:justify-start" />}
+      {/* The slide's caption (icon + name, a link to its results) at the bottom-left of the photo, just above the panel. */}
+      {conSlides && <HeroSlideChips slides={slides!} rotation={rotacion} className="mb-3" />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
-      <div className={cn("ccr-hero-entra rounded-lg bg-black/[0.32] px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:bg-black/[0.22] lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides && "pointer-events-auto")} data-hero-panel={conSlides ? "" : undefined}>
+      {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
+      <div className={cn("ccr-hero-entra rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto bg-black/45" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
       <div className="relative mx-auto max-w-3xl pb-3.5 text-center sm:pb-7 lg:mx-0 lg:text-left">
         <div>
-        {slideActual ? (
-          // Slide headline: two lines reserved on phones (one on computers), so the search never moves when it changes.
-          // The first one is drawn as it is; only a later change slides the new text in.
-          <h1
-            className="flex min-h-[2.28em] flex-col justify-end font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)] lg:min-h-[1.14em]"
-            style={{ fontSize: "clamp(1.3rem, 5.9vw, 2.6rem)", lineHeight: 1.14 }}
-            data-titular-portada=""
-          >
-            <Link key={slideActual.key} href={slideActual.href} prefetch={false} data-hero-slide-title={slideActual.key} className={cn("break-words hover:underline hover:decoration-[#7fd3f7] hover:decoration-2 hover:underline-offset-4", rotacion.changed && "motion-safe:animate-[ccr-hero-text_600ms_ease-out]")}>{slideActual.title}</Link>
-          </h1>
+        {conSlides ? (
+          // Directory on (owner 2026-12-09): ONE fixed headline that sells the company; the slides only change the photo
+          // and its caption chip, so there are not two changing texts competing.
+          <>
+            <h1
+              className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
+              style={{ fontSize: "clamp(1.3rem, 5.9vw, 2.6rem)", lineHeight: 1.14 }}
+              data-titular-portada=""
+            >
+              {t("titularDirectorio")}
+            </h1>
+            <p className="mt-1.5 text-[14px] font-medium leading-snug text-white drop-shadow sm:mt-2 sm:text-[17px]" data-hero-subtitulo="">{t("subtituloDirectorio")}</p>
+          </>
         ) : (
         <h1
           className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
@@ -848,7 +854,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                   onFocus={() => { if (abrirBuscadorCompleto("servicio")) return; setFoco("svc"); if (listaSugerencias.length > 0) setOpenSug(true); }}
                   onBlur={() => { setFoco((f) => (f === "svc" ? null : f)); setTimeout(() => setOpenSug(false), 120); }}
                   placeholder=""
-                  aria-label={t("searchPlaceholderShort")}
+                  aria-label={conSlides ? t("placeholderDirectorio") : t("searchPlaceholderShort")}
                   className="min-w-0 flex-1 bg-transparent text-[16px] text-[#162543] placeholder:text-[#6b7686] focus:outline-none sm:text-lg"
                   role="combobox"
                   aria-expanded={openSug}
@@ -861,7 +867,10 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                     nada: el toque llega al campo de abajo. */}
                 {/* «Busca» fijo y el servicio que rueda (ver RodilloDeEjemplos): encima
                     del campo vacío y sin tocar nada, el toque llega al campo. */}
-                {!service && <RodilloDeEjemplos quieto={!!service} className="pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg" />}
+                {/* Directory on: a static hint (no rotating examples in the hero; the photos already rotate). */}
+                {!service && (conSlides
+                  ? <span aria-hidden className="pointer-events-none absolute inset-y-0 left-8 right-2 flex min-w-0 items-center text-[16px] text-[#6b7686] sm:left-0 sm:text-lg">{t("placeholderDirectorio")}</span>
+                  : <RodilloDeEjemplos quieto={!!service} className="pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg" />)}
                 <SuggestionsDropdown anchorRef={pildoraRef} open={openSug} suggestions={listaSugerencias} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
               </div>
               {/* Divider + location autocomplete */}
@@ -904,7 +913,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
         {/* La otra forma de conseguir quien te ayude, en una línea: pedirlo y que te escriban. */}
         {conSlides ? (
           // Directory on (owner 2026-12-09): requests are little used, so only a small secondary text link (it wraps, never cut).
-          <p className="mt-3 text-center text-[12.5px] font-medium text-white/85 drop-shadow sm:text-[13.5px] lg:text-left" data-hero-solicitud="">
+          <p className="mt-3 text-center text-[12.5px] font-medium text-white drop-shadow sm:text-[13.5px] lg:text-left" data-hero-solicitud="">
             {t("prefiereEscriban")}{" "}
             <Link href="/publicar-solicitud" className="font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-[#7fd3f7]">{t("publiqueSolicitud")}</Link>
           </p>

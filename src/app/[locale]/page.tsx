@@ -6,6 +6,7 @@ import { LandingHero } from "@/components/landing/landing-hero";
 import { HOME_HERO_SLIDES } from "@/components/landing/home-hero-photos";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
+import { categoryIcon, sectionIcon } from "@/lib/visuals/section-visuals";
 import { FeaturedBrands } from "@/components/landing/featured-brands";
 import { HomeBestRated } from "@/components/landing/home-best-rated";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
@@ -73,7 +74,8 @@ const DATOS_ESTRUCTURADOS = (locale: string) => JSON.stringify([
 ]);
 
 /**
- * Hero slides, directory on only (owner 2026-12-09): business sections and most-searched services, alternating. Static
+ * Hero slides, directory on only (owner 2026-12-09): business sections and most-searched services, alternating; each one
+ * is a photo with a caption chip (icon + short name) linking to its results. Static
  * (no database), so the first slide comes with the first HTML. A business slide is listed only when its section is
  * public on this server. Directory off: undefined, and the hero is production's.
  */
@@ -83,7 +85,9 @@ function homeHeroSlides(locale: string) {
   return HOME_HERO_SLIDES.flatMap((s) => {
     if ("section" in s && !sections.has(s.section)) return [];
     const href = "section" in s ? `/${s.section}` : rutaDeBusqueda({ categoria: s.categoria });
-    return [{ key: s.key, title: locale === "en" ? s.en : s.es, href }];
+    // The same icon the section or service shows everywhere (section-visuals.ts), drawn here so the client gets no icon map.
+    const Icon = "section" in s ? sectionIcon(s.section) : categoryIcon(s.categoria);
+    return [{ key: s.key, title: locale === "en" ? s.en : s.es, href, icon: <Icon className="h-4 w-4 shrink-0" strokeWidth={2.2} aria-hidden /> }];
   });
 }
 

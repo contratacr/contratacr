@@ -1,11 +1,12 @@
 "use client";
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { preload } from "react-dom";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 /** `key` names the photo too: public/hero/slides/<key>-<p|l>-<width>.<avif|webp> (scripts/generate-home-hero-slides.mjs). */
-export type HeroSlide = { key: string; title: string; href: string };
+/** `title` is the short name on the caption chip; `icon` is drawn by the server (section-visuals.ts). */
+export type HeroSlide = { key: string; title: string; href: string; icon?: ReactNode };
 
 export const HERO_SLIDE_MS = 5000;
 // Two cuts of every photo: portrait 4:5 for phones (< 640 px), landscape 16:9 for tablets and computers.
@@ -43,10 +44,10 @@ function SlidePhoto({ photo, first, className, onReady }: { photo: string; first
 }
 
 /**
- * Rotation state of the home hero slides (directory on, owner 2026-12-09). The progress bar of the current slide drives
+ * Rotation state of the home hero slides (directory on, owner 2026-12-09). The progress segment of the current slide drives
  * the change (its animation end calls `advance`), so pausing that animation pauses everything:
  * - pointer over the hero, focus inside it (the search and its lists), the hero off-screen or the tab hidden pause it;
- * - prefers-reduced-motion: no automatic change at all (the first slide stays; the dots still work);
+ * - prefers-reduced-motion: no automatic change at all (the first slide stays; the bars are hidden);
  * - a horizontal swipe on the photo (not on the search) goes to the next or previous slide.
  * The automatic change waits for the next photo to be loaded, so a slide never fades into an empty box.
  */
@@ -86,9 +87,9 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
     if (!el) return () => { reduce.removeEventListener("change", sync); document.removeEventListener("visibilitychange", vis); };
     const io = new IntersectionObserver(([e]) => setOffscreen(!e?.isIntersecting), { threshold: 0.25 });
     io.observe(el);
-    // Only the panel (search) and the dots pause on hover: the photo covers the whole width, so a pointer resting
-    // anywhere on it would stop the rotation on computers. Focus pauses only inside the search form (a clicked dot keeps focus).
-    const inPanel = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("[data-hero-panel],[data-hero-slide-dots]");
+    // Only the panel (search), the bars and the chip pause on hover: the photo covers the whole width, so a pointer resting
+    // anywhere on it would stop the rotation on computers. Focus pauses only inside the search form (a clicked bar keeps focus).
+    const inPanel = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("[data-hero-panel],[data-hero-slide-bars],[data-hero-slide-chips]");
     const inForm = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("form") && el.contains(t as Node);
     const over = (e: PointerEvent) => { if (e.pointerType === "mouse") setHover(inPanel(e.target)); };
     const leave = (e: PointerEvent) => { if (e.pointerType === "mouse") setHover(false); };
@@ -156,31 +157,56 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
               i === current ? "z-10 opacity-100 transition-opacity duration-[900ms] ease-out" : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
         ) : null;
       })}
-      <span aria-hidden className="absolute inset-0 z-20 bg-[linear-gradient(to_bottom,rgba(10,20,40,0.35)_0%,rgba(10,20,40,0)_30%,rgba(10,20,40,0)_60%,rgba(10,20,40,0.35)_100%)]" />
+      {/* Legibility on any photo (owner 2026-12-09), even a white wall: a 20 % veil everywhere, darker at the top for the
+          progress bars and at the bottom for the caption chip and the panel. With the panel's own 45 % black, white text
+          over a pure white photo still reaches about 5:1 (WCAG AA 4.5:1). */}
+      <span aria-hidden className="absolute inset-0 z-20 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.2)_22%,rgba(0,0,0,0.2)_50%,rgba(0,0,0,0.6)_100%)]" />
       {slide && <Link href={slide.href} prefetch={false} tabIndex={-1} aria-hidden data-hero-slide-link={slide.key} className="absolute inset-0 z-30" />}
     </div>
   );
 }
 
 /**
- * Dots with progress: the current one fills over the slide's time (paused with the rotation). Tapping one jumps to it.
- * The bar starts empty in the first HTML and fills once the rotation starts; with reduced motion the current one is full.
+ * Progress bars at the top of the hero, like stories (owner 2026-12-09): one thin rounded segment per slide, white for the
+ * slides already shown, a 40 % white track for the rest, and the current one filling over the slide's time. They are in
+ * the first HTML and the current one fills from the first paint (the CSS animation needs no JavaScript); the rotation
+ * moves on when it ends. Paused with the rotation; tapping a segment jumps to it. Hidden with reduced motion.
  */
-export function HeroSlideDots({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
-  const { current, auto, reduced, paused, go, advance } = rotation;
+export function HeroSlideBars({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
+  const { current, reduced, paused, go, advance } = rotation;
+  const anima = slides.length > 1 && !reduced;
   return (
-    <div className={cn("flex h-4 items-center gap-1.5", className)} data-hero-slide-dots="">
+    <div className={cn("flex items-center gap-1 motion-reduce:hidden", className)} data-hero-slide-bars="">
       {slides.map((s, i) => (
-        <button key={s.key} type="button" aria-label={s.title} aria-current={i === current ? "true" : undefined} onClick={() => go(i)} className="h-4 py-1.5">
-          <span className={cn("block h-1 overflow-hidden rounded-full bg-white/45 shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-[width] duration-300", i === current ? "w-8" : "w-4")}>
+        <button key={s.key} type="button" aria-label={s.title} aria-current={i === current ? "true" : undefined} onClick={() => go(i)} className="min-w-0 flex-1 py-2">
+          <span className="block h-[3px] overflow-hidden rounded-full bg-white/40 shadow-[0_1px_3px_rgba(0,0,0,0.45)]">
             <span
               key={i === current ? `on-${current}` : "off"}
-              className={cn("block h-full rounded-full bg-white", i === current && reduced ? "w-full" : "w-0")}
-              style={i === current && auto ? { animation: `ccr-hero-progress ${HERO_SLIDE_MS}ms linear forwards`, animationPlayState: paused ? "paused" : "running" } : undefined}
-              onAnimationEnd={i === current && auto ? advance : undefined}
+              className={cn("block h-full rounded-full bg-white", i < current ? "w-full" : "w-0")}
+              style={i === current && anima ? { animation: `ccr-hero-progress ${HERO_SLIDE_MS}ms linear forwards`, animationPlayState: paused ? "paused" : "running" } : undefined}
+              onAnimationEnd={i === current && anima ? advance : undefined}
             />
           </span>
         </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Caption chip of each slide (icon + short name, linking to its results), cross-fading with the photo. All chips sit in
+ * one fixed-height box, so nothing moves when the name changes length; only the current one is visible and focusable.
+ */
+export function HeroSlideChips({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
+  const { current } = rotation;
+  return (
+    <div className={cn("relative h-9", className)} data-hero-slide-chips="">
+      {slides.map((s, i) => (
+        <Link key={s.key} href={s.href} prefetch={false} data-hero-slide-chip={s.key} tabIndex={i === current ? undefined : -1} aria-hidden={i === current ? undefined : true}
+          className={cn("absolute bottom-0 left-0 inline-flex h-9 max-w-full items-center gap-2 rounded-full bg-black/55 px-3.5 text-[14px] font-semibold text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)] backdrop-blur-[2px] transition-opacity duration-[900ms] ease-out hover:bg-black/70",
+            i === current ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")}>
+          {s.icon}<span className="whitespace-nowrap">{s.title}</span>
+        </Link>
       ))}
     </div>
   );
