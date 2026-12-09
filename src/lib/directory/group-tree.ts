@@ -54,7 +54,7 @@ const c = (key: string, es: string, en: string, rest: Omit<TreeCategory, "key" |
 
 export const GROUP_TREE: readonly TreeGroup[] = [
   { id: "hogar", es: "Hogar y jardín", en: "Home and garden", categories: [
-    c("plomeria", "Plomería, gas y agua", "Plumbing, gas and water", { icon: "shower-head", services: ["plomeria", "calentadores", "bombas_agua", "servicio_gas", "drenajes_y_alcantarillados", "captacion_y_reuso_de_agua_de_lluvia"] }),
+    c("plomeria", "Plomería, gas y agua", "Plumbing, gas and water", { icon: "shower-head", services: ["plomeria", "calentadores", "bombas_agua", "servicio_gas", "instalacion_y_certificacion_de_red_de_gl", "drenajes_y_alcantarillados", "captacion_y_reuso_de_agua_de_lluvia"] }),
     c("electricidad", "Electricidad y energía", "Electrical and energy", { icon: "zap", services: ["electricidad", "energia_solar_instalaciones", "reparacion_de_plantas_electricas", "electromecanica"] }),
     c("aire", "Aire acondicionado y refrigeración", "Air conditioning and refrigeration", { icon: "snowflake", services: ["aire_acondicionado", "refrigeracion"] }),
     c("electrodomesticos", "Electrodomésticos", "Appliance repair", { icon: "plug-zap", services: ["reparacion_electrodomesticos"] }),
@@ -219,7 +219,7 @@ const DB_GROUP_ALIASES: Readonly<Record<string, string>> = {
 export const DUPLICATE_SERVICE_IDS: Readonly<Record<string, string>> = {
   cafeteria: "cafeterias", farmacia: "farmacias", gasolinera: "gasolineras", cctv: "camaras_seguridad",
   control_plagas: "fumigacion", sublimacion_y_personalizacion: "sublimaciones", sistemas_de_seguridad: "alarmas",
-  sistemas_de_riego: "riego_automatizado", instalacion_y_certificacion_de_red_de_gl: "servicio_gas",
+  sistemas_de_riego: "riego_automatizado",
   preparacion_para_examenes_de_admision: "preparacion_universitaria", quiropodia: "podologia",
 };
 export const isDuplicateServiceId = (id: string) => id in DUPLICATE_SERVICE_IDS;
