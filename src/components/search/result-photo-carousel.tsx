@@ -9,7 +9,7 @@ import { Link } from "@/i18n/navigation";
  * Photo area of a result card with more than 3 photos (owner 2026-12-09): the same 3-column look as ResultPhotoStrip,
  * but it slides sideways through ALL the photos — touch swipe on phones, arrows on hover with a mouse, dots below.
  * - No layout shift: every slide has a fixed aspect ratio; the dots sit in a fixed-height row.
- * - Only the first photo loads eagerly; the rest are lazy.
+ * - Every photo is lazy (no remote media on first paint); the first ones load as the card nears the viewport.
  * - A tap on a photo opens the card's page (each slide is a link out of the tab order; the card's name stays the one
  *   tab stop). A swipe is a scroll, so the browser does not send a click and the link is not followed.
  * - It sits above the card's stretched link (`relative z-10`) so the finger reaches the scroller. The results sheet
@@ -53,7 +53,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
     el.scrollTo({ left: target * step(), behavior: "smooth" });
   };
 
-  const slideClass = "relative block h-full w-full";
+  const slideClass = "absolute inset-0 block";
   return (
     <div data-result-photo-carousel={photos.length} className={`group/photos relative z-10 w-full max-w-[560px] ${className}`}>
       <div
@@ -67,7 +67,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
           const image = (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}
-              <img src={src} alt="" width={360} height={300} loading={i === 0 ? "eager" : "lazy"} decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+              <img src={src} alt="" width={360} height={300} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
               {i === photos.length - 1 && more > 0 && (
                 <span data-result-thumb-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/60 text-[13px] font-bold text-white">+{more}</span>
               )}
@@ -88,7 +88,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
         onClick={() => go(active - 1)}
         disabled={active === 0}
         aria-label={en ? "Previous photos" : "Fotos anteriores"}
-        className="absolute left-1.5 top-[calc(50%-6px)] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#162543] opacity-0 shadow-md transition-opacity focus-visible:opacity-100 disabled:!opacity-0 group-hover/photos:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:flex"
+        className="absolute left-1.5 top-[calc(50%-6px)] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#162543] opacity-0 shadow-md transition-opacity focus-visible:opacity-100 disabled:pointer-events-none disabled:!opacity-0 group-hover/photos:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:flex"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden />
       </button>
@@ -97,7 +97,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
         onClick={() => go(active + 1)}
         disabled={active >= stops - 1}
         aria-label={en ? "Next photos" : "Fotos siguientes"}
-        className="absolute right-1.5 top-[calc(50%-6px)] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#162543] opacity-0 shadow-md transition-opacity focus-visible:opacity-100 disabled:!opacity-0 group-hover/photos:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:flex"
+        className="absolute right-1.5 top-[calc(50%-6px)] hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full bg-white/95 text-[#162543] opacity-0 shadow-md transition-opacity focus-visible:opacity-100 disabled:pointer-events-none disabled:!opacity-0 group-hover/photos:opacity-100 [@media(hover:hover)_and_(pointer:fine)]:flex"
       >
         <ChevronRight className="h-4 w-4" aria-hidden />
       </button>

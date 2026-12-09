@@ -1,4 +1,4 @@
-import {Camera,MapPin,Star} from 'lucide-react';
+import {MapPin,Star} from 'lucide-react';
 import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
 import type {CardExtra} from '@/lib/directory/card-extras';
 import {kindLabel} from '@/lib/directory/place-verticals';
@@ -8,6 +8,7 @@ import {placeActionSpec,resolvePlaceActions,type PlaceActionId} from '@/lib/dire
 import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {ActionButton,actionIcon} from './place-action-buttons';
 import {InfoBadge,ReadMoreText} from './result-row-parts';
+import {RowPhotos} from './row-photos';
 
 /**
  * Result row of a place in the app list (Yelp model, our colours): photo strip with a "Ver todas" tile, "1. Name",
@@ -43,12 +44,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
  const chips=[...(food?cuisineLabels(placeCuisines(item.attributes),en).slice(0,2):[]),kind,en?item.vertical.nameEn:item.vertical.nameEs].filter((x,i,a):x is string=>!!x&&a.indexOf(x)===i).slice(0,2);
  const amenities=placeAmenities(item.attributes,{verticalId:item.vertical.id}).filter(a=>a.key==='takeaway'||a.key==='delivery').map(a=>en?a.en:a.es);
  return <article data-search-item={item.key} data-place-row className="relative bg-white px-4 py-4 text-[#162543]">
-  {photos.length>0&&<ul className="scrollbar-none -mx-4 mb-3 flex snap-x scroll-pl-4 gap-2 overflow-x-auto px-4" data-row-photos aria-label={t('Fotos','Photos')}>
-   {photos.map((p,i)=><li key={p} className="shrink-0 snap-start">
-    {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={placePhotoSrc(p,320)} alt="" loading={rank<=2&&i===0?'eager':'lazy'} className="h-[132px] w-[132px] rounded-2xl bg-[#EBF5FB] object-cover"/></li>)}
-   <li className="shrink-0 snap-start"><a href={`${href}#fotos`} data-row-all-photos className="flex h-[132px] w-[132px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#EBF5FB] text-[13px] font-bold text-[#00688f]"><Camera className="h-5 w-5" aria-hidden="true"/>{t('Ver todas','See all')}</a></li>
-  </ul>}
+  {photos.length>0&&<RowPhotos photos={photos.map(p=>placePhotoSrc(p,320))} href={href} eagerFirst={rank<=2} label={t('Fotos','Photos')} allLabel={t('Ver todas','See all')}/>}
   <h3 className="text-[18px] font-extrabold leading-6"><a href={href} data-row-name className="after:absolute after:inset-0 after:z-0 after:content-['']">{rank}. {item.name}</a></h3>
   <div className="mt-1 flex items-center gap-1.5" data-row-rating>
    {rated?<>

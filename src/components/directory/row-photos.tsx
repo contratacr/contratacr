@@ -1,0 +1,39 @@
+'use client';
+import {useEffect,useRef,useState} from 'react';
+import {Camera} from 'lucide-react';
+
+/**
+ * Photos of a phone place row (PlaceResultRow): 132 px squares that swipe sideways through every photo, a «Ver todas»
+ * tile at the end and dots below (owner 2026-12-09). Above the row's stretched name link (`relative z-10`) so the
+ * finger reaches the scroller; a tap on a photo opens the place (each photo is a link out of the tab order). The inline
+ * `touch-action` beats the results sheet's `.overflow-x-auto { touch-action: pan-x }`, so a vertical scroll that starts
+ * on the photos still scrolls the list; a horizontal swipe is left to the scroller by the sheet (search-results-layout).
+ */
+export function RowPhotos({photos,href,eagerFirst,label,allLabel}:{photos:string[];href:string;eagerFirst:boolean;label:string;allLabel:string}){
+ const ref=useRef<HTMLUListElement|null>(null);
+ const [active,setActive]=useState(0);
+ useEffect(()=>{
+  const el=ref.current;if(!el)return;
+  let frame=0;
+  const onScroll=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+   const first=el.firstElementChild as HTMLElement|null;if(!first)return;
+   const step=first.getBoundingClientRect().width+(parseFloat(getComputedStyle(el).columnGap||'0')||0);
+   if(step>0)setActive(Math.min(photos.length-1,Math.max(0,Math.round(el.scrollLeft/step))));
+  });};
+  el.addEventListener('scroll',onScroll,{passive:true});
+  return()=>{el.removeEventListener('scroll',onScroll);cancelAnimationFrame(frame);};
+ },[photos.length]);
+ return <div className="relative z-10 -mx-4 mb-3">
+  <ul ref={ref} className="scrollbar-none flex snap-x scroll-pl-4 gap-2 overscroll-x-contain px-4" style={{overflowX:'auto',touchAction:'pan-x pan-y'}} data-row-photos aria-label={label}>
+   {photos.map((p,i)=><li key={p} className="shrink-0 snap-start">
+    <a href={href} tabIndex={-1} aria-hidden="true" draggable={false} className="block">
+     {/* eslint-disable-next-line @next/next/no-img-element */}
+     <img src={p} alt="" draggable={false} loading={eagerFirst&&i===0?'eager':'lazy'} className="h-[132px] w-[132px] rounded-2xl bg-[#EBF5FB] object-cover"/>
+    </a></li>)}
+   <li className="shrink-0 snap-start"><a href={`${href}#fotos`} data-row-all-photos className="flex h-[132px] w-[132px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#EBF5FB] text-[13px] font-bold text-[#00688f]"><Camera className="h-5 w-5" aria-hidden="true"/>{allLabel}</a></li>
+  </ul>
+  {photos.length>1&&<div aria-hidden="true" className="mt-2 flex h-1.5 items-center justify-center gap-1" data-row-photo-dots>
+   {photos.map((p,i)=><span key={p} className={`h-1.5 rounded-full transition-all ${i===active?'w-3 bg-[#009FD9]':'w-1.5 bg-[#c5d2de]'}`}/>)}
+  </div>}
+ </div>;
+}

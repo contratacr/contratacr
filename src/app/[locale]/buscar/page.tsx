@@ -535,11 +535,14 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // The header count is the TOTAL of cards this list shows (owner 2026-12-09), computed here on the server so the first
   // paint already carries it: the section list + the professionals of every page/infinite load (blocked ones excluded,
   // the same total the pagination uses) + the businesses mixed into page 1. Phones with the place list
-  // (PlaceResultsMobile) show only the section list, so their count is that list.
+  // (PlaceResultsMobile) show only the section list, so their count is that section's total.
   const countLabelFor = (count: number) => areaName ? t("resultsIn", { count, location: areaName }) : t("resultsInCR", { count });
-  const listTotal = sectionEntries.length + orderedResults.length + shownMix;
+  // The section list shows its first places and links to the rest ("Ver los N resultados"): it counts the section's total,
+  // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
+  const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
+  const listTotal = sectionTotal + orderedResults.length + shownMix;
   const subtitle = countLabelFor(listTotal);
-  const phoneCountLabel = placeResults ? countLabelFor(sectionEntries.length) : subtitle;
+  const phoneCountLabel = placeResults ? countLabelFor(sectionTotal) : subtitle;
   const filterInitialValues = {
     q: params.q,
     categoria: params.categoria,
