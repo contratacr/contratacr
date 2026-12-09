@@ -14,6 +14,7 @@ import { cookies } from "next/headers";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
+import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { SearchEmptyState } from "@/components/search/search-empty-state";
 import { TarjetaPublicarProyecto } from "@/components/projects/tarjeta-publicar-proyecto";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
@@ -446,6 +447,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       : selectedGroupId
         ? { kind: "group" as const, id: selectedGroupId }
         : undefined;
+  // Yelp model: a request is only offered for jobs done for the client, never for walk-in businesses (restaurants, shops...).
+  const sinSolicitudes = !!businessSection || !acceptsRequests(activeCategoryId);
   const activeProvince = selectedProvinceId
     ? PROVINCES.find((p) => p.id === selectedProvinceId)
     : undefined;
@@ -751,8 +754,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 )}
                 <SearchEmptyState
                   title={t("noResults.title")}
-                  description={t("noResults.desc")}
-                  cta={t("noResults.publishCta")}
+                  description={sinSolicitudes ? t("noResults.descSinSolicitud") : t("noResults.desc")}
+                  cta={sinSolicitudes ? undefined : t("noResults.publishCta")}
                   href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />
                 </>
@@ -814,7 +817,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                         le escriban (4-oct-2026). Solo en la última página. Va DENTRO
                         de la lista: puesta debajo, subía 332 px en computadora cuando
                         la lista —que nace a pantalla completa— se encogía a sus tarjetas. */}
-                    {currentPage === totalPages && (
+                    {currentPage === totalPages && !sinSolicitudes && (
                       <div className="mt-2 lg:mt-4">
                         <TarjetaPublicarProyecto
                           titulo={t("proyectoTarjeta.titulo")}

@@ -271,6 +271,7 @@
     "noResults": {
       "title": "No encontramos resultados",
       "desc": "Aún no hay resultados en esta zona. Pruebe otra zona o publique una solicitud.",
+      "descSinSolicitud": "Aún no hay resultados en esta zona. Pruebe otra zona.",
       "publishCta": "Publicar solicitud"
     },
     "pagination": {
@@ -2258,6 +2259,8 @@
     "openTicket": "Contactar soporte →"
   },
   "publicarProyecto": {
+    "soloNegocios": "Para {negocio} y otros negocios, búsquelos en el directorio.",
+    "verDirectorio": "Ver en el directorio",
     "errCategory": "Elija el servicio que necesita.",
     "errTitle": "El título es requerido.",
     "errDescription": "Cuéntenos brevemente qué hay que hacer.",

@@ -18,6 +18,8 @@ import { PhoneInput, isPhoneComplete } from "@/components/ui/phone-input";
 import { CedulaInput } from "@/components/ui/cedula-input";
 import { isValidId } from "@/lib/cedula";
 import { createClient } from "@/lib/supabase/client";
+import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
+import { LEGACY_BUSINESS_CATEGORIES } from "@/lib/directory/service-business-sections";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { useLocale } from "next-intl";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
@@ -95,7 +97,13 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   const searchParams = useSearchParams();
   const { user } = useAuth();
   const yaEsProfesional = canOffer(user);
-  const initialCategoryId = searchParams.get("categoria") || "";
+  const linkedCategoryId = searchParams.get("categoria") || "";
+  // Yelp model: a deep link to a walk-in business category (?categoria=restaurantes) falls back to the picker with a short note.
+  const linkedSection = acceptsRequests(linkedCategoryId) ? null : directorySectionFor(linkedCategoryId);
+  const initialCategoryId = acceptsRequests(linkedCategoryId) ? linkedCategoryId : "";
+  const linkedBusinessName = linkedSection
+    ? (LEGACY_BUSINESS_CATEGORIES[linkedCategoryId] ? getCategoryLabel(linkedCategoryId, locale) : linkedSection.replace(/-/g, " ")).toLocaleLowerCase(locale === "en" ? "en" : "es")
+    : "";
 
   const [form, setForm] = useState({
     categoryId: base?.categoryId || initialCategoryId,
@@ -384,8 +392,16 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
                     onChange={(id) => update("categoryId", id)}
                     placeholder={t("categoryPlaceholder")}
                     error={errorField === "category" ? error ?? undefined : undefined}
+                    onlyRequestable
                   />
+                  {linkedSection && !form.categoryId && (
+                    <p data-solicitud-solo-negocios className="mt-1.5 text-xs leading-relaxed text-[#4b5b70]">
+                      {t("soloNegocios", { negocio: linkedBusinessName })}{" "}
+                      <Link href={`/${linkedSection}`} className="font-semibold text-[#007fae] hover:underline">{t("verDirectorio")}</Link>
+                    </p>
+                  )}
                   <SugerenciaDeServicio
+                    soloSolicitudes
                     texto={form.description}
                     servicioActual={form.categoryId}
                     locale={locale}

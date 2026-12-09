@@ -6,6 +6,7 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { acceptsRequests, directorySectionFor } from "@/lib/data/accepts-requests";
 import { getCategoryLabel, isHealthCategory, OTHER_CATEGORY } from "@/lib/data/categories";
 import { getProvinceById, getCantonById } from "@/lib/data/cr-geography";
 import { cleanId, isValidId } from "@/lib/cedula";
@@ -115,6 +116,10 @@ export async function POST(req: NextRequest) {
     // Category is required: it routes the project to matching professionals.
     if (!categoryId) {
       return NextResponse.json({ error: "Elija una categoria para su solicitud." }, { status: 400 });
+    }
+    // Yelp model: only categories where a provider does a job for the client take requests (not restaurants, shops...).
+    if (!acceptsRequests(categoryId)) {
+      return NextResponse.json({ error: mensajeDeError(req, { es: "Esta categoría no recibe solicitudes. Para restaurantes y otros negocios, búsquelos en el directorio.", en: "This category does not take requests. For restaurants and other businesses, find them in the directory." }), code: "categoria_sin_solicitudes", section: directorySectionFor(categoryId) }, { status: 400 });
     }
     // «Solicitar cotización» desde el perfil de UN profesional: va solo a él, por /mensajes.
     if (guided && typeof body.targetProfessionalId === "string" && body.targetProfessionalId) {

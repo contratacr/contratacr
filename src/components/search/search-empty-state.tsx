@@ -15,7 +15,7 @@ import { PanelEmptyState } from "@/components/ui/content-loading";
 // SIN «LIMPIAR FILTROS» AQUÍ. La fila de pastillas de arriba ya lo tiene
 // siempre a la vista, y repetido abajo eran dos botones para lo mismo en la
 // misma pantalla: el vacío ofrece UNA salida, publicar lo que se necesita.
-export function SearchEmptyState({ title, description, cta, href }: { title: string; description: string; cta: string; href: string }) {
+export function SearchEmptyState({ title, description, cta, href }: { title: string; description: string; cta?: string; href?: string }) {
   return (
     // EN COMPUTADORA LLENA LA COLUMNA. El mapa de al lado mide
     // `calc(100vh-104px)`; la tarjeta del vacío medía 20rem y debajo quedaba
@@ -29,7 +29,7 @@ export function SearchEmptyState({ title, description, cta, href }: { title: str
         title={title}
         description={description}
         className="flex-1 lg:min-h-[20rem] lg:px-8 lg:py-12"
-        action={(
+        action={!cta || !href ? undefined : (
           // LA MISMA PASTILLA DE 44 px QUE TODO EL APP. Sin alto, el botón
           // salía aplastado —solo el texto con su relleno lateral— y era el
           // único así. Dice «Publicar proyecto», como en todo el sitio

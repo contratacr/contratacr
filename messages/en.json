@@ -271,6 +271,7 @@
     "noResults": {
       "title": "No results found",
       "desc": "There are no results in this area yet. Try another area or post a request.",
+      "descSinSolicitud": "There are no results in this area yet. Try another area.",
       "publishCta": "Post a request"
     },
     "pagination": {
@@ -2258,6 +2259,8 @@
     "openTicket": "Contact support →"
   },
   "publicarProyecto": {
+    "soloNegocios": "For {negocio} and other businesses, find them in the directory.",
+    "verDirectorio": "Open the directory",
     "errCategory": "Choose the service you need.",
     "errTitle": "The title is required.",
     "errDescription": "Tell us briefly what needs doing.",

@@ -3,6 +3,7 @@ import { assistantExternalTopics } from "@/lib/privacy/assistant-topics";
 import { NextResponse } from "next/server";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { directorySectionFor, requestRefusalMessage } from "@/lib/data/accepts-requests";
 import { cleanCache } from "@/lib/edge-cache/clean-cache";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
@@ -1813,6 +1814,18 @@ function normalizePayload(
         ctaLabel: null,
       };
     }
+    const publishSection = directorySectionFor(publishService.id);
+    if (publishSection) {
+      return {
+        ...payload,
+        action: "answer",
+        serviceId: publishService.id,
+        searchQuery: serviceLabel,
+        href: `${prefijoDeIdioma(locale)}/${publishSection}`,
+        answer: requestRefusalMessage((serviceLabel ?? "").toLocaleLowerCase(locale === "en" ? "en" : "es"), locale),
+        ctaLabel: locale === "en" ? "Open the directory" : "Abrir el directorio",
+      };
+    }
     if (!publishPlace) {
       return {
         ...payload,
@@ -2358,6 +2371,24 @@ export async function POST(req: Request) {
       categoryId: payload.serviceId ?? null,
       metadata: { provider: assistantProvider, action: noResults ? "publish_request" : payload.action ?? "answer", results: assistantProfessionals.length, confidence: documentedPayload.confidence },
     });
+
+    // Yelp model: walk-in businesses (restaurants, pharmacies...) never take requests: offer the directory instead.
+    const wouldPublish = noResults || payload.action === "publish_request";
+    const refusedSection = wouldPublish ? directorySectionFor(payload.serviceId) : null;
+    if (refusedSection) {
+      const refusedLabel = getCategoryLabel(payload.serviceId as string, locale);
+      return NextResponse.json({
+        answer: requestRefusalMessage(refusedLabel.toLocaleLowerCase(locale === "en" ? "en" : "es"), locale),
+        action: "answer",
+        serviceId: payload.serviceId ?? null,
+        searchHref: `${prefijoDeIdioma(locale)}/${refusedSection}`,
+        ctaLabel: locale === "en" ? "Open the directory" : "Abrir el directorio",
+        professionals: assistantProfessionals,
+        suggestedService,
+        selectedResultIndex: null,
+        aiProvider: workersPayload ? "workers-ai" : "local",
+      });
+    }
 
     return NextResponse.json({
       answer: assistantAnswer,

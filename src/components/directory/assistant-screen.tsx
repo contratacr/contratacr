@@ -1,5 +1,6 @@
 "use client";
 
+import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
@@ -229,7 +230,7 @@ function AssistantScreenContent() {
   }
 
   const ultimoEsAsistente = messages.length > 0 && messages[messages.length - 1].role === "assistant" && !loading;
-  const mostrarCotizar = vieneDeServicios && ultimoEsAsistente && !messages.some((m) => m.action?.kind === "publish_request");
+  const mostrarCotizar = vieneDeServicios && acceptsRequests(categoriaServicio) && ultimoEsAsistente && !messages.some((m) => m.action?.kind === "publish_request");
   const hrefCotizar = `/publicar-solicitud${categoriaServicio ? `?categoria=${encodeURIComponent(categoriaServicio)}` : ""}`;
   const sugerencias = SUGERENCIAS[lang][conjunto];
   const vacio = messages.length === 0 && !loading;

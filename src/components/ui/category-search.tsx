@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { useAnchoredPosition } from "@/components/ui/anchored-dropdown";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
+import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import {
   getAllCategories,
@@ -27,6 +28,8 @@ interface CategorySearchProps {
   clearable?: boolean;
   /** Open the picker immediately on mount (e.g. when revealed by an "add" action). */
   autoFocus?: boolean;
+  /** Only categories where a provider does a job for the client (requests/projects); hides restaurants, shops, pharmacies... */
+  onlyRequestable?: boolean;
 }
 
 export function CategorySearch({
@@ -37,6 +40,7 @@ export function CategorySearch({
   className,
   clearable = true,
   autoFocus = false,
+  onlyRequestable = false,
 }: CategorySearchProps) {
   const t = useTranslations("categorySearch");
   // Load admin-approved custom categories so they're selectable/searchable here too.
@@ -115,9 +119,11 @@ export function CategorySearch({
     return () => cancelAnimationFrame(id);
   }, [open]);
 
-  const results = searchCategories(query);
-  const allGroups = getAllCategoryGroups();
-  const allCategories = getAllCategories();
+  const results = onlyRequestable ? searchCategories(query).filter((c) => acceptsRequests(c.id)) : searchCategories(query);
+  const allCategories = onlyRequestable ? getAllCategories().filter((c) => acceptsRequests(c.id)) : getAllCategories();
+  const allGroups = onlyRequestable
+    ? getAllCategoryGroups().filter((g) => allCategories.some((c) => c.groupId === g.id))
+    : getAllCategoryGroups();
 
   // Group results by groupLabel for display. The no-query browse lists the fixed
   // groups + (if any) an "Otras categorías" group of admin-approved customs; the

@@ -3,6 +3,7 @@
 import { useDeferredValue, useMemo } from "react";
 import { Sparkles } from "lucide-react";
 import { getCategoryLabel } from "@/lib/data/categories";
+import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { servicioSugerido } from "@/lib/data/sugerir-servicio";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 
@@ -20,19 +21,22 @@ export function SugerenciaDeServicio({
   onUsar,
   locale,
   fuente,
+  soloSolicitudes = false,
 }: {
   texto: string;
   servicioActual: string;
   onUsar: (id: string) => void;
   locale: string;
   fuente: "puesto" | "descripcion";
+  /** Never suggest a category that does not take requests (restaurants, shops...). */
+  soloSolicitudes?: boolean;
 }) {
   // Sin esto la sugerencia no ve los servicios creados desde el admin (como
   // «Asistente administrativo») hasta que algo más vuelva a pintar el formulario.
   useCustomCategories();
   const diferido = useDeferredValue(texto);
   const sugerido = useMemo(() => (diferido.trim().length >= 3 ? servicioSugerido(diferido, locale) : null), [diferido, locale]);
-  if (!sugerido || sugerido === servicioActual) return null;
+  if (!sugerido || (soloSolicitudes && !acceptsRequests(sugerido)) || sugerido === servicioActual) return null;
 
   const en = locale === "en";
   const nombre = getCategoryLabel(sugerido, locale);
