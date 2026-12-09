@@ -233,9 +233,11 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
         (opens the menu) and one search bar on the first row, the sections below. The navbar's own phone row hides while this one shows (body.ccr-dir-header). */}
     <PhoneHeaderFlag navRef={navRef} floating={!!floating} />
     {spacer && <div className="hidden h-16 lg:block" aria-hidden />}
+    {floating && <FloatingStatusVeil />}
     <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:top-0 max-lg:z-[60] max-lg:flex max-lg:flex-col lg:border-b lg:border-[#162543]/10", floating
       // Floating card: fixed with equal side margins, never sticky (on a Safari reload sticky won and it hugged the left edge).
-      ? "max-lg:fixed max-lg:left-3 max-lg:right-3 max-lg:bg-transparent max-lg:pt-[calc(env(safe-area-inset-top)+10px)]"
+      // Yelp app (owner 2026-12-09): 16px side margins, just under the status bar, which shows the map behind a soft blur.
+      ? "max-lg:fixed max-lg:left-4 max-lg:right-4 max-lg:bg-transparent max-lg:pt-[calc(env(safe-area-inset-top)+6px)]"
       : "max-lg:sticky max-lg:pt-[env(safe-area-inset-top)] max-lg:shadow-[0_6px_12px_-10px_rgba(22,37,67,0.35)]", className)}>
       <ul data-quick-nav-collapsed={collapsed ? "" : undefined} className={cn(floating && "max-lg:!hidden", "mx-auto grid w-full max-w-[1920px] grid-cols-5 overflow-hidden px-1 pb-1.5 transition-[max-height,opacity,padding] duration-200 max-lg:max-h-24", collapsed && "max-lg:max-h-0 max-lg:pb-0 max-lg:opacity-0", "sm:flex sm:items-center sm:gap-0.5 sm:px-6 sm:py-1.5 lg:px-8")}>
         {items.map(({ key, href, label, icon: Icon, active }) => (
@@ -255,7 +257,9 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
           </li>
         ))}
       </ul>
-      <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 px-3 pb-1.5 pt-2 lg:hidden", floating && "rounded-xl border border-[#d7dde3] bg-white pl-2 pr-2 shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition-[padding] duration-300", floating && "py-1")}>
+      {/* Floating card (Yelp): a wide white rectangle, 6px corners, ~60px tall over the map and ~42px when the results
+          sheet is full — the height follows the sheet through --ccr-card-p (search-results-layout, .ccr-floating-card). */}
+      <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 lg:hidden", floating ? "ccr-floating-card rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.16)]" : "px-3 pb-1.5 pt-2")}>
         {/* Search and map screens (owner 2026-11-26): ← goes back to wherever the person was; straight in, to the home. */}
         {floating ? (
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}
@@ -264,7 +268,7 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
               if (window.history.length > 1 && (desdeLaApp || window.history.state?.__NA || window.history.state?.__PRIVATE_NEXTJS_INTERNALS_TREE)) window.history.back();
               else router.push("/");
             }}
-            className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[#162543]">
+            className="grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
             <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />
           </button>
         ) : (
@@ -272,7 +276,7 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
             className="group inline-flex h-10 shrink-0 items-center pr-1.5"><BrandMenuMark /></button>
         )}
         <button type="button" data-quick-nav-search onClick={() => window.dispatchEvent(new Event("ccr:open-native-search"))}
-          className={cn("flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#d7e1ea] bg-white pl-3.5 pr-3 text-left", floating && "h-auto min-h-10 border-transparent py-1 pl-1", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]")}>
+          className={cn("flex h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full border border-[#d7e1ea] bg-white pl-3.5 pr-3 text-left", floating && "h-auto min-h-9 rounded-[6px] border-transparent py-1 pl-1", "focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]")}>
           {!floating && <Search className="h-5 w-5 shrink-0 text-[#162543]" aria-hidden />}
           <span data-floating-title={floating ? "" : undefined} className={cn("min-w-0 flex-1 break-words text-[14px] leading-snug", floating ? "font-bold text-[#162543]" : "font-medium text-[#5b6b82]")}>{floating ? <><span className="font-extrabold">{floating.title}</span>{floating.subtitle && <span className="ml-1.5 font-medium text-[#6b7a8f]">{floating.subtitle}</span>}</> : unifiedSearchPlaceholder(locale, true)}</span>
         </button>
@@ -323,7 +327,8 @@ function useCollapseOnScroll() {
   return collapsed;
 }
 
-/** Professionals search (production has it in its bar): one button that moves the results sheet between map and list. */
+/** Map/list switch of the floating card (Yelp): with the map visible the list icon expands the results sheet to full;
+ *  with the sheet full the map icon brings it back to the middle detent. The two icons cross-fade with the sheet. */
 function FloatingListToggle({ labels }: { labels: { list: string; map: string } }) {
   const [list, setList] = useState(false);
   useEffect(() => {
@@ -333,10 +338,15 @@ function FloatingListToggle({ labels }: { labels: { list: string; map: string } 
   }, []);
   return (
     <button type="button" data-quick-nav-list aria-label={list ? labels.map : labels.list}
-      onClick={() => { const next = !list; setList(next); window.dispatchEvent(new CustomEvent("ccr:set-search-view", { detail: { view: next ? "list" : "map" } })); }}
-      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543]">
-      {/* On the map: the cards icon (open the result cards); on the cards: the map icon. */}
-      {list ? <MapIcon className="h-5 w-5" strokeWidth={2.2} aria-hidden /> : <LayoutList className="h-5 w-5" strokeWidth={2.2} aria-hidden />}
+      onClick={() => { const next = !list; setList(next); window.dispatchEvent(new CustomEvent("ccr:set-search-view", { detail: { view: next ? "list" : "mid" } })); }}
+      className="relative grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
+      <LayoutList className="ccr-card-icon-list col-start-1 row-start-1 h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
+      <MapIcon className="ccr-card-icon-map col-start-1 row-start-1 h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
     </button>
   );
+}
+
+/** Behind the status bar the map shows through a soft translucent blur (Yelp), never a solid white strip. */
+function FloatingStatusVeil() {
+  return <div aria-hidden data-status-veil className="ccr-status-veil pointer-events-none fixed inset-x-0 top-0 z-[59] lg:hidden" />;
 }

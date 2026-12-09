@@ -25,6 +25,7 @@ import { esServicioDelCatalogo } from "@/lib/data/categories";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
+import { attachUserLocation } from "@/lib/maps/user-location";
 
 export interface MapProfessional {
   id: string;
@@ -108,6 +109,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   const mapRef = useRef<HTMLDivElement>(null);
   const libRef = useRef<MapLibreModule | null>(null);
   const mapInstanceRef = useRef<MapLibreMap | null>(null);
+  const userLocationCleanupRef = useRef<() => void>(() => {});
   // The results sheet moved: keep the pins framed in the part of the map that is still visible (owner 2026-11-26).
   useEffect(() => {
     const onSheet = () => {
@@ -341,6 +343,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       cooperativeGestures: false,
     });
     mapInstanceRef.current = map;
+    userLocationCleanupRef.current = attachUserLocation(lib, map);
     controlsRef.current = {
       nav: new lib.NavigationControl({ showCompass: false }),
       full: new lib.FullscreenControl(),
@@ -462,6 +465,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
 
   // Remove the WebGL context when the panel unmounts.
   useEffect(() => () => {
+    userLocationCleanupRef.current();
     mapInstanceRef.current?.remove();
     mapInstanceRef.current = null;
   }, []);

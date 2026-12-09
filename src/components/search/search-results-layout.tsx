@@ -1,10 +1,10 @@
 "use client";
 
-import { useNativeApp } from "@/hooks/use-native-app";
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Map as MapIcon, RefreshCw } from "lucide-react";
+import { Loader2, Map as MapIcon, Navigation } from "lucide-react";
+import { LOCATE_ME_EVENT, MAP_USER_MOVED_EVENT } from "@/lib/maps/user-location";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
@@ -37,7 +37,8 @@ interface SearchResultsLayoutProps {
   /** En la app, la pestaña «Profesionales» tiene que abrir la BÚSQUEDA —la
    *  barra y la lista—, no el mapa: el mapa queda un gesto más abajo. */
   hojaAbiertaAlInicio?: boolean;
-  /** Phones: open on the map (Waze style) with the sheet folded to its lowest stop (owner, 2026-11-26: businesses). */
+  /** Kept for callers; no longer changes the first position: every results map (professionals and directory sections)
+   *  opens at the middle detent, map on the top ~44% (owner 2026-12-09, Yelp app). */
   mapaPrimero?: boolean;
   /** Phones: only the map and pins (owner, 2026-11-26: businesses) — the sheet keeps the filters and the count, no cards. */
   soloMapa?: boolean;
@@ -48,40 +49,78 @@ interface SearchResultsLayoutProps {
   titleRow?: { title: string; subtitle?: string; mapLabel: string; listLabel: string };
 }
 
-// Three mobile snap points: map-first, one-card browsing, and expanded.
-// The expanded height stops below "Buscar en esta zona" so that map action stays reachable.
-const MAP_PEEK = 0.16;
-const CARD_PEEK = 0.5;
-const FULL = 0.92;
-const SHEET_TOP_GAP = 58;
-const SSR_SNAP_POINTS = [MAP_PEEK, CARD_PEEK, 0.82] as const;
+// Three mobile detents, as in the Yelp app (owner 2026-12-09): PEEK (only the handle and the chips above the bottom bar,
+// sheet top at ~80%), MID (the default: the map keeps the top ~44% of the screen) and FULL (just under the compact
+// search card, with a strip of map between them). The values below are the server's first paint; after hydration they
+// are measured (mobileSheetSnapPoints).
+const MAP_PEEK = 0.2;
+const CARD_PEEK = 0.56;
+const FULL = 0.94;
+const SSR_SNAP_POINTS = [MAP_PEEK, CARD_PEEK, FULL] as const;
 // A sheet that opens extended is painted at FULL: the transform clamps it to the CSS height (ALTO_EXTENDIDO), so the
-// first paint already equals the measured extended snap — under the 124px navbar (where 0.82 clamped the same way) and
-// under the floating card, where 0.82 left it ~85px low until hydration (2026-11-27).
+// first paint already equals the measured extended snap.
 const SSR_OPEN = FULL;
+// Floating search card (phones): ~60px tall over the map, ~42px when the sheet is full; the sheet stops this far below
+// its compact bottom edge. --ccr-sheet-top-gap (globals.css) says the same in CSS for the first paint.
+const CARD_COMPACT_PX = 42;
+const CARD_SHEET_GAP = 12;
 // El alto de reposo de la hoja, en unidades del navegador: idéntico en el
 // servidor y en el teléfono, así que no hay un segundo pintado que corrija.
-const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - ${SHEET_TOP_GAP}px)`;
+const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
+// Spring-like settle without overshoot (an overshoot would slide the sheet under the search card).
+const SHEET_TRANSITION = "transform .42s cubic-bezier(.22,1,.36,1)";
 
 function mobileSheetSnapPoints(): readonly number[] {
   if (typeof window === "undefined") return SSR_SNAP_POINTS;
   const viewportHeight = window.innerHeight || 1;
-  const headerValue = getComputedStyle(document.documentElement)
-    .getPropertyValue("--ccr-native-header-height");
-  // 0px is a real height (map screens with the floating card, 2026-11-27): `|| 124` read it as missing and the open
-  // sheet re-snapped 30px lower right after arriving.
-  const parsedHeader = Number.parseFloat(headerValue);
-  const headerHeight = Number.isFinite(parsedHeader) ? parsedHeader : 124;
-  const expanded = Math.max(CARD_PEEK + 0.2, Math.min(FULL, (viewportHeight - headerHeight - SHEET_TOP_GAP) / viewportHeight));
-  const oneCard = Math.min(CARD_PEEK, expanded - 0.2);
-  // En la app el panel llega hasta el fondo y la barra flotante tapa su parte
-  // de abajo: recogido y a media altura sube ese alto para que lo que asoma
-  // (el total, los filtros, la primera tarjeta) no quede debajo de la barra.
+  const sheet = document.querySelector<HTMLElement>(".ccr-search-bottom-sheet");
+  let fullPx = sheet?.offsetHeight ?? 0;
+  if (!fullPx) {
+    // 0px is a real header height (map screens with the floating card).
+    const parsedHeader = Number.parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--ccr-native-header-height"));
+    fullPx = viewportHeight - (Number.isFinite(parsedHeader) ? parsedHeader : 124) - 58;
+  }
+  // The full detent never reaches the floating card: its compact bottom edge (a wrapped title makes it taller) + a gap.
+  const card = document.querySelector<HTMLElement>("[data-quick-nav-floating] [data-ccr-menu-row]");
+  if (card && card.getClientRects().length) {
+    const title = card.querySelector<HTMLElement>("[data-floating-title]");
+    const compact = Math.max(CARD_COMPACT_PX, (title?.offsetHeight ?? 0) + 6);
+    const sheetTop = card.getBoundingClientRect().top + compact + CARD_SHEET_GAP;
+    fullPx = Math.min(fullPx, viewportHeight - sheetTop);
+  }
+  const expanded = Math.max(0.5, Math.min(0.98, fullPx / viewportHeight));
+  const mid = Math.min(CARD_PEEK, expanded - 0.15);
+  // Peek: the handle, chips and count above the app's floating bottom bar (none in the browser).
   const barra = document.querySelector<HTMLElement>("nav.ccr-native-bottom-nav")?.offsetHeight ?? 0;
-  const reserva = barra / viewportHeight;
-  // Recogido asoman el asa, los filtros y el total (~130 px) por encima de la barra.
-  const recogido = barra ? (130 + barra) / viewportHeight : MAP_PEEK;
-  return [Math.min(Math.max(MAP_PEEK, recogido), oneCard), Math.min(oneCard + reserva, expanded - 0.1), expanded];
+  const cabecera = document.querySelector<HTMLElement>("[data-sheet-header]")?.offsetHeight ?? 110;
+  const peek = Math.max(0.12, Math.min(mid - 0.15, Math.max(MAP_PEEK, (cabecera + barra + 4) / viewportHeight)));
+  return [peek, mid, expanded];
+}
+
+// The floating search card follows the sheet (Yelp): 0 = map visible (tall card, list icon), 1 = sheet full (compact
+// card, map icon). Written straight on the card element, so dragging never re-renders React or restyles the list.
+function pintarTarjeta(h: number, points: readonly number[], arrastrando: boolean) {
+  const nav = document.querySelector<HTMLElement>("[data-quick-nav-floating]");
+  if (!nav) return;
+  const mid = points[1] ?? CARD_PEEK;
+  const full = points[points.length - 1] ?? FULL;
+  const p = Math.max(0, Math.min(1, (h - mid) / Math.max(0.01, full - mid)));
+  nav.style.setProperty("--ccr-card-p", p.toFixed(3));
+  nav.toggleAttribute("data-sheet-dragging", arrastrando);
+}
+
+// Finger speed at release (px/ms, positive = upwards), from the last ~100 ms of samples.
+type Muestra = { y: number; t: number };
+function velocidad(muestras: Muestra[]): number {
+  const last = muestras[muestras.length - 1];
+  if (!last) return 0;
+  let first = last;
+  for (let i = muestras.length - 1; i >= 0; i--) {
+    if (last.t - muestras[i].t > 100) break;
+    first = muestras[i];
+  }
+  const dt = last.t - first.t;
+  return dt > 0 ? (first.y - last.y) / dt : 0;
 }
 
 // El panel se desplaza hacia abajo para "asomar" en vez de cambiar de alto (así
@@ -89,9 +128,13 @@ function mobileSheetSnapPoints(): readonly number[] {
 // queda FUERA de la pantalla — y con él, el final de la lista: por eso no se
 // podía llegar al último profesional. Aquí se publica cuánto quedó fuera para
 // que la zona desplazable se recorte exactamente igual.
-function colocarHoja(hoja: HTMLElement | null, fuera: number, avisar = true) {
+// `h` is the visible fraction of the screen; the formula is the render's own, so a drag and a settled sheet agree.
+function transformDeHoja(h: number) {
+  return `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${h * 100}dvh)), 0)`;
+}
+function colocarHoja(hoja: HTMLElement | null, h: number, avisar = true) {
   if (!hoja) return;
-  hoja.style.transform = `translate3d(0, ${fuera * 100}dvh, 0)`;
+  hoja.style.transform = transformDeHoja(h);
   // Aviso para que la lista vuelva a medir cuánto quedó fuera de la pantalla.
   // MIENTRAS SE ARRASTRA NO: medir la lista y cambiarle el relleno en cada
   // movimiento del dedo recalculaba todas las tarjetas por cuadro (el arrastre
@@ -107,13 +150,33 @@ function empezarArrastre(hoja: HTMLElement | null) {
   if (hoja) hoja.style.transition = "none";
 }
 function terminarArrastre(hoja: HTMLElement | null) {
-  if (hoja) hoja.style.transition = "transform .18s cubic-bezier(.22,.8,.3,1)";
+  if (hoja) hoja.style.transition = SHEET_TRANSITION;
 }
 
 function snapIndex(value: number, points = mobileSheetSnapPoints()) {
   return points.reduce((nearestIndex, point, index) =>
     Math.abs(point - value) < Math.abs(points[nearestIndex] - value) ? index : nearestIndex
   , 0);
+}
+
+// Where a released gesture lands (iOS detents): the release position is projected with the finger's speed and the
+// nearest detent to that projection wins. A flick always goes at least one detent in its direction, and a strong one
+// reaches the far end (full <-> peek). A press that barely moved stays where it was.
+function resolveSnapTarget(startH: number, endH: number, speed: number): number {
+  const viewportHeight = window.innerHeight || 1;
+  const points = mobileSheetSnapPoints();
+  const last = points.length - 1;
+  const startIndex = snapIndex(startH, points);
+  const movedPx = Math.abs(endH - startH) * viewportHeight;
+  if (movedPx < 8 && Math.abs(speed) < 0.3) return points[startIndex];
+  if (Math.abs(speed) > 1.6) return speed > 0 ? points[last] : points[0];
+  let index = snapIndex(endH + (speed * 280) / viewportHeight, points);
+  if (Math.abs(speed) > 0.35) {
+    const direction = speed > 0 ? 1 : -1;
+    const adjacent = Math.max(0, Math.min(last, startIndex + direction));
+    index = direction > 0 ? Math.max(index, adjacent) : Math.min(index, adjacent);
+  }
+  return points[index];
 }
 
 /**
@@ -131,7 +194,7 @@ function snapIndex(value: number, points = mobileSheetSnapPoints()) {
  *  DESKTOP is unchanged (same `lg:` classes). The bottom-sheet wrapper is `lg:contents`, so on
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
-export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, mapaPrimero = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
+export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -177,11 +240,11 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     };
   }, [medirColaDeLista]);
 
-  // Con resultados el panel abre a media pantalla (mapa arriba, primera tarjeta
-  // a la vista). Sin resultados no hay nada que ver en el mapa y sí un aviso con
-  // su botón: abre extendido, o el botón quedaba bajo el borde de la pantalla.
+  // The panel opens at the middle detent (Yelp app, owner 2026-12-09): the map keeps the top ~44% and the list starts
+  // below it, also without results (the notice fits there). Only the app's «Profesionales» tab opens extended.
   // El valor sale de las props, así que servidor y cliente pintan lo mismo.
-  const [heightFr, setHeightFr] = useState<number>(sinResultados || hojaAbiertaAlInicio ? SSR_OPEN : mapaPrimero ? MAP_PEEK : CARD_PEEK);
+  const alturaInicial = hojaAbiertaAlInicio ? SSR_OPEN : CARD_PEEK;
+  const [heightFr, setHeightFr] = useState<number>(alturaInicial);
   // Cada cambio de posición del panel re-mide la cola (también al terminar la
   // transición con la que llega a su sitio).
   useEffect(() => {
@@ -192,19 +255,16 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
   const [dragging, setDragging] = useState(false);
   const [areaSearching, setAreaSearching] = useState(false);
   const [searchAreaVisible, setSearchAreaVisible] = useState(false);
+  // The person moved the map: the square «locate me» button shows beside «Buscar en esta zona» (Yelp).
+  const [mapMoved, setMapMoved] = useState(false);
   // The server and the first client render must use the exact same geometry.
   // Viewport-derived snap points are applied only after hydration, then kept in
   // sync when rotation or DevTools changes the available height.
   const [currentSnapPoints, setCurrentSnapPoints] = useState<readonly number[]>(SSR_SNAP_POINTS);
-  // En la app, la posición media sube el alto de la barra flotante (ver
-  // mobileSheetSnapPoints). Hasta medir, esa reserva se dice en CSS para que
-  // el primer pintado ya sea el definitivo y la hoja no se reacomode.
-  const appNativa = useNativeApp();
-  const [reservaEnCss, setReservaEnCss] = useState(true);
   const draggingRef = useRef(false);
   const startRef = useRef({ y: 0, h: CARD_PEEK });
-  const dragStartedAtRef = useRef(0);
-  const curRef = useRef<number>(sinResultados || hojaAbiertaAlInicio ? SSR_OPEN : mapaPrimero ? MAP_PEEK : CARD_PEEK);
+  const muestrasRef = useRef<Muestra[]>([]);
+  const curRef = useRef<number>(alturaInicial);
   const expandedStart = currentSnapPoints[1] ?? CARD_PEEK;
   const expandedEnd = currentSnapPoints[currentSnapPoints.length - 1] ?? FULL;
 
@@ -217,23 +277,23 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
   // y su botón quedaban abajo del borde. Había que arrastrarlo a mano para leer
   // lo que acababa de pasar.
   //
-  // Solo sube; nunca baja. Si la persona lo arrastró hacia abajo a propósito
-  // para ver el mapa, eso se respeta.
+  // Solo sube (hasta la posición media, donde el aviso ya se lee); nunca baja.
+  // Si la persona lo arrastró hacia abajo a propósito para ver el mapa, eso se respeta.
   const habiaResultados = useRef(!sinResultados);
   useEffect(() => {
     if (sinResultados && habiaResultados.current) {
-      setHeightFr((altura) => Math.max(altura, expandedEnd));
+      setHeightFr((altura) => Math.max(altura, expandedStart));
     }
     habiaResultados.current = !sinResultados;
-  }, [sinResultados, expandedEnd]);
+  }, [sinResultados, expandedStart]);
   const sheetScrollable = heightFr > (expandedStart + expandedEnd) / 2;
   const sheetFullyExpanded = sheetScrollable;
 
+  // Measured detents after hydration, on rotation and when a new search changes the card's title (it can wrap).
   useEffect(() => {
     const syncSnapPoints = () => {
       const points = mobileSheetSnapPoints();
       setCurrentSnapPoints(points);
-      setReservaEnCss(false);
       setHeightFr((height) => points[snapIndex(height, points)] ?? CARD_PEEK);
     };
     const frame = window.requestAnimationFrame(syncSnapPoints);
@@ -242,15 +302,21 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       window.cancelAnimationFrame(frame);
       window.removeEventListener("resize", syncSnapPoints);
     };
-  }, []);
+  }, [resetKey]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); });
+    const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); setMapMoved(false); });
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
+
+  useEffect(() => {
+    const onMoved = () => setMapMoved(true);
+    window.addEventListener(MAP_USER_MOVED_EVENT, onMoved);
+    return () => window.removeEventListener(MAP_USER_MOVED_EVENT, onMoved);
+  }, []);
 
   // The single-line mobile header (in the navbar) hosts the "Filtros" icon button, which
   // dispatches `ccr:open-filters`; the drawer's in-card X dispatches `ccr:close-filters`.
@@ -293,6 +359,8 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     const points = mobileSheetSnapPoints();
     const listDominant = snapIndex(heightFr, points) === points.length - 1;
     window.dispatchEvent(new CustomEvent("ccr:search-view-state", { detail: { listDominant } }));
+    // The floating card settles with the sheet (same duration and easing, see globals.css).
+    pintarTarjeta(heightFr, points, false);
   }, [heightFr]);
 
   useEffect(() => {
@@ -304,8 +372,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       curRef.current = target;
       setHeightFr(target);
       window.requestAnimationFrame(() => {
-        const max = points[points.length - 1];
-        colocarHoja(sheetRef.current, Math.max(0, max - target));
+        colocarHoja(sheetRef.current, target);
         window.dispatchEvent(new Event("resize"));
       });
     };
@@ -319,16 +386,19 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     const id = window.setTimeout(() => {
       const top = Math.round(window.innerHeight * (1 - heightFr));
       (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop = top;
-      window.dispatchEvent(new CustomEvent("ccr:sheet-change", { detail: { top, list: heightFr > 0.6 } }));
+      const points = mobileSheetSnapPoints();
+      const list = snapIndex(heightFr, points) === points.length - 1;
+      window.dispatchEvent(new CustomEvent("ccr:sheet-change", { detail: { top, list } }));
     }, 200);
     return () => window.clearTimeout(id);
   }, [heightFr]);
 
+  // view: "list" → full, "mid" → middle detent (the card's map icon), "map" → peek (show a place on the map).
   useEffect(() => {
     const setSearchView = (event: Event) => {
       const points = mobileSheetSnapPoints();
-      const requestedView = (event as CustomEvent<{ view?: "list" | "map" }>).detail?.view;
-      const target = requestedView === "list" ? points[points.length - 1] : points[0];
+      const requestedView = (event as CustomEvent<{ view?: "list" | "map" | "mid" }>).detail?.view;
+      const target = requestedView === "list" ? points[points.length - 1] : requestedView === "mid" ? points[1] : points[0];
       curRef.current = target;
       setHeightFr(target);
     };
@@ -340,21 +410,22 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
   // handle, filter chips, count — the way Yelp's panel behaves. A press that does
   // not move stays a tap (the chip still opens); the drag only takes over once the
   // finger has travelled a few pixels, and only then captures the pointer.
-  const pendingPointerRef = useRef<{ id: number; y: number; h: number; at: number } | null>(null);
+  // (Mouse and pen only: touch is handled by the panel's own listeners below.)
+  const pendingPointerRef = useRef<{ id: number; y: number; h: number } | null>(null);
   const puntosDelArrastreRef = useRef<readonly number[] | null>(null);
   function onHandleDown(e: React.PointerEvent) {
-    if (e.pointerType === "touch") return; // touch is handled by the panel's own listeners
+    if (e.pointerType === "touch") return;
     const target = e.target as HTMLElement;
     if (target.closest("input, select, textarea")) return;
-    pendingPointerRef.current = { id: e.pointerId, y: e.clientY, h: heightFr, at: performance.now() };
+    pendingPointerRef.current = { id: e.pointerId, y: e.clientY, h: heightFr };
   }
-  function beginHandleDrag(e: React.PointerEvent, pending: { id: number; y: number; h: number; at: number }) {
+  function beginHandleDrag(e: React.PointerEvent, pending: { id: number; y: number; h: number }) {
     pendingPointerRef.current = null;
     draggingRef.current = true;
     empezarArrastre(sheetRef.current);
     puntosDelArrastreRef.current = mobileSheetSnapPoints();
     startRef.current = { y: pending.y, h: pending.h };
-    dragStartedAtRef.current = pending.at;
+    muestrasRef.current = [{ y: e.clientY, t: performance.now() }];
     curRef.current = pending.h;
     try { (e.currentTarget as HTMLElement).setPointerCapture(pending.id); } catch { /* noop */ }
   }
@@ -374,29 +445,11 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     const dy = startRef.current.y - e.clientY; // up = grow
     const h = Math.min(max, Math.max(min, startRef.current.h + dy / vh));
     curRef.current = h;
-    // Move the already-laid-out sheet on the compositor layer. Animating its
-    // height would force the browser to recalculate every result card.
-    colocarHoja(sheetRef.current, Math.max(0, max - h), false);
-  }
-  // Where a released gesture lands. A short but deliberate move (≥12px) or a flick
-  // goes to the next state in that direction — Yelp-style, the panel answers the
-  // lightest intentional pull. A long drag lands on whichever state is nearest to
-  // where the finger let go, so one sweep can also go from map-first to expanded.
-  function resolveSnapTarget(startH: number, endH: number, elapsedMs: number): number {
-    const viewportHeight = window.innerHeight || 1;
-    const snapPoints = mobileSheetSnapPoints();
-    const deltaFr = endH - startH;
-    const movedPx = Math.abs(deltaFr) * viewportHeight;
-    const speed = movedPx / Math.max(1, elapsedMs);
-    const startIndex = snapIndex(startH, snapPoints);
-    if (movedPx < 12 && speed < 0.3) return snapPoints[startIndex];
-    const direction = deltaFr > 0 ? 1 : -1;
-    const adjacentIndex = Math.max(0, Math.min(snapPoints.length - 1, startIndex + direction));
-    const nearestIndex = snapIndex(endH, snapPoints);
-    // Never fall short of the adjacent state in the direction of the gesture, but
-    // let a long drag skip past it when the finger travelled that far.
-    const farther = direction > 0 ? Math.max(adjacentIndex, nearestIndex) : Math.min(adjacentIndex, nearestIndex);
-    return snapPoints[farther];
+    muestrasRef.current.push({ y: e.clientY, t: performance.now() });
+    if (muestrasRef.current.length > 12) muestrasRef.current.shift();
+    // Move the already-laid-out sheet on the compositor layer (1:1 with the pointer).
+    colocarHoja(sheetRef.current, h, false);
+    pintarTarjeta(h, snapPoints, true);
   }
 
   function onHandleUp() {
@@ -404,9 +457,10 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     if (!draggingRef.current) return;
     draggingRef.current = false;
     terminarArrastre(sheetRef.current);
-    const target = resolveSnapTarget(startRef.current.h, curRef.current, performance.now() - dragStartedAtRef.current);
+    const target = resolveSnapTarget(startRef.current.h, curRef.current, velocidad(muestrasRef.current));
     curRef.current = target;
     setHeightFr(target);
+    pintarTarjeta(target, mobileSheetSnapPoints(), false);
   }
 
   function onHandleCancel() {
@@ -418,6 +472,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     const target = snapPoints[snapIndex(startRef.current.h, snapPoints)];
     curRef.current = target;
     setHeightFr(target);
+    pintarTarjeta(target, snapPoints, false);
   }
 
   // Touch gestures on the whole panel, in one native handler (as on Yelp / Google
@@ -427,10 +482,11 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
   // happened on the filter chips. Rules, decided on the first few pixels:
   //   · mostly horizontal → leave it alone (the chip rail pans sideways);
   //   · on the header (handle, chips, count) → drag the panel;
-  //   · on the cards while the panel is not expanded → drag the panel;
-  //   · on the cards while expanded → the list scrolls, except a pull DOWN from
-  //     the very top, which collapses the panel.
-  // A press that does not move stays a tap: chips and cards still open.
+  //   · on the cards while the panel is not full → drag the panel (iOS sheet);
+  //   · on the cards while full → the list scrolls; a pull DOWN with the list at
+  //     its top drags the panel, also when the list reaches its top mid-gesture.
+  // The sheet follows the finger 1:1 and, on release, the finger's speed picks the
+  // detent (resolveSnapTarget). A press that does not move stays a tap.
   useEffect(() => {
     const sheet = sheetRef.current;
     const list = listRef.current;
@@ -438,47 +494,64 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     let startX = 0;
     let startY = 0;
     let startH = CARD_PEEK;
-    let startedAt = 0;
+    let lastY = 0;
     let inList = false;
-    let mode: "undecided" | "sheet" | "native" = "undecided";
+    let atFull = false;
+    let mode: "undecided" | "sheet" | "native" | "horizontal" = "undecided";
     let points: readonly number[] = mobileSheetSnapPoints();
+    const startSheetDrag = (y: number) => {
+      mode = "sheet";
+      draggingRef.current = true;
+      empezarArrastre(sheet);
+      startY = y;
+      startRef.current = { y, h: startH };
+      muestrasRef.current = [{ y, t: performance.now() }];
+    };
     const onStart = (e: TouchEvent) => {
-      if (!window.matchMedia("(max-width: 1023px)").matches || e.touches.length !== 1) { mode = "native"; return; }
+      if (!window.matchMedia("(max-width: 1023px)").matches || e.touches.length !== 1) { mode = "horizontal"; return; }
       const target = e.target as HTMLElement;
-      if (target.closest("input, select, textarea")) { mode = "native"; return; }
+      if (target.closest("input, select, textarea")) { mode = "horizontal"; return; }
       startX = e.touches[0].clientX;
       startY = e.touches[0].clientY;
+      lastY = startY;
       startH = curRef.current;
-      startedAt = performance.now();
       inList = list.contains(target);
       mode = "undecided";
       // Las alturas del panel se miden al tocar, no en cada movimiento.
       points = mobileSheetSnapPoints();
+      atFull = startH >= points[points.length - 1] - 0.01;
     };
     const onMove = (e: TouchEvent) => {
-      if (mode === "native" || e.touches.length !== 1) return;
+      if (mode === "horizontal" || e.touches.length !== 1) return;
       const x = e.touches[0].clientX;
       const y = e.touches[0].clientY;
-      const dyUp = startY - y;
-      const max = points[points.length - 1];
-      const min = points[0];
+      const goingDown = y > lastY;
+      lastY = y;
+      if (mode === "native") {
+        // Hand-off: the list was scrolled back to its top and the finger keeps pulling down → the sheet takes over.
+        if (inList && goingDown && list.scrollTop <= 0 && e.cancelable) { startH = curRef.current; startSheetDrag(y); }
+        else return;
+      }
       if (mode === "undecided") {
         const dx = Math.abs(x - startX);
+        const dyUp = startY - y;
         const dy = Math.abs(dyUp);
         if (dx < 4 && dy < 4) return;
-        if (dx > dy) { mode = "native"; return; }
-        mode = inList ? "native" : "sheet";
-        if (mode === "native") return;
-        draggingRef.current = true;
-        empezarArrastre(sheet);
-        startRef.current = { y: startY, h: startH };
-        dragStartedAtRef.current = startedAt;
+        if (dx > dy) { mode = "horizontal"; return; }
+        const listScrolls = inList && atFull && !(dyUp < 0 && list.scrollTop <= 0);
+        if (listScrolls) { mode = "native"; return; }
+        startSheetDrag(startY);
       }
       e.preventDefault();
       const vh = window.innerHeight || 1;
-      const h = Math.min(max, Math.max(min, startH + dyUp / vh));
+      const max = points[points.length - 1];
+      const min = points[0];
+      const h = Math.min(max, Math.max(min, startH + (startY - y) / vh));
       curRef.current = h;
-      colocarHoja(sheetRef.current, Math.max(0, max - h), false);
+      muestrasRef.current.push({ y, t: performance.now() });
+      if (muestrasRef.current.length > 12) muestrasRef.current.shift();
+      colocarHoja(sheet, h, false);
+      pintarTarjeta(h, points, true);
     };
     const onEnd = () => {
       const wasSheet = mode === "sheet";
@@ -486,9 +559,10 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       if (!wasSheet) return;
       draggingRef.current = false;
       terminarArrastre(sheet);
-      const target = resolveSnapTarget(startH, curRef.current, performance.now() - startedAt);
+      const target = resolveSnapTarget(startH, curRef.current, velocidad(muestrasRef.current));
       curRef.current = target;
       setHeightFr(target);
+      pintarTarjeta(target, points, false);
     };
     sheet.addEventListener("touchstart", onStart, { passive: true });
     sheet.addEventListener("touchmove", onMove, { passive: false });
@@ -500,8 +574,6 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       sheet.removeEventListener("touchend", onEnd);
       sheet.removeEventListener("touchcancel", onEnd);
     };
-    // resolveSnapTarget only reads refs and the viewport; it is stable enough to omit.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // The page behind the panel must not rubber-band or pan while the panel is in use.
@@ -625,9 +697,10 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             // un brinco de ~60 px en cada carga. Esta fórmula es la MISMA que ya
             // usaba `maxHeight`, así que el primer pintado ya es el definitivo.
             height: ALTO_EXTENDIDO,
-            // Never negative: the sheet only ever moves down from its laid-out place.
-            transform: `translate3d(0, max(0px, calc(${ALTO_EXTENDIDO} - ${heightFr * 100}dvh${reservaEnCss && appNativa && heightFr === CARD_PEEK ? " - var(--ccr-native-bottom-nav-height, 0px)" : ""})), 0)`,
-            transition: dragging ? "none" : "transform .18s cubic-bezier(.22,.8,.3,1)",
+            // Never negative: the sheet only ever moves down from its laid-out place, so it never rises under the
+            // floating search card (the settle has no overshoot either).
+            transform: transformDeHoja(heightFr),
+            transition: dragging ? "none" : SHEET_TRANSITION,
             willChange: "transform",
           }}
         >
@@ -647,6 +720,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             // taking it over for the header fires `lostpointercapture` on that child,
             // which bubbles here. Only the header itself losing capture ends a drag.
             onLostPointerCapture={(event) => { if (event.target === event.currentTarget) onHandleUp(); }}
+            data-sheet-header
             className="relative z-40 shrink-0 cursor-grab touch-none select-none overflow-visible rounded-t-[20px] active:cursor-grabbing lg:hidden"
           >
             <div
@@ -700,25 +774,42 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
           </div>
         </div>
         {soloMapa && floatingFilters && (
-          <div data-floating-filters className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+68px)] z-40 flex justify-center gap-2 px-4 lg:hidden">
+          <div data-floating-filters className="pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+76px)] z-40 flex justify-center gap-2 px-4 lg:hidden">
             <div className="pointer-events-auto flex gap-2">{floatingFilters}</div>
           </div>
         )}
-        {searchAreaVisible && !dragging && heightFr <= CARD_PEEK + 0.05 && (
-        <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+132px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center px-4 lg:hidden`}>
+        {/* Yelp (2.png): after the person pans or zooms, a white rectangular «Buscar en esta zona» under the search card
+            and, right beside it, a square button of the same height that recentres on the blue dot (it asks for the
+            location only when tapped). Hidden while dragging and when the sheet is full (the map is covered). */}
+        {(searchAreaVisible || mapMoved) && !dragging && snapIndex(heightFr, currentSnapPoints) < currentSnapPoints.length - 1 && (
+        <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+132px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center gap-2 px-4 lg:hidden`}>
+          {searchAreaVisible && (
           <button
             type="button"
+            data-search-this-area
             onClick={() => {
               setAreaSearching(true);
               window.dispatchEvent(new CustomEvent("ccr:search-this-area"));
             }}
             disabled={areaSearching}
-            className="pointer-events-auto inline-flex h-8 items-center justify-center gap-1.5 rounded-full border border-[#d7dde3] bg-white px-3.5 text-[12.5px] font-bold text-[#162543] shadow-sm disabled:opacity-70"
+            className="pointer-events-auto inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[5px] bg-white px-3.5 py-1.5 text-[14px] font-semibold leading-tight text-[#162543] shadow-[0_1px_6px_rgba(15,23,42,0.22)] disabled:opacity-70"
           >
-            {areaSearching ? <Loader2 className="h-3.5 w-3.5 animate-spin text-[#009FD9]" /> : <RefreshCw className="h-3.5 w-3.5" />}
-            {areaSearching
-              ? locale === "en" ? "Searching..." : "Buscando..."
-              : locale === "en" ? "Search this area" : "Buscar en esta zona"}
+            {areaSearching && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#009FD9]" aria-hidden />}
+            <span className="break-words">
+              {areaSearching
+                ? locale === "en" ? "Searching..." : "Buscando..."
+                : locale === "en" ? "Search this area" : "Buscar en esta zona"}
+            </span>
+          </button>
+          )}
+          <button
+            type="button"
+            data-locate-me
+            onClick={() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}
+            aria-label={locale === "en" ? "Center on my location" : "Centrar en mi ubicación"}
+            className="pointer-events-auto grid min-h-9 w-9 shrink-0 place-items-center self-stretch rounded-[5px] bg-white text-[#0a7cff] shadow-[0_1px_6px_rgba(15,23,42,0.22)]"
+          >
+            <Navigation className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         )}

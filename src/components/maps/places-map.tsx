@@ -15,6 +15,7 @@ import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
 import { loadPinGlyphs } from "@/lib/maps/pin-glyphs";
+import { attachUserLocation } from "@/lib/maps/user-location";
 
 export type PlacesMapPoint = {
   id: string;
@@ -260,6 +261,7 @@ export function PlacesMap({
   const mapRef = useRef<MapLibreMap | null>(null);
   const ctxRef = useRef<Ctx | null>(null);
   const mediaCleanup = useRef<() => void>(() => {});
+  const userLocationCleanup = useRef<() => void>(() => {});
   const [state, setState] = useState<"idle" | "ready" | "failed">("idle");
   const key = points.map((p) => `${p.id}:${p.lat},${p.lng}`).join("|");
   // Pins of the results loaded later by infinite scroll (ccr:places-map-add from InfiniteMore). They join the map without
@@ -304,6 +306,8 @@ export function PlacesMap({
             cooperativeGestures: cooperative,
           });
           mapRef.current = map;
+          // The results map under the phone sheet: the person's blue dot and «locate me» (Yelp).
+          if (bare) userLocationCleanup.current = attachUserLocation(lib, map);
           const clustered = cluster && points.length > 1;
           const ctx: Ctx = { lib, map, en, byId: new Map(), popup: null, popupId: null, active: null, canHover: !!window.matchMedia?.("(hover: hover)").matches,
             points: new Map([...points, ...extraRef.current].map((p) => [p.id, p])), clustered, glyph };
@@ -356,6 +360,8 @@ export function PlacesMap({
       cancelled = true;
       observer?.disconnect();
       mediaCleanup.current();
+      userLocationCleanup.current();
+      userLocationCleanup.current = () => {};
       ctxRef.current = null;
       mapRef.current?.remove();
       mapRef.current = null;

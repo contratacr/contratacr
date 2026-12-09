@@ -726,7 +726,7 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
   z-index: 80 !important;
   /* /buscar owns the viewport and does not render the native footer. Preserve
      only the intentional map-control gap above the expanded sheet. */
-  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - 58px) !important;
+  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
   overflow: hidden;
   isolation: isolate;
   background: #fff !important;
@@ -751,7 +751,7 @@ html.ccr-native-app body.ccr-native-app.ccr-native-bottom-nav-visible.ccr-native
   bottom: 0 !important;
   padding-bottom: 0 !important;
   max-height: calc(
-    var(--app-visual-viewport-height) - var(--ccr-native-header-height) - 58px
+    var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)
   ) !important;
 }
 
@@ -832,7 +832,7 @@ body.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-native-search-route) 
 html[data-keyboard-visible] body.ccr-native-app.ccr-native-bottom-nav-visible.ccr-native-search-route .ccr-search-bottom-sheet {
   bottom: 0 !important;
   padding-bottom: env(safe-area-inset-bottom) !important;
-  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - 58px) !important;
+  max-height: calc(var(--app-visual-viewport-height) - var(--ccr-native-header-height) - var(--ccr-sheet-top-gap, 58px)) !important;
 }
 
 .ccr-native-app .ccr-search-bottom-sheet::before {
@@ -2628,9 +2628,30 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
      page and the floating card peeked out behind the sheet. */
   html:has(.ccr-native-search-panel) [data-quick-nav] { visibility: hidden; }
   html:has(.ccr-native-search-panel) body { overflow: hidden; }
-  /* «Buscar en esta zona» sits under the floating search card. */
+  /* «Buscar en esta zona» + locate sit just under the floating search card (card: safe-area + 6px, 60px tall). */
   html:has([data-quick-nav-floating]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 76px) !important; }
-  html:has([data-floating-filters]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 108px) !important; }
+  html:has([data-floating-filters]) .ccr-search-area-pill { top: calc(env(safe-area-inset-top) + 116px) !important; }
+  /* Yelp search card (owner 2026-12-09): ~60px over the map, ~42px with the results sheet full. --ccr-card-p (0..1) is
+     written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
+     height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
+  .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); transition: min-height .42s cubic-bezier(.22,1,.36,1); }
+  .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s cubic-bezier(.22,1,.36,1); }
+  .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s cubic-bezier(.22,1,.36,1); }
+  [data-sheet-dragging] .ccr-floating-card,
+  [data-sheet-dragging] .ccr-floating-card .ccr-card-icon-list,
+  [data-sheet-dragging] .ccr-floating-card .ccr-card-icon-map { transition: none; }
+  /* The full results sheet stops under the COMPACT card with a strip of map between them (card top safe-area + 6px,
+     compact 42px, 12px gap). The sheet's CSS height uses it from the first paint. */
+  html:has([data-quick-nav-floating]) { --ccr-sheet-top-gap: calc(env(safe-area-inset-top) + 60px); }
+  /* Status bar area over the map: a soft translucent blur that fades out, never a solid white strip. */
+  .ccr-status-veil {
+    height: calc(env(safe-area-inset-top) + 18px);
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0.62), rgba(255, 255, 255, 0));
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+    -webkit-mask-image: linear-gradient(to bottom, #000 55%, transparent);
+    mask-image: linear-gradient(to bottom, #000 55%, transparent);
+  }
   html body.ccr-dir-header .ccr-search-results-layout { height: calc(100dvh - var(--ccr-native-header-height, 126px)) !important; padding-top: 0 !important; }
 }
 
