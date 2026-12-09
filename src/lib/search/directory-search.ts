@@ -42,8 +42,12 @@ export function directorySectionLabel(section: string, locale: string): string {
 }
 
 const PLACEHOLDER_CLASSIC = { es: "¿Qué servicio está buscando?", en: "What service are you looking for?" };
-const PLACEHOLDER_SHORT = { es: "Profesionales o lugares", en: "Professionals or places" };
-const PLACEHOLDER_FULL = { es: "Busque profesionales o lugares", en: "Search professionals or places" };
+/** Examples alternate business, service, business, service (static: first paint is final, no location or permission needed). */
+const PLACEHOLDER_SHORT = { es: "Restaurantes, electricista, farmacias", en: "Restaurants, electrician, pharmacies" };
+const PLACEHOLDER_FULL = {
+  es: "Restaurantes, electricista, veterinarias, plomería, farmacias, limpieza de casas, supermercados, mecánico",
+  en: "Restaurants, electrician, vets, plumbing, pharmacies, house cleaning, supermarkets, mechanic",
+};
 /** Desktop navbar field (QA 2026-11-28): it shares the bar with «Ubicación» and was clipped to «Profesionales o lug» at
  * 1280 px (narrower still at 1024). One word always fits; the field's aria-label keeps the full meaning. */
 const PLACEHOLDER_COMPACT = { es: "Buscar", en: "Search" };

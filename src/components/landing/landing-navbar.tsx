@@ -2720,6 +2720,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
               const dy = Math.abs(e.changedTouches[0].clientY - start.y);
               if (dx > 55 && dx > dy * 1.5) setMobileOpen(false);
             }}
+            // Curtain from the top, turning X and options falling in (globals.css); reduced motion disables it there.
+            data-menu-cortina=""
             className={cn(
               // One full-screen surface: header and options enter together.
               // Once open, only the options scroll; the close control stays put.
