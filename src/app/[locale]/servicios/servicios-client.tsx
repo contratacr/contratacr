@@ -34,6 +34,7 @@ import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
+import { subcategoriesOf, subcategoryByKey, subcategoryHref, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
 
 /**
  * Services first (owner 2026-12-02): the directory sections (restaurants, pharmacies, parking...) are categories of this
@@ -80,7 +81,7 @@ const DIRECTORY_GROUP_LABELS: Record<string, { es: string; en: string }> = {
   profesional: { es: "Servicios para empresas", en: "Business services" },
 };
 
-export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string | null }) {
+export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: { catalogoInicial: string | null; subcategoryCounts?: SubcategoryCounts | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
   // pre-renderiza en una capa de módulos donde el registro de servicios está
   // vacío: pintaba el catálogo fijo y, al hidratar, los diez grupos cambiaban de
@@ -119,9 +120,15 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
     const extra = on.filter((s) => !CURATED_PLACE_SECTIONS.includes(s));
     return [...CURATED_PLACE_SECTIONS.filter((s) => on.includes(s)), ...extra].filter((s) => DIRECTORY_SECTION_LABELS[s] && placeSection(s));
   }, [directorySections]);
+  // Taxonomy step 1 (2026-12-09): the subcategories of Tiendas, Restaurantes and Cafés ("lugar:tiendas:moda") are rows right
+  // after their section. Static list; the counts came with the page (server), so a subcategory with fewer than 5 places is
+  // already left out of the first paint.
+  const lugarIds = useCallback((section: string) => [`${LUGAR}${section}`,
+    ...subcategoriesOf(section).filter((x) => subcategoryShown(x, subcategoryCounts)).map((x) => `${LUGAR}${x.key}`)], [subcategoryCounts]);
   const en = locale === "en";
-  const etiqueta = (id: string) => esLugar(id) ? ((DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id) : getCategoryLabel(id, locale);
-  const enlace = (id: string) => esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
+  const subcategoria = (id: string) => (esLugar(id) ? subcategoryByKey(id.slice(LUGAR.length)) : null);
+  const etiqueta = (id: string) => subcategoria(id) ? subcategoria(id)![en ? "en" : "es"] : esLugar(id) ? ((DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id) : getCategoryLabel(id, locale);
+  const enlace = (id: string) => subcategoria(id) ? subcategoryHref(subcategoria(id)!) : esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
   const icono = (id: string) => esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : categoryIcon(id);
   const groups = useMemo(() => {
     void categoryCatalogVersion;
@@ -155,7 +162,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
     const gruposDeLugares = [...GRUPOS_DE_LUGARES, { ...GRUPO_OTROS_LUGARES, secciones: placeSectionsShown.filter((x) => !enUso.has(x)) }]
       .map((g) => {
         const secciones = g.secciones.filter((x) => placeSectionsShown.includes(x));
-        return { key: g.key, enGrupo: g.en_grupo, Icon: sectionIcon(secciones[0] ?? ""), label: locale === "en" ? g.en : g.es, ids: secciones.map((x) => `${LUGAR}${x}`) };
+        return { key: g.key, enGrupo: g.en_grupo, Icon: sectionIcon(secciones[0] ?? ""), label: locale === "en" ? g.en : g.es, ids: secciones.flatMap(lugarIds) };
       })
       .filter((g) => g.ids.length > 0);
     // Service trades first, then the places. Places of a themed group go inside the service group of the same theme (same name,
@@ -168,7 +175,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
       else sueltos.push(g);
     }
     return [...gruposDeServicios.map((g) => (fusionados.has(g.key) ? { ...g, ids: [...g.ids, ...fusionados.get(g.key)!] } : g)), ...sueltos];
-  }, [categoryCatalogVersion, directorySections, locale, placeSectionsShown]);
+  }, [categoryCatalogVersion, directorySections, locale, placeSectionsShown, lugarIds]);
   const categoriesById = useMemo(
     () => {
       void categoryCatalogVersion;
@@ -179,10 +186,10 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
   const normalizedQuery = normalizeText(query.trim());
   const matchedIds = useMemo(() => {
     if (!normalizedQuery) return null;
-    const lugares = placeSectionsShown.map((x) => `${LUGAR}${x}`).filter((id) => normalizeText(etiqueta(id)).includes(normalizedQuery));
+    const lugares = placeSectionsShown.flatMap(lugarIds).filter((id) => normalizeText(etiqueta(id)).includes(normalizedQuery));
     return new Set([...searchCategories(query, locale).map((category) => category.id), ...lugares]);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- etiqueta only depends on the locale
-  }, [locale, normalizedQuery, query, placeSectionsShown]);
+  }, [locale, normalizedQuery, query, placeSectionsShown, lugarIds]);
   const visibleGroups = useMemo(() => groups
     .map((group) => ({
       ...group,

@@ -44,8 +44,8 @@ export async function loadPinIcons(): Promise<(key: PinIconKey) => string> {
   };
 }
 
-/** Directory places maps: verticalId → glyph SVG (same icons, same renderer). */
-export async function loadPinGlyphs(): Promise<(verticalId: string) => string> {
+/** Directory places maps: verticalId (or the pin's subcategory key, "tiendas:moda") → glyph SVG (same icons, same renderer). */
+export async function loadPinGlyphs(): Promise<(verticalId: string, visual?: string) => string> {
   const icons = await loadPinIcons();
-  return (verticalId: string) => icons({ kind: "vertical", id: verticalId });
+  return (verticalId: string, visual?: string) => icons(visual ? { kind: "section", id: visual } : { kind: "vertical", id: verticalId });
 }

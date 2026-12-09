@@ -29,6 +29,8 @@ export type PlacesMapPoint = {
   rank?: number;
   /** Directory vertical (restaurant, pharmacy…): the pin shows its section icon (and its rank on a badge). */
   verticalId?: string;
+  /** Icon key of the pin (section-visuals.ts `section:variant`, e.g. "tiendas:moda"); without it, the vertical's section icon. */
+  visual?: string;
   /** Mini-card data (same card as the professionals map): plain name, «sección · tipo», rating. */
   name?: string;
   sub?: string;
@@ -59,7 +61,7 @@ type Ctx = {
   /** Grouped into count bubbles (GeoJSON source) or one marker per point. */
   clustered: boolean;
   /** verticalId → icon SVG of the pin (null when no point has a vertical). */
-  glyph: ((verticalId: string) => string) | null;
+  glyph: ((verticalId: string, visual?: string) => string) | null;
 };
 
 function highlightCard(id: string, on: boolean, scroll: boolean) {
@@ -138,7 +140,7 @@ function hoverProximity(ctx: Ctx, e: React.MouseEvent) {
 function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): Marker {
   const interactive = !!p.href;
   // Every place pin carries its section icon; a numbered one adds the number on a badge (pins.ts, owner 2026-12-09).
- const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId) : undefined;
+ const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId, p.visual) : undefined;
   const el = teardropEl(p.rank ?? "", p.label, interactive ? "a" : "button", glyph);
   el.title = p.label;
   if (p.href) (el as HTMLAnchorElement).href = p.href;

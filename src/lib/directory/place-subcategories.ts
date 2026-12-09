@@ -1,0 +1,111 @@
+import { MIN_VALUE_PLACES } from "./section-filters";
+
+/**
+ * Subcategories of the place sections (taxonomy study 2026-12-09, rollout step 1: menus and pages on the CURRENT data, no
+ * migration). Each one is a filter URL that already works (`/tiendas?kind=clothes,shoes,jewelry`, `/restaurantes?cuisine=pizza`,
+ * `/restaurantes?soda=1`, `/cafes?kind=bar,pub`); only existing `attributes.kind` values and cuisine slugs are used, so
+ * parseSearchParams never rejects a link. Its icon is the `section:variant` entry of lib/visuals/section-visuals.ts (key),
+ * the same in /servicios, the /tiendas picker and the map pins. Plain module: server pages and client screens import it.
+ * A subcategory with fewer than MIN_VALUE_PLACES places is hidden (counts from the server, never fetched on the client).
+ */
+export type SubcategorySection = "tiendas" | "restaurantes" | "cafes";
+export type PlaceSubcategory = {
+  /** `section:variant`: id of its icon in section-visuals.ts and of its row in /servicios. */
+  key: string;
+  section: SubcategorySection;
+  es: string;
+  en: string;
+  /** Existing section filter: kind values, cuisine slugs (OR) or the soda flag. */
+  kinds?: readonly string[];
+  cuisines?: readonly string[];
+  soda?: true;
+};
+
+const tienda = (v: string, es: string, en: string, kinds: string[]): PlaceSubcategory => ({ key: `tiendas:${v}`, section: "tiendas", es, en, kinds });
+const cocina = (v: string, es: string, en: string, cuisines: string[]): PlaceSubcategory => ({ key: `restaurantes:${v}`, section: "restaurantes", es, en, cuisines });
+
+export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
+  // Restaurants by type. «Sodas y comida típica» is the soda flag (710 places): the SQL joins soda and cuisine with AND, so
+  // adding cuisine=comida-tipica to the same link would narrow it instead of widening it.
+  { key: "restaurantes:sodas", section: "restaurantes", es: "Sodas y comida típica", en: "Sodas and Costa Rican food", soda: true },
+  cocina("pizza", "Pizza", "Pizza", ["pizza"]),
+  cocina("pollo", "Pollo", "Chicken", ["pollo"]),
+  cocina("hamburguesas", "Hamburguesas", "Burgers", ["hamburguesas"]),
+  cocina("mariscos", "Mariscos", "Seafood", ["mariscos"]),
+  cocina("mexicana", "Mexicana", "Mexican", ["mexicana"]),
+  cocina("china", "China", "Chinese", ["china"]),
+  cocina("italiana", "Italiana", "Italian", ["italiana"]),
+  cocina("japonesa", "Japonesa y sushi", "Japanese and sushi", ["japonesa"]),
+  cocina("carnes", "Carnes y parrilla", "Steak and grill", ["carnes"]),
+  cocina("sandwiches", "Sándwiches y desayunos", "Sandwiches and breakfast", ["sandwiches", "desayunos"]),
+  cocina("asiatica", "Asiática", "Asian", ["asiatica"]),
+  // Cafés: bars and bakeries/desserts as their own categories (same filters and icons as «Más categorías»).
+  { key: "cafes:cafeterias", section: "cafes", es: "Cafeterías", en: "Coffee shops", kinds: ["cafe", "coffee_shop"] },
+  { key: "cafes:bares", section: "cafes", es: "Bares", en: "Bars", kinds: ["bar", "pub"] },
+  { key: "cafes:postres", section: "cafes", es: "Panaderías y postres", en: "Bakeries and desserts", kinds: ["bakery", "ice_cream"] },
+  // Stores split by what they sell. «Otra tienda» (other) stays only in /tiendas.
+  tienda("moda", "Moda", "Fashion", ["clothes", "shoes", "jewelry"]),
+  tienda("tecnologia", "Tecnología y celulares", "Technology and phones", ["mobile_phone", "electronics", "computer"]),
+  tienda("hogar", "Hogar y decoración", "Home and decor", ["furniture", "appliance"]),
+  tienda("deportes", "Deportes y bicicletas", "Sports and bicycles", ["sports", "bicycle"]),
+  tienda("libros", "Libros y papelería", "Books and stationery", ["books", "stationery"]),
+  tienda("regalos", "Regalos, juguetes y fiestas", "Gifts, toys and parties", ["gift", "toys"]),
+  tienda("floristerias", "Floristerías", "Florists", ["florist"]),
+  tienda("departamentos", "Tiendas por departamentos y bazares", "Department and variety stores", ["department_store", "variety_store"]),
+];
+
+export const subcategoryByKey = (key: string) => PLACE_SUBCATEGORIES.find((s) => s.key === key) ?? null;
+export const subcategoriesOf = (section: string) => PLACE_SUBCATEGORIES.filter((s) => s.section === section);
+
+/** URL parameters of a subcategory (the others are cleared so two subcategories never stack). */
+export function subcategoryParams(s: PlaceSubcategory): { kind: string | undefined; cuisine: string | undefined; soda: string | undefined } {
+  return { kind: s.kinds?.join(","), cuisine: s.cuisines?.join(","), soda: s.soda ? "1" : undefined };
+}
+export function subcategoryHref(s: PlaceSubcategory): string {
+  // Plain k=v (values are [a-z_-]): the same URL as «Más categorías» (/cafes?kind=bar,pub), not kind=bar%2Cpub.
+  return `/${s.section}?${Object.entries(subcategoryParams(s)).flatMap(([k, v]) => (v ? [`${k}=${v}`] : [])).join("&")}`;
+}
+
+const sameSet = (a: readonly string[] | undefined, csv: string | undefined) => {
+  const b = String(csv ?? "").split(",").filter(Boolean);
+  return (a?.length ?? 0) === b.length && b.length > 0 && b.every((x) => a!.includes(x));
+};
+/** The subcategory the current filters are exactly (kind / cuisine / soda), or null. */
+export function activeSubcategory(section: string, values: Record<string, string | undefined>): PlaceSubcategory | null {
+  const soda = values.soda === "1" || values.soda === "true";
+  return subcategoriesOf(section).find((s) =>
+    s.soda ? soda && !values.kind && !values.cuisine
+      : s.kinds ? sameSet(s.kinds, values.kind) && !values.cuisine && !soda
+        : sameSet(s.cuisines, values.cuisine) && !values.kind && !soda) ?? null;
+}
+
+/** Places per subcategory key; null = unknown (then every subcategory is shown). */
+export type SubcategoryCounts = Record<string, number>;
+/** Counts from the section data: kind counts (dir_facets) and cuisine/soda counts (dir_section_filter_stats). Cuisine
+ * counts are summed, so a place with two listed cuisines counts twice: only used against the minimum. */
+export function subcategoryCounts(data: { kinds?: Partial<Record<SubcategorySection, { value: string | number; count: number }[] | undefined>>; cuisines?: { value: string; count: number }[]; soda?: number }): SubcategoryCounts {
+  const out: SubcategoryCounts = {};
+  for (const s of PLACE_SUBCATEGORIES) {
+    if (s.kinds) {
+      const list = data.kinds?.[s.section];
+      if (list) out[s.key] = list.filter((x) => s.kinds!.includes(String(x.value))).reduce((n, x) => n + x.count, 0);
+    } else if (s.cuisines) {
+      if (data.cuisines) out[s.key] = data.cuisines.filter((x) => s.cuisines!.includes(x.value)).reduce((n, x) => n + x.count, 0);
+    } else if (s.soda && typeof data.soda === "number") out[s.key] = data.soda;
+  }
+  return out;
+}
+/** Shown when its count is unknown or reaches the minimum; `keep` (the active one) always stays. */
+export const subcategoryShown = (s: PlaceSubcategory, counts: SubcategoryCounts | null, keep?: string | null) =>
+  s.key === keep || !counts || counts[s.key] == null || counts[s.key] >= MIN_VALUE_PLACES;
+
+/** Icon key of one place for its map pin: the active subcategory, else the first one its data matches, else its section. */
+export function placeVisualKey(section: string | null, attributes: Record<string, unknown>, active?: PlaceSubcategory | null): string | null {
+  if (!section) return null;
+  if (active && active.section === section) return active.key;
+  const kind = typeof attributes.kind === "string" ? attributes.kind : null;
+  const cuisines = Array.isArray(attributes.cuisines) ? attributes.cuisines.filter((x): x is string => typeof x === "string") : [];
+  const hit = subcategoriesOf(section).find((s) =>
+    s.kinds ? !!kind && s.kinds.includes(kind) : s.cuisines ? cuisines.some((c) => s.cuisines!.includes(c)) : s.soda ? attributes.soda === true : false);
+  return hit?.key ?? section;
+}

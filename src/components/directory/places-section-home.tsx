@@ -20,6 +20,8 @@ import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu,type ChipToggle} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
+import {activeSubcategory,subcategoriesOf,subcategoryCounts,subcategoryParams,subcategoryShown} from '@/lib/directory/place-subcategories';
+import {SubcategoryPicker} from './subcategory-picker';
 
 /**
  * LOCAL PRO ONLY (multivertical F6): landing of a places section (/restaurantes, /farmacias, /supermercados,
@@ -157,6 +159,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const openNowToggle=toggles.find(x=>x.key==='open-now');
  // «Cafés y bares» is shown as two tiles (owner 2026-11-26): with the kind filter the title says which one.
  const kindsOn=String(values.kind??'').split(',');
+ // Taxonomy step 1 (2026-12-09): a page filtered to exactly one subcategory (Moda, Pizza, Bares...) carries its name.
+ const sub=activeSubcategory(section,values),subTitle=sub?(en?sub.en:sub.es):null;
  const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Cafés'):null):null;
  const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const total=facets?.total??null,where=values.canton??values.province;
@@ -166,7 +170,14 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
  // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
  const extras=await placeCardExtras(places.map(p=>p.slug));
- const points=placeMapPoints(places,locale);
+ const points=placeMapPoints(places,locale,1,true,sub);
+ // /tiendas: the store categories at the top of the results (same SSR answer: kind counts of dir_facets, which do not depend
+ // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
+ const subOptions=section==='tiendas'?subcategoriesOf(section):[];
+ const subCounts=facets?.facets?.kind?subcategoryCounts({kinds:{tiendas:facets.facets.kind}}):null;
+ const picker=subOptions.length?<SubcategoryPicker section={section} en={en} label={t('Categorías de tiendas','Store categories')} allLabel={t('Todas las tiendas','All stores')}
+  allActive={!values.kind} allHref={link({kind:undefined})} activeKey={sub?.key??null}
+  items={subOptions.filter(x=>subcategoryShown(x,subCounts,sub?.key))} hrefOf={x=>link(subcategoryParams(x))}/>:null;
  const filtersLabel=t('Filtros','Filters');
  // Group headings of the single filters panel on phones (the chips show the current value instead).
  const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
@@ -179,7 +190,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  return <div className="ccr-buscar-pagina flex min-h-screen flex-col bg-white" data-places-home={section}>
   <LandingNavbar forceCompactSearch mobileSearch/>
   <div className="ccr-navbar-spacer hidden h-16 lg:block" aria-hidden/>
-  <DirectoryQuickNav floating={{title:cafesTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
+  <DirectoryQuickNav floating={{title:subTitle??cafesTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],subtitle:'Costa Rica',back:t('Volver al inicio','Back to home'),listToggle:{list:t('Ver lista','Show list'),map:t('Ver mapa','Show map')}}}/>
   {/* Title row: the same strip as /profesionales (accent bar · H1 · count · chips). Phones carry the title in the sheet. */}
   <div className="hidden bg-white lg:block">
    <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">
@@ -200,6 +211,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
      limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={items.length===0}
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
+      {picker}
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}

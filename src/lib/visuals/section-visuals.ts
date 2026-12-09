@@ -1,7 +1,10 @@
 import {
   Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer, Heart,
   HeartPulse, Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
-  Store, Utensils, Wrench, Car, Plane, GraduationCap, Scissors, type LucideIcon,
+  Store, Utensils, Wrench, Car, Plane, GraduationCap, Scissors,
+  // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
+  ChefHat, CookingPot, Drumstick, EggFried, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Library, Pizza, Shirt,
+  ShoppingBasket, Smartphone, Sofa, Soup, Volleyball, Wine, type LucideIcon,
 } from "lucide-react";
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
@@ -28,6 +31,19 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "cafes:cafeterias": { photo: "1495474472287-4d71bcdd2085", icon: Coffee },
   "cafes:bares": { photo: "1514362545857-3bc16c4c7d1b", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: IceCream },
+  // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
+  "restaurantes:sodas": { photo: null, icon: ChefHat },
+  "restaurantes:pizza": { photo: null, icon: Pizza },
+  "restaurantes:pollo": { photo: null, icon: Drumstick },
+  "restaurantes:hamburguesas": { photo: null, icon: Hamburger },
+  "restaurantes:mariscos": { photo: null, icon: Fish },
+  "restaurantes:mexicana": { photo: null, icon: Flame },
+  "restaurantes:china": { photo: null, icon: Soup },
+  "restaurantes:italiana": { photo: null, icon: Wine },
+  "restaurantes:japonesa": { photo: null, icon: FishSymbol },
+  "restaurantes:carnes": { photo: null, icon: Ham },
+  "restaurantes:sandwiches": { photo: null, icon: EggFried },
+  "restaurantes:asiatica": { photo: null, icon: CookingPot },
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
   pulperias: { photo: "1604719312566-8912e9227c6a", icon: Store },
   ferreterias: { photo: "1581783898377-1c85bf937427", icon: Hammer },
@@ -47,6 +63,15 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   lavacar: { photo: "1754296577179-0e14f78a1262", icon: Droplets },
   atracciones: { photo: "1432405972618-c60b0225b8f9", icon: Mountain },
   tiendas: { photo: "1528698827591-e19ccd7bc23d", icon: ShoppingBag },
+  // Store categories (?kind=, existing attributes.kind values). Icon only.
+  "tiendas:moda": { photo: null, icon: Shirt }, // same label as the service group «Moda» → its icon
+  "tiendas:tecnologia": { photo: null, icon: Smartphone },
+  "tiendas:hogar": { photo: null, icon: Sofa },
+  "tiendas:deportes": { photo: null, icon: Volleyball },
+  "tiendas:libros": { photo: null, icon: Library },
+  "tiendas:regalos": { photo: null, icon: Gift },
+  "tiendas:floristerias": { photo: null, icon: Flower },
+  "tiendas:departamentos": { photo: null, icon: ShoppingBasket },
   "centros-comerciales": { photo: "1567958451986-2de427a4a0be", icon: Building2 },
   "mercados-y-carnicerias": { photo: "1488459716781-31db52582fe9", icon: Beef },
   tramites: { photo: "1555848962-6e79363ec58f", icon: FileText },
