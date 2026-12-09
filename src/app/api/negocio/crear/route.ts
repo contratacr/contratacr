@@ -4,7 +4,7 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
-import {DIR_HEALTH_ENABLED} from '@/lib/directory/feature-flags';
+import {DIR_HEALTH_ENABLED,healthKindPublic} from '@/lib/directory/feature-flags';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {buildOwnerCreate,isMissingFunction,nameWords,normName,ownerCreateIds} from '@/lib/directory/owner-create';
 
@@ -14,7 +14,7 @@ import {buildOwnerCreate,isMissingFunction,nameWords,normName,ownerCreateIds} fr
 // possible_duplicates with the list, unless the person already answered "No es ninguno" (ignoreDuplicates). The same
 // normalized name in the same canton is always refused (409 duplicate_exact, also checked in SQL).
 // Answer: {placeId, slug} — the place is a DRAFT owned by the person until the phone is verified.
-type Row={slug:string;name:string;vertical_id:string;locality:string|null;admin_area_1:string|null;admin_area_2:string|null};
+type Row={slug:string;name:string;vertical_id:string;locality:string|null;admin_area_1:string|null;admin_area_2:string|null;kind:string|null};
 export async function POST(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  if(!proSameOrigin(req))return dirFail(403,'origin','Origen no autorizado.');
@@ -24,7 +24,8 @@ export async function POST(req:Request){
  const built=buildOwnerCreate(raw);
  if(!built.ok)return dirFail(400,'invalid_'+built.field.replace(/[^a-zA-Z0-9]/g,'').slice(0,30),'Revise los datos.');
  const vertical=String(built.place.vertical);
- if(!DIR_HEALTH_ENABLED&&vertical==='health')return dirFail(400,'invalid_vertical','Revise los datos.');
+ // Ópticas (2026-12-09): with Salud off only the public health kinds (optician) can be created; every other one is refused.
+ if(vertical==='health'&&!healthKindPublic((built.place.attributes as Record<string,unknown>|undefined)?.kind))return dirFail(400,'invalid_vertical','Revise los datos.');
  const db=createAdminClient(),name=String(built.place.name),canton=String(built.place.adminArea2);
  const profile=await db.from('profiles').select('is_disabled').eq('id',user.id).maybeSingle();
  if(profile.error)return dirFail(503,'unavailable');
@@ -32,14 +33,15 @@ export async function POST(req:Request){
 
  // Likely duplicates in the same canton (published places only: drafts are never shown to other people).
  const words=nameWords(name);
- let q=db.from('dir_places').select('slug,name,vertical_id,locality,admin_area_1,admin_area_2').eq('status','published').ilike('admin_area_2',canton.replace(/[%_\\]/g,'\\$&'));
+ let q=db.from('dir_places').select('slug,name,vertical_id,locality,admin_area_1,admin_area_2,kind:attributes->>kind').eq('status','published').ilike('admin_area_2',canton.replace(/[%_\\]/g,'\\$&'));
  if(words.length)q=q.or(words.map(w=>`name_normalized.like.%${w}%`).join(','));else q=q.eq('name_normalized',normName(name));
- if(!DIR_HEALTH_ENABLED)q=q.neq('vertical_id','health');
- const dup=await q.order('name').limit(6);
+ // With Salud off the non-public health rows are dropped below, so ask for more first (they must not crowd out real duplicates).
+ const dup=await q.order('name').limit(DIR_HEALTH_ENABLED?6:20);
  if(dup.error)return dirDbError(dup.error);
- const rows=(dup.data??[]) as Row[];
+ // Health places other than the public kinds stay out while Salud is off (filtered here: the query already has its own OR).
+ const rows=((dup.data??[]) as Row[]).filter(p=>p.vertical_id!=='health'||healthKindPublic(p.kind)).slice(0,6);
  const en=new URL(req.url).searchParams.get('locale')==='en';
- const items=rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id);return {slug:p.slug,name:p.name,section:s?(en?s.nameEn:s.nameEs):'',
+ const items=rows.map(p=>{const s=PLACE_SECTIONS.find(x=>x.id===p.vertical_id),optica=!DIR_HEALTH_ENABLED&&p.vertical_id==='health';return {slug:p.slug,name:p.name,section:optica?(en?'Opticians':'Ópticas'):s?(en?s.nameEn:s.nameEs):'',
   area:[p.locality??p.admin_area_2,p.admin_area_1].filter(Boolean).join(', '),exact:normName(p.name)===normName(name)};});
  if(items.some(i=>i.exact))return Response.json({error:'Este negocio ya aparece en ContrataCR.',reason:'duplicate_exact',items},{status:409,headers:{'Cache-Control':'no-store, private'}});
  if(items.length&&!built.ignoreDuplicates)return Response.json({error:'Puede que su negocio ya aparezca.',reason:'possible_duplicates',items},{status:409,headers:{'Cache-Control':'no-store, private'}});

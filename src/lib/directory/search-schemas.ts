@@ -117,6 +117,8 @@ const common={
  q:z.string().trim().max(100).optional(),
  lat:z.coerce.number().min(-90).max(90).optional(),lng:z.coerce.number().min(-180).max(180).optional(),
  radiusKm:z.coerce.number().min(0.1).max(100).optional(),
+ /** «Buscar en esta zona» (2026-12-09): the visible map, minLng,minLat,maxLng,maxLat (see parseBbox). */
+ bbox:z.string().max(80).optional(),
  sort:z.enum(SEARCH_SORTS).optional(),
  cursor:z.string().max(600).optional(),
  limit:int(1,50).optional(),
@@ -125,7 +127,29 @@ const common={
 const RESERVED=new Set(Object.keys(common));
 
 export type SearchRequest={vertical:SearchVertical;q:string|null;filters:Record<string,unknown>;lat:number|null;lng:number|null;radiusKm:number|null;
- sort:SearchSort;cursor:SearchCursor|null;limit:number};
+ sort:SearchSort;cursor:SearchCursor|null;limit:number;
+ /** The search is a map area (bbox): lat/lng/radiusKm are its centre and reach, not the person's position. */area:boolean};
+
+export type MapBbox={w:number;s:number;e:number;n:number};
+/** `bbox=minLng,minLat,maxLng,maxLat` (up to 6 decimals). Null when malformed or inverted (a wide map is capped by bboxCircle). */
+export function parseBbox(value:string|null|undefined):MapBbox|null{
+ if(!value||!/^-?\d{1,3}(\.\d{1,6})?(,-?\d{1,3}(\.\d{1,6})?){3}$/.test(value))return null;
+ const [w,s,e,n]=value.split(',').map(Number) as [number,number,number,number];
+ if(Math.abs(s)>90||Math.abs(n)>90||Math.abs(w)>180||Math.abs(e)>180||w>=e||s>=n)return null;
+ return {w,s,e,n};
+}
+/**
+ * Centre and reach of a map area, in the parameters dir_search already takes (p_lat, p_lng, p_radius_km: a hard filter
+ * since 536). The circle through the corners covers the whole visible map; capped at the 100 km dir_search accepts.
+ * No new SQL: the area search works on every database.
+ */
+export function bboxCircle(b:MapBbox):{lat:number;lng:number;radiusKm:number}{
+ const lat=(b.s+b.n)/2,lng=(b.w+b.e)/2,rad=Math.PI/180;
+ const dLat=(b.n-lat)*rad,dLng=(b.e-lng)*rad;
+ const h=Math.sin(dLat/2)**2+Math.cos(lat*rad)*Math.cos(b.n*rad)*Math.sin(dLng/2)**2;
+ const km=2*6371*Math.asin(Math.min(1,Math.sqrt(h)));
+ return {lat:Math.round(lat*1e5)/1e5,lng:Math.round(lng*1e5)/1e5,radiusKm:Math.min(100,Math.max(0.1,Math.ceil(km*10)/10))};
+}
 export type SearchParseError={ok:false;reason:'invalid'|'vertical'|'location'|'cursor'|'sort'|'product';field?:string};
 
 function filterSchema(vertical:SearchVertical){
@@ -159,6 +183,9 @@ export function parseSearchParams(params:URLSearchParams,{facets=false}:{facets?
  for(const [k,v] of params){if(k in raw||k in filterRaw)return {ok:false,reason:'invalid',field:k};(RESERVED.has(k)?raw:filterRaw)[k]=v;}
  const base=z.object(common).strict().safeParse(raw);if(!base.success)return {ok:false,reason:'invalid',field:String(base.error.issues[0]?.path[0]??'')};
  const b=base.data;
+ // A map area replaces the position and the distance for the reach of this search (the person's lat/lng stay in the URL).
+ let area=false;
+ if(b.bbox!=null){const box=parseBbox(b.bbox);if(!box)return {ok:false,reason:'location',field:'bbox'};Object.assign(b,bboxCircle(box));area=true;}
  const prepared=prepareDirectoryText(b.q??'',b.vertical??null);
  const vertical=b.vertical??prepared.vertical;if(!vertical)return {ok:false,reason:'vertical'};
  if((b.lat==null)!==(b.lng==null)||(b.radiusKm!=null&&b.lat==null))return {ok:false,reason:'location'};
@@ -180,7 +207,7 @@ export function parseSearchParams(params:URLSearchParams,{facets=false}:{facets?
  let cursor:SearchCursor|null=null;
  if(!facets&&b.cursor){cursor=decodeCursor(b.cursor);if(!cursor||cursor.sort!==sort)return {ok:false,reason:'cursor'};}
  const clean=Object.fromEntries(Object.entries(filters.data).filter(([,v])=>v!==undefined));
- return {ok:true,vertical,q:prepared.text||null,filters:clean,lat:b.lat??null,lng:b.lng??null,radiusKm:b.radiusKm??null,sort,cursor,limit:b.limit??SEARCH_PAGE_SIZE};
+ return {ok:true,vertical,q:prepared.text||null,filters:clean,lat:b.lat??null,lng:b.lng??null,radiusKm:b.radiusKm??null,sort,cursor,limit:b.limit??SEARCH_PAGE_SIZE,area};
 }
 
 // Generic words that only name the vertical (removed from the text once the vertical is known) and connectors.

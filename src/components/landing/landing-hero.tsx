@@ -14,11 +14,17 @@ import { resolveCategoryIntent } from "@/lib/data/categories";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { RodilloDeEjemplos } from "@/components/landing/rodillo-de-ejemplos";
+import { useSiteFeatures } from "@/components/site-features";
+import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
+import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
+import { isDuplicateServiceId } from "@/lib/directory/group-tree";
 import { HeroSlideDots, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
 // location field autocompletes real addresses (not just province/cantón names).
 type AddressSuggestion = { type: "address"; placeId: string; label: string };
+// Directory on (2026-12-09): the hero list also offers businesses (sections, subcategories, views), each one a link to its page.
+type HeroSuggestion = SearchSuggestion | { type: "place"; id: string; label: string; href: string };
 const GMAPS_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? "";
 
 
@@ -232,10 +238,13 @@ function SuggestionsDropdown({
 }: {
   anchorRef: RefObject<HTMLElement | null>;
   open: boolean;
-  suggestions: SearchSuggestion[];
+  suggestions: HeroSuggestion[];
   activeIdx: number;
-  onPick: (s: SearchSuggestion) => void;
+  onPick: (s: HeroSuggestion) => void;
 }) {
+  const en = useLocale() === "en";
+  // Directory off: the tag stays as production («Servicio» in both languages).
+  const conDirectorio = useSiteFeatures().directorySections.length > 0;
   const show = open && suggestions.length > 0;
   const pos = useAnchoredRect(anchorRef, show, 240);
   if (!show || !pos || typeof document === "undefined") return null;
@@ -252,7 +261,7 @@ function SuggestionsDropdown({
     >
       {visibles.map((s, i) => (
         <button
-          key={`c-${s.id}`}
+          key={`${s.type === "place" ? "p" : "c"}-${s.id}`}
           type="button"
           role="option"
           aria-selected={i === activeIdx}
@@ -268,8 +277,8 @@ function SuggestionsDropdown({
           <span className="flex-1 min-w-0">
             <span className="block text-sm leading-snug text-[#162543] break-words">{s.label}</span>
           </span>
-          <span className="text-[10px] uppercase tracking-wide text-gray-300 shrink-0">
-            Servicio
+          <span className="text-[10px] uppercase tracking-wide text-gray-300 shrink-0" data-suggestion-type={s.type}>
+            {s.type === "place" ? (en ? "Business" : "Negocio") : conDirectorio && en ? "Service" : "Servicio"}
           </span>
         </button>
       ))}
@@ -468,6 +477,15 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
     return () => window.clearTimeout(id);
   }, [router]);
   const nearMeActiveLabel = t("nearMeActive");
+  // Directory on: businesses (local matches) together with the services of /api/search/suggestions, one row per concept;
+  // the directory row wins a tie («Farmacias» opens the section). Directory off: the services only, as production.
+  const { directorySections } = useSiteFeatures();
+  const listaSugerencias: HeroSuggestion[] = (() => {
+    if (!directorySections.length) return suggestions;
+    const places: HeroSuggestion[] = suggestDirectoryPlaces(service, directorySections, locale, 4).map((p) => ({ type: "place", id: p.key, label: p.label, href: p.href }));
+    const services = suggestions.filter((x) => !isDuplicateServiceId(x.id)).slice(0, 5);
+    return dedupeSuggestionsByConcept<HeroSuggestion>([...services, ...places], (x) => x.label, (x) => x.type === "place").slice(0, 8);
+  })();
 
   // Debounced service suggestion fetch as the user types
   useEffect(() => {
@@ -535,8 +553,24 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
     return () => clearTimeout(id);
   }, [location, nearMeActiveLabel]);
 
-  // The first selection fills its field; the second submits with fresh values.
-  function selectSuggestion(s: SearchSuggestion) {
+  // Where a business link goes with the location already chosen (province/canton by name, or the position).
+  function ubicacionDeNegocios(): DirectoryLocation {
+    const picked = pickedAddrRef.current;
+    if (picked && picked.label === location && (picked.provinceId || picked.lat != null)) return { provinceId: picked.provinceId, cantonId: picked.cantonId, lat: picked.lat, lng: picked.lng };
+    const nearMe = nearMeRef.current;
+    if (nearMe && location === nearMeActiveLabel) return { lat: nearMe.lat, lng: nearMe.lng };
+    const loc = locationSel && locationSel.label === location ? locationSel : resolveLocation(location);
+    if (!loc) return {};
+    return loc.type === "province" ? { provinceId: loc.id } : { provinceId: loc.provinceId, cantonId: loc.id };
+  }
+
+  // The first selection fills its field; the second submits with fresh values. A business opens its page at once.
+  function selectSuggestion(s: HeroSuggestion) {
+    if (s.type === "place") {
+      setOpenSug(false);
+      startBusqueda(() => router.push(withDirectoryLocation(s.href, ubicacionDeNegocios())));
+      return;
+    }
     recienElegidoRef.current = true;
     setService(s.label);
     setServiceSel(s);
@@ -674,8 +708,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.nativeEvent.isComposing) return;
     if (e.key === "Enter") { e.preventDefault(); runSearch(); return; }
-    if (openSug && suggestions.length > 0) {
-      if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx(i => Math.min(i + 1, suggestions.length - 1)); }
+    if (openSug && listaSugerencias.length > 0) {
+      if (e.key === "ArrowDown") { e.preventDefault(); setActiveIdx(i => Math.min(i + 1, listaSugerencias.length - 1)); }
       else if (e.key === "ArrowUp") { e.preventDefault(); setActiveIdx(i => Math.max(i - 1, 0)); }
       else if (e.key === "Escape") setOpenSug(false);
     }
@@ -811,7 +845,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                   ref={servicioInputRef}
                   enterKeyHint="search"
                   onKeyDown={handleKeyDown}
-                  onFocus={() => { if (abrirBuscadorCompleto("servicio")) return; setFoco("svc"); if (suggestions.length > 0) setOpenSug(true); }}
+                  onFocus={() => { if (abrirBuscadorCompleto("servicio")) return; setFoco("svc"); if (listaSugerencias.length > 0) setOpenSug(true); }}
                   onBlur={() => { setFoco((f) => (f === "svc" ? null : f)); setTimeout(() => setOpenSug(false), 120); }}
                   placeholder=""
                   aria-label={t("searchPlaceholderShort")}
@@ -828,7 +862,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                 {/* «Busca» fijo y el servicio que rueda (ver RodilloDeEjemplos): encima
                     del campo vacío y sin tocar nada, el toque llega al campo. */}
                 {!service && <RodilloDeEjemplos quieto={!!service} className="pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg" />}
-                <SuggestionsDropdown anchorRef={pildoraRef} open={openSug} suggestions={suggestions} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
+                <SuggestionsDropdown anchorRef={pildoraRef} open={openSug} suggestions={listaSugerencias} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
               </div>
               {/* Divider + location autocomplete */}
               {/* EN EL TELÉFONO, UNA SOLA LÍNEA (3-oct-2026): tocarla abre el

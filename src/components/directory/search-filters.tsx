@@ -52,8 +52,9 @@ function Text({name,label,values,list,placeholder}:{name:string;label:string;val
 
 /** `panel`: rendered inside the places filters drawer (places-search-view.tsx), which brings its own title and close
  * button; the fields are then always open (no «Filtros» fold) and the buttons sit side by side. */
-export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=false,sortOnDesktopOnly=false}:{vertical:SearchVertical;values:Values;facets?:DirectoryFacets['facets']|null;locale:string;action:string;sorts?:SearchSort[];panel?:boolean;
- /** Phones choose the order in the panel's «Ordenar» group (places-search-controls); the select stays for desktop and still submits. */sortOnDesktopOnly?:boolean}){
+export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=false,sortOnDesktopOnly=false,openNowOnDesktopOnly=false}:{vertical:SearchVertical;values:Values;facets?:DirectoryFacets['facets']|null;locale:string;action:string;sorts?:SearchSort[];panel?:boolean;
+ /** Phones choose the order in the panel's «Ordenar» group (places-search-controls); the select stays for desktop and still submits. */sortOnDesktopOnly?:boolean;
+ /** Phones switch «Abierto ahora» in the panel's «Opciones» group (2026-12-09: it was shown twice); the checkbox stays for desktop and still submits. */openNowOnDesktopOnly?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,any=t('Cualquiera','Any');
  const listing=isListingVertical(vertical),priceMode=placePriceMode(vertical);
  // Price sorts: listings and restaurants always; pharmacies/supermarkets only once a product is typed; never fuel stations.
@@ -65,7 +66,7 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
  const money=(n:number)=>proMoney(Math.round(n),en);
  const provinces=facets?.province?.map(p=>String(p.value))??[];
  // Filters the person set (the free text «q» and the order are not filters): shown on the phone «Filtros (n)» button.
- const activeFilters=Object.entries(values).filter(([k,v])=>!!v&&!['q','sort','cursor','page','lat','lng'].includes(k)).length;
+ const activeFilters=Object.entries(values).filter(([k,v])=>!!v&&!['q','sort','cursor','page','lat','lng','bbox'].includes(k)).length;
  const grid=panel?'grid grid-cols-1 gap-3':'grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1';
  const kinds=placeSection(vertical)?.kinds??[],example=PRODUCT_EXAMPLE[vertical]??PRODUCT_EXAMPLE.supermercados!;
  return <form method="get" action={action} role="search" aria-label={t('Buscar y filtrar','Search and filter')} className={`space-y-4 text-[#162543] ${panel?'':'rounded-2xl border border-slate-200 bg-white p-4'}`} data-search-filters={vertical}>
@@ -73,6 +74,8 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
   {sectionExtraFilters(vertical).map(k=>values[k]?<input key={k} type="hidden" name={k} value={values[k]}/>:null)}
   {/* 2026-11-29 (602): minimum rating, price level and offers are chips too; kept the same way. */}
   {!listing&&(['ratingMin','priceLevel','offers'] as const).map(k=>values[k]?<input key={k} type="hidden" name={k} value={values[k]}/>:null)}
+  {/* «Buscar en esta zona» (2026-12-09): the map area stays while other filters change. */}
+  {!listing&&values.bbox&&<input type="hidden" name="bbox" value={values.bbox}/>}
   <label className={field}>{t('¿Qué busca?','What are you looking for?')}
    <input type="search" name="q" maxLength={100} defaultValue={values.q??''} className={input} enterKeyHint="search"/></label>
   {(()=>{const fields=<>
@@ -136,7 +139,7 @@ export function SearchFilters({vertical,values,facets,locale,action,sorts,panel=
   {!listing&&<fieldset className="space-y-2">
    <legend className="mb-2 text-base font-bold lg:text-sm">{t('Horario','Opening hours')}</legend>
    {(vertical==='lugares'||vertical==='agencias')&&<Select name="vertical" label={t('Sección','Section')} options={vertical==='agencias'?['vehicle_dealer','real_estate']:['restaurant','fuel','pharmacy','grocery','vehicle_dealer','real_estate',...PLACE_SECTIONS.filter(x=>x.added).map(x=>x.id)]} values={values} facet={facets?.vertical} en={en} anyLabel={t('Todas','All')}/>}
-   <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="openNow" value="1" defaultChecked={values.openNow==='1'||values.openNow==='true'} className="h-5 w-5"/>
+   <label className={`flex min-h-11 items-center gap-3 text-sm ${openNowOnDesktopOnly?'max-lg:hidden':''}`}><input type="checkbox" name="openNow" value="1" defaultChecked={values.openNow==='1'||values.openNow==='true'} className="h-5 w-5"/>
     {t('Abierto ahora','Open now')}{facets?.openNow!=null?` (${facets.openNow})`:''}</label>
    <label className="flex min-h-11 items-center gap-3 text-sm"><input type="checkbox" name="open24h" value="1" defaultChecked={values.open24h==='1'||values.open24h==='true'} className="h-5 w-5"/>
     {t('Abierto 24 horas','Open 24 hours')}{facets?.open24h!=null?` (${facets.open24h})`:''}</label>

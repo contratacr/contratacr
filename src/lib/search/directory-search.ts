@@ -1,6 +1,8 @@
 import { VERTICAL_VOCABULARY, matchVerticals, normalizeIntentText, type DirectoryVertical } from "@/lib/directory/vertical-vocabulary";
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { PROVINCES } from "@/lib/data/cr-geography";
+import { PLACE_SUBCATEGORIES } from "@/lib/directory/place-subcategories";
+import { TREE_VIEWS, treeLinkHref } from "@/lib/directory/group-tree";
 
 // ONE SEARCH FOR EVERYTHING (owner, 2026-11-19, Yelp style): the header/home
 // search finds professional services AND the place directory. Client-safe (no
@@ -59,6 +61,33 @@ export function unifiedSearchPlaceholder(locale: string, directoryOn: boolean, s
   return (short === "compact" ? PLACEHOLDER_COMPACT : short ? PLACEHOLDER_SHORT : PLACEHOLDER_FULL)[l];
 }
 
+/**
+ * Rolling examples of the home hero search with the directory on (2026-12-09): businesses alternate with services
+ * («Busque restaurantes», «Busque electricidad», «Busque farmacias»…), like the directory-nav placeholder. Static and in
+ * this order, so the first word painted by the server is the final one. Only sections that are on.
+ */
+const HERO_BUSINESS_EXAMPLES: { section: string; es: string; en: string }[] = [
+  { section: "restaurantes", es: "restaurantes", en: "restaurants" },
+  { section: "farmacias", es: "farmacias", en: "pharmacies" },
+  { section: "supermercados", es: "supermercados", en: "supermarkets" },
+  { section: "veterinarias", es: "veterinarias", en: "vets" },
+  { section: "ferreterias", es: "ferreterías", en: "hardware stores" },
+  { section: "gasolineras", es: "gasolineras", en: "fuel stations" },
+];
+export function heroBusinessExamples(enabled: readonly string[], locale: string): string[] {
+  const l = idiomaDe(locale);
+  return HERO_BUSINESS_EXAMPLES.filter((x) => enabled.includes(x.section)).map((x) => x[l]);
+}
+/** business, service, business, service… (the business goes first). */
+export function alternateExamples(businesses: readonly string[], services: readonly string[]): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < Math.max(businesses.length, services.length); i++) {
+    if (businesses[i]) out.push(businesses[i]);
+    if (services[i]) out.push(services[i]);
+  }
+  return [...new Set(out)];
+}
+
 const termsBySection = new Map<string, string[]>();
 function sectionTerms(section: string): string[] {
   let terms = termsBySection.get(section);
@@ -96,6 +125,80 @@ export function suggestDirectorySections(text: string, enabled: readonly string[
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .slice(0, limit)
     .map(({ section }) => ({ section, label: directorySectionLabel(section, locale) }));
+}
+
+export type DirectoryPlaceSuggestion = { key: string; label: string; href: string };
+
+/** Shared stem of two accent-free words («deportivas» / «deportes» → 6). */
+function sharedStem(a: string, b: string): number {
+  let i = 0;
+  while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  return i;
+}
+const LINK_WORDS_IGNORED = new Set(["y", "and", "de", "del", "la", "el", "los", "las", "por", "para", "otra", "otro"]);
+/** How well the typed words name a subcategory or view label (0: not at all). */
+function linkScore(typedWords: string[], typed: string, labels: string[]): number {
+  let score = 0;
+  for (const raw of labels) {
+    const label = normalizeIntentText(raw);
+    if (!label) continue;
+    if (label === typed) score = Math.max(score, 4);
+    else if (label.startsWith(typed)) score = Math.max(score, 3);
+    const words = label.split(" ").filter((w) => !LINK_WORDS_IGNORED.has(w));
+    for (const t of typedWords) {
+      if (t.length < 3) continue;
+      for (const w of words) {
+        if (w.startsWith(t) || (t.length >= 5 && w.length >= 5 && sharedStem(t, w) >= 5)) score = Math.max(score, 2);
+      }
+    }
+  }
+  return score;
+}
+
+/**
+ * Directory rows of the unified search suggestions (home hero, directory on, 2026-12-09): the sections («Restaurantes»,
+ * «Farmacias»), the place subcategories of the sections that are on («Pizza», «Deportes y bicicletas») and the filtered
+ * views of the group tree («Ópticas», reachable while Salud is off). Each one links to its own page. Local, no request.
+ */
+export function suggestDirectoryPlaces(text: string, enabled: readonly string[], locale: string, limit = 4): DirectoryPlaceSuggestion[] {
+  const typed = normalizeIntentText(text);
+  if (typed.length < 3 || !enabled.length) return [];
+  const l = idiomaDe(locale);
+  const typedWords = typed.split(" ").filter((w) => w && !LINK_WORDS_IGNORED.has(w));
+  const sections = suggestDirectorySections(text, enabled, locale, limit).map((x) => ({ key: `section:${x.section}`, label: x.label, href: `/${x.section}`, score: 5 }));
+  const links: (DirectoryPlaceSuggestion & { score: number })[] = [];
+  for (const sub of PLACE_SUBCATEGORIES) {
+    if (!enabled.includes(sub.section)) continue;
+    const score = linkScore(typedWords, typed, [sub.es, sub.en]);
+    const href = treeLinkHref(sub.key);
+    if (score > 0 && href) links.push({ key: sub.key, label: sub[l], href, score });
+  }
+  for (const [key, view] of Object.entries(TREE_VIEWS)) {
+    const score = linkScore(typedWords, typed, [view.es, view.en]);
+    const href = treeLinkHref(key);
+    if (score > 0 && href) links.push({ key, label: view[l], href, score });
+  }
+  links.sort((a, b) => b.score - a.score);
+  return [...sections, ...links].slice(0, limit).map(({ key, label, href }) => ({ key, label, href }));
+}
+
+/** A directory page (section, subcategory or view href) with the location in the parameters it reads (province and canton by name, lat/lng). */
+export function withDirectoryLocation(href: string, location: DirectoryLocation = {}): string {
+  const [path, query = ""] = href.split("?");
+  const params = new URLSearchParams(query);
+  const province = location.provinceId ? PROVINCES.find((p) => p.id === location.provinceId) : undefined;
+  if (province) {
+    params.set("province", province.name);
+    const canton = location.cantonId ? province.cantons.find((c) => c.id === location.cantonId) : undefined;
+    if (canton) params.set("canton", canton.name);
+  }
+  if (location.lat != null && location.lng != null && Number.isFinite(location.lat) && Number.isFinite(location.lng)) {
+    params.set("lat", location.lat.toFixed(5));
+    params.set("lng", location.lng.toFixed(5));
+  }
+  // Plain commas, like the links of «Más categorías» (/cafes?kind=bar,pub).
+  const out = params.toString().replace(/%2C/g, ",");
+  return out ? `${path}?${out}` : path;
 }
 
 // Free text sent WITHOUT picking a suggestion goes to a directory section only

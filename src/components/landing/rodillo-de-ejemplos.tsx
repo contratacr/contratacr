@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { getAllCategories, getCategoryLabel } from "@/lib/data/categories";
 import { oficiosDeArranque } from "@/lib/data/oficios-de-arranque";
 import { cn } from "@/lib/utils";
+import { useSiteFeatures } from "@/components/site-features";
+import { alternateExamples, heroBusinessExamples } from "@/lib/search/directory-search";
 
 /**
  * «Busca» FIJO Y EL SERVICIO RUEDA (3-oct-2026). Lo usan el buscador de la
@@ -16,11 +18,18 @@ import { cn } from "@/lib/utils";
  *    cambiarlo al montar sería un salto sin animación.
  *  - La palabra nueva aparece subiendo y fundiéndose (una sola a la vez), como un
  *    rodillo; cada 3 s, en 0,8 s. Se detiene con `quieto` (alguien escribe).
+ *  - Con el directorio encendido (2026-12-09) alterna negocio y servicio
+ *    («restaurantes», «electricidad», «farmacias»…), como el buscador del
+ *    directorio. El primero es un negocio fijo: el servidor ya lo pinta.
  */
 export function RodilloDeEjemplos({ quieto = false, className }: { quieto?: boolean; className?: string }) {
   const t = useTranslations("landing.hero");
   const locale = useLocale();
-  const fija = t.raw("ejemplosBusqueda") as string[];
+  const { directorySections } = useSiteFeatures();
+  const negocios = heroBusinessExamples(directorySections, locale);
+  const claveNegocios = negocios.join("|");
+  const servicios = t.raw("ejemplosBusqueda") as string[];
+  const fija = negocios.length ? alternateExamples(negocios, servicios) : servicios;
   const primero = fija[0];
   const [vuelta, setVuelta] = useState(0);
   const [lista, setLista] = useState<string[] | null>(null);
@@ -32,8 +41,10 @@ export function RodilloDeEjemplos({ quieto = false, className }: { quieto?: bool
       .filter((nombre) => nombre.length <= 20);
     // Keep the server-rendered example first and exclude it from the live
     // alternatives: hydration must not rename it or repeat it on the next turn.
-    if (nombres.length >= 3) queueMicrotask(() => setLista([primero, ...nombres.filter((nombre) => nombre !== primero)]));
-  }, [locale, primero]);
+    const negociosVivos = claveNegocios ? claveNegocios.split("|") : [];
+    const alternados = negociosVivos.length ? alternateExamples(negociosVivos, nombres) : nombres;
+    if (nombres.length >= 3) queueMicrotask(() => setLista([primero, ...alternados.filter((nombre) => nombre !== primero)]));
+  }, [locale, primero, claveNegocios]);
   useEffect(() => {
     if (quieto || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     // Con la app en segundo plano o el menú abierto encima no se gira: el

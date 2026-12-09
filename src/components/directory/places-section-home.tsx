@@ -3,7 +3,7 @@ import {DirectoryQuickNav} from '@/components/landing/directory-nav';
 import {Check} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {placeSection,sectionRatingSort} from '@/lib/directory/place-verticals';
-import {encodeCursor,placePriceMode,RADIUS_KM_OPTIONS,RATING_MIN_VALUES,type SearchSort} from '@/lib/directory/search-schemas';
+import {encodeCursor,parseBbox,placePriceMode,RADIUS_KM_OPTIONS,RATING_MIN_VALUES,type SearchSort} from '@/lib/directory/search-schemas';
 import {searchProblemText,type DirectorySearchPage} from '@/lib/directory/search-server';
 import {LandingNavbar} from '@/components/landing/landing-navbar';
 import {LandingFooter} from '@/components/landing/landing-footer';
@@ -74,7 +74,8 @@ const COPY:Record<PlaceSection,Copy>={
  transporte:{title:['Transporte en Costa Rica','Transport in Costa Rica']},
 };
 const fmt=(n:number,en:boolean)=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.');
-const NOT_FILTERS=['q','sort','cursor','page','lat','lng'];
+// bbox («Buscar en esta zona») is where the person looks, not a filter of the panel: it does not count on «Filtros».
+const NOT_FILTERS=['q','sort','cursor','page','lat','lng','bbox'];
 
 export async function PlacesSectionHome({section,locale,page,basePath,banner}:{section:PlaceSection;locale:string;page:DirectorySearchPage;basePath:string;banner?:ReactNode}){
  const en=locale==='en',i=en?1:0,t=(es:string,english:string)=>en?english:es;
@@ -94,9 +95,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const sorts=([defSort,'distance',...(priceSorts?['price_asc','price_desc'] as const:[])] as SearchSort[]);
  const sort=(values.sort as SearchSort|undefined)??defSort;
  const menus:ChipMenu[]=[
-  {key:'sort',label:sortLabel(sorts.includes(sort)?sort:defSort,en),active:false,options:sorts.map(s=>({value:`sort-${s}`,label:sortLabel(s,en),href:link({sort:s===defSort?undefined:s}),current:s===sort,...(s==='distance'&&!values.lat?{needsLocation:true}:{})}))},
-  {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined}),current:!values.province},
-   ...CR_PROVINCES.map(p=>({value:p,label:p,href:link({province:p,canton:undefined}),current:values.province===p}))]},
+  {key:'sort',label:sortLabel(sorts.includes(sort)?sort:defSort,en),active:false,options:sorts.map(s=>({value:`sort-${s}`,label:sortLabel(s,en),href:link({sort:s===defSort?undefined:s,...(s==='distance'?{bbox:undefined}:{})}),current:s===sort,...(s==='distance'&&!values.lat?{needsLocation:true}:{})}))},
+  {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined,bbox:undefined}),current:!values.province},
+   ...CR_PROVINCES.map(p=>({value:p,label:p,href:link({province:p,canton:undefined,bbox:undefined}),current:values.province===p}))]},
   ...(kinds.length?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
    options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...kinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
  ];
@@ -128,7 +129,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const yelpMenus:ChipMenu[]=[{key:'distance',label:radius&&hasPoint?kmLabel(radius):t('Distancia','Distance'),active:!!radius&&hasPoint,
   ...(hasPoint?{}:{note:t('Para filtrar por distancia necesitamos su ubicación; se la pediremos al elegir una opción.','To filter by distance we need your location; we will ask for it when you pick an option.')}),
   options:[{value:'distance-all',label:t('Cualquier distancia','Any distance'),href:link({radiusKm:undefined}),current:!radius},
-   ...RADIUS_KM_OPTIONS.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n)}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
+   ...RADIUS_KM_OPTIONS.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n),bbox:undefined}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
  // Sections whose places take no reviews (sectionRatingSort false) get no rating filter.
  if(rated){const r=values.ratingMin,stars=(v:string)=>t(`${v}+ estrellas`,`${v}+ stars`);
   yelpMenus.push({key:'rating',label:r?stars(r):t('Calificación','Rating'),active:!!r,
@@ -169,7 +170,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Cafés'):null):null;
  const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const total=facets?.total??null,where=values.canton??values.province;
- const count=total==null?null:`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
+ // «Buscar en esta zona» (2026-12-09): the visible map of the person's last search (bbox in the URL).
+ const area=parseBbox(values.bbox);
+ const count=total==null?null:`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${area?t('en esta zona','in this area'):where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
@@ -190,7 +193,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   brand:section==='bancos'?t('Banco','Bank'):section==='supermercados'?t('Cadena','Chain'):t('Marca','Brand')};
  const panelMenus=menus.filter(m=>m.key!=='province').map(m=>({...m,title:groupTitles[m.key]??m.label}));
  const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={menus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en}/>;
- const map=points.length?<PlacesMap cluster bare cooperative={false} points={points} locale={locale} zoom={14} className="h-full w-full"
+ // With a map area the map stays even without results, so the person can move it and search again.
+ const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;
  return <div className="ccr-buscar-pagina flex min-h-screen flex-col bg-white" data-places-home={section}>
   <LandingNavbar forceCompactSearch mobileSearch/>
@@ -229,13 +233,14 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
         ?<div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
           <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
           <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
+          {area&&<a href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</a>}
           {on('openNow')&&activeFilters>1&&<a href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</a>}
           {activeFilters>0&&<a href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</a>}
          </div>
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
           {places.map((item,n)=><li key={item.key} className="ccr-search-card-slot min-w-0"><PlaceCard item={item} locale={locale} rank={n+1} extra={extras[item.slug]??null}/></li>)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}
-          <InfiniteMore initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={places.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
+          <InfiniteMore key={JSON.stringify(plainValues)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={places.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>
          </ol>}
      </div>
     </SearchResultsLayout>
@@ -244,7 +249,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}
    groups={{menus:panelMenus,toggles,togglesTitle:t('Opciones','Options'),locationFailed:t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}}>
    {/* key: a filter applied in place re-renders the page; the form starts again from the new values. */}
-   <SearchFilters key={JSON.stringify(values)} panel sortOnDesktopOnly vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
+   <SearchFilters key={JSON.stringify(values)} panel sortOnDesktopOnly openNowOnDesktopOnly={!!openNowToggle} vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
   </PlacesFiltersDrawer>
   <LandingFooter/>
  </div>;

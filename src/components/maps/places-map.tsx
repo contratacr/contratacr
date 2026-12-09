@@ -8,6 +8,8 @@
 // OpenFreeMap attribution comes from the tile source.
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { Loader2, RefreshCw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { MapLibreModule } from "@/lib/maps/maplibre";
 import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet } from "@/lib/maps/maplibre";
@@ -244,6 +246,8 @@ export function PlacesMap({
   cluster = false,
   cooperative = true,
   bare = false,
+  searchArea = false,
+  area = null,
 }: {
   points: PlacesMapPoint[];
   locale: string;
@@ -258,6 +262,12 @@ export function PlacesMap({
   cooperative?: boolean;
   /** No rounded frame of its own (the results map sits in the search layout's own frame). */
   bare?: boolean;
+  /** «Buscar en esta zona» (section results, 2026-12-09): after the PERSON pans or zooms, the search can be redone on the
+   * visible map (bbox in the URL, replaced in place). Phones show the layout's pill (ccr:search-area-visible /
+   * ccr:search-this-area, the same events as the professionals map); computers a button on the map. */
+  searchArea?: boolean;
+  /** The map area of the current search (bbox): the camera opens on it, and the map stays even when it has no results. */
+  area?: { w: number; s: number; e: number; n: number } | null;
 }) {
   const en = locale === "en";
   const boxRef = useRef<HTMLDivElement>(null);
@@ -266,7 +276,12 @@ export function PlacesMap({
   const mediaCleanup = useRef<() => void>(() => {});
   const userLocationCleanup = useRef<() => void>(() => {});
   const [state, setState] = useState<"idle" | "ready" | "failed">("idle");
-  const key = points.map((p) => `${p.id}:${p.lat},${p.lng}`).join("|");
+  const areaKey = area ? `${area.w},${area.s},${area.e},${area.n}` : "";
+  const key = `${areaKey}#${points.map((p) => `${p.id}:${p.lat},${p.lng}`).join("|")}`;
+  const router = useRouter();
+  // «Buscar en esta zona»: shown after a move by the person on THIS map (`key`); «Buscando…» until the new results arrive.
+  const [areaOffer, setAreaOffer] = useState<{ key: string; searching: boolean } | null>(null);
+  const offer = areaOffer?.key === key ? areaOffer : null;
   // Pins of the results loaded later by infinite scroll (ccr:places-map-add from InfiniteMore). They join the map without
   // moving the camera; a new first page (other filters → other `key`) starts over.
   const [added, setAdded] = useState<{ key: string; points: PlacesMapPoint[] }>({ key, points: [] });
@@ -289,7 +304,7 @@ export function PlacesMap({
 
   useEffect(() => {
     const box = boxRef.current;
-    if (!box || points.length === 0) return;
+    if (!box || (points.length === 0 && !area)) return;
     let cancelled = false;
     let observer: IntersectionObserver | null = null;
 
@@ -303,7 +318,7 @@ export function PlacesMap({
           if (cancelled || !boxRef.current) return;
           const map = createMap(lib, boxRef.current, {
             language: locale,
-            center: [points[0].lng, points[0].lat],
+            center: points[0] ? [points[0].lng, points[0].lat] : [(area!.w + area!.e) / 2, (area!.s + area!.n) / 2],
             zoom,
             maxZoom: 18,
             cooperativeGestures: cooperative,
@@ -341,7 +356,21 @@ export function PlacesMap({
           for (const p of points) bounds.extend([p.lng, p.lat]);
           if (!clustered) for (const p of ctx.points.values()) pointMarker(ctx, lib, p).addTo(map);
           // The bare map is the results map under the mobile sheet: keep the points above it.
-          if (points.length > 1) map.fitBounds(bounds, { padding: bare ? sheetAwarePadding(boxRef.current, 48) : 48, maxZoom: 15, duration: 0 });
+          // A map-area search opens on the area the person chose (the same view), not on its pins.
+          if (area) map.fitBounds([[area.w, area.s], [area.e, area.n]], { padding: 0, duration: 0 });
+          else if (points.length > 1) map.fitBounds(bounds, { padding: bare ? sheetAwarePadding(boxRef.current, 48) : 48, maxZoom: 15, duration: 0 });
+          if (searchArea) {
+            // Only a gesture by the person counts (same rule as the professionals map): camera moves made by the page — the
+            // fit above, the sheet re-framing, «Ver en el mapa» — carry no originalEvent and never offer the button.
+            let byUser = false;
+            map.on("movestart", (e) => { byUser = Boolean((e as { originalEvent?: unknown }).originalEvent); });
+            map.on("moveend", () => {
+              if (!byUser || cancelled) return;
+              byUser = false;
+              setAreaOffer({ key, searching: false });
+              window.dispatchEvent(new CustomEvent("ccr:search-area-visible", { detail: true }));
+            });
+          }
           map.once("load", () => {
             if (cancelled) return;
             if (clustered) addClusteredMarkers(ctx);
@@ -372,6 +401,30 @@ export function PlacesMap({
     // `key` captures the points; the other props do not change per page.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+
+  // «Buscar en esta zona»: the visible map becomes the bbox of the URL, replaced in place (the sheet keeps its position);
+  // the server answers the new list and pins, numbered from 1. Province/canton, the distance reach and «Más cercanos» give
+  // way to the area.
+  const searchThisArea = () => {
+    const bounds = mapRef.current?.getBounds();
+    if (!searchArea || !bounds) return;
+    const fixed = (n: number) => n.toFixed(5);
+    const url = new URL(window.location.href);
+    const sp = url.searchParams;
+    for (const k of ["cursor", "page", "province", "canton", "radiusKm"]) sp.delete(k);
+    if (sp.get("sort") === "distance") sp.delete("sort");
+    sp.set("bbox", [bounds.getWest(), bounds.getSouth(), bounds.getEast(), bounds.getNorth()].map(fixed).join(","));
+    setAreaOffer({ key, searching: true });
+    router.replace(`${url.pathname}?${sp.toString().replace(/%2C/g, ",")}`, { scroll: false });
+  };
+  const searchThisAreaRef = useRef(searchThisArea);
+  useEffect(() => { searchThisAreaRef.current = searchThisArea; });
+  useEffect(() => {
+    if (!searchArea) return;
+    const run = () => searchThisAreaRef.current();
+    window.addEventListener("ccr:search-this-area", run);
+    return () => window.removeEventListener("ccr:search-this-area", run);
+  }, [searchArea]);
 
   // Card → pin: hovering a result card highlights its pin (delegated), like the professionals list.
   useEffect(() => {
@@ -434,13 +487,28 @@ export function PlacesMap({
     return () => window.removeEventListener("ccr:places-map-focus", onFocus);
   }, []);
 
-  if (points.length === 0) return null;
+  if (points.length === 0 && !area) return null;
   return (
     <div className={`ccr-pmap relative overflow-hidden bg-[#eef2f6] ${bare ? "" : "rounded-2xl border border-[#d7e1ea] "}${className}`} data-places-map={points.length + extra.length} data-map-state={state} onMouseMove={(e) => ctxRef.current && hoverProximity(ctxRef.current, e)} onMouseLeave={() => ctxRef.current && hidePopup(ctxRef.current)}>
       <style dangerouslySetInnerHTML={{ __html: PIN_CSS }} />
       {/* Inline position: maplibre-gl.css sets `.maplibregl-map{position:relative}`, which beat a Tailwind
           `absolute inset-0` and left the map 0 px tall (clipped by its overflow:hidden). */}
       <div ref={boxRef} style={{ position: "absolute", inset: 0 }} role="region" aria-label={label} />
+      {/* Computers: the same button as the professionals map (phones use the layout's rectangular pill). */}
+      {searchArea && offer && (
+        <button
+          type="button"
+          data-map-search-area
+          onClick={searchThisArea}
+          disabled={offer.searching}
+          className="absolute left-1/2 top-3 z-20 hidden min-h-10 max-w-[calc(100%-1.5rem)] -translate-x-1/2 items-center justify-center gap-1.5 rounded-full py-1.5 border border-[#d7e1ea] bg-white px-4 text-sm font-extrabold text-[#162543] shadow-[0_8px_24px_rgba(15,23,42,0.16)] transition hover:bg-[#f9fafb] active:scale-95 disabled:cursor-wait disabled:opacity-90 lg:inline-flex"
+        >
+          {offer.searching ? <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#009FD9]" aria-hidden /> : <RefreshCw className="h-4 w-4 shrink-0 text-[#162543]" aria-hidden />}
+          <span className="min-w-0 break-words">
+            {offer.searching ? (en ? "Searching..." : "Buscando...") : en ? "Search this area" : "Buscar en esta zona"}
+          </span>
+        </button>
+      )}
       {state !== "ready" && (
         <p className="pointer-events-none absolute inset-0 grid place-items-center px-4 text-center text-sm text-slate-600" aria-live="polite">
           {state === "failed"

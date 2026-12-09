@@ -36,7 +36,7 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
   p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:parsed.cursor,p_limit:parsed.limit};
  const facetArgs={p_vertical:parsed.vertical,p_q:parsed.q,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,p_radius_km:parsed.radiusKm};
  // IO budget (2026-11-29): same answer for every viewer → edge cache (public-rpc.ts). A search near the person's own
- // location (lat/lng in the URL) is not shared: it goes straight to the database.
+ // location (lat/lng in the URL) or in a map area (bbox, which sets the same centre) is not shared: straight to the database.
  const db=createAdminClient({timeoutMs:DIRECTORY_READER_TIMEOUT_MS}),near=parsed.lat!=null;
  const [search,facets]=await Promise.all([
   near?db.rpc('dir_search',searchArgs):publicRpc('dir_search',searchArgs,{freshSeconds:60}),
@@ -50,7 +50,9 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
   return {ok:false,values,reason:'unavailable'};
  }
  const result=search.data as DirectorySearchResult,rawFacets=facets.error?null:facets.data as DirectoryFacets;
- return {ok:true,values,result:{...result,items:withoutDisabledVerticals(result.items)},facets:rawFacets?{...rawFacets,facets:{...rawFacets.facets,vertical:withoutDisabledFacetValues(rawFacets.facets?.vertical)}}:null};
+ // A map area (bbox) measures from the centre of the map, not from the person: no «a 2 km» on the cards then.
+ const items=withoutDisabledVerticals(result.items).map(it=>parsed.area?{...it,distanceKm:null}:it);
+ return {ok:true,values,result:{...result,items},facets:rawFacets?{...rawFacets,facets:{...rawFacets.facets,vertical:withoutDisabledFacetValues(rawFacets.facets?.vertical)}}:null};
 }
 
 /** ES/EN text for a search that could not run (bad filters, stale cursor, database down). */

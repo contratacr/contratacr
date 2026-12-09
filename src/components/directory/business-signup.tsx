@@ -118,6 +118,8 @@ type Hours={open:boolean;opens:string;closes:string};
 // Display order Monday → Sunday; weekday values as stored (0 = Sunday).
 const WEEK=[1,2,3,4,5,6,0] as const;
 const DAYS:Record<number,[string,string]>={1:['Lunes','Monday'],2:['Martes','Tuesday'],3:['Miércoles','Wednesday'],4:['Jueves','Thursday'],5:['Viernes','Friday'],6:['Sábado','Saturday'],0:['Domingo','Sunday']};
+/** Section picker value of «Ópticas»: the health section with kind optician (the only health kind public while Salud is off). */
+const OPTICA_VALUE='health:optician';
 type Stage={kind:'data'}|{kind:'verify';placeId:string;slug:string}|{kind:'done';slug:string;published:boolean};
 
 function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel}:{en:boolean;t:(es:string,english:string)=>string;locale:string;sections:typeof PLACE_SECTIONS[number][];prefix:string;initialName:string;smsEnabled:boolean;onCancel:()=>void}){
@@ -154,7 +156,7 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
   if(!phone.trim()&&!whatsapp.trim()){setError(reasons.phone!);return;}
   action.current??=crypto.randomUUID();setBusy(true);
   const body={actionId:action.current,...(ignoreDuplicates?{ignoreDuplicates:true}:{}),
-   place:{vertical,name:name.trim(),adminArea1:province,adminArea2:canton,...(district?{adminArea3:district}:{}),...(address.trim()?{addressLine:address.trim()}:{}),
+   place:{...(vertical===OPTICA_VALUE?{vertical:'health',kind:'optician'}:{vertical}),name:name.trim(),adminArea1:province,adminArea2:canton,...(district?{adminArea3:district}:{}),...(address.trim()?{addressLine:address.trim()}:{}),
     ...(pin?{lat:pin.lat,lng:pin.lng}:{}),...(phone.trim()?{phone:phone.trim()}:{}),...(whatsapp.trim()?{whatsapp:whatsapp.trim()}:{})},
    ...(showHours?{hours:WEEK.filter(d=>hours[d]!.open).map(d=>({weekday:d,opens:hours[d]!.opens,closes:hours[d]!.closes}))}:{})};
   try{
@@ -189,6 +191,8 @@ function CreateFlow({en,t,locale,sections,prefix,initialName,smsEnabled,onCancel
      <select name="vertical" className={`${field} ${SELECT_CLASS}`} style={SELECT_STYLE} value={vertical} onChange={e=>{dirty();setVertical(e.target.value);}}>
       <option value="">{t('Elija una sección','Choose a section')}</option>
       {sections.map(s=><option key={s.id} value={s.id}>{en?s.nameEn:s.nameEs}</option>)}
+      {/* Ópticas (owner 2026-12-09): opticians can be created while Salud is off (health + kind optician); no other health kind. */}
+      {!sections.some(s=>s.id==='health')&&<option value={OPTICA_VALUE}>{t('Ópticas','Opticians')}</option>}
      </select></label>
     <label className={label}>{t('Provincia','Province')}
      <select name="province" className={`${field} ${SELECT_CLASS}`} style={SELECT_STYLE} value={province} onChange={e=>{dirty();setProvince(e.target.value);setCanton('');setDistrict('');}}>
