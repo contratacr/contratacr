@@ -1,13 +1,15 @@
 import type {Metadata} from 'next';
+import {cache,Suspense} from 'react';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {cn} from '@/lib/utils';
+import {Skeleton} from '@/components/ui/content-loading';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
-import {PAGE_CHIP,PlacePage} from '@/components/directory/place-page';
+import {PAGE_CHIP,PLACE_PHONE_CHIP,PlacePage} from '@/components/directory/place-page';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {PlaceBranches,nearestBranches} from '@/components/directory/place-branches';
 import {PlacePrices} from '@/components/directory/place-prices';
@@ -48,7 +50,6 @@ import {PlaceActivityBeacon} from '@/components/directory/place-activity-beacon'
 import {PlaceMessageBox} from '@/components/directory/place-message-box';
 import {PlaceCheckin} from '@/components/directory/place-checkin';
 import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
-import {COVER_BUTTON} from '@/components/profile-page/cover-hero';
 import {reviewReactionCounts} from '@/lib/directory/review-reactions';
 
 // LOCAL PRO ONLY (multivertical F1–F5/P1/P2/V4, development only like /sitio): canonical page of a place, /negocios/<slug>.
@@ -96,7 +97,8 @@ async function placePhotoMeta(db:ReturnType<typeof createAdminClient>,placeId:st
  return Object.fromEntries(rows.data.map(r=>[r.url as string,{category:(r.category as PhotoCategory|null)??null,owner:r.origin==='owner',
   by:r.origin==='user'?nameOf.get(r.uploader_id as string)||null:null}]));
 }
-async function load(slug:string){
+// One read per request: generateMetadata and the page share it (React cache).
+const load=cache(async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
  // Always read live (0 s fresh); the kept answer (up to 1 h old, dropped as soon as the place is gone) is only for a failing database (2026-11-30: a 500 for about a minute on
  // every place while the isolate's Supabase breaker was open). It takes no person, session or device.
@@ -108,7 +110,9 @@ async function load(slug:string){
  const place=result.data as PublicPlace;
  // Launch flag: a health place does not exist publicly while the section is off.
  return place.vertical?.id==='health'&&!healthKindPublic(place.attributes?.kind)?null:place;
-}
+});
+/** Starts a Supabase query now (its builder only runs when someone calls then). */
+const start=<T,>(q:PromiseLike<T>):Promise<T>=>Promise.resolve(q);
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
  const {locale,slug}=await params,place=await load(slug),en=locale==='en';
@@ -123,34 +127,55 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
 }
 export default async function PlaceRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();
- const {locale,slug}=await params,place=await load(slug);if(!place)notFound();
- const en=locale==='en',prefix=en?'/en':'',db=createAdminClient(),vertical=place.vertical.id;
+ const {locale,slug}=await params;
+ if(!placeSlugSchema.safeParse(slug).success)notFound();
+ const en=locale==='en',prefix=en?'/en':'',db=createAdminClient();
+ // Speed (owner 2026-12-09, «abrir un negocio tarda demasiado»; measured on test: 0.9–2.0 s of server time per uncached
+ // render). The reads went out in four waves (the place, then 13 reads, then 10 more, then the similar cards). Now every
+ // read starts as soon as what it needs is known: the reads keyed only by the slug or the person go out TOGETHER with the
+ // place itself, the ones that need the claim id or the reviews chain on those, and «Negocios similares cerca» (a section
+ // search + its card extras, below the fold) streams in its own Suspense boundary instead of holding the first byte.
+ // Carga inmediata (2026-11-29): the reviews are read with their «Útil» counts and the visitor's votes (dir_place_reviews_sorted).
+ const viewer=createClient().then(safeGetUser);
+ const claimP=start(db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle());
+ const pricesP=start(db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}));
+ // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
+ const reviewsP=viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
+  return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;});
+ const eventsP=start(db.rpc('dir_place_events_public',{p_slug:slug}));
+ const orderP=start(db.rpc('dir_order_link_public',{p_slug:slug}));
+ const brandP=start(db.rpc('dir_place_brand_public',{p_slug:slug}));
+ // 581: the owner's «Sobre el negocio»; 600: active offers of the business.
+ const aboutP=start(db.rpc('dir_place_about_public',{p_slug:slug}));
+ const offersP=start(db.rpc('dir_place_offers_public',{p_slug:slug}));
+ const manageReadP=viewer.then(u=>u?replyTargets(db,u.id,slug):null);
+ const businessP=viewer.then(u=>u?businessPlaces(db,u.id):[] as {slug:string}[]);
+ const placeIdP=claimP.then(c=>c.data?.id as string|undefined);
+ const photoMetaP=placeIdP.then(id=>id?placePhotoMeta(db,id):undefined);
+ const reviewDataP=reviewsP.then(r=>r.data&&!r.error?r.data as PublicPlaceReviews:null);
+ const distributionP=Promise.all([reviewDataP,placeIdP]).then(([r,id])=>r&&r.summary.count>0&&id?reviewDistribution(db,id):null);
+ // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
+ // the migration is not applied or the read fails.
+ const reactionsP=Promise.all([reviewDataP,viewer]).then(([r,u])=>r&&r.items.length?reviewReactionCounts(db,'place',r.items.map(x=>x.id),u?.id??null):null);
+ const brandFullP=brandP.then(b=>{const pb=b.error?null:b.data as PlaceBrand|null;return pb&&pb.branches>1?start(db.rpc('dir_brand_public',{p_slug:pb.slug})):null;});
+ // Nothing above waits for the place; it is read now, together with them.
+ const place=await load(slug);if(!place)notFound();
+ const vertical=place.vertical.id;
  // Classified listings are OFF by owner decision: dealers/agencies show as places only (no listings block).
  const listingView=!DIRECTORY_LISTINGS_ENABLED?null:vertical==='vehicle_dealer'?'public_vehicle_listings':vertical==='real_estate'?'public_property_listings':null;
- // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): the reviews came from dir_place_reviews_public (no «Útil»
- // counts, no vote state) and PlaceReviews fetched the sorted list again after mount, so the counts and the visitor's
- // votes popped in late. The page now reads dir_place_reviews_sorted('recientes') — same items and order, plus helpful,
- // votedByMe, mine and canVote for this visitor — the same RPC as GET /api/lugar/<slug>/resenas?orden=. It waits only
- // for the session read, inside the same Promise.all.
- const viewer=createClient().then(safeGetUser);
- const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes]=await Promise.all([
-  db.from('dir_places').select('id,claim_status').eq('slug',slug).maybeSingle(),
-  db.rpc('public_price_current',{p_place_slug:slug,p_item_slug:null}),
-  // A database without migration 604 (or a failing call) falls back to the plain public list, so reviews never vanish.
-  viewer.then(async u=>{const sorted=await db.rpc('dir_place_reviews_sorted',{p_slug:slug,p_sort:'recientes',p_after:null,p_actor:u?.id??null});
-   return sorted.error?db.rpc('dir_place_reviews_public',{p_slug:slug,p_after:null}):sorted;}),
-  vertical==='restaurant'||vertical==='cafe_bar'?db.rpc('dir_place_menu_public',{p_slug:slug}):Promise.resolve(null),
-  listingView?db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6):Promise.resolve(null),
+ const [claim,prices,reviews,menu,listings,user,hoursSource,events,order,brand,reservation,ownerAbout,offersRes,manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,reactions]=await Promise.all([
+  claimP,pricesP,reviewsP,
+  vertical==='restaurant'||vertical==='cafe_bar'?start(db.rpc('dir_place_menu_public',{p_slug:slug})):Promise.resolve(null),
+  listingView?start(db.from(listingView).select('*',{count:'exact'}).eq('place_slug',slug).order('published_at',{ascending:false}).order('code').limit(6)):Promise.resolve(null),
   viewer,
-  place.hours.length?db.rpc('dir_place_hours_source',{p_slug:slug}):Promise.resolve(null),
-  db.rpc('dir_place_events_public',{p_slug:slug}),
-  db.rpc('dir_order_link_public',{p_slug:slug}),
-  db.rpc('dir_place_brand_public',{p_slug:slug}),
-  (RESERVATION_VERTICALS as readonly string[]).includes(vertical)?db.rpc('dir_reservation_public_config',{p_slug:slug}):Promise.resolve(null),
-  // 581: the owner's «Sobre el negocio».
-  db.rpc('dir_place_about_public',{p_slug:slug}),
-  // 600: active offers of the business.
-  db.rpc('dir_place_offers_public',{p_slug:slug}),
+  place.hours.length?start(db.rpc('dir_place_hours_source',{p_slug:slug})):Promise.resolve(null),
+  eventsP,orderP,brandP,
+  (RESERVATION_VERTICALS as readonly string[]).includes(vertical)?start(db.rpc('dir_reservation_public_config',{p_slug:slug})):Promise.resolve(null),
+  aboutP,offersP,manageReadP,businessP,photoMetaP,
+  place.status==='published'?viewer.then(u=>db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:u?.id??null})):Promise.resolve(null),
+  place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeIdP.then(id=>id?placeStreetViews([id],db):null),
+  place.status==='published'?claimP.then(c=>c.data?.claim_status==='claimed'&&c.data.id?db.rpc('dir_place_messaging_ok',{p_place:c.data.id as string}):null):Promise.resolve(null),
+  distributionP,brandFullP,reactionsP,
  ]);
  const upcoming=events.error?[]:(events.data as PlaceEvent[]|null)??[];
  const orderLink=order.error?null:order.data as OrderLink|null,placeBrand=brand.error?null:brand.data as PlaceBrand|null;
@@ -161,40 +186,18 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  const placeListings=(listings?.data??[]).map(r=>mapPublicListing(r as Record<string,unknown>)).filter((l):l is PublicListing=>!!l);
  const loginHref=user?null:`${prefix}/login?redirect=${encodeURIComponent(`${prefix}/negocios/${slug}`)}`;
  const reportPrices=place.status==='published'&&vertical in PRICE_REPORT_KINDS;
- // The review reply editor posts to /api/pro/review-replies, so it is offered only while Pro is on.
  // «Mi empresa» shortcut (free, outside Pro): only the owner/managers of THIS claimed place see the shortcut (not Pro team members).
  const appUrl=(process.env.NEXT_PUBLIC_APP_URL||'https://contratacr.com').replace(/\/$/,'');
  const reviewData=reviews.data&&!reviews.error?reviews.data as PublicPlaceReviews:null;
- // Rating summary (Yelp model): counts per star, only when there are reviews; brand branches for «Otras sucursales».
  // «Lugares similares cerca» (2026-11-26 redesign): same section, nearest first (best rated when the place has no location).
  const section=placeSectionById(vertical),searchVertical=section&&(PLACE_SEARCH_VERTICALS as readonly string[]).includes(section.section)?section.section:null;
  const loc=place.location;
- // Instant load (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): these reads used to go one after another (five
- // waves before the first byte); everything that only needs the place, the claim or the person now goes out together.
  const placeId=claim.data?.id as string|undefined;
- const [manageP,businessList,photoMeta,attrRes,streetViews,messagingOk,distribution,brandFull,nearby,reactions]=await Promise.all([
-  user?replyTargets(db,user.id,slug):Promise.resolve(null),
-  user?businessPlaces(db,user.id):Promise.resolve([] as {slug:string}[]),
-  placeId?placePhotoMeta(db,placeId):Promise.resolve(undefined),
-  place.status==='published'?db.rpc('dir_place_attribute_state',{p_slug:slug,p_actor:user?.id??null}):Promise.resolve(null),
-  !placeId||place.media.some(m=>m.kind==='photo')?Promise.resolve(null):placeStreetViews([placeId],db),
-  place.status==='published'&&claim.data?.claim_status==='claimed'&&!!placeId?db.rpc('dir_place_messaging_ok',{p_place:placeId}):Promise.resolve(null),
-  reviewData&&reviewData.summary.count>0&&claim.data?.id?reviewDistribution(db,claim.data.id as string):Promise.resolve(null),
-  placeBrand&&placeBrand.branches>1?db.rpc('dir_brand_public',{p_slug:placeBrand.slug}):Promise.resolve(null),
-  // IO budget (2026-11-29): «Lugares similares cerca» is a full section search keyed only by the place (its own
-  // location, never the visitor's) → edge cache (public-rpc.ts), 10 minutes.
-  place.status==='published'&&searchVertical?publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
-   p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:600}):Promise.resolve(null),
-  // 720 (2026-12-09): «Gracias / Me encanta / Uy» counts of the listed reviews and this visitor's own; null (hidden) while
-  // the migration is not applied or the read fails.
-  reviewData&&reviewData.items.length?reviewReactionCounts(db,'place',reviewData.items.map(r=>r.id),user?.id??null):Promise.resolve(null),
- ]);
  const manage=manageP;
  const managesHere=!!user&&businessList.some(p=>p.slug===slug);
  const branches=brandFull&&!brandFull.error&&brandFull.data&&!('mergedInto' in (brandFull.data as object))?nearestBranches((brandFull.data as PublicBrand).branches,slug,place.location,4):[];
- const similar=nearby&&!nearby.error&&nearby.data?((nearby.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10):[];
- const cardExtras=branches.length||similar.length?await placeCardExtras([...branches.map(b=>b.slug),...similar.map(i=>i.slug)]):{};
- const branchExtras=cardExtras;
+ // Branch cards are rare (brands with several branches) and their extras are one read; the similar places stream below.
+ const branchExtras=branches.length?await placeCardExtras(branches.map(b=>b.slug)):{};
  // «Vista de la calle» (Mapillary, CC BY-SA 4.0): only when the place has no photo of its own (dir_place_street_view, 543).
  const photoVertical=menuSectionOf(vertical,place.attributes.kind)??vertical;
  // 548: «¿Sabe si este lugar…?» — community-confirmed attributes and what this person already answered.
@@ -225,7 +228,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   orderLink={orderLink} brand={placeBrand} priceNote={priceNote} viewer={{signedIn:!!user,loginHref,isManager:!!manage}} claimable={unclaimed} photoMeta={photoMeta} attrState={attrState} menuManageHref={managesHere?(vertical==='restaurant'||vertical==='cafe_bar'?`${prefix}/dashboard/negocio/menu?lugar=${slug}`:`${prefix}/dashboard/negocio`):null} hasMenu={!!menuData&&menuData.sections.length>0} reservation={!!reservationConfig}
   photoSlot={published?<PlacePhotoUpload slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} isManager={!!manage} popover buttonClass={PAGE_CHIP} vertical={photoVertical}/>:null}
   saveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} chipClass={PAGE_CHIP}/>:null}
-  coverSaveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} variant="icon" chipClass={COVER_BUTTON}/>:null}
+  coverSaveSlot={published?<SaveToList slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref} chipClass={PLACE_PHONE_CHIP}/>:null}
   slots={{
    ...streetViewSlot,
    ownerAbout:aboutText?<section aria-labelledby="place-owner-about" data-place-owner-about className="space-y-2">
@@ -252,8 +255,23 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    // Q&A is not rendered on the place page (6ac114902), so its data is not fetched; the API and component stay.
    reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution} reactions={reactions}/>:null,
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,
-   similar:similar.length&&searchVertical?<PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:cardExtras[item.slug]?.photo??null,streetView:cardExtras[item.slug]?.streetView??null}))}
+   // Streamed below the fold (its own Suspense): the section search and its card extras never hold the first byte.
+   similar:place.status==='published'&&searchVertical?<Suspense fallback={<SimilarPlacesSkeleton/>}><SimilarPlacesBlock slug={slug} locale={locale} searchVertical={searchVertical} loc={loc}
     title={loc?(en?'Similar businesses nearby':'Negocios similares cerca'):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
-    moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/>:null,
+    moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/></Suspense>:null,
   }}/>{published&&!managesHere&&<PlaceActivityBeacon slug={slug}/>}</DirectoryShell>;
+}
+
+/** «Negocios similares cerca», streamed: the same section search (edge-cached 10 min, keyed only by the place) and the
+ *  card extras of the results. Nothing found → nothing drawn. */
+async function SimilarPlacesBlock({slug,locale,searchVertical,loc,title,moreHref}:{slug:string;locale:string;searchVertical:string;loc:PublicPlace['location'];title:string;moreHref:string|null}){
+ const nearby=await publicRpc('dir_search',{p_vertical:searchVertical,p_q:null,p_filters:{},p_lat:loc?.lat??null,p_lng:loc?.lng??null,
+  p_radius_km:loc?25:null,p_sort:loc?'distance':'best_rated',p_cursor:null,p_limit:11},{freshSeconds:600});
+ const similar=!nearby.error&&nearby.data?((nearby.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10):[];
+ if(!similar.length)return null;
+ const extras=await placeCardExtras(similar.map(i=>i.slug));
+ return <PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:extras[item.slug]?.photo??null,streetView:extras[item.slug]?.streetView??null}))} title={title} moreHref={moreHref}/>;
+}
+function SimilarPlacesSkeleton(){
+ return <div aria-hidden="true" className="space-y-4" data-similar-skeleton><Skeleton className="h-7 w-64 rounded-lg"/><div className="flex gap-3 overflow-hidden">{[0,1,2].map(i=><Skeleton key={i} className="h-56 w-64 shrink-0 rounded-2xl"/>)}</div></div>;
 }

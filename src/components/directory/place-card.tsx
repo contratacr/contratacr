@@ -19,6 +19,7 @@ import {placePriceLevel} from '@/lib/directory/place-amenities';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
 import type {CardExtra} from '@/lib/directory/card-extras';
 import {StreetViewThumb} from './place-street-view';
+import {PlaceLink} from './place-link';
 
 /**
  * LOCAL PRO ONLY (multivertical F6): result card of a place (restaurant, fuel station, pharmacy, supermarket,
@@ -138,7 +139,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    {noPhoto&&<SectionIcon vertical={item.vertical.id} size="lg" className="mt-0.5"/>}
    <div className={noPhoto?'min-w-0 flex-1 space-y-1':'contents'}>
   <H className="min-w-0 pr-9 text-[15px] font-bold leading-[1.2] text-[#111827]">
-   <a className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{item.name}</a>
+   <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{item.name}</PlaceLink>
    {verified&&<VerifiedSeal className="ml-1 inline h-4 w-4 -translate-y-px align-middle text-[#009FD9]" label={VERIFICATION_LABELS[level][en?'en':'es']}/>}
    {priceLevel&&<span className="ml-1.5 text-[13px] font-bold text-[#009FD9]" aria-label={t(`Nivel de precio ${priceLevel.length} de 4`,`Price level ${priceLevel.length} of 4`)}>{priceLevel}</span>}
   </H>
@@ -167,6 +168,6 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    {cardButtons.map((a,i)=>a.id==='directions'&&maps?<CardDirections key={a.id} id={item.slug} name={item.name} maps={maps} en={en} className={`relative z-10 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] ${i>0?CARD_SECONDARY:'bg-[#009FD9] text-white hover:bg-[#0089bb]'}`}/>:<a key={a.id} href={a.href} data-place-action={a.id} className={`relative z-10 inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full text-[13px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] ${i>0?CARD_SECONDARY:a.id==='whatsapp'?'ccr-boton-whatsapp text-white':'bg-[#009FD9] text-white hover:bg-[#0089bb]'}`} {...(a.external?{target:'_blank',rel:'noopener noreferrer'}:{})}>{a.icon}{a.label}</a>)}
   </div>}
   {/* Whole card → the place page (stretched low-z overlay); the name link is the focusable one. */}
-  <a href={href} className="absolute inset-0 z-0" tabIndex={-1} aria-hidden="true"/>
+  <PlaceLink href={href} className="absolute inset-0 z-0" tabIndex={-1} ariaHidden/>
  </article>;
 }

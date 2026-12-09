@@ -23,12 +23,10 @@ import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/plac
 import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
 import {ProfileIdentityName,profileIdentityAvatarClass} from '@/components/professionals/profile-identity-name';
-import {CARD_HIDDEN_WITH_COVER,COVER_BUTTON,CoverHero} from '@/components/profile-page/cover-hero';
+import {CARD_HIDDEN_WITH_COVER,CoverHero} from '@/components/profile-page/cover-hero';
 import {CoverTitleSwap} from '@/components/profile-page/cover-title-swap';
 import {SpyTabs,type SpyTab} from '@/components/profile-page/spy-tabs';
-import {ShowAfterContactCard} from '@/components/profile-page/show-after';
 import {HighlightsGrid,type Highlight} from '@/components/profile-page/highlights-grid';
-import {Info,MessageCircle} from 'lucide-react';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
 import {ShareButton} from './share-button';
 import {PlaceFichaMenu} from './place-ficha-menu';
@@ -62,6 +60,8 @@ const iconOf=(name:string)=>AMENITY_ICONS[name]??Check;
 /** Extras row of the identity card (Reservar, Reseñar, Pedir, Sitio web, Guardar…): slides sideways on phones, wraps from lg. */
 const CHIP_ROW='scrollbar-none -mx-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-0.5 [touch-action:pan-x_pan-y] sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0';
 /** The professional profile's secondary white pill (professional-schedule.tsx secondaryContactBase), one step smaller. */
+/** Secondary chips under the phone cover (Sitio web, Pedir, Compartir, Guardar), 2026-12-09. */
+export const PLACE_PHONE_CHIP='inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f1f4f8] px-4 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#e6ecf2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 export const PAGE_CHIP='inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-4 text-[13px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 /** Contact buttons of the card on phones: the professional profile's bar buttons (48 px, 16 px semibold). */
 // Bottom bar buttons: the same as the professional profile's bar (professional-schedule.tsx: green WhatsApp, white
@@ -93,7 +93,7 @@ function offerTabLabel(vertical:string,en:boolean):string{
  if(vertical==='vehicle_dealer'||vertical==='real_estate')return en?'Listings':'Anuncios';
  return en?'Prices':'Precios';
 }
-export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,coverSaveSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** Round «Guardar» floating over the phone cover (SaveToList variant icon). */coverSaveSlot?:ReactNode;/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
+export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,coverSaveSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** «Guardar» chip under the phone cover (2026-12-09: with Sitio web and Compartir, the only secondary tools on phones). */coverSaveSlot?:ReactNode;/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const area=joinPlaceParts([place.address.adminArea3,place.address.adminArea2,place.address.adminArea1]);
  const days=en?WEEKDAYS.en:WEEKDAYS.es,vertical=en?place.vertical.nameEn:place.vertical.nameEs;
@@ -194,9 +194,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    {address&&<p className="mt-2 text-center text-[13px] text-[#68778d]">{address}</p>}
   </div>
  </div>;
- // Phones (2026-12-09, Yelp «Contactar» card): the same card as the first section of the page; the bottom bar appears
- // once it has scrolled away (ShowAfterContactCard).
- const contactSection=published&&sideActions.length>0?<section id="contactar" aria-label={t('Contactar','Contact')} data-contact-card className="scroll-mt-32 overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm lg:hidden">{sideCard}</section>:null;
 
  // ── «Contacto» and «Ubicación» tabs ──
  const about=(summary||phone?.kind==='other'||place.vertical.id==='pharmacy'||section?.policy.health||brand)&&<section aria-label={t('Acerca de este lugar','About this place')} data-place-about className="space-y-2">
@@ -247,12 +244,12 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const shortUrl=(u:string)=>u.replace(/^https?:\/\/(www\.)?/,'').replace(/\/$/,'');
  // «Contacto» inside «Información»: one row per channel that exists — phone, WhatsApp, website, each social network.
  const hasContact=!!(call||wa||website||social.length);
- const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className="scroll-mt-32 space-y-3">
+ const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className={cn('scroll-mt-32 space-y-3',!social.length&&'max-lg:hidden')}>
   <h2 id="place-contact" className={H2}>{t('Contacto','Contact')}</h2>
   <ul className="space-y-2">
-   {call&&<li><ActionButton action={call} slug={place.slug} locale={locale} className={ROW}>{rowBody(<Phone className="h-5 w-5"/>,t('Teléfono','Phone'),phone?.kind==='cr'?phone.display:undefined)}</ActionButton></li>}
-   {wa&&<li><ActionButton action={wa} slug={place.slug} locale={locale} className={ROW}>{rowBody(<WhatsAppLogo className="h-5 w-5"/>,'WhatsApp')}</ActionButton></li>}
-   {website&&<li><a className={ROW} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-row="website">{rowBody(<Globe className="h-5 w-5"/>,t('Sitio web','Website'),shortUrl(website))}</a></li>}
+   {call&&<li className="max-lg:hidden"><ActionButton action={call} slug={place.slug} locale={locale} className={ROW}>{rowBody(<Phone className="h-5 w-5"/>,t('Teléfono','Phone'),phone?.kind==='cr'?phone.display:undefined)}</ActionButton></li>}
+   {wa&&<li className="max-lg:hidden"><ActionButton action={wa} slug={place.slug} locale={locale} className={ROW}>{rowBody(<WhatsAppLogo className="h-5 w-5"/>,'WhatsApp')}</ActionButton></li>}
+   {website&&<li className="max-lg:hidden"><a className={ROW} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-row="website">{rowBody(<Globe className="h-5 w-5"/>,t('Sitio web','Website'),shortUrl(website))}</a></li>}
    {social.map(l=>{const Icon=SOCIAL_ICONS[l.network];return <li key={l.network}><a className={ROW} href={l.url} target="_blank" rel="noopener noreferrer" data-place-row={l.network}
     aria-label={t(`${l.label} de ${place.name}`,`${l.label} of ${place.name}`)}>{rowBody(<Icon className="h-5 w-5"/>,l.label,shortUrl(l.url))}</a></li>;})}
   </ul>
@@ -316,7 +313,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  </section>:null;
  const reviewsSection=reviews?<div id="seccion-resenas" className="scroll-mt-32">{slots.reviews??<section id="resenas" className="space-y-3"><h2 className={H2}>{t('Reseñas','Reviews')}</h2><p className={BIZ.sub} data-place-reviews-empty>{t('Todavía no hay reseñas.','No reviews yet.')}</p></section>}</div>:null;
  const spyTabs:SpyTab[]=[
-  ...(contactSection?[{id:'contactar',label:t('Contactar','Contact'),phoneOnly:true}]:[]),
   ...(highlightsSection?[{id:'destacados',label:t('Destacados','Highlights')}]:[]),
   {id:'informacion',label:t('Información','Information')},
   ...(reviewsSection?[{id:'seccion-resenas',label:t('Reseñas','Reviews')}]:[]),
@@ -338,14 +334,14 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   :<PlaceSectionAvatar verticalId={place.vertical.id} className="sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1"/>;
  // Phones: a row of round-cornered chips under the status line (Yelp «Call · Website · More info · Share»), only the
  // channels that exist. Computers keep the side card and the icon row.
- const PHONE_CHIP='inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f1f4f8] px-4 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#e6ecf2] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
+ const PHONE_CHIP=PLACE_PHONE_CHIP;
+ // Phones (owner 2026-12-09, «no repetir»): each action in ONE place. The fixed bottom bar carries the contact
+ // (WhatsApp/Llamar, Reservar) and Cómo llegar; these chips only the secondary tools: Sitio web, Pedir, Compartir, Guardar.
  const phoneChips=published?<PlaceChipRail className={cn(CHIP_ROW,'lg:hidden')} data-place-phone-chips>
-  {call&&<ActionButton action={call} slug={place.slug} locale={locale} className={PHONE_CHIP}><Phone aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Llamar','Call')}</ActionButton>}
-  {wa&&<ActionButton action={wa} slug={place.slug} locale={locale} className={PHONE_CHIP}><WhatsAppLogo className="h-4 w-4 shrink-0"/>WhatsApp</ActionButton>}
   {website&&<a className={PHONE_CHIP} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-chip="website"><Globe aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Sitio web','Website')}</a>}
-  {slots.message&&<a className={PHONE_CHIP} href="#contacto" data-place-chip="message"><MessageCircle aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Escribir','Message')}</a>}
-  <a className={PHONE_CHIP} href="#informacion" data-place-chip="info"><Info aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Más información','More info')}</a>
+  {orderAction&&<ActionButton action={orderAction} slug={place.slug} locale={locale} className={PHONE_CHIP}>{actionIcon('order','h-4 w-4 shrink-0')}{orderAction.label}</ActionButton>}
   <ShareButton title={place.name} locale={locale} suggest sheet className={PHONE_CHIP}/>
+  {coverSaveSlot}
  </PlaceChipRail>:null;
  const kindLine=[kind??vertical,place.address.adminArea2??place.address.adminArea1??null].filter(Boolean);
  // Owner 2026-11-27, «como en prod con los perfiles»: on phones the contact buttons sit in the fixed bar at the bottom
@@ -353,13 +349,19 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Two buttons like the professional profile: WhatsApp and Llamar; Reseñar fills in when one is missing (owner
  // 2026-11-27; Waze and Maps chips stay in the card).
  const reviewAction=pick('review');
- // With reservations (owner 2026-11-27): Reservar first, then WhatsApp (or Llamar, or Reseñar).
- const barActions=(reserve?[reserve,wa??call??reviewAction]:[wa,call,reviewAction]).filter((x):x is PlaceAction=>!!x).slice(0,2);
+ // Fixed bottom bar, always on screen on phones (owner 2026-12-09, like the professional profile's): Reservar (when the
+ // place takes reservations), WhatsApp, Llamar and Cómo llegar, only those that exist. The first two carry their label
+ // (48 px, two equal halves); a third/fourth becomes a 48 px round icon so nothing is cut at 360 px. Reseñar only fills
+ // an otherwise empty bar.
+ const barAll=[reserve,wa,call,go].filter((x):x is PlaceAction=>!!x);
+ const barActions=(barAll.length?barAll:reviewAction?[reviewAction]:[]).slice(0,4);
+ const BAR_ICON='inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] transition-colors hover:bg-[#f6f9fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
  const barLabel=(x:PlaceAction)=>x===wa?'WhatsApp':x.id==='call'?t('Llamar','Call'):x.id==='directions'?t('Cómo llegar','Directions'):x.id==='review'?t('Reseñar','Review'):x.id==='reserve'?t('Reservar','Reserve'):x.short;
  const contactBar=published&&barActions.length>0&&<AccionesAlPie className="lg:hidden max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:shadow-[0_-8px_24px_rgba(22,37,67,0.08)] sm:mt-4">
   <div className="flex w-full gap-2" data-place-contact-buttons={barActions.map(x=>x.id).join(' ')}>
-   {barActions.map((x,i)=><ActionButton key={x.id} action={x} slug={place.slug} locale={locale} className={x===wa?BAR_WA:i===0?BAR_PRIMARY:BAR_SECONDARY}>
-    {x===wa?<WhatsAppLogo className="h-5 w-5 shrink-0"/>:actionIcon(x.id,'h-5 w-5 shrink-0')}<span>{barLabel(x)}</span></ActionButton>)}
+   {barActions.map((x,i)=>i<2?<ActionButton key={x.id} action={x} slug={place.slug} locale={locale} menuVariant="bar" className={x===wa?BAR_WA:i===0?BAR_PRIMARY:BAR_SECONDARY}>
+    {x===wa?<WhatsAppLogo className="h-5 w-5 shrink-0"/>:actionIcon(x.id,'h-5 w-5 shrink-0')}<span>{barLabel(x)}</span></ActionButton>
+    :<ActionButton key={x.id} action={x} slug={place.slug} locale={locale} className={BAR_ICON} ariaLabel={barLabel(x)} menuVariant="bar">{x===wa?<WhatsAppLogo className="h-5 w-5 shrink-0"/>:actionIcon(x.id,'h-5 w-5 shrink-0')}</ActionButton>)}
   </div>
  </AccionesAlPie>;
  // Phones: without Reservar/Pedir the chip row is empty (its tools live in the bar's «…»), so it is not drawn. The website
@@ -387,7 +389,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
    alt={coverPhoto.caption??place.name} name={place.name} photos={photos.length}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
-   actions={<>{coverSaveSlot}<ShareButton title={place.name} locale={locale} suggest sheet iconOnly className={COVER_BUTTON}/></>}/>
+/>
    <CoverTitleSwap name={place.name}/></>}
   {/* Same two columns as the professional profile: identity card + sections | sticky contact card (from lg).
       Phones have no side card: the «Contactar» section and the bottom bar carry its actions. */}
@@ -428,23 +430,22 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
          centred icon row (website, social links, Google Maps, Waze). Owner 2026-11-27. */}
      {published&&<div className="sm:col-span-2 sm:col-start-1" data-place-actions-bar>
       {/* Only with a real street address: «<name> · San José» would repeat the line above (owner 2026-11-27). */}
-      {place.address.line&&fullAddress&&<><div className="mt-4 h-px w-full bg-[#e5e7eb]" aria-hidden="true"/>
-       <p data-place-address-line className="mt-1.5 text-[11px] leading-snug text-[#6b7280]"><span className="font-semibold text-[#374151]">{place.name} · </span>{fullAddress}</p></>}
-      <div className={cn('flex flex-col gap-3',place.address.line?'mt-3':'mt-4')}>
+      {place.address.line&&fullAddress&&<><div className="mt-4 h-px w-full bg-[#e5e7eb] max-lg:hidden" aria-hidden="true"/>
+       <p data-place-address-line className="mt-1.5 text-[11px] max-lg:hidden leading-snug text-[#6b7280]"><span className="font-semibold text-[#374151]">{place.name} · </span>{fullAddress}</p></>}
+      <div className={cn('flex flex-col gap-3',place.address.line?'mt-4 lg:mt-3':'mt-4')}>
        {phoneChips}
        {extras}
-       <PlaceSocialLinks links={social} placeName={place.name} en={en} website={website&&published?website:null} className="justify-center"
+       <PlaceSocialLinks links={social} placeName={place.name} en={en} website={website&&published?website:null} className="justify-center max-lg:!hidden"
         directions={goChip?.maps?{waze:goChip.maps.waze,google:goChip.maps.google}:null}/>
       </div>
      </div>}
     </header>
     {!hasPhotos&&slots.streetView&&<div className="mb-6">{slots.streetView}</div>}
-    {contactBar&&<ShowAfterContactCard>{contactBar}</ShowAfterContactCard>}
+    {contactBar}
     {published&&viewer&&<PlaceFichaMenu slug={place.slug} vertical={photoVertical} name={place.name} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager}/>}
 
     <SpyTabs tabs={spyTabs} label={t('Secciones del negocio','Business sections')}/>
     <div className="space-y-12 pt-6" data-place-sections>
-     {contactSection}
      {highlightsSection}
      <div id="informacion" className="scroll-mt-32 space-y-8" data-place-info>
       <h2 className={cn(H2,'sr-only')}>{t('Información','Information')}</h2>
