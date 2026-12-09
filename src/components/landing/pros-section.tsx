@@ -7,12 +7,12 @@ import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 
-// Directory on: businesses shown in the first tab, next to the top trades. Their photos come from section-visuals.
-const NEGOCIOS_POPULARES = [
-  { section: "restaurantes", es: "Restaurantes", en: "Restaurants" },
-  { section: "farmacias", es: "Farmacias", en: "Pharmacies" },
-  { section: "supermercados", es: "Supermercados", en: "Supermarkets" },
-  { section: "veterinarias", es: "Veterinarias", en: "Vets" },
+// Directory on: business tabs (four places each, photos from section-visuals), interleaved with the service tabs.
+const GRUPOS_DE_NEGOCIOS = [
+  { id: "lugares-comida", es: "Comida y bebida", en: "Food and drink", icono: "comer", secciones: ["restaurantes", "cafes", "supermercados", "mercados-y-carnicerias"] },
+  { id: "lugares-compras", es: "Compras", en: "Shopping", icono: "compras", secciones: ["farmacias", "tiendas", "ferreterias", "centros-comerciales"] },
+  { id: "lugares-salud", es: "Salud y bienestar", en: "Health and wellness", icono: "salud", secciones: ["salud", "veterinarias", "belleza", "gimnasios"] },
+  { id: "lugares-otros", es: "Otros lugares", en: "Other places", icono: "viajes", secciones: ["gasolineras", "bancos", "hospedaje", "atracciones"] },
 ] as const;
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
@@ -47,33 +47,36 @@ export async function ProsSection() {
     return [...fuertes, ...resto].slice(0, 4);
   };
 
-  // Each section tab follows production's rule: four services with professionals. With the directory on, a first
-  // "Populares" tab mixes businesses and trades (static data, no query); with it off the section is production's.
-  const secciones: SeccionDeServicios[] = CATEGORY_GROUPS
+  const directorio = sitemapSections();
+  const conDirectorio = directorio.length > 0;
+  // Each section tab follows production's rule: four services with professionals. With the directory off the list is
+  // production's (nine tabs); with it on, every group is listed (static data, no query) and the business groups interleave.
+  const todasLasSecciones: SeccionDeServicios[] = CATEGORY_GROUPS
     .map((g) => ({ g, ids: cuatro(porSeccion.get(g.id) ?? []) }))
     .filter(({ ids }) => ids.length === 4)
     .sort((a, b) => orden(a.ids[0]) - orden(b.ids[0]))
-    .slice(0, 9)
+    .slice(0, conDirectorio ? undefined : 9)
     .map(({ g, ids }) => ({
       id: g.id,
       label: (locale === "en" && CATEGORY_GROUP_LABELS_EN[g.id]) || g.label,
       servicios: ids.map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
     }));
 
-  const directorio = sitemapSections();
-  const negocios = NEGOCIOS_POPULARES.flatMap((n) => {
-    const place = directorio.find((s) => s.section === n.section);
-    return place ? [{ id: n.section, label: locale === "en" ? n.en : n.es, href: `/${n.section}`, place: place.id }] : [];
+  const negocios: SeccionDeServicios[] = GRUPOS_DE_NEGOCIOS.flatMap((g) => {
+    const lugares = g.secciones.flatMap((section) => {
+      const place = directorio.find((s) => s.section === section);
+      return place ? [{ id: section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${section}`, place: place.id }] : [];
+    });
+    return lugares.length === 4 ? [{ id: g.id, label: locale === "en" ? g.en : g.es, iconoLugar: g.icono, servicios: lugares }] : [];
   });
-  // Business, trade, business, trade: 2×4 on phone, 4×2 on desktop. The trade is the top one of each leading section.
-  const oficios = secciones.slice(0, NEGOCIOS_POPULARES.length).map((s) => s.servicios[0]);
-  const conNegocios = negocios.length === NEGOCIOS_POPULARES.length && oficios.length === negocios.length;
-  const pestanas: SeccionDeServicios[] = conNegocios
+  // Business, service, business, service...; the remaining service groups follow.
+  const pestanas: SeccionDeServicios[] = conDirectorio
     ? [
-        { id: "populares", label: t("popularTab"), icono: "popular", servicios: negocios.flatMap((n, i) => [n, oficios[i]]) },
-        ...secciones.slice(0, 8),
+        ...negocios.flatMap((n, i) => (todasLasSecciones[i] ? [n, todasLasSecciones[i]] : [n])),
+        ...todasLasSecciones.slice(negocios.length),
       ]
-    : secciones;
+    : todasLasSecciones;
+  const conNegocios = conDirectorio;
 
   return (
     <section className="ccr-home-services-section bg-white pb-5 pt-5 sm:pb-7 sm:pt-7">
