@@ -15,8 +15,8 @@ import type { MapLibreModule } from "@/lib/maps/maplibre";
 import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { PIN_CSS, PIN_HEIGHT, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
-import { MapResultCarousel, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
+import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
+import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 // The pin icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import { attachUserLocation } from "@/lib/maps/user-location";
 
@@ -46,8 +46,10 @@ export type PlacesMapPoint = {
   actions?: { id: string; label: string; href: string; external?: boolean }[];
   /** Claimed / verified place: the navy star pin. */
   featured?: boolean;
-  /** Phone pin card: «distance • zone». */
+  /** Phone pin card: «distance • zone», the place's own photo and its button (WhatsApp, else Llamar, else Cómo llegar). */
   meta?: string;
+  photo?: string | null;
+  primary?: { id: "whatsapp" | "call" | "maps"; label: string; href: string; external: boolean };
 };
 
 const SOURCE = "ccr-places";
@@ -141,7 +143,7 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
     if ((e.target as Element | null)?.closest?.(".ccr-pop-act")) { e.stopPropagation(); return; }
     e.preventDefault(); e.stopPropagation(); if (p.href) window.location.assign(p.href);
   });
-  ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -(PIN_HEIGHT + 8)] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
+  ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
   ctx.popup.getElement().style.zIndex = "100000";
 }
 
@@ -188,7 +190,7 @@ function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): M
       if (!ctx.canHover) { e.preventDefault(); e.stopPropagation(); show(); }
     });
   }
-  return new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]);
+  return new lib.Marker({ element: el, anchor: "center" }).setLngLat([p.lng, p.lat]);
 }
 
 /** Adds a point marker and lets its label join the collision layout. */
@@ -244,7 +246,7 @@ function addClusteredMarkers(ctx: Ctx) {
             const z = await source?.getClusterExpansionZoom(props.cluster_id!).catch(() => null);
             map.easeTo({ center: [lng, lat], zoom: z ?? map.getZoom() + 2 });
           });
-          marker = new lib.Marker({ element: btn, anchor: "bottom" }).setLngLat([lng, lat]);
+          marker = new lib.Marker({ element: btn, anchor: "center" }).setLngLat([lng, lat]);
         } else {
           const point = props.id ? byId.get(props.id) : undefined;
           if (!point) continue;
@@ -318,6 +320,10 @@ export function PlacesMap({
   const router = useRouter();
   // Phones, results map (searchArea): the place whose pin card is showing (null = none).
   const [cardId, setCardId] = useState<string | null>(null);
+  // The person pans or zooms with the card open: it fades away until the next pin tap.
+  const [cardAway, setCardAway] = useState(false);
+  const cardIdRef = useRef<string | null>(null);
+  useEffect(() => { cardIdRef.current = cardId; }, [cardId]);
   const frameRef = useRef<HTMLDivElement>(null);
   // Phones: select a place on the pin card (pin on top and inverted).
   const selectCard = (id: string) => {
@@ -329,6 +335,7 @@ export function PlacesMap({
       setActive(ctx, id, true);
     }
     setCardId(id);
+    setCardAway(false);
   };
   const selectCardRef = useRef(selectCard);
   useEffect(() => { selectCardRef.current = selectCard; });
@@ -407,6 +414,7 @@ export function PlacesMap({
             if (target?.closest?.(".ccr-pin, .ccr-popwrap")) return;
             hidePopup(ctx);
             setCardId(null);
+            setCardAway(false);
           });
           const bounds = new lib.LngLatBounds();
           for (const p of points) bounds.extend([p.lng, p.lat]);
@@ -419,7 +427,10 @@ export function PlacesMap({
             // Only a gesture by the person counts (same rule as the professionals map): camera moves made by the page — the
             // fit above, the sheet re-framing, «Ver en el mapa» — carry no originalEvent and never offer the button.
             let byUser = false;
-            map.on("movestart", (e) => { byUser = Boolean((e as { originalEvent?: unknown }).originalEvent); });
+            map.on("movestart", (e) => {
+              byUser = Boolean((e as { originalEvent?: unknown }).originalEvent);
+              if (byUser && cardIdRef.current) setCardAway(true);
+            });
             map.on("moveend", () => {
               if (!byUser || cancelled) return;
               byUser = false;
@@ -554,6 +565,7 @@ export function PlacesMap({
     const ctx = ctxRef.current;
     if (ctx?.active) { setActive(ctx, ctx.active, false); ctx.active = null; }
     setCardId(null);
+    setCardAway(false);
   };
   // Bring the place into the band between the floating search card and the pin card; a place grouped inside a cluster is
   // zoomed in first so its pin appears.
@@ -568,7 +580,7 @@ export function PlacesMap({
     const bottom = Math.max(top + 40, cardTop - 24);
     const pan = () => {
       const pt = map.project([p.lng, p.lat]);
-      if (pt.x >= 32 && pt.x <= w - 32 && pt.y - PIN_HEIGHT >= top && pt.y <= bottom) return;
+      if (pt.x >= 32 && pt.x <= w - 32 && pt.y - PIN_RADIUS >= top && pt.y + PIN_RADIUS <= bottom) return;
       map.panBy([pt.x - w / 2, pt.y - (top + bottom) / 2], { duration });
     };
     if (ctx.clustered && !ctx.onMap.has(id)) {
@@ -584,17 +596,14 @@ export function PlacesMap({
       .filter((p) => !!p.href && !seen.has(p.id) && (seen.add(p.id), true))
       .map((p) => {
         const name = p.name ?? p.label;
-        // The place's main action (Llamar…) when it has one besides directions; otherwise «Ver negocio».
-        const main = p.actions?.find((a) => a.id !== "waze" && a.id !== "maps");
-        const cta = main
-          ? <a href={main.href} {...(main.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-center text-[14px] font-extrabold text-white">{main.label}</a>
-          : <a href={p.href} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View business" : "Ver negocio"}</a>;
+        // The most useful direct action (WhatsApp, else Llamar, else Cómo llegar): tapping the card already opens the page.
+        const cta = p.primary ? <PlaceActionButton action={p.primary} /> : undefined;
         return {
           id: p.id, name, href: p.href!, rating: p.rating ?? null, reviewCount: p.ratingCount ?? 0, sub: p.sub, meta: p.meta,
-          extra: p.open, extraTone: p.open ? (p.openNow ? "open" : "closed") : undefined, photo: null, cta,
+          extra: p.open, extraTone: p.open ? (p.openNow ? "open" : "closed") : undefined, photo: p.photo ?? null, cta,
         } satisfies MapCardItem;
       });
-  }, [searchArea, points, extra, en]);
+  }, [searchArea, points, extra]);
 
   if (points.length === 0 && !area) return null;
   return (
@@ -602,13 +611,14 @@ export function PlacesMap({
       <style dangerouslySetInnerHTML={{ __html: PIN_CSS }} />
       {/* Inline position: maplibre-gl.css sets `.maplibregl-map{position:relative}`, which beat a Tailwind
           `absolute inset-0` and left the map 0 px tall (clipped by its overflow:hidden). */}
-      <div ref={boxRef} style={{ position: "absolute", inset: 0 }} role="region" aria-label={label} />
+      <div ref={boxRef} style={{ position: "absolute", inset: 0, zIndex: 0 }} role="region" aria-label={label} />
       {/* Phones, results map: the swipeable pin card, a sibling of the map so swipes never pan it. */}
       {searchArea && (
         <MapResultCarousel
           en={en}
           items={cardItems}
           activeId={cardId}
+          away={cardAway}
           containerRef={frameRef}
           onSelect={selectCard}
           onClose={closeCard}

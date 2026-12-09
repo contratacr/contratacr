@@ -28,5 +28,5 @@ export async function morePlaces(section: string, values: Record<string, string>
     </li>
   ));
   // Their pins too (2026-11-27): the results map adds them without moving the camera (ccr:places-map-add).
-  return { items, next, count: places.length, points: placeMapPoints(places, locale, startRank, true, activeSubcategory(section, page.values)) };
+  return { items, next, count: places.length, points: placeMapPoints(places, locale, startRank, true, activeSubcategory(section, page.values), extras) };
 }

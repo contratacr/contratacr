@@ -1,29 +1,35 @@
 // ONE map-marker design for every ContrataCR map (professionals results map, places results map, branch map, place
-// mini map). Owner 2026-12-09 (Yelp app): a small round pin in the brand colour with the white icon of what was searched,
-// no list number; under it the name (bold) and the category in grey while there is room (layoutPinLabels hides the ones
-// that would overlap). Verified/claimed results use the navy variant with a star; the selected pin inverts (white fill,
-// brand border and icon), grows a little and is drawn on top. Clusters are the same round pin with their count.
-// search-map-panel.tsx and places-map.tsx both import from here so they cannot drift.
+// mini map). Owner 2026-12-09 (Yelp app): a small ROUND pin in the brand colour with the white icon of what was searched,
+// no list number and no tail; under it the name (bold) and the category in grey while there is room (layoutPinLabels
+// hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Verified/claimed results
+// use the navy variant with a star; the selected pin is the same circle, 1.3x, white with a 2.5px ring and the icon in the
+// ring's colour, a soft shadow and a short spring, drawn on top. Clusters are the same round pin with their count.
+// Markers use anchor «center»: the circle's centre is the place. search-map-panel.tsx and places-map.tsx both import
+// from here so they cannot drift.
 
 import type { Map as MapLibreMap } from "maplibre-gl";
 
 export const PIN_BASE = "#009FD9";
 export const PIN_HOVER = "#162543";
 export const PIN_NAVY = "#162543";
-/** Height of the pin box (circle + tail): popups anchored above a pin use it as their offset. */
-export const PIN_HEIGHT = 34;
+/** Size of the round pin (its marker box); markers are anchored at its centre. */
+export const PIN_SIZE = 28;
+export const PIN_RADIUS = PIN_SIZE / 2;
+/** Popups anchored above a pin: half the selected (1.3x) circle plus a gap. */
+export const PIN_POPUP_OFFSET = Math.round(PIN_RADIUS * 1.3) + 8;
 
 const HALO = "0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff";
+const SPRING = "cubic-bezier(.34,1.56,.64,1)";
+
+const selectedLook = (sel: string, ring: string) =>
+  sel + " .ccr-pin-body{background:#fff;border:2.5px solid " + ring + ";color:" + ring + ";transform:scale(1.3);box-shadow:0 4px 12px rgba(15,23,42,.30),0 1px 3px rgba(15,23,42,.20);}";
 
 export const PIN_CSS =
   // No position here: MapLibre positions every marker absolutely (.maplibregl-marker), which the body and label use.
-  ".ccr-pin{display:block;width:28px;height:34px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;}" +
+  ".ccr-pin{display:block;width:" + PIN_SIZE + "px;height:" + PIN_SIZE + "px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;}" +
   ".ccr-pin:focus-visible{outline:none;}" +
   ".ccr-pin:focus-visible .ccr-pin-body{outline:3px solid " + PIN_NAVY + ";outline-offset:2px;}" +
-  ".ccr-pin-body{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:28px;height:28px;border-radius:9999px;background:" + PIN_BASE + ";border:2px solid #fff;color:#fff;box-shadow:0 2px 5px rgba(15,23,42,.35);transform-origin:50% 34px;transition:transform .2s cubic-bezier(.34,1.56,.64,1),background-color .15s ease,border-color .15s ease,color .15s ease;}" +
-  // The tail: a small triangle under the circle whose tip is the exact place (marker anchor «bottom»).
-  ".ccr-pin-body::after{content:\"\";position:absolute;left:50%;top:100%;margin-left:-5px;margin-top:-1px;border:5px solid transparent;border-top:7px solid #fff;border-bottom:0;}" +
-  ".ccr-pin-body::before{content:\"\";position:absolute;left:50%;top:100%;margin-left:-3px;margin-top:-3px;border:3px solid transparent;border-top:6px solid " + PIN_BASE + ";border-bottom:0;z-index:1;transition:border-color .15s ease;}" +
+  ".ccr-pin-body{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:" + PIN_SIZE + "px;height:" + PIN_SIZE + "px;border-radius:9999px;background:" + PIN_BASE + ";border:2px solid #fff;color:#fff;box-shadow:0 2px 5px rgba(15,23,42,.30);transform-origin:50% 50%;transition:transform .28s " + SPRING + ",background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;}" +
   ".ccr-pin .glyph{display:flex;align-items:center;justify-content:center;line-height:0;}" +
   ".ccr-pin .glyph svg{display:block;width:15px;height:15px;}" +
   ".ccr-pin .num{color:inherit;font:800 11.5px/1 Inter,system-ui,sans-serif;}" +
@@ -31,22 +37,18 @@ export const PIN_CSS =
   ".ccr-pin .dot{width:8px;height:8px;border-radius:9999px;background:currentColor;}" +
   // Verified / claimed: navy with a small star (Yelp's blue star pin).
   ".ccr-pin.is-featured .ccr-pin-body{background:" + PIN_NAVY + ";}" +
-  ".ccr-pin.is-featured .ccr-pin-body::before{border-top-color:" + PIN_NAVY + ";}" +
   ".ccr-pin .star{position:absolute;top:-6px;right:-7px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#fff;color:#f59e0b;box-shadow:0 1px 2px rgba(15,23,42,.35);}" +
   ".ccr-pin .star svg{display:block;width:10px;height:10px;}" +
-  // Selected (and hover on computers, never a sticky hover after a tap): inverted and a little larger, on top.
-  ".ccr-pin.is-active .ccr-pin-body{background:#fff;border-color:" + PIN_BASE + ";color:" + PIN_BASE + ";transform:scale(1.18);}" +
-  ".ccr-pin.is-active .ccr-pin-body::before{border-top-color:" + PIN_BASE + ";}" +
-  ".ccr-pin.is-featured.is-active .ccr-pin-body{border-color:" + PIN_NAVY + ";color:" + PIN_NAVY + ";}" +
-  ".ccr-pin.is-featured.is-active .ccr-pin-body::before{border-top-color:" + PIN_NAVY + ";}" +
+  // Selected (and hover on computers, never a sticky hover after a tap).
+  selectedLook(".ccr-pin.is-active", PIN_BASE) +
+  selectedLook(".ccr-pin.is-featured.is-active", PIN_NAVY) +
   "@media (hover: hover){" +
-    ".ccr-pin:not([role=img]):hover .ccr-pin-body{background:#fff;border-color:" + PIN_BASE + ";color:" + PIN_BASE + ";transform:scale(1.18);}" +
-    ".ccr-pin:not([role=img]):hover .ccr-pin-body::before{border-top-color:" + PIN_BASE + ";}" +
-    ".ccr-pin.is-featured:not([role=img]):hover .ccr-pin-body{border-color:" + PIN_NAVY + ";color:" + PIN_NAVY + ";}" +
-    ".ccr-pin.is-featured:not([role=img]):hover .ccr-pin-body::before{border-top-color:" + PIN_NAVY + ";}" +
+    selectedLook(".ccr-pin:not([role=img]):hover", PIN_BASE) +
+    selectedLook(".ccr-pin.is-featured:not([role=img]):hover", PIN_NAVY) +
   "}" +
   // The label under the pin: the whole name (it wraps, never cut) and the category, on a white halo. It never takes taps.
-  ".ccr-pin-label{position:absolute;left:50%;top:" + (PIN_HEIGHT + 1) + "px;width:max-content;max-width:128px;transform:translateX(-50%);pointer-events:none;text-align:center;font-family:Inter,system-ui,sans-serif;text-shadow:" + HALO + ";transition:opacity .15s ease;}" +
+  ".ccr-pin-label{position:absolute;left:50%;top:" + (PIN_SIZE + 2) + "px;width:max-content;max-width:128px;transform:translateX(-50%);pointer-events:none;text-align:center;font-family:Inter,system-ui,sans-serif;text-shadow:" + HALO + ";transition:opacity .15s ease,transform .28s " + SPRING + ";}" +
+  ".ccr-pin.is-active .ccr-pin-label{transform:translate(-50%,5px);}" +
   ".ccr-pin-label b{display:block;color:" + PIN_NAVY + ";font-size:11.5px;line-height:1.2;font-weight:800;overflow-wrap:anywhere;}" +
   ".ccr-pin-label span{display:block;color:#5f6f86;font-size:10.5px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;}" +
   ".ccr-pin.no-label .ccr-pin-label{visibility:hidden;opacity:0;}" +
@@ -94,7 +96,7 @@ export type RoundPinOptions = {
   sub?: string;
 };
 
-/** THE shared marker: a small round pin with the searched category's icon (anchor «bottom»: the tail tip is the place). */
+/** THE shared marker: a small round pin with the searched category's icon (anchor «center»: the circle's centre is the place). */
 export function roundPinEl({ label, tag = "button", glyph, count, featured = false, name, sub }: RoundPinOptions): HTMLElement {
   const el = document.createElement(tag);
   if (tag === "button") (el as HTMLButtonElement).type = "button";
@@ -114,7 +116,7 @@ export function roundPinEl({ label, tag = "button", glyph, count, featured = fal
   return el;
 }
 
-/** A pin whose label takes part in the collision layout. `lngLat` is the place (the pin's tail tip). */
+/** A pin whose label takes part in the collision layout. `lngLat` is the place (the pin's centre). */
 export type LabeledPin = { el: HTMLElement; lngLat: [number, number] };
 
 const labelSize = new WeakMap<HTMLElement, { w: number; h: number }>();
@@ -131,8 +133,16 @@ export function layoutPinLabels(map: MapLibreMap, pins: LabeledPin[]) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const pts = pins.map((p) => map.project(p.lngLat));
-  const circles: Box[] = pts.map((pt) => ({ l: pt.x - 14, t: pt.y - PIN_HEIGHT, r: pt.x + 14, b: pt.y - 4 }));
-  const placed: Box[] = [];
+  const circles: Box[] = pts.map((pt) => ({ l: pt.x - PIN_RADIUS, t: pt.y - PIN_RADIUS, r: pt.x + PIN_RADIUS, b: pt.y + PIN_RADIUS }));
+  // What floats over the map (the pin card, the search card, «Buscar en esta zona»): no label underneath it.
+  const origin = canvas.getBoundingClientRect();
+  const covers: Box[] = [];
+  for (const el of document.querySelectorAll<HTMLElement>("[data-map-cover],[data-search-this-area],[data-locate-me],[data-quick-nav-floating]")) {
+    if (el.closest(".is-away")) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width && r.height) covers.push({ l: r.left - origin.left, t: r.top - origin.top, r: r.right - origin.left, b: r.bottom - origin.top });
+  }
+  const placed: Box[] = [...covers];
   pins.forEach((pin, i) => {
     const node = pin.el.querySelector<HTMLElement>(".ccr-pin-label");
     if (!node) return;
@@ -142,8 +152,9 @@ export function layoutPinLabels(map: MapLibreMap, pins: LabeledPin[]) {
       size = { w: node.offsetWidth, h: node.offsetHeight };
       labelSize.set(node, size);
     }
-    const box: Box = { l: pt.x - size.w / 2 - 2, t: pt.y + 1, r: pt.x + size.w / 2 + 2, b: pt.y + 1 + size.h };
-    const offscreen = box.r < 0 || box.l > width || box.b < 0 || pt.y - PIN_HEIGHT > height;
+    const top = pt.y + PIN_RADIUS + 2 + (pin.el.classList.contains("is-active") ? 5 : 0);
+    const box: Box = { l: pt.x - size.w / 2 - 2, t: top, r: pt.x + size.w / 2 + 2, b: top + size.h };
+    const offscreen = box.r < 0 || box.l > width || box.b < 0 || pt.y - PIN_RADIUS > height;
     let show = !offscreen && size.w > 0;
     if (show) for (const other of placed) if (overlaps(box, other)) { show = false; break; }
     if (show) for (let j = 0; j < circles.length; j++) if (j !== i && overlaps(box, circles[j])) { show = false; break; }
@@ -161,10 +172,13 @@ export function attachPinLabels(map: MapLibreMap, getPins: () => LabeledPin[]) {
   };
   map.on("move", schedule);
   map.on("resize", schedule);
+  // The pin card (or another cover) appeared, moved or hid.
+  window.addEventListener("ccr:map-covers", schedule);
   return {
     schedule,
     dispose() {
       if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("ccr:map-covers", schedule);
       map.off("move", schedule);
       map.off("resize", schedule);
     },

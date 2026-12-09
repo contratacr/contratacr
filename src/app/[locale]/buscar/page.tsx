@@ -41,6 +41,7 @@ import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/secti
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { kindLabel as placeKindLabel, reviewsOn } from "@/lib/directory/place-verticals";
+import { placeCardPhoto, placePrimaryAction } from "@/lib/directory/place-map-points";
 import { PlaceCard } from "@/components/directory/place-card";
 import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
 import type { CardExtra } from "@/lib/directory/card-extras";
@@ -430,6 +431,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         featured: ["claimed", "verified", "license_verified"].includes(item.verificationLevel),
         openLabel: item.openNow === true ? (appEnglish ? "Open now" : "Abierto ahora") : item.openNow === false ? (appEnglish ? "Closed now" : "Cerrado ahora") : undefined,
         openNow: item.openNow,
+        // Phone pin card: the place's own photo and its most useful direct action (WhatsApp, else Llamar, else Cómo llegar).
+        photoUrl: placeCardPhoto(placeResults?.extras[item.slug] ?? businessMix?.extras[item.slug]),
+        primaryAction: placePrimaryAction(item, locale, placeResults?.extras[item.slug] ?? businessMix?.extras[item.slug]),
       });
     }
   }

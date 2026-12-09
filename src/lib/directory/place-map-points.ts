@@ -1,8 +1,25 @@
 import type {PlacesMapPoint} from '@/components/maps/places-map';
 import type {PlaceSearchItem} from './search-schemas';
-import {mapLinks,placeCardActions} from './place-actions';
+import {mapLinks,placeCardActions,resolvePlaceAction} from './place-actions';
 import {kindLabel,placeSectionById,reviewsOn} from './place-verticals';
 import {placeVisualKey,type PlaceSubcategory} from './place-subcategories';
+import {placePhotoSrc} from './place-photos';
+import type {CardExtra} from './card-extras';
+
+export type PlacePrimaryAction={id:'whatsapp'|'call'|'maps';label:string;href:string;external:boolean};
+/** The phone pin card's button (owner 2026-12-09): the most useful direct action, as on the result card — the owner's
+ * WhatsApp (claimed places only), else Llamar, else Cómo llegar. Same data-place-action ids as the card buttons. */
+export function placePrimaryAction(p:PlaceSearchItem,locale:string,extra?:CardExtra|null):PlacePrimaryAction|undefined{
+ const en=locale==='en';
+ const claimed=['claimed','verified','license_verified'].includes(p.verificationLevel);
+ const waNum=claimed?extra?.whatsapp:null;
+ if(waNum)return {id:'whatsapp',label:'WhatsApp',href:`https://wa.me/${waNum.replace(/[^0-9]/g,'').replace(/^(\d{8})$/,'506$1')}`,external:true};
+ const call=resolvePlaceAction('call',{slug:p.slug,name:p.name,verticalId:p.vertical.id,locale,phone:p.phone,location:p.location});
+ if(call)return {id:'call',label:en?'Call':'Llamar',href:call.href,external:false};
+ return p.location?{id:'maps',label:en?'Directions':'Cómo llegar',href:mapLinks(p.location.lat,p.location.lng).google,external:true}:undefined;
+}
+/** The place's own first photo for the pin card (never the street view or a placeholder). */
+export const placeCardPhoto=(extra?:CardExtra|null)=>extra?.photos?.[0]?placePhotoSrc(extra.photos[0],320):null;
 
 /** «2,3 km • Escazú, San José» for the phone pin card (distance only when the search knows where the person is). */
 function placeMeta(p:PlaceSearchItem,en:boolean):string|undefined{
@@ -19,12 +36,12 @@ function placeMeta(p:PlaceSearchItem,en:boolean):string|undefined{
  * `active`: the subcategory the page is filtered to (taxonomy step 1): its icon on every pin; without one, each pin shows the
  * icon of the first subcategory its own data matches (Moda, Pizza...), else its section's.
  */
-export function placeMapPoints(places:PlaceSearchItem[],locale:string,startRank=1,numbered=true,active?:PlaceSubcategory|null):PlacesMapPoint[]{
+export function placeMapPoints(places:PlaceSearchItem[],locale:string,startRank=1,numbered=true,active?:PlaceSubcategory|null,extras?:Record<string,CardExtra>):PlacesMapPoint[]{
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  return places.flatMap((p,n)=>p.location?[{id:p.slug,lat:p.location.lat,lng:p.location.lng,label:p.name,href:`${en?'/en':''}/negocios/${p.slug}`,rank:numbered?startRank+n:undefined,verticalId:p.vertical.id,visual:placeVisualKey(placeSectionById(p.vertical.id)?.section??null,p.attributes??{},active)??undefined,name:p.name,sub:[en?p.vertical.nameEn:p.vertical.nameEs,kindLabel(p.vertical.id,p.attributes.kind,en)].filter(Boolean).join(' · '),rating:p.rating.average!=null&&reviewsOn(p.vertical.id,p.attributes.kind)?Number(p.rating.average):null,ratingCount:reviewsOn(p.vertical.id,p.attributes.kind)?p.rating.count:0,
   // Map-first sections (owner 2026-11-26): the pin card carries open-now and the two card actions (Llamar, Cómo llegar).
   // Pin + phone pin card (owner 2026-12-09): claimed/verified places get the navy star pin; «distance • zone» on the card.
-  featured:['claimed','verified','license_verified'].includes(p.verificationLevel),meta:placeMeta(p,en),
+  featured:['claimed','verified','license_verified'].includes(p.verificationLevel),meta:placeMeta(p,en),primary:placePrimaryAction(p,locale,extras?.[p.slug]),photo:placeCardPhoto(extras?.[p.slug]),
   open:p.openNow===true?t('Abierto ahora','Open now'):p.openNow===false?t('Cerrado ahora','Closed now'):undefined,openNow:p.openNow,
   // 2026-11-27: on the map, «Cómo llegar» becomes the two navigation apps (Waze first, then Google Maps), like the card sheet.
   actions:placeCardActions({slug:p.slug,name:p.name,verticalId:p.vertical.id,locale,phone:p.phone,location:p.location}).flatMap((a):{id:string;label:string;href:string;external:boolean}[]=>a.type==='directions'&&p.location

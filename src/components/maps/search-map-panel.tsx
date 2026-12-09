@@ -25,8 +25,8 @@ import { filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { PIN_CSS, PIN_HEIGHT, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
-import { MapResultCarousel, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
+import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
+import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { attachUserLocation } from "@/lib/maps/user-location";
 // Type only: the icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
@@ -69,6 +69,8 @@ export interface MapProfessional {
   /** «Abierto ahora» / «Cerrado ahora» on a business card. */
   openLabel?: string;
   openNow?: boolean | null;
+  /** Business pin card button: WhatsApp, else Llamar, else Cómo llegar (place-map-points.ts). */
+  primaryAction?: { id: "whatsapp" | "call" | "maps"; label: string; href: string; external: boolean };
 }
 
 export type MapFocusTarget = {
@@ -158,6 +160,8 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   const router = useRouter();
   // Phones: the result whose card is showing (null = no card) and the pins' labels.
   const [cardId, setCardId] = useState<string | null>(null);
+  // The person pans or zooms with the card open: it fades away until the next pin tap.
+  const [cardAway, setCardAway] = useState(false);
   const cardIdRef = useRef<string | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
   const labeledRef = useRef<(LabeledPin & { proId: string })[]>([]);
@@ -266,7 +270,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     wrap.querySelector(".ccr-pop-x")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); hidePopup(); });
     wrap.querySelector(".ccr-pop")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); hidePopup(); router.push(href); });
     wrap.querySelector(".ccr-ver")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); setVerificationOpen(true); });
-    const popup = new lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -(PIN_HEIGHT + 8)] }).setLngLat([pos.lng, pos.lat]).addTo(map);
+    const popup = new lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([pos.lng, pos.lat]).addTo(map);
     popup.getElement().style.zIndex = "100000";
     popupRef.current = popup;
     popupContentElRef.current = wrap;
@@ -380,7 +384,10 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     });
     // Only a gesture by the person (touch, drag, wheel) counts: camera moves made by the page (fit to results,
     // re-framing for the sheet) carry no originalEvent, so they never offer «Buscar en esta zona».
-    map.on("movestart", (e) => { userMoveRef.current = Boolean((e as { originalEvent?: unknown }).originalEvent); });
+    map.on("movestart", (e) => {
+      userMoveRef.current = Boolean((e as { originalEvent?: unknown }).originalEvent);
+      if (userMoveRef.current && cardIdRef.current) setCardAway(true);
+    });
     map.on("moveend", () => {
       const byUser = userMoveRef.current;
       userMoveRef.current = false;
@@ -396,6 +403,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     cardIdRef.current = proId;
     setPinActive(proId, true);
     setCardId(proId);
+    setCardAway(false);
     labelsRef.current?.schedule();
   }
   function closeCard() {
@@ -403,6 +411,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     setPinActive(cardIdRef.current, false);
     cardIdRef.current = null;
     setCardId(null);
+    setCardAway(false);
     labelsRef.current?.schedule();
   }
   // Gently bring the selected pin into the band between the floating search card and the pin card (only when it is out).
@@ -415,7 +424,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     const top = 140;
     const bottom = Math.max(top + 40, cardTop - 24);
     const pt = map.project(pin.lngLat);
-    if (pt.x >= 32 && pt.x <= w - 32 && pt.y - PIN_HEIGHT >= top && pt.y <= bottom) return;
+    if (pt.x >= 32 && pt.x <= w - 32 && pt.y - PIN_RADIUS >= top && pt.y + PIN_RADIUS <= bottom) return;
     // A page move (no originalEvent): it never offers «Buscar en esta zona».
     map.panBy([pt.x - w / 2, pt.y - (top + bottom) / 2], { duration: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 450 });
   }
@@ -454,7 +463,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
       // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).
       el.dataset.pinProId = proId;
-      const marker = new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([pos.lng, pos.lat]).addTo(map);
+      const marker = new lib.Marker({ element: el, anchor: "center" }).setLngLat([pos.lng, pos.lat]).addTo(map);
       el.style.zIndex = String(zIndex);
       const list = pinsByProRef.current.get(proId) ?? [];
       list.push(el); pinsByProRef.current.set(proId, list);
@@ -537,11 +546,12 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         const name = business ? pro.fullName : getProfessionalDisplayName(pro.fullName, pro.businessName).primaryDesktop || pro.fullName;
         const href = business ? pro.href ?? "#" : `${prefijoDeIdioma(locale)}/profesionales/${pro.slug}${from ? `?from=${from}` : ""}`;
         const sub = business ? pro.categoryLabel : [pro.professions?.[0] || pro.categoryLabel, pro.priceLabel].filter(Boolean).join(" · ");
+        // Businesses: their most useful direct action (tapping the card already opens the page).
         const cta = business
-          ? <a href={href} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View business" : "Ver negocio"}</a>
+          ? (pro.primaryAction ? <PlaceActionButton action={pro.primaryAction} /> : undefined)
           : pro.hasWhatsapp
-            ? <DirectChatLauncher professionalId={proId} professionalName={name} categoryId={pro.categoryId ?? null} analyticsSource="search" className="h-10 w-full rounded-full text-[14px] font-extrabold" />
-            : <a href={href} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View profile" : "Ver perfil"}</a>;
+            ? <DirectChatLauncher professionalId={proId} professionalName={name} categoryId={pro.categoryId ?? null} analyticsSource="search" className="h-9 w-full rounded-full text-[14px] font-extrabold" />
+            : <a href={href} className="flex h-9 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View profile" : "Ver perfil"}</a>;
         return {
           id: proId,
           name,
@@ -660,12 +670,13 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       <div ref={wrapRef} className="ccr-map relative w-full h-full" data-search-map="maplibre" onMouseMove={handleHoverProximity} onMouseLeave={hidePopup}>
         {/* Inline position: maplibre-gl.css sets `.maplibregl-map{position:relative}`, which beat a Tailwind
             `absolute inset-0` and left the map 0 px tall (clipped by its overflow:hidden). */}
-        <div ref={mapRef} style={{ position: "absolute", inset: 0 }} role="region" aria-label={en ? "Map of results" : "Mapa de resultados"} />
+        <div ref={mapRef} style={{ position: "absolute", inset: 0, zIndex: 0 }} role="region" aria-label={en ? "Map of results" : "Mapa de resultados"} />
         {/* Phones: the pin card carousel, a sibling of the map so swipes never pan it. */}
         <MapResultCarousel
           en={en}
           items={cardItems}
           activeId={cardId}
+          away={cardAway}
           containerRef={wrapRef}
           onSelect={selectCard}
           onClose={closeCard}

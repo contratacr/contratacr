@@ -178,7 +178,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
  // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
  const extras=await placeCardExtras(places.map(p=>p.slug));
- const points=placeMapPoints(places,locale,1,true,sub);
+ const points=placeMapPoints(places,locale,1,true,sub,extras);
  // /tiendas: the store categories at the top of the results (same SSR answer: kind counts of dir_facets, which do not depend
  // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
  const subOptions=section==='tiendas'?subcategoriesOf(section):[];

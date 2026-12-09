@@ -5,9 +5,11 @@
 // the edges). Swiping selects the next pin and the map pans gently to it; tapping a pin scrolls the carousel to its card;
 // tapping the card opens the profile; tapping the empty map closes it and gives the sheet back its stop. Shared by the
 // professionals map (search-map-panel.tsx) and the places map (places-map.tsx) through normalized items.
+// A pan or zoom by the person hides the carousel (fade + slide down, 200 ms); the next pin tap brings it back.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { MapPin, Star } from "lucide-react";
+import { MapPin, Navigation, Phone, Star } from "lucide-react";
+import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 
 export type MapCardItem = {
   /** Selection key: the same id the map uses for the pin (proId, place id). */
@@ -25,7 +27,7 @@ export type MapCardItem = {
   extraTone?: "open" | "closed";
   /** A real photo of the business/professional; without one, no image at all (never a placeholder). */
   photo?: string | null;
-  /** The primary action (WhatsApp for professionals, «Ver negocio» or the place's main action). */
+  /** The primary action (WhatsApp / Ver perfil for professionals; WhatsApp, Llamar or Cómo llegar for businesses). */
   cta?: ReactNode;
 };
 
@@ -43,13 +45,34 @@ const raised = (top: number) => top < window.innerHeight * 0.62;
 const reducedMotion = () => !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 const sheetTopNow = () => (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop;
 
+// The scroller pads the cards vertically (SHADOW_PAD) so their soft shadow is never clipped by its overflow; the wrapper
+// is lowered by the same amount, so the card itself still sits 12px above the sheet.
+const SHADOW_PAD = 20;
 const CAROUSEL_CSS =
   ".ccr-mcards{scrollbar-width:none;-ms-overflow-style:none;scroll-padding-inline:24px;overscroll-behavior-x:contain;}" +
   ".ccr-mcards::-webkit-scrollbar{display:none;}" +
-  ".ccr-mcwrap{transition:bottom .32s cubic-bezier(.34,1.3,.64,1);}" +
-  ".ccr-mcwrap.is-in{animation:ccr-mc-in .38s cubic-bezier(.34,1.4,.64,1) both;}" +
+  ".ccr-mcwrap{transition:bottom .32s cubic-bezier(.34,1.3,.64,1),opacity .2s ease-out,transform .2s ease-out;}" +
+  // Entrance spring: «backwards» fill only, so the hide transform below still applies afterwards.
+  ".ccr-mcwrap.is-in{animation:ccr-mc-in .38s cubic-bezier(.34,1.4,.64,1) backwards;}" +
+  ".ccr-mcwrap.is-away{opacity:0;transform:translateY(24px);pointer-events:none;}" +
   "@keyframes ccr-mc-in{from{transform:translateY(28px) scale(.97);}to{transform:none;}}" +
-  "@media (prefers-reduced-motion: reduce){.ccr-mcwrap{transition:none;}.ccr-mcwrap.is-in{animation:none;}}";
+  "@media (prefers-reduced-motion: reduce){.ccr-mcwrap{transition:opacity .2s ease-out;}.ccr-mcwrap.is-in{animation:none;}.ccr-mcwrap.is-away{transform:none;}}";
+
+/** A business's direct action on the pin card, with the same data-place-action ids as the result card buttons. */
+export function PlaceActionButton({ action }: { action: { id: "whatsapp" | "call" | "maps"; label: string; href: string; external: boolean } }) {
+  const Icon = action.id === "call" ? Phone : action.id === "maps" ? Navigation : null;
+  return (
+    <a
+      href={action.href}
+      data-place-action={action.id}
+      {...(action.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+      className={`flex h-9 w-full items-center justify-center gap-1.5 rounded-full px-4 text-center text-[14px] font-extrabold text-white ${action.id === "whatsapp" ? "ccr-boton-whatsapp" : "bg-[#009FD9]"}`}
+    >
+      {action.id === "whatsapp" ? <WhatsAppLogo className="h-4 w-4 shrink-0" /> : Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden />}
+      {action.label}
+    </a>
+  );
+}
 
 export function MapResultCarousel({
   en,
@@ -60,6 +83,7 @@ export function MapResultCarousel({
   onClose,
   onReveal,
   containerRef,
+  away = false,
 }: {
   en: boolean;
   items: MapCardItem[];
@@ -74,6 +98,8 @@ export function MapResultCarousel({
   onReveal: (id: string, cardTop: number) => void;
   /** The map's wrapper: the card sits above the part of it the sheet covers. */
   containerRef: RefObject<HTMLElement | null>;
+  /** The person is moving the map: the carousel fades out (it stays selected and comes back on the next pin tap). */
+  away?: boolean;
 }) {
   const open = activeId !== null && items.some((it) => it.id === activeId);
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -100,7 +126,7 @@ export function MapResultCarousel({
   const measureBottom = (top: number | undefined) => {
     const box = containerRef.current?.getBoundingClientRect();
     if (!box || typeof top !== "number") return 12;
-    return Math.max(12, Math.round(box.bottom - Math.min(top, box.bottom)) + 12);
+    return Math.max(12, Math.round(box.bottom - Math.min(top, box.bottom)) + 12) - SHADOW_PAD;
   };
   const measureRef = useRef(measureBottom);
   useEffect(() => { measureRef.current = measureBottom; });
@@ -143,6 +169,13 @@ export function MapResultCarousel({
   }, [open]);
 
   useEffect(() => () => { cardOpen = false; }, []);
+
+  // The labels under the pins avoid the card (pins.ts reads [data-map-cover]): re-run them when it shows, hides or moves.
+  useEffect(() => {
+    const id = window.setTimeout(() => window.dispatchEvent(new Event("ccr:map-covers")), 360);
+    window.dispatchEvent(new Event("ccr:map-covers"));
+    return () => window.clearTimeout(id);
+  }, [open, shown, away, bottom]);
 
   // Escape closes the card.
   useEffect(() => {
@@ -208,13 +241,14 @@ export function MapResultCarousel({
       <style dangerouslySetInnerHTML={{ __html: CAROUSEL_CSS }} />
       <div
         ref={wrapRef}
-        className="ccr-mcwrap is-in absolute inset-x-0 z-30 lg:hidden"
+        className={`ccr-mcwrap is-in absolute inset-x-0 z-30 lg:hidden${away ? " is-away" : ""}`}
         style={{ bottom }}
         role="region"
         aria-label={en ? "Results on the map" : "Resultados en el mapa"}
+        aria-hidden={away || undefined}
         data-map-carousel
       >
-        <div ref={scrollerRef} onScroll={onScroll} className="ccr-mcards flex snap-x snap-mandatory items-end gap-2 overflow-x-auto px-6 pb-1 pt-2">
+        <div ref={scrollerRef} onScroll={onScroll} className="ccr-mcards flex snap-x snap-mandatory items-end gap-2 overflow-x-auto px-6" style={{ paddingTop: SHADOW_PAD, paddingBottom: SHADOW_PAD }}>
           {items.map((item) => {
             const rating = item.rating != null && (item.reviewCount ?? 0) > 0 ? item.rating : null;
             const full = rating != null ? Math.round(rating) : 0;
@@ -222,48 +256,50 @@ export function MapResultCarousel({
               <div
                 key={item.id}
                 data-map-card={item.id}
+                data-map-cover
                 aria-current={item.id === activeId ? "true" : undefined}
                 onClick={() => onOpen(item)}
-                className="w-[calc(100%-32px)] max-w-[440px] shrink-0 cursor-pointer snap-center rounded-2xl bg-white p-3.5 text-left shadow-[0_12px_32px_-10px_rgba(15,23,42,0.38),0_2px_8px_rgba(15,23,42,0.10)]"
+                className="w-[calc(100%-32px)] max-w-[440px] shrink-0 cursor-pointer snap-center rounded-2xl bg-white px-3 pb-3 pt-2.5 text-left shadow-[0_6px_20px_rgba(15,23,42,0.16),0_1px_4px_rgba(15,23,42,0.08)]"
               >
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">
                     <a
                       href={item.href}
                       onClick={(e) => { e.preventDefault(); e.stopPropagation(); onOpen(item); }}
-                      className="block break-words text-[16px] font-extrabold leading-snug text-[#162543]"
+                      className="block break-words text-[15px] font-extrabold leading-tight text-[#162543]"
                     >
                       {item.name}
                     </a>
                     {rating != null && (
-                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] leading-tight">
+                      <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12.5px] leading-tight">
                         <span className="flex shrink-0 items-center gap-0.5" aria-hidden>
                           {[0, 1, 2, 3, 4].map((i) => (
-                            <Star key={i} className={`h-3.5 w-3.5 ${i < full ? "fill-[#f59e0b] text-[#f59e0b]" : "fill-[#e5e7eb] text-[#e5e7eb]"}`} />
+                            <Star key={i} className={`h-3 w-3 ${i < full ? "fill-[#f59e0b] text-[#f59e0b]" : "fill-[#e5e7eb] text-[#e5e7eb]"}`} />
                           ))}
                         </span>
                         <span className="font-bold text-[#162543]">{rating.toFixed(1)}</span>
                         <span className="text-[#5f6f86]">({item.reviewCount} {reviewsWord(item.reviewCount ?? 0)})</span>
                       </div>
                     )}
-                    {item.sub && <p className="mt-1 break-words text-[13px] leading-snug text-[#5f6f86]">{item.sub}</p>}
-                    {item.meta && (
-                      <p className="mt-1 flex items-start gap-1 text-[13px] leading-snug text-[#5f6f86]">
-                        <MapPin className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />
-                        <span className="min-w-0 break-words">{item.meta}</span>
+                    {item.sub && <p className="mt-0.5 break-words text-[12.5px] leading-snug text-[#5f6f86]">{item.sub}</p>}
+                    {(item.meta || item.extra) && (
+                      <p className="mt-0.5 flex items-start gap-1 text-[12.5px] leading-snug text-[#5f6f86]">
+                        {item.meta && <MapPin className="mt-px h-3.5 w-3.5 shrink-0" aria-hidden />}
+                        <span className="min-w-0 break-words">
+                          {item.meta}
+                          {item.meta && item.extra ? " · " : ""}
+                          {item.extra && <span className={`font-bold ${item.extraTone === "open" ? "text-[#047857]" : item.extraTone === "closed" ? "text-[#b91c1c]" : ""}`}>{item.extra}</span>}
+                        </span>
                       </p>
-                    )}
-                    {item.extra && (
-                      <p className={`mt-1 break-words text-[13px] font-bold leading-snug ${item.extraTone === "open" ? "text-[#047857]" : item.extraTone === "closed" ? "text-[#b91c1c]" : "text-[#5f6f86]"}`}>{item.extra}</p>
                     )}
                   </div>
                   {item.photo && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={item.photo} alt="" loading="lazy" decoding="async" className="h-[84px] w-[84px] shrink-0 rounded-xl bg-[#eef2f6] object-cover" />
+                    <img src={item.photo} alt="" loading="lazy" decoding="async" className="h-[68px] w-[68px] shrink-0 rounded-xl bg-[#eef2f6] object-cover" />
                   )}
                 </div>
                 {item.cta && (
-                  <div className="mt-3" onClick={(e) => e.stopPropagation()}>
+                  <div className="mt-2.5" onClick={(e) => e.stopPropagation()}>
                     {item.cta}
                   </div>
                 )}
