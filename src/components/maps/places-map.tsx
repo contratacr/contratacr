@@ -7,7 +7,7 @@
 // one finger keeps scrolling the page on mobile, and the OpenStreetMap /
 // OpenFreeMap attribution comes from the tile source.
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
@@ -15,7 +15,8 @@ import type { MapLibreModule } from "@/lib/maps/maplibre";
 import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
-import { PIN_CSS, esc, initials, teardropEl } from "@/lib/maps/pins";
+import { PIN_CSS, PIN_HEIGHT, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
+import { MapResultCarousel, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 // The pin icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import { attachUserLocation } from "@/lib/maps/user-location";
 
@@ -27,9 +28,9 @@ export type PlacesMapPoint = {
   label: string;
   /** When set, the marker is a link to this page. */
   href?: string;
-  /** Result number (1..N) mirrored from the list card, drawn on the pin (directory result lists). */
+  /** Result number (1..N) of the list card: the pins' order of precedence (labels, stacking), never drawn on the pin. */
   rank?: number;
-  /** Directory vertical (restaurant, pharmacy…): the pin shows its section icon (and its rank on a badge). */
+  /** Directory vertical (restaurant, pharmacy…): the pin shows its section icon. */
   verticalId?: string;
   /** Icon key of the pin (section-visuals.ts `section:variant`, e.g. "tiendas:moda"); without it, the vertical's section icon. */
   visual?: string;
@@ -43,6 +44,10 @@ export type PlacesMapPoint = {
   openNow?: boolean | null;
   /** Up to two quick actions on the pin card (Llamar, Cómo llegar). */
   actions?: { id: string; label: string; href: string; external?: boolean }[];
+  /** Claimed / verified place: the navy star pin. */
+  featured?: boolean;
+  /** Phone pin card: «distance • zone». */
+  meta?: string;
 };
 
 const SOURCE = "ccr-places";
@@ -64,7 +69,20 @@ type Ctx = {
   clustered: boolean;
   /** verticalId → icon SVG of the pin (null when no point has a vertical). */
   glyph: ((verticalId: string, visual?: string) => string) | null;
+  /** Point pins currently on the map (labels take part in the collision layout). */
+  onMap: Map<string, LabeledPin & { rank: number }>;
+  labels: ReturnType<typeof attachPinLabels> | null;
+  /** Phones on the results map: a pin tap opens the swipeable pin card instead of the mini-card. */
+  onPinTap: ((id: string) => void) | null;
 };
+
+const isPhone = () => !!window.matchMedia?.("(max-width: 1023px)").matches;
+/** Label priority: the selected pin first, then the list order. */
+function labeledPins(ctx: Ctx): LabeledPin[] {
+  const all = [...ctx.onMap.entries()].sort((a, b) => a[1].rank - b[1].rank);
+  const first = all.filter(([id]) => id === ctx.active);
+  return [...first, ...all.filter(([id]) => id !== ctx.active)].map(([, pin]) => pin);
+}
 
 function highlightCard(id: string, on: boolean, scroll: boolean) {
   const el = document.querySelector<HTMLElement>(`[data-search-item="p:${CSS.escape(id)}"]`);
@@ -77,8 +95,9 @@ function highlightCard(id: string, on: boolean, scroll: boolean) {
 function setActive(ctx: Ctx, id: string | null, on: boolean, scroll = false) {
   if (!id) return;
   const el = ctx.byId.get(id);
-  if (el) { el.classList.toggle("is-active", on); el.style.zIndex = on ? "9999" : ""; }
+  if (el) { el.classList.toggle("is-active", on); el.style.zIndex = on ? "9999" : (el.dataset.basez ?? ""); }
   highlightCard(id, on, scroll);
+  ctx.labels?.schedule();
 }
 function closePopup(ctx: Ctx) {
   ctx.popup?.remove();
@@ -122,7 +141,7 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
     if ((e.target as Element | null)?.closest?.(".ccr-pop-act")) { e.stopPropagation(); return; }
     e.preventDefault(); e.stopPropagation(); if (p.href) window.location.assign(p.href);
   });
-  ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -46] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
+  ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -(PIN_HEIGHT + 8)] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
   ctx.popup.getElement().style.zIndex = "100000";
 }
 
@@ -141,15 +160,18 @@ function hoverProximity(ctx: Ctx, e: React.MouseEvent) {
 
 function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): Marker {
   const interactive = !!p.href;
-  // Every place pin carries its section icon; a numbered one adds the number on a badge (pins.ts, owner 2026-12-09).
- const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId, p.visual) : undefined;
-  const el = teardropEl(p.rank ?? "", p.label, interactive ? "a" : "button", glyph);
-  el.title = p.label;
+  // Every place pin carries its section icon and, underneath, its name and type (pins.ts, owner 2026-12-09).
+  const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId, p.visual) : undefined;
+  const name = p.name ?? p.label;
+  const el = roundPinEl({ label: name, tag: interactive ? "a" : "button", glyph, featured: !!p.featured, name, sub: p.sub });
+  el.title = name;
   if (p.href) (el as HTMLAnchorElement).href = p.href;
   else { el.setAttribute("role", "img"); el.setAttribute("tabindex", "-1"); }
-  if (p.rank != null) el.style.zIndex = String(1000 - p.rank);
+  if (p.rank != null) { el.dataset.basez = String(1000 - p.rank); el.style.zIndex = el.dataset.basez; }
   if (ctx && interactive) {
     ctx.byId.set(p.id, el);
+    // A marker made later (cluster split, infinite scroll) of the selected place comes in selected.
+    if (ctx.active === p.id) { el.classList.add("is-active"); el.style.zIndex = "9999"; }
     const show = () => {
       if (ctx.active && ctx.active !== p.id) setActive(ctx, ctx.active, false);
       ctx.active = p.id;
@@ -157,14 +179,24 @@ function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): M
       openPopup(ctx, p);
     };
     if (ctx.canHover) {
-      el.addEventListener("mouseenter", show);
-      el.addEventListener("focus", show);
-    } else {
-      // Phones: the first tap opens the stable mini-card, tapping the card opens the place.
-      el.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); show(); });
+      el.addEventListener("mouseenter", () => { if (!(ctx.onPinTap && isPhone())) show(); });
+      el.addEventListener("focus", () => { if (!(ctx.onPinTap && isPhone())) show(); });
     }
+    el.addEventListener("click", (e) => {
+      if (ctx.onPinTap && isPhone()) { e.preventDefault(); e.stopPropagation(); ctx.onPinTap(p.id); return; }
+      // Phones: the first tap opens the stable mini-card, tapping the card opens the place.
+      if (!ctx.canHover) { e.preventDefault(); e.stopPropagation(); show(); }
+    });
   }
   return new lib.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]);
+}
+
+/** Adds a point marker and lets its label join the collision layout. */
+function addPoint(ctx: Ctx, p: PlacesMapPoint, marker = pointMarker(ctx, ctx.lib, p)) {
+  marker.addTo(ctx.map);
+  ctx.onMap.set(p.id, { el: marker.getElement(), lngLat: [p.lng, p.lat], rank: p.rank ?? 100000 + ctx.onMap.size });
+  ctx.labels?.schedule();
+  return marker;
 }
 
 /**
@@ -205,7 +237,7 @@ function addClusteredMarkers(ctx: Ctx) {
       if (!marker) {
         if (props.cluster) {
           const count = props.point_count ?? 0;
-          const btn = teardropEl(count, en ? `${count} businesses here: zoom in` : `${count} empresas aquí: acercar`);
+          const btn = roundPinEl({ count, label: en ? `${count} businesses here: zoom in` : `${count} empresas aquí: acercar` });
           btn.addEventListener("click", async (e) => {
             e.stopPropagation();
             const source = map.getSource(SOURCE) as GeoJSONSource | undefined;
@@ -221,10 +253,15 @@ function addClusteredMarkers(ctx: Ctx) {
         cache.set(key, marker);
       }
       next.set(key, marker);
-      if (!shown.has(key)) marker.addTo(map);
+      if (!shown.has(key)) {
+        const point = !props.cluster && props.id ? byId.get(props.id) : undefined;
+        if (point) addPoint(ctx, point, marker);
+        else marker.addTo(map);
+      }
     }
-    for (const [key, marker] of shown) if (!next.has(key)) marker.remove();
+    for (const [key, marker] of shown) if (!next.has(key)) { marker.remove(); if (key.startsWith("p")) ctx.onMap.delete(key.slice(1)); }
     shown = next;
+    ctx.labels?.schedule();
   };
   map.on("render", refresh);
 }
@@ -279,6 +316,22 @@ export function PlacesMap({
   const areaKey = area ? `${area.w},${area.s},${area.e},${area.n}` : "";
   const key = `${areaKey}#${points.map((p) => `${p.id}:${p.lat},${p.lng}`).join("|")}`;
   const router = useRouter();
+  // Phones, results map (searchArea): the place whose pin card is showing (null = none).
+  const [cardId, setCardId] = useState<string | null>(null);
+  const frameRef = useRef<HTMLDivElement>(null);
+  // Phones: select a place on the pin card (pin on top and inverted).
+  const selectCard = (id: string) => {
+    const ctx = ctxRef.current;
+    if (ctx) {
+      if (ctx.popup) closePopup(ctx);
+      if (ctx.active && ctx.active !== id) setActive(ctx, ctx.active, false);
+      ctx.active = id;
+      setActive(ctx, id, true);
+    }
+    setCardId(id);
+  };
+  const selectCardRef = useRef(selectCard);
+  useEffect(() => { selectCardRef.current = selectCard; });
   // «Buscar en esta zona»: shown after a move by the person on THIS map (`key`); «Buscando…» until the new results arrive.
   const [areaOffer, setAreaOffer] = useState<{ key: string; searching: boolean } | null>(null);
   const offer = areaOffer?.key === key ? areaOffer : null;
@@ -328,7 +381,9 @@ export function PlacesMap({
           if (bare) userLocationCleanup.current = attachUserLocation(lib, map);
           const clustered = cluster && points.length > 1;
           const ctx: Ctx = { lib, map, en, byId: new Map(), popup: null, popupId: null, active: null, canHover: !!window.matchMedia?.("(hover: hover)").matches,
-            points: new Map([...points, ...extraRef.current].map((p) => [p.id, p])), clustered, glyph };
+            points: new Map([...points, ...extraRef.current].map((p) => [p.id, p])), clustered, glyph, onMap: new Map(), labels: null,
+            onPinTap: searchArea ? (id) => selectCardRef.current(id) : null };
+          ctx.labels = attachPinLabels(map, () => labeledPins(ctx));
           ctxRef.current = ctx;
           // Same controls as the professionals map: zoom (+ fullscreen on the desktop results/branch maps).
           const nav = new lib.NavigationControl({ showCompass: false });
@@ -351,10 +406,11 @@ export function PlacesMap({
             const target = e.originalEvent?.target as HTMLElement | null;
             if (target?.closest?.(".ccr-pin, .ccr-popwrap")) return;
             hidePopup(ctx);
+            setCardId(null);
           });
           const bounds = new lib.LngLatBounds();
           for (const p of points) bounds.extend([p.lng, p.lat]);
-          if (!clustered) for (const p of ctx.points.values()) pointMarker(ctx, lib, p).addTo(map);
+          if (!clustered) for (const p of ctx.points.values()) addPoint(ctx, p);
           // The bare map is the results map under the mobile sheet: keep the points above it.
           // A map-area search opens on the area the person chose (the same view), not on its pins.
           if (area) map.fitBounds([[area.w, area.s], [area.e, area.n]], { padding: 0, duration: 0 });
@@ -394,6 +450,7 @@ export function PlacesMap({
       mediaCleanup.current();
       userLocationCleanup.current();
       userLocationCleanup.current = () => {};
+      ctxRef.current?.labels?.dispose();
       ctxRef.current = null;
       mapRef.current?.remove();
       mapRef.current = null;
@@ -453,7 +510,8 @@ export function PlacesMap({
   useEffect(() => {
     const onSheet = () => {
       const ctx = ctxRef.current;
-      if (!ctx || !bare || !boxRef.current) return;
+      // The pin card lowered the sheet: the map stays on the selected place.
+      if (!ctx || !bare || !boxRef.current || isMapCardOpen()) return;
       const padding = sheetAwarePadding(boxRef.current, 48);
       ctx.map.easeTo({ padding: typeof padding === "number" ? { top: padding, bottom: padding, left: padding, right: padding } : padding, zoom: zoomForSheet(ctx.map), duration: 300 });
     };
@@ -468,7 +526,7 @@ export function PlacesMap({
     const fresh = extra.filter((p) => !ctx.points.has(p.id));
     if (!fresh.length) return;
     for (const p of fresh) ctx.points.set(p.id, p);
-    if (!ctx.clustered) { for (const p of fresh) pointMarker(ctx, ctx.lib, p).addTo(ctx.map); return; }
+    if (!ctx.clustered) { for (const p of fresh) addPoint(ctx, p); return; }
     // Before «load» the source does not exist yet: addClusteredMarkers will read ctx.points then.
     (ctx.map.getSource(SOURCE) as GeoJSONSource | undefined)?.setData(clusterData(ctx.points.values()));
   }, [extra, state]);
@@ -481,19 +539,83 @@ export function PlacesMap({
       const p = id ? ctx?.points.get(id) ?? null : null;
       if (!ctx || !p) return;
       ctx.map.flyTo({ center: [p.lng, p.lat], zoom: Math.max(ctx.map.getZoom(), 16), duration: 600 });
-      window.setTimeout(() => { if (ctxRef.current) openPopup(ctxRef.current, p); }, 650);
+      // Phones on the results map: the same pin card as a pin tap; elsewhere the mini-card.
+      window.setTimeout(() => {
+        if (!ctxRef.current) return;
+        if (ctxRef.current.onPinTap && isPhone()) ctxRef.current.onPinTap(p.id);
+        else openPopup(ctxRef.current, p);
+      }, 650);
     };
     window.addEventListener("ccr:places-map-focus", onFocus);
     return () => window.removeEventListener("ccr:places-map-focus", onFocus);
   }, []);
 
+  const closeCard = () => {
+    const ctx = ctxRef.current;
+    if (ctx?.active) { setActive(ctx, ctx.active, false); ctx.active = null; }
+    setCardId(null);
+  };
+  // Bring the place into the band between the floating search card and the pin card; a place grouped inside a cluster is
+  // zoomed in first so its pin appears.
+  const revealPin = (id: string, cardTop: number) => {
+    const ctx = ctxRef.current;
+    const p = ctx?.points.get(id);
+    if (!ctx || !p) return;
+    const map = ctx.map;
+    const duration = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 450;
+    const w = map.getContainer().clientWidth;
+    const top = 140;
+    const bottom = Math.max(top + 40, cardTop - 24);
+    const pan = () => {
+      const pt = map.project([p.lng, p.lat]);
+      if (pt.x >= 32 && pt.x <= w - 32 && pt.y - PIN_HEIGHT >= top && pt.y <= bottom) return;
+      map.panBy([pt.x - w / 2, pt.y - (top + bottom) / 2], { duration });
+    };
+    if (ctx.clustered && !ctx.onMap.has(id)) {
+      // Listen first: with no animation (reduced motion) moveend fires inside easeTo.
+      map.once("moveend", pan);
+      map.easeTo({ center: [p.lng, p.lat], zoom: Math.max(map.getZoom(), 16), duration });
+    } else pan();
+  };
+  const cardItems = useMemo<MapCardItem[]>(() => {
+    if (!searchArea) return [];
+    const seen = new Set<string>();
+    return [...points, ...extra]
+      .filter((p) => !!p.href && !seen.has(p.id) && (seen.add(p.id), true))
+      .map((p) => {
+        const name = p.name ?? p.label;
+        // The place's main action (Llamar…) when it has one besides directions; otherwise «Ver negocio».
+        const main = p.actions?.find((a) => a.id !== "waze" && a.id !== "maps");
+        const cta = main
+          ? <a href={main.href} {...(main.external ? { target: "_blank", rel: "noopener noreferrer" } : {})} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-center text-[14px] font-extrabold text-white">{main.label}</a>
+          : <a href={p.href} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View business" : "Ver negocio"}</a>;
+        return {
+          id: p.id, name, href: p.href!, rating: p.rating ?? null, reviewCount: p.ratingCount ?? 0, sub: p.sub, meta: p.meta,
+          extra: p.open, extraTone: p.open ? (p.openNow ? "open" : "closed") : undefined, photo: null, cta,
+        } satisfies MapCardItem;
+      });
+  }, [searchArea, points, extra, en]);
+
   if (points.length === 0 && !area) return null;
   return (
-    <div className={`ccr-pmap relative overflow-hidden bg-[#eef2f6] ${bare ? "" : "rounded-2xl border border-[#d7e1ea] "}${className}`} data-places-map={points.length + extra.length} data-map-state={state} onMouseMove={(e) => ctxRef.current && hoverProximity(ctxRef.current, e)} onMouseLeave={() => ctxRef.current && hidePopup(ctxRef.current)}>
+    <div ref={frameRef} className={`ccr-pmap relative overflow-hidden bg-[#eef2f6] ${bare ? "" : "rounded-2xl border border-[#d7e1ea] "}${className}`} data-places-map={points.length + extra.length} data-map-state={state} onMouseMove={(e) => ctxRef.current && hoverProximity(ctxRef.current, e)} onMouseLeave={() => ctxRef.current && hidePopup(ctxRef.current)}>
       <style dangerouslySetInnerHTML={{ __html: PIN_CSS }} />
       {/* Inline position: maplibre-gl.css sets `.maplibregl-map{position:relative}`, which beat a Tailwind
           `absolute inset-0` and left the map 0 px tall (clipped by its overflow:hidden). */}
       <div ref={boxRef} style={{ position: "absolute", inset: 0 }} role="region" aria-label={label} />
+      {/* Phones, results map: the swipeable pin card, a sibling of the map so swipes never pan it. */}
+      {searchArea && (
+        <MapResultCarousel
+          en={en}
+          items={cardItems}
+          activeId={cardId}
+          containerRef={frameRef}
+          onSelect={selectCard}
+          onClose={closeCard}
+          onOpen={(item) => { closeCard(); window.location.assign(item.href); }}
+          onReveal={revealPin}
+        />
+      )}
       {/* Computers: the same button as the professionals map (phones use the layout's rectangular pill). */}
       {searchArea && offer && (
         <button

@@ -1,6 +1,7 @@
 // The icon inside every map pin (owner 2026-12-09): what is being searched, the SAME icon every other screen shows for it
 // (section-visuals.ts) — paw for veterinarias, pill for farmacias, fork and knife for restaurantes, a service's group icon
-// for a trade. The list number rides on a small badge of the pin (pins.ts). Rendered once to static SVG, on demand.
+// for a trade. Drawn in currentColor, so the pin decides the colour (white on the brand pin, brand on the selected one).
+// Rendered once to static SVG, on demand.
 
 import { createElement, type ReactElement } from "react";
 import { PawPrint, type LucideIcon } from "lucide-react";
@@ -24,12 +25,12 @@ function makeRender(renderToStaticMarkup: (el: ReactElement) => string): Render 
     renderToStaticMarkup(
       // Filled paw: an outline paw at pin size read as dots (owner: «no se entiende»).
       createElement(Icon, Icon === PawPrint
-        ? { width: 17, height: 17, color: "#fff", fill: "#fff", strokeWidth: 1.6, "aria-hidden": true }
-        : { width: 17, height: 17, color: "#fff", strokeWidth: 2.4, "aria-hidden": true }),
+        ? { width: 15, height: 15, color: "currentColor", fill: "currentColor", strokeWidth: 1.6, "aria-hidden": true }
+        : { width: 15, height: 15, color: "currentColor", strokeWidth: 2.4, "aria-hidden": true }),
     );
 }
 
-/** Loads the static renderer on demand (never in the first paint) and returns a key → white SVG function. */
+/** Loads the static renderer on demand (never in the first paint) and returns a key → SVG (currentColor) function. */
 export async function loadPinIcons(): Promise<(key: PinIconKey) => string> {
   const { renderToStaticMarkup } = await import("react-dom/server");
   const render = makeRender(renderToStaticMarkup);

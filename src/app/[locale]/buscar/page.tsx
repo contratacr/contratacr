@@ -40,6 +40,7 @@ import { directorySectionHref, directorySectionQuery } from "@/lib/search/direct
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
+import { kindLabel as placeKindLabel, reviewsOn } from "@/lib/directory/place-verticals";
 import { PlaceCard } from "@/components/directory/place-card";
 import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
 import type { CardExtra } from "@/lib/directory/card-extras";
@@ -340,6 +341,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       priceLabel: primaryPricingLabel(pro.pricing, pro.hourlyRate, locale),
       popupMetricLabel: popupMetricLabelFor(pro),
       provinceName: pro.provinceName,
+      // Phone pin card (owner 2026-12-09): the WhatsApp FLAG only (never the number), a real photo, the zone.
+      hasWhatsapp: (pro.whatsapp ?? "").replace(/\D/g, "").length > 0,
+      photoUrl: pro.casePhotos?.[0] ?? pro.avatarUrl ?? null,
+      zone: [pro.cantonName, pro.provinceName].filter(Boolean).join(", ") || undefined,
+      categoryId: pro.categoryId || null,
     };
     const places = ((pro.workplaces ?? []) as SearchWorkplace[]).filter(isExactWorkplacePin);
     if (places.length > 0) {
@@ -409,10 +415,21 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   if (mappedPlaces.length) {
     for (const item of mappedPlaces) {
       if (!item.location) continue;
+      const withReviews = reviewsOn(item.vertical.id, item.attributes?.kind);
+      const km = item.distanceKm == null ? null : Number(item.distanceKm);
+      const zone = [item.address?.adminArea3, item.address?.adminArea2].filter(Boolean).join(", ");
       mapData.push({
         id: `biz-${item.slug}`, proId: `biz-${item.slug}`, slug: item.slug, fullName: item.name,
-        ratingAvg: 0, reviewCount: 0, lat: item.location.lat, lng: item.location.lng,
+        ratingAvg: withReviews && item.rating.average != null ? Number(item.rating.average) : 0,
+        reviewCount: withReviews ? item.rating.count : 0,
+        lat: item.location.lat, lng: item.location.lng,
         kind: "business", href: rutaConIdioma(locale, `/negocios/${item.slug}`),
+        // Pin label + phone pin card: category, «distance • zone», open now; claimed/verified → the navy star pin.
+        categoryLabel: [appEnglish ? item.vertical.nameEn : item.vertical.nameEs, placeKindLabel(item.vertical.id, item.attributes?.kind, appEnglish)].filter(Boolean).join(" · "),
+        zone: [km != null && Number.isFinite(km) ? `${km < 1 ? Math.round(km * 1000) + " m" : km.toLocaleString(appEnglish ? "en-US" : "es-CR", { maximumFractionDigits: 1 }) + " km"}` : "", zone].filter(Boolean).join(" • ") || undefined,
+        featured: ["claimed", "verified", "license_verified"].includes(item.verificationLevel),
+        openLabel: item.openNow === true ? (appEnglish ? "Open now" : "Abierto ahora") : item.openNow === false ? (appEnglish ? "Closed now" : "Cerrado ahora") : undefined,
+        openNow: item.openNow,
       });
     }
   }
