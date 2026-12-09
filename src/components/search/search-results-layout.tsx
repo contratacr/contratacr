@@ -83,8 +83,8 @@ function mobileSheetSnapPoints(): readonly number[] {
   // The full detent never reaches the floating card: its compact bottom edge (a wrapped title makes it taller) + a gap.
   const card = document.querySelector<HTMLElement>("[data-quick-nav-floating] [data-ccr-menu-row]");
   if (card && card.getClientRects().length) {
-    const title = card.querySelector<HTMLElement>("[data-floating-title]");
-    const compact = Math.max(CARD_COMPACT_PX, (title?.offsetHeight ?? 0) + 6);
+    const search = card.querySelector<HTMLElement>("[data-quick-nav-search]");
+    const compact = Math.max(CARD_COMPACT_PX, (search?.offsetHeight ?? 0) + 6);
     const sheetTop = card.getBoundingClientRect().top + compact + CARD_SHEET_GAP;
     fullPx = Math.min(fullPx, viewportHeight - sheetTop);
   }
@@ -606,7 +606,8 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
   return (
     <>
     <PantallaFija />
-    <div className="ccr-search-results-layout flex h-[calc(100dvh-var(--ccr-native-header-height,64px))] flex-col overflow-hidden bg-white lg:block lg:h-auto lg:overflow-visible lg:bg-transparent">
+    {/* data-sheet-start: a sheet that opens full paints the floating card compact from the first paint (globals.css). */}
+    <div data-sheet-start={alturaInicial === SSR_OPEN ? "full" : "mid"} className="ccr-search-results-layout flex h-[calc(100dvh-var(--ccr-native-header-height,64px))] flex-col overflow-hidden bg-white lg:block lg:h-auto lg:overflow-visible lg:bg-transparent">
       {/* Sin botón «Filtros» flotante entre 1024 y 1279 (iPad): era del panel
           lateral que ya no existe y quedaba ENCIMA de la primera tarjeta. Los
           filtros están en la fila de pastillas, igual que de 1280 en adelante

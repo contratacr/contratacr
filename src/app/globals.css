@@ -2634,6 +2634,7 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   /* Yelp search card (owner 2026-12-09): ~60px over the map, ~42px with the results sheet full. --ccr-card-p (0..1) is
      written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
      height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
+  html:has([data-sheet-start="full"]) [data-quick-nav-floating] { --ccr-card-p: 1; }
   .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); transition: min-height .42s cubic-bezier(.22,1,.36,1); }
   .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s cubic-bezier(.22,1,.36,1); }
   .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s cubic-bezier(.22,1,.36,1); }
