@@ -24,10 +24,9 @@ import { cn } from "@/lib/utils";
 const COPY = {
   es: {
     detalles: "Detalles",
-    fotos: "Fotos del problema",
-    fotosPrivadas: (n: number) => `${n} ${n === 1 ? "foto" : "fotos"} del problema, visibles para profesionales con cuenta.`,
+    fotos: "Fotos",
+    fotosPrivadas: (n: number) => `${n} ${n === 1 ? "foto" : "fotos"}. Las ven los profesionales con cuenta.`,
     propuestas: (n: number) => (n === 1 ? "1 propuesta" : `${n} propuestas`),
-    orden: "Ordenadas de la más nueva a la más vieja. Ninguna sale primero por pagar.",
     sinPropuestas: "Todavía no hay propuestas. Le avisamos con cada una.",
     elegir: "Elegir a este profesional",
     confirmarTitulo: (n: string) => `¿Elegir a ${n}?`,
@@ -80,10 +79,9 @@ const COPY = {
   },
   en: {
     detalles: "Details",
-    fotos: "Photos of the problem",
-    fotosPrivadas: (n: number) => `${n} photo${n === 1 ? "" : "s"} of the problem, visible to professionals with an account.`,
+    fotos: "Photos",
+    fotosPrivadas: (n: number) => `${n} photo${n === 1 ? "" : "s"}. Professionals with an account can see them.`,
     propuestas: (n: number) => (n === 1 ? "1 proposal" : `${n} proposals`),
-    orden: "Newest first. None is listed first for paying.",
     sinPropuestas: "No proposals yet. We will let you know about each one.",
     elegir: "Choose this professional",
     confirmarTitulo: (n: string) => `Choose ${n}?`,
@@ -165,11 +163,12 @@ export function SolicitudPropuestas({ vista, parte }: { vista: SolicitudVista; p
           {vista.answers.length > 0 && (
             <>
               <h3 className="text-lg font-bold text-[#162543]">{t.detalles}</h3>
-              <dl className="mt-3 grid gap-3 sm:grid-cols-2">
+              {/* Label and value, one row each, divided by a hairline (2026-12-10: was a box per answer). */}
+              <dl className="mt-2 divide-y divide-[#eef2f6] border-y border-[#eef2f6]">
                 {vista.answers.map((row) => (
-                  <div key={row.id} className="min-w-0 rounded-xl border border-[#e5e7eb] px-4 py-3">
-                    <dt className="text-xs font-bold text-[#7a899d]">{row.label}</dt>
-                    <dd className="mt-0.5 break-words font-bold text-[#162543]">{row.value}</dd>
+                  <div key={row.id} className="min-w-0 py-3">
+                    <dt className="text-[13px] text-[#68778d]">{row.label}</dt>
+                    <dd className="mt-0.5 break-words text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{row.value}</dd>
                   </div>
                 ))}
               </dl>
@@ -177,7 +176,7 @@ export function SolicitudPropuestas({ vista, parte }: { vista: SolicitudVista; p
           )}
           {vista.photos.length > 0 ? (
             <div className="mt-5" data-solicitud-fotos>
-              <h4 className="text-sm font-bold text-[#162543]">{t.fotos}</h4>
+              <h3 className="text-lg font-bold text-[#162543]">{t.fotos}</h3>
               <div className="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-5">
                 {vista.photos.map((url) => (
                   <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="block aspect-square overflow-hidden rounded-xl bg-[#eef2f6]">
@@ -239,7 +238,6 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
         <p className="mt-2 text-sm text-[#52627a]">{abierta ? t.sinPropuestas : t.cerrada}</p>
       ) : (
         <>
-          <p className="mt-1 text-xs text-[#68778d]">{t.orden}</p>
           <ul className="mt-3 grid gap-3 sm:grid-cols-2" data-propuestas-lista>
             {lista.map((p) => (
               <li key={p.id} data-propuesta={p.id} data-propuesta-estado={p.status} className={cn("flex min-w-0 flex-col rounded-2xl border bg-white p-4", p.status === "accepted" ? "border-[#0f7a4a]" : "border-[#e5e7eb]", p.status === "declined" && "opacity-75")}>
@@ -334,7 +332,7 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
   if (vista.viewer === "guest") {
     const volver = `?redirect=${encodeURIComponent(pathname ?? "/solicitudes")}`;
     cuerpo = (
-      <div className="rounded-2xl border border-[#e5e7eb] p-5">
+      <div className="border-t border-[#e5e7eb] pt-6">
         <h3 className="text-lg font-bold text-[#162543]">{t.invitadoTitulo}</h3>
         <p className="mt-1 text-sm text-[#52627a]">{t.invitado}</p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -345,7 +343,7 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
     );
   } else if (vista.viewer === "user") {
     cuerpo = (
-      <div className="rounded-2xl border border-[#e5e7eb] p-5">
+      <div className="border-t border-[#e5e7eb] pt-6">
         <p className="text-sm text-[#52627a]">{t.sinPerfil}</p>
         <Link data-proposal-first href="/registro/profesional" className="mt-3 inline-flex min-h-11 items-center justify-center rounded-full border border-[#b9d9e8] px-5 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">{t.crearPerfil}</Link>
       </div>
@@ -353,12 +351,12 @@ function ParaProfesional({ vista, t, locale }: { vista: SolicitudVista; t: Copy;
   } else if (own?.status === "accepted") {
     cuerpo = <LeEligieron projectId={vista.projectId} t={t} />;
   } else if (own?.status === "declined" || (!abierta && own)) {
-    cuerpo = <p className="rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-5 text-sm text-[#43536b]" data-propuesta-cerrada>{t.otroElegido}</p>;
+    cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]" data-propuesta-cerrada>{t.otroElegido}</p>;
   } else if (!abierta) {
-    cuerpo = <p className="rounded-2xl border border-[#e5e7eb] bg-[#f8fafc] p-5 text-sm text-[#43536b]">{t.noRecibe}</p>;
+    cuerpo = <p className="border-t border-[#e5e7eb] pt-6 text-[15px] text-[#43536b]">{t.noRecibe}</p>;
   } else if (own && !editando) {
     cuerpo = (
-      <div className="rounded-2xl border border-[#e5e7eb] p-5" data-propuesta-propia>
+      <div className="border-t border-[#e5e7eb] pt-6" data-propuesta-propia>
         <h3 className="text-lg font-bold text-[#162543]">{t.suPropuesta}</h3>
         <p className="mt-2 break-words text-xl font-extrabold text-[#007fae]">{proposalPriceLabel({ price: own.price, price_max: own.priceMax, needs_visit: own.needsVisit }, locale)}</p>
         {own.startWhen && <p className="mt-1 text-sm text-[#43536b]"><span className="font-semibold text-[#162543]">{t.empieza}: </span>{startWhenLabel(own.startWhen, locale)}</p>}
@@ -433,7 +431,7 @@ function FormularioPropuesta({ projectId, own, t, onDone }: { projectId: string;
   }
 
   return (
-    <form noValidate onSubmit={enviar} className="rounded-2xl border border-[#e5e7eb] p-5" data-proposal-form>
+    <form noValidate onSubmit={enviar} className="border-t border-[#e5e7eb] pt-6" data-proposal-form>
       <h3 className="text-lg font-bold text-[#162543]">{own ? t.cambiar : t.enviarTitulo}</h3>
       <p className="mt-1 text-xs text-[#68778d]">{t.privacidad}</p>
       <fieldset className="mt-4">

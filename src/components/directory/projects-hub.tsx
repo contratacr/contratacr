@@ -26,7 +26,7 @@ import { rutaProyecto } from "@/lib/marketplace-url";
 import type { ProyectoPublico } from "@/lib/proyectos";
 import { cn } from "@/lib/utils";
 
-// Pantalla "Proyectos" del modo directorio (móvil). Estructura tomada de docs/directory/yelp-app-spec; colores, iconos y
+// Pantalla "Solicitudes" del modo directorio (móvil). Estructura tomada de docs/directory/yelp-app-spec; colores, iconos y
 // textos son de ContrataCR. Los oficios llevan a la búsqueda de profesionales (/profesionales?categoria=<id>).
 
 type Lang = "es" | "en";
@@ -88,8 +88,8 @@ const CARRUSELES: Carrusel[] = [
 
 const T = {
   es: {
-    titulo: "Proyectos",
-    tituloDe: (n: string) => `Proyectos de ${n}`,
+    titulo: "Solicitudes",
+    tituloDe: (n: string) => `Solicitudes de ${n}`,
     menu: "Más opciones",
     mias: "Mis solicitudes",
     publicar: "Publicar solicitud",
@@ -98,7 +98,7 @@ const T = {
     contrate: "Contrate a un profesional local hoy",
     mas: "Más",
     siguiente: "¿Qué sigue en su lista?",
-    iniciar: "Iniciar proyecto",
+    iniciar: "Publicar solicitud",
     agregar: "Agregar al plan",
     enPlan: "En su plan",
     comunidad: "Solicitudes de la comunidad",
@@ -109,8 +109,8 @@ const T = {
     sinSolicitudes: "Todavía no hay solicitudes publicadas.",
   },
   en: {
-    titulo: "Projects",
-    tituloDe: (n: string) => `${n}'s Projects`,
+    titulo: "Requests",
+    tituloDe: (n: string) => `${n}'s requests`,
     menu: "More options",
     mias: "My requests",
     publicar: "Post a request",
@@ -119,7 +119,7 @@ const T = {
     contrate: "Hire a local pro today",
     mas: "More",
     siguiente: "What's next on your list?",
-    iniciar: "Start project",
+    iniciar: "Post a request",
     agregar: "Add to plan",
     enPlan: "In your plan",
     comunidad: "Community requests",

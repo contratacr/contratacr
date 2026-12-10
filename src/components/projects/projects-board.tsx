@@ -64,7 +64,6 @@ const COPY = {
     // «Fecha», igual en los tres tableros. «Publicado» a secas se leía como
     // un estado —¿publicado o no?— y no como «cuándo se publicó».
     loQueNecesita: "Lo que necesita",
-    filaServicio: "Servicio", filaUbicacion: "Ubicación", filaPublicado: "Publicado",
     fecha: "Fecha",
     cualquierFecha: "Cualquier fecha",
     hoy: "Últimas 24 horas",
@@ -84,7 +83,7 @@ const COPY = {
     llamar: "Llamar",
     publicado: "Publicado por",
     vacio: "Todavía no hay solicitudes",
-    vacioSub: "Cuando alguien publique lo que necesita, aparecerá aquí.",
+    vacioSub: "Las nuevas solicitudes aparecerán aquí.",
     sinResultados: "No encontramos solicitudes",
     sinResultadosSub: "Pruebe otra búsqueda o cambie los filtros.",
     verTodos: "Ver todas las solicitudes",
@@ -110,7 +109,6 @@ const COPY = {
     notificaciones: "Notifications",
     publicar: "Post a request",
     loQueNecesita: "What they need",
-    filaServicio: "Service", filaUbicacion: "Location", filaPublicado: "Posted",
     fecha: "Date posted",
     cualquierFecha: "Any date",
     hoy: "Past 24 hours",
@@ -130,7 +128,7 @@ const COPY = {
     llamar: "Call",
     publicado: "Posted by",
     vacio: "There are no requests yet",
-    vacioSub: "When someone posts what they need, it will show up here.",
+    vacioSub: "New requests will appear here.",
     sinResultados: "No requests found",
     sinResultadosSub: "Try another search or change the filters.",
     verTodos: "View all requests",
@@ -315,7 +313,13 @@ function FotoDeQuienPublica({ proyecto, grande = false }: { proyecto: ProyectoPu
   );
 }
 
-/** Lo que se guarda de un proyecto, para pintarlo en Favoritos sin ir a buscarlo. */
+/** «Plomería: una fuga» already names the service: repeating it under the title says it twice. */
+function tituloDiceServicio(proyecto: ProyectoPublico): boolean {
+  const servicio = (proyecto.category_name ?? "").trim().toLocaleLowerCase("es");
+  return !!servicio && proyecto.title.trim().toLocaleLowerCase("es").startsWith(servicio);
+}
+
+/** Lo que se guarda de una solicitud, para pintarla en Favoritos sin ir a buscarla. */
 function retrato(proyecto: ProyectoPublico) {
   return {
     title: proyecto.title,
@@ -359,17 +363,18 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
       <div className="flex min-w-0 items-start gap-3">
         <FotoDeQuienPublica proyecto={proyecto} />
         <div className="min-w-0 flex-1">
+          {/* 2026-12-10: the title already says the service and the main answer («Plomería: una fuga»); the
+              service line only shows when the title does not. Then where and when, then who. */}
           <h2 className="text-base font-extrabold leading-snug text-[#005eaa]"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
-          <p className="mt-0.5 break-words text-sm font-semibold text-[#101d35]">
-            {proyecto.category_name ?? copy.titulo}
-          </p>
+          {!tituloDiceServicio(proyecto) && proyecto.category_name && (
+            <p className="mt-0.5 break-words text-sm font-semibold text-[#101d35]">{proyecto.category_name}</p>
+          )}
           <p className="mt-0.5 break-words text-[13px] text-[#52627a]">
             {proyecto.location_label || copy.todoElPais}
+            <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
+            {cuandoSePublico(proyecto.created_at, en, ahora)}
           </p>
-          <div className="mt-1 flex items-baseline justify-between gap-3 text-xs text-[#8794a7]">
-            <InlineIdentityName className="text-xs text-[#8794a7]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
-            <span className="shrink-0">{cuandoSePublico(proyecto.created_at, en, ahora)}</span>
-          </div>
+          <InlineIdentityName className="mt-1 text-xs text-[#8794a7]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
         </div>
       </div>
     </article>
@@ -811,13 +816,18 @@ export function ProjectsBoard({
                           {/* El rubro se toca y filtra: «ver más de esto» sin
                               escribirlo. Un chip aparte preguntaba lo mismo que
                               el buscador, que ya sugiere los rubros del tablero. */}
-                          {ficha.category_name && (
+                          {ficha.category_name && !tituloDiceServicio(ficha) && (
                             <button type="button" onClick={() => setQuery(ficha.category_name ?? "")} className="mt-1 inline-flex font-semibold text-[#008fc3] hover:underline">
                               {ficha.category_name}
                             </button>
                           )}
-                          {/* Dónde y cuándo viven en la rejilla de datos de abajo;
-                              aquí salían otra vez, palabra por palabra. */}
+                          {/* Where and when, once, right under the title (2026-12-10: was a grid of uppercase labels
+                              that also repeated the service). */}
+                          <p data-solicitud-donde-cuando className="mt-1 break-words text-sm text-[#52627a]">
+                            {ficha.location_label || copy.todoElPais}
+                            <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
+                            {cuandoSePublico(ficha.created_at, en, ahora)}
+                          </p>
                         </div>
                       </div>
                       {/* COMPUTADORA: las acciones van justo debajo del título, en una
@@ -856,22 +866,6 @@ export function ProjectsBoard({
                       {misProyectos.includes(ficha.id) && (ficha.status === "cancelled" || ficha.status === "completed") && (
                         <VolverAPublicar tipo="proyecto" id={ficha.id} className="mt-5" />
                       )}
-                      <dl className={cn("grid gap-3 border-b border-[#e5e7eb] pb-5 pt-5 text-sm sm:grid-cols-2 max-lg:mt-6 max-lg:border-t", detalle && "lg:mt-6 lg:border-t")}>
-                        {([
-                          [copy.filaServicio, ficha.category_name] as [string, string | null],
-                          [copy.filaUbicacion, ficha.location_label || copy.todoElPais] as [string, string | null],
-                          [copy.filaPublicado, cuandoSePublico(ficha.created_at, en, ahora)] as [string, string | null],
-                        ].filter(([, valor]) => Boolean(valor)) as Array<[string, string]>).map(([etiqueta, valor]) => (
-                          // En COMPUTADORA, en la página, el servicio es el
-                          // titular de la tarjeta de la derecha: repetirlo aquí
-                          // lo decía tres veces en la misma pantalla. En el
-                          // teléfono no hay tarjeta al lado, así que se queda.
-                          <div key={etiqueta} className={cn("min-w-0", detalle && etiqueta === copy.filaServicio && "lg:hidden")}>
-                            <dt className="text-xs font-bold uppercase tracking-wide text-[#7a899d]">{etiqueta}</dt>
-                            <dd className="mt-0.5 break-words font-bold text-[#162543] [overflow-wrap:anywhere]">{valor}</dd>
-                          </div>
-                        ))}
-                      </dl>
                       {(() => {
                         const vista = solicitud && solicitud.projectId === ficha.id ? solicitud : null;
                         return vista ? <SolicitudPropuestas vista={vista} parte="detalles" /> : null;
@@ -912,13 +906,11 @@ export function ProjectsBoard({
                   precio —no lo tiene— sino el servicio que se pide. */}
               {detalle && ficha && (
                 <aside className="hidden h-fit w-80 shrink-0 rounded-lg border border-[#e5e7eb] bg-white p-5 lg:sticky lg:top-6 lg:block">
-                  <p className="text-xs font-bold uppercase tracking-wide text-[#7a899d]">{copy.ficha}</p>
-                  <p className="mt-1 text-2xl font-extrabold leading-tight text-[#007fae]">{ficha.category_name || copy.titulo}</p>
                   {/* UNA SOLA LÍNEA EN LA TARJETA, la que separa los DATOS de
                       la ACCIÓN. Quién publicó es un dato más, igual que el
                       servicio de arriba: la raya entre los dos partía el bloque
                       de datos en dos por nada. Empleos ya tenía una sola. */}
-                  <p className="mt-3 text-sm text-[#43536b]">
+                  <p className="text-sm text-[#43536b]">
                     {copy.publicado} <span className="font-bold text-[#162543]">{formatPersonDisplayName(ficha.client_name)}</span>
                   </p>
                   <div className="mt-4 flex flex-col gap-2 border-t border-[#eef2f6] pt-4">

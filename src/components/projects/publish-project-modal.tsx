@@ -34,11 +34,13 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 import { canOffer } from "@/lib/auth/capabilities";
 import { useSiteFeatures } from "@/components/site-features";
-import { GuidedQuestionsField, RequestPhotosField } from "@/components/projects/guided-request-fields";
-import { describeGuidedAnswers, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { OptionRows, RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { describeGuidedAnswers, guidedSetFor, missingGuidedAnswers, type GuidedAnswers } from "@/lib/projects/guided-questions";
 
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 const LAST_ZONE_KEY = "ccr:last-request-zone";
+/** Larger than any step count: clamped to the review step when drawn. */
+const PASO_FINAL = 99;
 
 type ProjectErrorField = "category" | "description" | "phone" | "cedula";
 
@@ -117,7 +119,9 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   const [respuestas, setRespuestas] = useState<GuidedAnswers>({});
   const [faltan, setFaltan] = useState<string[]>([]);
   const [fotos, setFotos] = useState<string[]>([]);
-  const guidedFieldRef = useRef<HTMLDivElement>(null);
+  // 2026-12-10 (owner: ordered like «Solicitar cotización»): one step per screen. Service, the service's questions,
+  // where, details, review. Same state, same handleSubmit and the same POST as the single form.
+  const [paso, setPaso] = useState(0);
   // Identificación obligatoria: reutilizar la de la cuenta si ya está verificada.
   const [cedula, setCedula] = useState("");
   const [cedulaDeLaCuenta, setCedulaDeLaCuenta] = useState(false);
@@ -139,6 +143,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   // «N profesionales recibirán tu proyecto»: se pide al elegir el servicio.
   const [destinatarios, setDestinatarios] = useState(0);
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- reset before the new count arrives
     setDestinatarios(0);
     if (!form.categoryId) return;
     let vivo = true;
@@ -179,6 +184,8 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
       if (!b) return;
       setForm(b.datos.form);
       if (b.datos.respuestas) setRespuestas(b.datos.respuestas);
+      // Back from signing in: everything is answered, so the review screen opens with «Publicar» at hand.
+      setPaso(PASO_FINAL);
       if (b.datos.telefono) { telefonoDelBorrador.current = true; setTelefono(b.datos.telefono); }
       setDesdeBorrador(true);
     });
@@ -224,6 +231,31 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
     }
   }
 
+  // Steps: 0 service · 1..k the service's questions · k+1 where · k+2 details · k+3 review. Before a service is
+  // chosen the generic set gives the count, so «Paso 1 de N» rarely moves.
+  const preguntas = guidedSetFor(form.categoryId).questions;
+  const total = preguntas.length + 4;
+  const pasoActual = Math.min(paso, total - 1);
+  const pregunta = pasoActual >= 1 && pasoActual <= preguntas.length ? preguntas[pasoActual - 1] : null;
+  const esDonde = pasoActual === preguntas.length + 1;
+  const esDetalles = pasoActual === preguntas.length + 2;
+  const esRevisar = pasoActual === total - 1;
+  const respondido = pasoActual === 0 ? !!form.categoryId : pregunta ? !!respuestas[pregunta.id] : true;
+  function irA(n: number) {
+    setError(null);
+    setErrorField(null);
+    setPaso(Math.max(0, Math.min(n, total - 1)));
+    requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
+  }
+  const avanzar = () => irA(pasoActual + 1);
+  // Tapping an option is the answer: a short pause to see it marked, then the next screen.
+  // Only from the step that was tapped: a quick second tap must not skip a question.
+  const elegirYAvanzar = (aplicar: () => void) => {
+    const desde = pasoActual;
+    aplicar();
+    window.setTimeout(() => setPaso((p) => (Math.min(p, total - 1) === desde ? desde + 1 : p)), 180);
+  };
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -234,15 +266,21 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (published) { onClose(); return; }
+    // Enter on an earlier step moves forward; only the review step publishes.
+    if (conPreguntas && !esRevisar) { if (respondido) avanzar(); return; }
     setError(null);
     setErrorField(null);
-    if (!form.categoryId) { reportError(t("errCategory"), "category", categoryFieldRef); return; }
+    if (!form.categoryId) {
+      if (conPreguntas) { setPaso(0); setError(t("errCategory")); setErrorField("category"); return; }
+      reportError(t("errCategory"), "category", categoryFieldRef); return;
+    }
     if (conPreguntas) {
       const sinContestar = missingGuidedAnswers(form.categoryId, respuestas);
       setFaltan(sinContestar);
       if (sinContestar.length > 0) {
+        // The first unanswered question, on its own screen.
+        irA(1 + Math.max(0, preguntas.findIndex((q) => q.id === sinContestar[0])));
         setError(t("guiadoFaltan"));
-        requestAnimationFrame(() => guidedFieldRef.current?.querySelector(`[data-guided-question="${sinContestar[0]}"]`)?.scrollIntoView({ behavior: "smooth", block: "center" }));
         return;
       }
     } else if (!form.description.trim()) { reportError(t("errDescription"), "description", descriptionFieldRef); return; }
@@ -337,6 +375,34 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   }
 
   const fieldLabel = "mb-1.5 block text-[15px] font-semibold text-[#162543]";
+  const avisoDeAnuncio = pareceAnuncioDeServicio(form.description) ? (
+    <div role="status" className="mt-2.5 flex flex-col gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-3 text-[13px] leading-relaxed text-[#92400e]">
+      <p className="font-medium">{t("avisoAnuncio")}</p>
+      <Link
+        href={yaEsProfesional ? "/dashboard/profesional?tab=profile&mode=offer" : "/registro/profesional"}
+        className="inline-flex min-h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]"
+      >
+        {yaEsProfesional ? t("avisoAnuncioCta") : t("avisoAnuncioCtaNew")}
+      </Link>
+    </div>
+  ) : null;
+  const zonaElegida = [cantons.find((c) => c.id === form.cantonId)?.name, selectedProvincia?.name].filter(Boolean).join(", ");
+  const tituloPaso = "mb-3 text-[19px] font-extrabold leading-snug text-[#162543]";
+  const zonaCampos = (
+    <div className="grid grid-cols-2 gap-3">
+      <SelectMenu
+        value={form.provinciaId}
+        onChange={(v) => update("provinciaId", v)}
+        options={[{ value: "", label: t("allF") }, ...PROVINCES.map((p) => ({ value: p.id, label: p.name }))]}
+      />
+      <SelectMenu
+        value={form.cantonId}
+        onChange={(v) => update("cantonId", v)}
+        disabled={!form.provinciaId}
+        options={[{ value: "", label: t("allM") }, ...cantons.map((c) => ({ value: c.id, label: c.name }))]}
+      />
+    </div>
+  );
   // La misma marca que en Empleos y Promociones: asterisco rojo en lo
   // obligatorio, «(opcional)» en lo que no lo es. Aquí no había ninguna de las
   // dos y había que adivinar.
@@ -382,6 +448,127 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
                 : t("successNext")}</p>
               {avisoDeIdentidad && <p data-aviso-identidad className="max-w-[22rem] text-sm leading-relaxed text-[#4b5b70]">{avisoDeIdentidad}</p>}
             </PantallaDeExito>
+          ) : conPreguntas ? (
+            <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none sm:px-6">
+              <div>
+                <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{t("pasoDe", { n: pasoActual + 1, total })}</p>
+                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
+                  <div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: `${((pasoActual + 1) / total) * 100}%` }} />
+                </div>
+              </div>
+
+              {pasoActual === 0 && (
+                <div ref={categoryFieldRef}>
+                  <p className={tituloPaso}>{t("category")}</p>
+                  <CategorySearch
+                    value={form.categoryId}
+                    onChange={(id) => { if (id && id !== form.categoryId) elegirYAvanzar(() => update("categoryId", id)); else update("categoryId", id); }}
+                    placeholder={t("categoryPlaceholder")}
+                    error={errorField === "category" ? error ?? undefined : undefined}
+                    onlyRequestable
+                  />
+                  {linkedSection && !form.categoryId && (
+                    <p data-solicitud-solo-negocios className="mt-1.5 text-xs leading-relaxed text-[#4b5b70]">
+                      {t("soloNegocios", { negocio: linkedBusinessName })}{" "}
+                      <Link href={`/${linkedSection}`} className="font-semibold text-[#007fae] hover:underline">{t("verDirectorio")}</Link>
+                    </p>
+                  )}
+                  {destinatarios > 0 && <p className="mt-2 text-[13px] font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
+                </div>
+              )}
+
+              {pregunta && (
+                <div data-guided-questions={guidedSetFor(form.categoryId).id} data-guided-question={pregunta.id} aria-invalid={faltan.includes(pregunta.id) || undefined}>
+                  <p id={`guided-${pregunta.id}`} className={tituloPaso}>{pregunta.label[idiomaDeRespuestas]}</p>
+                  <OptionRows
+                    options={pregunta.options.map((o) => ({ id: o.id, label: o[idiomaDeRespuestas] }))}
+                    selected={respuestas[pregunta.id]}
+                    labelledBy={`guided-${pregunta.id}`}
+                    onSelect={(id) => elegirYAvanzar(() => {
+                      setRespuestas((r) => ({ ...r, [pregunta.id]: id }));
+                      setFaltan((f) => f.filter((q) => q !== pregunta.id));
+                      setError(null);
+                    })}
+                  />
+                </div>
+              )}
+
+              {esDonde && (
+                <div>
+                  <p className={tituloPaso}>{t("zone")} <span className="text-[15px] font-normal text-[#68778d]">{t("optional")}</span></p>
+                  {zonaCampos}
+                </div>
+              )}
+
+              {esDetalles && (
+                <div className="flex flex-col gap-5">
+                  <p className={cn(tituloPaso, "mb-0")}>{t("pasoDetalles")}</p>
+                  <div ref={descriptionFieldRef}>
+                    <label htmlFor="publicar-algo-mas" className={fieldLabel}>{t("guiadoAlgoMas")} <span className="font-normal text-[#68778d]">{t("optional")}</span></label>
+                    <textarea
+                      id="publicar-algo-mas"
+                      className="min-h-[112px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+                      placeholder={t("descriptionPlaceholder")}
+                      value={form.description}
+                      onChange={(e) => update("description", e.target.value)}
+                      maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
+                    />
+                    {form.description.length >= PROJECT_DESCRIPTION_MAX_LENGTH && (
+                      <p className="mt-1 text-xs text-[#b45309]">{t("charLimit", { max: PROJECT_DESCRIPTION_MAX_LENGTH })}</p>
+                    )}
+                    {avisoDeAnuncio}
+                  </div>
+                  {user && <RequestPhotosField value={fotos} onChange={setFotos} />}
+                </div>
+              )}
+
+              {esRevisar && (
+                <div className="flex flex-col gap-5">
+                  <p className={cn(tituloPaso, "mb-0")}>{t("pasoRevisar")}</p>
+                  {/* What professionals will see, one row per answer, each with its way back. */}
+                  <div data-guided-summary>
+                  <dl className="divide-y divide-[#eef2f6] border-y border-[#eef2f6]">
+                    {([
+                      { id: "servicio", label: t("filaServicio"), value: form.categoryId ? getCategoryLabel(form.categoryId, locale) : "", paso: 0 },
+                      ...describeGuidedAnswers(form.categoryId, respuestas, idiomaDeRespuestas).map((fila) => ({
+                        id: fila.id, label: fila.label, value: fila.value, paso: 1 + preguntas.findIndex((q) => q.id === fila.id),
+                      })),
+                      { id: "donde", label: t("filaDonde"), value: zonaElegida || t("sinZona"), paso: preguntas.length + 1 },
+                      { id: "detalles", label: t("filaDetalles"), value: [form.description.trim(), fotos.length > 0 ? t("guiadoFotos", { count: fotos.length }) : ""].filter(Boolean).join(" · ") || t("sinDetalles"), paso: preguntas.length + 2 },
+                    ]).map((fila) => (
+                      <div key={fila.id} data-resumen-fila={fila.id} className="flex items-start gap-3 py-3">
+                        <div className="min-w-0 flex-1">
+                          <dt className="text-[13px] text-[#68778d]">{fila.label}</dt>
+                          <dd className="mt-0.5 whitespace-pre-line break-words text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{fila.value}</dd>
+                        </div>
+                        <button type="button" onClick={() => irA(fila.paso)} data-resumen-editar={fila.id} className="shrink-0 rounded-full px-2 py-1 text-sm font-bold text-[#007fae] hover:bg-[#f1f9fc]">
+                          {t("editarFila")}
+                        </button>
+                      </div>
+                    ))}
+                  </dl>
+                  <p className="mt-3 text-[13px] leading-relaxed text-[#52627a]">{t("guiadoPrivado")}</p>
+                  </div>
+                  <PhoneInput
+                    label={t("phoneLabel")}
+                    value={telefono}
+                    onChange={setTelefono}
+                    error={errorField === "phone" ? (error ?? undefined) : undefined}
+                    required
+                  />
+                  {user && !cedulaDeLaCuenta && (
+                    <CedulaInput
+                      id="cedula-del-proyecto"
+                      required
+                      labelText={t("cedulaLabel")}
+                      value={cedula}
+                      onChange={setCedula}
+                      error={errorField === "cedula" ? (error ?? undefined) : undefined}
+                    />
+                  )}
+                </div>
+              )}
+            </div>
           ) : (
             <div ref={cuerpo} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none">
               <div className="flex flex-col gap-6 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
@@ -411,60 +598,28 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
                   {destinatarios > 0 && <p className="mt-1 text-xs font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
                 </div>
 
-                {conPreguntas && form.categoryId && (
-                  <div ref={guidedFieldRef}>
-                    <GuidedQuestionsField categoryId={form.categoryId} value={respuestas} onChange={(next) => { setRespuestas(next); setFaltan((f) => f.filter((id) => !next[id])); if (errorField === null) setError(null); }} missing={faltan} />
-                  </div>
-                )}
-
-                {conPreguntas && user && <RequestPhotosField value={fotos} onChange={setFotos} />}
-
                 <div ref={descriptionFieldRef}>
-                  {conPreguntas
-                    ? <label className={fieldLabel}>{t("guiadoAlgoMas")} <span className="font-normal text-[#68778d]">{t("optional")}</span></label>
-                    : <label className={fieldLabel}>{t("description")}{obligatorio}</label>}
+                  <label className={fieldLabel}>{t("description")}{obligatorio}</label>
                   <textarea
                     className="min-h-[132px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9] aria-[invalid=true]:border-red-400"
                     placeholder={t("descriptionPlaceholder")}
                     value={form.description}
                     onChange={(e) => update("description", e.target.value)}
                     maxLength={PROJECT_DESCRIPTION_MAX_LENGTH}
-                    required={!conPreguntas}
+                    required
                     aria-invalid={errorField === "description"}
                   />
                   {form.description.length >= PROJECT_DESCRIPTION_MAX_LENGTH && (
                     <p className="mt-1 text-xs text-[#b45309]">{t("charLimit", { max: PROJECT_DESCRIPTION_MAX_LENGTH })}</p>
                   )}
-                  {pareceAnuncioDeServicio(form.description) && (
-                    <div role="status" className="mt-2.5 flex flex-col gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-3 text-[13px] leading-relaxed text-[#92400e]">
-                      <p className="font-medium">{t("avisoAnuncio")}</p>
-                      <Link
-                        href={yaEsProfesional ? "/dashboard/profesional?tab=profile&mode=offer" : "/registro/profesional"}
-                        className="inline-flex min-h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]"
-                      >
-                        {yaEsProfesional ? t("avisoAnuncioCta") : t("avisoAnuncioCtaNew")}
-                      </Link>
-                    </div>
-                  )}
+                  {avisoDeAnuncio}
                 </div>
 
                 <div>
                   <label className={fieldLabel}>
                     {t("zone")} <span className="font-normal text-[#68778d]">{t("optional")}</span>
                   </label>
-                  <div className="grid grid-cols-2 gap-3">
-                    <SelectMenu
-                      value={form.provinciaId}
-                      onChange={(v) => update("provinciaId", v)}
-                      options={[{ value: "", label: t("allF") }, ...PROVINCES.map((p) => ({ value: p.id, label: p.name }))]}
-                    />
-                    <SelectMenu
-                      value={form.cantonId}
-                      onChange={(v) => update("cantonId", v)}
-                      disabled={!form.provinciaId}
-                      options={[{ value: "", label: t("allM") }, ...cantons.map((c) => ({ value: c.id, label: c.name }))]}
-                    />
-                  </div>
+                  {zonaCampos}
                 </div>
 
                 {/* Publicar un proyecto ES pedir que lo contacten: preguntarlo
@@ -503,19 +658,6 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
                   />
                 )}
 
-                {/* Lo que verán los profesionales, antes de publicar. */}
-                {conPreguntas && form.categoryId && describeGuidedAnswers(form.categoryId, respuestas, idiomaDeRespuestas).length > 0 && (
-                  <section data-guided-summary className="rounded-xl border border-[#d7e9f2] bg-[#f4fafd] px-4 py-3.5">
-                    <h3 className="text-sm font-bold text-[#162543]">{t("guiadoResumenTitulo")}</h3>
-                    <dl className="mt-2 space-y-1 text-[13.5px] text-[#43536b]">
-                      {describeGuidedAnswers(form.categoryId, respuestas, idiomaDeRespuestas).map((fila) => (
-                        <div key={fila.id} className="break-words"><dt className="inline font-semibold text-[#162543]">{fila.label} </dt><dd className="inline">{fila.value}</dd></div>
-                      ))}
-                      {fotos.length > 0 && <div className="break-words font-semibold text-[#162543]">{t("guiadoFotos", { count: fotos.length })}</div>}
-                    </dl>
-                    <p className="mt-2 text-xs leading-relaxed text-[#52627a]">{t("guiadoPrivado")}</p>
-                  </section>
-                )}
               </div>
             </div>
           )}
@@ -533,7 +675,12 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
               BARRA_ACCION_BASE, no escrita otra vez aquí. Esta pantalla es la
               referencia, así que si cambia, cambian todas juntas. */}
           <div className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
-            {!published && (
+            {!published && conPreguntas && (
+              pasoActual > 0
+                ? <Button type="button" variant="outline" size="lg" onClick={() => irA(pasoActual - 1)} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
+                : <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-12 flex-1 sm:flex-none sm:px-6">{t("cancel")}</Button>
+            )}
+            {!published && !conPreguntas && (
               <Button type="button" variant="outline" size="lg" onClick={onClose} className="hidden sm:inline-flex sm:px-6">
                 {t("cancel")}
               </Button>
@@ -558,10 +705,14 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
                   </Link>
                 </Button>
               </div>
+            ) : conPreguntas && !esRevisar ? (
+              <Button key="siguiente" type="button" size="lg" className="h-12 flex-1 sm:flex-none sm:px-8" disabled={!respondido} onClick={avanzar} data-publicar-siguiente>
+                {t("siguiente")}
+              </Button>
             ) : (
               // En computadora, a su tamaño y a la derecha, como Publicar empleo
               // y Publicar promoción; en el teléfono, a todo el ancho.
-              <Button type="submit" size="lg" className="flex-1 sm:flex-none sm:px-8" loading={submitting} disabled={submitting}>
+              <Button key="publicar" type="submit" size="lg" className="flex-1 sm:flex-none sm:px-8" loading={submitting} disabled={submitting}>
                 {editar
                   ? (submitting ? t("editSaving") : t("editSave"))
                   : (submitting ? t("publishing") : t("publish"))}

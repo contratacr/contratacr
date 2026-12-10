@@ -99,7 +99,7 @@ export function MenuProyecto({
           // la cola de moderación sepa exactamente qué publicación revisar.
           professionalSlug={`proyecto-${proyectoId}`}
           targetType="project" targetId={proyectoId}
-          contexto={`Proyecto "${titulo}" (${proyectoId})`}
+          contexto={`Solicitud "${titulo}" (${proyectoId})`}
           titulo={t("reportProject")}
           bloqueo={{ projectId: proyectoId, onBloqueado: () => window.location.assign(window.location.pathname.replace(/\/[^/]+$/, "") || "/") }}
           onClose={() => setReportando(false)}

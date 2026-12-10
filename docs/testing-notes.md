@@ -1145,3 +1145,31 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 
 ## 2026-12-10 — Herramientas: ContrataCR Pro en una sola fila
 - /herramientas (sin sesión) muestra Cotizaciones, Currículum, Carta y una fila «ContrataCR Pro · Herramientas para su negocio». Al tocarla se abre su propia pantalla (?vista=pro), con «← ContrataCR Pro», la demostración y los cuatro grupos. Desde un grupo, la flecha vuelve a ContrataCR Pro.
+
+## 2026-12-10 — Solicitudes: textos, orden y publicar por pasos
+Qué cambió (solo test para el formulario por pasos: sale cuando el directorio está encendido, la misma condición de antes para las preguntas guiadas; en producción y al editar una solicitud sigue el formulario de una sola pantalla):
+- Publicar solicitud, una pantalla por paso con «Paso N de M» y barra: (1) ¿Qué servicio necesita? (el mismo buscador de servicios; al elegir avanza solo), (2..k) cada pregunta del servicio como filas a todo el ancho con círculo de marca (tocar = responder y avanzar), ¿Dónde? (provincia y cantón, opcional), Detalles («¿Algo más?» opcional y fotos con sesión), Revisar y publicar (cada respuesta en una fila con «Editar», WhatsApp, identificación si falta y el botón «Publicar solicitud»). Pie con «Atrás»/«Siguiente» (en el primer paso, «Cancelar»). El envío es el mismo de antes: mismo POST, mismas validaciones. Sin sesión, al publicar se guarda y pide entrar; al volver abre directo en «Revisar y publicar».
+- Si falta una respuesta al publicar, vuelve a la pantalla de esa pregunta. El aviso «Esto se lee como si estuviera ofreciendo un servicio» sigue en Detalles. La sugerencia de servicio por el texto ya no sale en el formulario por pasos (el texto se escribe después de elegir el servicio).
+- Tablero /solicitudes: cada fila dice el título (servicio y respuesta principal), luego «lugar · cuándo» y quién publica. El servicio ya no se repite debajo del título cuando el título lo dice.
+- Ficha /solicitudes/[id]: título, «lugar · cuándo» en una línea, las respuestas como filas etiqueta/valor separadas por líneas finas (antes una caja por respuesta), fotos, «Algo más» y «Enviar propuesta». Se quitó la rejilla Servicio/Ubicación/Publicado en mayúsculas y, en computadora, la etiqueta «SOLICITUD» y el servicio repetido de la tarjeta lateral. El formulario de propuesta y los avisos del profesional ya no van dentro de una caja con borde: sección plana con línea arriba. Se quitó la nota «Ordenadas de la más nueva a la más vieja...».
+- Terminología: «Solicitud» en lugar de «Proyecto» en el hub de /solicitudes del teléfono (título, «Solicitudes de {nombre}», botón «Publicar solicitud»), la ayuda de «Preparar cotización» en la ficha, el contexto del reporte de una solicitud y `publicarProyecto.intentHeader` (es y en).
+
+Cómo probar en el teléfono (390 px, test):
+1. /publicar-solicitud sin sesión: elegir Plomería; debe pasar solo a la primera pregunta. Tocar una opción y ver que avanza; «Atrás» vuelve con la opción marcada. Tocar dos veces rápido no debe saltarse una pregunta.
+2. En ¿Dónde? elegir provincia y cantón, «Siguiente». En Detalles escribir algo. En Revisar: cada «Editar» lleva a su pantalla; el número de WhatsApp es obligatorio. «Publicar solicitud» pide entrar; al volver abre en Revisar con todo puesto.
+3. Con sesión y sin identificación verificada: el campo de identificación sale en Revisar y es obligatorio.
+4. /publicar-solicitud?categoria=plomeria: abre en el paso 1 con el servicio puesto y «Siguiente» activo.
+5. /solicitudes en el teléfono con ?vista=comunidad y en computadora: filas con título, «lugar · cuándo», nombre. Abrir una: sin datos repetidos, respuestas en filas, «Enviar propuesta» abajo.
+6. Producción (directorio apagado) y «Editar» de una solicitud propia: el formulario de una sola pantalla sigue igual.
+7. Textos largos: ninguna fila del resumen ni opción se corta; parten en varias líneas.
+
+Pendiente del dueño: en el teléfono con el directorio encendido, /solicitudes muestra el hub (estilo Yelp), no el tablero como Empleos; el tablero sale con ?vista=comunidad, al buscar o en computadora. En el menú del panel admin el enlace sigue diciendo «Proyectos» (fuera de este alcance).
+
+Pruebas e2e a actualizar (corren con DIR_ENABLED=true en pro-local-regression, así que usan el formulario por pasos):
+- tests/e2e/guided-request.ts `answerGuidedQuestions`: hoy marca todas las preguntas en una sola pantalla. Con pasos: mientras exista `[data-publicar-pasos]` y no esté el botón `button[type=submit]`, si hay `[data-guided-question]` visible tocar su primer `[data-guided-option]` y esperar que cambie `data-publicar-paso`; si no, tocar `[data-publicar-siguiente]`.
+- pro-solicitudes-propuestas.spec.ts 74-102: espera las 3 preguntas a la vez (`[data-guided-question]` count 3), el error al enviar con `aria-invalid`, `textarea` y `[data-request-photos]` en la misma pantalla. Ahora: una pregunta por paso (`data-publicar-paso`), fotos y texto en Detalles, `[data-guided-summary]` en Revisar (sigue diciendo «privado»), publicar con `button[type=submit]` en Revisar. `[data-published-link]` no cambió.
+- borrador-sin-sesion.spec.ts 78-82: escribe en el primer `textarea` y toca «Publicar solicitud» en la primera pantalla; ahora hay que avanzar los pasos (servicio, preguntas, dónde) hasta Detalles y Revisar.
+- client-project-identity.spec.ts 22-30 y 50-56: `#cedula-del-proyecto`, `input[type=tel]` y `textarea` ya no están en la primera pantalla; avanzar hasta Revisar (con ?categoria= el paso 1 ya tiene el servicio).
+- publication-access.spec.ts 19-20 y project-purpose.spec.ts 11-14: el `textarea`, la etiqueta «¿Qué necesita que haga el profesional?» y el botón «Publicar solicitud» no salen en el paso 1 (el título «Cuéntenos qué necesita» se mantiene).
+- sugerencia-de-servicio.spec.ts 96-108: la sugerencia por descripción no existe en el formulario por pasos; correr solo con el directorio apagado o quitar ese caso.
+- pro-dir-projects-assistant.spec.ts 19 (`/^Proyectos/` → `/^Solicitudes/`) y 48 (`'Start project'` → `'Post a request'`).

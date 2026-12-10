@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { Camera, X } from "lucide-react";
+import { Camera, Check, X } from "lucide-react";
 import { guidedSetFor, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { REQUEST_PHOTOS_MAX } from "@/lib/projects/request-photos";
 import { getImageUploadPreparationErrorCode, preparePublicPhotoForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
@@ -53,6 +53,34 @@ export function GuidedQuestionsField({ categoryId, value, onChange, missing = []
             </div>
             {falta && <p className="mt-1.5 text-xs font-semibold text-red-600">{{ es: "Elija una opción.", en: "Choose one option." }[locale]}</p>}
           </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Una pregunta por pantalla (2026-12-10): las opciones como filas a todo el ancho con su círculo de marca, igual que
+ * «Solicitar cotización». Tocar una fila es responder; quien la usa decide si avanza solo.
+ */
+export function OptionRows({ options, selected, onSelect, labelledBy, dataAttr = "data-guided-option" }: {
+  options: { id: string; label: string }[];
+  selected: string | undefined;
+  onSelect: (id: string) => void;
+  labelledBy: string;
+  dataAttr?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-labelledby={labelledBy} className="flex flex-col gap-2">
+      {options.map((o) => {
+        const sel = selected === o.id;
+        return (
+          <button key={o.id} type="button" role="radio" aria-checked={sel} {...{ [dataAttr]: o.id }} onClick={() => onSelect(o.id)}
+            className={cn("flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-[15px] font-semibold leading-snug text-[#162543] transition-colors",
+              sel ? "border-[#009FD9] bg-[#f2f9fd]" : "border-[#d7e1ea] bg-white hover:border-[#9fd4ea]")}>
+            <span className="min-w-0 break-words">{o.label}</span>
+            <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", sel ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#c3cfdb]")}>{sel && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
+          </button>
         );
       })}
     </div>
