@@ -643,6 +643,22 @@ export function LeaveReviewModal({
               <p className="text-xs text-[#68778d]">{t("choiceHelp")}</p>
             </>
           )}
+          {/* Como Yelp: quien ya tiene cuenta (con contraseña) entra y vuelve; lo escrito se publica solo. */}
+          <p className="text-center text-sm text-[#526277]">
+            {t("haveAccount")}{" "}
+            <button
+              type="button"
+              data-review-log-in
+              className="min-h-11 font-extrabold text-[#0083b0] underline"
+              onClick={() => {
+                salirAEntrar();
+                const en = /^\/en(\/|$)/.test(window.location.pathname);
+                window.location.assign(`${en ? "/en" : ""}/login?redirect=${encodeURIComponent(rutaDeRegresoALaResena(tipoDeFicha))}`);
+              }}
+            >
+              {t("logIn")}
+            </button>
+          </p>
         </div>
       )}
       {/* «Usar mi correo»: nombre, apellido opcional y correo, que se confirma con un código. */}

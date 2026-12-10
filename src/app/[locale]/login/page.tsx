@@ -81,6 +81,8 @@ function meaningfulRedirect(raw: string | null): string | null {
     || pathname === "/cotizar"
   ) return raw;
   const params = new URLSearchParams(query);
+  // «¿Ya tiene cuenta? Iniciar sesión» desde la caja de reseña: vuelve a las reseñas de esa ficha.
+  if (raw.endsWith("#resenas") && /^\/(profesionales|negocios)\/[a-z0-9][a-z0-9-]*$/.test(pathname)) return raw;
   if (pathname.startsWith("/profesionales/") && params.get("pendingReview") === "1") return raw;
   // Appointment drafts return through the existing professional route.
   if (/^\/profesionales\/[a-z0-9][a-z0-9-]*$/.test(pathname) && params.get("pendingAppointment") === "1") return raw;

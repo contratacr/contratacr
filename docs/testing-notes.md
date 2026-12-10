@@ -1427,3 +1427,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 ## 2026-12-10 · Botones del perfil parejos y Fotos sin cuadro
 - En teléfono los botones de las secciones del negocio (Menú, Fotos, check-in, preguntas, reportar precio) ocupan todo el ancho y miden lo mismo.
 - Fotos vacía: sin cuadro gris punteado; un texto y un solo botón «Agregar fotos» («Agregar foto del menú» queda solo en Menú).
+
+## 2026-12-10 · Reseña: «¿Ya tiene cuenta? Iniciar sesión»
+- Sin sesión, escriba una reseña y toque «Publicar»: además de Google, Apple y correo sale «Iniciar sesión». Al entrar vuelve a la ficha y la reseña se publica sola.
