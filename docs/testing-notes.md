@@ -1016,3 +1016,10 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
   - Con nombre en plural: «Más restaurantes cerca», «Más supermercados cerca», «Más bancos y cajeros cerca».
   - Con nombre en singular: «Más opciones de belleza cerca», «Más opciones de hospedaje cerca».
 - Las tarjetas sin foto real muestran el ícono de la sección (el mismo del encabezado de la ficha) sobre un fondo celeste, con la misma altura que una foto. Así el carril queda parejo, sin fotos inventadas.
+
+## 2026-12-10 — Pregunta de reseña única
+- Antes de reseñar, negocios y profesionales preguntan lo mismo: «¿Ha sido cliente de {nombre}?», con Sí / No / Aún no. Sirve igual para un restaurante, un banco o un electricista.
+- Sin cambios en quién puede reseñar:
+  - Con cuenta, o como invitado si antes contactó al negocio desde ContrataCR en ese mismo dispositivo.
+  - Filtro automático que rechaza insultos, amenazas, enlaces y usuarios de redes.
+  - Los reportes van a la cola de revisión del equipo. El negocio no puede borrar reseñas.

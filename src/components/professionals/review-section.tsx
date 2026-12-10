@@ -186,7 +186,7 @@ export function ReviewSection({
 
       {/* Dejar o corregir la reseña va ARRIBA: quien entra a esta pestaña con algo
           que decir no debería recorrer toda la lista para encontrar dónde decirlo. */}
-      {directory && <div className="mb-4"><HiredPrompt en={locale === "en"} subject="pro" /></div>}
+      {directory && <div className="mb-4"><HiredPrompt en={locale === "en"} subject="pro" name={professionalName} /></div>}
       <div className="mb-6" {...(directory ? { id: "escribir-resena", "data-review-form-anchor": "" } : {})}>
         <LeaveReviewModal
           professionalId={professionalId}

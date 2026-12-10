@@ -115,7 +115,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   <ReviewsSummary reviewCount={count} ratingAvg={avg} distribution={distribution&&distribution.length===5?distribution:null} hooks
    note={note?<p role="note" data-place-review-note className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">{note}</p>:null}/>
   {/* «¿Ha visitado o contratado este negocio?» (2026-12-09): «Sí» brings the write card below into view. */}
-  {!manage&&<div className="mb-4"><HiredPrompt en={en} subject="place"/></div>}
+  {!manage&&<div className="mb-4"><HiredPrompt en={en} subject="place" name={placeName}/></div>}
   {/* The write card ABOVE the list, the professional profile's own component. */}
   <div className="mb-6">
    {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra este negocio: puede responder las reseñas, pero no reseñarlo.','You manage this business: you can reply to reviews, but not review it.')}</p>

@@ -13,10 +13,11 @@ import {REVIEW_REACTIONS,type ReviewReaction,type ReviewReactionCounts,type Revi
  * - ReviewReactions: «Gracias», «Me encanta», «Uy» next to «Útil» (migration 720). counts null = reactions not available
  *   (migration not applied, or the read failed): nothing is drawn.
  */
-export function HiredPrompt({en,subject,onYes}:{en:boolean;subject:'pro'|'place';onYes?:()=>void}){
+export function HiredPrompt({en,subject,name,onYes}:{en:boolean;subject:'pro'|'place';name?:string;onYes?:()=>void}){
  const [answer,setAnswer]=useState<null|'no'|'later'>(null);
  const t=(es:string,english:string)=>en?english:es;
- const question=subject==='pro'?t('¿Contrató a este profesional?','Did you hire this professional?'):t('¿Ha visitado o contratado este negocio?','Have you visited or hired this business?');
+ // One question for every kind of place and professional (owner 2026-12-10): «cliente» covers visiting and hiring.
+ const question=name?t(`¿Ha sido cliente de ${name}?`,`Have you been a customer of ${name}?`):subject==='pro'?t('¿Ha sido cliente de este profesional?','Have you been a customer of this professional?'):t('¿Ha sido cliente de este negocio?','Have you been a customer of this business?');
  const btn='inline-flex h-10 min-w-[4.5rem] items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[14px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
  const yes=()=>{
   if(onYes){onYes();return;}
