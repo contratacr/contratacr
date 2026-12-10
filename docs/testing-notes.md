@@ -1142,3 +1142,6 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 ## 2026-12-10 — Factura electrónica «Próximamente»
 - Mientras se constituye la sociedad, Pro sigue funcionando. Factura electrónica (Mi empresa › Facturación, el paso «Hacienda» de una factura e Integraciones › Hacienda) muestra «Factura electrónica · Próximamente». Las facturas normales, los PDF y los pagos siguen igual.
 - Las cuentas internas @contratacr.test (por ejemplo e2e.pro) siguen viendo las pantallas reales para las pruebas con Hacienda. La demostración ve «Próximamente».
+
+## 2026-12-10 — Herramientas: ContrataCR Pro en una sola fila
+- /herramientas (sin sesión) muestra Cotizaciones, Currículum, Carta y una fila «ContrataCR Pro · Herramientas para su negocio». Al tocarla se abre su propia pantalla (?vista=pro), con «← ContrataCR Pro», la demostración y los cuatro grupos. Desde un grupo, la flecha vuelve a ContrataCR Pro.
