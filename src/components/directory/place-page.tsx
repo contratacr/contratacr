@@ -408,7 +408,8 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    <div className="min-w-0">
     {/* ── IDENTITY CARD: photo | name, rating, kind · zone, today's status | (lg) actions row ── */}
     <header data-place-header data-place-hero className={cn('relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6',
-     coverPhoto&&'max-lg:mb-4 max-lg:rounded-none max-lg:border-0 max-lg:!px-0 max-lg:pb-0 max-lg:pt-4 max-lg:shadow-none')}>
+     // Phones: flat like the professional profile, with or without a cover (owner 2026-12-10).
+     'max-lg:rounded-none max-lg:border-0 max-lg:!px-0 max-lg:pb-0 max-lg:shadow-none',coverPhoto?'max-lg:mb-4 max-lg:pt-4':'max-lg:mb-2 max-lg:pt-0')}>
      <div className="flex min-w-0 flex-col items-start gap-2 text-left min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 sm:contents sm:gap-0">
       {avatar}
       <div className="w-full min-w-0 sm:col-start-2 sm:row-start-1 sm:w-auto sm:self-center">

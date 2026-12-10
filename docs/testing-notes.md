@@ -1460,3 +1460,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - Eliminar conversación en computadora: ahora borra al confirmar una sola vez (antes había que hacerlo dos veces).
 - Eliminar proyecto: dos botones del mismo tamaño. Anuncios: el botón dice «Archivar» / «Marcar como vendido» / «Marcar como alquilado» en vez de «Confirmar». Errores al eliminar o retirar un empleo o promoción dicen «No se pudo…».
 - Equipo: las ventanas dicen «negocio». En inglés, los botones por defecto ya salen en inglés.
+
+## 2026-12-10 · Encabezado del negocio plano
+- En teléfono, el encabezado del negocio sin foto de portada ya no va dentro de una caja, igual que el perfil profesional.
