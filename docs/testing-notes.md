@@ -906,3 +906,11 @@ Servicios: profesionales y empresas juntos (2026-12-03):
   - El último paso es Detalles: fotos y «¿Algo más?», con «Enviar solicitud».
 - Spec a revisar antes de prod: tests/e2e/pro-solicitudes-propuestas.spec.ts (línea 245; las preguntas ahora salen una por una).
 - Perfil de profesional: se quitó «Destacados» de la pestaña Servicios (verificación, años y lo demás ya aparecen en otras partes del perfil).
+
+## 2026-12-10 — Perfil de profesional en una sola página (como los negocios)
+- Con el directorio encendido (test), todas las secciones van una debajo de otra: Servicios, Promociones, Empleos, Casos de éxito, Currículum, Reseñas e Información.
+- La barra de secciones queda fija arriba y marca la sección por la que va al hacer scroll. Al tocar una sección, la página baja hasta ella. Es la misma barra de las fichas de negocios.
+- Se quitó la tarjeta que envolvía las secciones: cada sección se separa con una línea fina y todos los títulos tienen el mismo estilo.
+- «Reseñar», «+N zonas» y ?tab=resenas bajan a su sección en lugar de cambiar de pestaña.
+- Producción y la vista previa del profesional (?preview=1) siguen con pestañas.
+- Specs a actualizar antes de prod (esperan role=tab con el directorio encendido): tests/e2e/professional-profile.spec.ts (líneas 160-207) y tests/e2e/sin-parpadeo-ficha-profesional.spec.ts.

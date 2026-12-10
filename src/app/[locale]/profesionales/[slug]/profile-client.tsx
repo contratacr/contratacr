@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
+import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { Modal } from "@/components/ui/modal";
@@ -234,6 +235,12 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // pestaña.
   const [pestanasVisitadas, setPestanasVisitadas] = useState<Set<string>>(() => new Set());
   const setActiveTab = (next: Tab) => {
+    // One page (directory on): «Más información», the rating, etc. scroll to that section instead of switching.
+    if (unaPagina) {
+      const el = document.getElementById(`perfil-${next}`);
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (64 + 52), behavior: "smooth" });
+      return;
+    }
     if (next === activeTab) return;
     if (activeTab === "resenas") {
       const detail = { proceed: () => setChosenTab(next), handled: false };
@@ -342,6 +349,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // Preview mode (?preview=1): a pro opened "Ver cómo me ven los clientes" from
   // their panel → show a clear "Volver a mi panel" bar so they never get stuck.
   const [previewMode] = useState(() => searchParamFromUrl("preview") === "1");
+  // Directory on (test, owner 2026-12-10): one page like the business pages (sections one under the other + SpyTabs).
+  const unaPagina = directorioEncendido && !previewMode;
   // The profession the client searched/filtered by (?categoria=): the contact
   // buttons carry it as context.
   // The service of interest: from the search (?categoria=) or, directory on, the one chosen in the «Contactar» card.
@@ -477,8 +486,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     };
   }, []);
   const [serviceDescriptionOpen, setServiceDescriptionOpen] = useState<{ title: string; description: string } | null>(null);
-  const toqueX = useRef<number | null>(null);
-  const toqueY = useRef<number | null>(null);
 
   // Recarga puntual del perfil (tras publicar una reseña, por ejemplo): pide
   // los datos frescos y actualiza lista, promedio y contador.
@@ -584,7 +591,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     if (tab !== "resenas") return;
 
     const scrollToReviews = () => {
-      document.getElementById("resenas")?.scrollIntoView({ block: "start" });
+      document.getElementById(unaPagina ? "perfil-resenas" : "resenas")?.scrollIntoView({ block: "start" });
     };
     // activeTab already reads ?tab=resenas. A background profile refresh must
     // not reset a section the visitor selected while that request was loading.
@@ -742,7 +749,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // Sin pestaña de contacto: WhatsApp y Llamar subieron a la tarjeta de arriba,
   // donde se ven sin tocar nada. Esconder la única acción que convierte detrás
   // de una pestaña era el mismo error que el muro de registro.
-  const TABS: Array<{ id: Tab; label: string }> = [
+  const TABS_CLASICAS: Array<{ id: Tab; label: string }> = [
     { id: "servicios",      label: t("tabs.servicios") },
     // Directory on: the shortcuts follow the page order (work photos before reviews).
     ...(directoryOn && hasCasos ? [{ id: "casos" as Tab, label: t("tabs.casos") }] : []),
@@ -754,6 +761,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     ...(hasCerts ? [{ id: "certificaciones" as Tab, label: t("tabs.certificaciones") }] : []),
     { id: "sobre",          label: t("tabs.sobre") },
   ];
+  // Directory on (owner 2026-12-10): one page like the business pages — every section one under the other, in this
+  // order, and a sticky bar (SpyTabs) that follows the scroll. The order is the DOM order of the sections below.
+  const ORDEN_PAGINA: Tab[] = ["servicios", "promociones", "empleos", "casos", "certificaciones", "resenas", "sobre"];
+  const TABS = unaPagina ? ORDEN_PAGINA.map((id) => TABS_CLASICAS.find((x) => x.id === id)).filter((x): x is { id: Tab; label: string } => !!x) : TABS_CLASICAS;
 
   // Precio, horarios, contacto y redes. En el teléfono es la pestaña
   // "Disponibilidad"; en computadora es la columna fija de la derecha, como
@@ -838,11 +849,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         hayContenidoDespues={redesDelProfesional.length > 0}
         onResenar={() => {
           setActiveTab("resenas");
-          requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          if (!unaPagina) requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" }));
         }}
         onVerZonas={() => {
           setActiveTab("sobre");
-          requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+          if (!unaPagina) requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" }));
         }}
       />
       {/* Las redes van DESPUÉS de los botones de contacto: son para creerle al
@@ -892,18 +903,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // montada en el mismo cuadro en que se elige, sin un cuadro vacío.
   if (!pestanasVisitadas.has(tabEfectiva)) setPestanasVisitadas((previas) => new Set(previas).add(tabEfectiva));
   // Directory on (owner 2026-11-26): one page, every section shown; the tab row becomes shortcuts that scroll to each.
-  const montada = (id: string) => id === tabEfectiva || pestanasVisitadas.has(id);
-  // Sections side by side (owner 2026-11-26): a swipe left or right on the content moves to the next or previous tab.
-  const deslizarInicio = (e: React.TouchEvent) => { toqueX.current = e.touches[0]?.clientX ?? null; toqueY.current = e.touches[0]?.clientY ?? null; };
-  const deslizarFin = (e: React.TouchEvent) => {
-    const x0 = toqueX.current, y0 = toqueY.current; toqueX.current = null; toqueY.current = null;
-    const t0 = e.changedTouches[0]; if (x0 == null || y0 == null || !t0) return;
-    const dx = t0.clientX - x0, dy = t0.clientY - y0;
-    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
-    const i = TABS.findIndex((x) => x.id === tabEfectiva);
-    const sig = TABS[i + (dx < 0 ? 1 : -1)];
-    if (sig) setActiveTab(sig.id);
-  };
+  const montada = (id: string) => unaPagina ? TABS.some((x) => x.id === id) : id === tabEfectiva || pestanasVisitadas.has(id);
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -1192,8 +1192,12 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             {/* The «Pida precio y disponibilidad» card was removed (owner 2026-12-10): «Cotizar» is always in the bottom strip and
                 its form asks for the service first when the profile has several. */}
             <div id="resenas" className="scroll-mt-24 [.ccr-native-app_&]:scroll-mt-0">
-              <div className={directoryOn ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
+              {/* One page: no card around the sections (they read as a box inside a box, owner 2026-12-10). */}
+              <div className={directoryOn || unaPagina ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
+                {unaPagina ? (
+                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={locale === "en" ? "Profile sections" : "Secciones del perfil"} />
+                ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div data-profile-tabs="" className={directoryOn
                   ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 [.ccr-native-app_&]:top-0"
@@ -1228,12 +1232,13 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     ))}
                   </div>
                 </div>
+                </>)}
 
                 {/* Tab content */}
-                <div className={directoryOn ? "pb-2 pt-5 sm:pt-7" : "p-6"} onTouchStart={directoryOn ? deslizarInicio : undefined} onTouchEnd={directoryOn ? deslizarFin : undefined}>
+                <div className={unaPagina ? "flex flex-col divide-y divide-[#e5e9ee] pb-2 [&>[data-profile-section]]:py-7 [&>[data-profile-section]:first-child]:pt-5 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-[#162543]" : "p-6"}>
 
                   {/* ── TAB: Servicios ── */}
-                  {montada("servicios") && <div id="perfil-servicios" data-profile-section="servicios" hidden={tabEfectiva !== "servicios"} className={directoryOn ? "scroll-mt-36" : undefined}>{(() => {
+                  {montada("servicios") && <div id="perfil-servicios" data-profile-section="servicios" hidden={!unaPagina && tabEfectiva !== "servicios"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
                     // Text-only service cards: ONE card per service CATEGORY (the pro's professions),
                     // with its description, price and request action. Images belong to casos/photos.
                     const rawProfs = (professional.professions && professional.professions.length > 0)
@@ -1385,7 +1390,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       section here would only duplicate it. */}
 
                   {/* ── TAB: Casos de éxito (grouped per profession/service) ── */}
-                  {montada("promociones") && <div id="perfil-promociones" data-profile-section="promociones" hidden={tabEfectiva !== "promociones"} className={directoryOn ? "scroll-mt-36" : undefined}>{(
+                  {montada("promociones") && <div id="perfil-promociones" data-profile-section="promociones" hidden={!unaPagina && tabEfectiva !== "promociones"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <section className="space-y-5">
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543]">
@@ -1436,7 +1441,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     </section>
                   )}</div>}
 
-                  {montada("empleos") && <div id="perfil-empleos" data-profile-section="empleos" hidden={tabEfectiva !== "empleos"} className={directoryOn ? "scroll-mt-36" : undefined}>{(
+                  {montada("empleos") && <div id="perfil-empleos" data-profile-section="empleos" hidden={!unaPagina && tabEfectiva !== "empleos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <section className="space-y-5">
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543]">
@@ -1479,7 +1484,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     </section>
                   )}</div>}
 
-                  {montada("casos") && <div id="perfil-casos" data-profile-section="casos" hidden={tabEfectiva !== "casos"} className={directoryOn ? "scroll-mt-36" : undefined}>{(
+                  {montada("casos") && <div id="perfil-casos" data-profile-section="casos" hidden={!unaPagina && tabEfectiva !== "casos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <div className="flex flex-col gap-6">
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543] mb-1">{t("tabs.casos")}</h2>
@@ -1525,7 +1530,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   )}</div>}
 
                   {/* ── TAB: Currículum (texto, sin imágenes) ── */}
-                  {montada("certificaciones") && <div id="perfil-certificaciones" data-profile-section="certificaciones" hidden={tabEfectiva !== "certificaciones"} className={directoryOn ? "scroll-mt-36" : undefined}>{hasCerts && (
+                  {montada("certificaciones") && <div id="perfil-certificaciones" data-profile-section="certificaciones" hidden={!unaPagina && tabEfectiva !== "certificaciones"} className={unaPagina ? "scroll-mt-36" : undefined}>{hasCerts && (
                     <CvProfileDetails
                       professionalId={professional.id}
                       slug={professional.slug ?? slug}
@@ -1538,7 +1543,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   )}</div>}
 
                   {/* ── TAB: Reseñas ── */}
-                  {montada("resenas") && <div id="perfil-resenas" data-profile-section="resenas" hidden={tabEfectiva !== "resenas"} className={directoryOn ? "scroll-mt-36" : undefined}>{(
+                  {montada("resenas") && <div id="perfil-resenas" data-profile-section="resenas" hidden={!unaPagina && tabEfectiva !== "resenas"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <div>
                       <ReviewSection
                         professionalId={professional.id}
@@ -1555,7 +1560,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   )}</div>}
 
                   {/* ── TAB: Sobre mí ── */}
-                  {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={tabEfectiva !== "sobre"} className={directoryOn ? "scroll-mt-36" : undefined}>{(() => {
+                  {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={!unaPagina && tabEfectiva !== "sobre"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
                     // Facts in display order — each = brand-tint icon + uppercase label + value
                     // + an optional caption, laid out in a hairline-divided grid (owner mockup).
                     type Fact = { key: string; icon: ReactNode; label: string; value: ReactNode; caption?: ReactNode };
