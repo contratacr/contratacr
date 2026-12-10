@@ -47,10 +47,12 @@ export type SectionFilterStats={total:number;withHours:number;cuisines:{value:st
 
 /** Values offered in a list need at least this many places (fewer would mostly lead to empty or one-result pages). */
 export const MIN_VALUE_PLACES=5;
-/** «Abierto ahora» only where hours are known for enough of the section: ≥ 30 % of its places and ≥ 20 places. */
+/** «Abierto ahora» where hours are known for at least 20 places of the section (the 30 % share is no longer required). */
 export const OPEN_NOW_MIN_SHARE=0.3;
 export const OPEN_NOW_MIN_PLACES=20;
-export const openNowUseful=(s:SectionFilterStats|null)=>!!s&&s.total>0&&s.withHours>=OPEN_NOW_MIN_PLACES&&s.withHours/s.total>=OPEN_NOW_MIN_SHARE;
+// Owner 2026-12-09 («no veo abierto ahora en restaurantes, revisa todos»): the share rule hid it in big sections where most
+// places have no hours yet; now any section with at least OPEN_NOW_MIN_PLACES places with known hours offers it (Yelp).
+export const openNowUseful=(s:SectionFilterStats|null)=>!!s&&s.withHours>=OPEN_NOW_MIN_PLACES;
 
 /** Sections where «Para llevar» means something (food and drink). Owner 2026-12-09: never on a veterinary. */
 export const TAKEOUT_SECTIONS:ReadonlySet<string>=new Set(['restaurantes','cafes','pulperias','supermercados','mercados-y-carnicerias']);
