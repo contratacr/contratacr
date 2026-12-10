@@ -24,9 +24,11 @@ export function SubcategoryPicker({ section, allLabel, label, items, activeKey, 
   );
   return (
     <nav aria-label={label} data-subcategory-picker={section} className="-mx-4 py-2 lg:mx-0 lg:py-0">
-      <ul className="flex gap-2 overflow-x-auto px-4 pb-1 lg:flex-wrap lg:overflow-visible lg:px-0">
+      <ul className="flex gap-2 overflow-x-auto pb-1 pl-4 lg:flex-wrap lg:overflow-visible lg:pl-0">
         {option("all", allLabel, allHref, section, allActive)}
         {items.map((s) => option(s.key, en ? s.en : s.es, hrefOf(s), s.key, s.key === activeKey))}
+        {/* 2026-12-10: a real end margin (8 px + the 8 px gap); iOS Safari ignores padding-right at the end of a scroller. */}
+        <li aria-hidden="true" className="w-2 shrink-0 lg:hidden" />
       </ul>
     </nav>
   );

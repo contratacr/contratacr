@@ -3,8 +3,7 @@ import {useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
-import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
-import {Carril} from '@/components/ui/carril';
+import {Check,SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 
@@ -40,22 +39,16 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  const locale=useLocale(),en=locale==='en';
  // Portalled to <body> (2026-11-27): the chips live inside the results sheet, which moves with a CSS transform, and a
  // transformed ancestor turns «fixed» into «relative to it» — the sheet opened below the screen, only its dimmer showed.
- // It only opens from a tap, so `document` always exists here.
+ // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
+ // fixed under the scrolling groups.
  return createPortal(<div className="fixed inset-0 z-[100] flex items-end bg-black/45" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-  <div onClick={e=>e.stopPropagation()} className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-white px-5 pb-[calc(env(safe-area-inset-bottom)+88px)] pt-4 text-[#162543]" data-chip-sheet>
-   <div className="mb-2 flex items-center justify-between"><h2 className="text-[18px] font-extrabold">{title}</h2>
-    <button type="button" onClick={onClose} aria-label={en?'Close':'Cerrar'} className="inline-flex h-10 w-10 items-center justify-center rounded-full hover:bg-[#f4f7fa]"><X className="h-5 w-5" aria-hidden="true"/></button></div>
-   {children}{footer}
+  <div onClick={e=>e.stopPropagation()} className="flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543]" data-chip-sheet>
+   <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4"><h2 className="text-[18px] font-extrabold">{title}</h2>
+    <button type="button" onClick={onClose} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa]"><X className="h-5 w-5" aria-hidden="true"/></button></div>
+   <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer?'pb-3':'pb-[calc(env(safe-area-inset-bottom)+88px)]'}`}>{children}</div>
+   {footer&&<div className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)]">{footer}</div>}
   </div>
  </div>,document.body);
-}
-
-function Radio({checked,label,onSelect,disabled,hint}:{checked:boolean;label:string;onSelect:()=>void;disabled?:boolean;hint?:string}){
- return <button type="button" role="radio" aria-checked={checked} disabled={disabled} onClick={onSelect} data-sort-option={label}
-  className="flex min-h-12 w-full items-center gap-3 border-b border-[#eef2f6] py-2 text-left text-[16px] font-semibold disabled:opacity-50">
-  <span className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 ${checked?'border-[#009FD9]':'border-[#b6c2d1]'}`}>{checked&&<span className="h-3 w-3 rounded-full bg-[#009FD9]"/>}</span>
-  <span className="min-w-0 flex-1">{label}{hint&&<span className="block text-[12.5px] font-medium text-[#6b7280]">{hint}</span>}</span>
- </button>;
 }
 
 /** Filters icon, first chip of the service row (opens the full professional filters drawer of the layout). */
@@ -79,26 +72,45 @@ export function ServiceChipExtras({auto=false,videoOk=false}:{auto?:boolean;vide
 }
 
 
-/** Chip look of the phone rows (owner 2026-12-09): an active chip is filled brand blue and says its value. */
-export const chipClass=(active:boolean)=>active?`${pill} border-[#009FD9] bg-[#009FD9] text-white`:idle;
 /** The small bottom sheet of one chip (portalled to <body>, see Sheet). */
 export const ChipSheet=Sheet;
-/** Horizontally scrollable chip row of the phone results sheet. */
-export function ChipRow({label,kind,children}:{label:string;kind:string;children:ReactNode}){
- return <Carril className="scrollbar-none flex min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:pl-4 max-lg:scroll-pl-4 lg:w-full" role="group" ariaLabel={label}>
-  {/* Owner 2026-12-09: one row that scrolls sideways; on phones it runs to the screen edge so the last chip shows cut,
-      which tells the person there is more to swipe (and the row ends with the same 16 px margin). */}
-  <div className="flex w-max min-w-full items-center justify-start gap-1.5 max-lg:pr-4" data-chip-row={kind}>{children}</div>
- </Carril>;
+/** The single «Filtros» button of the phone results (owner 2026-12-10, Yelp/Airbnb): sliders icon, the number of active
+ *  filters as a badge, 44 px tall. Everything else lives in the one sheet it opens. */
+export function FiltersButton({count,label,onOpen,kind}:{count:number;label:string;onOpen:()=>void;kind:string}){
+ return <div className="flex w-full min-w-0 items-center" data-chip-row={kind}>
+  <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={onOpen}
+   className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[14px] font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#d7e1ea] bg-white text-[#162543]'}`}>
+   <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/>{label}
+   {count>0&&<span data-filters-count={count} className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
+  </button>
+ </div>;
 }
 
-/** Place chips (owner 2026-12-09, Yelp/production): separate chips in a fixed order, each opening only its own small sheet
- *  or switching at once: Ordenar ▾ · Abierto ahora · Precio ▾ (price level, read for every section) · Para llevar (food).
- *  This search has no rating or delivery filter, so those chips are not offered. Every change writes the URL in place. */
-export function ResultChips({section}:{section?:string}={}){
+/** Group of the filters sheet: a heading and its options. */
+export function SheetGroup({id,title,children}:{id:string;title:string;children:ReactNode}){
+ return <section data-filter-group={id} aria-label={title} className="border-b border-[#eef2f6] py-4 first:pt-1 last:border-0">
+  <h3 className="mb-2.5 text-[15px] font-extrabold text-[#162543]">{title}</h3>
+  <div className="flex flex-wrap gap-2">{children}</div>
+ </section>;
+}
+/** Option pill of the filters sheet (44 px, wraps a long label instead of cutting it). */
+export const sheetOption=(active:boolean)=>`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-4 py-2 text-left text-[14px] font-bold leading-snug transition-colors ${active?'border-[#009FD9] bg-[#009FD9] text-white':'border-[#d7e1ea] bg-white text-[#162543]'}`;
+/** Footer of the filters sheet: «Limpiar» and «Ver N resultados» (closes; the filters already applied on tap). */
+export function SheetFooter({clear,onClear,seeLabel,onSee}:{clear:string;onClear?:()=>void;seeLabel:string;onSee:()=>void}){
+ return <div className="-mx-5 flex gap-2 border-t border-[#eef2f6] bg-white px-5 pt-3" data-filters-footer>
+  <button type="button" onClick={onClear} disabled={!onClear} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] disabled:opacity-40">{clear}</button>
+  <button type="button" onClick={onSee} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-[15px] font-extrabold text-white">{seeLabel}</button>
+ </div>;
+}
+
+/** Place results of the app search (owner 2026-12-10, Yelp/Airbnb): on phones ONE «Filtros» button with the active count;
+ *  its sheet holds every group (Ordenar, Horario, Precio, Opciones). This search has no 24-hours, rating or delivery
+ *  parameter, so those groups are not offered. Every tap writes the URL in place; «Ver resultados» closes the sheet. */
+export function ResultChips({section,total}:{section?:string;
+ /** Places of this search, for «Ver N resultados» (re-rendered by the server page after each change). */total?:number}={}){
  const locale=useLocale(),en=locale==='en',t=(es:string,e:string)=>en?e:es;
  const {get,write}=useParamWriter();
- const [open,setOpen]=useState<'sort'|'price'|null>(null);
+ const [open,setOpen]=useState(false);
  const [geoMsg,setGeoMsg]=useState<string|null>(null);
  const placeSort=get('orden')??'relevance';
  const hasPoint=!!get('lat')&&!!get('lng');
@@ -114,36 +126,33 @@ export function ResultChips({section}:{section?:string}={}){
  };
  const toggle=(k:'abierto'|'llevar',v:boolean)=>write({[k]:v?null:'1',mod:null});
  const toggleLevel=(n:number)=>{const has=niveles.includes(String(n));const next=has?niveles.filter(x=>x!==String(n)):[...niveles,String(n)].sort();write({nivel:next.join(',')||null});};
- const sortTitle=t('Ordenar','Sort'),priceTitle=t('Precio','Price');
  const options:{v:string;label:string}[]=[
   {v:'relevance',label:t('Recomendado','Recommended')},{v:'distance',label:t('Distancia','Distance')},
   {v:'rating',label:t('Calificación','Rating')},{v:'reviews',label:t('Más reseñas','Most reviewed')}];
- const sortOn=placeSort!=='relevance',sortValue=options.find(o=>o.v===placeSort)?.label;
- const caret=<ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>;
  const check=<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>;
- const levelsText=niveles.map(Number).sort().map(n=>'₡'.repeat(n)).join(' · ');
-
- return <ChipRow label={t('Filtros','Filters')} kind="place">
-  <button type="button" data-chip="sort" aria-haspopup="dialog" onClick={()=>setOpen('sort')} className={chipClass(sortOn)}>
-   <span>{sortOn&&sortValue?`${sortTitle}: ${sortValue}`:sortTitle}</span>{caret}</button>
-  <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={chipClass(abierto)}>
-   {abierto&&check}{t('Abierto ahora','Open now')}</button>
-  <button type="button" data-chip="price" aria-haspopup="dialog" onClick={()=>setOpen('price')} className={chipClass(niveles.length>0)}>
-   <span>{niveles.length?`${priceTitle}: ${levelsText}`:priceTitle}</span>{caret}</button>
-  {food&&<button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={chipClass(llevar)}>
-   {llevar&&check}{t('Para llevar','Takeout')}</button>}
-
-  {open==='sort'&&<Sheet title={sortTitle} onClose={()=>setOpen(null)}>
-   <div role="radiogroup" aria-label={sortTitle}>{options.map(o=><Radio key={o.v} checked={placeSort===o.v} label={o.label} hint={o.v==='distance'&&!hasPoint?t('Pedirá su ubicación','Will ask for your location'):undefined}
-    onSelect={()=>{
-     const apply=(extra:Record<string,string|null>={})=>{write({orden:o.v==='relevance'?null:o.v,...extra});setOpen(null);};
-     if(o.v==='distance')withLocation((lat,lng)=>apply({lat,lng}));else apply();
-    }}/>)}</div>
-   {geoMsg&&<p role="status" className="mt-3 text-[13px] font-semibold text-[#c0392b]">{geoMsg}</p>}
+ const count=(abierto?1:0)+(llevar?1:0)+(niveles.length?1:0);
+ const anything=count>0||placeSort!=='relevance';
+ const title=t('Filtros','Filters');
+ return <>
+  <FiltersButton kind="place" count={count} label={title} onOpen={()=>setOpen(true)}/>
+  {open&&<Sheet title={title} onClose={()=>setOpen(false)}
+   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={anything?()=>write({orden:null,abierto:null,llevar:null,nivel:null,mod:null}):undefined}
+    seeLabel={total==null?t('Ver resultados','Show results'):t(`Ver ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} ${total===1?'resultado':'resultados'}`,`Show ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,',')} ${total===1?'result':'results'}`)} onSee={()=>setOpen(false)}/>}>
+   <SheetGroup id="sort" title={t('Ordenar','Sort')}>
+    {options.map(o=><button key={o.v} type="button" data-sort-option={o.label} aria-pressed={placeSort===o.v} className={sheetOption(placeSort===o.v)}
+     onClick={()=>{const apply=(extra:Record<string,string|null>={})=>write({orden:o.v==='relevance'?null:o.v,...extra});if(o.v==='distance')withLocation((lat,lng)=>apply({lat,lng}));else apply();}}>
+     {placeSort===o.v&&check}<span className="break-words">{o.label}{o.v==='distance'&&!hasPoint?t(' (pedirá su ubicación)',' (will ask for your location)'):''}</span></button>)}
+   </SheetGroup>
+   {geoMsg&&<p role="status" className="-mt-2 pb-2 text-[13px] font-semibold text-[#c0392b]">{geoMsg}</p>}
+   <SheetGroup id="hours" title={t('Horario','Opening hours')}>
+    <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={sheetOption(abierto)}>{abierto&&check}{t('Abierto ahora','Open now')}</button>
+   </SheetGroup>
+   <SheetGroup id="price" title={t('Nivel de precio','Price level')}>
+    {[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${sheetOption(niveles.includes(String(n)))} min-w-14 justify-center`}>{'₡'.repeat(n)}</button>)}
+   </SheetGroup>
+   {food&&<SheetGroup id="options" title={t('Opciones','Options')}>
+    <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}>{llevar&&check}{t('Para llevar','Takeout')}</button>
+   </SheetGroup>}
   </Sheet>}
-  {open==='price'&&<Sheet title={priceTitle} onClose={()=>setOpen(null)}
-   footer={<button type="button" onClick={()=>setOpen(null)} className="mt-5 h-12 w-full rounded-full bg-[#009FD9] text-[15px] font-extrabold text-white">{t('Listo','Done')}</button>}>
-   <div className="flex gap-2 pt-2">{[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${chipClass(niveles.includes(String(n)))} min-w-14`}>{'₡'.repeat(n)}</button>)}</div>
-  </Sheet>}
- </ChipRow>;
+ </>;
 }

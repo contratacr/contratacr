@@ -4,6 +4,7 @@ import { resolveSearchSort } from "@/lib/search/sort";
 
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { Carril } from "@/components/ui/carril";
+import { FiltersButton } from "@/components/directory/result-chips";
 import { useToquePropio } from "@/hooks/use-toque-propio";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -1023,80 +1024,17 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // search input - that lives in the header search bar). Reuses every handler above,
   // so the filtering/URL logic is identical; only the presentation differs.
   if (variant === "chips" && single) {
-    // Phones (owner 2026-12-09, Yelp/production): separate chips in a fixed order, each opening only its own small sheet
-    // or toggling at once: Ordenar · Atiende ahora · Idioma · Atención · Aseguradora · Atiende hoy. There is no rating,
-    // price or verified filter for professionals, so those chips are not offered. Active chips are filled and say the value.
+    // Phones (owner 2026-12-10, Yelp/Airbnb): ONE «Filtros» button with the number of active filters; it opens the
+    // layout's filters panel, which holds everything (Ordenar, Atiende ahora/hoy, Atención, Idioma, Aseguradora) with
+    // «Limpiar» and «Ver N resultados». No quick chips beside it. The badge counts only what that panel sets: the service
+    // and the place come from the search field above.
     const atiende = params.get("atiende");
-    const setAtiende = (value: "hoy" | "ahora") => {
-      const next = new URLSearchParams(params.toString());
-      if (atiende === value) next.delete("atiende"); else next.set("atiende", value);
-      next.delete("page");
-      router.replace(rutaDeBusqueda(next), { scroll: false });
-    };
-    const sortOptions = selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) }));
-    const languageOptions = idiomasOfrecidos.map((item) => ({ value: item.id, label: languageLabel(item.id, locale) }));
-    const modalityOptions = [
-      { value: "in_person", label: t("filters.attentionInPerson") },
-      { value: "video", label: t("filters.attentionVideo") },
-    ];
-    const base = "ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border px-3 text-[13px] font-bold shadow-sm transition-colors";
-    const chip = (active: boolean) => `${base} ${active ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#d7e1ea] bg-white text-[#162543]"}`;
-    const caret = <ChevronDown className="h-3.5 w-3.5 shrink-0" aria-hidden />;
-    const sortOn = !!sortBy && sortBy !== "rating";
-    const sortTitle = locale === "en" ? "Sort" : "Ordenar";
-    const languageValue = languages.length === 1
-      ? languageOptions.find((option) => option.value === languages[0])?.label ?? ""
-      : String(languages.length);
-    const modalityValue = modalityOptions.find((option) => option.value === modalities[0])?.label;
-    const toggle = (key: "hoy" | "ahora", label: string) => (
-      <button key={key} type="button" data-chip={key === "ahora" ? "works-now" : "works-today"} aria-pressed={atiende === key} onClick={() => setAtiende(key)} className={chip(atiende === key)}>
-        {atiende === key && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden />}{label}
-      </button>
-    );
-    return (
-      <Carril className="scrollbar-none flex min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:pl-4 max-lg:scroll-pl-4 lg:w-full" role="group" ariaLabel={t("filters.title")}>
-        {/* Owner 2026-12-09: one sideways row to the screen edge; the last chip shows cut so the swipe is evident. */}
-        <div className="flex w-max min-w-full items-center justify-start gap-1.5 max-lg:pr-4" data-chip-row="professionals">
-          <button type="button" data-chip="sort" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("sort"))} className={chip(sortOn)}>
-            <span>{sortOn ? `${sortTitle}: ${sortLabel}` : sortTitle}</span>{caret}
-          </button>
-          {workNow && toggle("ahora", locale === "en" ? "Available now" : "Atiende ahora")}
-          {idiomasOfrecidos.length > 0 && <button data-testid="mobile-language-filter" data-chip="language" type="button" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("language"))} className={chip(languages.length > 0)}>
-            <span>{languages.length ? `${t("filters.languageShort")}: ${languageValue}` : t("filters.languageShort")}</span>{caret}
-          </button>}
-          {showVideoFilter && <button type="button" data-chip="modality" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("modality"))} className={chip(!!modalityValue)}>
-            <span>{modalityValue ? `${t("filters.attention")}: ${modalityValue}` : t("filters.attention")}</span>{caret}
-          </button>}
-          {showInsurerFilter && <button type="button" data-chip="insurer" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("insurer"))} className={chip(insurers.length > 0)}>
-            <span>{insurers.length ? `${t("filters.insurer")}: ${insurers.length === 1 ? aseguradorasOfrecidas.find((item) => item.id === insurers[0])?.label ?? insurers.length : insurers.length}` : t("filters.insurer")}</span>{caret}
-          </button>}
-          {workNow && toggle("hoy", locale === "en" ? "Available today" : "Atiende hoy")}
-        </div>
-        <FilterSheet
-          open={openChip === "sort"}
-          title={sortTitle}
-          value={sortBy}
-          options={sortOptions}
-          onClose={() => setOpenChip(null)}
-          onSelect={(value) => {
-            setSortBy(value);
-            if (value === "cercania" && !geoActive) requestMyLocation();
-            else applyFilters({ sortBy: value });
-            setOpenChip(null);
-          }}
-        />
-        <MultiFilterSheet
-          open={openChip === "language"}
-          title={t("filters.language")}
-          values={languages}
-          options={languageOptions}
-          onClose={() => setOpenChip(null)}
-          onApply={(next) => { setLanguages(next); applyFilters({ idioma: serializeMultiParam(next) }); setOpenChip(null); }}
-        />
-        {showVideoFilter && <FilterSheet open={openChip === "modality"} title={t("filters.attention")} value={modalities[0] ?? ""} options={[{ value: "", label: t("filters.attentionAny") }, ...modalityOptions]} onClose={() => setOpenChip(null)} onSelect={(value) => { const next = isSearchModality(value) ? [value] : []; setModalities(next); applyFilters({ modalidad: serializeMultiParam(next) }); setOpenChip(null); }} />}
-        {showInsurerFilter && <MultiFilterSheet open={openChip === "insurer"} title={t("filters.insurer")} values={insurers} options={aseguradorasOfrecidas.map((item) => ({ value: item.id, label: item.label }))} onClose={() => setOpenChip(null)} onApply={(next) => { setInsurers(next); applyFilters({ aseguradora: serializeMultiParam(next) }); setOpenChip(null); }} />}
-      </Carril>
-    );
+    const panelCount =
+      (showVideoFilter && modalities.length ? 1 : 0) +
+      (showInsurerFilter && insurers.length ? 1 : 0) +
+      (languages.length > 0 ? 1 : 0) +
+      (workNow && atiende ? 1 : 0);
+    return <FiltersButton kind="professionals" count={panelCount} label={t("filters.title")} onOpen={() => window.dispatchEvent(new Event("ccr:open-filters"))} />;
   }
 
   if (variant === "chips") {
@@ -1195,7 +1133,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
               // CLEAR = a LABELLED text link "Limpiar filtros (N)" - NOT a bare X (which read
               // like a close). A modern, unambiguous "clear all filters" affordance, visually
               // distinct from the panel-close X beside it (sprint 333).
-              <button onClick={clearAll} className="text-[12px] font-semibold text-[#009FD9] hover:underline transition-colors whitespace-nowrap">
+              <button onClick={clearAll} className={cn("text-[12px] font-semibold text-[#009FD9] hover:underline transition-colors whitespace-nowrap", closable && "max-lg:hidden")}>
                 {t("filters.clearAll")} ({activeCount})
               </button>
             )}

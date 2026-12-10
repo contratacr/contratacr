@@ -331,10 +331,10 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
    </div>
   </div>
 
-  {c.regions.length>0&&<ul className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" data-price-regions aria-label={t('Por provincia (precios vigentes)','By province (current prices)')}>{c.regions.map(r=><li key={r.province} data-price-region={r.province} className="shrink-0">
+  {c.regions.length>0&&<ul className="scrollbar-none -mx-4 flex gap-1.5 overflow-x-auto pl-4 pb-0.5 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:pl-0" data-price-regions aria-label={t('Por provincia (precios vigentes)','By province (current prices)')}>{c.regions.map(r=><li key={r.province} data-price-region={r.province} className="shrink-0">
    <a href={hrefWith(base,{...keep,provincia:r.province||undefined})} className={`inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#d7e1ea] bg-white px-3 text-[12px] text-[#162543] hover:border-[#009FD9] ${ring}`}>
     <MapPin className="h-3.5 w-3.5 text-[#009FD9]" aria-hidden/><span className="font-bold">{r.province||t('Sin provincia','No province')}</span>
-    <span className="text-[#526277]">{t('desde ','from ')}{money(r.minUnitPrice,'CRC',en)} {perUnitLabel(unit,en)} · {r.offers===1?t('1 comercio','1 store'):t(`${r.offers} comercios`,`${r.offers} stores`)}</span></a></li>)}</ul>}
+    <span className="text-[#526277]">{t('desde ','from ')}{money(r.minUnitPrice,'CRC',en)} {perUnitLabel(unit,en)} · {r.offers===1?t('1 comercio','1 store'):t(`${r.offers} comercios`,`${r.offers} stores`)}</span></a></li>)}<li aria-hidden="true" className="w-2.5 shrink-0 sm:hidden"/></ul>}
 
   <section aria-labelledby="price-offers" className="space-y-3">
    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">

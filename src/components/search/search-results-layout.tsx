@@ -21,6 +21,8 @@ interface SearchResultsLayoutProps {
   countLabel?: string;
   /** La salida de los filtros, junto al conteo. */
   limpiar?: { href: string; label: string };
+  /** Phones (2026-12-10): results behind the filters panel, for its «Ver N resultados» button. */
+  resultsTotal?: number;
   mapData?: MapProfessional[];
   apiKey?: string;
   /** Another map for the same slot (the directory places map). When set, the
@@ -197,7 +199,7 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  *  DESKTOP is unchanged (same `lg:` classes). The bottom-sheet wrapper is `lg:contents`, so on
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
-export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
+export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
@@ -617,8 +619,22 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       {showFilters && (
         <div className={`xl:hidden fixed inset-0 ${CAPA_HOJA}`}>{/* above the mobile tab bar */}
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
-          <div className="absolute inset-y-0 left-0 w-[88%] max-w-xs overflow-y-auto bg-white p-2.5 shadow-xl">
-            {drawerFilters ?? filters}
+          {/* Phones (owner 2026-12-10, Yelp/Airbnb): the panel the single «Filtros» button opens, full width, with
+              «Limpiar» and «Ver N resultados» fixed at the bottom (filters still apply at once; the button closes). */}
+          <div className="absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:w-full max-lg:max-w-none" data-filters-panel>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2.5">{drawerFilters ?? filters}</div>
+            <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:hidden" data-filters-footer>
+              {limpiar
+                ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543]">{locale === "en" ? "Clear" : "Limpiar"}</Link>
+                : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40">{locale === "en" ? "Clear" : "Limpiar"}</span>}
+              <button type="button" onClick={() => setShowFilters(false)} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-[15px] font-extrabold text-white">
+                {resultsTotal == null
+                  ? (locale === "en" ? "Show results" : "Ver resultados")
+                  : locale === "en"
+                    ? `Show ${String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} ${resultsTotal === 1 ? "result" : "results"}`
+                    : `Ver ${String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ${resultsTotal === 1 ? "resultado" : "resultados"}`}
+              </button>
+            </div>
           </div>
         </div>
       )}

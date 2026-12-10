@@ -18,7 +18,7 @@ import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {SearchFilters,sortLabel} from './search-filters';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
-import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu,type ChipToggle} from './places-search-controls';
+import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
 import {activeSubcategory,subcategoriesOf,subcategoryCounts,subcategoryParams,subcategoryShown} from '@/lib/directory/place-subcategories';
@@ -107,6 +107,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // 2026-11-27 (owner «aplica tus recomendaciones», migration 546): section chips with data only. Value lists come from
  // the section's places (count order, ≥ MIN_VALUE_PLACES each); «Abierto ahora» only where enough places have hours.
  const extra=sectionExtraFilters(section),stats=await loadSectionFilterStats(section);
+ const sodaInCuisine=section==='restaurantes'&&extra.includes('soda')&&((stats?.soda??0)>=MIN_VALUE_PLACES||on('soda'));
  const listMenu=(key:'cuisine'|'brand',label:string,all:string,list:{value:string;label:string;count:number}[]):ChipMenu|null=>{
   const current=values[key],shown=list.filter(x=>x.count>=MIN_VALUE_PLACES||x.value===current);
   if(!shown.length&&!current)return null;
@@ -117,7 +118,19 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  };
  const extraMenus:ChipMenu[]=[];
  if(extra.includes('cuisine')){const m=listMenu('cuisine',t('Tipo de comida','Cuisine'),t('Todos los tipos de comida','All cuisines'),
-  (stats?.cuisines??[]).flatMap(x=>CUISINE_LABELS[x.value]?[{...x,label:CUISINE_LABELS[x.value][en?'en':'es']}]:[]));if(m)extraMenus.push(m);}
+  (stats?.cuisines??[]).flatMap(x=>CUISINE_LABELS[x.value]?[{...x,label:CUISINE_LABELS[x.value][en?'en':'es']}]:[]));
+  // Restaurantes (owner 2026-12-10): «Sodas y comida típica» (the soda filter) is the FIRST type of food, then the cuisines.
+  // One type at a time: soda and cuisine are joined with AND, so picking one clears the other (same links as the
+  // subcategory row). data-chip="soda" keeps the hook of the old «Sodas» chip.
+  if(sodaInCuisine){
+   const pick=(o:ChipMenu['options'][number])=>o.value==='cuisine-all'?{...o,href:link({cuisine:undefined,soda:undefined}),current:!values.cuisine&&!on('soda')}
+    :{...o,href:link({cuisine:o.value.slice('cuisine-'.length),soda:undefined})};
+   const base=m??{key:'cuisine',label:t('Tipo de comida','Cuisine'),active:false,options:[{value:'cuisine-all',label:t('Todos los tipos de comida','All cuisines'),href:'',current:!values.cuisine}]};
+   const [all,...rest]=base.options.map(pick);
+   const sodaLabel=t('Sodas y comida típica','Sodas and Costa Rican food');
+   extraMenus.push({...base,label:on('soda')&&!values.cuisine?sodaLabel:base.label,active:base.active||on('soda'),
+    options:[all!,{value:'soda',label:sodaLabel,href:link({soda:on('soda')?undefined:'1',cuisine:undefined}),current:on('soda')},...rest]});
+  }else if(m)extraMenus.push(m);}
  if(extra.includes('brand')){
   const [label,all]=section==='bancos'?[t('Banco','Bank'),t('Todos los bancos','All banks')]:section==='supermercados'?[t('Cadena','Chain'),t('Todas las cadenas','All chains')]:[t('Marca','Brand'),t('Todas las marcas','All brands')];
   const m=listMenu('brand',label,all,stats?.brands??[]);if(m)extraMenus.push(m);}
@@ -159,10 +172,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   // «Cerca de mí» left the chips (owner 2026-11-26): it lives in the search's location field; «Más cercanos» stays in Ordenar.
   // «Abierto ahora» (2026-11-27): only where the hours are known for enough places (openNowUseful), or when it is on.
   ...(openNowUseful(stats)||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
-  // «Abierto 24 horas» next to it (owner 2026-12-10): for someone who needs a place open at any hour, not only right now.
-  ...(openNowUseful(stats)||on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[]),
   // «24 horas» left the chips (owner 2026-11-26): «Abierto ahora» already covers it.
-  ...flag('soda',t('Sodas','Sodas'),stats?.soda??0),
+  // Restaurantes: «Sodas y comida típica» lives in «Tipo de comida» (owner 2026-12-10), not as an option of its own.
+  ...(sodaInCuisine?[]:flag('soda',t('Sodas','Sodas'),stats?.soda??0)),
   ...flag('reservations',t('Acepta reservas','Takes reservations'),stats?.reservations??0,1),
   ...flag('atm',t('Con cajero','With ATM'),stats?.atm??0),
   ...flag('public',section==='educacion'?t('Pública (MEP)','Public (MEP)'):t('CCSS','CCSS (public)'),stats?.public??0),
@@ -192,24 +204,39 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const points=placeMapPoints(places,locale,1,true,sub,extras);
  // /tiendas: the store categories at the top of the results (same SSR answer: kind counts of dir_facets, which do not depend
  // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
- const subOptions=section==='tiendas'?subcategoriesOf(section):[];
- const subCounts=facets?.facets?.kind?subcategoryCounts({kinds:{tiendas:facets.facets.kind}}):null;
- const picker=subOptions.length?<SubcategoryPicker section={section} en={en} label={t('Categorías de tiendas','Store categories')} allLabel={t('Todas las tiendas','All stores')}
-  allActive={!values.kind} allHref={link({kind:undefined})} activeKey={sub?.key??null}
+ // /restaurantes (owner 2026-12-10): the same row with the restaurant types, «Sodas y comida típica» first; hidden types are
+ // those with fewer than MIN_VALUE_PLACES places in the section stats (soda / cuisine counts); without stats all show.
+ const subOptions=section==='tiendas'||section==='restaurantes'?subcategoriesOf(section):[];
+ const subCounts=section==='restaurantes'?(stats?subcategoryCounts({cuisines:stats.cuisines,soda:stats.soda}):null)
+  :facets?.facets?.kind?subcategoryCounts({kinds:{tiendas:facets.facets.kind}}):null;
+ const [pickerLabel,pickerAll]=section==='restaurantes'?[t('Tipos de restaurante','Restaurant types'),t('Todos los restaurantes','All restaurants')]:[t('Categorías de tiendas','Store categories'),t('Todas las tiendas','All stores')];
+ const picker=subOptions.length?<SubcategoryPicker section={section} en={en} label={pickerLabel} allLabel={pickerAll}
+  allActive={section==='restaurantes'?!values.cuisine&&!on('soda'):!values.kind} allHref={link(section==='restaurantes'?{cuisine:undefined,soda:undefined}:{kind:undefined})} activeKey={sub?.key??null}
   items={subOptions.filter(x=>subcategoryShown(x,subCounts,sub?.key))} hrefOf={x=>link(subcategoryParams(x))}/>:null;
  const filtersLabel=t('Filtros','Filters');
- // Group headings of the single filters panel on phones (the chips show the current value instead).
+ // Group headings of the phone filters sheet (the desktop chips show the current value instead).
  const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
   rating:t('Calificación','Rating'),'price-level':t('Nivel de precio','Price level'),
   brand:section==='bancos'?t('Banco','Bank'):section==='supermercados'?t('Cadena','Chain'):t('Marca','Brand')};
- const panelMenus=menus.filter(m=>m.key!=='province').map(m=>({...m,title:groupTitles[m.key]??m.label}));
- // Phones (owner 2026-12-09): no combined panel; what only its form offered (24 horas, price range) is a chip of its own.
- // «Abierto 24 horas» only while it is on («Abierto ahora» covers it, owner 2026-11-26).
- const sheetMore={toggles:[] as {key:string;label:string;href:string;active:boolean}[],
-  priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null};
+ // Phones (owner 2026-12-10, Yelp/Airbnb): only the «Filtros» button; its sheet holds every useful group in this order:
+ // Ordenar, Horario (Abierto ahora · Abierto 24 horas), Distancia, Tipo, Nivel de precio, Calificación, Marca/Cadena,
+ // Tipo de comida, Provincia (only while it is on: the place goes in the search's location field), Opciones, Rango de precio.
+ // Each group keeps its usefulness rule (openNowUseful, MIN_VALUE_PLACES…): a group without data is not offered.
+ const hours=openNowUseful(stats)||on('openNow')||on('open24h')?[
+  {key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')},
+  {key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[];
+ const PANEL_ORDER=['sort','hours','distance','kind','price-level','rating','brand','cuisine','province','options'];
+ const panelGroups:PanelGroup[]=[
+  ...menus.filter(m=>m.key!=='province'||m.active).map(m=>({key:m.key,title:groupTitles[m.key]??(m.key==='province'?t('Provincia','Province'):m.label),menu:m})),
+  ...(hours.length?[{key:'hours',title:t('Horario','Opening hours'),toggles:hours}]:[]),
+  ...(()=>{const rest=toggles.filter(x=>x.key!=='open-now'&&x.key!=='open-24h');return rest.length?[{key:'options',title:t('Opciones','Options'),toggles:rest}]:[];})(),
+ ].sort((a,b)=>PANEL_ORDER.indexOf(a.key)-PANEL_ORDER.indexOf(b.key));
+ const phone={groups:panelGroups,
+  priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null,
+  seeLabel:total==null?t('Ver resultados','Show results'):t(`Ver ${fmt(total,en)} ${total===1?'resultado':'resultados'}`,`Show ${fmt(total,en)} ${total===1?'result':'results'}`)};
  // Owner 2026-12-09: no «Provincia» chip, the place goes in the search's location field; shown only while it is on.
  const chipMenus=menus.filter(m=>m.key!=='province'||m.active);
- const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={variant==='sheet'?chipMenus.map(m=>({...m,title:groupTitles[m.key]})):chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} more={variant==='sheet'?sheetMore:undefined}/>;
+ const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} phone={variant==='sheet'?phone:undefined}/>;
  // With a map area the map stays even without results, so the person can move it and search again.
  const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;
@@ -269,10 +296,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
     </SearchResultsLayout>
    </div>
   </main>
-  <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}
-   groups={{menus:panelMenus,toggles,togglesTitle:t('Opciones','Options'),locationFailed:t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}}>
+  <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}>
    {/* key: a filter applied in place re-renders the page; the form starts again from the new values. */}
-   <SearchFilters key={JSON.stringify(values)} panel sortOnDesktopOnly openNowOnDesktopOnly={!!openNowToggle} vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
+   <SearchFilters key={JSON.stringify(values)} panel vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
   </PlacesFiltersDrawer>
   <LandingFooter/>
  </div>;

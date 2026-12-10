@@ -747,6 +747,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             numbering={numbering}
             countLabel={placeResults && sectionEntries.length === 0 ? undefined : phoneCountLabel}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
+            resultsTotal={placeResults ? undefined : listTotal}
             hasActiveFilters={hasActiveFilters}
             mapFocusTarget={mapFocusTarget}
             mapPinIcon={mapPinIcon}
@@ -757,7 +758,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
             // only the place search keeps the directory chips and title row.
             quickFilters={placeResults
-              ? <Suspense fallback={null}><ResultChips section={placeResults.section} /></Suspense>
+              ? <Suspense fallback={null}><ResultChips section={placeResults.section} total={sectionTotal} /></Suspense>
               : <Suspense fallback={null}><SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} /></Suspense>}
             titleRow={placeResults ? { title: placeResults.label ?? pageTitle, subtitle: areaName ?? "Costa Rica", mapLabel: appEnglish ? "Map" : "Mapa", listLabel: appEnglish ? "List" : "Lista" } : undefined}
             drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={placeResults ? undefined : workHoursChips} /></Suspense>}
