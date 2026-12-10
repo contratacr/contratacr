@@ -1123,3 +1123,5 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 - Pendiente: el botón «Ver más» de esa lista ampliada vuelve a usar la zona original. La búsqueda de profesionales (/buscar) todavía no tiene esta ampliación.
 
 - Nivel de precio: el filtro sigue con signos de colón (₡ a ₡₡₡₡). En Restaurantes y Cafés agrega el monto aproximado por persona (menos de ₡5 000, ₡5 000 a ₡10 000, ₡10 000 a ₡20 000, más de ₡20 000). En Hospedaje, por noche (menos de ₡30 000 hasta más de ₡120 000).
+
+- Filtros: «Abierto 24 horas» ahora es un chip al lado de «Abierto ahora», en toda sección donde se conocen los horarios. Antes solo aparecía cuando ya estaba activo.

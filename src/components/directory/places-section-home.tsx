@@ -159,6 +159,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   // «Cerca de mí» left the chips (owner 2026-11-26): it lives in the search's location field; «Más cercanos» stays in Ordenar.
   // «Abierto ahora» (2026-11-27): only where the hours are known for enough places (openNowUseful), or when it is on.
   ...(openNowUseful(stats)||on('openNow')?[{key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')}]:[]),
+  // «Abierto 24 horas» next to it (owner 2026-12-10): for someone who needs a place open at any hour, not only right now.
+  ...(openNowUseful(stats)||on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[]),
   // «24 horas» left the chips (owner 2026-11-26): «Abierto ahora» already covers it.
   ...flag('soda',t('Sodas','Sodas'),stats?.soda??0),
   ...flag('reservations',t('Acepta reservas','Takes reservations'),stats?.reservations??0,1),
@@ -203,7 +205,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const panelMenus=menus.filter(m=>m.key!=='province').map(m=>({...m,title:groupTitles[m.key]??m.label}));
  // Phones (owner 2026-12-09): no combined panel; what only its form offered (24 horas, price range) is a chip of its own.
  // «Abierto 24 horas» only while it is on («Abierto ahora» covers it, owner 2026-11-26).
- const sheetMore={toggles:on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[],
+ const sheetMore={toggles:[] as {key:string;label:string;href:string;active:boolean}[],
   priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null};
  // Owner 2026-12-09: no «Provincia» chip, the place goes in the search's location field; shown only while it is on.
  const chipMenus=menus.filter(m=>m.key!=='province'||m.active);
