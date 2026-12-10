@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Carril } from "@/components/ui/carril";
 import { useLocale, useTranslations } from "next-intl";
-import { X, ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { X, ChevronLeft, ChevronRight } from "lucide-react";
 import { useDeslizar } from "@/hooks/use-deslizar";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { r2Thumb, r2Large } from "@/lib/r2-image-url";
@@ -48,8 +48,16 @@ export function CaseShowcase({
   const [active, setActive] = useState<string>(() => serviceBuscado ?? "");
   // The opened case (detail modal) + the current photo index — null when closed.
   const [detail, setDetail] = useState<ShowcaseCase | null>(null);
-  useDarkStatusBar(!!detail);
+  // Phones show the detail on a white page now: light status bar only for the dark modal of wide screens (iPad).
+  const [ancho, setAncho] = useState(false);
+  useDarkStatusBar(!!detail && ancho);
   const [pi, setPi] = useState(0);
+  // Phone detail: the swipeable photo row; thumbnails and the arrow keys scroll it to a photo.
+  const irAFoto = useCallback((i: number) => {
+    setPi(i);
+    const el = document.querySelector<HTMLElement>("[data-case-photos]");
+    if (el && el.offsetParent) el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  }, []);
 
   const profLabel = useCallback(
     (p: string) => getCategoryLabel(p, locale) || t("otherWorks"),
@@ -88,13 +96,13 @@ export function CaseShowcase({
   }, [cases, detail, initialCaseId]);
 
   // ── Detail modal nav (Esc / ← / →) ──
-  function openCase(c: ShowcaseCase) { setDetail(c); setPi(0); }
+  function openCase(c: ShowcaseCase) { setAncho(window.matchMedia("(min-width: 640px)").matches); setDetail(c); setPi(0); }
   const close = useCallback(() => setDetail(null), []);
   // The photo viewer owns the whole screen in the app: without this the app
   // header floated above it and covered the close button.
   useNativeFullscreenLayer(Boolean(detail));
-  const prev = useCallback(() => { if (detail) setPi((i) => (i - 1 + detail.photos.length) % detail.photos.length); }, [detail]);
-  const next = useCallback(() => { if (detail) setPi((i) => (i + 1) % detail.photos.length); }, [detail]);
+  const prev = useCallback(() => { if (detail) irAFoto((pi - 1 + detail.photos.length) % detail.photos.length); }, [detail, irAFoto, pi]);
+  const next = useCallback(() => { if (detail) irAFoto((pi + 1) % detail.photos.length); }, [detail, irAFoto, pi]);
   const deslizar = useDeslizar((direccion) => (direccion === "siguiente" ? next() : prev()));
   useEffect(() => {
     if (!detail) return;
@@ -165,7 +173,7 @@ export function CaseShowcase({
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCase(c); } }}
-              className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm transition-shadow hover:shadow-md"
+              className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]"
             >
               {/* La foto manda y ocupa el ancho entero. Antes el trabajo se
                   mostraba en tres miniaturas de 56 px apiladas a la derecha: no
@@ -182,12 +190,6 @@ export function CaseShowcase({
                     wrapperClassName="h-full w-full"
                     className="transition-transform duration-300 group-hover:scale-[1.03]"
                   />
-                  <span
-                    aria-hidden
-                    className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-[#08111f]/55 text-white backdrop-blur-sm transition-colors group-hover:bg-[#08111f]/75"
-                  >
-                    <Maximize2 className="h-[18px] w-[18px]" strokeWidth={2.4} />
-                  </span>
                   {/* Las demás fotos asomadas sobre la portada: un rótulo que
                       dice «4 fotos» hay que leerlo; estas se VEN. La última
                       lleva el «+N» cuando hay más de las que caben. */}
@@ -214,7 +216,7 @@ export function CaseShowcase({
                   )}
                 </div>
               )}
-              <div className="p-5">
+              <div className="p-4 sm:p-5">
                 <div className="min-w-0">
                 <p className="text-[11px] font-semibold uppercase tracking-wide text-[#0089bb]">{profLabel(c.profession)}</p>
                 {c.title && <p className="mt-1 text-[18px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{c.title}</p>}
@@ -239,7 +241,54 @@ export function CaseShowcase({
         const photos = c.photos;
         const cur = photos[pi] ?? photos[0];
         return (
-          <div className="fixed inset-0 z-[300] flex touch-none items-end justify-center overflow-hidden bg-[#08111f]/90 p-0 backdrop-blur-[3px] sm:items-center sm:p-6" onClick={close}>
+          <>
+          {/* PHONE (owner 2026-12-10, «mejorar el contenedor y la foto»): one white page like Houzz — a bar with close and
+              the photo count, the photos full width and swipeable (native scroll-snap), their thumbnails, then the text.
+              The whole page scrolls; no dark blurred backdrop, no fake sheet handle. */}
+          <div className="fixed inset-0 z-[300] flex flex-col bg-white sm:hidden" role="dialog" aria-modal="true" aria-label={c.title || profLabel(c.profession)} data-case-detail-phone>
+            <div className="flex h-14 shrink-0 items-center gap-2 border-b border-[#eef2f6] px-2 pt-[env(safe-area-inset-top)] [box-sizing:content-box]">
+              <button type="button" onClick={close} aria-label={tg("close")} className="grid h-11 w-11 place-items-center rounded-full text-[#162543] hover:bg-[#f1f4f8]"><X className="h-6 w-6" /></button>
+              <p className="min-w-0 flex-1 text-[16px] font-extrabold text-[#162543] [overflow-wrap:anywhere]">{profLabel(c.profession)}</p>
+              {photos.length > 1 && <span className="mr-2 shrink-0 text-[13px] font-bold text-[#68778d]" aria-live="polite">{pi + 1} / {photos.length}</span>}
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),1.25rem)]">
+              {photos.length > 0 && (
+                <div
+                  onScroll={(e) => { const el = e.currentTarget; const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i !== pi) setPi(i); }}
+                  className="flex aspect-[4/3] w-full snap-x snap-mandatory overflow-x-auto bg-[#0f172a] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  data-case-photos
+                >
+                  {photos.map((p, idx) => (
+                    <div key={p + idx} className="relative h-full w-full shrink-0 snap-center">
+                      <ProgressiveImage src={r2Large(p, 1280)} alt={tg("workAlt", { n: idx + 1 })} fit="contain" priority={idx === 0} wrapperClassName="h-full w-full bg-transparent" />
+                    </div>
+                  ))}
+                </div>
+              )}
+              {photos.length > 1 && (
+                <Carril className="ccr-carril flex gap-2 overflow-x-auto px-4 pt-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                  {photos.map((p, idx) => (
+                    <button key={idx} type="button" onClick={() => irAFoto(idx)} aria-label={tg("workAlt", { n: idx + 1 })} aria-current={idx === pi}
+                      className={cn("h-14 w-14 shrink-0 overflow-hidden rounded-lg ring-offset-2 transition", idx === pi ? "ring-2 ring-[#009FD9]" : "opacity-60")}>
+                      <ProgressiveImage src={r2Thumb(p, 160)} alt="" fit="cover" wrapperClassName="h-full w-full" />
+                    </button>
+                  ))}
+                </Carril>
+              )}
+              <div className="flex flex-col gap-2 px-4 pt-4">
+                {c.title && <h3 className="text-[22px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere]">{c.title}</h3>}
+                {(c.recipient || c.date) && (
+                  <p className="flex flex-wrap items-baseline gap-x-1.5 text-[14px] [overflow-wrap:anywhere]">
+                    {c.recipient && <span className="font-semibold text-[#374151]">{c.recipient}</span>}
+                    {c.recipient && c.date && <span className="text-[#d1d5db]">·</span>}
+                    {c.date && <span className="text-[#68778d]">{c.date}</span>}
+                  </p>
+                )}
+                {c.description && <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed text-[#4b5563] [overflow-wrap:anywhere]">{c.description}</p>}
+              </div>
+            </div>
+          </div>
+          <div className="fixed inset-0 z-[300] hidden touch-none items-end justify-center overflow-hidden bg-[#08111f]/90 p-0 backdrop-blur-[3px] sm:flex sm:items-center sm:p-6" onClick={close}>
             <div
               className="relative flex h-[100dvh] max-h-[100dvh] w-full touch-auto flex-col overflow-hidden bg-[#0f172a] shadow-2xl sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl sm:bg-white sm:flex-row"
               onClick={(e) => e.stopPropagation()}
@@ -326,6 +375,7 @@ export function CaseShowcase({
               </div>
             </div>
           </div>
+          </>
         );
       })()}
     </div>

@@ -890,3 +890,9 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Se quitaron los botones WhatsApp, «Más información» y Compartir (están abajo, en las pestañas y en «…»). Quedan solo Llamar, cuando abajo sale «Cotizar», y Sitio web si tiene.
 - Perfil de profesional: se quitaron los botones Guardar y Compartir de encima de la foto de portada; quedan solo en «…», como en las fichas de negocios.
 - Portada (profesionales y negocios): se quitó el botón «Ver las N fotos». Al tocar la foto se abre en grande, con flechas si hay varias. Revisar specs que usen [data-cover-photos].
+
+## 2026-12-10 — Abrir un caso de éxito (teléfono)
+- La tarjeta del caso ya no lleva el ícono de ampliar (toda la tarjeta abre el caso) y tiene un borde más liviano.
+- Al abrirlo en el teléfono: página blanca completa, con una barra arriba que tiene X, el servicio y «1 / N»; debajo, las fotos a todo el ancho, que se pasan deslizando el dedo; miniaturas; y luego el título, el cliente, la fecha y la descripción. Todo baja junto. Ya no hay fondo oscuro difuminado ni la hoja blanca con la rayita.
+- En computadora sigue la ventana de antes.
+- Probar: un caso con 1 foto y otro con 4 o más (deslizar, tocar miniaturas, cerrar con X), y en el app de iPhone revisar que la barra de estado se lea.
