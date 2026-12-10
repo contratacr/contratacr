@@ -97,9 +97,9 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
  const meta=views[view];
  useEffect(()=>{if(pendingImport!==view)return;pendingImport=null;pushProParams({importar:'1'});},[view]);
  return <div data-company-hub={view} className="min-w-0 space-y-5">
-  <nav aria-label={en?'Company sections':'Secciones de Empresa'} className="hidden min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-3 sm:block">
+  <nav aria-label={en?'Company sections':'Secciones de Empresa'} className="hidden min-w-0 space-y-3 border-b border-[#e5e9ee] pb-4 sm:block">
    {groups.map(group=><div key={group.label.es} role="group" aria-label={l(group.label)} className="flex min-w-0 flex-wrap items-center gap-2">
-    <span className="w-28 shrink-0 text-xs font-bold uppercase tracking-wide text-[#52627a]">{l(group.label)}</span>
+    <span className="w-28 shrink-0 text-sm font-bold text-[#52627a]">{l(group.label)}</span>
     {group.items.map(item=><button key={item} type="button" disabled={disabled} aria-current={item===view?'page':undefined} onClick={()=>go(item)} className={`min-h-11 rounded-xl px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008bb5] ${item===view?'bg-[#eaf7fb] font-bold text-[#007aa0]':'font-semibold text-[#52627a] hover:bg-[#f3f8fb]'}`}>{l(views[item].label)}</button>)}
    </div>)}
   </nav>

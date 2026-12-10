@@ -53,10 +53,10 @@ export function ProDay(){
   return()=>{active=false;controller.abort();};
  },[day,attempt]);
  const time=(value:string)=>new Intl.DateTimeFormat(locale,{timeZone:'America/Costa_Rica',hour:'numeric',minute:'2-digit'}).format(new Date(value));
- return <section data-pro-day hidden={!error&&!rows?.length&&pending!==true&&pending!=="error"} className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-6">
+ return <section data-pro-day hidden={!error&&!rows?.length&&pending!==true&&pending!=="error"} className="space-y-4">
   <ProRequestsPending onState={setPending}/>
-  {!!rows?.length&&<h2 className="font-semibold text-[#162543]">{t('today')}</h2>}
-  {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<p role="status">{t('loading')}</p>:rows.length===0?null:<div className="space-y-2">{rows.slice(0,5).map(row=><button key={row.id} type="button" onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})} className="block min-h-11 w-full rounded-xl border border-[#d7e1ea] p-3 text-left"><span className="block font-semibold">{row.service}</span><span className="block text-sm text-[#52627a]">{row.client} · {time(row.start)} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</span></button>)}</div>}
+  {!!rows?.length&&<h2 className="text-[17px] font-extrabold text-[#162543]">{t('today')}</h2>}
+  {error?<div role="alert"><p>{t('failed')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<p role="status">{t('loading')}</p>:rows.length===0?null:<div className="divide-y divide-[#eef2f6] rounded-xl border border-[#d7e1ea] bg-white px-3">{rows.slice(0,5).map(row=><button key={row.id} type="button" onClick={()=>navigatePro('pro_agenda',{dia:day,cita:row.id,volverDia:currentProPath()})} className="block min-h-11 w-full py-3 text-left"><span className="block font-semibold">{row.service}</span><span className="block text-sm text-[#52627a]">{row.client} · {time(row.start)} · {t(row.cancelled?'cancelled':row.stage==='completed'?'completed':'scheduled')}</span></button>)}</div>}
   {(more||(rows?.length??0)>5)&&<p className="text-sm">{t('more')}</p>}
   {!!rows?.length&&<Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda',{dia:day})}>{t('allWork')}</Button>}
  </section>;
@@ -70,9 +70,9 @@ function ProRequestsPending({onState}:{onState:(pending:boolean|"error"|null)=>v
   return()=>{active=false;controller.abort();};
  },[attempt,onState]);
  if(!error&&!rows?.length)return null;
- return <section data-pro-day-requests aria-label={t('pendingRequests')} className="space-y-2 rounded-xl border border-[#d7e1ea] p-3">
-  <h3 className="font-semibold">{t('pendingRequests')}</h3>
-  {error?<div role="alert"><p className="text-sm">{t('pendingError')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={3} />:rows.length===0?<p className="text-sm text-[#52627a]">{t('noPending')}</p>:<><p className="text-sm text-[#52627a]">{t('pendingHint')}</p><ul className="space-y-1 text-sm">{rows.map(row=><li key={row.id} className="break-words">{row.service} · {row.clientName}</li>)}</ul></>}
+ return <section data-pro-day-requests aria-label={t('pendingRequests')} className="space-y-2 border-b border-[#e5e9ee] pb-5">
+  <h3 className="text-[17px] font-extrabold text-[#162543]">{t('pendingRequests')}</h3>
+  {error?<div role="alert"><p className="text-sm">{t('pendingError')}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(value=>value+1)}>{t('retry')}</Button></div>:rows===null?<PanelListSkeleton compacto rows={3} />:rows.length===0?<p className="text-sm text-[#52627a]">{t('noPending')}</p>:<><p className="text-sm text-[#52627a]">{t('pendingHint')}</p><ul className="divide-y divide-[#eef2f6] text-sm">{rows.map(row=><li key={row.id} className="break-words py-3">{row.service} · {row.clientName}</li>)}</ul></>}
   <Button type="button" variant="secondary" onClick={()=>navigatePro('pro_agenda',{estadoCitaSolicitud:'requested'})}>{t('reviewRequests')}</Button>
  </section>;
 }

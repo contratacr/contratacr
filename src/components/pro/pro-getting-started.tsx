@@ -31,8 +31,8 @@ export function ProGettingStarted(){
   team:{title:t('Sume a su equipo','Add your team'),help:t('Invite a colaboradores con un rol (administrador, colaborador o solo lectura) para que trabajen en sus proyectos.','Invite collaborators with a role (administrator, contributor or read-only) to work on your projects.'),action:t('Abrir equipo','Open team'),go:()=>openTeamSpace(en)},
  };
  const percent=Math.round(guide.done/guide.total*100);
- return <section data-getting-started aria-labelledby="getting-started-title" className="space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
-  <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 id="getting-started-title" className="text-base font-bold text-[#162543]">{t('Primeros pasos en Pro','Getting started with Pro')}</h2>
+ return <section data-getting-started aria-labelledby="getting-started-title" className="space-y-3 border-t border-[#e5e9ee] pt-5">
+  <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 id="getting-started-title" className="text-[17px] font-extrabold text-[#162543]">{t('Primeros pasos en Pro','Getting started with Pro')}</h2>
    <p data-getting-started-progress className="text-sm text-[#52627a]">{t(`${guide.done} de ${guide.total} pasos listos.`,`${guide.done} of ${guide.total} steps done.`)}</p></div>
    <Button type="button" variant="ghost" onClick={()=>void load()}>{t('Actualizar','Refresh')}</Button></div>
   <div className="h-2 overflow-hidden rounded-full bg-[#e6edf3]" role="progressbar" aria-label={t('Avance de primeros pasos','Getting started progress')} aria-valuemin={0} aria-valuemax={guide.total} aria-valuenow={guide.done}><div className="h-full bg-[#008bb5]" style={{width:percent+'%'}}/></div>
