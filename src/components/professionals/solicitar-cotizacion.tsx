@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 const COPY = {
   es: {
     boton: "Solicitar cotización",
+    botonCorto: "Cotizar",
     titulo: "Solicitar cotización",
     subtitulo: (n: string) => `Conteste unas preguntas y ${n} le responde con precio y disponibilidad.`,
     algoMas: "¿Algo más?",
@@ -43,6 +44,7 @@ const COPY = {
   },
   en: {
     boton: "Request a quote",
+    botonCorto: "Get a quote",
     titulo: "Request a quote",
     subtitulo: (n: string) => `Answer a few questions and ${n} replies with a price and availability.`,
     algoMas: "Anything else?",
@@ -61,7 +63,7 @@ const COPY = {
 
 const EXTRA_MAX = 300;
 
-export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, isOwn = false, onSelfAction, className }: {
+export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
   professionalName: string;
   /** Nombre para saludar en WhatsApp (de pila, o el del negocio). */
@@ -71,6 +73,8 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   isOwn?: boolean;
   onSelfAction?: () => void;
   className?: string;
+  /** Half-width bar button (next to WhatsApp): the short label «Cotizar». */
+  corto?: boolean;
 }) {
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
@@ -84,7 +88,7 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
         className={cn("inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-base font-bold text-white transition hover:bg-[#0089bb]", className)}
       >
         <FileText className="h-5 w-5 shrink-0" aria-hidden />
-        <span className="break-words">{t.boton}</span>
+        <span className="break-words">{corto ? t.botonCorto : t.boton}</span>
       </button>
       {abierto && (
         <Formulario

@@ -518,6 +518,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       isOwn={isOwn}
       onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
       className={messageButtonBarClass}
+      corto
     />
   ) : null;
   const chatLauncher = (
@@ -548,11 +549,12 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           llamar a la derecha. El botón mide lo mismo que «Publicar» en Crear
           proyecto —48 px de alto y el rótulo a 16— y lo único que cambia es que
           aquí hay dos acciones y cada una se lleva media franja. */}
-      {solicitarCotizacion}
-      {showCall ? (
-        <div className="grid grid-cols-2 gap-2">
-          {chatLauncher}
-          {renderCall(secondaryContactBarClass)}
+      {/* 2026-12-10 (owner): always ONE row, one action left and one right: «Cotizar» + WhatsApp where the service
+          takes requests (Llamar stays in the chips at the top of the profile), else WhatsApp + Llamar. */}
+      {solicitarCotizacion || showCall ? (
+        <div className="grid grid-cols-2 gap-2" data-profile-bar-pair>
+          {solicitarCotizacion ?? chatLauncher}
+          {solicitarCotizacion ? chatLauncher : renderCall(secondaryContactBarClass)}
         </div>
       ) : (
         chatLauncher
@@ -569,8 +571,8 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   const profileChips = (
     <div className="flex w-full gap-2" data-pro-profile-actions>
       <DirectChatLauncher categoryId={activeCategory} searchArea={analyticsArea} professionalId={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} contextTitle={categoryName} isOwn={isOwn} onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)} analyticsSource="profile" className={barChipPrimary} buttonLabel="WhatsApp" />
-      {showCall && renderCall(`${secondaryContactBase} ${barChip}`)}
-      <button type="button" onClick={onResenar} data-pro-profile-review className={`${secondaryContactBase} ${barChip}`}><Star className="h-4 w-4 shrink-0" aria-hidden />{t("reviewShort")}</button>
+      {/* Two actions, left and right (owner 2026-12-10): Llamar when there is a phone, else Reseñar. */}
+      {showCall ? renderCall(`${secondaryContactBase} ${barChip}`) : <button type="button" onClick={onResenar} data-pro-profile-review className={`${secondaryContactBase} ${barChip}`}><Star className="h-4 w-4 shrink-0" aria-hidden />{t("reviewShort")}</button>}
     </div>
   );
   // Compact strip: less padding than the 48 px-button strip, same safe area.

@@ -605,8 +605,23 @@ let encabezadoYaHidratado = false;
 // Search sheet (owner 2026-11-26): the most used places first; the rest are one tap away in Categorías.
 
 /** Section bar known by the server (detail screens such as /negocios): the first paint already shows «← Título ···». */
-// Directory on (owner, 2026-11-27: texts are never cut): the bar title wraps to a second line instead of «…».
-const tituloSinCorte = CABECERA_TITULO.replace(/\btruncate\b/, "whitespace-normal break-words");
+// The bar title stays on ONE line (owner 2026-12-10) and is never cut (2026-11-27): long names get a smaller size
+// (by length on the first paint, then measured); only a name that still does not fit at 14 px wraps.
+const tituloSinCorte = CABECERA_TITULO.replace(/\btruncate\b/, "").replace(/\bbreak-words\b/, "").replace(/text-\[19px\]/, "") + " whitespace-nowrap";
+const tamanoDeTitulo = (title: string | null) => {
+  const n = title?.length ?? 0;
+  return n <= 18 ? "text-[19px]" : n <= 22 ? "text-[17px]" : n <= 26 ? "text-[15.5px]" : "text-[14px]";
+};
+/** Shrinks each bar title until it fits on one line (min 14 px); past that it wraps rather than being cut. */
+function ajustarTitulosDeBarra() {
+  for (const el of document.querySelectorAll<HTMLElement>("[data-ccr-section-title]")) {
+    el.style.fontSize = "";
+    el.style.whiteSpace = "";
+    let size = parseFloat(getComputedStyle(el).fontSize);
+    while (el.scrollWidth > el.clientWidth + 1 && size > 14) { size -= 1; el.style.fontSize = `${size}px`; }
+    if (el.scrollWidth > el.clientWidth + 1) el.style.whiteSpace = "normal";
+  }
+}
 
 export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: boolean };
 
@@ -1161,6 +1176,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // ficha de un lugar se veía saltar la cabecera. Si quien pinta la barra ya sabe
   // la sección (`seccionInicial`), el servidor la dibuja así desde el principio.
   const [sectionTitle, setSectionTitle] = useState<string | null>(seccionInicial?.title ?? null);
+  useLayoutEffect(() => {
+    if (!sectionTitle) return;
+    ajustarTitulosDeBarra();
+    window.addEventListener("resize", ajustarTitulosDeBarra);
+    return () => window.removeEventListener("resize", ajustarTitulosDeBarra);
+  }, [sectionTitle]);
   // Un paso dentro de una sección (formulario, conversación): sin campana.
   const [sectionPaso, setSectionPaso] = useState(false);
   const [sectionActive, setSectionActive] = useState(!!seccionInicial);
@@ -1793,11 +1814,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       // con flex-1 se corría hacia la derecha si el hueco de la
                       // derecha medía distinto que la flecha.
                       <>
-                        <p data-ccr-section-title="" className={cn(tituloSinCorte, "pointer-events-none absolute inset-x-14 text-center")}>{sectionTitle}</p>
+                        <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "pointer-events-none absolute inset-x-14 text-center")}>{sectionTitle}</p>
                         <span className="flex-1" aria-hidden />
                       </>
                     ) : (
-                      <p data-ccr-section-title="" className={cn(tituloSinCorte, sectionVolver ? "mr-auto min-w-0" : "flex-1 text-center")}>{sectionTitle}</p>
+                      <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), sectionVolver ? "mr-auto min-w-0" : "flex-1 text-center")}>{sectionTitle}</p>
                     )}
                     {!sectionTitle && <span className="flex-1" aria-hidden />}
                   </>

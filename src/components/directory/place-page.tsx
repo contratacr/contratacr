@@ -359,7 +359,8 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // (48 px, two equal halves); a third/fourth becomes a 48 px round icon so nothing is cut at 360 px. Reseñar only fills
  // an otherwise empty bar.
  const barAll=[reserve,wa,call,go].filter((x):x is PlaceAction=>!!x);
- const barActions=(barAll.length?barAll:reviewAction?[reviewAction]:[]).slice(0,4);
+ // Two actions, one left and one right, on every profile (owner 2026-12-10); the rest stay in the chips and «…».
+ const barActions=(barAll.length?barAll:reviewAction?[reviewAction]:[]).slice(0,2);
  const BAR_ICON='inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] transition-colors hover:bg-[#f6f9fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
  const barLabel=(x:PlaceAction)=>x===wa?'WhatsApp':x.id==='call'?t('Llamar','Call'):x.id==='directions'?t('Cómo llegar','Directions'):x.id==='review'?t('Reseñar','Review'):x.id==='reserve'?t('Reservar','Reserve'):x.short;
  const contactBar=published&&barActions.length>0&&<AccionesAlPie className="lg:hidden max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:shadow-[0_-8px_24px_rgba(22,37,67,0.08)] sm:mt-4">
