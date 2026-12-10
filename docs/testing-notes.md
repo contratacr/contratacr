@@ -919,3 +919,9 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Tarjetas de resultados de profesionales (/buscar): si el servicio recibe solicitudes, salen «Solicitar cotización» (azul) y debajo WhatsApp. Si no las recibe, siguen WhatsApp y Llamar como antes.
 - Es la misma regla del perfil: Cotizar + WhatsApp en la franja de abajo y Llamar arriba. Negocios (restaurantes, tiendas, etc.): WhatsApp, Llamar y Cómo llegar.
 - Probar: /buscar?categoria=plomeria (con cotizar), un servicio sin solicitudes y que el formulario abra desde la tarjeta sin navegar al perfil.
+
+## 2026-12-10 — Menú del teléfono más limpio
+- El menú (☰) ya no cae completo desde arriba. La fila del logo queda quieta en el mismo lugar que la cabecera, y el menú se despliega desde justo debajo de ella.
+- Solo gira la X, y las opciones aparecen con un fundido corto (antes caían con rebote y el logo bajaba 14 px).
+- Al cerrar, el menú se enrolla de vuelta hacia la cabecera.
+- Probar en iPhone (web y app): abrir y cerrar varias veces desde la portada y desde una ficha. El logo no debe moverse.

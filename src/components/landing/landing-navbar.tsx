@@ -2739,7 +2739,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
           <div
             ref={mobileMenuRef}
             tabIndex={-1}
-            style={{ outline: "none" }}
+            style={{ outline: "none", ["--ccr-menu-top" as string]: `${altoSobreCabecera + 64}px` }}
             role="dialog"
             aria-modal="true"
             aria-label={t("menu")}
@@ -2764,7 +2764,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
           >
             {/* La fila de arriba: igual que la cabecera de la página. */}
             <div className="ccr-menu-fila-superior shrink-0 bg-white" style={{ paddingTop: altoSobreCabecera }}>
-              <div className="flex h-16 items-center justify-between px-4 sm:px-6">
+              {/* Same row as the page header (CABECERA_FILA, px-4 at every width): the logo stays exactly where it was. */}
+              <div className="flex h-16 items-center justify-between px-4">
                 <Link href="/" aria-label="ContrataCR" onClick={(e) => { cerrarCajon(); irAlInicio(e); }} className="shrink-0">
                   <ContrataCRLogo />
                 </Link>

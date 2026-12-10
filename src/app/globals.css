@@ -2358,31 +2358,29 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transform: translate3d(0, 0, 0);
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
-/* Directory on only (data-menu-cortina; owner 2026-11-26 «sorpréndame», scoped 2026-11-27 so production keeps its menu):
-   the menu drops from the very top like a curtain — its bottom edge starts rounded and flattens as it lands —, the logo
-   row and the X come in (the X turns), and the options fall in one after another. Closing: the curtain goes back up
-   with everything still on it (fading the options first left a blank white sheet). */
+/* Directory on only (data-menu-cortina). Owner 2026-12-10 («más limpio, desde debajo del logo, sin que el logo brinque»):
+   the logo row is the page header itself and does not move — it is on screen from the first frame — and the sheet
+   unrolls from just below it (clip-path from the header's bottom edge, --ccr-menu-top set inline). Only the X turns in
+   and the options fade in with a short, light stagger. Closing rolls the sheet back up under the header. */
 .ccr-menu-completo[data-menu-cortina] {
   transform: none;
-  clip-path: inset(0 0 100% 0 round 0 0 48px 48px);
-  transition: clip-path 300ms cubic-bezier(0.5, 0, 0.75, 0), visibility 0s linear 300ms;
+  clip-path: inset(0 0 calc(100% - var(--ccr-menu-top, 64px)) 0);
+  transition: clip-path 240ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 240ms;
   will-change: clip-path;
 }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto {
   transform: none;
-  clip-path: inset(0 0 0 0 round 0 0 0 0);
-  transition: clip-path 560ms cubic-bezier(0.16, 1, 0.3, 1), visibility 0s;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 380ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 /* Open: the final state is visible even if an engine skips the animation; the animation only adds the entry. */
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) { opacity: 1; transition: none; }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior { animation: ccrMenuCae 420ms cubic-bezier(0.16, 1, 0.3, 1) 90ms both; }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { animation: ccrMenuGiro 520ms cubic-bezier(0.34, 1.56, 0.64, 1) 140ms both; }
+.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { animation: ccrMenuGiro 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
-  animation: ccrMenuCae 460ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: calc(150ms + var(--ccr-menu-i, 10) * 38ms);
+  animation: ccrMenuCae 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(60ms + var(--ccr-menu-i, 10) * 22ms);
 }
 .ccr-menu-cuerpo nav > :nth-child(1) { --ccr-menu-i: 0; } .ccr-menu-cuerpo nav > :nth-child(2) { --ccr-menu-i: 1; }
 .ccr-menu-cuerpo nav > :nth-child(3) { --ccr-menu-i: 2; } .ccr-menu-cuerpo nav > :nth-child(4) { --ccr-menu-i: 3; }
@@ -2390,11 +2388,11 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 .ccr-menu-cuerpo nav > :nth-child(7) { --ccr-menu-i: 6; } .ccr-menu-cuerpo nav > :nth-child(8) { --ccr-menu-i: 7; }
 .ccr-menu-cuerpo nav > :nth-child(9) { --ccr-menu-i: 8; } .ccr-menu-cuerpo nav > :nth-child(n+10) { --ccr-menu-i: 9; }
 @keyframes ccrMenuCae {
-  from { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.985); }
+  from { opacity: 0; transform: translate3d(0, -6px, 0); }
   to { opacity: 1; transform: none; }
 }
 @keyframes ccrMenuGiro {
-  from { transform: rotate(-90deg) scale(0.6); opacity: 0; }
+  from { transform: rotate(-90deg); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 .ccr-menu-fondo {
