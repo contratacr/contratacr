@@ -1436,3 +1436,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Reseña sin el texto bajo «Usar mi correo»
 - Ya no sale «Su reseña muestra su nombre… Al continuar acepta los Términos…».
+
+## 2026-12-10 · Mismo icono en el mapa del negocio
+- El pin del mapa dentro del negocio usa el icono de su categoría, igual que en la búsqueda.

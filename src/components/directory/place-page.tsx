@@ -218,7 +218,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   <div className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
    {place.location&&<PlaceMapDialog locale={locale} zoom={place.location.precision==='exact'?15:13} apps={dirLinks}
     label={t(`Mapa con la ubicación de ${place.name}`,`Map showing where ${place.name} is`)}
-    points={[{id:place.slug,lat:place.location.lat,lng:place.location.lng,label:place.name}]}/>}
+    points={[{id:place.slug,lat:place.location.lat,lng:place.location.lng,label:place.name,verticalId:place.vertical.id,visual:placeSectionById(place.vertical.id)?.section??undefined}]}/>}
    <div className="space-y-3 p-4 max-lg:px-0">
     {/* Plain address, each name once (owner 2026-11-27: no pin bubble, never «San José, San José»). */}
     {fullAddress&&<div data-place-address><p className="text-[15px] font-semibold leading-snug text-[#162543]">{fullAddress}</p>
