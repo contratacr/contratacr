@@ -27,7 +27,7 @@ const SERVICES=[
 ];
 // Received mail (mock mailbox): [key,day,from local,from name,subject,snippet,project|null]
 const INBOX=[
- ['i1',-12,'c5.cliente.demo','Andrés Mora Jiménez','Desembolso del banco para la etapa de techos','Buenas tardes, don Isaac: el banco aprobó el tercer desembolso. Les confirmo para coordinar la compra de la estructura.','p5'],
+ ['i1',-12,'c5.cliente.demo','Andrés Mora Jiménez','Desembolso del banco para la etapa de techos','Buenas tardes, don Mauricio: el banco aprobó el tercer desembolso. Les confirmo para coordinar la compra de la estructura.','p5'],
  ['i2',-9,'gabriela.rojas.demo','Gabriela Rojas Vargas','Duda sobre el color del sobre de cuarzo','Buenos días. Vi la muestra del cuarzo blanco y quisiera comparar con el gris claro antes de confirmar.','p1'],
  ['i3',-6,'c2.cliente.demo','Mariana Solís Chaves','Horario para el colado del piso de la terraza','Hola, el sábado no estaremos en la casa. ¿Pueden hacer el colado el viernes por la tarde?','p2'],
  ['i4',-4,'ventas.ferreteria.losangeles','Ferretería Los Ángeles de Escazú','Cotización de grifería para baño principal','Adjuntamos la cotización de la grifería monomando y los accesorios de baño solicitados.','p1'],
@@ -120,7 +120,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
 
  // 3. Row 69: website (draft → published version), custom domain request (mock: stored, not verified).
  const siteRead=await rpc('pro_site_read',{p_actor:owner});
- const content=app.siteContentSchema.parse({title:'Sánchez Monge Construcción y Remodelación',description:'Construcción, remodelación y mantenimiento en el Valle Central desde 2012. Cotizaciones claras y seguimiento semanal de su obra.',language:'es',sections:[
+ const content=app.siteContentSchema.parse({title:'Solís Construcción y Remodelación',description:'Construcción, remodelación y mantenimiento en el Valle Central desde 2012. Cotizaciones claras y seguimiento semanal de su obra.',language:'es',sections:[
   {type:'hero',enabled:true,heading:'Construimos y remodelamos con orden y a tiempo',subheading:'Cocinas, baños, terrazas y casas llave en mano en el Valle Central, con un presupuesto claro desde el inicio.',cta:'Pedir cotización'},
   {type:'services',enabled:true,heading:'Servicios',items:SERVICES.map(([name,description])=>({name,description}))},
   {type:'portfolio',enabled:false,heading:'Trabajos realizados',photos:[]},
@@ -161,7 +161,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
  }
 
  // 4. Row 71: consents recorded by the owner (written evidence), a custom list, a template, DRAFT campaigns, DISABLED automations.
- const consentText='Acepto recibir novedades, consejos de mantenimiento y ofertas de Sánchez Monge Construcción y Remodelación por correo. Puedo darme de baja cuando quiera.';
+ const consentText='Acepto recibir novedades, consejos de mantenimiento y ofertas de Solís Construcción y Remodelación por correo. Puedo darme de baja cuando quiera.';
  const consents=[['c2','Mariana Solís Chaves',-60],['c4','Condominio Vista Real',-140],['c9','Herrera Contadores Asociados',-160],['c10','Sofía Campos Arias',-85],['c5','Andrés Mora Jiménez',-115]];
  const contacts=await must('mkt contacts',db.from('pro_mkt_contacts').select('id,email,client_id').eq('owner_id',owner));
  for(const [cl,name,day] of consents){const email=`${cl}.cliente.demo@contratacr.test`;
@@ -211,7 +211,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
 
  // 7. Row 76: meeting notes typed by the team (transcript, summary, action items, decisions); not AI-generated, no audio.
  const NOTES=[
-  {k:'n1',project:'p5',title:'Reunión de avance: etapa de techos',transcript:'Isaac: Terminamos las paredes de block y la viga corona. La próxima semana empezamos la estructura de techo.\nAndrés: El banco ya aprobó el tercer desembolso.\nIsaac: Perfecto, con eso compramos la estructura y la teja. Esteban coordina la entrega en obra.\nAndrés: ¿Se mantiene la fecha de casa techada?\nIsaac: Sí, si el clima ayuda, en unas tres semanas.',
+  {k:'n1',project:'p5',title:'Reunión de avance: etapa de techos',transcript:'Mauricio: Terminamos las paredes de block y la viga corona. La próxima semana empezamos la estructura de techo.\nMauricio: El banco ya aprobó el tercer desembolso.\nMauricio: Perfecto, con eso compramos la estructura y la teja. Esteban coordina la entrega en obra.\nMauricio: ¿Se mantiene la fecha de casa techada?\nMauricio: Sí, si el clima ayuda, en unas tres semanas.',
    summary:'Paredes y viga corona terminadas. El tercer desembolso del banco está aprobado; se compra la estructura de techo y la teja. La meta de casa techada se mantiene en unas tres semanas.',
    items:[['Comprar estructura metálica y teja',2],['Coordinar la entrega de materiales en obra',4]],decisions:['Se mantiene la teja de barro acordada en la cotización.']},
   {k:'n2',project:'p1',title:'Revisión de acabados de cocina',transcript:'Valeria: Le traje las muestras del cuarzo blanco y del gris claro.\nGabriela: Me gusta el gris claro, se ensucia menos.\nValeria: El gris claro no cambia el precio. Lo dejamos anotado.\nGabriela: Y para el salpicadero, ¿podemos usar el mismo porcelanato del piso?\nValeria: Sí, quedaría bien. Le enviamos la propuesta actualizada.',

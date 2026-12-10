@@ -9,9 +9,9 @@ export const TEST_REF='oqheayqqprpciqdvdaqo';
 export const PRODUCTION_REF='kskueodxaksxvjrysouw';
 export const LOCAL_URL='http://127.0.0.1:54321';
 export const DEMO_EMAIL='demo-pro@contratacr.test';
-// Private demo on test only (owner decision 2026-11-28): the owner's own name as the company owner's display name.
-export const DEMO_OWNER_NAME='Isaac Sánchez Monge';
-export const DEMO_NAME='Sánchez Monge Construcción y Remodelación';
+// Public demo on test (owner 2026-12-10): a fictitious owner and company, never a real person's name.
+export const DEMO_OWNER_NAME='Mauricio Solís Calderón';
+export const DEMO_NAME='Solís Construcción y Remodelación';
 // The ONE discreet demo marker (besides the reserved @contratacr.test addresses).
 export const DEMO_MARKER='Cuenta de demostración del entorno de pruebas.';
 // Fictitious accounts (reserved .test domain, confirmed through the admin API: no mail is ever sent).

@@ -141,13 +141,13 @@ function documents(anchor,q1){
   {h:'Condiciones'},{p:'Forma de pago: 30 % al firmar el contrato, 40 % al terminar la obra gris y la fontanería, 30 % contra entrega. Los materiales de acabado se compran con la aprobación de la clienta. Precios en colones, IVA incluido en el total.'},
  ]);
  const contract=report('Contrato de obra: remodelación de cocina y baño principal',`Firmado en San José el ${F(-50)}`,[
-  {p:`Entre ${DEMO_NAME}, en adelante "el contratista", representada por Isaac Sánchez Monge, y Gabriela Rojas Vargas, en adelante "la clienta", se conviene el presente contrato de obra para la remodelación de la cocina y el baño principal de la vivienda ubicada en Barrio Los Ángeles, San Rafael de Escazú.`},
+  {p:`Entre ${DEMO_NAME}, en adelante "el contratista", representada por Mauricio Solís Calderón, y Gabriela Rojas Vargas, en adelante "la clienta", se conviene el presente contrato de obra para la remodelación de la cocina y el baño principal de la vivienda ubicada en Barrio Los Ángeles, San Rafael de Escazú.`},
   {h:'Primera: objeto'},{p:'El contratista ejecutará los trabajos descritos en la cotización aceptada por la clienta, que forma parte de este contrato: demolición, muebles de cocina, sobre de cuarzo, enchape del baño, fontanería e instalación eléctrica de la cocina.'},
   {h:'Segunda: precio y forma de pago'},{p:`El precio total es de ${money(total)}, IVA incluido, pagadero así: 30 % (${money(total*0.3)}) a la firma, 40 % (${money(total*0.4)}) al terminar la obra gris y la fontanería, y 30 % (${money(total*0.3)}) contra la entrega y el recibido conforme.`},
   {h:'Tercera: plazo'},{p:`La obra inicia el ${F(-45)} y tiene un plazo de 75 días naturales. Los cambios solicitados por la clienta se tramitan por escrito como órdenes de cambio y pueden ajustar el precio y el plazo.`},
   {h:'Cuarta: garantía'},{p:'El contratista garantiza la mano de obra por doce meses a partir de la entrega. La garantía de los equipos y materiales es la que otorga cada fabricante.'},
   {h:'Quinta: obligaciones de la clienta'},{p:'Dar acceso a la vivienda de lunes a viernes de 7 a. m. a 5 p. m., aprobar las selecciones de acabados en las fechas acordadas y realizar los pagos en los plazos indicados.'},
-  {sign:['Isaac Sánchez Monge, por el contratista','Gabriela Rojas Vargas, la clienta']},
+  {sign:['Mauricio Solís Calderón, por el contratista','Gabriela Rojas Vargas, la clienta']},
  ]);
  const permit=report('Trámite de permiso municipal de remodelación','Expediente interno · vivienda de la familia Rojas Vargas, San Rafael de Escazú',[
   {kv:[['Tipo de trámite','Permiso de remodelación interna sin cambio estructural'],['Presentado',F(-48)],['Estado','Aprobado'],['Responsable','Daniela Araya Castro']]},

@@ -997,3 +997,8 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
 - Mi panel → Herramientas (con sesión):
   - Las herramientas gratis van como filas directas (Cotizaciones solo para quien ofrece servicios).
   - Después, la sección ContrataCR Pro con sus grupos, solo para profesionales. Una cuenta de cliente solo ve Currículum y Carta.
+
+## 2026-12-10 — Demostración Pro con nombres ficticios
+- La empresa de ejemplo pasa de «Sánchez Monge Construcción y Remodelación» (Isaac Sánchez Monge) a «Solís Construcción y Remodelación» (Mauricio Solís Calderón). Ahora es pública, así que no lleva el nombre de una persona real.
+- Se aplica volviendo a correr el seed en test: workflow «Supabase migrations», target test, pro_demo=true.
+- Los PDF que ya existían conservan el nombre viejo hasta que se regeneren.
