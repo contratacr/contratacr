@@ -1,6 +1,4 @@
 import { ProjectsBoard } from "@/components/projects/projects-board";
-import { ProjectsHub } from "@/components/directory/projects-hub";
-import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { marketplacePage } from "@/lib/marketplace/feed-server";
 import type { FeedPage } from "@/lib/marketplace/feed";
 import type { ProyectoPublico } from "@/lib/proyectos";
@@ -11,15 +9,13 @@ import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
+// 2026-12-10 (decisión del dueño): en el teléfono /solicitudes abre la LISTA, como Empleos, también con el directorio
+// encendido. El hub de antes (oficios, carruseles, plan y la pastilla del Asistente) era para buscar profesionales, y eso
+// ya vive en Servicios, Profesionales y la barra de abajo; lo útil de solicitudes (publicar, las suyas, las recientes)
+// quedó dentro del tablero. «?vista=comunidad» se sigue aceptando y abre lo mismo.
 export default async function ProyectosPage({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   const params=await searchParams;const locale=await getLocale();
-  // Modo directorio (solo con DIR_ENABLED): en móvil, "Proyectos" es el hub; el tablero queda como sección
-  // ("?vista=comunidad", o al buscar). En escritorio el tablero no cambia.
-  const hub = DIR_ENABLED && params.vista !== "comunidad" && !params.q && !params.location;
-  const conHub = (board: React.ReactNode, proyectos: ProyectoPublico[]) => hub
-    ? <><div className="lg:hidden"><ProjectsHub proyectos={proyectos} /></div><div className="hidden lg:contents">{board}</div></>
-    : board;
-  if (!hasSupabaseServerConfig()) return conHub(<ProjectsBoard proyectos={[]} currentUserId={null} />, []);
+  if (!hasSupabaseServerConfig()) return <ProjectsBoard proyectos={[]} currentUserId={null} />;
   let props:{proyectos:ProyectoPublico[];initialFeed?:FeedPage<ProyectoPublico>;currentUserId:string|null;misProyectos:string[]}={proyectos:[],currentUserId:null,misProyectos:[]};
   try {
     const supabase = await createClient();
@@ -29,5 +25,5 @@ export default async function ProyectosPage({searchParams}:{searchParams:Promise
   } catch (error) {
     console.error("Could not initialize projects board", error);
   }
-  return conHub(<ProjectsBoard {...props}/>, props.proyectos);
+  return <ProjectsBoard {...props}/>;
 }

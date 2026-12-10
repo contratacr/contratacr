@@ -31,6 +31,8 @@ export type ProyectoPublico = {
   /** "proposals" (migración 650): se responde con una propuesta y el teléfono queda privado hasta que el cliente
    *  elige. "whatsapp_direct": lo de antes, el profesional pide el WhatsApp desde el tablero. */
   contact_mode?: "proposals" | "whatsapp_direct";
+  /** Hasta tres respuestas de la solicitud guiada, ya en texto («Casa», «Esta semana»), para la tarjeta de la lista. */
+  answer_chips?: string[];
 };
 
 /** El primer nombre alcanza; el apellido no aporta nada en un tablero público. */

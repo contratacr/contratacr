@@ -6,6 +6,7 @@ import { getCategoryLabel } from "@/lib/data/categories";
 import { getCantonById, getProvinceById } from "@/lib/data/cr-geography";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { primerNombre, type ProyectoPublico } from "@/lib/proyectos";
+import { describeGuidedAnswers } from "@/lib/projects/guided-questions";
 import { getLocale } from "next-intl/server";
 
 /**
@@ -46,7 +47,8 @@ export async function cargarProyectosPublicosConAutor(limite: number, locale: st
   // privacy boundary rather than exposing projects created under older rules.
   const consultaVieja = (extra:string)=>consulta(extra,false);
 
-  let { data, error } = await consulta(", allow_direct_contact, allow_phone_contact, contact_mode", true);
+  // guided_answers viene de la misma migración 650 que contact_mode: las dos caen juntas al esquema anterior.
+  let { data, error } = await consulta(", allow_direct_contact, allow_phone_contact, contact_mode, guided_answers", true);
   // Sin la migración 650 todavía: el tablero de antes, sin el modo de contacto.
   if (error?.code === "42703") ({ data, error } = await consulta(", allow_direct_contact, allow_phone_contact", true));
   if (error?.code === "42703") ({ data, error } = await consultaVieja(""));
@@ -121,7 +123,22 @@ function aProyectoPublico(
       // que a alguien le llamen se concede, no se asume.
       allow_phone_contact: fila.allow_phone_contact === true,
       contact_mode: fila.contact_mode === "proposals" ? "proposals" : "whatsapp_direct",
+      ...(fila.guided_answers ? { answer_chips: resumenDeRespuestas(categoryId, fila.guided_answers, repairVisibleText(String(fila.title ?? "")), locale) } : {}),
     } satisfies ProyectoPublico;
+}
+
+/**
+ * Hasta tres respuestas de la solicitud guiada (2026-12-10), para la tarjeta de la lista: «Casa», «Esta semana». Solo
+ * el texto de la opción elegida, nunca el JSON. La primera respuesta ya va en el título («Plomería: una fuga»), así
+ * que se salta la que el título ya dice, y también «Otro», que no informa nada. Son las mismas respuestas que la ficha
+ * muestra a cualquiera; las fotos del problema NO viajan aquí (solo dueño y profesionales las ven).
+ */
+function resumenDeRespuestas(categoryId: string | null, respuestas: unknown, titulo: string, locale: string): string[] {
+  const enTitulo = titulo.toLocaleLowerCase("es");
+  return [...new Set(describeGuidedAnswers(categoryId, respuestas, locale === "en" ? "en" : "es")
+    .map((fila) => fila.value.trim())
+    .filter((valor) => valor && !/^(otro|otra|other)$/i.test(valor) && !enTitulo.includes(valor.toLocaleLowerCase("es"))))]
+    .slice(0, 3);
 }
 
 /**

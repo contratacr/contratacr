@@ -22,7 +22,7 @@ import { useAppDialog } from "@/hooks/use-app-dialog";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
-import { ArrowLeft, ClipboardList, Loader2, Menu, Phone, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, ClipboardList, Loader2, Menu, Phone, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Link, useRouter } from "@/i18n/navigation";
 import { HeaderAccountLink } from "@/components/landing/landing-navbar";
@@ -46,6 +46,7 @@ import { SaveItemButton } from "@/components/saved/save-item-button";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
+import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
@@ -101,6 +102,17 @@ const COPY = {
     esTuyo: "Esta solicitud es suya.",
     todoElPais: "Todo Costa Rica",
     cuenta: (n: number) => `${n} ${n === 1 ? "solicitud" : "solicitudes"}`,
+    publicarCorto: "Publicar solicitud",
+    servicio: "Servicio",
+    todosLosServicios: "Todos los servicios",
+    zona: "Zona",
+    nuevas: "Nuevas",
+    comoFunciona: "Cómo funciona",
+    pasos: [
+      "Cuente qué necesita en unos pocos pasos.",
+      "Los profesionales de su zona le responden.",
+      "Usted compara y elige con quién trabajar.",
+    ],
   },
   en: {
     titulo: "Requests",
@@ -145,6 +157,17 @@ const COPY = {
     esTuyo: "This request is yours.",
     todoElPais: "All Costa Rica",
     cuenta: (n: number) => `${n} ${n === 1 ? "request" : "requests"}`,
+    publicarCorto: "Post a request",
+    servicio: "Service",
+    todosLosServicios: "All services",
+    zona: "Area",
+    nuevas: "New",
+    comoFunciona: "How it works",
+    pasos: [
+      "Tell us what you need in a few steps.",
+      "Professionals in your area reply.",
+      "You compare and choose who to work with.",
+    ],
   },
 } as const;
 
@@ -360,8 +383,10 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
       {/* El título en azul de enlace, igual que en Empleos: es lo único que
           dice «esto se abre». En azul marino la fila se leía como un dato más y
           nada invitaba a tocarla. */}
+      {/* 2026-12-10: el ícono del servicio (el mismo de toda la app) en vez de la cara de quien publica: en una lista de
+          solicitudes se busca primero QUÉ se pide. El nombre sigue abajo, con su verificación. */}
       <div className="flex min-w-0 items-start gap-3">
-        <FotoDeQuienPublica proyecto={proyecto} />
+        <CategoryIcon id={proyecto.category_id ?? ""} size="lg" />
         <div className="min-w-0 flex-1">
           {/* 2026-12-10: the title already says the service and the main answer («Plomería: una fuga»); the
               service line only shows when the title does not. Then where and when, then who. */}
@@ -374,7 +399,15 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
             <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
             {cuandoSePublico(proyecto.created_at, en, ahora)}
           </p>
-          <InlineIdentityName className="mt-1 text-xs text-[#8794a7]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
+          {/* Lo que respondió al publicar («Casa», «Esta semana»), en texto gris pequeño: se ve de qué se trata sin abrir. */}
+          {proyecto.answer_chips && proyecto.answer_chips.length > 0 && (
+            <ul data-solicitud-respuestas className="mt-1.5 flex flex-wrap gap-1.5">
+              {proyecto.answer_chips.map((valor) => (
+                <li key={valor} className="break-words rounded-full bg-[#f1f4f7] px-2.5 py-0.5 text-xs font-medium text-[#52627a]">{valor}</li>
+              ))}
+            </ul>
+          )}
+          <InlineIdentityName className="mt-1.5 text-xs text-[#8794a7]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
         </div>
       </div>
     </article>
@@ -549,6 +582,101 @@ export function ProjectsBoard({
     </div>
   );
 
+  // TELÉFONO, AL PRINCIPIO DE LA LISTA (2026-12-10, decisión del dueño: /solicitudes abre la lista, no el hub). En
+  // orden: cuántas hay (el título «Solicitudes» ya está en la barra) y «Publicar solicitud» al lado, «Mis solicitudes» en una fila corta si la persona
+  // ya publicó, y una sola fila de filtros que se desliza (servicio, zona, nuevas). El conteo ahora va siempre: con
+  // filtros dice cuántas quedaron; sin ellos, cuántas hay abiertas, que es lo que anima a publicar la propia.
+  const hayFiltro = !!(query.trim() || lugar.trim() || publicado !== "all");
+  // Solo se esconde mientras un filtro nuevo vacía la lista; al cargar la página siguiente se queda quieto.
+  const conteo = feed.enabled && feed.replacing ? null : hayFiltro ? (resultTotal ?? filtrados.length) : catalogueSize;
+  const servicioElegido = serviciosSugeridos.includes(query.trim()) ? query.trim() : "all";
+  const zonas = useMemo(
+    () => [...new Set(lugaresSugeridos.map((l) => l.split(",").at(-1)?.trim() ?? "").filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
+    [lugaresSugeridos],
+  );
+  const zonaElegida = zonas.includes(lugar.trim()) ? lugar.trim() : "all";
+  const tieneMias = !!currentUserId && misProyectos.length > 0;
+  const cabeceraMovil = detalle ? null : (
+    <div className="lg:hidden">
+      <div data-solicitudes-encabezado className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-3 pt-1">
+        {/* «Solicitudes» ya es el título de la barra de arriba: aquí va cuántas hay, para no decirlo dos veces. */}
+        <div className="min-w-0">
+          {conteo !== null && conteo > 0 && (
+            <>
+              <p className="text-lg font-extrabold leading-tight text-[#162543]">{copy.cuenta(conteo)}</p>
+              {lugar.trim() && <p className="break-words text-[13px] text-[#52627a]">{lugar.trim()}</p>}
+            </>
+          )}
+        </div>
+        <Link
+          href="/publicar-solicitud?desde=proyectos" prefetch={false}
+          data-solicitudes-publicar
+          className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#009fd9] px-4 text-sm font-bold text-white transition hover:bg-[#008fc3]"
+        >
+          {copy.publicarCorto}
+        </Link>
+      </div>
+      {tieneMias && (
+        <Link
+          href="/dashboard/profesional?tab=sent_projects"
+          data-solicitudes-mias
+          className="flex min-h-12 items-center gap-2 border-y border-[#eef2f6] px-4 py-2.5 text-[15px] font-semibold text-[#162543] active:bg-[#f3f8fb]"
+        >
+          <span className="min-w-0 flex-1 break-words">{copy.misProyectos}</span>
+          <span className="text-sm font-semibold text-[#52627a]">{misProyectos.length}</span>
+          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#9aa8b8]" />
+        </Link>
+      )}
+      <div data-solicitudes-filtros>
+      <ScrollRail className="ccr-chip-row flex gap-1.5 px-4 py-3">
+        {serviciosSugeridos.length > 0 && (
+          <MarketplaceFilterChip
+            label={copy.servicio}
+            value={servicioElegido}
+            onChange={(v) => setQuery(v === "all" ? "" : v)}
+            options={[["all", copy.todosLosServicios], ...serviciosSugeridos.map((v) => [v, v] as [string, string])]}
+          />
+        )}
+        {zonas.length > 0 && (
+          <MarketplaceFilterChip
+            label={copy.zona}
+            value={zonaElegida}
+            onChange={(v) => setLugar(v === "all" ? "" : v)}
+            options={[["all", copy.todoElPais], ...zonas.map((v) => [v, v] as [string, string])]}
+          />
+        )}
+        <button
+          type="button"
+          data-solicitudes-nuevas
+          aria-pressed={publicado === "7"}
+          onClick={() => setPublicado((v) => (v === "7" ? "all" : "7"))}
+          className={cn(
+            "inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-[13px] font-bold",
+            publicado === "7" ? "border-[#009fd9] bg-[#eaf7fc] text-[#007fae]" : "border-[#cbd7e2] bg-white text-[#24344d]",
+          )}
+        >
+          {copy.nuevas}
+        </button>
+      </ScrollRail>
+      </div>
+      <div className="border-t border-[#e5e7eb]" />
+    </div>
+  );
+  // Al final de la lista, solo para quien nunca publicó: cómo funciona, en tres renglones.
+  const comoFunciona = detalle || misProyectos.length > 0 ? null : (
+    <div data-solicitudes-como-funciona className="px-4 pb-10 pt-6 lg:hidden">
+      <h2 className="text-base font-extrabold text-[#162543]">{copy.comoFunciona}</h2>
+      <ol className="mt-3 space-y-2.5">
+        {copy.pasos.map((paso, i) => (
+          <li key={paso} className="flex items-start gap-3 text-sm leading-6 text-[#43536b]">
+            <span aria-hidden className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[#eaf7fc] text-xs font-extrabold text-[#007fae]">{i + 1}</span>
+            <span className="min-w-0 break-words">{paso}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+
   return (
     // El MISMO lienzo que Empleos y Promociones. Proyectos se quedaba con el
     // gris del cuerpo y las tres pantallas hermanas tenían dos fondos distintos.
@@ -625,9 +753,9 @@ export function ProjectsBoard({
         )}
         {!detalle && (
           <>
+            {/* 2026-12-10: arriba, fijo, solo el buscador. El título con el conteo, «Publicar solicitud», «Mis
+                solicitudes» y los filtros van al principio de la lista (ver `cabeceraMovil`). */}
             {!dirHeader && <div className="px-4 pb-3">{buscador}</div>}
-            {filtros && <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{filtros}</ScrollRail>}
-            <div className="px-4 pb-3">{acciones}</div>
           </>
         )}
       </section>
@@ -714,14 +842,7 @@ export function ProjectsBoard({
                 (filtrados.length > 0 || feed.loading) && "ccr-lista-tablero",
                 detalle && "hidden",
               )}>
-                {/* El conteo va DENTRO de la lista, con su línea, igual que en
-                    Empleos: solo cuando se buscó o se filtró. */}
-                {filtrados.length > 0 && (query.trim() || lugar.trim()) && (
-                  <div className="border-b border-[#e5e7eb] px-4 py-3 lg:hidden">
-                    <p className="font-bold">{copy.cuenta(resultTotal??filtrados.length)}</p>
-                    {lugar.trim() && <p className="text-xs text-[#68778d]">{lugar.trim()}</p>}
-                  </div>
-                )}
+                {cabeceraMovil}
                 {filtrados.length === 0 && !feed.loading && !feed.error ? (
                   // El MISMO vacío que Empleos y Promociones: plano, mismo
                   // texto y una salida. Este decía «Probá otra búsqueda» —el
@@ -738,7 +859,11 @@ export function ProjectsBoard({
                     icon={ClipboardList}
                     title={catalogueSize === 0 ? copy.vacio : copy.sinResultados}
                     description={catalogueSize === 0 ? copy.vacioSub : copy.sinResultadosSub}
-                    action={catalogueSize > 0 ? (
+                    action={catalogueSize === 0 ? (
+                      <Link href="/publicar-solicitud?desde=proyectos" prefetch={false} className="inline-flex items-center justify-center rounded-full bg-[#009fd9] px-5 text-sm font-bold text-white transition hover:bg-[#008fc3]">
+                        {copy.publicarCorto}
+                      </Link>
+                    ) : catalogueSize > 0 ? (
                       <button
                         type="button"
                         onClick={() => { setQuery(""); setLugar(""); setPublicado("all"); }}
@@ -756,6 +881,7 @@ export function ProjectsBoard({
                     <MarketplaceFeedFeedback feed={feed}/>
                   </div>
                 )}
+                {comoFunciona}
               </section>
               {ficha && (
                 <section className={cn(
