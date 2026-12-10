@@ -27,7 +27,7 @@ import {
   Flag, SearchX, Globe, BadgePercent, Share2, Link2, ChevronRight, Bookmark,
   X, Ban, Video, House, Store, Award,
 } from "lucide-react";
-import { CARD_HIDDEN_WITH_COVER, COVER_BUTTON, CoverHero } from "@/components/profile-page/cover-hero";
+import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
 import { HighlightsGrid, type Highlight } from "@/components/profile-page/highlights-grid";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
@@ -991,11 +991,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 photos={fotosDeTrabajo.length}
                 onPhotos={verTrabajos}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
-                actions={<>
-                  {!isOwn && <button type="button" onClick={() => void guardarPro.alternar()} aria-label={String(guardarPro.etiqueta)} aria-pressed={guardarPro.guardado} className={COVER_BUTTON}>
-                    <Bookmark aria-hidden className={`h-5 w-5 ${guardarPro.guardado ? "fill-current" : ""}`} /></button>}
-                  <button type="button" onClick={shareProfile} aria-label={tMenu("share")} className={COVER_BUTTON}><Share2 aria-hidden className="h-5 w-5" /></button>
-                </>}
               />
               <CoverTitleSwap name={displayName.primaryMobile} />
               <div className="h-4 lg:hidden" aria-hidden />
