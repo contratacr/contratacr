@@ -843,3 +843,4 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Portada sin titular
 - Directorio: sobre las fotos solo queda la etiqueta de la foto y el buscador («¿Qué servicio está buscando?»); el titular queda solo para lectores de pantalla. Revisar que el buscador no quede pegado a la etiqueta.
+- PENDIENTE antes de prod: tests/e2e/instant-load.ts y carga-inmediata-cases.ts buscan un titular visible de portada; con directorio ya no hay (ajustar a medir el buscador).
