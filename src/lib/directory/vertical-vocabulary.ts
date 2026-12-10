@@ -1,3 +1,5 @@
+import { PROVINCES } from "@/lib/data/cr-geography";
+
 /**
  * Costa Rican Spanish + English intent vocabulary mapped to directory verticals.
  * Accent- and case-insensitive. Entries marked "UNCERTAIN" are slang or ambiguous
@@ -60,101 +62,167 @@ export const VERTICAL_VOCABULARY: Record<DirectoryVertical, readonly string[]> =
     "food", "lunch", "breakfast", "dinner", "sushi", "hamburguesa", "pollo frito",
     "chifrijo", "bocas", "menu", "a domicilio", "delivery",
     "restau", // UNCERTAIN: colloquial abbreviation
+    // 2026-12-10
+    "restorante", "restorantes", "restaurnte", "soda tica", "comida tica", "comida tipica", "donde comer", "comer", "donde almorzar", "almorzar", "desayunos", "piza", "comida china", "chinos", "comida mexicana", "tacos", "hamburguesas", "pollo asado", "mariscos", "ceviche", "parrillada", "churrasco", "comida italiana", "pastas", "comida japonesa", "comida asiatica", "comida vegetariana",
   ],
   gasolineras: [
     "gasolinera", "gasolineras", "gasolina", "bomba", "bombas", "estacion de servicio", "diesel", "regular",
-    "combustible", "combustibles", "gas station", "fuel", "petrol", "gas", "recope",
-    "bomba de gasolina",  ],
+    "combustible", "combustibles", "gas station", "fuel", "petrol", "recope",
+    "bomba de gasolina",
+    // 2026-12-10
+    "gasolineria", "gasolinra", "la bomba", "servicentro", "echar gasolina",
+  ],
   farmacias: [
     "farmacia", "farmacias", "botica", "medicina", "medicinas", "medicamento", "medicamentos", "pharmacy",
     "drugstore", "pastillas", "receta", "droguería", "drogueria", "fischel", "sucre",
+    // 2026-12-10
+    "farmasia",
   ],
   supermercados: [
-    "supermercado", "supermercados", "super", "super mercado", "supermarket", "grocery", "groceries", "abarrotes", "mercado",
+    "supermercado", "supermercados", "super", "super mercado", "supermarket", "grocery", "groceries", "abarrotes",
     "automercado", "maxi pali", "pali", "masxmenos", "walmart", "mas x menos", "megasuper", "perimercados", "pricesmart",
-    "verduleria", "carniceria", "feria del agricultor",
     "mandado", // UNCERTAIN: CR for grocery run
+    // 2026-12-10
+    "supermercdo", "maxipali", "mega super", "price smart", "auto mercado", "compras del diario",
   ],
   cafes: [
     "cafe", "cafes", "cafeteria", "cafeterias", "panaderia", "panaderias", "reposteria", "pasteleria", "heladeria", "bar", "bares",
     "cantina", "pub", "cerveceria", "coffee shop", "bakery", "ice cream", "brunch",
+    // 2026-12-10
+    "panadria", "postres", "helados", "donde tomar cafe", "cerveceria artesanal",
   ],
   pulperias: [
     "pulperia", "pulperias", "pulpe", "abastecedor", "abastecedores", "minisuper", "mini super", "kiosco", "corner store", "convenience store",
+    // 2026-12-10
+    "pulperida",
   ],
   ferreterias: [
     "ferreteria", "ferreterias", "materiales de construccion", "deposito de materiales", "pintura", "pinturas", "tornillos", "cemento",
     "hardware store", "building materials", "paint store",
+    // 2026-12-10
+    "feretería", "epa", "el lagar", "pintureria", "tienda de pintura", "venta de pintura", "herramientas",
   ],
   hospedaje: [
     "hotel", "hoteles", "hostal", "hostales", "hospedaje", "cabinas", "posada", "bed and breakfast", "lodge", "glamping", "camping",
     "hostel", "lodging", "where to stay",
+    // 2026-12-10
+    "cabana", "cabanas", "motel", "moteles", "donde dormir", "donde hospedarme", "alojamiento", "hotl", "airbnb", "apartamento por dias", "casa por dias",
   ],
   salud: [
     "clinica", "clinicas", "consultorio", "consultorios", "ebais", "hospital", "hospitales", "dentista", "odontologia", "laboratorio clinico",
     "optica", "fisioterapia", "clinic", "dentist", "hospital near me", "medical laboratory",
+    // 2026-12-10
+    "emergencias", "clinica dental", "blanqueamiento dental",
   ],
   veterinarias: [
     "veterinaria", "veterinarias", "veterinario", "tienda de mascotas", "pet shop", "estetica canina", "grooming", "vet", "vets",
     "veterinary", "alimento para perro",
+    // 2026-12-10
+    "veterinria", "petshop", "alimento para perros", "comida para perro", "comida para perros", "comida para gato", "comida para gatos", "concentrado para perro", "agroveterinaria",
   ],
   talleres: [
     "taller", "talleres", "taller mecanico", "llantera", "llanteras", "repuestos", "riteve", "revision tecnica",
     "car repair", "tyre shop", "auto parts",
+    // 2026-12-10
+    "yantera", "vulcanizadora", "dekra", "autorepuestos", "alineado y balanceo",
   ],
   belleza: [
     "salon de belleza", "barberia", "barberias", "peluqueria", "peluquerias", "estetica", "unas", "spa", "manicure", "tatuajes",
     "barber shop", "beauty salon", "nail salon",
+    // 2026-12-10
+    "peluqeria", "barbershop", "alisado", "keratina", "tatuaje", "tatuador", "tattoo", "piercing", "microblading", "cejas",
   ],
   gimnasios: [
     "gimnasio", "gimnasios", "gym", "gyms", "crossfit", "yoga", "pilates", "artes marciales", "fitness",
+    // 2026-12-10
+    "gimnacio", "zumba", "spinning", "boxeo", "box",
   ],
   tours: [
     "tour", "tours", "museo", "museos", "canopy", "galeria de arte", "agencia de viajes", "operador de tours",
     "museum", "museums", "art gallery", "travel agency",
+    // 2026-12-10
+    "canopi", "rafting", "cabalgatas", "avistamiento de ballenas", "excursiones", "tour de cafe",
   ],
   bancos: [
     "banco", "bancos", "cajero", "cajeros", "cajero automatico", "atm", "bank", "banks", "casa de cambio", "sucursal bancaria",
+    // 2026-12-10
+    "bcr", "bac", "bac credomatic", "banco nacional", "banco de costa rica", "banco popular", "scotiabank", "davivienda", "promerica", "sacar plata", "cambiar dolares",
   ],
   parqueos: [
     "parqueo", "parqueos", "parqueadero", "estacionamiento", "parking", "garaje", "garage", "cochera",
     "parqueo publico", "valet", "park",
+    // 2026-12-10
+    "parkeo", "parquear", "donde parquear",
   ],
   // 2026-11-26: own section (/lavacar), split out of talleres.
   lavacar: [
     "lavacar", "lavacarros", "lava car", "autolavado", "lavado de carros", "lavado de autos", "car wash", "car detailing",
+    // 2026-12-10
+    "lavakar", "lava auto", "lavado de motos", "lavar el carro", "donde lavar el carro",
   ],
   // 2026-11-26 (migration 537): new sections. Words that also name a professional service stay out.
   atracciones: [
     "atraccion", "atracciones", "catarata", "cataratas", "cascada", "playa", "playas", "mirador", "miradores", "aguas termales",
     "termales", "parque nacional", "parques nacionales", "volcan", "balneario", "zoologico", "acuario", "parque de diversiones",
     "parque acuatico", "que hacer", "attraction", "attractions", "waterfall", "beach", "viewpoint", "hot springs", "national park", "things to do",
+    // 2026-12-10
+    "lugares turisticos", "lugares para visitar", "donde pasear",
   ],
   tiendas: [
     "tiendas", "tienda de ropa", "ropa", "zapateria", "zapaterias", "zapatos", "celulares", "tienda de celulares", "electronica",
     "muebleria", "mueblerias", "electrodomesticos", "libreria", "librerias", "papeleria", "floristeria", "jugueteria", "joyeria",
     "bazar", "tienda por departamentos", "stores", "clothing store", "shoe store", "bookstore", "furniture store", "toy store",
+    // 2026-12-10
+    "tienda", "juguetes", "perfumeria", "instrumentos musicales", "tienda de deportes", "tienda de zapatos", "pinatera", "ropa americana", "regalos", "telas",
   ],
   "centros-comerciales": [
     "centro comercial", "centros comerciales", "mall", "malls", "plaza comercial", "plazas comerciales", "shopping center", "shopping mall",
+    // 2026-12-10
+    "mol", "multiplaza", "city mall", "lincoln plaza", "paseo de las flores", "terramall", "shopping",
   ],
   "mercados-y-carnicerias": [
     "carniceria", "carnicerias", "pescaderia", "pescaderias", "mercado", "mercado municipal", "mercado central", "feria del agricultor",
     "quesos", "lacteos", "tienda naturista", "butcher", "fish market", "farmers market",
+    // 2026-12-10
+    "carniseria", "verduleria", "verdulerias", "fruteria", "la feria", "queseria", "macrobiotica", "embutidos",
   ],
   tramites: [
     "tramites", "municipalidad", "municipalidades", "correos", "oficina de correos", "tribunales", "juzgado", "registro nacional",
     "registro civil", "migracion", "delegacion policial", "policia", "fuerza publica", "city hall", "post office", "courthouse", "police station",
+    // 2026-12-10
+    "la muni", "cedula", "sacar la cedula", "ccss", "la caja", "ice", "aya", "ins", "marchamo", "cosevi", "oficinas publicas",
   ],
   educacion: [
     "universidad", "universidades", "colegio", "colegios", "escuela", "escuelas", "kinder", "guarderia", "guarderias",
     "escuela de idiomas", "escuela de manejo", "academia de musica", "university", "school", "schools", "daycare", "language school", "driving school",
+    // 2026-12-10
+    "preescolar", "instituto", "ina", "colegio privado",
   ],
   transporte: [
     "terminal de buses", "terminales", "terminal", "aeropuerto", "aeropuertos", "aerodromo", "ferry", "alquiler de carros",
     "alquiler de autos", "rent a car", "car rental", "bus station", "airport",
+    // 2026-12-10
+    "parada de buses", "buses", "bus a", "rentacar", "tren", "estacion del tren",
   ],
 };
+
+// «cerca de mí», «abierto ahora», «24 horas» say WHERE or WHEN, never WHAT: they must not pick a section or a service
+// («farmacia cerca de mí» used to resolve to Cercas eléctricas). Works on normalized text.
+const WHERE_WHEN = /\b(?:(?:por )?aqui cerca|cerca de (?:mi casa|mi|aqui|aca)|cerca mio|cerca mia|near me|(?:el |la |los |las )?mas cercan[oa]s?|abiert[oa]s? (?:ahora|hoy)|abiert[oa]s?|24 horas|24h|24 7|de turno)\b/g;
+let inPlace: RegExp | null = null;
+function trailingPlace(): RegExp {
+  inPlace ??= new RegExp(` en (?:${[...PROVINCES.flatMap((p) => [p.name, ...p.cantons.map((c) => c.name)]), "la fortuna"]
+    .map(normalizeIntentText).join("|")})$`);
+  return inPlace;
+}
+
+/** Normalized text without the «where / when» words; `dropPlace` also removes a trailing «en <provincia o cantón>». */
+export function stripSearchNoise(text: string, dropPlace = true): string {
+  const typed = normalizeIntentText(text);
+  let out = typed.replace(WHERE_WHEN, " ").replace(/\s+/g, " ").trim();
+  if (dropPlace) out = out.replace(trailingPlace(), "").trim();
+  return out || typed;
+}
 
 export function normalizeIntentText(value: string): string {
   return String(value ?? "")

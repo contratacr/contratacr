@@ -1298,3 +1298,20 @@ Pruebas e2e a actualizar (no se editaron). La CI principal corre con el director
 - borrador-sin-sesion.spec.ts 138-150 (`esperarLleno`): busca solo campos visibles; el borrador abre en el resumen, así que el título no está a la vista (leer el resumen `[data-resumen-fila="puesto"]` / `="que"` o ir a «Editar»). La foto de 149 está en el paso 5, oculta.
 - Revisar corriendo: barras-al-pie.spec.ts 101-150 y 240-256 (el pie ahora tiene «Cancelar» + «Siguiente»), final-de-pantalla.spec.ts 59-60 y aire-bajo-navbar.spec.ts 46 (la barra de progreso es lo primero de la tarjeta).
 - Ninguna prueba usa la pastilla «Fecha» de /promociones en el teléfono. Marcadores nuevos: `[data-chip-row="offers"] [data-chip="filters"]`, `[data-filters-count]`, grupos `[data-filter-group="sort|category|province|discount|date"]`, opciones `data-sort-option`, `data-category-option`, `data-province-option`, `data-discount-option`, `data-date-option`, pie `[data-filters-clear]` / `[data-filters-see]`. Formularios: `[data-form-pasos="empleo|promocion"][data-form-paso=N]`, `[data-pasos-siguiente]`, `[data-pasos-atras]`, `[data-pasos-cancelar]`, `[data-pasos-publicar]`, `[data-resumen-fila]`, `[data-resumen-editar]`, filas `data-opcion-empleo`, `data-opcion-experiencia`, `data-opcion-modalidad`, `data-opcion-promocion`.
+
+## 2026-12-10 — Búsquedas: sinónimos y formas de buscar
+
+Se probaron 913 frases escritas como se habla en Costa Rica (y 846 con el nombre de cada servicio). Aciertos de las escritas a mano: de 65,5 % a 90,7 %. Lista completa y pendientes: `docs/busquedas-sinonimos.md`.
+
+Qué revisar:
+
+- Portada: «dentista cerca de mi», «plomero cerca de mi», «masajes cerca de mi»: llegan al servicio pedido (antes salía «Cercas eléctricas»).
+- «farmacia cerca de mi», «lavacar cerca de mi», «farmacia 24 horas»: la lista de lugares ya no queda vacía.
+- Buscador de la app: «carnicería», «cajero BCR», «la bomba», «mall», «helados»: abren su sección de lugares.
+- Buscador de la app: «bomba de agua», «peluquería canina», «enfermera a domicilio»: siguen en profesionales, no en gasolineras, belleza ni restaurantes.
+- «destaqueo», «comejenes», «mini split», «llavín», «chapia», «acarreo», «guachimán»: llegan al servicio correcto.
+- Errores de dedo: «farmasia» y «peluqeria» (portada y app), «gasolinra» (buscador de la app).
+- «plomero en heredia»: resuelve plomería (la ubicación se sigue eligiendo en su propio campo).
+- En producción (directorio apagado) también aplican las palabras nuevas de servicios y que «cerca de mí» se ignore.
+
+Pendiente de decisión: en portada y barra superior, «pulpería», «bar», «mall» o «cajero» todavía caen en un servicio parecido en vez de la sección de lugares.

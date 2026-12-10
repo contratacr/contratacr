@@ -4,7 +4,7 @@
  * Los nombres visibles quedan cortos. Las especialidades, oficios y formas de
  * pedir el trabajo van aquí, sin convertir términos ambiguos en equivalencias.
  */
-export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = {
+const BASE_SEARCH_ALIASES: Record<string, string[]> = {
   mudanzas: ["necesito trasladar mis muebles a otra casa", "me voy a cambiar de casa", "i am moving to another house"],
   jardineria: ["el zacate esta muy alto", "necesito cortar el pasto del patio", "my lawn needs mowing"],
   fumigacion: ["tengo cucarachas en mi casa", "hay termitas en los muebles", "tengo una plaga de hormigas", "there are cockroaches in my house"],
@@ -157,3 +157,75 @@ export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = {
   // Preparada para la revisión pendiente; no aparece hasta que se apruebe.
   imprenta: ["impresion comercial", "impresion digital", "impresion offset", "litografia", "impresion de tarjetas", "impresion de volantes", "impresion de folletos", "impresion de afiches", "print shop", "commercial printing"],
 };
+
+/**
+ * Formas ticas de pedir un servicio y errores de dedo frecuentes (estudio de búsquedas 2026-12-10, lista de prueba en
+ * docs/busquedas-sinonimos.md). Se suman a la lista de arriba.
+ */
+const CR_SEARCH_PHRASES: Record<string, string[]> = {
+  peluqueria: ["peluqueria", "peluquerias", "peluqeria", "barberia", "barbershop", "barber shop", "tinte de cabello", "alisado", "keratina"],
+  medicina_domicilio: ["clinica", "clinicas", "consultorio", "clinica privada"],
+  mecanica: ["talleres", "revision tecnica", "se me varo el carro", "se vario el carro", "alineado y balanceo", "tramado"],
+  hojalateria: ["chapa y pintura", "pintura de carros", "choque el carro", "enderezado"],
+  cambio_llantas: ["reparar llanta", "reparar llantas", "llanta ponchada", "se me poncho una llanta", "llantera", "yantera", "vulcanizadora"],
+  mecanica_de_motos: ["reparar moto", "arreglar mi moto", "arreglar moto", "reparar mi moto"],
+  drenajes_y_alcantarillados: ["destaqueo", "destaqueo de tuberias", "destaquear"],
+  plomeria: ["se tapo el bano", "arreglar un tubo", "tubo roto", "inodoro tapado", "tuberia tapada", "plomro"],
+  electricidad: ["corto circuito", "cortocircuito", "instalar lampara", "instalar lamparas", "eletricista", "tomacorriente"],
+  cerrajeria: ["llavin", "cambiar llavin", "llaves dentro del carro", "deje las llaves dentro", "abrir puerta", "cerragero", "me quede afuera", "copia de llaves"],
+  aire_acondicionado: ["mini split", "minisplit", "instalar mini split"],
+  fumigacion: ["fumigador", "fumigar", "comejen", "comejenes", "ratas", "chinches"],
+  techos: ["techero", "cambiar zinc"],
+  remodelacion: ["remodelar", "remodelar cocina", "remodelar bano", "ampliar la casa"],
+  pisos: ["enchapar", "enchape", "porcelanato"],
+  ebanisteria: ["mueble a la medida", "mueble de cocina", "muebles de cocina"],
+  herreria: ["verjas"],
+  reparacion_electrodomesticos: ["reparar cocina", "reparar secadora", "tecnico de lavadoras", "arreglar refri", "reparar lavadora"],
+  jardineria: ["chapear", "chapia", "chapea", "cortar zacate"],
+  limpieza_piscinas: ["piscinero"],
+  limpieza: ["miscelaneo", "miscelanea", "senora que limpie", "muchacha para limpiar"],
+  lavado_muebles: ["lavado de sillones", "lavar muebles", "lavado de colchones"],
+  hidro_lavado_de_paredes_y_techos: ["hidrolavado", "hidrolavadora", "lavado a presion"],
+  fletes: ["acarreo", "acarreos"],
+  mudanzas: ["trasteo"],
+  mensajeria: ["encomienda", "encomiendas", "mandadero"],
+  transporte_privado: ["microbus para paseo", "transporte de turismo"],
+  grua: ["plataforma de grua"],
+  reparacion_celulares: ["tecnico de celulares", "reparar iphone", "arreglar iphone"],
+  reparacion_de_televisores: ["arreglar tele", "reparar tele", "tecnico de tv", "pantalla del tele"],
+  guardas_seguridad: ["guachiman", "vigilante"],
+  alarmas: ["alarma para casa", "alarma para la casa"],
+  diseno_grafico: ["hacer un logo"],
+  imprenta: ["imprenta", "imprimir tarjetas", "fotocopias"],
+  sublimaciones: ["camisetas estampadas", "estampado de camisetas"],
+  alquiler_mobiliario: ["alquiler de toldos", "alquiler de sillas y mesas", "inflables"],
+  catering: ["bocadillos para fiesta", "bocadillos"],
+  dj_sonido: ["discomovil"],
+  animacion_infantil: ["inflables para ninos"],
+  cimarrona: ["mariachi", "mariachis"],
+  animacion_de_eventos: ["animador de fiestas"],
+  enfermeria: ["poner una inyeccion", "inyeccion a domicilio"],
+  cuido_mascotas: ["cuidar mi perro", "hotel para perros", "guarderia para perros", "paseador de perros"],
+  veterinaria: ["agroveterinaria", "vacunar mi perro", "vacunar mi gato", "castracion de gatos", "veterinria"],
+  ginecologia: ["ginecologo", "ginecologa"],
+  dermatologia: ["dermatologo", "dermatologa"],
+  bienes_raices: ["vender mi casa"],
+  casa_de_empenos: ["compraventa", "empeno"],
+  arquitectura: ["planos de casa"],
+  asesoria_tributaria: ["factura electronica"],
+  topografia: ["medir lote", "medir un lote"],
+  relojeria: ["arreglar reloj", "arreglar mi reloj"],
+  zapateria: ["reparar zapatos", "arreglar zapatos"],
+  gestoria_tramites: ["gestor de tramites"],
+  odontologia: ["blanqueamiento dental", "sacar una muela"],
+  tiendas_mascotas: ["alimento para perros", "comida para perros"],
+  farmacias: ["farmasia"],
+  restaurantes_comida: ["restorante", "restaurnte", "donde comer"],
+  preparacion_universitaria: ["examen de admision"],
+  psicologia: ["sicologo", "sicologa"],
+};
+
+export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = Object.fromEntries(
+  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES)])]
+    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? [])]]),
+);

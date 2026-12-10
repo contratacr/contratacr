@@ -1,4 +1,4 @@
-import { VERTICAL_VOCABULARY, matchVerticals, normalizeIntentText, type DirectoryVertical } from "@/lib/directory/vertical-vocabulary";
+import { VERTICAL_VOCABULARY, matchVerticals, normalizeIntentText, stripSearchNoise, type DirectoryVertical } from "@/lib/directory/vertical-vocabulary";
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { PLACE_SUBCATEGORIES } from "@/lib/directory/place-subcategories";
@@ -88,6 +88,24 @@ export function alternateExamples(businesses: readonly string[], services: reado
   return [...new Set(out)];
 }
 
+// A section word inside a phrase that is clearly something else («bomba de agua», «comida para eventos», «peluquería
+// canina», «pintura de carros»): that section is skipped, so the search stays with the professionals.
+const NOT_THIS_SECTION: Record<string, RegExp> = {
+  gasolineras: /\b(agua|incendios?|piscina|farmacia)\b|^gas$/,
+  restaurantes: /\b(perros?|gatos?|mascotas?|eventos?|fiestas?|chef)\b/,
+  belleza: /\b(canina|perros?|mascotas?)\b/,
+  ferreterias: /\b(carros?|autos?|enderezado|chapa)\b/,
+  talleres: /\b(bicicletas?|bicis?|cletas?)\b/,
+  tiendas: /\b(reparar|reparacion|arreglar|arreglos|costura|lavar|lavado|tecnico|personalizad[oa]s?|mascotas?)\b/,
+  transporte: /\b(al aeropuerto|turismo|privado|mascotas?)\b/,
+  farmacias: /\b(alternativa|estetica|general)\b/,
+  cafes: /\b(gourmet|clases?|curso)\b/,
+  tramites: /\bgestor(ia)?\b/,
+  hospedaje: /\b(perros?|gatos?|mascotas?)\b/,
+};
+/** Section words that only count when they are the whole search: inside a phrase they usually describe something else. */
+const NEVER_INSIDE_A_PHRASE = new Set(["a domicilio", "delivery", "tienda", "comer", "electronica", "spinning"]);
+
 const termsBySection = new Map<string, string[]>();
 function sectionTerms(section: string): string[] {
   let terms = termsBySection.get(section);
@@ -108,16 +126,17 @@ export type DirectorySectionSuggestion = { section: string; label: string };
  * request. At most `limit`, best match first, in the order of `enabled`.
  */
 export function suggestDirectorySections(text: string, enabled: readonly string[], locale: string, limit = 3): DirectorySectionSuggestion[] {
-  const q = normalizeIntentText(text);
+  const q = stripSearchNoise(text);
   if (q.length < 3 || !enabled.length) return [];
   const scored: { section: string; score: number; order: number }[] = [];
   enabled.forEach((section, order) => {
-    if (!DIRECTORY_SECTION_LABELS[section]) return;
+    if (!DIRECTORY_SECTION_LABELS[section] || NOT_THIS_SECTION[section]?.test(q)) return;
     let score = 0;
     for (const term of sectionTerms(section)) {
       if (term === q) score = Math.max(score, 4);
       else if (term.startsWith(q)) score = Math.max(score, 3);
-      else if (` ${q} `.includes(` ${term} `) && term.length >= 4) score = Math.max(score, 2);
+      // The longer the matched words, the more specific («tour de café» is a tour, not a café).
+      else if (` ${q} `.includes(` ${term} `) && term.length >= 4 && !NEVER_INSIDE_A_PHRASE.has(term)) score = Math.max(score, 2 + term.length / 1000);
     }
     if (score > 0) scored.push({ section, score, order });
   });
@@ -231,14 +250,21 @@ const KEPT_AS_QUERY = new Set([
   "fischel", "sucre", "automercado", "maxi pali", "pali", "masxmenos", "walmart", "megasuper", "perimercados", "pricesmart",
   "heladeria", "panaderia", "panaderias", "reposteria", "pasteleria", "cerveceria", "yoga", "canopy", "museo", "museos", "zoologico",
   "glamping", "camping", "hostal", "hostel", "cajero", "cajeros", "atm", "casa de cambio",
+  // 2026-12-10: dishes, chains and names people look for inside the section.
+  "tacos", "ceviche", "parrillada", "churrasco", "pastas", "mariscos", "hamburguesas", "pollo asado", "helados", "postres",
+  "maxipali", "epa", "el lagar", "bcr", "bac", "bac credomatic", "banco nacional", "banco de costa rica", "banco popular", "scotiabank",
+  "davivienda", "promerica", "multiplaza", "city mall", "lincoln plaza", "paseo de las flores", "terramall", "motel", "rafting",
+  "zumba", "boxeo", "ccss", "ice", "aya", "ins", "cosevi",
 ].map(normalizeIntentText));
-const CONNECTORS = new Set(["en", "de", "del", "la", "el", "los", "las", "cerca", "near", "in", "the", "y", "and", "a", "por", "un", "una"]);
+const CONNECTORS = new Set(["en", "de", "del", "la", "el", "los", "las", "cerca", "near", "in", "the", "y", "and", "a", "por", "un", "una", "mi", "donde", "comprar", "hay", "busco", "necesito", "ocupo"]);
 
 /** Text query for a section page: what is left once the section's own words are removed («farmacia en Heredia» → «heredia»). */
 export function directorySectionQuery(section: string, text: string): string {
-  const typed = normalizeIntentText(text);
+  // «cerca de mí», «abierto ahora», «24 horas» are not words of any place: the list would come back empty.
+  const typed = stripSearchNoise(text, false);
   if (!typed) return "";
-  if (KEPT_AS_QUERY.has(typed)) return text.trim();
+  const original = typed === normalizeIntentText(text) ? text.trim() : typed;
+  if (KEPT_AS_QUERY.has(typed)) return original;
   const terms = sectionTerms(section);
   // Half-typed section word («farm», «gasol»): it only chose the section.
   if (terms.some((term) => term.startsWith(typed))) return "";
@@ -251,7 +277,7 @@ export function directorySectionQuery(section: string, text: string): string {
   }
   const words = padded.trim().split(/\s+/).filter((word) => word && !CONNECTORS.has(word));
   if (!words.length) return "";
-  return removed ? words.join(" ") : text.trim();
+  return removed ? words.join(" ") : original;
 }
 
 export type DirectoryLocation = { provinceId?: string | null; cantonId?: string | null; lat?: number | null; lng?: number | null };

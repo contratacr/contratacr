@@ -1,6 +1,7 @@
 import { hasBrokenVisibleText, repairVisibleText } from "@/lib/text/repair-visible-text";
 import { SERVICE_SEARCH_ALIASES } from "@/lib/data/service-search-aliases";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
+import { normalizeIntentText, stripSearchNoise } from "@/lib/directory/vertical-vocabulary";
 
 export type CategoryItem = {
   id: string;
@@ -1413,6 +1414,12 @@ function termsForCategory(item: CategoryItem & { groupId: string; groupLabel: st
   ];
 }
 
+/** The query without «cerca de mí», «24 horas» or a trailing «en <cantón>»; untouched when it has none. */
+function withoutSearchNoise(query: string): string {
+  const stripped = stripSearchNoise(query);
+  return stripped === normalizeIntentText(query) ? query.trim() : stripped;
+}
+
 /**
  * Resolve explicit service language without fuzzy scoring. Natural examples
  * remain authoritative even when wrapped in a greeting, quantity or question.
@@ -1421,7 +1428,7 @@ export function resolveStrongCategoryIntent(
   query: string,
   locale?: string,
 ): (CategoryItem & { groupId: string; groupLabel: string }) | null {
-  const raw = query.trim();
+  const raw = withoutSearchNoise(query);
   if (raw.length < 2) return null;
   const pool = getAllCategories();
   const comparable = (value: string) =>
@@ -1467,7 +1474,7 @@ export function resolveStrongCategoryIntent(
 }
 
 export function resolveCategoryIntent(query: string, locale?: string): (CategoryItem & { groupId: string; groupLabel: string }) | null {
-  const raw = query.trim();
+  const raw = withoutSearchNoise(query);
   if (raw.length < 2) return null;
   const pool = getAllCategories();
   const q = normalizeText(raw);
