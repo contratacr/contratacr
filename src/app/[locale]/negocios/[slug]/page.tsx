@@ -236,7 +236,8 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
      <p className="max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155]">{aboutText}</p>
      <p className="text-xs text-[#68778d]">{en?'Written by the business.':'Escrito por el negocio.'}</p></section>:null,
    offers:published&&offersRes&&!offersRes.error&&Array.isArray(offersRes.data)&&offersRes.data.length?<PlaceOffers offers={offersRes.data as PublicOffer[]} locale={locale}/>:null,
-   checkin:published&&!managesHere?<PlaceCheckin slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref}/>:null,
+   // Check-in only where it gives something (owner 2026-12-10, «¿se necesita?»): a place with an offer «al hacer check-in».
+   checkin:published&&!managesHere&&offersRes&&!offersRes.error&&Array.isArray(offersRes.data)&&(offersRes.data as PublicOffer[]).some(o=>o.onCheckin)?<PlaceCheckin slug={slug} locale={locale} signedIn={!!user} loginHref={loginHref}/>:null,
    message:takesMessages?<PlaceMessageBox slug={slug} placeName={place.name} locale={locale} signedIn={!!user} loginHref={loginHref}/>:null,
    top:managesHere?<div data-place-manage className="flex flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-[#F7FAFC] p-4 text-[#162543] sm:flex-row sm:items-center sm:justify-between">
      <p className="text-sm">{en?'You manage this page. Update contact details, hours, menu, reservations and events for free.':'Usted administra esta ficha. Actualice gratis el contacto, el horario, el menú, las reservas y los eventos.'}</p>

@@ -931,3 +931,7 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - La API /api/pro/demo acepta «destino». Solo permite rutas /dashboard/pro o /dashboard/profesional; cualquier otra cae en /dashboard/pro.
 - Sigue apagado en producción (PRO_DEMO_ENABLED).
 - Probar en el iPhone con la sesión cerrada: Herramientas → Finanzas → Facturas. Debe abrirse Facturas con el aviso de demostración arriba.
+
+## 2026-12-10 — Check-in solo donde sirve
+- La caja «Estoy aquí» / «Inicie sesión para hacer check-in» de la ficha de un negocio solo aparece si el negocio tiene una oferta «al hacer check-in». Sin esa oferta no se muestra, ni con sesión ni sin ella.
+- Probar: un negocio sin ofertas (no sale) y uno con una oferta marcada «al hacer check-in» (sí sale).
