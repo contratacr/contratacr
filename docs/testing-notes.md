@@ -1069,3 +1069,24 @@ Specs que hay que actualizar:
 Qué cambió: cada servicio (280 ids del catálogo y del árbol de grupos) tiene ahora su propio ícono de lucide en `src/lib/data/category-icons.ts`. Antes mostraba el ícono de su grupo, por eso Electricidad, Plomería, Cerrajería, etc. tenían el sillón de Hogar. `categoryIcon(id)` usa ese mapa primero y cae al ícono del grupo solo para categorías personalizadas del admin. `treeServiceIcon` (lista de /servicios con directorio activo) usa el ícono propio del servicio, salvo que la categoría sea una sección de negocios (ahí manda el ícono de la sección). La tarjeta de proyectos usa el ícono del servicio del proyecto. Las fichas de grupo conservan su ícono. Secciones: Salud pasa de corazón a estetoscopio y la subcategoría Sándwiches de huevo frito a sándwich. Tabla completa en `docs/iconos-servicios.md`.
 
 Qué mirar: (1) /servicios y la búsqueda: Electricidad con rayo, Plomería con regadera, Pintura con rodillo, Cerrajería con llave, Mudanzas con camión, Veterinaria con huella; ningún servicio de Hogar con sillón salvo tapicería y muebles. (2) Chips de la portada, tarjetas de proyectos y pines del mapa de un servicio: mismo ícono que en la lista. (3) Mapa de salud: pin con estetoscopio. (4) Que los íconos nuevos se vean claros a 15 px en los pines (Gauge, Frame y Cog son los más abstractos). (5) Servicios con ícono repetido a propósito: Droplets (riego, lavado de vehículos), Hammer (carpintería, ferreterías), Languages (clases de idiomas).
+
+## 2026-12-10 — Preguntas de cotización por servicio
+
+Qué cambió:
+- «Solicitar cotización» y «Publicar solicitud» ya hacen preguntas propias de cada servicio. Antes había 16 conjuntos y la mayoría de los servicios caía en el genérico. Ahora hay 73 conjuntos y los 172 servicios que aceptan solicitudes tienen el suyo, en `src/lib/projects/guided-questions.ts`.
+- La fecha agrega «Próximas 2 semanas» y «Solo estoy cotizando». Eventos y viajes preguntan «¿Cuándo es la fecha?» y clases o salud preguntan «¿Cuándo quiere empezar?».
+- Plomería sigue con 3 preguntas y los mismos ids.
+- Si el texto «Algo más» no cabe en el WhatsApp, se acorta con «…» y las respuestas no se cortan.
+- Pasaron a un conjunto nuevo: pisos, soldadura y herrería, tapicería, lavado de alfombras y de muebles, plantas eléctricas e ingeniería eléctrica.
+- Detalle por conjunto en `docs/preguntas-cotizacion.md`.
+
+Prueba manual (test, teléfono):
+1. Perfil de un electricista › «Solicitar cotización». Debe preguntar qué necesita (incluye «Cargador de carro eléctrico»), dónde es, quién pone los materiales y para cuándo. Enviar por WhatsApp: el mensaje lista las 4 respuestas, la zona y «Algo más», y termina con «¿Me puede indicar un precio aproximado…?».
+2. Repetir con mecánica (tipo de vehículo y «No se mueve, necesita grúa»), limpieza (cierra con «¿Cada cuánto?»), tutorías (materia, nivel y modalidad), organización de eventos («¿Cuándo es la fecha?»), odontología y psicología (sin opción de emergencia).
+3. Plomería: las 3 preguntas de siempre. Elegir «Una fuga o goteo» › el título de la solicitud debe ser «Plomería: una fuga o goteo».
+4. Revisar en el teléfono que ninguna opción se corte. La más larga es «Anuncios en Facebook, Instagram o Google» (marketing digital).
+5. Escribir un «Algo más» muy largo y enviar por WhatsApp: el mensaje no pasa de 700 caracteres y la última línea es la pregunta del precio.
+6. Inglés (/en): las mismas preguntas traducidas.
+7. Una solicitud vieja de pisos o herrería: el profesional ve menos respuestas que antes. La fecha sí aparece.
+
+Specs: no se espera ningún cambio. `pro-solicitudes-propuestas` usa plumbing (issue, area, when; leak, bathroom, unclog, kitchen, install, outside, this_week, today, this_month), y esos ids y los textos «Una fuga», «Baño», «Instalación» y «Afuera o jardín» siguen.
