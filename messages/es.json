@@ -2988,7 +2988,7 @@
   },
   "landing": {
     "hero": {
-      "searchPlaceholder": "¿Qué está buscando?",
+      "searchPlaceholder": "¿Qué necesita hoy?",
       "servicesLabel": "Servicios",
       "serviceLabel": "Servicio",
       "searchPlaceholderShort": "¿Qué necesita?",
@@ -2999,7 +2999,7 @@
       "publiqueSolicitud": "Publique una solicitud",
       "titularDirectorio": "Lo que necesita, cerca de usted",
       "subtituloDirectorio": "Servicios y negocios de Costa Rica, con reseñas reales",
-      "placeholderDirectorio": "¿Qué está buscando?",
+      "placeholderDirectorio": "¿Qué necesita hoy?",
       "ejemplosBusqueda": [
         "electricidad",
         "plomería",

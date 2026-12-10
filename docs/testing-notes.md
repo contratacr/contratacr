@@ -1341,3 +1341,5 @@ Pruebas por actualizar (no se editaron):
 - borrador-sin-sesion.spec.ts 105: `getByText("Seleccione un servicio")` pasa a «Seleccione una categoría» con el directorio encendido.
 - marketplace-editors.spec.ts 197: el mismo cambio.
 - Marcadores: `[data-chip-row="jobs|offers|requests"] [data-chip="filters"]` (hay uno de teléfono y uno de computadora; usar el visible), `[data-filter-group="sort|category|province|type|experience|employment|workplace|discount|date"]`, `[data-type-option]`, `[data-experience-option]`, `[data-employment-option]`, `[data-workplace-option]`. `[data-solicitudes-filtros]` no existe con menos de 10 solicitudes.
+
+- El buscador dice «¿Qué necesita hoy?» (portada, barra, Categorías).

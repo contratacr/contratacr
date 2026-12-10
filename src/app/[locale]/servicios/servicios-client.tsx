@@ -202,7 +202,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
   const servicesTitle = en ? "Categories" : "Categorías";
-  const serviceSearchPlaceholder = locale === "en" ? "What are you looking for?" : "¿Qué está buscando?";
+  const serviceSearchPlaceholder = locale === "en" ? "What do you need today?" : "¿Qué necesita hoy?";
   const serviceResultsTitle = locale === "en" ? "Matching categories" : "Categorías encontradas";
   const allCategoriesTitle = en ? "All services" : "Todos los servicios";
 
