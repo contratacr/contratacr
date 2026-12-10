@@ -310,6 +310,8 @@ jobs:
           DIR_CLAIM_OTP_PEPPER: ${{ secrets.DIR_CLAIM_OTP_PEPPER }}
           DIR_VISITOR_PEPPER: ${{ secrets.DIR_VISITOR_PEPPER }}
           RATE_LIMIT_PEPPER: ${{ secrets.RATE_LIMIT_PEPPER }}
+          # Pro e-invoicing (2026-12-10): AES-256-GCM key for each business's Hacienda credentials. Set only in the test environment.
+          PRO_HACIENDA_CREDENTIALS_KEY: ${{ secrets.PRO_HACIENDA_CREDENTIALS_KEY }}
         run: |
           node - <<'NODE'
           const fs = require("node:fs");
@@ -353,7 +355,8 @@ jobs:
             "EMAIL_MODE",
             "DIR_CLAIM_OTP_PEPPER",
             "DIR_VISITOR_PEPPER",
-            "RATE_LIMIT_PEPPER"
+            "RATE_LIMIT_PEPPER",
+            "PRO_HACIENDA_CREDENTIALS_KEY"
           ];
           const secrets = {};
           for (const name of names) {

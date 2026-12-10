@@ -87,8 +87,9 @@ export const providerRegistry:Record<IntegrationProvider,ProviderDescriptor>={
   name:{es:'Hacienda · Comprobantes electrónicos (ATV)',en:'Hacienda · Electronic invoices (ATV)'},
   purpose:{es:'Emitir Factura Electrónica, Tiquete y Nota de crédito v4.4 desde sus borradores.',en:'Issue v4.4 electronic invoices, tickets and credit notes from your drafts.'},
   env:{
-   sandbox:['PRO_HACIENDA_SANDBOX_USERNAME','PRO_HACIENDA_SANDBOX_PASSWORD','PRO_HACIENDA_SANDBOX_P12_PATH','PRO_HACIENDA_SANDBOX_P12_PIN'],
-   production:['PRO_HACIENDA_PROD_USERNAME','PRO_HACIENDA_PROD_PASSWORD','PRO_HACIENDA_PROD_P12_PATH','PRO_HACIENDA_PROD_P12_PIN'],
+   // 2026-12-10: only the server key that encrypts each business's own ATV credentials (Integraciones › Hacienda).
+   sandbox:['PRO_HACIENDA_CREDENTIALS_KEY'],
+   production:['PRO_HACIENDA_CREDENTIALS_KEY'],
    optional:['PRO_HACIENDA_SANDBOX_TOKEN_URL','PRO_HACIENDA_SANDBOX_CLIENT_ID','PRO_HACIENDA_SANDBOX_API_URL'],
   },
   docs:['https://www.hacienda.go.cr/docs/ANEXOS_Y_ESTRUCTURAS_V4.4.pdf','https://www.hacienda.go.cr/docs/ComprobantesElectronicosAPI.html'],

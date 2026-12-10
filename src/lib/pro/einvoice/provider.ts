@@ -1,8 +1,9 @@
 /**
  * Ronda F2-A: electronic-invoice PROVIDER adapter (row 58). One interface, three implementations:
  *  * `mock`             — deterministic local simulator of Hacienda's asynchronous flow (mock-provider.ts). Default.
- *  * `hacienda-sandbox` — Hacienda's test environment («recepción sandbox») through the existing ATV client;
- *                         refuses unless every env var below exists (stub-providers.ts).
+ *  * `hacienda-sandbox` — Hacienda directly (sandbox, or production when live is allowed) through the existing ATV
+ *                         client, with EACH business's own ATV user/password and .p12 (2026-12-10, stored encrypted in
+ *                         pro_hacienda_credentials); refuses without PRO_HACIENDA_CREDENTIALS_KEY or those credentials.
  *  * `gti`              — GTI as an authorised provider; refuses until the owner signs the contract and supplies the
  *                         API contract and keys (stub-providers.ts).
  *
@@ -21,8 +22,8 @@ export type EinvoiceEnv=Record<string,string|undefined>;
 /** Env names the owner must provide (documented in docs/pro/einvoice-pipeline-local.md). Never printed. */
 export const EINVOICE_ENV={
  selector:'PRO_EINVOICE_PROVIDER',mode:'PRO_EINVOICE_MODE',liveConfirmed:'PRO_EINVOICE_LIVE_CONFIRMED',
- 'hacienda-sandbox':{sandbox:['PRO_HACIENDA_SANDBOX_USERNAME','PRO_HACIENDA_SANDBOX_PASSWORD','PRO_HACIENDA_SANDBOX_P12_PATH','PRO_HACIENDA_SANDBOX_P12_PIN'],
-  live:['PRO_HACIENDA_PROD_USERNAME','PRO_HACIENDA_PROD_PASSWORD','PRO_HACIENDA_PROD_P12_PATH','PRO_HACIENDA_PROD_P12_PIN']},
+ // 2026-12-10: Hacienda directo needs only the server encryption key; each business enters its own credentials.
+ 'hacienda-sandbox':{sandbox:['PRO_HACIENDA_CREDENTIALS_KEY'],live:['PRO_HACIENDA_CREDENTIALS_KEY']},
  gti:{sandbox:['PRO_GTI_SANDBOX_API_URL','PRO_GTI_SANDBOX_API_KEY','PRO_GTI_SANDBOX_COMPANY_ID'],live:['PRO_GTI_API_URL','PRO_GTI_API_KEY','PRO_GTI_COMPANY_ID']},
 } as const;
 

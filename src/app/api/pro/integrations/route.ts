@@ -2,7 +2,7 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {integrationMutationSchema,integrationProviders,providerConfig,providerRegistry,type IntegrationConnection} from '@/lib/pro/integrations/registry';
 import {envPresence,productionAllowed,resolveMode} from '@/lib/pro/integrations/server';
-import {testHacienda} from '@/lib/pro/integrations/hacienda/service';
+import {haciendaMode,testHacienda} from '@/lib/pro/integrations/hacienda/service';
 import {MockProcessor,MOCK_CARDS} from '@/lib/pro/integrations/payments/mock';
 import {logOutbound} from '@/lib/pro/integrations/server';
 import {testRound6bProvider,testRound6cProvider,testRound6dProvider} from '@/lib/pro/integrations/self-test';
@@ -25,9 +25,11 @@ export async function GET(req:Request){
   const a=await proActor(req);if(a.error)return a.error;const raw=proQuery(req);if(!raw||Object.keys(raw).length)return proFail(400,'Consulta inválida.');
   const result=await a.db.rpc('pro_integration_read',{p_actor:a.user.id});if(result.error)return integrationError(result.error);
   const data=result.data as {connections:IntegrationConnection[];history:unknown[];requests:unknown[];webhooks:unknown[]};
+  // 2026-12-10: Hacienda also needs this business's own credentials (pro_hacienda_credentials) for a real mode.
+  const hacienda=await haciendaMode(a.db,a.user.id);
   const providers=integrationProviders.map(id=>{
    const connection=data.connections.find(row=>row.provider===id)!,descriptor=providerRegistry[id];
-   const resolved=resolveMode(id,connection.enabled?connection.mode:'disabled');
+   const resolved=id==='hacienda'?hacienda:resolveMode(id,connection.enabled?connection.mode:'disabled');
    return {id,kind:descriptor.kind,name:descriptor.name,purpose:descriptor.purpose,docs:descriptor.docs,connection:{...connection,config:providerConfig(id,connection.config)},resolved,env:envPresence(id)};
   });
   return Response.json({providers,productionAllowed:productionAllowed(),history:data.history,requests:data.requests,webhooks:data.webhooks},{headers});
@@ -51,10 +53,10 @@ export async function POST(req:Request){
   if(body.action==='test'){
    const read=await a.db.rpc('pro_integration_read',{p_actor:a.user.id});if(read.error)return integrationError(read.error);
    const connection=(read.data as {connections:IntegrationConnection[]}).connections.find(row=>row.provider===body.provider)!;
-   const resolved=resolveMode(body.provider,connection.enabled?connection.mode:'disabled');
+   const resolved=body.provider==='hacienda'?await haciendaMode(a.db,a.user.id):resolveMode(body.provider,connection.enabled?connection.mode:'disabled');
    // Round 6C: every outcome carries its English text too («Probar conexión» in the EN interface).
    let outcome:{ok:boolean;message:string;en:string};
-   if(resolved.status!=='ready')outcome=resolved.status==='missing_keys'?{ok:false,message:'Faltan variables de entorno para este modo en el servidor.',en:'Environment variables for this mode are missing on the server.'}:resolved.status==='production_refused'?{ok:false,message:'Producción no habilitada en este servidor.',en:'Production is not enabled on this server.'}:{ok:false,message:'Integración desactivada.',en:'Integration disabled.'};
+   if(resolved.status!=='ready')outcome=resolved.status==='missing_keys'?body.provider==='hacienda'?{ok:false,message:'Faltan las credenciales de Hacienda de su empresa para este modo, o la llave del servidor para guardarlas.',en:'Your company\'s Hacienda credentials for this mode are missing, or the server key to store them.'}:{ok:false,message:'Faltan variables de entorno para este modo en el servidor.',en:'Environment variables for this mode are missing on the server.'}:resolved.status==='production_refused'?{ok:false,message:'Producción no habilitada en este servidor.',en:'Production is not enabled on this server.'}:{ok:false,message:'Integración desactivada.',en:'Integration disabled.'};
    else if(body.provider==='hacienda')outcome=await testHacienda(a.db,a.user.id,resolved.mode);
    else if(body.provider==='ai'||body.provider==='transcription')outcome=await testRound6cProvider(a.db,a.user.id,body.provider,resolved.mode);
    else if(body.provider==='marketing_email'||body.provider==='meta_ads'||body.provider==='google_ads'||body.provider==='product_clipper'||body.provider==='site_domain')outcome=await testRound6dProvider(a.db,a.user.id,body.provider,resolved.mode);

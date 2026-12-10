@@ -12,7 +12,7 @@ Ya está programado todo lo necesario para emitir comprobantes electrónicos de 
 | **Pruebas del proveedor** (`sandbox`) | Usa el ambiente de pruebas real de Hacienda (`recepcion-sandbox`) o de Tilopay, con su llave criptográfica y usuario de pruebas. Sin validez fiscal ni dinero real. | Solo si usted lo elige en Empresa › Integraciones **y** el servidor tiene todas las variables de ese modo. Si falta una, la emisión o el cobro se detienen con el aviso «Faltan claves en el servidor» (nunca se usa la simulación a escondidas). |
 | **Producción** | Comprobantes con validez fiscal y cobros reales. | **Nunca se activa sola.** Requiere, al mismo tiempo: (1) la variable `PRO_INTEGRATIONS_ALLOW_PRODUCTION=1` en el servidor, (2) que usted elija «Producción» y escriba `ACTIVAR PRODUCCION`, y (3) su autorización expresa para esa activación concreta. Sin la variable, el servidor la rechaza. |
 
-Las claves **solo** van en variables de entorno del servidor. Nunca en la base de datos, en el código, en la pantalla ni en un correo. La pantalla de Integraciones solo muestra el **nombre** de cada variable y si está configurada o no.
+Las claves de los proveedores van en variables de entorno del servidor, nunca en el código, en la pantalla ni en un correo. La pantalla de Integraciones solo muestra el **nombre** de cada variable y si está configurada o no. **Excepción (2026-12-10): Hacienda.** Las credenciales del ATV de cada negocio se ingresan en la pantalla y se guardan **cifradas** en `pro_hacienda_credentials` (migración 730); nunca se vuelven a mostrar.
 
 ## 1. Hacienda (factura electrónica, tiquete y nota de crédito)
 
@@ -22,22 +22,23 @@ Las claves **solo** van en variables de entorno del servidor. Nunca en la base d
 3. En la misma sección genere la **contraseña de pruebas del API de recepción**. El usuario tiene la forma `cpf-01-1234-5678@stag.comprobanteselectronicos.go.cr` (física) o `cpj-3-101-123456@stag.comprobanteselectronicos.go.cr` (jurídica).
 4. Confirme con su contador el **código de actividad económica** (6 dígitos), la ubicación (provincia, cantón y distrito según el Registro Único Tributario) y los códigos CAByS de sus servicios.
 
-### Variables del servidor (modo pruebas)
+### Credenciales (desde el 2026-12-10: por negocio, en la pantalla)
+Cada negocio envía sus comprobantes **directo a Hacienda** con **sus propias** credenciales. Ya no se usan
+`PRO_HACIENDA_SANDBOX_USERNAME`, `…_PASSWORD`, `…_P12_PATH`, `…_P12_PIN` ni sus equivalentes `PROD` (ninguna prueba dependía
+de sus valores, así que no quedó un respaldo por variables de entorno). El servidor solo necesita:
+
 | Variable | Qué poner |
 |---|---|
-| `PRO_HACIENDA_SANDBOX_USERNAME` | Usuario del API de pruebas (paso 3) |
-| `PRO_HACIENDA_SANDBOX_PASSWORD` | Contraseña del API de pruebas |
-| `PRO_HACIENDA_SANDBOX_P12_PATH` | Ruta completa del archivo `.p12` de pruebas en el servidor |
-| `PRO_HACIENDA_SANDBOX_P12_PIN` | PIN de esa llave |
+| `PRO_HACIENDA_CREDENTIALS_KEY` | 32 bytes aleatorios en base64 (`openssl rand -base64 32`). Cifra (AES-256-GCM) la contraseña, la llave `.p12` y el PIN de cada negocio. Si se pierde, cada negocio debe volver a ingresar sus credenciales. |
 | `PRO_HACIENDA_SANDBOX_TOKEN_URL` (opcional) | Solo si Hacienda cambia la dirección del token. Predeterminada: `https://idp.comprobanteselectronicos.go.cr/auth/realms/rut-stag/protocol/openid-connect/token` |
 | `PRO_HACIENDA_SANDBOX_CLIENT_ID` (opcional) | Predeterminado `api-stag` |
 | `PRO_HACIENDA_SANDBOX_API_URL` (opcional) | Predeterminada `https://api.comprobanteselectronicos.go.cr/recepcion-sandbox/v1/` |
 
-Para producción son las mismas cuatro con `PROD` en lugar de `SANDBOX` (`PRO_HACIENDA_PROD_USERNAME`, `…_PASSWORD`, `…_P12_PATH`, `…_P12_PIN`), con la llave y contraseña de **producción** del ATV.
-
 ### Pasar a modo pruebas
-1. Ponga las variables en el archivo de entorno del servidor local (no en el repositorio) y reinicie el servidor.
-2. En **Empresa › Integraciones › Hacienda** abra «Variables del servidor»: las cuatro deben decir «configurada».
+1. Con `PRO_HACIENDA_CREDENTIALS_KEY` en el servidor, entre a **Empresa › Integraciones › Hacienda** (dueño o Administrador).
+2. En «Credenciales de Hacienda de su empresa» elija «Pruebas», escriba el usuario y la contraseña de la API, elija el `.p12`
+   y su PIN, y pulse **Guardar y verificar**. El servidor abre la llave con el PIN antes de guardar y muestra
+   «Configurado · cédula … · vence el …».
 3. Elija «Pruebas del proveedor». El estado debe quedar «Listo». Pulse **Probar conexión**: en pruebas solo se autentica con Hacienda (no envía ningún comprobante).
 4. Complete **Datos del emisor para Hacienda** (identificación, nombre, actividad, ubicación, correo, sucursal `001`, terminal `00001`, «Proveedor de sistemas»: su propia identificación si el sistema es propio).
 5. En un borrador: «Editar detalle de factura» (cada línea con CAByS, unidad e IVA), condición de venta y medio de pago; luego **Comprobante electrónico › Emitir factura** (o tiquete). Use «Consultar estado» hasta ver «Aceptado» o «Rechazado».

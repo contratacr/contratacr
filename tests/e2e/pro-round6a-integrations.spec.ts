@@ -41,7 +41,9 @@ for(const language of ['es','en'] as const)test(`Round 6A: integrations page and
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_company',empresa:'integraciones'}));
   const root=page.locator('[data-company-integrations]');await expect(root).toBeVisible({timeout:90000});
   for(const provider of ['hacienda','tilopay']){const card=root.locator(`[data-integration="${provider}"]`);await expect(card).toHaveAttribute('data-integration-mode','mock');await expect(card).toHaveAttribute('data-integration-status','ready');await expect(card.locator('[data-integration-set-mode="production"]')).toBeDisabled();}
-  await expect(root.locator('[data-integration="hacienda"] [data-integration-env="PRO_HACIENDA_SANDBOX_P12_PATH"]')).toHaveAttribute('data-present','false');
+  // 2026-12-10: Hacienda needs only the credentials key on the server (listed once per real mode).
+  const haciendaKey=root.locator('[data-integration="hacienda"] [data-integration-env="PRO_HACIENDA_CREDENTIALS_KEY"]');await expect(haciendaKey).toHaveCount(2);
+  for(const row of await haciendaKey.all())await expect(row).toHaveAttribute('data-present','false');
   await root.locator('[data-integration="hacienda"] [data-integration-test]').click();
   await expect(root.locator('[data-integration="hacienda"] [data-integration-test-result="ok"]')).toBeVisible({timeout:60000});
   await root.locator('[data-integration="tilopay"] [data-integration-test]').click();

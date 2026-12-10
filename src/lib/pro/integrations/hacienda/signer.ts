@@ -7,7 +7,7 @@ import {XML_DECLARATION} from './xml';
  * RSA-SHA256, SHA-256 digests, exclusive C14N, policy = Hacienda's resolution PDF.
  * - MockSigner (mock mode): same structure and REAL digests, but SignatureValue/certificate are marked as a
  *   local simulation — Hacienda would reject it, by design.
- * - XadesSigner (sandbox/production): RSA key + certificate from the .p12 named by env vars (pkcs12.ts).
+ * - XadesSigner (sandbox/production): RSA key + certificate from the business's own .p12 (pkcs12.ts, credentials.ts).
  * Every element below is written already in exclusive-canonical form, so the digests are computed over
  * exactly the bytes that a C14N verifier reproduces.
  */

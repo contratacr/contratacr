@@ -200,5 +200,31 @@ try{
  assert.equal((await one("select count(*)::int n from pg_constraint where conrelid='public.pro_einvoice_documents'::regclass and conname like 'pro_einvoice_f2a_%'")).n,5,'named checks are not duplicated');
  const r2=await mutate(reserve(await draft()));assert.match(r2.consecutivo,/^0010000101\d{10}$/,'still works after reapply');
  pass('due retries, receipts, other company / no Pro 42501, RLS + service_role only, trigger functions not callable, idempotent reapply');
+ // 2026-12-10: migration 730, each business's own Hacienda credentials (encrypted envelopes; status never has secrets).
+ const credentialsSql=await readFile(new URL('supabase/migrations/730_pro_hacienda_credentials.sql',root),'utf8');
+ await db.exec(credentialsSql);
+ const env=(seed)=>'v1.'+'A'.repeat(16)+'.'+seed.repeat(30);
+ const credInput={environment:'sandbox',username:'cpj-3-101-123456@stag.comprobanteselectronicos.go.cr',passwordEnc:env('P'),p12Enc:env('Q'),pinEnc:env('R'),certificateSubject:'C=CR, serialNumber=CPJ-3-101-123456',certificateIdNumber:'3101123456',certificateExpiresAt:'2027-12-10T00:00:00Z'};
+ const status=(await one('select pro_hacienda_credentials_save($1,$1,$2) v',[owner,credInput])).v;
+ assert.equal(status.length,1);assert.deepEqual(Object.keys(status[0]).sort(),['certificateExpiresAt','certificateIdNumber','certificateSubject','createdAt','environment','updatedAt']);
+ assert.ok(!JSON.stringify(status).includes('stag.')&&!JSON.stringify(status).includes(env('P')),'status read has no username or envelopes');
+ await one('select pro_hacienda_credentials_save($1,$1,$2) v',[owner,{...credInput,passwordEnc:env('S')}]);
+ assert.equal((await one('select count(*)::int n from pro_hacienda_credentials where owner_id=$1',[owner])).n,1,'save replaces the environment row');
+ assert.equal((await one('select pro_hacienda_credentials_secret($1,$2) v',[owner,'sandbox'])).v.passwordEnc,env('S'));
+ assert.equal((await one('select pro_hacienda_credentials_secret($1,$2) v',[rival,'sandbox'])).v,null,'another company sees nothing');
+ await assert.rejects(()=>db.query('select pro_hacienda_credentials_save($1,$1,$2)',[owner,{...credInput,passwordEnc:'texto en claro'}]),code('23514'),'plain text never lands');
+ await assert.rejects(()=>db.query('select pro_hacienda_credentials_save($1,$1,$2)',[owner,{...credInput,environment:'otro'}]),code('22023'));
+ await assert.rejects(()=>db.query('select pro_hacienda_credentials_status($1)',[stranger]),code('42501'));
+ await db.exec(`set role authenticated;select set_config('request.jwt.claim.sub','${owner}',false);`);
+ await assert.rejects(()=>db.query('select * from pro_hacienda_credentials'),code('42501'));
+ await db.exec('reset role');
+ assert.equal((await one("select relrowsecurity v from pg_class where oid='public.pro_hacienda_credentials'::regclass")).v,true,'credentials RLS');
+ for(const fn of ['pro_hacienda_credentials_status(uuid)','pro_hacienda_credentials_save(uuid,uuid,jsonb)','pro_hacienda_credentials_delete(uuid,text)','pro_hacienda_credentials_secret(uuid,text)'])
+  for(const [role,yes] of [['anon',false],['authenticated',false],['service_role',true]])assert.equal((await one('select has_function_privilege($1,$2,$3) v',[role,'public.'+fn,'EXECUTE'])).v,yes,role+' '+fn);
+ await db.exec(credentialsSql);
+ assert.equal((await one('select pro_hacienda_credentials_secret($1,$2) v',[owner,'sandbox'])).v.passwordEnc,env('S'),'idempotent reapply keeps credentials');
+ assert.deepEqual((await one('select pro_hacienda_credentials_delete($1,$2) v',[owner,'sandbox'])).v,[]);
+ assert.deepEqual((await one('select pro_hacienda_credentials_delete($1,$2) v',[owner,'sandbox'])).v,[],'delete is idempotent');
+ pass('hacienda credentials (730): envelopes only, status without secrets, replace per environment, other company / no Pro, RLS + service_role only, idempotent');
  console.log(`${checks} e-invoice pipeline contract groups passed; in-memory PGlite only.`);
 }finally{await db.close();}

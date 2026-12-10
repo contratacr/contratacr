@@ -1090,3 +1090,28 @@ Prueba manual (test, teléfono):
 7. Una solicitud vieja de pisos o herrería: el profesional ve menos respuestas que antes. La fecha sí aparece.
 
 Specs: no se espera ningún cambio. `pro-solicitudes-propuestas` usa plumbing (issue, area, when; leak, bathroom, unclog, kitchen, install, outside, this_week, today, this_month), y esos ids y los textos «Una fuga», «Baño», «Instalación» y «Afuera o jardín» siguen.
+
+## 2026-12-10 — Facturación electrónica: credenciales de Hacienda por negocio
+
+Decisión del dueño: Pro envía los comprobantes directo a Hacienda (sin GTI), a nombre de cada negocio, con el usuario y la contraseña de la API del ATV y la llave criptográfica (.p12 + PIN) de ese negocio. Antes el servidor usaba un solo emisor desde variables de entorno y leía el .p12 del disco (no funciona en Cloudflare Workers).
+
+- Migración nueva `730_pro_hacienda_credentials.sql` (no aplicada en ninguna base remota): tabla `pro_hacienda_credentials` por dueño y ambiente (`sandbox` / `production`), contraseña, .p12 y PIN cifrados (AES-256-GCM con `PRO_HACIENDA_CREDENTIALS_KEY`), cédula, sujeto y vencimiento del certificado. RLS sin políticas, solo `service_role`.
+- Ruta nueva `/api/pro/integrations/hacienda-credentials` (GET estado, POST `save` / `delete`). Solo dueño o Administrador. Nunca devuelve usuario, contraseña, llave ni PIN.
+- Pantalla: Empresa › Integraciones › Hacienda › «Credenciales de Hacienda de su empresa».
+- La firma y el envío leen las credenciales del negocio desde la base. Ya no se usan `PRO_HACIENDA_SANDBOX_*` ni `PRO_HACIENDA_PROD_*` (salvo las tres opcionales de direcciones del ATV de pruebas). Hacienda directo ya no necesita `PRO_EINVOICE_PROVIDER`.
+- El estado «Listo» de Hacienda en Pruebas o Producción ahora exige la llave del servidor y las credenciales del negocio. Si faltan: «Faltan las credenciales de su empresa».
+
+Prueba manual (test, después de aplicar la migración 730 y poner `PRO_HACIENDA_CREDENTIALS_KEY` en el Worker de pruebas):
+1. Sin la llave del servidor: Integraciones › Hacienda muestra «El servidor todavía no puede guardar credenciales…» y «Guardar y verificar» está desactivado.
+2. Con la llave: elegir «Pruebas», escribir usuario `…@stag.comprobanteselectronicos.go.cr`, contraseña, elegir el .p12 y el PIN, «Guardar y verificar». Debe decir «Configurado · cédula 3-101-… · vence el …» y limpiar contraseña, PIN y archivo.
+3. Mismo .p12 con un PIN equivocado: mensaje claro de PIN incorrecto, no se guarda nada.
+4. Un archivo que no es .p12 (por ejemplo una foto renombrada): «El archivo no es una llave criptográfica .p12 válida…».
+5. Usuario `…@prod.…` con «Pruebas»: «Ese usuario es de producción…».
+6. «Producción» desactivado mientras el servidor no permita producción (`PRO_INTEGRATIONS_ALLOW_PRODUCTION`).
+7. Elegir modo «Pruebas del proveedor»: el estado pasa a «Listo» solo si hay credenciales de pruebas; «Quitar credenciales» lo devuelve a «Faltan las credenciales de su empresa».
+8. Con un Gerente u otro rol (no Administrador): la sección dice que solo el dueño o un Administrador puede verlas.
+9. Demo pública: guardar o quitar responde que la demo es de solo lectura.
+10. Ver en la red del navegador que la respuesta de GET nunca trae usuario, contraseña, llave ni PIN.
+11. Primera emisión real en el ambiente de pruebas (con la autorización del dueño): confirmar en el Worker de pruebas que la .p12 real del ATV abre y firma (usa `node:crypto` con 3DES/RC2, sin verificar todavía en Workers).
+
+Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `tests/e2e/pro-einvoice-unit.spec.ts` (prueba nueva de cifrado y estado sin secretos), `tests/e2e/pro-round6a-integrations.spec.ts` ahora busca la variable `PRO_HACIENDA_CREDENTIALS_KEY` en lugar de `PRO_HACIENDA_SANDBOX_P12_PATH`.

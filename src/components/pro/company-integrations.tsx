@@ -7,6 +7,7 @@ import {PRODUCTION_CONFIRMATION,type IntegrationConnection,type IntegrationMode,
 import {blankEmisor,emisorSettingsSchema,type EmisorSettings} from '@/lib/pro/integrations/hacienda/document';
 import {einvoiceSettingsReadSchema} from '@/lib/pro/integrations/hacienda/api';
 import {AiSettingsPanel} from './ai-assistant';
+import {HaciendaCredentialsPanel} from './hacienda-credentials';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
@@ -48,7 +49,7 @@ export function CompanyIntegrations(){
  }
  async function test(provider:Provider){setMessage(null);const body=await post(provider.id,{action:'test',provider:provider.id});if(body)setMessage({provider:provider.id,ok:body.ok===true,text:String((en?body.messageEn:null)??body.message??'')});}
  const modeLabel=(mode:IntegrationMode)=>mode==='mock'?t('Simulación local','Local simulation'):mode==='sandbox'?t('Pruebas del proveedor','Provider test environment'):t('Producción','Production');
- const statusLabel=(status:ResolvedStatus)=>({ready:t('Listo','Ready'),missing_keys:t('Faltan claves en el servidor','Server keys missing'),production_refused:t('Producción no permitida en este servidor','Production not allowed on this server'),disabled:t('Desactivada','Disabled')})[status];
+ const statusLabel=(status:ResolvedStatus,provider?:IntegrationProvider)=>({ready:t('Listo','Ready'),missing_keys:provider==='hacienda'?t('Faltan las credenciales de su empresa','Your company credentials are missing'):t('Faltan claves en el servidor','Server keys missing'),production_refused:t('Producción no permitida en este servidor','Production not allowed on this server'),disabled:t('Desactivada','Disabled')})[status];
  const when=(value:string)=>new Date(value).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'short',timeStyle:'short'});
  if(failed&&!data)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar las integraciones.','Could not load integrations.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
  if(!data)return <PanelListSkeleton compacto rows={3} />;
@@ -57,16 +58,17 @@ export function CompanyIntegrations(){
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {data.providers.map(provider=><section key={provider.id} data-integration={provider.id} data-integration-mode={provider.connection.mode} data-integration-status={provider.resolved.status} className={card} aria-labelledby={'integration-'+provider.id}>
    <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><div className="min-w-0"><h3 id={'integration-'+provider.id} className="font-bold">{l(provider.name)}</h3><p className="text-sm text-[#52627a]">{l(provider.purpose)}</p></div>
-    <span data-integration-status-badge className={'rounded-lg px-2 py-0.5 text-xs font-bold '+statusStyle[provider.resolved.status]}>{modeLabel(provider.connection.mode)} · {statusLabel(provider.resolved.status)}</span></div>
+    <span data-integration-status-badge className={'rounded-lg px-2 py-0.5 text-xs font-bold '+statusStyle[provider.resolved.status]}>{modeLabel(provider.connection.mode)} · {statusLabel(provider.resolved.status,provider.id)}</span></div>
    <fieldset className="space-y-1"><legend className="text-sm font-bold">{t('Modo','Mode')}</legend>
     <div className="flex flex-wrap gap-2">{(['mock','sandbox','production'] as const).map(mode=><label key={mode} className={'flex min-h-11 items-center gap-2 rounded-xl border px-3 text-sm '+(provider.connection.mode===mode?'border-[#008bb5] bg-[#eaf7fb] font-semibold':'border-[#d7e1ea]')}><input type="radio" name={'mode-'+provider.id} data-integration-set-mode={mode} checked={provider.connection.mode===mode} disabled={busy!==null||mode==='production'&&!data.productionAllowed} onChange={()=>void setMode(provider,mode)}/>{modeLabel(mode)}</label>)}</div>
     {!data.productionAllowed&&<p className="text-xs text-[#52627a]">{t('Producción no está disponible: requiere habilitación del administrador.','Production is not available: it requires administrator enablement.')}</p>}</fieldset>
    <details className="rounded-xl border border-[#e5e7eb] p-3"><summary className="cursor-pointer text-sm font-semibold">{t('Variables del servidor','Server variables')}</summary><div className="mt-2 space-y-2 text-xs">
     {(['sandbox','production'] as const).map(mode=><div key={mode}><p className="font-bold">{modeLabel(mode)}</p><ul className="space-y-0.5">{provider.env[mode].map(row=><li key={row.name} data-integration-env={row.name} data-present={row.present} className="flex min-w-0 flex-wrap justify-between gap-2"><code className="break-all">{row.name}</code><span className={row.present?'text-[#1d5b33]':'text-[#7a4b00]'}>{row.present?t('configurada','set'):t('no configurada','not set')}</span></li>)}</ul></div>)}
-    <p className="text-[#52627a]">{t('Los valores nunca se muestran ni se guardan en la base: solo en variables de entorno del servidor. Vea la guía docs/pro/integrations-setup-guide-local.md.','Values are never shown or stored in the database: only in server environment variables. See docs/pro/integrations-setup-guide-local.md.')}</p></div></details>
+    <p className="text-[#52627a]">{provider.id==='hacienda'?t('El servidor solo necesita la llave que cifra las credenciales. El usuario, la contraseña y la llave criptográfica de su empresa se ingresan abajo y se guardan cifrados.','The server only needs the key that encrypts the credentials. Your company\'s user, password and cryptographic key are entered below and stored encrypted.'):t('Los valores nunca se muestran ni se guardan en la base: solo en variables de entorno del servidor. Vea la guía docs/pro/integrations-setup-guide-local.md.','Values are never shown or stored in the database: only in server environment variables. See docs/pro/integrations-setup-guide-local.md.')}</p></div></details>
    <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" data-integration-test disabled={busy!==null} onClick={()=>void test(provider)}>{busy===provider.id+':test'?t('Probando…','Testing…'):t('Probar conexión','Test connection')}</Button>
     {provider.connection.lastTestAt&&<span data-integration-last-test={provider.connection.lastTestOk?'ok':'fail'} className="text-xs text-[#52627a]">{t('Última prueba: ','Last test: ')}{when(provider.connection.lastTestAt)} · {provider.connection.lastTestOk?t('correcta','passed'):t('falló','failed')}</span>}</div>
    {message?.provider===provider.id&&<p role="status" data-integration-test-result={message.ok?'ok':'fail'} className={'text-sm '+(message.ok?'text-green-800':'text-red-700')}>{message.text}</p>}
+   {provider.id==='hacienda'&&<HaciendaCredentialsPanel onChanged={()=>void load()}/>}
    {provider.id==='ai'&&<AiSettingsPanel/>}
    {provider.id==='tilopay'&&<PaymentOptions provider={provider} busy={busy!==null} onSave={config=>post(provider.id,{action:'save_config',provider:provider.id,revision:provider.connection.revision,config})}/>}
   </section>)}

@@ -7,6 +7,7 @@ import {buildEinvoiceXml,wellFormed} from '../../src/lib/pro/integrations/hacien
 import {MockSigner} from '../../src/lib/pro/integrations/hacienda/signer';
 import {EINVOICE_ENV,EinvoiceProviderRefused,GtiProvider,HaciendaSandboxProvider,MOCK_EINVOICE_FIXTURES,MockEinvoiceProvider,einvoiceProviderFor,mockRejections,resolveEinvoiceProvider,type DocumentSubmission} from '../../src/lib/pro/einvoice';
 import {buildReceiverMessageXml,receiverMessageInputSchema} from '../../src/lib/pro/einvoice/receiver-message';
+import {CREDENTIALS_KEY_ENV,CredentialsDecryptError,CredentialsKeyMissing,ENVELOPE_PATTERN,cedulaFromSubject,credentialStatusView,credentialsKeyPresent,decryptCredential,decryptCredentialText,encryptCredential,formatCedula} from '../../src/lib/pro/integrations/hacienda/credentials-crypto';
 
 // Ronda F2-A — unit level (no browser, server or network): clave layout and Costa Rica dates, totals arithmetic and
 // 5-decimal rounding of the v4.4 builder, debit note, currency/exchange rate, MensajeReceptor, the deterministic mock
@@ -153,4 +154,47 @@ test('provider resolution: mock default; real providers refuse without env; live
  await expect(new GtiProvider('sandbox',gtiEnv).receiverMessage({kind:'receiver',receivedClave:'',consecutivoReceptor:'',issuedAt:'',emisor:{type:'',number:'',name:''},receptor:{type:'',number:'',name:''},messageCode:'1',signedXml:'',attempt:1,currentStatus:'firmado',priorProcessingError:false})).rejects.toMatchObject({reason:'not_implemented'});
  expect(einvoiceProviderFor('mock','gti',gtiEnv)).toBeInstanceOf(MockEinvoiceProvider);
  expect(einvoiceProviderFor('sandbox','gti',{})).toBeInstanceOf(GtiProvider);
+});
+
+// 2026-12-10: each business's own Hacienda credentials, encrypted at rest (AES-256-GCM, Web Crypto).
+test('hacienda credentials: AES-256-GCM round trip bound to owner/environment/field; status never carries secrets',async()=>{
+ const key=Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'),owner='00000000-0000-4000-8000-000000000001',other='00000000-0000-4000-8000-000000000002';
+ const ctx={owner,environment:'sandbox' as const,field:'password' as const};
+ expect(credentialsKeyPresent({[CREDENTIALS_KEY_ENV]:key})).toBe(true);
+ expect(credentialsKeyPresent({})).toBe(false);
+ expect(credentialsKeyPresent({[CREDENTIALS_KEY_ENV]:Buffer.alloc(16).toString('base64')})).toBe(false);
+ await expect(encryptCredential('secreto',ctx,undefined)).rejects.toBeInstanceOf(CredentialsKeyMissing);
+ await expect(encryptCredential('secreto',ctx,'corta')).rejects.toBeInstanceOf(CredentialsKeyMissing);
+ const sealed=await encryptCredential('Contraseña-ATV 1',ctx,key);
+ expect(sealed).toMatch(ENVELOPE_PATTERN);expect(sealed).not.toContain('Contraseña');
+ expect(await encryptCredential('Contraseña-ATV 1',ctx,key)).not.toBe(sealed);
+ expect(await decryptCredentialText(sealed,ctx,key)).toBe('Contraseña-ATV 1');
+ // One-character PIN still fits the envelope check of migration 730.
+ expect(await encryptCredential('7',{...ctx,field:'pin'},key)).toMatch(ENVELOPE_PATTERN);
+ const bytes=crypto.getRandomValues(new Uint8Array(3000)),p12=await encryptCredential(bytes,{...ctx,field:'p12'},key);
+ expect(Buffer.from(await decryptCredential(p12,{...ctx,field:'p12'},key)).equals(Buffer.from(bytes))).toBe(true);
+ // Tampering, another business, another environment, another column or another key: refused.
+ const last=sealed.at(-2)==='A'?'B':'A',tampered=sealed.slice(0,-2)+last+sealed.slice(-1);
+ await expect(decryptCredential(tampered,ctx,key)).rejects.toBeInstanceOf(CredentialsDecryptError);
+ await expect(decryptCredential(sealed,{...ctx,owner:other},key)).rejects.toBeInstanceOf(CredentialsDecryptError);
+ await expect(decryptCredential(sealed,{...ctx,environment:'production'},key)).rejects.toBeInstanceOf(CredentialsDecryptError);
+ await expect(decryptCredential(sealed,{...ctx,field:'pin'},key)).rejects.toBeInstanceOf(CredentialsDecryptError);
+ await expect(decryptCredential(sealed,ctx,Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64'))).rejects.toBeInstanceOf(CredentialsDecryptError);
+ await expect(decryptCredential('texto en claro',ctx,key)).rejects.toBeInstanceOf(CredentialsDecryptError);
+ // The status mapper only lets non-secret fields through, even when handed a full row.
+ const view=credentialStatusView({environment:'sandbox',certificateIdNumber:'3101123456',certificateSubject:'C=CR, serialNumber=CPJ-3-101-123456',certificateExpiresAt:'2027-12-10T00:00:00.000Z',createdAt:'2026-12-10T00:00:00.000Z',updatedAt:'2026-12-10T00:00:00.000Z',
+  username:'cpj-3-101-123456@stag.comprobanteselectronicos.go.cr',atv_username:'x',password:'Contraseña-ATV 1',passwordEnc:sealed,password_enc:sealed,p12Enc:p12,pin:'1234',pinEnc:sealed});
+ expect(Object.keys(view!).sort()).toEqual(['certificateExpiresAt','certificateIdNumber','certificateSubject','configured','createdAt','environment','updatedAt']);
+ const json=JSON.stringify(view);for(const secret of ['Contraseña','stag.comprobantes','1234"',sealed,p12])expect(json).not.toContain(secret);
+ expect(credentialStatusView({environment:'otro'})).toBeNull();
+ // Cédula from a Costa Rica certificate subject, as the screen shows it.
+ expect(cedulaFromSubject('C=CR\nO=PERSONA JURIDICA\nOU=CPJ\nserialNumber=CPJ-3-101-123456\nCN=EMPRESA PRUEBA')).toBe('3101123456');
+ expect(cedulaFromSubject('C=CR\nserialNumber=CPF-01-0234-0567\nCN=PERSONA FISICA')).toBe('102340567');
+ expect(cedulaFromSubject('CN=Sin cedula')).toBe('');
+ expect(formatCedula('3101123456')).toBe('3-101-123456');expect(formatCedula('102340567')).toBe('1-0234-0567');
+ // Hacienda directo refuses without the server key or without the business's own login (no network code loads).
+ const input=submission(fe([line({})]).model);
+ await expect(new HaciendaSandboxProvider('sandbox',{}).issue(input)).rejects.toMatchObject({reason:'not_configured',missing:[CREDENTIALS_KEY_ENV]});
+ await expect(new HaciendaSandboxProvider('sandbox',{[CREDENTIALS_KEY_ENV]:key}).issue(input)).rejects.toMatchObject({reason:'not_configured',missing:['credentials']});
+ await expect(new HaciendaSandboxProvider('live',{[CREDENTIALS_KEY_ENV]:key},{username:'u',password:'p'}).issue(input)).rejects.toMatchObject({reason:'live_not_allowed'});
 });

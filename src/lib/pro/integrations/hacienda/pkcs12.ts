@@ -4,8 +4,8 @@ import {createDecipheriv,createHash,createHmac,createPrivateKey,pbkdf2Sync,timin
  * Round 6A: minimal PKCS#12 (.p12) reader for the Hacienda «llave criptográfica» — no dependency.
  * Supports what ATV/OpenSSL/LibreSSL/Java produce: PBE-SHA1-3DES, PBE-SHA1-RC2-40/128 (RC2 in JS: Node's
  * OpenSSL 3 no longer ships it), PBES2 (PBKDF2 + AES-CBC/3DES), DER and BER (indefinite lengths), and the
- * HMAC-SHA1/SHA-256 integrity MAC. Only the SANDBOX/PRODUCTION signer uses it, reading a path and PIN
- * from environment variables; the private key never leaves process memory.
+ * HMAC-SHA1/SHA-256 integrity MAC. Only the SANDBOX/PRODUCTION signer uses it, with each business's own .p12
+ * bytes and PIN (decrypted from pro_hacienda_credentials, 2026-12-10); the private key never leaves process memory.
  */
 type Node={tag:number;start:number;end:number;header:number;children?:Node[];buf:Buffer};
 function parse(buf:Buffer,offset=0,end=buf.length):Node[]{

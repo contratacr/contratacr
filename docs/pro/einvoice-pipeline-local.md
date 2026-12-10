@@ -17,6 +17,7 @@ no se emite ningún comprobante real y no se usan credenciales reales.
 | Mensaje receptor (aceptación 05, parcial 06, rechazo 07) | `src/lib/pro/einvoice/receiver-message.ts` |
 | Constructor v4.4 (FE 01, ND 02, NC 03, TE 04), clave, consecutivo, XML, firma | `src/lib/pro/integrations/hacienda/{document,clave,xml,signer,codes}.ts` |
 | Orquestación (reserva → XML → firma → proveedor → respuestas) | `src/lib/pro/integrations/hacienda/service.ts` |
+| Credenciales de Hacienda por negocio (cifrado AES-256-GCM, lectura de la `.p12`, base de datos) | `src/lib/pro/integrations/hacienda/{credentials-crypto,credentials}.ts`, ruta `src/app/api/pro/integrations/hacienda-credentials/route.ts`, pantalla `hacienda-credentials.tsx`, migración `730_pro_hacienda_credentials.sql` |
 | Ruta del pipeline (dueño, Administrador, Gerente) | `src/app/api/pro/invoice-einvoice/route.ts` |
 | Archivos (XML firmado, respuesta, impreso con marca, XML del mensaje receptor) | `src/app/api/pro/einvoice-file/route.ts` |
 | SQL local | `docs/pro/sql/einvoice-pipeline-local.sql` (después de `einvoice-local.sql` en el manifiesto) |
@@ -24,8 +25,11 @@ no se emite ningún comprobante real y no se usan credenciales reales.
 
 ### Resolución del modo (igual que `src/lib/email/provider.ts`)
 - **mock** — predeterminado y siempre que `PRO_EINVOICE_PROVIDER` no exista, sea `mock` o falte cualquier pieza.
-- **sandbox** — `PRO_EINVOICE_PROVIDER=hacienda-sandbox|gti` + todas las variables de pruebas de ese proveedor.
-- **live** — solo `PRO_EINVOICE_MODE=live` **y** `NODE_ENV=production` **y** `PRO_EINVOICE_LIVE_CONFIRMED=1` **y** las variables de producción.
+- **sandbox** — Hacienda directo (2026-12-10): `PRO_HACIENDA_CREDENTIALS_KEY` en el servidor + las credenciales de pruebas
+  **del negocio** guardadas en Empresa › Integraciones › Hacienda (ya no hace falta `PRO_EINVOICE_PROVIDER`). GTI:
+  `PRO_EINVOICE_PROVIDER=gti` + sus variables de pruebas.
+- **live** — solo `PRO_EINVOICE_MODE=live` **y** `NODE_ENV=production` **y** `PRO_EINVOICE_LIVE_CONFIRMED=1` **y** la llave del servidor
+  **y** las credenciales de producción del negocio.
 - Un comprobante reservado en `mock` usa SIEMPRE el simulador; el modo y el proveedor quedan grabados en el comprobante
   y son inmutables. Además sigue vigente el candado de la Ronda 6A (`Empresa › Integraciones › Hacienda`: modo
   guardado + `PRO_INTEGRATIONS_ALLOW_PRODUCTION=1` para producción). El código solo comprueba la **presencia** de
@@ -80,26 +84,49 @@ nombres siguen «Anexos y Estructuras v4.4»; antes de pasar a pruebas reales se
 - Redondeo: montos a 5 decimales (medio hacia afuera) por línea; `TotalComprobante = TotalVentaNeta + TotalImpuesto + TotalOtrosCargos − TotalIVADevuelto`.
 
 ## 4. Lo que el dueño debe entregar
-**Para pruebas reales con Hacienda (sandbox):**
-1. Usuario y contraseña del ATV de **pruebas** → `PRO_HACIENDA_SANDBOX_USERNAME`, `PRO_HACIENDA_SANDBOX_PASSWORD`.
-2. Llave criptográfica `.p12` de **pruebas** y su PIN → `PRO_HACIENDA_SANDBOX_P12_PATH` (ruta en el servidor), `PRO_HACIENDA_SANDBOX_P12_PIN`.
-3. `PRO_EINVOICE_PROVIDER=hacienda-sandbox` en el servidor y, en Empresa › Integraciones › Hacienda, el modo «Pruebas del proveedor».
-4. Datos fiscales reales del emisor (cédula, nombre, actividad económica de 6 dígitos, ubicación, correo), sucursal y
-   terminal, y si ya emitía con otro sistema, el último consecutivo usado por tipo.
+Decisión del dueño (2026-12-10): ContrataCR Pro envía los comprobantes **directo a Hacienda** (sin GTI), a nombre de
+cada negocio, con el usuario y la contraseña de la API del ATV y la llave criptográfica (`.p12` + PIN) **de ese
+negocio**. Ya no hay un emisor único en variables de entorno ni se lee un `.p12` del disco (Cloudflare Workers no tiene
+sistema de archivos). Las variables `PRO_HACIENDA_SANDBOX_USERNAME/_PASSWORD/_P12_PATH/_P12_PIN` y sus equivalentes
+`PROD` dejaron de usarse; ninguna prueba dependía de sus valores, así que no quedó un respaldo por entorno.
+
+**En el servidor, una sola cosa:**
+- `PRO_HACIENDA_CREDENTIALS_KEY`: 32 bytes aleatorios en base64 (`openssl rand -base64 32`), solo en el servidor
+  (secreto del Worker de pruebas; nunca `NEXT_PUBLIC_`). Cifra con AES-256-GCM la contraseña, la `.p12` y el PIN de cada
+  negocio. Sin ella el servidor se niega a guardar credenciales y la emisión real queda detenida («faltan credenciales»).
+  Si se pierde o se cambia, cada negocio debe volver a ingresar sus credenciales (no hay rotación automática).
+
+**Cada negocio, en Empresa › Integraciones › Hacienda (dueño o Administrador):** usuario y contraseña de la API del ATV,
+la llave `.p12` y su PIN, por ambiente («Pruebas» / «Producción»). Al pulsar «Guardar y verificar» el servidor abre la
+llave con el PIN (debe tener llave y certificado, sin vencer) y muestra «Configurado · cédula … · vence el …». Se
+obtienen en el ATV: Comprobantes electrónicos › Generar llave criptográfica y Generar usuario y contraseña de API.
+
+**Para la primera prueba real (sandbox):**
+1. `PRO_HACIENDA_CREDENTIALS_KEY` en el Worker de pruebas y la migración `730_pro_hacienda_credentials.sql` aplicada allí.
+2. **Un** juego de credenciales de **pruebas** del ATV (usuario `…@stag.comprobanteselectronicos.go.cr`, contraseña,
+   `.p12` y PIN de pruebas) ingresado por la pantalla en la empresa de prueba.
+3. En Empresa › Facturación electrónica, proveedor «Hacienda (ATV) directo»; en Integraciones › Hacienda, el modo
+   «Pruebas del proveedor» y «Probar conexión» (solo autentica).
+4. Datos fiscales reales del emisor (cédula igual a la del certificado, nombre, actividad económica de 6 dígitos,
+   ubicación, correo), sucursal y terminal, y si ya emitía con otro sistema, el último consecutivo usado por tipo.
 5. Revisión del contador: CAByS, tarifas de IVA y exoneraciones de sus servicios; validación de los campos de la sección 3.
 6. Su autorización explícita para la primera llamada real al ambiente de pruebas.
 
-**Para GTI (si se elige como proveedor autorizado):** contrato firmado, documentación de su API, y
-`PRO_GTI_SANDBOX_API_URL`, `PRO_GTI_SANDBOX_API_KEY`, `PRO_GTI_SANDBOX_COMPANY_ID` (producción: `PRO_GTI_API_URL`,
-`PRO_GTI_API_KEY`, `PRO_GTI_COMPANY_ID`). Hasta tener el contrato el adaptador responde «no implementado».
+**Para producción (live), además:** las credenciales de **producción** de cada negocio ingresadas por la pantalla,
+`PRO_EINVOICE_MODE=live`, `PRO_EINVOICE_LIVE_CONFIRMED=1`, `PRO_INTEGRATIONS_ALLOW_PRODUCTION=1` (sin esta variable la
+pantalla no deja guardar credenciales de producción), un comprobante de pruebas aceptado, la aprobación del contador y
+su OK por escrito. Pro debe estar habilitado para su cuenta.
 
-**Para producción (live), además:** usuario, contraseña, `.p12` y PIN de producción
-(`PRO_HACIENDA_PROD_USERNAME`, `PRO_HACIENDA_PROD_PASSWORD`, `PRO_HACIENDA_PROD_P12_PATH`, `PRO_HACIENDA_PROD_P12_PIN`),
-`PRO_EINVOICE_MODE=live`, `PRO_EINVOICE_LIVE_CONFIRMED=1`, `PRO_INTEGRATIONS_ALLOW_PRODUCTION=1`, un comprobante de
-pruebas aceptado, la aprobación del contador y su OK por escrito. Pro debe estar habilitado para su cuenta.
+**GTI** queda como alternativa no elegida: `PRO_GTI_SANDBOX_API_URL`, `PRO_GTI_SANDBOX_API_KEY`,
+`PRO_GTI_SANDBOX_COMPANY_ID` (producción sin `SANDBOX_`) y `PRO_EINVOICE_PROVIDER=gti`; el adaptador responde «no
+implementado» hasta tener contrato.
+
+**Riesgo pendiente de verificar antes de la primera llamada:** la lectura de la `.p12` y la firma usan `node:crypto`
+(3DES/RC2/PBKDF2, `X509Certificate`, `createSign`). En Cloudflare Workers (`nodejs_compat`) hay que comprobar en el Worker
+de pruebas que una llave real del ATV abre y firma; en Node local funciona.
 
 ## 5. Pruebas
 - `node scripts/pro/verify-einvoice-db.mjs` — contrato SQL (PGlite con el manifiesto completo, 7 grupos).
-- `tests/e2e/pro-einvoice-unit.spec.ts` — constructor, clave, redondeo, ND, moneda, mensaje receptor, simulador y resolución (8 pruebas, sin navegador).
+- `tests/e2e/pro-einvoice-unit.spec.ts` — constructor, clave, redondeo, ND, moneda, mensaje receptor, simulador, resolución y cifrado de credenciales (9 pruebas, sin navegador).
 - `tests/e2e/pro-einvoice.spec.ts` — flujo completo ES/EN en `chromium-desktop` y `webkit-mobile`.
 - `tests/e2e/pro-round6a-integrations.spec.ts` — actualizado al paso `procesando`.

@@ -19,7 +19,7 @@ function failure(error:unknown){
  if(error instanceof EinvoiceError){
   const messages:Record<string,string>={pro_einvoice_emitted:'Este borrador ya tiene un comprobante emitido. Para corregirlo emita una nota de crédito.',pro_einvoice_settings:'Complete los datos del emisor en Empresa › Integraciones.',
    pro_einvoice_archived:'Restaure el borrador antes de emitir.',pro_einvoice_reference_state:'Solo se acredita una factura o tiquete ACEPTADO por Hacienda.',pro_einvoice_credit_exceeds:'La nota supera lo que queda por acreditar del original.',
-   pro_einvoice_totals:'El total cambió. Vuelva a abrir el borrador.',missing_keys:'Faltan las claves de Hacienda en el servidor para el modo elegido. Siga la guía de configuración.',production_refused:'Producción no está habilitada en este servidor.',
+   pro_einvoice_totals:'El total cambió. Vuelva a abrir el borrador.',missing_keys:'Faltan las credenciales de Hacienda de su empresa para el modo elegido. Ingréselas en Empresa › Integraciones › Hacienda.',credentials_unreadable:'No se pudieron leer las credenciales de Hacienda guardadas. Vuelva a ingresarlas en Empresa › Integraciones › Hacienda.',production_refused:'Producción no está habilitada en este servidor.',
    disabled:'La integración con Hacienda está desactivada en Empresa › Integraciones.',mode_changed:'El modo de Hacienda cambió desde que se reservó este comprobante.'};
   const status=error.status===409&&error.reason==='40001'?409:error.status;
   return Response.json({error:messages[error.reason]??(status===409?'El borrador o el comprobante cambiaron. Actualice y vuelva a intentarlo.':error.reason==='validation'?error.message:'No se pudo completar la operación.'),reason:error.reason,issues:error.issues},{status,headers});

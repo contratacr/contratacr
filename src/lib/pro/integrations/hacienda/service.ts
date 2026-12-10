@@ -1,14 +1,15 @@
 import 'server-only';
-import {readFileSync} from 'node:fs';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import type {InvoiceDraft} from '@/lib/pro/invoice-drafts';
-import {logOutbound,providerSecrets,resolveMode,storedMode} from '../server';
+import {logOutbound,resolveMode,storedMode} from '../server';
+import {hasCredentials,loadCredentials} from './credentials';
+import {CredentialsDecryptError,CredentialsKeyMissing} from './credentials-crypto';
 import {derivedId} from '../ids';
 import {MockAtv} from './atv';
 import {RemoteAtv} from './atv-remote';
 import {buildClave,crIsoTimestamp,securityCodeFor} from './clave';
 import {buildCreditNote,buildDebitNote,buildFromDraft,emisorSettingsSchema,type EinvoiceModel,type EmisorSettings,type ValidationIssue} from './document';
-import {readPkcs12} from './pkcs12';
+import {P12Error,readPkcs12} from './pkcs12';
 import {MockSigner,XadesSigner,type EinvoiceSigner} from './signer';
 import {buildEinvoiceXml,wellFormed} from './xml';
 import type {EinvoiceDocument,EinvoicePipelineInfo,EinvoiceReceiverMessage} from './api';
@@ -32,26 +33,49 @@ async function rpc<T>(db:Db,name:string,args:Record<string,unknown>):Promise<T>{
  if(result.error){const e=result.error as {code?:string;hint?:string;message?:string};throw new EinvoiceError(e.code==='40001'?409:e.code==='42501'?403:e.code==='22023'||e.code==='23514'?400:503,e.hint||e.code||'db',e.message||'db');}
  return result.data as T;
 }
-export async function haciendaMode(db:Db,owner:string){return resolveMode('hacienda',await storedMode(db,owner,'hacienda'));}
+/**
+ * 2026-12-10: the mode a business may use right now. Mock stays as before; «Pruebas»/«Producción» also need the server
+ * key (PRO_HACIENDA_CREDENTIALS_KEY; production also the existing production flag) AND this business's own credentials
+ * for that environment (pro_hacienda_credentials). Missing either → missing_keys.
+ */
+export async function haciendaMode(db:Db,owner:string){
+ const base=resolveMode('hacienda',await storedMode(db,owner,'hacienda'));
+ if(base.status!=='ready'||base.mode==='mock')return base;
+ return await hasCredentials(db,owner,base.mode)?base:{mode:base.mode,status:'missing_keys' as const};
+}
 function requireReady(mode:Awaited<ReturnType<typeof haciendaMode>>){
  if(mode.status==='production_refused')throw new EinvoiceError(403,'production_refused','La producción no está habilitada en este servidor.');
- if(mode.status==='missing_keys')throw new EinvoiceError(409,'missing_keys','Faltan las claves de Hacienda para este modo en el servidor.');
+ if(mode.status==='missing_keys')throw new EinvoiceError(409,'missing_keys','Faltan las credenciales de Hacienda de su empresa para este modo.');
  if(mode.status==='disabled')throw new EinvoiceError(409,'disabled','La integración con Hacienda está desactivada.');
 }
-function signerFor(mode:'mock'|'sandbox'|'production'):EinvoiceSigner{
+/** The business's own credentials for a real mode, decrypted server side; a clear 409 when they cannot be used. */
+async function credentialsFor(db:Db,owner:string,mode:'sandbox'|'production'){
+ try{
+  const credentials=await loadCredentials(db,owner,mode);
+  if(!credentials)throw new EinvoiceError(409,'missing_keys','Faltan las credenciales de Hacienda de su empresa.');
+  return credentials;
+ }catch(error){
+  if(error instanceof CredentialsKeyMissing)throw new EinvoiceError(409,'missing_keys','El servidor no tiene la llave para leer las credenciales de Hacienda.');
+  if(error instanceof CredentialsDecryptError)throw new EinvoiceError(409,'credentials_unreadable','No se pudieron leer las credenciales de Hacienda. Vuelva a ingresarlas.');
+  throw error;
+ }
+}
+/** Mock signer in mock mode; otherwise the business's own .p12 (no file system: bytes come from the database). */
+async function signerFor(db:Db,owner:string,mode:'mock'|'sandbox'|'production'):Promise<EinvoiceSigner>{
  if(mode==='mock')return new MockSigner();
- const secrets=providerSecrets('hacienda',mode);if(!secrets)throw new EinvoiceError(409,'missing_keys','Faltan las claves de Hacienda.');
- const prefix=mode==='production'?'PRO_HACIENDA_PROD_':'PRO_HACIENDA_SANDBOX_';
- const material=readPkcs12(readFileSync(secrets[prefix+'P12_PATH']!),secrets[prefix+'P12_PIN']!);
- return new XadesSigner(material.key,material.certificate,material.certificateDer);
+ const credentials=await credentialsFor(db,owner,mode);
+ try{const material=readPkcs12(credentials.p12,credentials.pin);return new XadesSigner(material.key,material.certificate,material.certificateDer);}
+ catch(error){if(error instanceof P12Error)throw new EinvoiceError(409,'credentials_unreadable','La llave criptográfica guardada no se pudo abrir. Vuelva a ingresarla.');throw error;}
 }
 /** The provider a NEW document will use: mock ⇔ mock mode; otherwise the emisor's provider (Hacienda directly by default). */
 function providerIdFor(mode:'mock'|'sandbox'|'production',settings:EmisorSettings|null):EinvoiceProviderId{
  if(mode==='mock')return 'mock';
  return settings?.provider&&settings.provider!=='mock'?settings.provider:'hacienda-sandbox';
 }
-function adapter(doc:{mode:'mock'|'sandbox'|'production';provider:EinvoiceProviderId}):EinvoiceProvider{
- try{return einvoiceProviderFor(doc.mode,doc.provider);}catch(error){throw refused(error);}
+async function adapter(db:Db,owner:string,doc:{mode:'mock'|'sandbox'|'production';provider:EinvoiceProviderId}):Promise<EinvoiceProvider>{
+ // Hacienda directo authenticates with the business's own ATV user/password.
+ const login=doc.mode!=='mock'&&doc.provider==='hacienda-sandbox'?await credentialsFor(db,owner,doc.mode):null;
+ try{return einvoiceProviderFor(doc.mode,doc.provider,process.env,login?{username:login.username,password:login.password}:null);}catch(error){throw refused(error);}
 }
 function refused(error:unknown){
  if(error instanceof EinvoiceProviderRefused)return new EinvoiceError(409,'provider_refused',error.reason==='not_implemented'?'El proveedor elegido todavía no está disponible.':'El proveedor elegido no está configurado en este servidor.');
@@ -81,7 +105,8 @@ export async function documentFull(db:Db,owner:string,id:string){
 }
 /** Provider, mode and server env (names only) for the screens. */
 export async function pipelineInfo(db:Db,owner:string,settings:EmisorSettings|null):Promise<EinvoicePipelineInfo>{
- const mode=await haciendaMode(db,owner),env=resolveEinvoiceProvider();
+ // Hacienda directo no longer needs PRO_EINVOICE_PROVIDER: for it, the server side is only the credentials key.
+ const mode=await haciendaMode(db,owner),env=resolveEinvoiceProvider(settings?.provider==='hacienda-sandbox'?{...process.env,PRO_EINVOICE_PROVIDER:'hacienda-sandbox'}:process.env);
  return {provider:settings?.provider??'mock',mode:mode.mode,test:mode.mode!=='production',env:{provider:env.id,mode:env.mode,status:env.status,missing:env.missing}};
 }
 const processingError=(events:{from:string|null;to:string}[])=>events.some(event=>event.to==='error'&&(event.from==='recibido'||event.from==='procesando'));
@@ -108,12 +133,12 @@ async function continueDocument(db:Db,owner:string,actionId:string,docId:string)
  if(doc.status==='borrador'){
   const xml=buildEinvoiceXml(doc.snapshot,{clave:doc.clave,consecutivo:doc.consecutivo,issuedAt:crIsoTimestamp(new Date(doc.issuedAt))});
   if(!wellFormed(xml))throw new EinvoiceError(500,'xml','El XML generado no es válido.');
-  const signed=await signerFor(doc.mode).sign(xml,doc.docType,new Date());
+  const signed=await (await signerFor(db,owner,doc.mode)).sign(xml,doc.docType,new Date());
   await rpc(db,'pro_einvoice_mutate',{p_actor:owner,p_input:{action:'sign',actionId:derivedId(actionId,'sign:'+docId),documentId:docId,xml,xmlSha256:signed.xmlSha256,signedXml:signed.signedXml,signedSha256:signed.signedSha256,signer:signed.signer}});
   doc=await documentFull(db,owner,docId);
  }
  if(doc.status==='firmado'||doc.status==='error'&&!reachedProvider(doc.events)){
-  const provider=adapter(doc),input=submissionOf(doc),started=Date.now();
+  const provider=await adapter(db,owner,doc),input=submissionOf(doc),started=Date.now();
   const out=await call(()=>doc.docType==='03'?provider.cancel(input):provider.issue(input));
   await logCall(db,owner,provider,'recepcion',doc.clave,out.httpStatus,out.outcome!=='error',started,input.attempt,{docType:doc.docType,consecutivo:doc.consecutivo,outcome:out.outcome});
   await rpc(db,'pro_einvoice_mutate',{p_actor:owner,p_input:{action:'submitted',actionId:derivedId(actionId,`submit:${docId}:${doc.attempts}`),documentId:docId,outcome:submittedOutcome(out),message:out.message,
@@ -179,7 +204,7 @@ export async function pollDocument(db:Db,owner:string,input:{actionId:string;doc
  if(doc.status==='borrador'||doc.status==='firmado'||doc.status==='error'&&!reachedProvider(doc.events))doc=await continueDocument(db,owner,input.actionId,doc.id);
  if(!['enviado','recibido','procesando','error'].includes(doc.status)||doc.status==='error'&&!reachedProvider(doc.events))return doc;
  await stillAllowed(db,owner,doc.mode);
- const provider=adapter(doc),submission=submissionOf(doc),started=Date.now(),state=await call(()=>provider.getStatus(submission)),attempt=Math.max(1,doc.attempts);
+ const provider=await adapter(db,owner,doc),submission=submissionOf(doc),started=Date.now(),state=await call(()=>provider.getStatus(submission)),attempt=Math.max(1,doc.attempts);
  await logCall(db,owner,provider,'estado',doc.clave,state.httpStatus,state.state!=='error',started,attempt,{state:state.state});
  await rpc(db,'pro_einvoice_mutate',{p_actor:owner,p_input:{action:'status',actionId:derivedId(input.actionId,'status:'+doc.id),documentId:doc.id,state:state.state,responseXml:state.responseXml,responseCode:state.responseCode,message:state.message,
   response:statusResponse(provider,'status',attempt,state)}});
@@ -209,12 +234,12 @@ async function continueReceiver(db:Db,owner:string,actionId:string,id:string,set
   const xml=buildReceiverMessageXml({receivedClave:m.receivedClave,emisorIdType:m.emisorIdType as '01',emisorId:m.emisorId,emisorName:m.emisorName,receivedIssuedAt:m.receivedIssuedAt,receivedTotalCents:m.receivedTotalCents,
    receivedTaxCents:m.receivedTaxCents,messageCode:m.messageCode,detail:m.detail??'',taxCondition:(m.taxCondition??'') as '',creditTaxCents:m.creditTaxCents,expenseCents:m.expenseCents,receptorId:settings.idNumber,activityCode:m.activityCode,consecutivo:m.consecutivo});
   if(!wellFormed(xml))throw new EinvoiceError(500,'xml','El XML generado no es válido.');
-  const signed=await signerFor(m.mode).sign(xml,'MensajeReceptor',new Date());
+  const signed=await (await signerFor(db,owner,m.mode)).sign(xml,'MensajeReceptor',new Date());
   await rpc(db,'pro_einvoice_receiver_mutate',{p_actor:owner,p_input:{action:'sign',actionId:derivedId(actionId,'sign:'+id),messageId:id,xml,xmlSha256:signed.xmlSha256,signedXml:signed.signedXml,signedSha256:signed.signedSha256,signer:signed.signer}});
   m=await receiverFull(db,owner,id);
  }
  if(m.status==='firmado'||m.status==='error'&&!reachedProvider(m.events)){
-  const provider=adapter(m),input=receiverSubmission(m,settings),started=Date.now(),out=await call(()=>provider.receiverMessage(input));
+  const provider=await adapter(db,owner,m),input=receiverSubmission(m,settings),started=Date.now(),out=await call(()=>provider.receiverMessage(input));
   await logCall(db,owner,provider,'mensaje-receptor',m.receivedClave,out.httpStatus,out.outcome!=='error',started,input.attempt,{docType:m.docType,consecutivo:m.consecutivo,outcome:out.outcome});
   await rpc(db,'pro_einvoice_receiver_mutate',{p_actor:owner,p_input:{action:'submitted',actionId:derivedId(actionId,`submit:${id}:${m.attempts}`),messageId:id,outcome:submittedOutcome(out),message:out.message,response:issueResponse(provider,'receiver_message',input.attempt,out)}});
   m=await receiverFull(db,owner,id);
@@ -243,7 +268,7 @@ export async function receiverPoll(db:Db,owner:string,input:{actionId:string;mes
  if(m.status==='borrador'||m.status==='firmado'||m.status==='error'&&!reachedProvider(m.events))m=await continueReceiver(db,owner,input.actionId,m.id,settings);
  if(!['enviado','recibido','procesando','error'].includes(m.status)||m.status==='error'&&!reachedProvider(m.events))return m;
  await stillAllowed(db,owner,m.mode);
- const provider=adapter(m),started=Date.now(),state=await call(()=>provider.receiverStatus(receiverSubmission(m,settings))),attempt=Math.max(1,m.attempts);
+ const provider=await adapter(db,owner,m),started=Date.now(),state=await call(()=>provider.receiverStatus(receiverSubmission(m,settings))),attempt=Math.max(1,m.attempts);
  await logCall(db,owner,provider,'mensaje-receptor-estado',m.receivedClave,state.httpStatus,state.state!=='error',started,attempt,{state:state.state});
  await rpc(db,'pro_einvoice_receiver_mutate',{p_actor:owner,p_input:{action:'status',actionId:derivedId(input.actionId,'status:'+m.id),messageId:m.id,state:state.state,responseXml:state.responseXml,responseCode:state.responseCode,message:state.message,response:statusResponse(provider,'receiver_status',attempt,state)}});
  return receiverFull(db,owner,m.id);
@@ -257,8 +282,10 @@ export async function testHacienda(db:Db,owner:string,mode:'mock'|'sandbox'|'pro
  const started=Date.now();
  if(mode!=='mock'){
   // Real modes only authenticate (no document is sent by a connection test).
-  const secrets=providerSecrets('hacienda',mode);if(!secrets)throw new EinvoiceError(409,'missing_keys','Faltan las claves de Hacienda.');
-  const atv=new RemoteAtv(mode,secrets);
+  let credentials:Awaited<ReturnType<typeof credentialsFor>>;
+  try{credentials=await credentialsFor(db,owner,mode);}
+  catch(error){if(error instanceof EinvoiceError)return {ok:false,message:error.message,en:'The Hacienda credentials of your company for this mode are missing or unreadable.'};throw error;}
+  const atv=new RemoteAtv(mode,{username:credentials.username,password:credentials.password});
   const state=await atv.status({clave:'50601010100000000000000100001010000000001100000001',issuedAt:'',emisor:{type:'',number:'',name:''},receptor:null,signedXml:'',totalComprobante:'0',totalImpuesto:'0',attempt:1}).catch(()=>({state:'error' as const,status:0,message:'Sin respuesta'}));
   for(const call of atv.calls.splice(0))await logOutbound(db,owner,{provider:'hacienda',mode,operation:'prueba:'+call.operation,url:call.url,statusCode:call.status,outcome:call.outcome,durationMs:call.durationMs});
   return {ok:state.status===200||state.status===404,message:state.status===200||state.status===404?'Autenticación con Hacienda correcta.':'Hacienda no respondió como se esperaba ('+state.status+').',en:state.status===200||state.status===404?'Authentication with Hacienda passed.':'Hacienda did not answer as expected ('+state.status+').'};

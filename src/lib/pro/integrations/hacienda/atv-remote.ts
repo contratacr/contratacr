@@ -3,11 +3,15 @@ import {timedFetch} from '../server';
 import type {AtvClient,AtvState,AtvSubmission,AtvSubmitResult} from './atv';
 
 /**
- * Round 6A: REAL ATV client (sandbox / production). Constructed only by the e-invoice service when
- * every env var of the mode exists; never in mock mode. OAuth2 «password» grant on Hacienda's IdP
- * (token lives 5 minutes, kept in memory only). Endpoints from Anexo 3 v4.4; the sandbox realm/client
- * defaults can be overridden with PRO_HACIENDA_SANDBOX_TOKEN_URL / _CLIENT_ID / _API_URL.
+ * Round 6A: REAL ATV client (sandbox / production). Never constructed in mock mode. 2026-12-10: it authenticates
+ * with the ATV API user/password of EACH business (decrypted server side from pro_hacienda_credentials), no longer
+ * with server env vars. OAuth2 «password» grant on Hacienda's IdP (token lives 5 minutes, kept in memory only).
+ * Endpoints from Anexo 3 v4.4; the sandbox realm/client defaults can be overridden with the server env vars
+ * PRO_HACIENDA_SANDBOX_TOKEN_URL / _CLIENT_ID / _API_URL (optional, not secret).
  */
+export type AtvLogin={username:string;password:string};
+export type AtvEndpointOverrides={PRO_HACIENDA_SANDBOX_TOKEN_URL?:string;PRO_HACIENDA_SANDBOX_CLIENT_ID?:string;PRO_HACIENDA_SANDBOX_API_URL?:string};
+const overridesFromEnv=(env:Record<string,string|undefined>=process.env):AtvEndpointOverrides=>({PRO_HACIENDA_SANDBOX_TOKEN_URL:env.PRO_HACIENDA_SANDBOX_TOKEN_URL?.trim()||undefined,PRO_HACIENDA_SANDBOX_CLIENT_ID:env.PRO_HACIENDA_SANDBOX_CLIENT_ID?.trim()||undefined,PRO_HACIENDA_SANDBOX_API_URL:env.PRO_HACIENDA_SANDBOX_API_URL?.trim()||undefined});
 const ENDPOINTS={
  sandbox:{token:'https://idp.comprobanteselectronicos.go.cr/auth/realms/rut-stag/protocol/openid-connect/token',client:'api-stag',api:'https://api.comprobanteselectronicos.go.cr/recepcion-sandbox/v1/'},
  production:{token:'https://idp.comprobanteselectronicos.go.cr/auth/realms/rut/protocol/openid-connect/token',client:'api-prod',api:'https://api.comprobanteselectronicos.go.cr/recepcion/v1/'},
@@ -16,16 +20,15 @@ export type AtvCall={operation:string;url:string;status:number;durationMs:number
 export class RemoteAtv implements AtvClient{
  private token:{value:string;until:number}|null=null;
  readonly calls:AtvCall[]=[];
- constructor(readonly mode:'sandbox'|'production',private readonly secrets:Record<string,string>){}
+ constructor(readonly mode:'sandbox'|'production',private readonly login:AtvLogin,private readonly overrides:AtvEndpointOverrides=overridesFromEnv()){}
  private get endpoints(){
   const base=ENDPOINTS[this.mode];
   if(this.mode==='production')return base;
-  return {token:this.secrets.PRO_HACIENDA_SANDBOX_TOKEN_URL||base.token,client:this.secrets.PRO_HACIENDA_SANDBOX_CLIENT_ID||base.client,api:this.secrets.PRO_HACIENDA_SANDBOX_API_URL||base.api};
+  return {token:this.overrides.PRO_HACIENDA_SANDBOX_TOKEN_URL||base.token,client:this.overrides.PRO_HACIENDA_SANDBOX_CLIENT_ID||base.client,api:this.overrides.PRO_HACIENDA_SANDBOX_API_URL||base.api};
  }
- private credential(name:'USERNAME'|'PASSWORD'){return this.secrets[`PRO_HACIENDA_${this.mode==='production'?'PROD':'SANDBOX'}_${name}`]??'';}
  private async bearer(){
   if(this.token&&this.token.until>Date.now()+15000)return this.token.value;
-  const body=new URLSearchParams({grant_type:'password',client_id:this.endpoints.client,username:this.credential('USERNAME'),password:this.credential('PASSWORD')});
+  const body=new URLSearchParams({grant_type:'password',client_id:this.endpoints.client,username:this.login.username,password:this.login.password});
   const call=await timedFetch(this.endpoints.token,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});
   this.calls.push({operation:'token',url:this.endpoints.token,status:call.status,durationMs:call.durationMs,outcome:call.timedOut?'timeout':call.response?.ok?'ok':'error'});
   if(!call.response?.ok)throw Error(`token ${call.status}`);
