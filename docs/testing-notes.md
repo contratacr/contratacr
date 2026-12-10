@@ -1415,3 +1415,5 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - Empleos, Promociones y Solicitudes (teléfono): «Filtros» es un botón cuadrado con ícono al lado del buscador (con el número de filtros activos), ya no una fila aparte.
 
 - Búsquedas en teléfono: el número de resultados y el botón «Filtros» van en la misma línea del panel de abajo.
+
+- Tarjetas de búsqueda: «Cómo llegar» se ve igual (blanco con borde) esté solo o junto a Llamar.
