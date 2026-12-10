@@ -855,3 +855,6 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Filtros en una fila deslizable
 - Teléfono, todas las búsquedas (negocios, secciones y profesionales): los filtros van en UNA fila que se desliza de lado y llega al borde de la pantalla; el último se ve cortado a propósito para indicar que hay más. Al final queda margen de 16 px.
+
+## 2026-12-09 · Pines iguales por categoría
+- Mapa de una sección (ej. /restaurantes): todos los pines llevan el ícono de la sección (tenedor y cuchillo); ya no cambia por subcategoría (plato, gorro de chef). Filtrado a una subcategoría (ej. Pizza), todos llevan el de esa subcategoría. Los pines con número son grupos de varios negocios cercanos (al acercar el mapa se separan).
