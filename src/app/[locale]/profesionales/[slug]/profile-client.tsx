@@ -25,14 +25,12 @@ import { useParams, useSearchParams } from "next/navigation";
 import {
   MapPin, Shield, ArrowLeft, Star, Briefcase, Banknote, BadgeCheck, Languages,
   Flag, SearchX, Globe, BadgePercent, Share2, Link2, ChevronRight, Bookmark,
-  X, Ban, Video, House, Store, Award,
+  X, Ban,
 } from "lucide-react";
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
-import { HighlightsGrid, type Highlight } from "@/components/profile-page/highlights-grid";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { ContactButton } from "@/components/professionals/contact-button";
-import { isFixedWorkplace } from "@/lib/public-workplaces";
 import { Modal } from "@/components/ui/modal";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/components/icons/social-icons";
@@ -720,16 +718,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const serviciosDelPerfil = ((professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : []) as string[])
     .filter((id, i, all) => !!id && all.indexOf(id) === i);
   const servicioElegido = activeCategory && serviciosDelPerfil.includes(activeCategory) ? activeCategory : serviciosDelPerfil[0];
-  const destacados: Highlight[] = !yelpOn ? [] : [
-    ...(professional.verificationStatus === "verified" ? [{ key: "verified", icon: <BadgeCheck />, label: enLocale ? "Verified identity" : "Identidad verificada" }] : []),
-    ...(expYears > 0 ? [{ key: "years", icon: <Briefcase />, label: enLocale ? `${expYears} years of experience` : `${expYears} ${expYears === 1 ? "año" : "años"} de experiencia` }] : []),
-    ...((professional.workplaces ?? []).some((w) => !isFixedWorkplace(w as never)) ? [{ key: "home", icon: <House />, label: enLocale ? "Home service" : "A domicilio" }] : []),
-    ...((professional.workplaces ?? []).some((w) => isFixedWorkplace(w as never) && (w as { receivesClients?: boolean }).receivesClients !== false) ? [{ key: "local", icon: <Store />, label: enLocale ? "Receives clients" : "Atiende en su local" }] : []),
-    ...(professional.videoconsulta ? [{ key: "video", icon: <Video />, label: enLocale ? "Video calls" : "Videollamada" }] : []),
-    ...(certificationsList.length > 0 ? [{ key: "certs", icon: <Award />, label: enLocale ? `${certificationsList.length} ${certificationsList.length === 1 ? "certification" : "certifications"}` : `${certificationsList.length} ${certificationsList.length === 1 ? "certificación" : "certificaciones"}` }] : []),
-    ...((professional.languages ?? []).some((l) => l !== "es") ? [{ key: "lang", icon: <Languages />, label: (professional.languages ?? []).map((l) => languageLabel(l, locale)).join(" · ") }] : []),
-    ...((professional.insuranceNetworks ?? []).length > 0 ? [{ key: "ins", icon: <Shield />, label: enLocale ? "Works with insurers" : "Trabaja con aseguradoras" }] : []),
-  ];
 
   // Compartir abre siempre la misma hoja: el enlace a la vista y WhatsApp,
   // Facebook y correo. Antes en computadora solo copiaba, sin decir a dónde iba.
@@ -1262,8 +1250,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       .filter((c, i, a) => a.indexOf(c) === i);
                     return (
                       <div>
-                        {/* «Destacados» (directorio encendido, 2026-12-09): solo lo que el perfil tiene de verdad. */}
-                        {destacados.length > 0 && <div className="mb-6 border-b border-[#eef2f6] pb-6" data-pro-highlights><HighlightsGrid id="perfil-destacados" title={enLocale ? "Highlights" : "Destacados"} items={destacados} /></div>}
+                        {/* «Destacados» removed from Servicios (owner 2026-12-10): verification, years and the rest already show elsewhere. */}
                         <h2 className={directoryOn ? "mb-1 text-xl font-extrabold tracking-tight text-[#162543]" : "text-lg font-semibold text-[#162543] mb-1"}>{t("servicesOffered")}</h2>
                         {/* Directory on (owner 2026-11-26): no generic subtitle; the services speak for themselves. */}
                         {directoryOn ? <div className="mb-4" /> : <p className="text-sm text-[#68778d] mb-5">{t("servicesOfferedSub")}</p>}

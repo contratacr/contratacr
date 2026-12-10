@@ -905,3 +905,4 @@ Servicios: profesionales y empresas juntos (2026-12-03):
   - Si el perfil tiene 2 o más servicios que reciben solicitudes, el primer paso pregunta «¿Qué servicio necesita?».
   - El último paso es Detalles: fotos y «¿Algo más?», con «Enviar solicitud».
 - Spec a revisar antes de prod: tests/e2e/pro-solicitudes-propuestas.spec.ts (línea 245; las preguntas ahora salen una por una).
+- Perfil de profesional: se quitó «Destacados» de la pestaña Servicios (verificación, años y lo demás ya aparecen en otras partes del perfil).
