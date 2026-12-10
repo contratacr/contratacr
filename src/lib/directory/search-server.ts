@@ -11,7 +11,7 @@ import {healthSearchAllowed,isHealthSearchVertical,withoutDisabledFacetValues,wi
 // the page, never taken from the URL. Public data only; order never depends on payment (see /como-ordenamos).
 export type SearchPageParams=Record<string,string|string[]|undefined>;
 export type DirectorySearchPage=
- |{ok:true;values:Record<string,string|undefined>;result:DirectorySearchResult;facets:DirectoryFacets|null}
+ |{ok:true;values:Record<string,string|undefined>;result:DirectorySearchResult;facets:DirectoryFacets|null;/** «Buscar en esta zona» found nothing: the reach was widened to this many km around the map's centre. */widenedKm?:number}
  |{ok:false;values:Record<string,string|undefined>;reason:SearchParseError['reason']|'unavailable'};
 
 /** URL values the form and the «Ver más» link keep (single values only; `vertical`/`locale` are set by the page). */
@@ -49,10 +49,25 @@ export async function loadDirectorySearch(vertical:SearchVertical,sp:SearchPageP
   markDegradedRender("search:degraded");
   return {ok:false,values,reason:'unavailable'};
  }
- const result=search.data as DirectorySearchResult,rawFacets=facets.error?null:facets.data as DirectoryFacets;
+ let result=search.data as DirectorySearchResult,rawFacets=facets.error?null:facets.data as DirectoryFacets,widenedKm:number|undefined;
+ // «Buscar en esta zona» with nothing in the visible map (owner 2026-12-10, «casi nunca hay cosas cerca»): first page only,
+ // widen around the same centre (about a canton, then a province) and say so on the page, instead of an empty list.
+ if(parsed.area&&!parsed.cursor&&!result.items.length&&parsed.lat!=null){
+  for(const km of [10,25,60]){
+   if(parsed.radiusKm!=null&&km<=parsed.radiusKm)continue;
+   const wider=await db.rpc('dir_search',{...searchArgs,p_radius_km:km,p_sort:'distance'});
+   if(wider.error)break;
+   const found=wider.data as DirectorySearchResult;
+   if(found.items.length){
+    result=found;widenedKm=km;
+    const wf=await db.rpc('dir_facets',{...facetArgs,p_radius_km:km});rawFacets=wf.error?rawFacets:wf.data as DirectoryFacets;
+    break;
+   }
+  }
+ }
  // A map area (bbox) measures from the centre of the map, not from the person: no «a 2 km» on the cards then.
  const items=withoutDisabledVerticals(result.items).map(it=>parsed.area?{...it,distanceKm:null}:it);
- return {ok:true,values,result:{...result,items},facets:rawFacets?{...rawFacets,facets:{...rawFacets.facets,vertical:withoutDisabledFacetValues(rawFacets.facets?.vertical)}}:null};
+ return {ok:true,values,result:{...result,items},facets:rawFacets?{...rawFacets,facets:{...rawFacets.facets,vertical:withoutDisabledFacetValues(rawFacets.facets?.vertical)}}:null,...(widenedKm?{widenedKm}:{})};
 }
 
 /** ES/EN text for a search that could not run (bad filters, stale cursor, database down). */

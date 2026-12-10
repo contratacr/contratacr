@@ -174,7 +174,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const total=facets?.total??null,where=values.canton??values.province;
  // «Buscar en esta zona» (2026-12-09): the visible map of the person's last search (bbox in the URL).
  const area=parseBbox(values.bbox);
- const count=total==null?null:`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${area?t('en esta zona','in this area'):where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
+ const widenedKm=page.ok?page.widenedKm:undefined;
+ const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
+  :`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${area?t('en esta zona','in this area'):where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
