@@ -914,3 +914,8 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - «Reseñar», «+N zonas» y ?tab=resenas bajan a su sección en lugar de cambiar de pestaña.
 - Producción y la vista previa del profesional (?preview=1) siguen con pestañas.
 - Specs a actualizar antes de prod (esperan role=tab con el directorio encendido): tests/e2e/professional-profile.spec.ts (líneas 160-207) y tests/e2e/sin-parpadeo-ficha-profesional.spec.ts.
+
+## 2026-12-10 — Misma regla de contacto en todo el app
+- Tarjetas de resultados de profesionales (/buscar): si el servicio recibe solicitudes, salen «Solicitar cotización» (azul) y debajo WhatsApp. Si no las recibe, siguen WhatsApp y Llamar como antes.
+- Es la misma regla del perfil: Cotizar + WhatsApp en la franja de abajo y Llamar arriba. Negocios (restaurantes, tiendas, etc.): WhatsApp, Llamar y Cómo llegar.
+- Probar: /buscar?categoria=plomeria (con cotizar), un servicio sin solicitudes y que el formulario abra desde la tarjeta sin navegar al perfil.

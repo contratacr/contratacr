@@ -524,6 +524,24 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       corto
     />
   ) : null;
+  // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
+  // cotización» leads and WhatsApp stays as the second way; elsewhere WhatsApp and Llamar as before.
+  const botonesDeTarjeta = servicioDeCotizacion ? (
+    <div className="grid grid-cols-1 gap-2" data-pro-card-quote>
+      <SolicitarCotizacion
+        professionalId={professional.id}
+        professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
+        saludo={nombreDeSaludo(professional.businessName || professional.fullName, Boolean(professional.businessName))}
+        categoryId={servicioDeCotizacion}
+        categoryName={categoryName || getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
+        services={serviciosDeCotizacion}
+        isOwn={isOwn}
+        onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
+        className={`${messageButtonClass} !min-h-11 !text-[13px]`}
+      />
+      {whatsappDeLaTarjeta}
+    </div>
+  ) : contactButtons;
   const chatLauncher = (
     <DirectChatLauncher
       categoryId={activeCategory}
@@ -633,7 +651,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
         {/* `lg:pt-6` reserves a small TOP band so the favorites bookmark (top-right of
             the card) sits cleanly in the corner ABOVE the buttons. */}
         <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:justify-center lg:border-l lg:border-[#e5e7eb] lg:pt-6 lg:pl-4">
-          {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={contactButtons}/> : contactButtons}
+          {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}
         </div>
       </div>
       {selfModal}
