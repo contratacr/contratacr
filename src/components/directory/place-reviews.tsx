@@ -10,7 +10,7 @@ import {ReviewCard,ReviewHelpfulButton,ReviewSortControl,ReviewsEmpty,ReviewsSum
 import type {ReviewVoteResult} from '@/lib/directory/review-votes';
 import {LeaveReviewModal,RESENA_NECESITA_CODIGO} from '@/components/professionals/leave-review-modal';
 import {formatReviewerName} from '@/lib/display-name';
-import {HiredPrompt,ReviewFinder,ReviewReactions,filterReviews,type StarFilter} from '@/components/profile-page/review-extras';
+import {ReviewFinder,ReviewReactions,filterReviews,type StarFilter} from '@/components/profile-page/review-extras';
 import type {ReviewReactionMap} from '@/lib/directory/review-reactions';
 
 /**
@@ -120,13 +120,12 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   <ReviewsSummary reviewCount={count} ratingAvg={avg} distribution={distribution&&distribution.length===5?distribution:null} hooks
    note={note?<p role="note" data-place-review-note className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-sm text-slate-800">{note}</p>:null}/>
   {/* «¿Ha visitado o contratado este negocio?» (2026-12-09): «Sí» brings the write card below into view. */}
-  {!manage&&<div className="mb-4"><HiredPrompt en={en} subject="place" name={placeName}/></div>}
   {/* The write card ABOVE the list, the professional profile's own component. */}
   <div className="mb-6">
    {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra este negocio: puede responder las reseñas, pero no reseñarlo.','You manage this business: you can reply to reviews, but not review it.')}</p>
    :<div data-place-review-form data-ready={ready||undefined}>
     <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} verificarCorreo={!signedIn}
-     pregunta={t('¿Ya visitó este lugar?','Have you been here?')} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
+     pregunta={placeName?t(`Deje su reseña de ${placeName}`,`Review ${placeName}`):t('Deje su reseña','Write a review')} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
      extra={signedIn?<div className="space-y-2 rounded-xl bg-[#f3f9fc] p-3 text-sm" data-place-review-photos>
       <p className="flex items-center gap-2 font-semibold text-[#162543]"><Camera aria-hidden="true" className="h-5 w-5 shrink-0 text-[#0083b0]"/>{t('Agregue una foto y ayude a otros a conocer este lugar','Add a photo and help others get to know this place')}</p>

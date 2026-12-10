@@ -500,7 +500,7 @@ export function LeaveReviewModal({
       {embedded && (
         <div className="min-w-0">
           <p className="break-words text-sm font-extrabold text-[#162543]">
-            {isEditing ? t("titleEdit") : pregunta ?? t("embeddedPrompt")}
+            {isEditing ? t("titleEdit") : pregunta ?? (professionalName ? t("embeddedPromptNamed", { name: professionalName }) : t("embeddedPrompt"))}
           </p>
         </div>
       )}

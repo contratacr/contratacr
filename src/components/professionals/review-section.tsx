@@ -16,7 +16,7 @@ import { formatReviewerName } from "@/lib/display-name";
 import { ALL_CATEGORIES, getCategoryLabel } from "@/lib/data/categories";
 import type { Review } from "@/lib/queries/professionals";
 import type { ProReviewVoteState, ReviewVoteResult } from "@/lib/directory/review-votes";
-import { HiredPrompt, ReviewFinder, ReviewReactions, filterReviews, type StarFilter } from "@/components/profile-page/review-extras";
+import { ReviewFinder, ReviewReactions, filterReviews, type StarFilter } from "@/components/profile-page/review-extras";
 import type { ReviewReactionMap } from "@/lib/directory/review-reactions";
 
 interface ReviewSectionProps {
@@ -187,7 +187,6 @@ export function ReviewSection({
 
       {/* Dejar o corregir la reseña va ARRIBA: quien entra a esta pestaña con algo
           que decir no debería recorrer toda la lista para encontrar dónde decirlo. */}
-      {directory && <div className="mb-4"><HiredPrompt en={locale === "en"} subject="pro" name={professionalName} /></div>}
       <div className="mb-6" {...(directory ? { id: "escribir-resena", "data-review-form-anchor": "" } : {})}>
         <LeaveReviewModal
           professionalId={professionalId}

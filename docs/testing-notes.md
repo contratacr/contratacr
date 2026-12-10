@@ -1136,3 +1136,5 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 - Negocio: Horario, Ubicación (mapa y dirección), filas de Contacto y de «¿Es su negocio?», Promociones, Precios, Próximos eventos, preguntas y respuestas, Reservaciones y el enlace de menú quedan planos y con filas divididas.
 - Se conservan como tarjeta: los carriles laterales (negocios y profesionales similares, casos de éxito), las cajas de aviso o pregunta con fondo de color y los formularios.
 - Qué probar en un teléfono (390 px): sin dobles bordes junto a las bandas grises, filas tocables de al menos 44 px, texto sin cortar, y que en computadora no cambie nada.
+
+- Reseñas: ya no se pregunta «¿Ha sido cliente de…?». Se muestra directo «Deje su reseña de {nombre}» con las estrellas, en negocios y en profesionales.

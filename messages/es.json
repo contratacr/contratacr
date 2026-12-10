@@ -443,7 +443,8 @@
   "reviewModal": {
     "titleEdit": "Editar su reseña",
     "titleNew": "Dejar una reseña",
-    "embeddedPrompt": "¿Ya trabajó con este profesional?",
+    "embeddedPrompt": "Deje su reseña",
+    "embeddedPromptNamed": "Deje su reseña de {name}",
     "thanks": "¡Gracias por su reseña!",
     "thanksSub": "Su opinión ayuda a otros clientes a elegir mejor.",
     "ratingLabel": "Calificación",
