@@ -16,7 +16,7 @@ const TOOL_ICONS: Record<string, LucideIcon> = {
 };
 const GROUPS: { id: ToolsGroupId; icon: LucideIcon; es: string; en: string; keys: string[] }[] = [
   { id: "sales", icon: Users, es: "Clientes y ventas", en: "Customers and sales", keys: ["leads", "customers", "agenda", "quotes"] },
-  { id: "work", icon: Briefcase, es: "Trabajos y proyectos", en: "Jobs and projects", keys: ["projects", "tasks", "hours", "preparation"] },
+  { id: "work", icon: Briefcase, es: "Proyectos y proyectos", en: "Jobs and projects", keys: ["projects", "tasks", "hours", "preparation"] },
   { id: "money", icon: HandCoins, es: "Finanzas", en: "Finances", keys: ["payments", "expenses", "billing", "statistics"] },
   { id: "company", icon: Building2, es: "Mi empresa", en: "My company", keys: ["company", "team", "suppliers", "files", "catalog", "services", "editions"] },
   { id: "free", icon: FileText, es: "Búsqueda de empleo", en: "Job search", keys: ["cv", "letter"] },

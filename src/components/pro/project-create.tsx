@@ -33,18 +33,18 @@ function copy(en:boolean){
   dates:'Enter both the start and end, with the end after the start, or leave both blank.',
   conflict:'Your Pro data changed while saving. Nothing was duplicated. Retry to create the project with the latest data.',
   invalid:'Check the customer, name and dates. The time may overlap another job.',
-  uncertain:'Could not confirm whether the project was created. Retry: it will not be duplicated.',
+  uncertain:'Could not confirm whether the project was created. Try again.',
   failed:'Could not create the project. Retry.',
  }:{
   title:'Crear proyecto',intro:'El proyecto aparece en Proyectos y en Citas. Puede poner fechas ahora o después.',
   customer:'Cliente',newCustomer:'Crear un cliente nuevo',newCustomerHint:'Lo que escribió aquí se conserva mientras agrega el cliente.',
-  service:'Nombre del proyecto o servicio',start:'Inicio (opcional) · hora de Costa Rica',end:'Fin (opcional) · hora de Costa Rica',datesHint:'Deje ambas fechas vacías si el trabajo aún no está programado.',
+  service:'Nombre del proyecto o servicio',start:'Inicio (opcional) · hora de Costa Rica',end:'Fin (opcional) · hora de Costa Rica',datesHint:'Deje ambas fechas vacías si el proyecto aún no está programado.',
   submit:'Crear proyecto',saving:'Creando proyecto…',cancel:'Cancelar',close:'Cerrar',retry:'Reintentar',
   missingCustomer:'Seleccione un cliente.',missingService:'Escriba el nombre del proyecto o servicio.',
   dates:'Indique el inicio y el final, con el final después del inicio, o deje ambas fechas vacías.',
-  conflict:'Sus datos de Pro cambiaron mientras guardaba. No se duplicó nada. Reintente para crear el proyecto con los datos actuales.',
-  invalid:'Revise el cliente, el nombre y las fechas. El horario puede coincidir con otro trabajo.',
-  uncertain:'No se pudo confirmar si el proyecto se creó. Reintente: no se duplicará.',
+  conflict:'Sus datos de Pro cambiaron mientras guardaba. Intente de nuevo para crear el proyecto con los datos actuales.',
+  invalid:'Revise el cliente, el nombre y las fechas. El horario puede coincidir con otro proyecto.',
+  uncertain:'No se pudo confirmar si el proyecto se creó. Intente de nuevo.',
   failed:'No se pudo crear el proyecto. Reintente.',
  };
 }

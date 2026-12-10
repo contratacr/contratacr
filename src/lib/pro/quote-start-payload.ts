@@ -1,5 +1,5 @@
 import {z} from 'zod';
-/** Area D: one-time hand-off from "Create with AI" / "Import from file" to the new-quote editor (per tab, per account, per new quote id). */
+/** Area D: one-time hand-off from "Create" / "Import from file" to the new-quote editor (per tab, per account, per new quote id). */
 export const quoteStartPayloadSchema=z.object({
  version:z.literal(1),title:z.string().max(160),notes:z.string().max(2000),
  lines:z.array(z.object({description:z.string().min(1).max(2000),quantity:z.string().max(32),price:z.string().max(32)}).strict()).max(100),

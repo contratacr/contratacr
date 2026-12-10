@@ -6,7 +6,7 @@ import type {SelectionTracking} from './round10';
  * selections and tracking APIs already return, so it adds no table, route or SQL.
  */
 export const trackerColumnGroups=[
- {key:'item',es:'Ítem',en:'Item',columns:['item','link','state']},
+ {key:'item',es:'Artículo',en:'Item',columns:['item','link','state']},
  {key:'details',es:'Detalles',en:'Details',columns:['area','brand','due']},
  {key:'financials',es:'Finanzas',en:'Financials',columns:['quantity','unit','total','cost','margin']},
  {key:'order',es:'Pedido',en:'Order tracking',columns:['order','orderedOn','deliveredOn','supplierRef']},
@@ -15,7 +15,7 @@ export const trackerColumnGroups=[
 export type TrackerColumn=typeof trackerColumnGroups[number]['columns'][number];
 export const trackerColumns:TrackerColumn[]=trackerColumnGroups.flatMap(group=>[...group.columns]);
 export const trackerColumnLabels:Record<TrackerColumn,{es:string;en:string}>={
- item:{es:'Ítem',en:'Item'},link:{es:'Enlace',en:'Link'},state:{es:'Estado de aprobación',en:'Approval status'},area:{es:'Habitación',en:'Room'},brand:{es:'Proveedor o marca',en:'Vendor or brand'},due:{es:'Fecha límite',en:'Due date'},
+ item:{es:'Artículo',en:'Item'},link:{es:'Enlace',en:'Link'},state:{es:'Estado de aprobación',en:'Approval status'},area:{es:'Habitación',en:'Room'},brand:{es:'Proveedor o marca',en:'Vendor or brand'},due:{es:'Fecha límite',en:'Due date'},
  quantity:{es:'Cantidad',en:'Quantity'},unit:{es:'Precio unitario',en:'Unit price'},total:{es:'Precio total',en:'Total price'},cost:{es:'Costo interno',en:'Internal cost'},margin:{es:'Margen',en:'Margin'},
  order:{es:'Estado del pedido',en:'Order status'},orderedOn:{es:'Fecha del pedido',en:'Order date'},deliveredOn:{es:'Fecha de entrega',en:'Delivery date'},supplierRef:{es:'Referencia del proveedor',en:'Supplier reference'},notes:{es:'Notas',en:'Notes'},
 };

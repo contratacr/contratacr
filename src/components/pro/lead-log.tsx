@@ -27,7 +27,7 @@ export function LeadLogPanel({actor,kind,leadId,disabled=false}:{actor:string;ki
    const r=await fetch('/api/pro/lead-log',{method:'POST',headers,body:JSON.stringify(body)});
    if(r.status===409){await load();setError(t('La entrada cambió. Se actualizó la lista; revise e intente de nuevo.','The entry changed. The list was refreshed; review it and try again.'));pending.current=null;return;}
    if(!r.ok)throw Error();setLog(leadLogSchema.parse(await r.json()));pending.current=null;done();
-  }catch{setError(t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}
+  }catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));}
   finally{mutex.current=false;setBusy(false);}
  }
  function attempt(key:string){if(pending.current?.key!==key)pending.current={key,actionId:crypto.randomUUID(),entryId:crypto.randomUUID()};return pending.current;}

@@ -29,7 +29,7 @@ export function FileImportModal({actor,folderId,folderName,onClose,onDone}:{acto
   setBusy(true);setError('');setResults([]);
   try{const r=await fetch('/api/pro/file-import',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({action:'import',source:'drive',actionId:batch.current.id,folderId,items})});
    if(r.status===403)throw Error(t('No tiene permiso para importar a esta carpeta.','You do not have permission to import into this folder.'));
-   if(!r.ok)throw Error(t('No se pudo comprobar la importación. Reintente: no se duplicará.','Could not confirm the import. Retry: it will not be duplicated.'));
+   if(!r.ok)throw Error(t('No se pudo comprobar la importación. Intente de nuevo.','Could not confirm the import. Try again.'));
    const res=importResultSchema.parse(await r.json());setResults(res.results);batch.current=null;setPicked(res.results.filter(x=>!x.ok&&(x.reason==='unavailable')).map(x=>x.externalId));onDone();await load();
   }catch(failure){setError(failure instanceof Error&&failure.message?failure.message:t('No se pudo importar.','Could not import.'));}finally{setBusy(false);}
  }
@@ -61,7 +61,7 @@ export function FileConvertButton({scope,workId,fileId,mimeType,actor,disabled,o
   if(busy)return;pending.current??={actionId:crypto.randomUUID(),targetFileId:crypto.randomUUID()};setBusy(true);setError('');setNotice('');
   try{const r=await fetch('/api/pro/file-convert',{method:'POST',headers:{'Content-Type':'application/json',...actor?{'X-Pro-Expected-Actor':actor}:{}},body:JSON.stringify({action:'convert',scope,...scope==='work'?{workId}:{},fileId,...pending.current})});
    if(r.status===409)throw Error(t('El servicio de conversión no está configurado.','The conversion service is not configured.'));
-   if(!r.ok)throw Error(t('No se pudo convertir. Reintente: no se duplicará.','Could not convert. Retry: it will not be duplicated.'));
+   if(!r.ok)throw Error(t('No se pudo convertir. Intente de nuevo.','Could not convert. Try again.'));
    const res=convertResultSchema.parse(await r.json());pending.current=null;
    setNotice(res.simulated?t(`Se creó "${res.name}". Es una vista simulada: no hay un servicio de conversión conectado, el PDF no contiene el documento.`,`"${res.name}" was created. It is a simulated preview: no conversion service is connected, so the PDF does not contain the document.`):t(`Se creó "${res.name}".`,`"${res.name}" was created.`));onDone();
   }catch(failure){setError(failure instanceof Error&&failure.message?failure.message:t('No se pudo convertir.','Could not convert.'));}finally{setBusy(false);}

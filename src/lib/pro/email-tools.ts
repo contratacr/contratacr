@@ -1,7 +1,7 @@
 import {z} from 'zod';
 /** Family 10: reusable email templates and the synced inbox (migration 370). */
 export const TEMPLATE_VARIABLES=[
- {key:'cliente',es:'Nombre del cliente',en:'Client name'},{key:'trabajo',es:'Nombre del trabajo',en:'Job name'},
+ {key:'cliente',es:'Nombre del cliente',en:'Client name'},{key:'trabajo',es:'Nombre del proyecto',en:'Job name'},
  {key:'empresa',es:'Su empresa',en:'Your business'},{key:'fecha',es:'Fecha de hoy',en:"Today's date"},
 ] as const;
 export const emailTemplateSchema=z.object({id:z.string().uuid(),name:z.string(),subject:z.string(),body:z.string(),locale:z.enum(['es','en']),archived:z.boolean(),revision:z.number().int().positive(),updatedAt:z.string()});

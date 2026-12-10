@@ -10,8 +10,8 @@ export function reminderMessage(f:ReminderFacts,locale:'es'|'en'='es'):ReminderM
  const hello=en?(who?`Hello ${who},`:'Hello,'):(who?`Estimado(a) ${who}:`:'Estimado(a) cliente:');
  const days=f.daysOverdue===1?(en?'1 day':'1 día'):(en?`${f.daysOverdue} days`:`${f.daysOverdue} días`);
  const line=f.kind==='upcoming'
-  ?(en?`Your installment of ${amount} for "${f.workTitle}" is due on ${when}.`:`Su cuota de ${amount} del trabajo "${f.workTitle}" vence el ${when}.`)
-  :(en?`Your installment of ${amount} for "${f.workTitle}" was due on ${when} and is ${days} overdue.`:`Su cuota de ${amount} del trabajo "${f.workTitle}" venció el ${when} y tiene ${days} de atraso.`);
+  ?(en?`Your installment of ${amount} for "${f.workTitle}" is due on ${when}.`:`Su cuota de ${amount} del proyecto "${f.workTitle}" vence el ${when}.`)
+  :(en?`Your installment of ${amount} for "${f.workTitle}" was due on ${when} and is ${days} overdue.`:`Su cuota de ${amount} del proyecto "${f.workTitle}" venció el ${when} y tiene ${days} de atraso.`);
  const close=f.kind==='late_severe'?(en?'Please contact us to agree on how to settle it.':'Le pedimos comunicarse con nosotros para acordar cómo ponerla al día.')
   :(en?'Thank you for your payment.':'Gracias por su pago.');
  const subject=f.kind==='upcoming'?(en?'Installment due soon':'Cuota próxima a vencer'):(en?'Overdue installment':'Cuota vencida');

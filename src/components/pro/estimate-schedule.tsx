@@ -22,14 +22,14 @@ function copy(en:boolean){
   none:'This job has no quotes with lines yet. Create a quote for the project first.',error:'Could not load the quotes.',retry:'Retry',
   summary:(n:number,a:string,b:string)=>`${n} ${n===1?'task':'tasks'} · ${a} – ${b}`,existing:(n:number)=>`The job already has ${n} ${n===1?'task':'tasks'}: the new phases are added after the existing ones; nothing is replaced.`,
   done:(n:number)=>`Schedule created: ${n} ${n===1?'task':'tasks'} added.`,conflict:'The quote or the schedule changed. Reload before creating.',invalid:'Check the names (up to 160 characters), days (1 to 365) and waiting days (0 to 60).',
-  failed:'Could not confirm the schedule. Retry: it will not be duplicated.',empty:'Include at least one task.',dates:(a:string,b:string)=>`${a} – ${b}`}
+  failed:'Could not confirm the schedule. Try again.',empty:'Include at least one task.',dates:(a:string,b:string)=>`${a} – ${b}`}
  :{open:'Generar cronograma desde la cotización',title:'Cronograma desde una cotización',quote:'Cotización',start:'Fecha de inicio',general:'Trabajos generales',
   intro:'Cada sección de la cotización se convierte en una fase y cada línea en una tarea. Las tareas van una después de otra: cada una empieza cuando termina la anterior, más los días de espera que indique. Revise todo antes de crear; no se envía nada al cliente.',
   phase:'Nombre de la fase',task:'Tarea',days:'Días',lag:'Días de espera antes',include:'Incluir',create:'Crear cronograma',creating:'Creando…',cancel:'Cancelar',loading:'Cargando cotizaciones…',
-  none:'Este trabajo todavía no tiene cotizaciones con líneas. Cree primero una cotización del proyecto.',error:'No se pudieron cargar las cotizaciones.',retry:'Reintentar',
+  none:'Este proyecto todavía no tiene cotizaciones con líneas. Cree primero una cotización del proyecto.',error:'No se pudieron cargar las cotizaciones.',retry:'Reintentar',
   summary:(n:number,a:string,b:string)=>`${n} ${n===1?'tarea':'tareas'} · ${a} – ${b}`,existing:(n:number)=>`El trabajo ya tiene ${n} ${n===1?'tarea':'tareas'}: las fases nuevas se agregan después de las actuales; no se reemplaza nada.`,
   done:(n:number)=>`Cronograma creado: se agregaron ${n} ${n===1?'tarea':'tareas'}.`,conflict:'La cotización o el cronograma cambiaron. Recargue antes de crear.',invalid:'Revise los nombres (hasta 160 caracteres), los días (1 a 365) y los días de espera (0 a 60).',
-  failed:'No se pudo comprobar el cronograma. Reintente: no se duplicará.',empty:'Incluya al menos una tarea.',dates:(a:string,b:string)=>`${a} – ${b}`};
+  failed:'No se pudo comprobar el cronograma. Intente de nuevo.',empty:'Incluya al menos una tarea.',dates:(a:string,b:string)=>`${a} – ${b}`};
 }
 function phasesOf(estimate:EstimateScheduleSource['estimates'][number],general:string):Phase[]{
  const out:Phase[]=[];

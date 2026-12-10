@@ -28,7 +28,7 @@ export function ModulePermissionsPanel(){
   try{const r=await fetch('/api/pro/team-roles/modules',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,actionId:pending.current.id})});const res=await r.json().catch(()=>({}));
    if(!r.ok){if(r.status===409)pending.current=null;setMessage(typeof res.error==='string'?res.error:t('No se pudo guardar.','Could not save.'));await load();return;}
    modulePermissionsResultSchema.parse(res);pending.current=null;setMessage(t('Permisos guardados.','Permissions saved.'));await load();}
-  catch{setMessage(t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));}finally{setBusy(false);}
+  catch{setMessage(t('No se pudo comprobar el cambio. Intente de nuevo.','Could not confirm the change. Try again.'));}finally{setBusy(false);}
  }
  const name=(s:ModulePermissions['subjects'][number])=>s.kind==='role'?roleLabel(s.name,en):s.name;
  return <div data-module-permissions className={card}>

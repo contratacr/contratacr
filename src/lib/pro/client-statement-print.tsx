@@ -21,11 +21,11 @@ export function clientStatementPrintHtml(page:Omit<ClientStatementPage,'nextCurs
   truncated:'Only the latest 1,000 entries are shown.',reversed:'voided; kept in history',superseded:'replaced by a later agreement',unpriced:'Jobs without an agreed amount',direct:'Direct payments not linked to a job',
   kinds:{agreement:'Agreed amount',payment:'Job payment',payment_void:'Payment reversal',direct_payment:'Direct payment',credit_note:'Credit note applied',credit_note_reversal:'Credit note reversed'},
   methods:{cash:'Cash',card:'Card',transfer:'Transfer',sinpe:'SINPE Móvil',other:'Other'} as Record<string,string>}
- :{lang:'es',doc:'Estado de cuenta',customer:'Cliente',issuer:'Preparado por',generated:'Fecha',none:'Sin indicar',outstanding:'Por cobrar en trabajos',paid:'Abonos a trabajos',agreed:'Importes acordados',credit:'A favor en trabajos',notes:'Notas de crédito aplicadas',
-  date:'Fecha',concept:'Concepto',job:'Trabajo',amount:'Monto',change:'Cambio en el saldo',entries:'Movimientos',empty:'Todavía no hay importes acordados ni pagos registrados.',print:'Imprimir o guardar como PDF',
+ :{lang:'es',doc:'Estado de cuenta',customer:'Cliente',issuer:'Preparado por',generated:'Fecha',none:'Sin indicar',outstanding:'Por cobrar en proyectos',paid:'Abonos a proyectos',agreed:'Importes acordados',credit:'A favor en proyectos',notes:'Notas de crédito aplicadas',
+  date:'Fecha',concept:'Concepto',job:'Proyecto',amount:'Monto',change:'Cambio en el saldo',entries:'Movimientos',empty:'Todavía no hay importes acordados ni pagos registrados.',print:'Imprimir o guardar como PDF',
   help:'Solo imprime esta copia. No se envía nada al cliente.',footer:'Estado de cuenta interno en colones preparado en ContrataCR Pro. Las cotizaciones y los borradores de factura no generan deuda. No es una factura electrónica ni un comprobante fiscal.',
-  truncated:'Solo se muestran los últimos 1.000 movimientos.',reversed:'anulado; se conserva en el historial',superseded:'sustituido por un acuerdo posterior',unpriced:'Trabajos sin importe acordado',direct:'Pagos directos no vinculados a un trabajo',
-  kinds:{agreement:'Importe acordado',payment:'Abono al trabajo',payment_void:'Anulación de abono',direct_payment:'Pago directo',credit_note:'Nota de crédito aplicada',credit_note_reversal:'Nota de crédito revertida'},
+  truncated:'Solo se muestran los últimos 1.000 movimientos.',reversed:'anulado',superseded:'sustituido por un acuerdo posterior',unpriced:'Proyectos sin importe acordado',direct:'Pagos directos no vinculados a un proyecto',
+  kinds:{agreement:'Importe acordado',payment:'Abono al proyecto',payment_void:'Anulación de abono',direct_payment:'Pago directo',credit_note:'Nota de crédito aplicada',credit_note_reversal:'Nota de crédito revertida'},
   methods:{cash:'Efectivo',card:'Tarjeta',transfer:'Transferencia',sinpe:'SINPE Móvil',other:'Otro'} as Record<string,string>};
  const money=(cents:number)=>escape(proMoney(cents/100,en));
  const signed=(cents:number)=>(cents>0?'+':'')+money(cents);

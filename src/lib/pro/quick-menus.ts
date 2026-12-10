@@ -20,7 +20,7 @@ export function proQuickGroups(en:boolean):QuickGroup[]{
    {key:'leads',label:l('Solicitudes','Leads'),tab:'pro_leads'},
   ]},
   {key:'finance',label:l('Finanzas','Finance'),items:[
-   {key:'invoices',label:l('Borradores de facturación','Invoice drafts'),tab:'pro_billing'},
+   {key:'invoices',label:l('Facturación','Invoice drafts'),tab:'pro_billing'},
    {key:'payments',label:l('Pagos','Payments'),tab:'pro_payments'},
    {key:'purchase_orders',label:l('Órdenes de compra','Purchase orders'),tab:'pro_projects',hint:inProject},
    {key:'change_orders',label:l('Órdenes de cambio','Change orders'),tab:'pro_projects',hint:inProject},

@@ -30,7 +30,7 @@ function copy(en:boolean){
   title:'Cotizaciones',intro:'Cotizaciones preparadas para este proyecto y las del cliente que no están asignadas a ningún proyecto.',
   create:'Nueva cotización para este proyecto',cancelled:'Un trabajo cancelado no admite cotizaciones nuevas.',
   project:'De este proyecto',client:'Del cliente, sin proyecto asignado',
-  emptyProject:'Este proyecto aún no tiene cotizaciones. Cree una para presupuestar el trabajo.',
+  emptyProject:'Este proyecto aún no tiene cotizaciones. Cree una para presupuestar el proyecto.',
   open:'Abrir cotización',contract:'Crear contrato',loading:'Cargando cotizaciones…',error:'No se pudieron cargar las cotizaciones.',retry:'Reintentar',more:'Ver más cotizaciones',
   states:Object.fromEntries((['draft','sent','accepted','declined','withdrawn'] as const).map(s=>[s,proQuoteStatus(s,false)])) as Record<ProjectEstimateStatus,string>,
   changesRequested:'Cambios solicitados',unpublished:'Tiene cambios sin compartir',agreement:'Acuerdo de este proyecto',

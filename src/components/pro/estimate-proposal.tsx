@@ -15,11 +15,11 @@ const api='/api/pro/quote-proposals';
 const COPY={
  es:{design:'Diseñar propuesta visual',designTitle:'Propuesta visual',designIntro:'Prepare la portada, una introducción y fotos de sus archivos para cada sección o partida. El cliente la ve solo cuando usted la aplica a una versión compartida.',
   coverTitle:'Título de la portada',intro:'Introducción',closing:'Cierre',save:'Guardar textos',saved:'Se guardó la propuesta.',coverPhoto:'Foto de portada',sectionPhotos:'Fotos de la sección',linePhotos:'Fotos de la partida',
-  addPhoto:'Agregar foto',remove:'Quitar',up:'Subir',down:'Bajar',pick:'Elegir foto de sus archivos',search:'Buscar por nombre o trabajo',noFiles:'No hay fotos JPEG en Archivos de la empresa ni en los archivos de sus trabajos.',
-  company:'Archivos de la empresa',work:'Trabajo',caption:'Pie de foto (opcional)',unavailable:'Archivo no disponible',sections:'Secciones',lines:'Partidas',noSection:'Sin sección',
+  addPhoto:'Agregar foto',remove:'Quitar',up:'Subir',down:'Bajar',pick:'Elegir foto de sus archivos',search:'Buscar por nombre o trabajo',noFiles:'No hay fotos JPEG en Archivos de la empresa ni en los archivos de sus proyectos.',
+  company:'Archivos de la empresa',work:'Proyecto',caption:'Pie de foto (opcional)',unavailable:'Archivo no disponible',sections:'Secciones',lines:'Partidas',noSection:'Sin sección',
   apply:(v:number)=>`Mostrar al cliente en la versión ${v}`,applied:(v:number)=>`La versión ${v} muestra este diseño.`,older:(v:number)=>`La versión ${v} muestra un diseño anterior.`,notApplied:(v:number)=>`La versión ${v} todavía no muestra la propuesta.`,
   closed:'Las versiones aceptadas, rechazadas o retiradas conservan el diseño que tenían.',noOpen:'Comparta una versión para poder mostrarle la propuesta al cliente.',changed:'La propuesta cambió en otra pestaña. Se recargó.',
-  failed:'No se pudo guardar. Reintente: no se duplicará.',limit:'Llegó al máximo de fotos para este lugar.',loading:'Cargando…',loadFailed:'No se pudo cargar la propuesta.',retry:'Reintentar',close:'Cerrar',
+  failed:'No se pudo guardar. Intente de nuevo.',limit:'Llegó al máximo de fotos para este lugar.',loading:'Cargando…',loadFailed:'No se pudo cargar la propuesta.',retry:'Reintentar',close:'Cerrar',
   appliedNotice:(v:number)=>`El cliente ya ve la propuesta en la versión ${v}.`,photoOf:(n:string)=>`Foto: ${n}`,proposalFor:'Propuesta para usted',ownerPreview:'Así ve el cliente la propuesta de esta versión.',photos:(n:number)=>n===1?'1 foto':`${n} fotos`},
  en:{design:'Design visual proposal',designTitle:'Visual proposal',designIntro:'Prepare the cover, an introduction and photos from your files for each section or item. The customer sees it only when you apply it to a shared version.',
   coverTitle:'Cover title',intro:'Introduction',closing:'Closing',save:'Save texts',saved:'The proposal was saved.',coverPhoto:'Cover photo',sectionPhotos:'Section photos',linePhotos:'Item photos',
@@ -27,7 +27,7 @@ const COPY={
   company:'Company files',work:'Job',caption:'Caption (optional)',unavailable:'File not available',sections:'Sections',lines:'Items',noSection:'No section',
   apply:(v:number)=>`Show to the customer in version ${v}`,applied:(v:number)=>`Version ${v} shows this design.`,older:(v:number)=>`Version ${v} shows an earlier design.`,notApplied:(v:number)=>`Version ${v} does not show the proposal yet.`,
   closed:'Accepted, declined or withdrawn versions keep the design they had.',noOpen:'Share a version to be able to show the proposal to the customer.',changed:'The proposal changed in another tab. It was reloaded.',
-  failed:'Could not save. Retry: it will not be duplicated.',limit:'You reached the maximum number of photos for this place.',loading:'Loading…',loadFailed:'Could not load the proposal.',retry:'Retry',close:'Close',
+  failed:'Could not save. Try again.',limit:'You reached the maximum number of photos for this place.',loading:'Loading…',loadFailed:'Could not load the proposal.',retry:'Retry',close:'Close',
   appliedNotice:(v:number)=>`The customer now sees the proposal in version ${v}.`,photoOf:(n:string)=>`Photo: ${n}`,proposalFor:'Proposal for you',ownerPreview:'This is how the customer sees the proposal of this version.',photos:(n:number)=>n===1?'1 photo':`${n} photos`},
 };
 function useCopy(){const l=useLocale()==='en'?'en':'es';return COPY[l];}
@@ -124,7 +124,7 @@ function ProposalDesigner({actor,estimateId,focusPublicationId,onClose}:{actor:s
     <div className="space-y-3 rounded-2xl border border-[#d7e1ea] p-3 sm:p-4">
      <label className="block text-sm font-semibold">{c.coverTitle}<input data-proposal-cover-title className={field+' min-h-11'} maxLength={120} value={texts.coverTitle} onChange={e=>{setTexts({...texts,coverTitle:e.target.value});setDirty(true);}}/></label>
      <label className="block text-sm font-semibold">{c.intro}<textarea data-proposal-intro-input className={field} rows={4} maxLength={4000} value={texts.intro} onChange={e=>{setTexts({...texts,intro:e.target.value});setDirty(true);}}/></label>
-     <AiDraftAssist feature="proposal_intro" label={aiEn?'✦ Suggest introduction with AI':'✦ Sugerir introducción con IA'} getInput={()=>({title:texts.coverTitle,current:texts.intro,lines:design.lines.map(l=>l.description)})} onUse={text=>{setTexts({...texts,intro:text.slice(0,4000)});setDirty(true);}}/>
+     <AiDraftAssist feature="proposal_intro" label={aiEn?'Suggest introduction':'Sugerir introducción'} getInput={()=>({title:texts.coverTitle,current:texts.intro,lines:design.lines.map(l=>l.description)})} onUse={text=>{setTexts({...texts,intro:text.slice(0,4000)});setDirty(true);}}/>
      <label className="block text-sm font-semibold">{c.closing}<textarea data-proposal-closing-input className={field} rows={2} maxLength={2000} value={texts.closing} onChange={e=>{setTexts({...texts,closing:e.target.value});setDirty(true);}}/></label>
      <Button type="button" data-proposal-save disabled={busy||!dirty} onClick={()=>void send({action:'save',...texts},()=>{setDirty(false);setNotice(c.saved);})}>{c.save}</Button></div>
     <div className="space-y-2"><h4 className="font-semibold">{c.coverPhoto}</h4>{slot('cover','',c.coverPhoto,1)}</div>

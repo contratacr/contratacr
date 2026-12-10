@@ -21,10 +21,10 @@ import type {DocumentSubmission,EinvoiceProvider,IssueResult,ReceiverSubmission,
  *                             or when the clave does not match NumeroConsecutivo / FechaEmision
  *   unsigned XML            → 400 at reception (not transient)
  *   receiver message whose received clave has supplier 000999999999 → rechazado: comprobante referido inexistente
- * Every answer says «SIMULACIÓN LOCAL — sin validez fiscal».
+ * Every answer says «SIMULACIÓN LOCAL: sin validez fiscal».
  */
 export const MOCK_EINVOICE_FIXTURES={reject:'999999999',transient:'888888888',timeout:'777777777',processingError:'666666666',rejectCabys:'9999999999999',rejectActivity:'999999',missingSupplier:'000999999999'} as const;
-const SIM='SIMULACIÓN LOCAL — sin validez fiscal.';
+const SIM='SIMULACIÓN LOCAL: sin validez fiscal.';
 const sha=(text:string)=>createHash('sha256').update(text,'utf8').digest('hex');
 const KNOWN=['enviado','recibido','procesando','aceptado','rechazado'];
 const tag=(xml:string,name:string)=>new RegExp(`<${name}>([^<]*)</${name}>`).exec(xml)?.[1]??null;
@@ -56,7 +56,7 @@ function received(input:{signedXml:string;attempt:number;currentStatus:string;re
  if(KNOWN.includes(input.currentStatus))return {outcome:'duplicate',httpStatus:400,message:'Simulación: el comprobante ya fue recibido anteriormente; se consulta su estado.',transient:false,timedOut:false};
  const receptor=input.receptor?.number;
  if(receptor===MOCK_EINVOICE_FIXTURES.timeout)return input.attempt<=1
-  ?{outcome:'error',httpStatus:0,message:'Simulación: Hacienda no respondió a tiempo (15 s). Se reintentará sin duplicar.',transient:true,timedOut:true}
+  ?{outcome:'error',httpStatus:0,message:'Simulación: Hacienda no respondió a tiempo (15 s). Intente de nuevo.',transient:true,timedOut:true}
   :{outcome:'duplicate',httpStatus:400,message:'Simulación: el comprobante ya fue recibido anteriormente (el primer envío sí llegó).',transient:false,timedOut:false};
  if(receptor===MOCK_EINVOICE_FIXTURES.transient&&input.attempt<=1)return {outcome:'error',httpStatus:503,message:'Simulación: el servicio de Hacienda no está disponible (503). Se reintentará.',transient:true,timedOut:false};
  return {outcome:'received',httpStatus:202,message:'Simulación: comprobante recibido por Hacienda.',transient:false,timedOut:false};

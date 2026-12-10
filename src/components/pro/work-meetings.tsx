@@ -5,6 +5,7 @@ import {useAppDialog} from '@/hooks/use-app-dialog';
 import {AI_AUDIO_MAX_BYTES,meetingConsentText,type AiMeetingOutput,type AiSuggestion,type Transcript} from '@/lib/pro/ai/features';
 import {AiLabel,ConsentHint,aiPost,reviewSuggestion,useAiCopy} from './ai-assistant';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {Mic} from 'lucide-react';
 
 /**
  * Round 6C (row 76): meeting / call recordings of a job. Upload (or record in the browser) only after ticking
@@ -33,7 +34,7 @@ export function WorkMeetings({workId}:{workId:string}){
   const form=new FormData();form.append('id',crypto.randomUUID());form.append('workId',workId);form.append('title',title.trim()||t('Reunión','Meeting'));form.append('consentAllParties','true');form.append('language',en?'en':'es');form.append('file',blob,name);
   const result=await aiPost(form,api);setBusy('');
   if(!result.ok){fail(result.reason,t('No se pudo subir la grabación.','Could not upload the recording.'));return;}
-  setTitle('');setConsent(false);setFile(null);if(fileRef.current)fileRef.current.value='';setNotice(t('Grabación guardada en el trabajo (privada).','Recording saved to the job (private).'));await load();
+  setTitle('');setConsent(false);setFile(null);if(fileRef.current)fileRef.current.value='';setNotice(t('Grabación guardada en el proyecto (privada).','Recording saved to the job (private).'));await load();
  }
  async function toggleRecording(){
   if(recording){recorder.current?.stop();return;}
@@ -62,7 +63,7 @@ export function WorkMeetings({workId}:{workId:string}){
   setBusy('');
   if(!result.ok){fail(result.reason,result.status===409?t('La reunión cambió. Se recargó.','The meeting changed. It was reloaded.'):t('No se pudo guardar.','Could not save.'));if(result.status===409){setEditor(null);await load();}return;}
   if(editor.mode==='create'&&editor.suggestionId)reviewSuggestion(editor.suggestionId,'used');
-  setEditor(null);setNotice(t('Notas de la reunión guardadas en el trabajo.','Meeting notes saved to the job.'));await load();
+  setEditor(null);setNotice(t('Notas de la reunión guardadas en el proyecto.','Meeting notes saved to the job.'));await load();
  }
  async function createTask(meeting:Meeting,item:Item){
   setBusy('task:'+item.id);setError(null);
@@ -73,12 +74,12 @@ export function WorkMeetings({workId}:{workId:string}){
    const linked=await aiPost({action:'link_task',actionId:crypto.randomUUID(),id:meeting.id,revision:meeting.revision,itemId:item.id,taskId},api);
    if(!linked.ok)throw Error();
    window.dispatchEvent(new CustomEvent('contratacr:work-tasks-changed',{detail:{workId}}));
-   setNotice(t('Tarea creada en el trabajo.','Task created in the job.'));
+   setNotice(t('Tarea creada en el proyecto.','Task created in the job.'));
   }catch{setError({reason:'task',text:t('No se pudo crear la tarea. Revise Tareas antes de reintentar.','Could not create the task. Check Tasks before retrying.')});}
   finally{setBusy('');await load();}
  }
  async function remove(rec:Recording){
-  const answer=await confirm({title:t('¿Borrar la grabación?','Delete the recording?'),description:t('Se borra el audio. Las notas guardadas de la reunión se conservan.','The audio is deleted. Saved meeting notes are kept.'),confirmLabel:t('Borrar','Delete'),cancelLabel:t('Cancelar','Cancel'),tone:'danger'});
+  const answer=await confirm({title:t('¿Borrar la grabación?','Delete the recording?'),description:t('Se borra el audio.','The audio is deleted.'),confirmLabel:t('Borrar','Delete'),cancelLabel:t('Cancelar','Cancel'),tone:'danger'});
   if(!answer.confirmed)return;setBusy('delete');const result=await aiPost({action:'delete_recording',id:rec.id},api);setBusy('');
   if(!result.ok){fail(result.reason,t('No se pudo borrar.','Could not delete.'));return;}await load();
  }
@@ -88,7 +89,7 @@ export function WorkMeetings({workId}:{workId:string}){
  if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <section data-work-meetings className={card} aria-labelledby={'meetings-'+workId}>
   <h3 id={'meetings-'+workId} className="font-bold">{t('Reuniones y llamadas grabadas','Recorded meetings and calls')}</h3>
-  <p className="text-sm text-[#52627a]">{t('Suba o grabe el audio de una reunión. Con IA obtiene la transcripción, un resumen y los pendientes, que usted revisa antes de guardarlos. El audio es privado y puede borrarlo.','Upload or record a meeting. With AI you get the transcript, a summary and action items, which you review before saving. The audio is private and you can delete it.')}</p>
+  <p className="text-sm text-[#52627a]">{t('Suba o grabe el audio de una reunión. Obtiene la transcripción, un resumen y los pendientes, que usted revisa antes de guardarlos. El audio es privado y puede borrarlo.','Upload or record a meeting. You get the transcript, a summary and action items, which you review before saving. The audio is private and you can delete it.')}</p>
   {error&&(error.reason==='consent_required'?<ConsentHint/>:<p role="alert" data-ai-error={error.reason} className="text-sm text-red-700">{error.text}</p>)}
   {notice&&<p role="status" className="text-sm text-emerald-800">{notice}</p>}
   <div data-meeting-upload className="space-y-3 rounded-xl border border-[#e5e7eb] p-3">
@@ -97,14 +98,14 @@ export function WorkMeetings({workId}:{workId:string}){
    <div className="flex flex-wrap items-center gap-2">
     <input ref={fileRef} type="file" accept="audio/*" data-meeting-file aria-label={t('Archivo de audio','Audio file')} className="min-w-0 max-w-full text-sm" onChange={event=>setFile(event.target.files?.[0]??null)}/>
     <Button type="button" data-meeting-upload-submit disabled={!file||!consent||!!busy} onClick={()=>file&&void upload(file,file.name)}>{busy==='upload'?t('Subiendo…','Uploading…'):t('Subir grabación','Upload recording')}</Button>
-    {canRecord&&<Button type="button" variant="secondary" data-meeting-record disabled={!consent||(!!busy&&!recording)} onClick={()=>void toggleRecording()}>{recording?t('■ Detener y guardar','■ Stop and save'):t('🎙 Grabar ahora','🎙 Record now')}</Button>}
+    {canRecord&&<Button type="button" variant="secondary" data-meeting-record disabled={!consent||(!!busy&&!recording)} onClick={()=>void toggleRecording()}>{recording?t('■ Detener y guardar','■ Stop and save'):<><Mic className="mr-1 inline h-4 w-4" aria-hidden/>{t('Grabar ahora','Record now')}</>}</Button>}
    </div>
    {!consent&&<p className="text-xs text-[#7a4b00]">{t('Marque la confirmación de consentimiento para poder grabar o subir.','Tick the consent confirmation to record or upload.')}</p>}
   </div>
   {data.recordings.length>0&&<ul data-meeting-recordings className="space-y-2">{data.recordings.map(rec=><li key={rec.id} data-meeting-recording={rec.id} className="min-w-0 space-y-2 rounded-xl border border-[#e5e7eb] p-3 text-sm">
    <div className="flex min-w-0 flex-wrap justify-between gap-2"><strong className="min-w-0 break-words">{rec.title}</strong><span className="text-xs text-[#52627a]">{when(rec.createdAt)} · {Math.max(1,Math.round(rec.sizeBytes/1024))} KB · {t('consentimiento confirmado','consent confirmed')}</span></div>
    <audio controls preload="none" className="w-full max-w-full" src={api+'?'+new URLSearchParams({audio:rec.id})}/>
-   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" data-meeting-transcribe disabled={!!busy||!!editor} onClick={()=>void transcribe(rec)}>{busy==='transcribe:'+rec.id?t('Transcribiendo…','Transcribing…'):t('✦ Transcribir y resumir con IA','✦ Transcribe and summarize with AI')}</Button>
+   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" data-meeting-transcribe disabled={!!busy||!!editor} onClick={()=>void transcribe(rec)}>{busy==='transcribe:'+rec.id?t('Transcribiendo…','Transcribing…'):t('Transcribir y resumir','Transcribe and summarize')}</Button>
     <Button type="button" variant="ghost" className="text-red-700" data-meeting-delete disabled={!!busy} onClick={()=>void remove(rec)}>{t('Borrar audio','Delete audio')}</Button></div>
   </li>)}</ul>}
   {editor&&<div data-meeting-editor={editor.mode} className="space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
@@ -115,8 +116,8 @@ export function WorkMeetings({workId}:{workId:string}){
     {editor.items.map(item=><div key={item.id} className="flex min-w-0 gap-2"><input aria-label={t('Pendiente','Action item')} data-meeting-item className={field+' !mt-0'} maxLength={160} value={item.text} onChange={event=>patchItem(item.id,event.target.value)}/><Button type="button" variant="ghost" aria-label={t('Quitar pendiente','Remove item')} onClick={()=>setEditor({...editor,items:editor.items.filter(row=>row.id!==item.id)})}>✕</Button></div>)}
     {editor.items.length<20&&<Button type="button" variant="secondary" onClick={()=>setEditor({...editor,items:[...editor.items,{id:crypto.randomUUID(),text:'',dueDate:null,taskId:null}]})}>{t('Agregar pendiente','Add action item')}</Button>}</fieldset>
    <details><summary className="min-h-11 cursor-pointer text-sm font-semibold">{t('Transcripción (editable)','Transcript (editable)')}</summary><textarea data-meeting-field="transcript" className={field+' min-h-40'} maxLength={60000} value={editor.transcript} onChange={event=>setEditor({...editor,transcript:event.target.value})}/></details>
-   <p className="text-xs text-[#52627a]">{t('Revise y corrija antes de guardar: nada queda en el trabajo hasta que pulse "Guardar en el trabajo".','Review and correct before saving: nothing is kept in the job until you press "Save to job".')}</p>
-   <div className="flex flex-wrap gap-2"><Button type="button" data-meeting-save disabled={busy==='save'} onClick={()=>void save()}>{busy==='save'?t('Guardando…','Saving…'):t('Guardar en el trabajo','Save to job')}</Button>
+   <p className="text-xs text-[#52627a]">{t('Revise y corrija antes de guardar: nada queda en el proyecto hasta que pulse "Guardar en el proyecto".','Review and correct before saving: nothing is kept in the job until you press "Save to job".')}</p>
+   <div className="flex flex-wrap gap-2"><Button type="button" data-meeting-save disabled={busy==='save'} onClick={()=>void save()}>{busy==='save'?t('Guardando…','Saving…'):t('Guardar en el proyecto','Save to job')}</Button>
     <Button type="button" variant="secondary" data-ai-discard onClick={()=>{if(editor.mode==='create'&&editor.suggestionId)reviewSuggestion(editor.suggestionId,'discarded');setEditor(null);}}>{t('Descartar','Discard')}</Button></div>
   </div>}
   {data.meetings.length>0&&<ul data-meeting-notes className="space-y-3">{data.meetings.map(meeting=><li key={meeting.id} data-meeting-note={meeting.id} className="min-w-0 space-y-2 rounded-xl border border-[#e5e7eb] p-3 text-sm">

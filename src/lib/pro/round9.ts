@@ -23,7 +23,7 @@ export type TimeReport=z.infer<typeof timeReportSchema>;
 export function timeReportCsv(report:TimeReport,en:boolean){
  const cell=(value:string|number|null)=>{let text=value===null?'':String(value);if(/^[=+\-@\t\r]/.test(text))text="'"+text;return /[;"\n\r]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text;};
  const crc=(cents:number|null)=>cents===null?'':(cents/100).toFixed(2);
- const head=en?['Date','Job','Person','Activity','Minutes','Hours','Billable','Billable amount (CRC)','Cost (CRC)','Source','Note']:['Fecha','Trabajo','Persona','Actividad','Minutos','Horas','Facturable','Monto facturable (CRC)','Costo (CRC)','Origen','Nota'];
+ const head=en?['Date','Job','Person','Activity','Minutes','Hours','Billable','Billable amount (CRC)','Cost (CRC)','Source','Note']:['Fecha','Proyecto','Persona','Actividad','Minutos','Horas','Facturable','Monto facturable (CRC)','Costo (CRC)','Origen','Nota'];
  const keep=<T,>(cells:T[])=>report.costsHidden?cells.filter((_,i)=>i!==8):cells;
  const yes=en?'Yes':'Sí',no='No',source=(value:string)=>value==='ledger'?(en?'Costs':'Costos'):value==='timer'?(en?'Timer':'Cronómetro'):(en?'Manual':'Manual');
  const lines=[keep(head).map(cell).join(';'),...report.rows.map(row=>keep([row.date,row.workTitle,row.personName,row.activity,row.minutes,(row.minutes/60).toFixed(2),row.billable?yes:no,crc(row.billableCents),crc(row.costCents),source(row.source),row.note]).map(cell).join(';'))];

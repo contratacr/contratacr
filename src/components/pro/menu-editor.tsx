@@ -5,6 +5,7 @@ import {MENU_AVAILABILITY,MENU_AVAILABILITY_LABELS,MENU_DIETARY_LABELS,MENU_DIET
  type EditorMenu,type EditorMenuItem,type EditorMenuSection,type MenuAvailability,type MenuDietaryTag,type MenuImportDraft,type MenuMutation} from '@/lib/directory/menu-schemas';
 import {MENU_IMPORT_LABEL,MENU_IMPORT_MAX_BYTES,extractionToReview,menuImportImageTypes,reviewToApply,type MenuReviewSection} from '@/lib/directory/menu-import';
 import {idiomaDe} from '@/lib/prefijo-de-idioma';
+import {AlertTriangle} from 'lucide-react';
 
 /**
  * LOCAL PRO ONLY (multivertical P2). Menu editor of a claimed restaurant (Pro «Menú» module). Not imported yet.
@@ -111,7 +112,7 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
  if(review)return <section aria-labelledby="menu-review-title" data-menu-review className="mx-auto max-w-3xl space-y-4 px-4 py-6 text-[#162543]">
   <h1 id="menu-review-title" className="text-2xl font-extrabold">{t('Revisar menú leído de la foto','Review menu read from the photo')}</h1>
   <p className="rounded-xl bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900" data-ai-label>{MENU_IMPORT_LABEL[lang]}</p>
-  {review.draft.extraction?.warnings.map((w,i)=><p key={i} className="text-sm text-amber-900">⚠ {w}</p>)}
+  {review.draft.extraction?.warnings.map((w,i)=><p key={i} className="flex items-start gap-1 text-sm text-amber-900"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden/>{w}</p>)}
   {review.draft.extraction&&(review.draft.extraction.pricesIncludeIva!=null||review.draft.extraction.pricesIncludeService!=null)&&<p className="text-sm text-slate-700">
    {t('La foto sugiere que los precios','The photo suggests prices')} {review.draft.extraction.pricesIncludeIva?t('incluyen IVA','include IVA'):t('no indican IVA','do not state IVA')}. {t('Confirme la configuración de precios antes de publicar.','Confirm the price settings before publishing.')}</p>}
   {review.sections.map((sec,si)=><fieldset key={sec.key} className="space-y-3 rounded-2xl border border-[#d7e1ea] p-4">
@@ -153,7 +154,7 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
     <Check checked={draftSettings.serviceCharge} onChange={v=>setDraftSettings(d=>({...d,serviceCharge:v}))}>{t('Cobro el 10 % de servicio (servicio a la mesa)','I charge the 10 % service (table service)')}</Check>
     <Check checked={draftSettings.pricesIncludeIva} onChange={v=>setDraftSettings(d=>({...d,pricesIncludeIva:v}))}>{t('Los precios que escribo ya incluyen el IVA (13 %)','The prices I type already include IVA (13 %)')}</Check>
     {draftSettings.serviceCharge&&<Check checked={draftSettings.pricesIncludeService} onChange={v=>setDraftSettings(d=>({...d,pricesIncludeService:v}))}>{t('Los precios que escribo ya incluyen el servicio','The prices I type already include service')}</Check>}
-    <p className="rounded-xl bg-[#eef6fb] px-3 py-2 text-sm" data-menu-settings-example>{t('Ejemplo: si escribe','Example: if you type')} {money(500000)}, {t('el cliente verá','customers will see')} <strong>{money(example.total)}</strong> ({t('base','base')} {money(example.base)} · IVA {money(example.iva)}{draftSettings.serviceCharge?` · ${t('servicio','service')} ${money(example.service)}`:''}).</p>
+    <p className="rounded-xl bg-[#eef6fb] px-3 py-2 text-sm" data-menu-settings-example>{t('Ej.: si escribe','Example: if you type')} {money(500000)}, {t('el cliente verá','customers will see')} <strong>{money(example.total)}</strong> ({t('base','base')} {money(example.base)} · IVA {money(example.iva)}{draftSettings.serviceCharge?` · ${t('servicio','service')} ${money(example.service)}`:''}).</p>
     <button className={primary} disabled={busy}>{t('Guardar configuración','Save settings')}</button>
    </form>
   </Card>

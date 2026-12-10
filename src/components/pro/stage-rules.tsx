@@ -13,12 +13,12 @@ import {leadStageName} from './lead-stages-editor';
 const COPY={
  es:{title:'Reglas por etapa',intro:'Pida un seguimiento cuando una solicitud lleve varios días en una etapa. Es una lista de trabajo: no envía mensajes ni cambia la solicitud.',
   days:'Dar seguimiento a los (días)',none:'Sin regla',save:'Guardar regla',clear:'Quitar regla',saved:(n:string)=>`Regla de "${n}" guardada.`,cleared:(n:string)=>`Regla de "${n}" quitada.`,
-  changed:'Las reglas cambiaron en otra pestaña. Se recargaron.',failed:'No se pudo guardar. Reintente: no se duplicará.',loadFailed:'No se pudieron cargar las reglas.',retry:'Reintentar',loading:'Cargando…',
+  changed:'Las reglas cambiaron en otra pestaña. Se recargaron.',failed:'No se pudo guardar. Intente de nuevo.',loadFailed:'No se pudieron cargar las reglas.',retry:'Reintentar',loading:'Cargando…',
   dueTitle:'Por dar seguimiento',dueEmpty:'Ninguna solicitud ha llegado al seguimiento de sus reglas.',inStage:(n:number)=>n===1?'1 día en la etapa':`${n} días en la etapa`,since:'Seguimiento desde',
   request:'Solicitud',manual:'Oportunidad',invalid:'Escriba un número de 1 a 90.',stage:'Etapa',open:'Reglas por etapa'},
  en:{title:'Rules per stage',intro:'Ask for a follow-up when a request has been in a stage for several days. It is a work list: it sends no messages and does not change the request.',
   days:'Follow up after (days)',none:'No rule',save:'Save rule',clear:'Remove rule',saved:(n:string)=>`Rule for "${n}" saved.`,cleared:(n:string)=>`Rule for "${n}" removed.`,
-  changed:'The rules changed in another tab. They were reloaded.',failed:'Could not save. Try again: it will not be duplicated.',loadFailed:'Could not load the rules.',retry:'Retry',loading:'Loading…',
+  changed:'The rules changed in another tab. They were reloaded.',failed:'Could not save. Try again.',loadFailed:'Could not load the rules.',retry:'Retry',loading:'Loading…',
   dueTitle:'To follow up',dueEmpty:'No request has reached the follow-up of its rules.',inStage:(n:number)=>n===1?'1 day in the stage':`${n} days in the stage`,since:'Follow-up since',
   request:'Request',manual:'Opportunity',invalid:'Enter a number from 1 to 90.',stage:'Stage',open:'Rules per stage'},
 };

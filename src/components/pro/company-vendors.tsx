@@ -44,7 +44,7 @@ function VendorSession({actor}:{actor:string}){
    if(!response.ok)throw Error();const body=companyVendorPageSchema.parse(await response.json());
    if(n!==sequence.current)return;
    setPage(old=>after&&old?{...body,items:[...old.items,...body.items.filter(row=>!old.items.some(prior=>prior.id===row.id))]}:body);
-  }catch{if(n===sequence.current)setError(t('No se pudieron cargar los proveedores. Sus datos se conservan.','Suppliers could not be loaded. Your data is preserved.'));}
+  }catch{if(n===sequence.current)setError(t('No se pudieron cargar los proveedores.','Suppliers could not be loaded.'));}
   finally{if(n===sequence.current)setLoading(false);}
  },[status,kind,search,actor,t]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),search?250:0);return()=>{clearTimeout(timer);invalidate();};},[load,search,invalidate]);
@@ -87,13 +87,13 @@ function VendorSession({actor}:{actor:string}){
    pending.current=null;setUncertain(false);
    if(result.status===409){setConflict(true);setFormError(t('Otra persona o pestaña cambió este proveedor. Recargue para ver la versión actual; sus cambios siguen en el formulario.','This supplier was changed elsewhere. Reload to see the current version; your changes are still in the form.'));}
    else setFormError(t('No se guardó. Revise los datos del proveedor.','Not saved. Check the supplier details.'));
-  }catch{setUncertain(true);setFormError(t('No se pudo confirmar el guardado. Reintente sin cambiar los datos para no duplicar el proveedor.','The save could not be confirmed. Retry without changing the details so the supplier is not duplicated.'));}
+  }catch{setUncertain(true);setFormError(t('No se pudo confirmar el guardado. Intente de nuevo.','The save could not be confirmed. Try again.'));}
   finally{lock.current=false;setSaving(false);}
  }
  async function reloadConflict(){if(!editor||editor.mode!=='edit')return;const detail=await refreshDetail(editor.id,false);if(detail){setConflict(false);setBaseline(JSON.stringify(fromVendor(detail.vendor)));setFormError(t('Se cargó la versión actual. Revise sus cambios y guarde de nuevo.','The current version was loaded. Review your changes and save again.'));}}
  async function toggleArchive(vendor:CompanyVendor){
   if(busy)return;
-  if(!vendor.archived&&!(await confirm({title:t('¿Archivar proveedor?','Archive supplier?'),description:t('Dejará de aparecer al crear gastos y órdenes de compra. Su historial y los documentos existentes se conservan, y puede restaurarlo.','It will no longer be offered for new expenses and purchase orders. Its history and existing documents are kept, and you can restore it.'),confirmLabel:t('Archivar','Archive')})).confirmed)return;
+  if(!vendor.archived&&!(await confirm({title:t('¿Archivar proveedor?','Archive supplier?'),description:t('Dejará de aparecer al crear gastos y órdenes de compra.','It will no longer be offered for new expenses and purchase orders.'),confirmLabel:t('Archivar','Archive')})).confirmed)return;
   setBusy(true);setError('');setNotice('');
   try{const result=await post({action:vendor.archived?'restore':'archive',actionId:crypto.randomUUID(),id:vendor.id,revision:vendor.revision});
    if(result.status===200){setNotice(vendor.archived?t(`Se restauró "${vendor.name}".`,`"${vendor.name}" was restored.`):t(`Se archivó "${vendor.name}".`,`"${vendor.name}" was archived.`));}

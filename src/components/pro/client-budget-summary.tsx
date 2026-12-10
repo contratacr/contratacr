@@ -14,7 +14,7 @@ import {clientBudgetSummarySchema,type ClientBudgetSummary} from '@/lib/pro/cost
 const api='/api/pro/work-budget-forecast';
 function copy(en:boolean){return en?{title:'Project budget',intro:'Summary shared by your professional. Amounts are sale prices; VAT is shown separately.',other:'Other work',subtotal:'Subtotal',vat:'VAT',total:'Total',
  shared:(d:string)=>`Shared on ${d}`,error:'Could not load the project budget.',retry:'Retry'}
- :{title:'Presupuesto del proyecto',intro:'Resumen que compartió su profesional. Los montos son precios de venta; el IVA se muestra aparte.',other:'Otros trabajos',subtotal:'Subtotal',vat:'IVA',total:'Total',
+ :{title:'Presupuesto del proyecto',intro:'Resumen que compartió su profesional. Los montos son precios de venta; el IVA se muestra aparte.',other:'Otros proyectos',subtotal:'Subtotal',vat:'IVA',total:'Total',
  shared:(d:string)=>`Compartido el ${d}`,error:'No se pudo cargar el presupuesto del proyecto.',retry:'Reintentar'};}
 
 export function AppointmentBudgetSummary({requestId}:{requestId:string}){

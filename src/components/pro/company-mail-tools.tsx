@@ -90,8 +90,8 @@ export function CompanyMailTools({providers,works}:{providers:Provider[];works:W
     <div className="flex min-w-0 flex-wrap items-center justify-between gap-2"><strong className="min-w-0 break-words">{message.subject}</strong><span className="text-xs text-[#52627a]">{when(message.receivedAt)}</span></div>
     <p className="break-all text-xs text-[#52627a]">{message.fromName?message.fromName+' · ':''}{message.fromEmail}</p>
     {message.snippet&&<p className="break-words">{message.snippet}</p>}
-    <label className="block text-xs font-bold">{t('Trabajo vinculado','Linked job')}<select data-inbox-link className={field} disabled={busy} value={message.workId??''} onChange={e=>void post({action:'inbox_link',provider:message.provider,remoteId:message.remoteId,workId:e.target.value||null},t('Vínculo guardado.','Link saved.'))}>
-     <option value="">{t('Sin trabajo','No job')}</option>{works.map(work=><option key={work.id} value={work.id}>{work.label}</option>)}</select></label>
+    <label className="block text-xs font-bold">{t('Proyecto vinculado','Linked job')}<select data-inbox-link className={field} disabled={busy} value={message.workId??''} onChange={e=>void post({action:'inbox_link',provider:message.provider,remoteId:message.remoteId,workId:e.target.value||null},t('Vínculo guardado.','Link saved.'))}>
+     <option value="">{t('Sin proyecto','No job')}</option>{works.map(work=><option key={work.id} value={work.id}>{work.label}</option>)}</select></label>
    </li>)}</ul>}
   </section>
  </div>;

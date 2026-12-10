@@ -50,7 +50,7 @@ export function AgendaWorkspace(){
  if(!work.length&&!add.length&&!remove.length)return true;
  if(contextVersion.current&&work.some(row=>row.id===contextVersion.current!.id)&&contextVersion.current.revision!==revision.current)throw Error(copy('changed'));
  if(work.length+add.length+remove.length!==1)throw Error('Guarde un cambio a la vez.');
- const r=await fetch('/api/pro/agenda',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:revision.current,work:work[0],add:add[0],remove:remove[0]?.start})}),b=await r.json();if(!r.ok)throw Error(b.code==='converted_work_identity'?(en?'This job stays linked to its original customer.':'Este trabajo conserva su cliente original.'):b.error);
+ const r=await fetch('/api/pro/agenda',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({revision:revision.current,work:work[0],add:add[0],remove:remove[0]?.start})}),b=await r.json();if(!r.ok)throw Error(b.code==='converted_work_identity'?(en?'This job stays linked to its original customer.':'Este proyecto conserva su cliente original.'):b.error);
  revision.current=b.revision;
  window.dispatchEvent(new Event('contratacr:appointments-changed'));
  if(contextVersion.current&&work[0]?.id===contextVersion.current.id){contextWork.current=[work[0]];contextVersion.current={id:work[0].id,revision:b.revision};}

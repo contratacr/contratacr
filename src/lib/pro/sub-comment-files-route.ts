@@ -56,9 +56,9 @@ export async function subCommentFilesPost(req:Request,ownerSide=false){
   const name=canonicalWorkFileName(input.name,normalized.mimeType),sha=digest(normalized.bytes);
   // Scope and object path come from SQL before any byte is stored.
   const path=await a.db.rpc('pro_sub_comment_file_path',{p_actor:a.user.id,p_owner:input.ownerId,p_access:input.accessId,p_task:input.taskId,p_file:input.actionId,p_mime:normalized.mimeType});if(path.error)return proDbError(path.error,'La tarea cambió.');
-  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Reintente: no se duplicará.');
+  const stored=await a.db.storage.from(bucket).upload(String(path.data),normalized.bytes,{contentType:normalized.mimeType,upsert:true});if(stored.error)return proFail(503,'No se pudo guardar el archivo. Intente de nuevo.');
   const r=await a.db.rpc('pro_sub_comment_attach',{p_actor:a.user.id,p_input:{ownerId:input.ownerId,accessId:input.accessId,taskId:input.taskId,actionId:input.actionId,body:input.body,name,mimeType:normalized.mimeType,sizeBytes:normalized.bytes.length,sha256:sha}});
   if(r.error)return proDbError(r.error,'Los comentarios cambiaron.');
   return Response.json(r.data,{headers});
- }catch{return proFail(503,'No se pudo comprobar el envío. Reintente: no se duplicará.');}
+ }catch{return proFail(503,'No se pudo comprobar el envío. Intente de nuevo.');}
 }

@@ -34,7 +34,7 @@ export function useFileBulk({scope,workId,actor,onDone}:{scope:BulkScope;workId?
   try{
    const r=await fetch(scope==='work'?'/api/pro/work-file-bulk':'/api/pro/company-file-bulk',{method:'POST',headers:{'Content-Type':'application/json',...actor?{'X-Pro-Expected-Actor':actor}:{}},body:JSON.stringify({...payload,batchId})});
    if(r.status===403)throw Error(en?'Only the main account can do this.':'Solo la cuenta principal puede hacerlo.');
-   if(!r.ok)throw Error(en?'Could not confirm the change. Retry: it will not be duplicated.':'No se pudo comprobar el cambio. Reintente: no se duplicará.');
+   if(!r.ok)throw Error(en?'Could not confirm the change. Try again.':'No se pudo comprobar el cambio. Intente de nuevo.');
    const result=bulkResultSchema.parse(await r.json());setPending(null);
    const bad=result.items.filter(i=>!i.ok).map(i=>({id:i.fileId,name:selected[i.fileId]?.name??'',error:i.error}));
    setFailures(bad);setSelected(Object.fromEntries(bad.flatMap(f=>selected[f.id]?[[f.id,selected[f.id]]]:[])));

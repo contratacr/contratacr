@@ -42,7 +42,7 @@ function ReviewForm({timer,activities,onDone,onClose}:{timer:WorkTimer;activitie
   setBusy(true);setError('');
   try{await send(kind==='save'?{action:'save',actionId:action.current.id,timerId:timer.id,revision:timer.revision,minutes:value,date,activityId:activity||null,billable,note:note.trim()}:{action:'discard',actionId:action.current.id,timerId:timer.id,revision:timer.revision});
    window.dispatchEvent(new Event(PRO_TIMER_CHANGED));onDone();}
-  catch(failure){setError((failure as Error).message||t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}finally{setBusy(false);}
+  catch(failure){setError((failure as Error).message||t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));}finally{setBusy(false);}
  }
  return <Modal title={t('Revisar tiempo','Review time')} ariaLabel={t('Revisar tiempo','Review time')} onClose={()=>{if(!busy)onClose();}} closeLabel={t('Cerrar','Close')} mobilePresentation="fullscreen"
   footer={<><Button type="button" variant="secondary" disabled={busy} onClick={()=>void save('discard')}>{t('Descartar','Discard')}</Button><Button type="button" disabled={busy} onClick={()=>void save('save')}>{busy?t('Guardando…','Saving…'):t('Guardar tiempo','Save time')}</Button></>}>
@@ -73,13 +73,13 @@ export function WorkTimerControl({workId,disabled}:{workId:string;disabled?:bool
   if(locate&&options?.gpsEnabled){setBusy(true);setError('');try{gps=await position();}catch{setBusy(false);setError(t('No se pudo obtener su ubicación. Permita el acceso o desmarque "Registrar mi ubicación".','Could not get your location. Allow access or untick "Record my location".'));return;}}
   if(await run({action:'clock_in',actionId:startId.current,workId,taskId:task||null,activityId:activity||null,billable,note:note.trim(),gps},'/api/pro/time-clock')){startId.current=null;setTask('');}
  }
- async function run(body:Record<string,unknown>,url?:string){setBusy(true);setError('');try{await send(body,url);window.dispatchEvent(new Event(PRO_TIMER_CHANGED));await load();return true;}catch(failure){setError((failure as Error).message||t('No se pudo comprobar el cronómetro. Reintente: no se duplicará.','Could not confirm the timer. Retry: it will not be duplicated.'));await load();return false;}finally{setBusy(false);}}
+ async function run(body:Record<string,unknown>,url?:string){setBusy(true);setError('');try{await send(body,url);window.dispatchEvent(new Event(PRO_TIMER_CHANGED));await load();return true;}catch(failure){setError((failure as Error).message||t('No se pudo comprobar el cronómetro. Intente de nuevo.','Could not confirm the timer. Try again.'));await load();return false;}finally{setBusy(false);}}
  if(!page)return <div data-work-timer className="space-y-2">{failed?<><p role="alert" className="text-sm">{t('No se pudo cargar el cronómetro.','Could not load the timer.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></>:<PanelListSkeleton compacto rows={3} />}</div>;
  const here=timer?.workId===workId;
  return <div data-work-timer className="space-y-2">
   {timer&&<div data-work-timer-open={timer.status} className="rounded-xl bg-[#eaf7fb] p-3 text-sm">
    <p className="font-semibold"><span aria-hidden className={'mr-2 inline-block h-2.5 w-2.5 rounded-full '+(timer.status==='running'?'animate-pulse bg-[#1d8a52]':'bg-[#c58a00]')}/>{timer.status==='running'?t('Cronómetro en marcha','Timer running'):t('Tiempo por revisar','Time to review')} · <span data-work-timer-clock className="tabular-nums">{clock(elapsed)}</span></p>
-   <p className="text-[#3d5068]">{here?(timer.activityName??t('Sin actividad','No activity')):t('En otro trabajo: ','On another job: ')+(timer.service??'')}</p>
+   <p className="text-[#3d5068]">{here?(timer.activityName??t('Sin actividad','No activity')):t('En otro proyecto: ','On another job: ')+(timer.service??'')}</p>
    <div className="mt-2 flex flex-wrap gap-2">{timer.status==='running'&&<Button type="button" disabled={busy||disabled} onClick={()=>void run({action:'stop',actionId:crypto.randomUUID(),timerId:timer.id,revision:timer.revision}).then(ok=>{if(ok)setReview(true);})}>{t('Detener','Stop')}</Button>}
     {timer.status==='stopped'&&<Button type="button" disabled={busy||disabled} onClick={()=>setReview(true)}>{t('Revisar y guardar','Review and save')}</Button>}</div>
   </div>}

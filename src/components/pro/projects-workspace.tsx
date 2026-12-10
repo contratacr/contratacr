@@ -32,7 +32,7 @@ function copy(en:boolean){
   typeTags:'Tipo y etiquetas',noTypeTags:'—',typeFilter:'Tipo de proyecto',tagFilter:'Etiqueta',anyType:'Todos los tipos',anyTag:'Todas las etiquetas',code:'Código',
   project:'Proyecto',customer:'Cliente',dates:'Fechas',view:'Vista del cliente',open:'Abrir proyecto',noDates:'Sin programar',
   linked:'Cliente con acceso',notLinked:'Sin cliente vinculado',custom:'Personalizada',quote:'Cotización',
-  empty:'No hay proyectos con este filtro.',emptyAll:'Aún no tiene proyectos. Cree el primero con "Crear proyecto". Los trabajos de Citas también aparecen aquí.',
+  empty:'No hay proyectos con este filtro.',emptyAll:'Todavía no tiene proyectos. Cree el primero con "Crear proyecto". Los trabajos de Citas también aparecen aquí.',
   listView:'Vista de lista',boardView:'Vista de tablero',viewMode:'Vista de proyectos',noneInColumn:'Sin proyectos.',
   newJob:'Crear proyecto',loading:'Cargando proyectos…',updating:'Actualizando proyectos…',error:'No se pudieron cargar los proyectos.',moreError:'No se pudieron cargar más proyectos.',retry:'Reintentar',more:'Ver más proyectos',total:(n:number)=>`${n} proyecto${n===1?'':'s'} en total`,totalSearch:(n:number)=>`${n} proyecto${n===1?'':'s'} en total · la búsqueda solo filtra la lista`,
  };
@@ -77,7 +77,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
  const open=(project:Project)=>{void fetch(api,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':accountId},body:JSON.stringify({action:'viewed',workId:project.id})}).catch(()=>{});navigatePro('pro_agenda',{cita:project.id,volverProyectos:currentProPath()});};
  const params=useProSearchParams(),creating=params.get('crearProyecto')==='1';
  const counts=page?.counts,customStatuses=page?.filters.statuses??[];
- const period=(project:Project)=>project.start?`${day(project.start,en)}${project.end&&day(project.end,en)!==day(project.start,en)?' — '+day(project.end,en):''}`:c.noDates;
+ const period=(project:Project)=>project.start?`${day(project.start,en)}${project.end&&day(project.end,en)!==day(project.start,en)?' – '+day(project.end,en):''}`:c.noDates;
  const reload=()=>void load();
  async function act(body:object){setActionError(false);try{await hubSend(accountId,body);reload();return true;}catch{setActionError(true);return false;}}
  async function bulkPin(pinned:boolean){const ids=selected;setSelected([]);for(const workId of ids)if(!await act({action:'pin',workId,pinned}))break;}

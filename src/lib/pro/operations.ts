@@ -58,7 +58,7 @@ export function weekStartOf(iso:string){const d=new Date(iso+'T12:00:00Z');d.set
 /** CSV of a timesheet (UTF-8 with BOM, ; separated so spreadsheets in Spanish open it in columns). */
 export function timesheetCsv(sheet:Timesheet,en:boolean){
  const q=(v:string|number|null)=>{const s=String(v??'');return /[";\n\r]/.test(s)||/^[=+\-@]/.test(s)?'"'+(/^[=+\-@]/.test(s)?"'":'')+s.replace(/"/g,'""')+'"':s;};
- const head=en?['Person','Date','Job','Task','Activity','Hours','Minutes','Billable','Source','Note','Week status']:['Persona','Fecha','Trabajo','Tarea','Actividad','Horas','Minutos','Facturable','Origen','Nota','Estado de la semana'];
+ const head=en?['Person','Date','Job','Task','Activity','Hours','Minutes','Billable','Source','Note','Week status']:['Persona','Fecha','Proyecto','Tarea','Actividad','Horas','Minutos','Facturable','Origen','Nota','Estado de la semana'];
  const rows=sheet.people.flatMap(p=>p.entries.map(e=>[p.personName,e.date,e.workTitle??'',e.taskTitle??'',e.activityName??'',en?(e.minutes/60).toFixed(2):(e.minutes/60).toFixed(2).replace('.',','),e.minutes,e.billable?(en?'Yes':'Sí'):'No',e.source,e.note??'',
   p.decision?.decision==='approved'&&!p.decision.stale?(en?'Approved':'Aprobada'):(en?'Pending':'Pendiente')]));
  return '﻿'+[head,...rows].map(r=>r.map(q).join(';')).join('\r\n')+'\r\n';

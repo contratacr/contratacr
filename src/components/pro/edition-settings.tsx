@@ -97,7 +97,7 @@ export function EditionSettings(){
   </fieldset>
   {view.canChoose&&<div className="flex flex-wrap items-center gap-3">
    <Button data-edition-save disabled={busy||!selected||selected===view.edition} onClick={choose}>{busy?t('Guardando…','Saving…'):t('Usar esta edición','Use this edition')}</Button>
-   {selected&&selected!==view.edition&&<p className="text-sm text-[#52627a]">{t('Sus datos se conservan: cambiar de edición solo cambia las herramientas que ve.','Your data is kept: changing editions only changes the tools you see.')}</p>}
+   {selected&&selected!==view.edition&&<p className="text-sm text-[#52627a]">{t('Cambiar de edición solo cambia las herramientas que ve.','Changing editions only changes the tools you see.')}</p>}
   </div>}
   {message&&<div data-edition-message={message.kind} role={message.kind==='ok'?'status':'alert'} className={`space-y-2 rounded-xl p-3 text-sm font-semibold ${message.kind==='ok'?'bg-[#ecfdf3] text-[#14532d]':'bg-[#fff8eb] text-[#5c3b00]'}`}>
    <p>{message.text}</p>

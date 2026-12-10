@@ -12,13 +12,13 @@ export type ContractPrintSource={content:ContractVersionContent;status:ContractS
 
 /** Printable copy of a contract (browser print / save as PDF). It is not a certified electronic signature. */
 export function contractPrintHtml(source:ContractPrintSource,nonce:string,en:boolean,preview=false){
- const t=en?{lang:'en',doc:'Contract',status:{draft:'Draft — not shared',shared:'Shared, awaiting answer',accepted:'Accepted',declined:'Declined',voided:'Voided',superseded:'Replaced by a later version'},company:'Company',client:'Customer',project:'Project',address:'Address',
+ const t=en?{lang:'en',doc:'Contract',status:{draft:'Draft, not shared',shared:'Shared, awaiting answer',accepted:'Accepted',declined:'Declined',voided:'Voided',superseded:'Replaced by a later version'},company:'Company',client:'Customer',project:'Project',address:'Address',
   id:'ID',estimate:'Quote',deposit:'Deposit',shared:'Shared on',version:'Version',hash:'Fingerprint (SHA-256)',acceptance:'Acceptance record',acceptedBy:'Accepted by (typed name)',declined:'Declined',reason:'Reason',at:'Date and time (Costa Rica)',
-  print:'Print or save as PDF',help:'Only prints this copy. Nothing is sent to anyone.',voidMark:'VOIDED',draftMark:'DRAFT — the final text is fixed when it is shared',
+  print:'Print or save as PDF',help:'Only prints this copy. Nothing is sent to anyone.',voidMark:'VOIDED',draftMark:'DRAFT: the final text is fixed when it is shared',
   notice:'This record shows that the customer, signed in to their ContrataCR account, accepted this exact version. It is not a certified digital signature under Costa Rican law (Ley 8454) and does not replace legal advice.'}
  :{lang:'es',doc:'Contrato',status:{draft:'Borrador sin compartir',shared:'Compartido, en espera de respuesta',accepted:'Aceptado',declined:'Rechazado',voided:'Anulado',superseded:'Reemplazada por una versión posterior'},company:'Empresa',client:'Cliente',project:'Proyecto',address:'Dirección',
   id:'Identificación',estimate:'Cotización',deposit:'Anticipo',shared:'Compartido el',version:'Versión',hash:'Huella (SHA-256)',acceptance:'Constancia de aceptación',acceptedBy:'Aceptado por (nombre escrito)',declined:'Rechazado',reason:'Motivo',at:'Fecha y hora (Costa Rica)',
-  print:'Imprimir o guardar como PDF',help:'Solo imprime esta copia. No se envía nada a nadie.',voidMark:'ANULADO',draftMark:'BORRADOR — el texto final se fija al compartirlo',
+  print:'Imprimir o guardar como PDF',help:'Solo imprime esta copia. No se envía nada a nadie.',voidMark:'ANULADO',draftMark:'BORRADOR: el texto final se fija al compartirlo',
   notice:'Esta constancia muestra que el cliente, con la sesión iniciada en su cuenta de ContrataCR, aceptó esta versión exacta. No es una firma digital certificada según la Ley 8454 y no sustituye asesoría legal.'};
  const c=source.content,pair=(name:string,value:string|null)=>value?`<dt>${escape(name)}</dt><dd>${escape(value)}</dd>`:'';
  const sharedDate=new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'long',timeZone:'UTC'}).format(new Date(c.sharedOn+'T12:00:00Z'));

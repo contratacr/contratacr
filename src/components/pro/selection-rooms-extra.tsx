@@ -72,7 +72,7 @@ export function BoardTemplatesPanel({accountId,workId,en,areas,items,onCreated,l
    const areaId=crypto.randomUUID(),a=await post('/api/pro/selections',{action:'area_create',actionId:crypto.randomUUID(),workId,id:areaId,name:name.slice(0,80)});
    if(!a.ok){setError(t('No se pudo crear la habitación.','Could not create the room.'));return;}
    if(roomAssignee){const m=await post('/api/pro/selection-boards',{areaId,revision:0,budgetCents:null,assignee:roomAssignee});if(!m.ok){setError(t('La habitación se creó pero no se pudo asignar el responsable.','The room was created but the assignee could not be set.'));onCreated();return;}}
-   for(const itemName of tpl.items){const r=await post('/api/pro/selections',{action:'item_create',actionId:crypto.randomUUID(),workId,id:crypto.randomUUID(),areaId,name:itemName,dueDate:null,notes:null,allowanceId:null});if(!r.ok){setError(t('La habitación se creó pero no todos los ítems. Revise el tablero.','The room was created but not all items. Check the board.'));onCreated();return;}}
+   for(const itemName of tpl.items){const r=await post('/api/pro/selections',{action:'item_create',actionId:crypto.randomUUID(),workId,id:crypto.randomUUID(),areaId,name:itemName,dueDate:null,notes:null,allowanceId:null});if(!r.ok){setError(t('La habitación se creó pero no todos los artículos. Revise el tablero.','The room was created but not all items. Check the board.'));onCreated();return;}}
    setNotice(t('Habitación creada desde la plantilla.','Room created from the template.'));setRoomName('');setRoomAssignee('');onCreated();
   }catch{setError(t('No se pudo crear la habitación.','Could not create the room.'));}finally{setBusy(false);}
  }

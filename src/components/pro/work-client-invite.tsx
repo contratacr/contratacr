@@ -42,7 +42,7 @@ function copy(en:boolean){
   link:'Enlace de invitación',code:'Código de invitación',copyLink:'Copiar enlace',copyCode:'Copiar código',copied:'Copiado.',copyFailed:'No se pudo copiar. Seleccione el texto y cópielo.',
   pending:(date:string)=>endSentence(`Invitación abierta, vence el ${date}`),revoke:'Anular invitación',revoked:'Invitación anulada.',
   replayed:'La invitación se creó, pero el enlace solo se muestra una vez. Cree una nueva.',
-  profileMissing:'Complete su perfil profesional antes de invitar clientes.',cancelledJob:'Este trabajo está cancelado; no se puede compartir.',
+  profileMissing:'Complete su perfil profesional antes de invitar clientes.',cancelledJob:'Este proyecto está cancelado; no se puede compartir.',
   loading:'Cargando acceso del cliente…',loadError:'No se pudo cargar el acceso del cliente.',retry:'Reintentar',conflict:'Esto cambió en otra ventana. Se actualizó.',uncertain:'No se pudo confirmar el resultado. Reintente la misma acción.',failed:'No se pudo completar la acción.',
   unlinked:'Cliente desvinculado.',
  };
@@ -107,12 +107,12 @@ export function ClientWorkAccess({clientId}:{clientId:string}){
  const load=useCallback(async()=>{if(!user)return;setFailed(false);try{const response=await fetch(api+'?'+new URLSearchParams({clientId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}});if(!response.ok)throw Error();const body=await response.json() as {clientId:string;items:ClientJob[]};if(body.clientId===clientId)setItems(body.items);}catch{setFailed(true);}},[clientId,user]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);const refresh=()=>void load();window.addEventListener(changedEvent,refresh);return()=>{clearTimeout(timer);window.removeEventListener(changedEvent,refresh);};},[load]);
  if(!user)return null;
- return <section data-client-work-access className="space-y-3 rounded-xl border border-[#d7e1ea] p-4"><h3 className="font-semibold">{en?'Customer access to jobs':'Acceso del cliente a sus trabajos'}</h3>
-  <p className="text-sm text-[#52627a]">{en?'Invite this customer to a job so they can follow it from their account.':'Invite a este cliente a un trabajo para que lo siga desde su cuenta.'}</p>
-  {failed&&<div role="alert" className="space-y-2"><p className="text-sm">{en?'Could not load the jobs.':'No se pudieron cargar los trabajos.'}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>}
+ return <section data-client-work-access className="space-y-3 rounded-xl border border-[#d7e1ea] p-4"><h3 className="font-semibold">{en?'Customer access to jobs':'Acceso del cliente a sus proyectos'}</h3>
+  <p className="text-sm text-[#52627a]">{en?'Invite this customer to a job so they can follow it from their account.':'Invite a este cliente a un proyecto para que lo siga desde su cuenta.'}</p>
+  {failed&&<div role="alert" className="space-y-2"><p className="text-sm">{en?'Could not load the jobs.':'No se pudieron cargar los proyectos.'}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>}
   {items&&items.length===0&&<p className="text-sm text-[#68778d]">{en?'This customer has no jobs yet.':'Este cliente todavía no tiene trabajos.'}</p>}
   {items?.map(item=><div key={item.workId} data-client-work-access-item={item.workId} className="space-y-2 rounded-xl border border-[#e5e7eb] p-3"><p className="font-semibold [overflow-wrap:anywhere]">{item.service}</p>
-   <p className="text-sm text-[#52627a]">{item.linked?(en?`Linked customer: ${item.linked.name}`:`Cliente vinculado: ${item.linked.name}`):item.cancelled?(en?'Cancelled job':'Trabajo cancelado'):(en?'No linked account':'Sin cuenta vinculada')}</p>
+   <p className="text-sm text-[#52627a]">{item.linked?(en?`Linked customer: ${item.linked.name}`:`Cliente vinculado: ${item.linked.name}`):item.cancelled?(en?'Cancelled job':'Proyecto cancelado'):(en?'No linked account':'Sin cuenta vinculada')}</p>
    {open===item.workId?<WorkClientInvite workId={item.workId} compact/>:!item.cancelled&&<Button type="button" variant="outline" onClick={()=>setOpen(item.workId)}>{item.linked?(en?'Manage access':'Gestionar acceso'):(en?'Invite customer to the job':'Invitar al cliente al proyecto')}</Button>}</div>)}
  </section>;
 }

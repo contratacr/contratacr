@@ -8,7 +8,7 @@ import type {SiteContent,SiteSection,SiteTheme} from './site';
 export const siteTemplateFilters=['popular','portfolio','few_photos','few_content','premium','bold','minimal','many_services','classic','modern'] as const;
 export type SiteTemplateFilter=typeof siteTemplateFilters[number];
 export const siteTemplateFilterLabels:Record<SiteTemplateFilter,{es:string;en:string}>={
- popular:{es:'Más populares',en:'Most popular'},portfolio:{es:'Casos de éxito',en:'Success stories'},few_photos:{es:'Pocas fotos',en:'Few photos'},few_content:{es:'Poco contenido',en:'Little content'},
+ popular:{es:'Más populares',en:'Most popular'},portfolio:{es:'Trabajos realizados',en:'Success stories'},few_photos:{es:'Pocas fotos',en:'Few photos'},few_content:{es:'Poco contenido',en:'Little content'},
  premium:{es:'Alta gama',en:'High-end'},bold:{es:'Llamativo',en:'Bold'},minimal:{es:'Minimalista',en:'Minimalist'},many_services:{es:'Varios servicios',en:'Many services'},classic:{es:'Clásico',en:'Classic'},modern:{es:'Moderno',en:'Modern'},
 };
 export type SiteTemplate={id:string;name:{es:string;en:string};theme:SiteTheme;order:SiteSection['type'][];hidden:SiteSection['type'][];tags:SiteTemplateFilter[];suggested:boolean};

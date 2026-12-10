@@ -13,7 +13,7 @@ export type AiFeature=typeof aiFeatures[number];
 /** Consent text shown in Company › Integraciones; its version is stored with the owner's decision. */
 export const AI_CONSENT_VERSION='2026-11-13';
 export const aiConsentText={
- es:'Autorizo que ContrataCR envíe a los proveedores de IA y de transcripción configurados (Anthropic y el servicio de transcripción) solo los datos necesarios del trabajo, documentos, fotos o audio que yo elija para generar sugerencias. Las sugerencias no se guardan solas: las reviso y edito antes de guardarlas. Puedo retirar esta autorización en cualquier momento. Antes de grabar una reunión o llamada informaré a todas las personas participantes y obtendré su consentimiento.',
+ es:'Autorizo que ContrataCR envíe a los proveedores de IA y de transcripción configurados (Anthropic y el servicio de transcripción) solo los datos necesarios del proyecto, documentos, fotos o audio que yo elija para generar sugerencias. Las sugerencias no se guardan solas: las reviso y edito antes de guardarlas. Puedo retirar esta autorización en cualquier momento. Antes de grabar una reunión o llamada informaré a todas las personas participantes y obtendré su consentimiento.',
  en:'I authorize ContrataCR to send to the configured AI and transcription providers (Anthropic and the transcription service) only the job data, documents, photos or audio I choose, to generate suggestions. Suggestions are never saved on their own: I review and edit them before saving. I can withdraw this authorization at any time. Before recording a meeting or call I will inform everyone taking part and obtain their consent.',
 };
 export const meetingConsentText={
@@ -72,7 +72,7 @@ export type Transcript=z.infer<typeof transcriptSchema>;
 export type AiSettings={consent:boolean;consentVersion:string|null;consentAt:string|null;monthlyLimit:number;revision:number;usage:{month:string;used:number;remaining:number;byFeature:Record<string,number>}};
 export type AiSuggestion={id:string;feature:AiFeature;provider:'ai'|'transcription';mode:'mock'|'sandbox'|'production';model:string;workId:string|null;status:'pending'|'ready'|'failed';output:unknown;review:'used'|'discarded'|null;createdAt:string};
 /** Visible label on every AI result (the owner must always know the text came from the assistant). */
-export const aiLabel={es:'Generado con IA · revise y edite antes de guardar',en:'AI-generated · review and edit before saving'};
+export const aiLabel={es:'Texto sugerido automáticamente. Revíselo antes de guardar.',en:'Suggested text. Review it before saving.'};
 export const aiErrorCopy:Record<string,{es:string;en:string}>={
  consent_required:{es:'Active primero la autorización de uso de IA en Empresa › Configuración › Integraciones.',en:'First turn on the AI data-processing authorization in Company › Settings › Integrations.'},
  cap_reached:{es:'Se alcanzó el límite mensual de uso de IA de su empresa. Puede ampliarlo en Integraciones.',en:'Your company reached its monthly AI usage limit. You can raise it in Integrations.'},

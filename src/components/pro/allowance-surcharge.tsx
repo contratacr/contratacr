@@ -24,8 +24,8 @@ function copy(en:boolean){return en?{
  lines:(n:number)=>`${n===1?'1 line':n+' lines'}`,loadError:'Could not check the quotes.',
 }:{
  send:'Enviar recargo a cotización',title:'Enviar la diferencia a una cotización',intro:(v:string)=>`Se agrega una línea de recargo de ${v} a la cotización en borrador que elija. No se cobra ni se envía nada a su cliente: usted decide cuándo compartir la cotización.`,
- estimate:'Cotización en borrador de este trabajo',tax:'IVA del recargo',confirm:'Agregar recargo',cancel:'Cancelar',saving:'Guardando…',
- none:'Este trabajo no tiene una cotización en borrador en colones. Cree una en Cotizaciones para enviar el recargo ahí.',
+ estimate:'Cotización en borrador de este proyecto',tax:'IVA del recargo',confirm:'Agregar recargo',cancel:'Cancelar',saving:'Guardando…',
+ none:'Este proyecto no tiene una cotización en borrador en colones. Cree una en Cotizaciones para enviar el recargo ahí.',
  sent:(t:string,v:string,d:string)=>`Recargo de ${v} enviado a la cotización "${t}" el ${d}.`,removed:(t:string)=>`La línea del recargo ya no está en la cotización "${t}". Puede enviarla de nuevo.`,
  done:'Recargo agregado a la cotización.',conflict:'La partida o la cotización cambió. Se recargó: revise e intente de nuevo.',failed:'No se pudo confirmar. Reintente la misma operación: nunca se aplica dos veces.',retry:'Reintentar la misma operación',
  lines:(n:number)=>`${n===1?'1 línea':n+' líneas'}`,loadError:'No se pudieron revisar las cotizaciones.',

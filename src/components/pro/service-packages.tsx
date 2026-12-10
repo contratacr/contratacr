@@ -73,8 +73,8 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
    const input=JSON.parse(receipt.body);confirmedAttempt.current=receipt.ack;
    pending.current={signature:'recovered',requestId:input.requestId,id:input.id,revision:input.revision,action:input.action,targetId:receipt.editing??undefined,body:receipt.body};
    setUncertain(true);if(input.action==='save'){setDraft(input.package);setEditing(receipt.editing);setFormOpen(true);setDirty(true);}
-   setError(t('Hay un guardado pendiente de comprobar. Sus datos se conservan.','A save needs to be checked. Your details are preserved.'));
-  }setRecoveryReady(true);}catch{setRecoveryBlocked(true);setError(t('No se pudo leer el intento guardado. No se enviarán cambios; sus datos se conservan.','The saved attempt could not be read. No changes will be sent; your data is preserved.'));}
+   setError(t('Hay un guardado pendiente de comprobar.','A save needs to be checked.'));
+  }setRecoveryReady(true);}catch{setRecoveryBlocked(true);setError(t('No se pudo leer el intento guardado. No se enviarán cambios.','The saved attempt could not be read. No changes will be sent.'));}
  },0);return()=>clearTimeout(timer);},[open,accountId,t,recoveryTick]);
  const load=useCallback(async(after='')=>{
   if(after&&pageBusy.current)return;
@@ -116,7 +116,7 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
   if(!alive.current)return;
   clearServicePackageRecovery(accountId,attempt.body);pending.current=null;confirmedAttempt.current=null;setUncertain(false);setDirty(false);setFormOpen(false);setDraft(blank());setEditing(null);
   window.dispatchEvent(new Event(changedEvent));await load();
-  setNotice(newer?t('Guardado comprobado. Se muestran los datos actuales.','Save verified. Current details are shown.'):attempt.action==='save'?t('Servicio frecuente guardado. Los documentos anteriores conservan sus líneas.','Frequent service saved. Previous documents keep their own lines.'):t('Disponibilidad actualizada. Los documentos anteriores se conservan.','Availability updated. Previous documents are preserved.'));
+  setNotice(newer?t('Guardado comprobado. Se muestran los datos actuales.','Save verified. Current details are shown.'):attempt.action==='save'?t('Servicio frecuente guardado.','Frequent service saved. Previous documents keep their own lines.'):t('Disponibilidad actualizada.','Availability updated.'));
  }
  async function mutate(action:'save'|'archive'|'restore',targetId?:string){
   if(lock.current||!recoveryReady||recoveryBlocked||(!uncertain&&revision===null))return;
@@ -136,7 +136,7 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
    confirmedAttempt.current={id:result.id,revision:result.revision};
    writeServicePackageRecovery(accountId,{version:2,body:pending.current.body,editing:pending.current.action==='save'?(pending.current.targetId??null):pending.current.id,ack:confirmedAttempt.current});
    await verifyConfirmed();
-  }catch(reason){if(alive.current){const definitive=reason instanceof Error&&['conflict','rejected'].includes(reason.message);setUncertain(!definitive);setError(reason instanceof Error&&reason.message==='storage'?(recovering||confirmedAttempt.current?t('No se pudo conservar o verificar el intento en este dispositivo. Compruebe el guardado antes de continuar.','The attempt could not be saved or verified on this device. Check the saved result before continuing.'):t('No se pudo conservar un intento seguro. No se enviaron cambios.','A safe retry record could not be kept. No changes were sent.')):reason instanceof Error&&reason.message==='conflict'?t('Los servicios frecuentes cambiaron. Actualice y revise antes de guardar; sus cambios siguen aquí.','Frequent services changed. Refresh and review before saving; your edits are still here.'):definitive?t('No se guardó. Revise los datos y actualice antes de continuar.','Not saved. Review the data and refresh before continuing.'):t('No pudimos confirmar el guardado. Reintente el mismo guardado antes de editar o salir para evitar duplicados.','We could not confirm the save. Retry this save before editing or leaving to avoid duplicates.'));}}
+  }catch(reason){if(alive.current){const definitive=reason instanceof Error&&['conflict','rejected'].includes(reason.message);setUncertain(!definitive);setError(reason instanceof Error&&reason.message==='storage'?(recovering||confirmedAttempt.current?t('No se pudo guardar o verificar el intento en este dispositivo. Compruebe el guardado antes de continuar.','The attempt could not be saved or verified on this device. Check the saved result before continuing.'):t('No se pudo guardar un intento seguro. No se enviaron cambios.','A safe retry record could not be kept. No changes were sent.')):reason instanceof Error&&reason.message==='conflict'?t('Los servicios frecuentes cambiaron. Actualice y revise antes de guardar; sus cambios siguen aquí.','Frequent services changed. Refresh and review before saving; your edits are still here.'):definitive?t('No se guardó. Revise los datos y actualice antes de continuar.','Not saved. Review the data and refresh before continuing.'):t('No pudimos confirmar el guardado. Intente de nuevo.','We could not confirm the save. Try again.'));}}
   finally{lock.current=false;if(alive.current)setSaving(false);}
  }
  if(!open)return null;

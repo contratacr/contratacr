@@ -51,7 +51,7 @@ export function PaymentLinkPanel({scope,disabled=false}:{scope:PaymentLinkTarget
    const body=await response.json().catch(()=>({}));
    if(!response.ok){if(response.status!==503)attempt.current=null;setError(en?englishReason(body.reason)??body.error:body.error??t('No se pudo completar.','Could not complete.'));return null;}
    attempt.current=null;return body as Record<string,unknown>;
-  }catch{setError(t('No se pudo comprobar el resultado. Reintente: no se duplicará.','Could not confirm the result. Retry: it will not be duplicated.'));return null;}
+  }catch{setError(t('No se pudo comprobar el resultado. Intente de nuevo.','Could not confirm the result. Try again.'));return null;}
   finally{setBusy(false);await load();}
  }
  const englishReason=(reason:string)=>({pro_payment_link_no_work:'This draft is not linked to a job: an online payment needs the job balance to be recorded.',pro_payment_link_nothing_due:'Nothing is left to collect online.',pro_payment_link_exists:'There is already an active link. Cancel it before creating another.',pro_payment_link_in_progress:'A payment is in progress on this link. Wait a few minutes.',missing_keys:'The processor keys for the selected mode are missing on the server.',production_refused:'Production is not enabled on this server.',pro_payment_refund_exists:'That payment already has a refund request.'} as Record<string,string>)[reason];
@@ -61,7 +61,7 @@ export function PaymentLinkPanel({scope,disabled=false}:{scope:PaymentLinkTarget
   if(body&&typeof body.url==='string'){setCreated({url:body.url,id:(body.link as {id:string}).id});setCopied(false);setNotice(t('Enlace creado. Cópielo ahora: por seguridad no se vuelve a mostrar.','Link created. Copy it now: for security it is not shown again.'));}
  }
  async function cancel(link:PaymentLink){
-  const answer=await confirm({title:t('¿Anular este enlace?','Cancel this link?'),description:t('El cliente ya no podrá pagar con él. Los pagos ya recibidos se conservan.','The customer can no longer pay with it. Payments already received are kept.'),confirmLabel:t('Anular enlace','Cancel link'),tone:'danger',input:{label:t('Motivo','Reason'),defaultValue:t('Se acordó otro medio de pago','Another payment method was agreed')}});
+  const answer=await confirm({title:t('¿Anular este enlace?','Cancel this link?'),description:t('El cliente ya no podrá pagar con él.','The customer can no longer pay with it.'),confirmLabel:t('Anular enlace','Cancel link'),tone:'danger',input:{label:t('Motivo','Reason'),defaultValue:t('Se acordó otro medio de pago','Another payment method was agreed')}});
   if(!answer.confirmed||!answer.value?.trim())return;
   if(await post('cancel:'+link.id,{action:'cancel',linkId:link.id,reason:answer.value.trim().slice(0,160)})){setNotice(t('Enlace anulado.','Link cancelled.'));if(created?.id===link.id)setCreated(null);}
  }
@@ -86,7 +86,7 @@ export function PaymentLinkPanel({scope,disabled=false}:{scope:PaymentLinkTarget
     <fieldset className="flex flex-wrap gap-3"><legend className="sr-only">{t('Medios de pago','Payment methods')}</legend>{(['card','sinpe'] as const).map(method=><label key={method} className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={methods.includes(method)} onChange={event=>setMethods(old=>event.target.checked?[...old,method]:old.filter(m=>m!==method))}/>{methodLabel(method)}</label>)}</fieldset>
     <label className="block text-sm font-bold">{t('Vence en (días)','Expires in (days)')}<input type="number" min={1} max={60} value={days} onChange={event=>setDays(Math.max(1,Math.min(60,Number(event.target.value)||7)))} className="mt-1 block min-h-11 w-28 rounded-xl border border-[#d7e1ea] px-3 text-base font-normal"/></label>
     <Button type="button" data-payment-link-create disabled={disabled||busy||!methods.length||data.modeStatus!=='ready'} onClick={()=>void create()}>{t('Crear enlace de pago','Create payment link')}</Button></div>}
-   {scope.target==='invoice'&&data.hasWork===false&&<p className="text-sm text-[#52627a]">{t('Este borrador no está vinculado a un trabajo: el cobro en línea necesita el saldo del trabajo para registrar el pago.','This draft is not linked to a job: online collection needs the job balance to record the payment.')}</p>}
+   {scope.target==='invoice'&&data.hasWork===false&&<p className="text-sm text-[#52627a]">{t('Este borrador no está vinculado a un proyecto: el cobro en línea necesita el saldo del proyecto para registrar el pago.','This draft is not linked to a job: online collection needs the job balance to record the payment.')}</p>}
    {!active&&due<=0&&<p data-payment-link-nothing className="text-sm text-[#52627a]">{t('No hay saldo pendiente para cobrar en línea.','Nothing is left to collect online.')}</p>}
    {data.links.map(link=><article key={link.id} data-payment-link={link.status} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] p-3">
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-2"><div className="min-w-0"><p className="break-words font-semibold">{link.description}</p><p className="text-sm">{money(link.amountCents)} · {link.methods.map(methodLabel).join(' · ')}</p></div><span className={'rounded-lg px-2 py-0.5 text-xs font-bold '+(statusStyle[link.status]??'')}>{statusLabel(link.status)}</span></div>

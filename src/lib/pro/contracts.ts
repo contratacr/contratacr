@@ -24,7 +24,7 @@ export function contractFieldLabels(en:boolean):Record<ContractFieldKey,string>{
  :{'cliente.nombre':'Nombre del cliente','cliente.identificacion':'Identificación del cliente','proyecto.nombre':'Nombre del proyecto','proyecto.direccion':'Dirección del proyecto',
   'empresa.nombre':'Nombre de la empresa','empresa.identificacion':'Identificación de la empresa','cotizacion.codigo':'Referencia de la cotización','cotizacion.total':'Total de la cotización',
   'contrato.codigo':'Número de contrato','fecha.hoy':'Fecha en que se comparte','anticipo.porcentaje':'Porcentaje de anticipo','anticipo.monto':'Monto del anticipo',
-  'cliente.telefono':'Teléfono del cliente','cliente.correo':'Correo del cliente','trabajo.direccion':'Dirección del trabajo','monto.total':'Monto total'};
+  'cliente.telefono':'Teléfono del cliente','cliente.correo':'Correo del cliente','trabajo.direccion':'Dirección del proyecto','monto.total':'Monto total'};
 }
 /** Where the owner fixes a field without data. */
 export function contractFieldHelp(key:ContractFieldKey,en:boolean){

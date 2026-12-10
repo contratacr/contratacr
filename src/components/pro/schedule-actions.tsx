@@ -40,8 +40,8 @@ export function ScheduleActions({data,workId,accountId,disabled,onChanged,canEdi
     if(!response.ok)throw Error(String(response.status));
     revision=workScheduleResultSchema.parse(await response.json()).revision;done++;
    }
-   setMessage(t('Cronograma eliminado. Las tareas se conservan en Tareas.','Schedule deleted. The tasks are kept under Tasks.'));setPanel('');setConfirmed(false);
-  }catch(failure){setError((failure as Error).message==='409'?t('El cronograma cambió. Recargue y repita; lo ya eliminado se conserva.','The schedule changed. Reload and repeat; what was already removed stays removed.'):t(`Se eliminaron ${done} elementos y se detuvo. Recargue y repita para terminar.`,`${done} elements were removed and it stopped. Reload and repeat to finish.`));}
+   setMessage(t('Cronograma eliminado. Las tareas siguen en Tareas.','Schedule deleted. The tasks remain under Tasks.'));setPanel('');setConfirmed(false);
+  }catch(failure){setError((failure as Error).message==='409'?t('El cronograma cambió. Recargue y repita.','The schedule changed. Reload and repeat; what was already removed stays removed.'):t(`Se eliminaron ${done} elementos y se detuvo. Recargue y repita para terminar.`,`${done} elements were removed and it stopped. Reload and repeat to finish.`));}
   finally{setBusy(false);onChanged();}
  }
  async function move(){
@@ -60,7 +60,7 @@ export function ScheduleActions({data,workId,accountId,disabled,onChanged,canEdi
     revision=workScheduleResultSchema.parse(await response.json()).revision;
    }
    setMessage(t(`Se movieron ${done} elementos ${delta>0?delta+' días hacia adelante':-delta+' días hacia atrás'}.`,`${done} items moved ${delta>0?delta+' days later':-delta+' days earlier'}.`));setOpen(false);setStart('');
-  }catch(failure){setError((failure as Error).message==='409'?t('El cronograma cambió. Recargue y repita; los elementos ya movidos se conservan.','The schedule changed. Reload and repeat; items already moved are kept.'):t(`Se movieron ${done} elementos y se detuvo. Recargue y repita para terminar.`,`${done} items were moved and it stopped. Reload and repeat to finish.`));}
+  }catch(failure){setError((failure as Error).message==='409'?t('El cronograma cambió. Recargue y repita.','The schedule changed. Reload and repeat; items already moved are kept.'):t(`Se movieron ${done} elementos y se detuvo. Recargue y repita para terminar.`,`${done} items were moved and it stopped. Reload and repeat to finish.`));}
   finally{setBusy(false);onChanged();}
  }
  const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';

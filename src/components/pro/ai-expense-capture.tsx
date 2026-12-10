@@ -4,6 +4,7 @@ import {Button} from '@/components/ui/button';
 import {expenseMethodLabel,expensePaymentMethods,expenseVatRates} from '@/lib/pro/expenses';
 import type {AiExpenseOutput,AiSuggestion,Transcript} from '@/lib/pro/ai/features';
 import {AiLabel,ConsentHint,aiPost,reviewSuggestion,useAiCopy} from './ai-assistant';
+import {Mic} from 'lucide-react';
 
 /**
  * Round 6C (row 77): expense from a receipt photo or a voice note. The photo (or the audio, recorded in the
@@ -44,14 +45,14 @@ export function AiExpenseCapture({onApply,disabled=false}:{onApply:(values:Expen
  }
  const set=(values:Partial<ExpensePrefill>)=>setDraft(old=>old?{...old,values:{...old.values,...values}}:old);
  return <section data-ai-expense className="min-w-0 space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
-  <h3 className="text-sm font-bold text-[#162543]">{t('✦ Capturar con IA (opcional)','✦ Capture with AI (optional)')}</h3>
-  <p className="text-xs text-[#52627a]">{t('Tome una foto del comprobante o dicte el gasto. La IA propone los datos y usted los revisa antes de guardar.','Take a photo of the receipt or dictate the expense. AI proposes the details and you review them before saving.')}</p>
+  <h3 className="text-sm font-bold text-[#162543]">{t('Capturar gasto (opcional)','Capture expense (optional)')}</h3>
+  <p className="text-xs text-[#52627a]">{t('Tome una foto del comprobante o dicte el gasto. Se proponen los datos y usted los revisa antes de guardar.','Take a photo of the receipt or dictate the expense. AI proposes the details and you review them before saving.')}</p>
   {/* Final verification 2026-11-14: the file input covers its pill (transparent) instead of sr-only, so
       keyboard focus lands on a visible control and the pill shows the focus ring. */}
   <div className="flex flex-wrap gap-2">
    <label className={'relative inline-flex min-h-11 cursor-pointer items-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-semibold focus-within:ring-2 focus-within:ring-[#0089bb] focus-within:ring-offset-2 '+(busy||disabled?'pointer-events-none opacity-50':'')}>{busy==='expense_receipt'?t('Leyendo comprobante…','Reading receipt…'):t('Foto del comprobante','Receipt photo')}
     <input type="file" data-ai-receipt-input accept="image/jpeg,image/png,image/webp" capture="environment" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" disabled={!!busy||disabled} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void submit('expense_receipt',file,file.name);}}/></label>
-   {canRecord&&<Button type="button" variant="secondary" data-ai-voice-record disabled={(!!busy&&!recording)||disabled} onClick={()=>void toggleRecording()}>{recording?t('■ Detener y enviar','■ Stop and send'):t('🎙 Grabar nota de voz','🎙 Record voice note')}</Button>}
+   {canRecord&&<Button type="button" variant="secondary" data-ai-voice-record disabled={(!!busy&&!recording)||disabled} onClick={()=>void toggleRecording()}>{recording?t('■ Detener y enviar','■ Stop and send'):<><Mic className="mr-1 inline h-4 w-4" aria-hidden/>{t('Grabar nota de voz','Record voice note')}</>}</Button>}
    <label className={'relative inline-flex min-h-11 cursor-pointer items-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-semibold focus-within:ring-2 focus-within:ring-[#0089bb] focus-within:ring-offset-2 '+(busy||disabled?'pointer-events-none opacity-50':'')}>{busy==='expense_voice'?t('Transcribiendo…','Transcribing…'):t('Archivo de audio','Audio file')}
     <input type="file" data-ai-voice-input accept="audio/*" className="absolute inset-0 h-full w-full cursor-pointer opacity-0" disabled={!!busy||disabled} onChange={event=>{const file=event.target.files?.[0];event.target.value='';if(file)void submit('expense_voice',file,file.name);}}/></label>
   </div>

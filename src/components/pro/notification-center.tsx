@@ -53,7 +53,7 @@ export function NotificationCenter(){
  },[view]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
  async function mark(ids:string[],action:'read'|'unread'|'read_all'){
-  setBusy(true);setNotice('');try{await send(action==='read_all'?{action,actionId:crypto.randomUUID()}:{action,actionId:crypto.randomUUID(),ids});await load();}catch{setError(t('No se pudo actualizar. Intente de nuevo.','Could not update. Retry: it will not duplicate.'));}finally{setBusy(false);}
+  setBusy(true);setNotice('');try{await send(action==='read_all'?{action,actionId:crypto.randomUUID()}:{action,actionId:crypto.randomUUID(),ids});await load();}catch{setError(t('No se pudo actualizar. Intente de nuevo.','Could not update. Try again.'));}finally{setBusy(false);}
  }
  async function open(item:NotificationItem){if(!item.read){try{await send({action:'read',actionId:crypto.randomUUID(),ids:[item.id]});}catch{}}openNotification(item,en);}
  async function save(){

@@ -27,7 +27,7 @@ export function DailyLogCrewPicker({workId,logId,onSaved,onCancel}:{workId:strin
   try{const r=await fetch('/api/pro/daily-log-crew',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,actionId:action.current.id})});
    if(r.status===409){action.current=null;setError(t('La entrada o el equipo cambiaron. Se recargó; revise y guarde de nuevo.','The entry or the team changed. It was reloaded; review and save again.'));await load();return;}
    if(!r.ok)throw Error();onSaved(dailyLogCrewResultSchema.parse(await r.json()).revision);}
-  catch{setError(t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}finally{setBusy(false);}
+  catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));}finally{setBusy(false);}
  }
  return <div data-daily-log-crew className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] bg-white p-3">
   <p className="font-semibold text-[#162543]">{t('Personal presente (del equipo)','Crew present (from the team)')}</p>

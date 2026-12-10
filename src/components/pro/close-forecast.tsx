@@ -14,11 +14,11 @@ import {leadStageName} from './lead-stages-editor';
 const COPY={
  es:{title:'Previsión por fecha de cierre',intro:'Fecha en que espera cerrar cada solicitud abierta. Se suma el valor estimado, y el ponderado por la probabilidad de su etapa. No es un cobro ni una factura.',
   overdue:'Vencidas',none:'Sin fecha de cierre',count:(n:number)=>n===1?'1 solicitud':`${n} solicitudes`,estimated:'Estimado',weighted:'Ponderado',noValue:(n:number)=>n===1?'1 sin valor estimado':`${n} sin valor estimado`,
-  date:'Fecha de cierre',save:'Guardar fecha',clear:'Quitar fecha',saved:'Fecha de cierre guardada.',cleared:'Fecha de cierre quitada.',changed:'La fecha cambió en otra pestaña. Se recargó.',failed:'No se pudo guardar. Reintente: no se duplicará.',
+  date:'Fecha de cierre',save:'Guardar fecha',clear:'Quitar fecha',saved:'Fecha de cierre guardada.',cleared:'Fecha de cierre quitada.',changed:'La fecha cambió en otra pestaña. Se recargó.',failed:'No se pudo guardar. Intente de nuevo.',
   loadFailed:'No se pudo cargar la previsión.',retry:'Reintentar',loading:'Cargando…',empty:'No hay solicitudes abiertas.',request:'Solicitud',manual:'Oportunidad',invalid:'Elija una fecha válida.',list:'Solicitudes abiertas'},
  en:{title:'Forecast by close date',intro:'The date you expect each open lead to close. The estimated value and the value weighted by its stage probability are added up. It is not a payment or an invoice.',
   overdue:'Overdue',none:'No close date',count:(n:number)=>n===1?'1 lead':`${n} leads`,estimated:'Estimated',weighted:'Weighted',noValue:(n:number)=>n===1?'1 without an estimated value':`${n} without an estimated value`,
-  date:'Close date',save:'Save date',clear:'Remove date',saved:'Close date saved.',cleared:'Close date removed.',changed:'The date changed in another tab. It was reloaded.',failed:'Could not save. Retry: it will not be duplicated.',
+  date:'Close date',save:'Save date',clear:'Remove date',saved:'Close date saved.',cleared:'Close date removed.',changed:'The date changed in another tab. It was reloaded.',failed:'Could not save. Try again.',
   loadFailed:'Could not load the forecast.',retry:'Retry',loading:'Loading…',empty:'There are no open leads.',request:'Request',manual:'Opportunity',invalid:'Choose a valid date.',list:'Open leads'},
 };
 async function get(actor:string){const r=await fetch('/api/pro/lead-pipeline/close-dates',{cache:'no-store',headers:{'X-Pro-Expected-Actor':actor}});if(!r.ok)throw Error(String(r.status));return r.json();}

@@ -23,20 +23,20 @@ export function SubcontractorPortal(){
  async function send(body:Record<string,unknown>,done?:string){
   const key=JSON.stringify(body);if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};setBusy(true);setError('');setNotice('');
   try{const r=await fetch('/api/pro/sub-portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,actionId:pending.current.id})});const data=await r.json().catch(()=>({}));
-   if(!r.ok){if(r.status===409){pending.current=null;await load();}throw Error(typeof data?.error==='string'?data.error:t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));}
+   if(!r.ok){if(r.status===409){pending.current=null;await load();}throw Error(typeof data?.error==='string'?data.error:t('No se pudo comprobar el cambio. Intente de nuevo.','Could not confirm the change. Try again.'));}
    pending.current=null;if(done)setNotice(done);await load();return true;}catch(failure){setError((failure as Error).message);return false;}finally{setBusy(false);}
  }
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:value.length===10?'UTC':'America/Costa_Rica'}).format(new Date(value.length===10?value+'T00:00:00Z':value));
  return <main data-subcontractor-portal className="mx-auto w-full max-w-4xl space-y-5 px-4 py-6 sm:px-6">
   <div className="flex items-center gap-3"><ContrataCRLogo/></div>
-  <div><h1 className="text-2xl font-bold">{t('Mis obras como subcontratista','My subcontractor jobs')}</h1>
+  <div><h1 className="text-2xl font-bold">{t('Mis proyectos como subcontratista','My subcontractor jobs')}</h1>
    <p className="text-sm text-[#52627a]">{t('Aquí ve solo las tareas que le asignaron, los archivos compartidos con usted y el cronograma de esos trabajos.','Here you only see the tasks assigned to you, the files shared with you and the schedule of those jobs.')}</p></div>
   <form data-subcontractor-accept className="flex flex-wrap items-end gap-2 rounded-2xl border border-[#d7e1ea] bg-white p-4" onSubmit={async event=>{event.preventDefault();if(await send({action:'accept',code:code.trim()},t('Invitación aceptada.','Invitation accepted.')))setCode('');}}>
    <label className="min-w-0 flex-1 text-sm font-semibold">{t('Código de invitación','Invitation code')}<input aria-label={t('Código de invitación','Invitation code')} autoComplete="one-time-code" maxLength={64} value={code} disabled={busy} onChange={e=>setCode(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3 font-mono uppercase tracking-widest"/></label>
    <Button type="submit" disabled={busy||code.trim().length<8}>{t('Aceptar invitación','Accept invitation')}</Button></form>
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  {!jobs?(failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar sus trabajos.','Could not load your jobs.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3} />)
+  {!jobs?(failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar sus proyectos.','Could not load your jobs.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3} />)
    :jobs.length===0?<p className="rounded-2xl bg-[#f3f8fb] p-4 text-sm text-[#52627a]">{t('Todavía no tiene trabajos. Pida el código a la empresa que lo invitó.','You have no jobs yet. Ask the company that invited you for the code.')}</p>
    :<ul className="space-y-4">{jobs.map(job=><li key={job.accessId+job.workId} data-subcontractor-job={job.workId} className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
     <div><p className="text-sm text-[#52627a]">{job.company}</p><h2 className="break-words text-lg font-bold">{job.service}</h2>
@@ -46,7 +46,7 @@ export function SubcontractorPortal(){
       {job.tasks.filter(x=>x.plannedStart).map(x=><li key={'p'+x.id}>{x.title}: {day(x.plannedStart!)} – {x.plannedEnd?day(x.plannedEnd):''}</li>)}
       {job.keyDates.map(k=><li key={k.id}>{t('Fecha clave','Key date')} · {k.title}: {day(k.date)}</li>)}</ul>}</section>
     <section aria-label={t('Sus tareas','Your tasks')} className="space-y-2"><h3 className="font-semibold">{t('Sus tareas','Your tasks')}</h3>
-     {job.tasks.length===0?<p className="text-sm text-[#52627a]">{t('No tiene tareas asignadas en este trabajo.','You have no tasks on this job.')}</p>:job.tasks.map(task=><TaskCard key={task.id} task={task} en={en} busy={busy}
+     {job.tasks.length===0?<p className="text-sm text-[#52627a]">{t('No tiene tareas asignadas en este proyecto.','You have no tasks on this job.')}</p>:job.tasks.map(task=><TaskCard key={task.id} task={task} en={en} busy={busy}
       onToggle={()=>send({action:task.status==='open'?'complete':'reopen',ownerId:job.ownerId,accessId:job.accessId,taskId:task.id,revision:task.revision},task.status==='open'?t('Tarea marcada como hecha.','Task marked done.'):t('Tarea reabierta.','Task reopened.'))}
       onComment={body=>send({action:'comment',ownerId:job.ownerId,accessId:job.accessId,taskId:task.id,body})} ownerId={job.ownerId} accessId={job.accessId} onReload={()=>void load()} day={day}/>)}</section>
     <section aria-label={t('Archivos compartidos','Shared files')} className="space-y-1"><h3 className="font-semibold">{t('Archivos compartidos','Shared files')}</h3>

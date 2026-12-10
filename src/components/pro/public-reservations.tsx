@@ -92,7 +92,7 @@ function PublicRequestForm({professional,service,isOwn=false,professionalName,fa
    // A full document navigation avoids Safari's RSC locale-redirect loop; the draft is already in sessionStorage.
    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
    window.location.assign(`${language==='en'?'/en':''}/login?redirect=${encodeURIComponent(destination.pathname+destination.search+destination.hash)}`);
-  }catch{setError(language==='en'?'Could not keep your request. Please try again before signing in.':'No se pudo conservar la solicitud. Intente de nuevo antes de iniciar sesión.');}
+  }catch{setError(language==='en'?'Could not keep your request. Please try again before signing in.':'No se pudo guardar la solicitud. Intente de nuevo antes de iniciar sesión.');}
  }
  const reset=useCallback(()=>{initialDayChosen.current=false;repeatController.current?.abort();setRepeatLoading(false);setTitle(service);setDuration(60);setDay(crTodayISO());setTime('');setOther(false);setPreferredDay('');setPreference('');setLocationKind('agree');setLocationText('');setNote('');setError('');setLogin(false);setSentId('');setConfirmed(false);setStep('calendar');setMonth(crTodayISO().slice(0,7));setPreviewOffset(0);setDirty(false);setRepeated(false);pending.current=null;},[service]);
  const close=useCallback(async()=>{if(saving||uncertain){setError(copy.blockedClose);return false;}if(dirty&&!sentId&&!(await confirm({title:copy.discardTitle,description:copy.discardHint,confirmLabel:copy.discard,cancelLabel:copy.stay})).confirmed)return false;setOpen(false);reset();return true;},[saving,uncertain,dirty,sentId,confirm,copy,reset]);

@@ -44,23 +44,23 @@ export function LeadPlanTemplates({actor,leadId,disabled=false}:{actor:string;le
    if(r.status===409){pending.current=null;setError(t('La oportunidad o el plan cambió. Se recargó: revise y vuelva a intentarlo.','The opportunity or the plan changed. It was reloaded: review and try again.'));await load();return false;}
    if(!r.ok){const data=await r.json().catch(()=>({}));setError(typeof data.error==='string'?data.error:t('No se pudo guardar.','Could not save.'));return false;}
    leadPlanItemSchema.parse(await r.json());pending.current=null;await load();return true;
-  }catch{setError(t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));return false;}
+  }catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));return false;}
   finally{mutex.current=false;setBusy(false);}
  }
  async function attach(){if(!templateId||!/^\d{4}-\d{2}-\d{2}$/.test(startDate)){setError(t('Elija la plantilla y la fecha de inicio.','Choose the template and the start date.'));return;}
   if(await send({action:'attach',leadId,kind,templateId,startDate,calendar},'attach:'+kind+':'+templateId+':'+startDate+':'+calendar))setTemplateId('');}
  const items=plans?.items??[],closed=!plans||plans.archived||plans.converted||disabled;
  const kindLabel=(k:string)=>k==='tasks'?t('Tareas','Tasks'):t('Cronograma','Schedule');
- const statusLabel=(s:string)=>({pending:t('Pendiente: se crea al convertir en trabajo','Pending: created when converted to a job'),applied:t('Aplicada al trabajo','Applied to the job'),skipped:t('No se aplicó','Not applied'),removed:t('Quitada','Removed')} as Record<string,string>)[s]??s;
+ const statusLabel=(s:string)=>({pending:t('Pendiente: se crea al convertir en trabajo','Pending: created when converted to a job'),applied:t('Aplicada al proyecto','Applied to the job'),skipped:t('No se aplicó','Not applied'),removed:t('Quitada','Removed')} as Record<string,string>)[s]??s;
  return <section data-lead-plan-templates className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   <h3 className="font-bold">{t('Plan de trabajo para cuando se convierta','Work plan for when it becomes a job')}</h3>
-  <p className="text-sm text-[#52627a]">{t('Elija una plantilla de tareas o de cronograma. Se guardará como plan pendiente y se creará en el trabajo cuando convierta la oportunidad; hasta entonces no se crea ninguna tarea. No se envía nada.','Choose a task or schedule template. It is saved as a pending plan and created in the job when you convert the opportunity; no task is created until then. Nothing is sent.')}</p>
+  <p className="text-sm text-[#52627a]">{t('Elija una plantilla de tareas o de cronograma. Se guardará como plan pendiente y se creará en el proyecto cuando convierta la oportunidad; hasta entonces no se crea ninguna tarea. No se envía nada.','Choose a task or schedule template. It is saved as a pending plan and created in the job when you convert the opportunity; no task is created until then. Nothing is sent.')}</p>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {!!items.length&&<ul className="space-y-2" data-lead-plan-list>{items.map(item=><li key={item.id} data-lead-plan-item={item.status} className="min-w-0 rounded-xl border border-[#eef2f6] p-3 text-sm">
    <p className="break-words font-semibold">{kindLabel(item.kind)}: {item.templateName}</p>
    <p className="text-[#52627a]">{t('Inicio','Start')} {item.startDate}{item.calendar?' · '+t('respeta el calendario laboral','respects the work calendar'):''}</p>
    <p data-lead-plan-status className={item.status==='skipped'?'text-red-700':'text-[#175b42]'}>{statusLabel(item.status)}{item.status==='pending'&&!item.available?' · '+t('la plantilla ya no está disponible','the template is no longer available'):''}</p>
-   {item.status==='skipped'&&<p className="text-xs text-[#52627a]">{t('Puede aplicarla manualmente desde Plantillas dentro del trabajo.','You can apply it manually from Templates inside the job.')}</p>}
+   {item.status==='skipped'&&<p className="text-xs text-[#52627a]">{t('Puede aplicarla manualmente desde Plantillas dentro del proyecto.','You can apply it manually from Templates inside the job.')}</p>}
    {item.status==='pending'&&!closed&&<Button type="button" size="sm" variant="ghost" data-pro-write="sales.write" data-lead-plan-remove={item.id} disabled={busy} onClick={()=>void send({action:'remove',leadId,id:item.id,revision:item.revision},'remove:'+item.id+':'+item.revision)}>{t('Quitar','Remove')}</Button>}
   </li>)}</ul>}
   {!closed&&<div className="grid gap-3 sm:grid-cols-2">

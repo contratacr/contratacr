@@ -1,0 +1,476 @@
+tests/e2e/extended-lifecycle.spec.ts
+  299: Casos de éxito
+tests/e2e/helpers.ts
+  556: Volver a Mi panel
+  583: Volver a Mi panel
+tests/e2e/pro-agenda-operations.spec.ts
+  39: Editar trabajo
+  42: Editar trabajo
+tests/e2e/pro-allowances.spec.ts
+  129: Gestión del trabajo
+tests/e2e/pro-appointment-requests.spec.ts
+  56: Ver trabajo en Agenda
+tests/e2e/pro-bids.spec.ts
+  122: Gestión del trabajo
+  127: Este proyecto todavía no tiene licitaciones.
+  129: Nueva licitación
+  137: Guardar licitación
+  138: Licitación guardada.
+tests/e2e/pro-billing.spec.ts
+  31: Borradores de facturación
+tests/e2e/pro-catalog-item-types.spec.ts
+  70: Gestionar trabajo
+tests/e2e/pro-client-english.spec.ts
+  47: Complete job
+  51: Complete job
+  64: Retry this same action to avoid duplicates.
+tests/e2e/pro-client-operations.spec.ts
+  40: Gestionar trabajo
+tests/e2e/pro-client-statement.spec.ts
+  41: Ver trabajo
+tests/e2e/pro-close-security.spec.ts
+  80: No se pudieron cargar los costos del trabajo.
+tests/e2e/pro-collaborator-task-center.spec.ts
+  59: Volver a trabajos
+  61: Abrir trabajo
+tests/e2e/pro-company-daily-log-files-api.spec.ts
+  24: Trabajo vinculado
+  28: Trabajo vinculado
+tests/e2e/pro-company-daily-log-files.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+  58: Ver trabajo
+tests/e2e/pro-company-file-management.spec.ts
+  25: Trabajo vinculado
+  29: Trabajo vinculado
+tests/e2e/pro-company-file-versions.spec.ts
+  89: Usar en trabajo
+tests/e2e/pro-company-files-api.spec.ts
+  24: Trabajo vinculado
+  28: Trabajo vinculado
+tests/e2e/pro-company-files.spec.ts
+  26: Trabajo vinculado
+  30: Trabajo vinculado
+  57: este trabajo
+tests/e2e/pro-contracts.spec.ts
+  158: Gestión del trabajo
+tests/e2e/pro-credit-notes-statement.spec.ts
+  81: Aplicación revertida;
+tests/e2e/pro-credits-retainers.spec.ts
+  145: Gestión del trabajo
+tests/e2e/pro-d-round3.spec.ts
+  7: Create with AI
+  58: Create with AI
+  69: Create with AI
+tests/e2e/pro-daily-log-discussion-api.spec.ts
+  21: Trabajo vinculado
+  25: Trabajo vinculado
+tests/e2e/pro-daily-log-discussion.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+  58: Ver trabajo
+  59: Ver trabajo
+tests/e2e/pro-daily-log-duplicate-api.spec.ts
+  25: Trabajo vinculado
+  29: Trabajo vinculado
+tests/e2e/pro-daily-log-duplicate.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+tests/e2e/pro-daily-log-file-reconcile-api.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+tests/e2e/pro-daily-log-file-reconcile.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+tests/e2e/pro-daily-log-file-storage.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+tests/e2e/pro-daily-log-files-api.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+tests/e2e/pro-daily-log-files.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+  53: Ver trabajo
+tests/e2e/pro-daily-log-footer.spec.ts
+  21: Trabajo vinculado
+  25: Trabajo vinculado
+  41: Editar trabajo
+  44: Editar trabajo
+  45: Editar trabajo
+  46: Editar trabajo
+  68: Editar trabajo
+  69: Editar trabajo
+tests/e2e/pro-daily-logs-api.spec.ts
+  21: Trabajo vinculado
+  25: Trabajo vinculado
+  60: Trabajo vinculado
+tests/e2e/pro-daily-logs.spec.ts
+  21: Trabajo vinculado
+  25: Trabajo vinculado
+  73: Ver trabajo
+  74: Ver trabajo
+  76: Ver trabajo
+  78: Ver trabajo
+tests/e2e/pro-dir-photos.spec.ts
+  91: Casos de éxito
+tests/e2e/pro-expense-revision-race.spec.ts
+  13: Actualice antes de volver a guardar;
+  14: Refresh before saving again;
+tests/e2e/pro-expenses-english.spec.ts
+  43: Retry without changing the data to avoid duplicates.
+tests/e2e/pro-expenses.spec.ts
+  44: Reintente sin cambiar los datos para evitar duplicados.
+tests/e2e/pro-files-library.spec.ts
+  42: Sus datos se conservan.
+tests/e2e/pro-fix13.spec.ts
+  26: Sus datos se conservan.
+tests/e2e/pro-fix14.spec.ts
+  27: Sus datos se conservan.
+  84: Plan del trabajo
+tests/e2e/pro-forms-ux.spec.ts
+  27: Editar trabajo
+tests/e2e/pro-gantt-edit.spec.ts
+  44: Sus datos se conservan.
+tests/e2e/pro-gaps-editions-team.spec.ts
+  104: Volver a Mi panel
+  105: Volver a Mi panel
+tests/e2e/pro-independent-space.spec.ts
+  46: Volver a Mi panel
+tests/e2e/pro-invoice-detail.spec.ts
+  37: El acuerdo y el saldo del trabajo se conservan.
+tests/e2e/pro-invoice-drafts.spec.ts
+  57: Gestionar trabajo
+  58: Gestionar trabajo
+  77: Gestionar trabajo
+tests/e2e/pro-job-workspace.spec.ts
+  74: Gestión del trabajo
+  174: Editar trabajo
+tests/e2e/pro-lazy-sections.spec.ts
+  39: Sus datos se conservan.
+tests/e2e/pro-lead-center-api.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+tests/e2e/pro-lead-center.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+  42: Sus datos se conservan.
+  65: Trabajo vinculado
+tests/e2e/pro-lead-close-forecast.spec.ts
+  14: Sus datos se conservan.
+tests/e2e/pro-lead-commercial-progress-api.spec.ts
+  14: Trabajo existente
+  44: Trabajo vinculado
+  48: Trabajo vinculado
+tests/e2e/pro-lead-commercial-progress-journey.spec.ts
+  13: Trabajo existente
+  24: Sus datos se conservan.
+  40: Abrir trabajo
+  45: Abrir trabajo
+tests/e2e/pro-lead-followups-api.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+tests/e2e/pro-lead-followups-journey.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+  40: Sus datos se conservan.
+  72: Su borrador más reciente se conserva.
+tests/e2e/pro-lead-origin-create-api.spec.ts
+  14: Trabajo existente
+  62: Trabajo vinculado
+  66: Trabajo vinculado
+tests/e2e/pro-lead-origin-create-journey.spec.ts
+  15: Trabajo existente
+  22: Sus datos se conservan.
+tests/e2e/pro-lead-origins-api.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+tests/e2e/pro-lead-origins-journey.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+  40: Sus datos se conservan.
+tests/e2e/pro-lead-private-quotes-api.spec.ts
+  13: Trabajo existente
+tests/e2e/pro-lead-private-quotes-journey.spec.ts
+  13: Trabajo existente
+  23: Sus datos se conservan.
+tests/e2e/pro-leads-inboxes.spec.ts
+  46: Sus datos se conservan.
+tests/e2e/pro-manual-lead-quotes-api.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+tests/e2e/pro-manual-lead-quotes-journey.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+  49: Sus datos se conservan.
+tests/e2e/pro-manual-lead-work-api.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+tests/e2e/pro-manual-lead-work-journey.spec.ts
+  22: Trabajo vinculado
+  26: Trabajo vinculado
+  40: Sus datos se conservan.
+  64: Convertir en trabajo
+  65: Abrir trabajo
+  66: Editar trabajo
+  67: Abrir trabajo
+  68: Editar trabajo
+  70: Abrir trabajo
+  75: Convertir en trabajo
+  81: Abrir trabajo
+tests/e2e/pro-mood-board-library-templates.spec.ts
+  43: Mis artículos
+  52: Gestión del trabajo
+tests/e2e/pro-mood-boards.spec.ts
+  173: Gestión del trabajo
+tests/e2e/pro-native-section-scroll.spec.ts
+  42: Volver a Mi panel
+tests/e2e/pro-navigation.spec.ts
+  36: Volver a Mi panel
+  37: Volver a Mi panel
+  51: Editar trabajo
+tests/e2e/pro-operations-schedule.spec.ts
+  16: Sus datos se conservan.
+tests/e2e/pro-panel-state.spec.ts
+  102: Volver a Mi panel
+tests/e2e/pro-payables-cashflow.spec.ts
+  22: Sus datos se conservan.
+  147: Sin trabajo
+tests/e2e/pro-payment-metadata-english.spec.ts
+  43: Its data and history are preserved and cannot be corrected.
+tests/e2e/pro-payment-metadata.spec.ts
+  42: Sus datos e historial se conservan;
+tests/e2e/pro-payment-overview.spec.ts
+  46: Ver trabajo
+tests/e2e/pro-payment-receipts.spec.ts
+  39: Gestionar trabajo
+tests/e2e/pro-private-daily-file-recovery-api.spec.ts
+  15: Trabajo existente
+tests/e2e/pro-private-daily-file-recovery-journey.spec.ts
+  14: Trabajo existente
+  23: Sus datos se conservan.
+tests/e2e/pro-private-daily-logs-access-api.spec.ts
+  14: Trabajo existente
+tests/e2e/pro-private-daily-logs-access-journey.spec.ts
+  13: Trabajo existente
+  22: Sus datos se conservan.
+  38: Plan del trabajo
+tests/e2e/pro-private-estimate-destination-copy-journey.spec.ts
+  35: Sin trabajo
+tests/e2e/pro-private-estimate-publications-fixture.ts
+  18: Trabajo existente
+tests/e2e/pro-private-estimate-work-journey.spec.ts
+  58: Continuar al trabajo
+  63: Continuar al trabajo
+  64: Continuar al trabajo
+  67: Comprobar vínculo del trabajo
+  73: Comprobar vínculo del trabajo
+  74: Comprobar vínculo del trabajo
+tests/e2e/pro-private-estimates-api.spec.ts
+  15: Trabajo existente
+tests/e2e/pro-private-estimates-journey.spec.ts
+  15: Trabajo existente
+  24: Sus datos se conservan.
+  49: Gestión del trabajo
+tests/e2e/pro-private-estimates-pdf.spec.ts
+  13: Trabajo existente
+tests/e2e/pro-private-schedule-templates-access-api.spec.ts
+  14: Trabajo existente
+tests/e2e/pro-private-schedule-templates-access-journey.spec.ts
+  13: Trabajo existente
+  91: este trabajo
+tests/e2e/pro-private-stages-api.spec.ts
+  14: Trabajo existente
+  36: Trabajo vinculado
+  40: Trabajo vinculado
+tests/e2e/pro-private-stages-journey.spec.ts
+  14: Trabajo existente
+  18: Sus datos se conservan.
+tests/e2e/pro-private-team-access-api.spec.ts
+  14: Trabajo existente
+tests/e2e/pro-private-team-access-journey.spec.ts
+  13: Trabajo existente
+  96: Ver trabajo
+tests/e2e/pro-private-work-plan-access-api.spec.ts
+  14: Trabajo existente
+tests/e2e/pro-private-work-plan-access-journey.spec.ts
+  13: Trabajo existente
+  23: Sus datos se conservan.
+tests/e2e/pro-private-work-tools-access-api.spec.ts
+  14: Trabajo existente
+  49: Trabajo vinculado
+  53: Trabajo vinculado
+tests/e2e/pro-private-work-tools-journey.spec.ts
+  17: Trabajo existente
+  24: Sus datos se conservan.
+tests/e2e/pro-project-journey.spec.ts
+  14: Complete job
+tests/e2e/pro-project-planning.spec.ts
+  82: Sus datos se conservan.
+  103: Trabajo existente
+  105: Gestión del trabajo
+  167: Cree una para presupuestar el trabajo.
+tests/e2e/pro-project-schedule.spec.ts
+  219: Agregar a pendientes finales
+  232: Pendientes finales
+tests/e2e/pro-projects.spec.ts
+  89: Gestión del trabajo
+tests/e2e/pro-purchase-orders.spec.ts
+  205: Gestión del trabajo
+tests/e2e/pro-quote-margin-templates.spec.ts
+  26: Sus datos se conservan.
+tests/e2e/pro-request-pipeline-api.spec.ts
+  23: Trabajo vinculado
+  27: Trabajo vinculado
+tests/e2e/pro-request-pipeline.spec.ts
+  16: Sus datos se conservan.
+  37: Trabajo vinculado
+  41: Trabajo vinculado
+tests/e2e/pro-request-quote-journey.spec.ts
+  11: Complete job
+  13: Finalizar trabajo
+  132: Gestión del trabajo
+tests/e2e/pro-round10-features.spec.ts
+  19: Sus datos se conservan.
+  111: Convertidas en trabajo
+  172: este trabajo
+  177: Se agregaron las tareas al trabajo.
+tests/e2e/pro-round11-features.spec.ts
+  21: Sus datos se conservan.
+  166: Ver trabajo
+tests/e2e/pro-round2-ux.spec.ts
+  68: Nueva licitación
+  74: Guardar licitación
+  76: Guardar licitación
+  78: Guardar licitación
+tests/e2e/pro-round4b-billing.spec.ts
+  57: Facturar desde el trabajo
+tests/e2e/pro-round4b-portal.spec.ts
+  108: Your files are kept.
+tests/e2e/pro-round5-payment-plan.spec.ts
+  102: este trabajo
+tests/e2e/pro-round6b-esign.spec.ts
+  41: Simulation mode:
+tests/e2e/pro-round6c-meetings.spec.ts
+  54: Guardar en el trabajo
+tests/e2e/pro-round7a-circuit.spec.ts
+  94: este trabajo
+tests/e2e/pro-round7b-suite.spec.ts
+  21: Sus datos se conservan.
+tests/e2e/pro-round7c-suite.spec.ts
+  20: Sus datos se conservan.
+tests/e2e/pro-round8-suite.spec.ts
+  22: Sus datos se conservan.
+tests/e2e/pro-round9-features.spec.ts
+  21: Sus datos se conservan.
+tests/e2e/pro-round9-suite.spec.ts
+  30: Gestión del trabajo
+tests/e2e/pro-sales-contact-fields.spec.ts
+  20: Sus datos se conservan.
+tests/e2e/pro-sales-pipeline.spec.ts
+  18: Sus datos se conservan.
+tests/e2e/pro-sales-workspace.spec.ts
+  54: Borradores de facturación
+  59: Ver trabajo
+tests/e2e/pro-schedule-template-assignees.spec.ts
+  72: este trabajo
+  75: este trabajo
+  84: este trabajo
+tests/e2e/pro-schedule-template-management.spec.ts
+  42: este trabajo
+  49: este trabajo
+tests/e2e/pro-schedule-templates.spec.ts
+  48: este trabajo
+tests/e2e/pro-section-scroll.spec.ts
+  34: Volver a Mi panel
+tests/e2e/pro-selections.spec.ts
+  183: Gestión del trabajo
+  234: Archivos del trabajo
+  269: Este ítem cambió.
+tests/e2e/pro-service-journey.spec.ts
+  57: Finalizar trabajo
+  60: Gestionar trabajo
+  61: Gestión del trabajo
+  98: Finalizar trabajo
+tests/e2e/pro-simplified-navigation.spec.ts
+  50: Borradores de facturación
+  64: Borradores de facturación
+tests/e2e/pro-site-templates.spec.ts
+  11: Casos de éxito
+tests/e2e/pro-takeoffs.spec.ts
+  169: Gestión del trabajo
+tests/e2e/pro-task-center-actions.spec.ts
+  76: Abrir trabajo
+tests/e2e/pro-task-center-batch.spec.ts
+  76: Abrir trabajo
+tests/e2e/pro-task-center-planning.spec.ts
+  59: Abrir trabajo
+tests/e2e/pro-task-center.spec.ts
+  71: Abrir trabajo
+  76: Abrir trabajo
+  85: Abrir trabajo
+  88: Buscar trabajo
+  89: este trabajo
+tests/e2e/pro-task-template-management.spec.ts
+  45: este trabajo
+tests/e2e/pro-task-templates.spec.ts
+  41: este trabajo
+tests/e2e/pro-team-assignments.spec.ts
+  65: Ver trabajo
+  72: Ver trabajo
+  76: Ver trabajo
+tests/e2e/pro-team-task-discussion.spec.ts
+  57: Ver trabajo
+  66: Ver trabajo
+tests/e2e/pro-team-task-mentions.spec.ts
+  58: Ver trabajo
+tests/e2e/pro-team.spec.ts
+  68: Ver trabajo
+  69: Ver trabajo
+  71: Ver trabajo
+  72: Ver trabajo
+  84: Ver trabajo
+tests/e2e/pro-time-tracking.spec.ts
+  109: El trabajo está cancelado.
+  186: este trabajo
+tests/e2e/pro-tools-panel.spec.ts
+  72: Trabajos y proyectos
+tests/e2e/pro-tools-profile-menu.spec.ts
+  28: Borradores de facturación
+  65: Borradores de facturación
+  67: Casos de éxito
+tests/e2e/pro-usability.spec.ts
+  49: Los registros existentes se conservan.
+tests/e2e/pro-work-changes.spec.ts
+  22: Acuerdo y cambios del trabajo
+tests/e2e/pro-work-cost-write-recovery.spec.ts
+  13: Fecha del trabajo
+tests/e2e/pro-work-cost-write-reload.spec.ts
+  18: Fecha del trabajo
+  19: Fecha del trabajo
+tests/e2e/pro-work-costs-english.spec.ts
+  21: Trabajo cancelado
+tests/e2e/pro-work-costs.spec.ts
+  19: Trabajo cancelado
+  45: Fecha del trabajo
+  49: Volver al trabajo
+  50: Fecha del trabajo
+tests/e2e/pro-work-delivery.spec.ts
+  17: Constancia del trabajo
+  27: Fotografía del trabajo
+tests/e2e/pro-work-files.spec.ts
+  26: Trabajo vinculado
+  30: Trabajo vinculado
+  82: Trabajo vinculado
+tests/e2e/pro-work-milestones.spec.ts
+  55: Plan del trabajo
+  58: Ver trabajo
+tests/e2e/pro-work-schedule.spec.ts
+  61: Ver trabajo
+tests/e2e/pro-work-timeline.spec.ts
+  63: Ver trabajo
+tests/e2e/pro-work-updates.spec.ts
+  26: Trabajo vinculado
+  30: Trabajo vinculado
+  71: Trabajo vinculado
+oldsentences 996 testfiles 159

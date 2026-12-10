@@ -16,7 +16,7 @@ export function NotificationSchedule(){
   setBusy(true);setError('');setNotice('');
   try{const r=await fetch('/api/pro/notification-schedule',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const data=await r.json().catch(()=>({}));
    if(!r.ok)throw Object.assign(Error('x'),{status:r.status});const next=scheduleSchema.parse(data);setSaved(next);setDraft(next);setNotice(done);}
-  catch(e){setError((e as {status?:number}).status===409?t('Sus horarios cambiaron en otra pestaña. Recargue antes de guardar.','Your schedule changed in another tab. Reload before saving.'):t('No se pudo completar. Reintente: no se duplicará.','Could not complete. Retry: it will not duplicate.'));}
+  catch(e){setError((e as {status?:number}).status===409?t('Sus horarios cambiaron en otra pestaña. Recargue antes de guardar.','Your schedule changed in another tab. Reload before saving.'):t('No se pudo completar. Intente de nuevo.','Could not complete. Try again.'));}
   finally{setBusy(false);}
  }
  if(failed)return <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{t('No se pudieron cargar los horarios. ','Could not load the schedule. ')}<Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>;

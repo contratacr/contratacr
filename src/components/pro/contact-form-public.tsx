@@ -26,7 +26,7 @@ export function ContactFormPublic({formId}:{formId:string}){
    if(response.status===400){const body=await response.json().catch(()=>({}));if(body&&typeof body==='object'&&'fields' in body)setErrors(body.fields as Record<string,ContactFormErrorKey>);setNotice(en?'Review the marked fields.':'Revise los campos marcados.');return;}
    if(response.status===429){setNotice(en?'Too many attempts. Wait a few minutes and try again.':'Demasiados intentos. Espere unos minutos e intente de nuevo.');return;}
    if(!response.ok)throw Error();const data=await response.json().catch(()=>({}));setConfirmation(typeof data.confirmation==='string'?data.confirmation:config.confirmation);setPhase('sent');
-  }catch{setNotice(en?'Could not send. Try again: your request will not be duplicated.':'No se pudo enviar. Intente de nuevo: su solicitud no se duplicará.');}finally{setBusy(false);}}
+  }catch{setNotice(en?'Could not send. Try again.':'No se pudo enviar. Intente de nuevo.');}finally{setBusy(false);}}
  const title=useMemo(()=>business?(en?'Contact '+business:'Contactar a '+business):(en?'Contact form':'Formulario de contacto'),[business,en]);
  return <main data-contact-form-public className="mx-auto min-h-screen w-full max-w-xl space-y-5 px-4 py-6 text-[#162543]">
   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] pb-4"><ContrataCRLogo/></header>

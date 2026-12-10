@@ -147,7 +147,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
    if(!linked.ok)throw Error('link');
    sendIds.current=null;setNotice(t(`${plan.content.rooms.length===1?'1 área enviada':plan.content.rooms.length+' áreas enviadas'} a Mediciones (plano "${plan.name}").`,`${plan.content.rooms.length===1?'1 area':plan.content.rooms.length+' areas'} sent to Measurements (plan "${plan.name}").`));await load(plan.id);
    window.dispatchEvent(new Event('ccr:pro-takeoffs-changed'));
-  }catch{setError(t('No se pudo completar el envío. Reintente: no se duplicará.','Could not complete the transfer. Retry: it will not be duplicated.'));}finally{setBusy(false);}
+  }catch{setError(t('No se pudo completar el envío. Intente de nuevo.','Could not complete the transfer. Try again.'));}finally{setBusy(false);}
  }
  // ---- convert the sent areas into draft quote lines (existing takeoff "send_estimate" writer)
  const estimateAction=useRef<string|null>(null);
@@ -159,7 +159,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
    if(!r.ok)throw Error('estimate');const body=await r.json() as {estimate:{title:string;lineIds:string[]}};estimateAction.current=null;
    setNotice(t(`Se creó una cotización en borrador con ${body.estimate.lineIds.length} líneas ("${body.estimate.title}"). Encuéntrela en Cotizaciones.`,`A draft quote with ${body.estimate.lineIds.length} lines was created ("${body.estimate.title}"). Find it in Quotes.`));
    window.dispatchEvent(new Event('ccr:pro-takeoffs-changed'));
-  }catch{setError(t('No se pudo crear la cotización. Reintente: no se duplicará.','Could not create the quote. Retry: it will not be duplicated.'));}finally{setBusy(false);}
+  }catch{setError(t('No se pudo crear la cotización. Intente de nuevo.','Could not create the quote. Try again.'));}finally{setBusy(false);}
  }
  // ---- scan import
  async function scanData(file:File,format:'json'|'obj'|'usdz'){return format==='usdz'?base64(new Uint8Array(await file.arrayBuffer())):await file.text();}
@@ -212,7 +212,7 @@ export function WorkFloorPlans({workId}:{workId:string}){
   </div>}
   {scanNotes.map((n,i)=><p key={i} data-floor-scan-note className={'rounded-xl p-2 text-xs '+(/SIMUL/.test(n)?'bg-[#fff6e5] text-[#8a5300]':'bg-[#f3f8fb] text-[#38485f]')}>{n}</p>)}
   {notice&&<p role="status" data-floor-notice className="text-sm text-[#175b42]">{notice}</p>}{error&&<p role="alert" data-floor-error className="text-sm text-red-700">{error}</p>}
-  {!editing?<p className="text-sm text-[#52627a]">{t('Este trabajo todavía no tiene planos.','This job has no plans yet.')}</p>:<>
+  {!editing?<p className="text-sm text-[#52627a]">{t('Este proyecto todavía no tiene planos.','This job has no plans yet.')}</p>:<>
    <div className="grid min-w-0 gap-2 sm:grid-cols-4">
     <label className="block text-sm font-medium sm:col-span-2">{t('Nombre del plano','Plan name')}<input data-floor-name className={field} maxLength={120} value={name} onChange={e=>{setName(e.target.value);markDirty();}}/></label>
     <label className="block text-sm font-medium">{t('Unidad','Unit')}<select data-floor-unit className={field} value={unit} onChange={e=>{setUnit(e.target.value as 'm'|'ft');markDirty();}}><option value="m">{t('Metros','Metres')}</option><option value="ft">{t('Pies','Feet')}</option></select></label>

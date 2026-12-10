@@ -24,7 +24,7 @@ export function TaskCenterViews({accountId,current,disabled,onApply}:{accountId:
   try{const r=await fetch('/api/pro/task-views',{method:'POST',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':accountId},body:JSON.stringify({...body,actionId:pending.current.id,revision:views.revision})});
    const data=await r.json().catch(()=>({}));if(!r.ok){if(r.status===409||r.status===429)pending.current=null;setError(typeof data.error==='string'?data.error:t('No se pudo guardar.','Could not save.'));if(r.status===409)await load();return false;}
    taskViewResultSchema.parse(data);pending.current=null;await load();return true;}
-  catch{setError(t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));return false;}
+  catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));return false;}
   finally{setBusy(false);}
  }
  async function save(event:FormEvent){event.preventDefault();const name=(naming??'').trim();if(!name||name.length>60){setError(t('Escriba un nombre de hasta 60 caracteres.','Write a name of up to 60 characters.'));return;}

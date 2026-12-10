@@ -51,16 +51,16 @@ function Inbox({accountId,compact}:{accountId:string;compact:boolean}){
   {expanded&&<section data-file-mention-inbox aria-labelledby={accountId+'-file-mentions'} className={card}>
    <div className="flex min-w-0 flex-wrap items-center gap-2"><h2 id={accountId+'-file-mentions'} className="text-lg font-bold">{t('Menciones en archivos','File mentions')}</h2>
     {!!unread&&<span aria-hidden="true" className="rounded-full bg-[#00a3cf] px-2 py-0.5 text-sm font-bold text-white">{unread}</span>}</div>
-   <p className="text-sm text-slate-600">{t('Avisos internos cuando alguien le menciona en un comentario de un archivo del trabajo. El archivo no se comparte con usted.','Internal notices when someone mentions you in a comment on a job file. The file is not shared with you.')}</p>
+   <p className="text-sm text-slate-600">{t('Avisos internos cuando alguien le menciona en un comentario de un archivo del proyecto. El archivo no se comparte con usted.','Internal notices when someone mentions you in a comment on a job file. The file is not shared with you.')}</p>
    {notice&&<p role="status" className="text-sm text-[#175b42]">{notice}</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
    <div role="group" aria-label={t('Estado de menciones','Mention status')} className="flex rounded-2xl bg-[#e6edf5] p-1">{(['unread','all'] as const).map(value=><button type="button" key={value} disabled={busy} aria-pressed={status===value}
     className={'min-h-11 flex-1 rounded-xl px-3 py-2 font-semibold '+(status===value?'bg-white text-[#009fc7] shadow-sm':'text-slate-500')} onClick={()=>setStatus(value)}>{value==='unread'?t('Sin leer','Unread'):t('Todas','All')}</button>)}</div>
    {loadError?<div role="alert" className="space-y-2"><p className="text-sm">{t('No se pudieron cargar las menciones.','Could not load mentions.')}</p><Button type="button" variant="outline" className="min-h-11" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>
    :!data?<PanelListSkeleton compacto rows={3} />
-   :!data.items.length?<p className="text-sm text-slate-600">{status==='unread'?t('No hay menciones sin leer.','No unread mentions.'):t('Aún no hay menciones.','No mentions yet.')}</p>
+   :!data.items.length?<p className="text-sm text-slate-600">{status==='unread'?t('No hay menciones sin leer.','No unread mentions.'):t('Todavía no hay menciones.','No mentions yet.')}</p>
    :<ul className="min-w-0 space-y-2">{data.items.map(item=><li key={item.id} data-file-mention-notice={item.id} className={`min-w-0 space-y-2 rounded-xl border p-3 ${item.readAt?'border-[#d7e1ea]':'border-[#8fd3e8] bg-[#f4fbfd]'}`}>
     <p className="break-words font-semibold text-[#162543]">{t(`${item.authorName||'El equipo'} le mencionó en "${item.fileName}"`,`${item.authorName||'The team'} mentioned you on "${item.fileName}"`)}{item.versionNo?<span className="font-normal text-[#52627a]"> · v{item.versionNo}</span>:null}</p>
-    <p className="break-words text-sm text-slate-600">{item.service||t('Trabajo','Job')} · <time dateTime={item.createdAt}>{when(item.createdAt,en)}</time>{!item.readAt&&<span className="ml-2 rounded-md bg-[#e6f6fb] px-2 py-0.5 text-xs font-semibold text-[#006e8f]">{t('Sin leer','Unread')}</span>}</p>
+    <p className="break-words text-sm text-slate-600">{item.service||t('Proyecto','Job')} · <time dateTime={item.createdAt}>{when(item.createdAt,en)}</time>{!item.readAt&&<span className="ml-2 rounded-md bg-[#e6f6fb] px-2 py-0.5 text-xs font-semibold text-[#006e8f]">{t('Sin leer','Unread')}</span>}</p>
     <blockquote className="whitespace-pre-wrap break-words border-l-4 border-[#b9e3f0] pl-3 text-sm text-[#162543]">{item.excerpt}</blockquote>
     {!item.readAt&&<Button type="button" variant="outline" className="min-h-11" disabled={busy} onClick={()=>void markRead(item)}>{t('Marcar como leída','Mark as read')}</Button>}
    </li>)}</ul>}

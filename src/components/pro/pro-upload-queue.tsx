@@ -34,14 +34,14 @@ export function postJsonWithProgress(url:string,body:string,onProgress:(fraction
 }
 export function uploadFailureMessage(status:number,data:unknown,en:boolean){
  const reason=data&&typeof data==='object'&&'reason' in data?String((data as {reason:unknown}).reason):'';
- if(status===0)return en?'No connection. Retry: it will not be duplicated.':'Sin conexión. Reintente: no se duplicará.';
+ if(status===0)return en?'No connection. Try again.':'Sin conexión. Intente de nuevo.';
  if(reason==='macro')return proDocCheckMessage('macro',en);
  if(reason==='size'||status===413)return proDocCheckMessage('size',en);
  if(reason==='mismatch')return en?'The extension does not match the file content.':'La extensión no coincide con el contenido del archivo.';
  if(reason==='quota')return en?'The account file space is full. Delete files from the trash to free space.':'Se llenó el espacio de archivos de la cuenta. Elimine archivos de la papelera para liberar espacio.';
  if(reason==='type'||status===400)return en?'Format not accepted or damaged file.':'Formato no aceptado o archivo dañado.';
  if(status===429)return en?'Too many uploads in a minute. Wait and retry.':'Demasiadas subidas en un minuto. Espere y reintente.';
- return en?'Could not confirm the upload. Retry: it will not be duplicated.':'No se pudo confirmar la subida. Reintente: no se duplicará.';
+ return en?'Could not confirm the upload. Try again.':'No se pudo confirmar la subida. Intente de nuevo.';
 }
 
 export function useProUploadQueue(send:UploadSend,onFinished:(items:UploadItem[])=>void){

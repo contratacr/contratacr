@@ -150,7 +150,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   pending.current={signature,body:parsed.data};setSaving(true);
   try{
    const r=await post(parsed.data);
-   if(r.status<200||r.status>=300){setFormError(r.status===0?t('No se pudo confirmar el guardado. Pulse Guardar otra vez: no se duplicará.','Saving could not be confirmed. Press Save again: it will not be duplicated.'):inventoryErrorText(reasonOf(r),locale,page?.limits));if(r.status!==0)pending.current=null;return;}
+   if(r.status<200||r.status>=300){setFormError(r.status===0?t('No se pudo confirmar el guardado. Pulse Guardar otra vez.','Saving could not be confirmed. Press Save again.'):inventoryErrorText(reasonOf(r),locale,page?.limits));if(r.status!==0)pending.current=null;return;}
    const result=listingMutationResultSchema.safeParse(r.body);
    const agentChanged=!vehicles&&draft.agentId!==(editor.mode==='edit'?str(editor.item.agentId):'');
    if(agentChanged&&result.success){
@@ -173,7 +173,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   setBusy(item.id);
   try{
    const r=await post(parsed.data);
-   if(r.status<200||r.status>=300){setActionError(r.status===0?t('No se pudo confirmar el cambio. Puede reintentar sin duplicarlo.','The change could not be confirmed. You can retry without duplicating it.'):inventoryErrorText(reasonOf(r),locale,page?.limits));if(r.status!==0)statusIds.current.delete(key);if(r.status===409)await load();return;}
+   if(r.status<200||r.status>=300){setActionError(r.status===0?t('No se pudo confirmar el cambio. Intente de nuevo.','The change could not be confirmed. Try again.'):inventoryErrorText(reasonOf(r),locale,page?.limits));if(r.status!==0)statusIds.current.delete(key);if(r.status===409)await load();return;}
    statusIds.current.delete(key);setNotice(to==='renew'?t(`Anuncio renovado por ${LISTING_TTL_DAYS} días.`,`Listing renewed for ${LISTING_TTL_DAYS} days.`):t('Estado actualizado.','Status updated.'));await load();
   }finally{setBusy(null);}
  }
@@ -300,7 +300,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   </div>
   {loading&&!page?<PanelListSkeleton compacto rows={3} />
    :loadError?<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-4 text-sm text-red-800"><p>{loadError}</p><button type="button" className={secondary} onClick={()=>void load()}>{t('Reintentar','Retry')}</button></div>
-   :!items.length?<p className="rounded-2xl border border-dashed border-[#d7e1ea] p-6 text-center text-sm" data-inventory-empty>{filter==='active'?t('Aún no tiene anuncios activos.','You have no active listings yet.'):t('No hay anuncios cerrados.','No closed listings.')}</p>
+   :!items.length?<p className="rounded-2xl border border-dashed border-[#d7e1ea] p-6 text-center text-sm" data-inventory-empty>{filter==='active'?t('Todavía no tiene anuncios activos.','You have no active listings yet.'):t('No hay anuncios cerrados.','No closed listings.')}</p>
    :<ul className="space-y-3" data-inventory-list>{items.map(item=><li key={item.id} data-inventory-item={item.code} data-status={item.status} className="space-y-3 rounded-2xl border border-[#d7e1ea] p-4">
     <div className="flex flex-col gap-1 min-[420px]:flex-row min-[420px]:items-start min-[420px]:justify-between">
      <div className="min-w-0"><p className="break-words font-bold">{item.title}</p>

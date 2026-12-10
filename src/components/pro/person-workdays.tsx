@@ -24,7 +24,7 @@ export function PersonWorkdaysPanel({accountId,canEdit}:{accountId:string;canEdi
   catch{setError(t('No se pudo guardar. Reintente.','Could not save. Try again.'));}finally{setBusy('');}
  }
  if(!data)return error?<p role="alert" className="text-sm text-red-700">{error}</p>:null;
- if(!data.people.length)return <p className="text-sm text-[#52627a]">{t('Aún no hay personas del equipo para configurar.','There are no team members to set up yet.')}</p>;
+ if(!data.people.length)return <p className="text-sm text-[#52627a]">{t('Todavía no hay personas del equipo para configurar.','There are no team members to set up yet.')}</p>;
  return <div data-person-workdays className="min-w-0 space-y-3">
   <h4 className="font-semibold">{t('Jornada por persona','Workdays per person')}</h4>
   <p className="text-xs text-[#68778d]">{t('Si una persona tiene jornada propia, el cronograma ajustado al calendario laboral usa sus días en las tareas que tiene asignadas. Los feriados siguen siendo de toda la empresa.','If a person has their own workdays, the schedule adjusted to the work calendar uses their days on the tasks assigned to them. Holidays stay company-wide.')}</p>

@@ -82,7 +82,7 @@ export function CompanyAutomation(){
    </li>)}</ul>}
   </section>
   <section className={card+' lg:col-span-2'} aria-labelledby="automation-log"><h3 id="automation-log" className="font-bold">{t('Registro de entregas','Delivery log')}</h3>
-   {!data.deliveries.length?<p className="text-sm text-[#52627a]">{t('Aún no hay entregas.','No deliveries yet.')}</p>:
+   {!data.deliveries.length?<p className="text-sm text-[#52627a]">{t('Todavía no hay entregas.','No deliveries yet.')}</p>:
    <ul className="divide-y divide-[#e6edf3] text-sm">{data.deliveries.map(d=><li key={d.id} data-automation-delivery={d.status} className="flex flex-wrap justify-between gap-2 py-2"><span>{eventName(d.event)}</span><span className="text-[#52627a]">{statusName(d.status)}{d.httpStatus?` (${d.httpStatus})`:''}{d.error?` · ${d.error}`:''} · {new Date(d.createdAt).toLocaleString(en?'en-US':'es-CR')}</span></li>)}</ul>}
   </section>
  </div>;

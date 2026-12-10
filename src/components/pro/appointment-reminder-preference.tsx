@@ -37,7 +37,7 @@ function PersonalReminder({accountId}:{accountId:string}){
    const response=await fetch(api,{cache:'no-store'});
    if(response.status===404){if(alive.current&&sequence===loadSequence.current)setState({enabled:false,revision:0,available:false});return;}if(!response.ok)throw Error();
    const next=stateOf(await response.json());if(alive.current&&sequence===loadSequence.current)setState(next);
-  }catch(error){if(alive.current&&sequence===loadSequence.current)setError(error instanceof Error&&error.message==='storage'?t('No se puede conservar un intento seguro en este navegador. No se enviaron cambios.','This browser cannot keep a safe retry record. No changes were sent.'):error instanceof Error&&error.message==='receipt'?t('No se pudo leer el cambio pendiente. No se enviaron cambios; el registro se conserva.','The pending change could not be read. No changes were sent; the record is preserved.'):t('No se pudieron cargar los recordatorios. Intente nuevamente.','Could not load reminders. Please retry.'));}
+  }catch(error){if(alive.current&&sequence===loadSequence.current)setError(error instanceof Error&&error.message==='storage'?t('No se puede conservar un intento seguro en este navegador. No se enviaron cambios.','This browser cannot keep a safe retry record. No changes were sent.'):error instanceof Error&&error.message==='receipt'?t('No se pudo leer el cambio pendiente. No se enviaron cambios.','The pending change could not be read. No changes were sent.'):t('No se pudieron cargar los recordatorios. Intente nuevamente.','Could not load reminders. Please retry.'));}
   finally{if(alive.current&&sequence===loadSequence.current)setBusy(false);}
  },[key,t]);
  const invalidateLoad=useCallback(()=>{loadSequence.current++;},[]);

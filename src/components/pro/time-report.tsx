@@ -26,7 +26,7 @@ export function TimeReportView(){
  const load=useCallback(async()=>{
   const request=++sequence.current;setLoading(true);setError('');
   try{const r=await fetch('/api/pro/time-report?'+query(),{cache:'no-store'});const body=await r.json();if(!r.ok)throw Error(body.error);if(request===sequence.current)setReport(timeReportSchema.parse(body));}
-  catch{if(request===sequence.current)setError(t('No se pudieron cargar las horas. Sus registros se conservan.','Hours could not be loaded. Your entries are preserved.'));}
+  catch{if(request===sequence.current)setError(t('No se pudieron cargar las horas.','Hours could not be loaded.'));}
   finally{if(request===sequence.current)setLoading(false);}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[query]);
@@ -39,11 +39,11 @@ export function TimeReportView(){
  const totals=report?.totals;
  return <section data-time-report className="min-w-0 space-y-5">
   <WeeklyTimesheets/>
-  <p className="text-sm text-[#52627a]">{t('Las horas de todos sus trabajos. Se registran en cada trabajo (Horas o cronómetro) o en Costos y pagos; aquí solo se consultan y exportan.','Hours from all your jobs. They are recorded in each job (Time or timer) or in Costs & payments; here they are only reviewed and exported.')}</p>
+  <p className="text-sm text-[#52627a]">{t('Las horas de todos sus proyectos. Se registran en cada proyecto (Horas o cronómetro) o en Costos y pagos; aquí solo se consultan y exportan.','Hours from all your jobs. They are recorded in each job (Time or timer) or in Costs & payments; here they are only reviewed and exported.')}</p>
   <form data-time-report-filters className="grid min-w-0 gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:grid-cols-2 lg:grid-cols-5" onSubmit={event=>event.preventDefault()}>
    <label className="min-w-0 text-sm font-semibold">{t('Desde','From')}<input type="date" aria-label={t('Desde','From')} className={field} value={filters.from} max={filters.to} onChange={e=>set({from:e.target.value})}/></label>
    <label className="min-w-0 text-sm font-semibold">{t('Hasta','To')}<input type="date" aria-label={t('Hasta','To')} className={field} value={filters.to} min={filters.from} onChange={e=>set({to:e.target.value})}/></label>
-   <label className="min-w-0 text-sm font-semibold">{t('Trabajo','Job')}<select aria-label={t('Trabajo','Job')} className={field} value={filters.workId} onChange={e=>set({workId:e.target.value})}><option value="">{t('Todos los trabajos','All jobs')}</option>{report?.jobs.map(job=><option key={job.workId} value={job.workId}>{job.title}</option>)}</select></label>
+   <label className="min-w-0 text-sm font-semibold">{t('Proyecto','Job')}<select aria-label={t('Proyecto','Job')} className={field} value={filters.workId} onChange={e=>set({workId:e.target.value})}><option value="">{t('Todos los proyectos','All jobs')}</option>{report?.jobs.map(job=><option key={job.workId} value={job.workId}>{job.title}</option>)}</select></label>
    <label className="min-w-0 text-sm font-semibold">{t('Persona','Person')}<select aria-label={t('Persona','Person')} className={field} value={filters.person} onChange={e=>set({person:e.target.value})}><option value="">{t('Todas las personas','Everyone')}</option>{report?.people.map(person=><option key={person.key} value={person.key}>{person.key==='owner'?t('Propietario','Owner'):person.name}</option>)}</select></label>
    <label className="min-w-0 text-sm font-semibold">{t('Facturable','Billable')}<select aria-label={t('Facturable','Billable')} className={field} value={filters.billable} onChange={e=>set({billable:e.target.value as Filters['billable']})}><option value="all">{t('Todas','All')}</option><option value="billable">{t('Facturables','Billable')}</option><option value="nonbillable">{t('No facturables','Non-billable')}</option></select></label>
   </form>

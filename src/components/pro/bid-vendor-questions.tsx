@@ -14,13 +14,13 @@ const copy=(en:boolean)=>en?{
  closed:'The bid no longer accepts questions.',none:'You have not asked anything yet.',label:'Your question',send:'Send question',sending:'Sending…',asked:'Question sent.',
  answer:'Answer',pending:'Waiting for an answer.',limit:`You reached the maximum of ${BID_PORTAL_QUESTION_LIMIT} questions.`,
  invalid:'Write your question on a single line, up to 1000 characters.',session:'This invitation is no longer available. Ask the professional for a new link.',
- closedError:'The bid has closed; questions are no longer accepted.',uncertain:'Could not confirm the question. Retry: it is not duplicated.',retry:'Retry',
+ closedError:'The bid has closed; questions are no longer accepted.',uncertain:'Could not confirm the question. Try again.',retry:'Retry',
 }:{
  title:'Preguntas para el profesional',help:'Consulte sobre alcance, cantidades o plazos antes de enviar su oferta. Solo el profesional ve su pregunta y la responde aquí.',
- closed:'La licitación ya no recibe preguntas.',none:'Todavía no ha hecho preguntas.',label:'Su pregunta',send:'Enviar pregunta',sending:'Enviando…',asked:'Pregunta enviada.',
+ closed:'La solicitud de precio ya no recibe preguntas.',none:'Todavía no ha hecho preguntas.',label:'Su pregunta',send:'Enviar pregunta',sending:'Enviando…',asked:'Pregunta enviada.',
  answer:'Respuesta',pending:'Esperando respuesta.',limit:`Llegó al máximo de ${BID_PORTAL_QUESTION_LIMIT} preguntas.`,
  invalid:'Escriba su pregunta en una sola línea, de hasta 1000 caracteres.',session:'Esta invitación ya no está disponible. Pida un enlace nuevo al profesional.',
- closedError:'La licitación ya cerró; no se aceptan más preguntas.',uncertain:'No se pudo confirmar la pregunta. Reintente: no se duplica.',retry:'Reintentar',
+ closedError:'La solicitud de precio ya cerró; no se aceptan más preguntas.',uncertain:'No se pudo confirmar la pregunta. Intente de nuevo.',retry:'Reintentar',
 };
 export function BidVendorQuestions({link,en,canAsk,questions,onChanged,onSession}:{link:string|null;en:boolean;canAsk:boolean;questions:BidPortalQuestion[];onChanged:()=>Promise<unknown>;onSession:()=>void}){
  const c=copy(en);

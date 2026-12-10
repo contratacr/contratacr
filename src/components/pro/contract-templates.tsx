@@ -146,10 +146,10 @@ function LibraryRow({item,editing,locked,blocked,c,onDirty,onEdit,onCancel,onSav
 /** Ronda F2-B: copy of the clause-version panel ({es,en} record, no inline ternaries). */
 const VERSION_COPY={
  es:{badge:(n:number)=>`Versión ${n}`,show:(n:number)=>n===1?'Ver versiones (1)':`Ver versiones (${n})`,hide:'Ocultar versiones',loading:'Cargando versiones…',failed:'No se pudieron cargar las versiones. Reintente.',
-  current:'Versión actual',restore:'Restaurar esta versión',restoreTitle:(n:number)=>`¿Restaurar la versión ${n}?`,restoreBody:'El texto actual se conserva como una versión anterior. Los contratos ya creados no cambian.',
+  current:'Versión actual',restore:'Restaurar esta versión',restoreTitle:(n:number)=>`¿Restaurar la versión ${n}?`,restoreBody:'Los contratos ya creados no cambian.',
   confirm:'Restaurar',cancel:'Cancelar',restored:'Versión restaurada. Se guardó como una versión nueva.',savedOn:'Guardada el',help:'Cada cambio del texto queda guardado como una versión que no se puede modificar.'},
  en:{badge:(n:number)=>`Version ${n}`,show:(n:number)=>n===1?'Show versions (1)':`Show versions (${n})`,hide:'Hide versions',loading:'Loading versions…',failed:'Could not load the versions. Try again.',
-  current:'Current version',restore:'Restore this version',restoreTitle:(n:number)=>`Restore version ${n}?`,restoreBody:'The current text is kept as an earlier version. Contracts already created do not change.',
+  current:'Current version',restore:'Restore this version',restoreTitle:(n:number)=>`Restore version ${n}?`,restoreBody:'Contracts already created do not change.',
   confirm:'Restore',cancel:'Cancel',restored:'Version restored. It was saved as a new version.',savedOn:'Saved on',help:'Every change to the text is kept as a version that cannot be modified.'},
 };
 function ClauseVersions({accountId,item,blocked,confirm,onRestore}:{accountId:string;item:LibraryClause;blocked:boolean;confirm:Confirm;onRestore:(v:{title:string;body:string})=>Promise<boolean>}){

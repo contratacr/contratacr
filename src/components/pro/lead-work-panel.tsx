@@ -35,7 +35,7 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
    const r=await fetch('/api/pro/lead-work',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({kind,leadId,...body})});
    if(r.status===409){await loadAll();setError(t('La tarea cambió. Se actualizó la lista; revise e intente de nuevo.','The task changed. The list was refreshed; review it and try again.'));return;}
    if(!r.ok)throw Error();setTasks(leadTasksSchema.parse(await r.json()).items);pendingTask.current=null;done?.();
-  }catch{setError(t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}
+  }catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));}
   finally{mutex.current=false;setBusy(false);}
  }
  function addTask(){
@@ -49,10 +49,10 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
     const key=purpose+':'+file.name+':'+file.size+':'+file.lastModified;let id=pendingFile.current.get(key);if(!id){id=crypto.randomUUID();pendingFile.current.set(key,id);}
     const form=new FormData();form.set('kind',kind);form.set('leadId',leadId);form.set('id',id);form.set('purpose',purpose);form.set('file',await prepareProPhoto(file));
     const r=await fetch('/api/pro/lead-files',{method:'POST',headers,body:form});
-    if(!r.ok){const body=await r.json().catch(()=>({})) as {error?:string};setError(r.status===400||r.status===413?(body.error??t('No se pudo subir el archivo.','Could not upload the file.')):t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));return;}
+    if(!r.ok){const body=await r.json().catch(()=>({})) as {error?:string};setError(r.status===400||r.status===413?(body.error??t('No se pudo subir el archivo.','Could not upload the file.')):t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));return;}
     pendingFile.current.delete(key);setFiles(leadFilesSchema.parse(await r.json()).items);
    }
-  }catch(error){setError(error instanceof ProPhotoPrepError?proPhotoPrepMessage(error,en):t('No se pudo comprobar el guardado. Reintente: no se duplicará.','Could not confirm the save. Retry: it will not be duplicated.'));}
+  }catch(error){setError(error instanceof ProPhotoPrepError?proPhotoPrepMessage(error,en):t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));}
   finally{mutex.current=false;setBusy(false);}
  }
  async function removeFile(id:string){
@@ -111,7 +111,7 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
   </div>
   <div data-lead-section="estimate" data-lead-estimate className="space-y-2">
    <p className="text-sm font-semibold">{t('Cotización','Estimate')}</p>
-   <div className="flex flex-wrap items-start gap-2">{kind==='manual'&&<LeadQuickQuoteButton actor={actor} kind={kind} id={leadId} service={service} size="md" disabled={disabled||busy}/>}{uploader('estimate',t('Subir cotización','Upload estimate'))}<AiDraftAssist feature="quote_scope" label={t('✦ Crear con IA','✦ Create with AI')} disabled={disabled||busy} getInput={()=>({title:service,notes:''})} onUse={setAiNote}/></div>
+   <div className="flex flex-wrap items-start gap-2">{kind==='manual'&&<LeadQuickQuoteButton actor={actor} kind={kind} id={leadId} service={service} size="md" disabled={disabled||busy}/>}{uploader('estimate',t('Subir cotización','Upload estimate'))}<AiDraftAssist feature="quote_scope" label={t('Crear','Create')} disabled={disabled||busy} getInput={()=>({title:service,notes:''})} onUse={setAiNote}/></div>
    {aiNote&&<div data-lead-ai-draft className="space-y-2"><textarea aria-label={t('Borrador de alcance','Scope draft')} value={aiNote} maxLength={1800} rows={4} onChange={e=>setAiNote(e.target.value)} className={field}/><Button type="button" onClick={()=>void saveAiNote()} disabled={busy||disabled}>{t('Guardar como nota','Save as note')}</Button></div>}
    <ul className="space-y-2">{byPurpose('estimate').map(fileRow)}</ul>
   </div>

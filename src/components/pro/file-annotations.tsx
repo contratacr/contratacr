@@ -60,7 +60,7 @@ export function FileAnnotations({scope,workId,actor,file,onClose,onChanged}:{sco
   try{
    const r=await fetch('/api/pro/file-annotations',{method:'POST',headers:{'Content-Type':'application/json',...headers},body:JSON.stringify({...input,actionId:pending.current.id})});
    if(r.status===403)throw Error(t('No tiene permiso para anotar este archivo.','You do not have permission to annotate this file.'));
-   if(!r.ok){if(r.status===400||r.status===404)pending.current=null;throw Error(t('No se pudo guardar. Reintente: no se duplicará.','Could not save. Retry: it will not be duplicated.'));}
+   if(!r.ok){if(r.status===400||r.status===404)pending.current=null;throw Error(t('No se pudo guardar. Intente de nuevo.','Could not save. Try again.'));}
    annotationCreateResultSchema.parse(await r.json());pending.current=null;setText('');setDraft(null);setNotice(t('Anotación guardada. Solo la ve su equipo.','Annotation saved. Only your team sees it.'));await load();onChanged?.();
   }catch(failure){setError(failure instanceof Error&&failure.message?failure.message:t('No se pudo guardar.','Could not save.'));}finally{setBusy(false);}
  }

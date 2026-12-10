@@ -41,7 +41,7 @@ export function QuoteLineDecisions({actor,publicationId}:{actor:string;publicati
    if(r.status===409){delete attempts.current[line.lineId];setError(t('Esta partida cambió en otra pestaña. Se recargó la propuesta.','This item changed in another tab. The proposal was reloaded.'));await load();return;}
    if(r.status===400){delete attempts.current[line.lineId];setError(t('Esta versión ya no admite cambios por partida.','This version no longer accepts item decisions.'));await load();return;}
    if(!r.ok)throw Error();delete attempts.current[line.lineId];setView(quoteLineDecisionsSchema.parse(await r.json()));setNotes(old=>{const next={...old};delete next[line.lineId];return next;});}
-  catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo; la misma decisión no se duplica.','Could not confirm the save. Try again; the same decision is not duplicated.'));}finally{setBusy(null);}
+  catch{setError(t('No se pudo comprobar el guardado. Intente de nuevo.','Could not confirm the save. Try again.'));}finally{setBusy(null);}
  }
  if(failed&&!view)return <div role="alert" className="space-y-2 rounded-2xl border border-[#d7e1ea] p-3 text-sm"><p>{t('No se pudo cargar la propuesta por partidas.','Could not load the item proposal.')}</p><Button type="button" variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
  if(!view)return <PanelListSkeleton compacto rows={3} />;

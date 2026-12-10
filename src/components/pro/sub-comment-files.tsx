@@ -39,7 +39,7 @@ export function SubCommentAttach({endpoint,ownerId,accessId,taskId,draft,disable
    const r=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ownerId:ownerId??'00000000-0000-0000-0000-000000000000',accessId,taskId,actionId:action.current.id,body:draft.trim(),name:file.name.slice(-160),base64})});
    if(!r.ok){const body=await r.json().catch(()=>({}));throw Error(body.error||'');}
    action.current=null;onDone();
-  }catch(e){setError(e instanceof ProPhotoPrepError?proPhotoPrepMessage(e,en):(e as Error).message||(en?'The file could not be sent. Retry: it will not duplicate.':'No se pudo enviar el archivo. Reintente: no se duplicará.'));}
+  }catch(e){setError(e instanceof ProPhotoPrepError?proPhotoPrepMessage(e,en):(e as Error).message||(en?'The file could not be sent. Try again.':'No se pudo enviar el archivo. Intente de nuevo.'));}
   finally{setBusy(false);}
  }
  return <span className="flex flex-col gap-1">

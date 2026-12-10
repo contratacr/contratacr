@@ -15,18 +15,18 @@ import {comparisonLabels} from './client-before-after';
  */
 const api='/api/pro/work-file-comparisons',fileHref=(id:string)=>'/api/pro/work-files?'+new URLSearchParams({fileId:id});
 const COPY={
- es:{title:'Comparación antes y después',intro:'Elija dos fotos de los archivos del trabajo para mostrarlas a su cliente con un deslizador. Marcar una comparación como visible solo cambia lo que ve el cliente: no le quita ni le da acceso a otros archivos.',
-  loading:'Cargando comparaciones…',loadFailed:'No se pudieron cargar las comparaciones.',retry:'Reintentar',noPhotos:'Suba al menos dos fotos JPG en los archivos del trabajo para crear una comparación.',
+ es:{title:'Comparación antes y después',intro:'Elija dos fotos de los archivos del proyecto para mostrarlas a su cliente con un deslizador. Marcar una comparación como visible solo cambia lo que ve el cliente: no le quita ni le da acceso a otros archivos.',
+  loading:'Cargando comparaciones…',loadFailed:'No se pudieron cargar las comparaciones.',retry:'Reintentar',noPhotos:'Suba al menos dos fotos JPG en los archivos del proyecto para crear una comparación.',
   before:'Foto de antes',after:'Foto de después',choose:'Elija una foto',cmpTitle:'Título (opcional)',caption:'Leyenda (opcional)',create:'Crear comparación',save:'Guardar cambios',cancel:'Cancelar',edit:'Editar',
   visible:'Visible para el cliente',hiddenTag:'No visible',archive:'Archivar',restore:'Restaurar',archived:'Archivadas',empty:'Todavía no hay comparaciones.',untitled:'Sin título',
-  unavailable:'Una de las fotos está en la papelera o ya no está lista: el cliente no ve esta comparación.',saved:'Comparación guardada.',failed:'No se pudo guardar. Reintente: no se duplicará.',changed:'La comparación cambió en otra pestaña. Se recargó.',
+  unavailable:'Una de las fotos está en la papelera o ya no está lista: el cliente no ve esta comparación.',saved:'Comparación guardada.',failed:'No se pudo guardar. Intente de nuevo.',changed:'La comparación cambió en otra pestaña. Se recargó.',
   same:'Elija dos fotos distintas.',photo:'Una de las fotos ya no está disponible. Elija otra.',limit:'Se alcanzó el máximo de 20 comparaciones por trabajo. Archive una para crear otra.',history:'Historial',
   actions:{create:'Creada',update:'Editada',visibility:'Visibilidad cambiada',archive:'Archivada',restore:'Restaurada'} as Record<string,string>,count:(n:number,max:number)=>`${n} de ${max} activas`,preview:'Vista previa'},
  en:{title:'Before and after comparison',intro:'Pick two photos from the job files to show your customer with a slider. Marking a comparison as visible only changes what the customer sees: it does not grant or remove access to other files.',
   loading:'Loading comparisons…',loadFailed:'Could not load the comparisons.',retry:'Retry',noPhotos:'Upload at least two JPG photos to the job files to create a comparison.',
   before:'Before photo',after:'After photo',choose:'Choose a photo',cmpTitle:'Title (optional)',caption:'Caption (optional)',create:'Create comparison',save:'Save changes',cancel:'Cancel',edit:'Edit',
   visible:'Visible to the customer',hiddenTag:'Not visible',archive:'Archive',restore:'Restore',archived:'Archived',empty:'There are no comparisons yet.',untitled:'Untitled',
-  unavailable:'One of the photos is in the trash or no longer ready: the customer does not see this comparison.',saved:'Comparison saved.',failed:'Could not save. Try again: it will not be duplicated.',changed:'The comparison changed in another tab. It was reloaded.',
+  unavailable:'One of the photos is in the trash or no longer ready: the customer does not see this comparison.',saved:'Comparison saved.',failed:'Could not save. Try again.',changed:'The comparison changed in another tab. It was reloaded.',
   same:'Choose two different photos.',photo:'One of the photos is no longer available. Choose another.',limit:'The maximum of 20 comparisons per job was reached. Archive one to create another.',history:'History',
   actions:{create:'Created',update:'Edited',visibility:'Visibility changed',archive:'Archived',restore:'Restored'} as Record<string,string>,count:(n:number,max:number)=>`${n} of ${max} active`,preview:'Preview'},
 };

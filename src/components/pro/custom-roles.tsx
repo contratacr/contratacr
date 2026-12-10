@@ -25,7 +25,7 @@ export function CustomRolesPanel(){
   try{const r=await fetch('/api/pro/team-roles/custom',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,actionId:pending.current.id})});const res=await r.json().catch(()=>({}));
    if(!r.ok){if(r.status===409)pending.current=null;setMessage(typeof res.error==='string'?res.error:t('No se pudo guardar.','Could not save.'));await load();return false;}
    customRoleResultSchema.parse(res);pending.current=null;setMessage(done);await load();return true;}
-  catch{setMessage(t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));return false;}finally{setBusy(false);}
+  catch{setMessage(t('No se pudo comprobar el cambio. Intente de nuevo.','Could not confirm the change. Try again.'));return false;}finally{setBusy(false);}
  }
  if(failed)return <div className={card} role="alert"><p>{t('No se pudieron cargar los roles personalizados.','Could not load custom roles.')}</p><Button variant="outline" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
  if(!data)return <PanelListSkeleton compacto rows={3} />;

@@ -36,7 +36,7 @@ export function FolderAccessModal({actor,folder,onClose}:{actor:string;folder:{i
   if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};setBusy(userId);setError('');setNotice('');
   try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':actor},body:JSON.stringify({...body,actionId:pending.current.id})});
    if(!r.ok)throw Error();const res=folderAccessResultSchema.parse(await r.json());pending.current=null;setData(res.access);setNotice(t('Permiso guardado.','Permission saved.'));
-  }catch{setError(t('No se pudo guardar el permiso. Reintente: no se duplicará.','Could not save the permission. Retry: it will not be duplicated.'));}finally{setBusy(null);}
+  }catch{setError(t('No se pudo guardar el permiso. Intente de nuevo.','Could not save the permission. Try again.'));}finally{setBusy(null);}
  }
  return <Modal title={t('Permisos de la carpeta: ','Folder permissions: ')+folder.name} ariaLabel={t('Permisos de la carpeta','Folder permissions')} onClose={()=>{if(!busy)onClose();}} closeLabel={t('Cerrar','Close')} mobilePresentation="fullscreen" footer={<Button type="button" onClick={onClose} disabled={!!busy}>{t('Cerrar','Close')}</Button>}>
   <div data-folder-access className="space-y-3">

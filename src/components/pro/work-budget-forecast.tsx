@@ -73,7 +73,7 @@ function copy(en:boolean){return en?{
  shareTitle:'Resumen para el cliente',shareIntro:'El cliente ve en su proyecto los grupos y los totales de venta (subtotal, IVA y total). Nunca costos, markup, compromisos ni gastos reales.',
  shareNow:'Compartir con el cliente',shareAgain:'Actualizar lo que ve el cliente',revoke:'Dejar de compartir',sharedOn:(d:string)=>`Compartido el ${d}`,notShared:'No se ha compartido con el cliente.',
  stale:'El presupuesto cambió desde que lo compartió. El cliente sigue viendo la versión anterior.',noCustomer:'Este proyecto todavía no tiene un cliente con cuenta vinculada. Verá el resumen cuando se una al proyecto.',
- forCustomer:(name:string)=>`Lo verá "${name}".`,other:'Otros trabajos',subtotal:'Subtotal',nothing:'Agregue partidas activas con costo previsto para compartir un resumen.',
+ forCustomer:(name:string)=>`Lo verá "${name}".`,other:'Otros proyectos',subtotal:'Subtotal',nothing:'Agregue partidas activas con costo previsto para compartir un resumen.',
  shareConfirm:'¿Compartir el resumen con el cliente?',shareText:'Verá los grupos y los totales de venta que se muestran aquí. ContrataCR no envía nada: el resumen aparece en el proyecto del cliente.',
  revokeConfirm:'¿Dejar de compartir el resumen?',revokeText:'El cliente deja de verlo. Puede volver a compartirlo cuando quiera.',
  shared:'Resumen compartido con el cliente.',revoked:'El cliente ya no ve el resumen.',priced:'Markup e IVA guardados.',

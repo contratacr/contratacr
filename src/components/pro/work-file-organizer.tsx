@@ -54,7 +54,7 @@ export function WorkFileOrganizer({workId}:{workId:string}){
   const key=JSON.stringify(body);if(pending.current?.key!==key)pending.current={key,id:crypto.randomUUID()};setBusy(true);setError('');setNotice('');
   try{const r=await fetch('/api/pro/work-file-organizer',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,workId,actionId:pending.current.id})});const data=await r.json().catch(()=>({}));
    if(!r.ok){if(r.status===409||r.status===400)pending.current=null;if(r.status===409&&data?.reason!=='in_use')await load();
-    throw Error(data?.reason==='in_use'?t('Este archivo se usa en otra parte (compartido con el cliente, con versiones, comentarios u otro módulo). Se conserva en la papelera.','This file is used elsewhere (shared with the customer, with versions, comments or another module). It stays in the trash.'):r.status===409?t('El archivo o la carpeta cambió. Revise y vuelva a intentarlo.','The file or folder changed. Review and try again.'):t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));}
+    throw Error(data?.reason==='in_use'?t('Este archivo se usa en otra parte (compartido con el cliente, con versiones, comentarios u otro módulo). Se conserva en la papelera.','This file is used elsewhere (shared with the customer, with versions, comments or another module). It stays in the trash.'):r.status===409?t('El archivo o la carpeta cambió. Revise y vuelva a intentarlo.','The file or folder changed. Review and try again.'):t('No se pudo comprobar el cambio. Intente de nuevo.','Could not confirm the change. Try again.'));}
    pending.current=null;if(done)setNotice(done);await load();return true;}catch(failure){setError((failure as Error).message);return false;}finally{setBusy(false);}
  }
  // One upload = the existing idempotent work-files writer (same fileId on retry), then a move into the open folder.
@@ -133,8 +133,8 @@ export function WorkFileOrganizer({workId}:{workId:string}){
  }
  const quota=page?.quota,used=quota?Math.min(1,quota.usedBytes/quota.limitBytes):0;
  if(!user)return null;
- return <section data-work-file-organizer aria-label={t('Archivos del trabajo','Job files')} className="min-w-0 space-y-4">
-  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-bold">{t('Archivos del trabajo','Job files')}</h3>
+ return <section data-work-file-organizer aria-label={t('Archivos del proyecto','Job files')} className="min-w-0 space-y-4">
+  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-lg font-bold">{t('Archivos del proyecto','Job files')}</h3>
    {view==='folder'&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>{setDialog({kind:'new_folder'});setDialogValue('');}}>{t('Nueva carpeta','New folder')}</Button>}</div>
   {view!=='trash'&&<ProDropZone onFiles={addFiles} label={t('Subir archivos','Upload files')} hint={undefined}>
    <p className="mt-2 text-xs text-[#52627a]">{view==='folder'&&folder?t('Se guardan en la carpeta abierta.','They are saved in the open folder.'):t('Se guardan en Inicio (sin carpeta).','They are saved in Home (no folder).')}</p></ProDropZone>}
@@ -168,7 +168,7 @@ export function WorkFileOrganizer({workId}:{workId:string}){
    <form onSubmit={event=>{event.preventDefault();void submitDialog();}} className="space-y-3">
     {dialog.kind==='new_folder'||dialog.kind.startsWith('rename')?<label className="block text-sm font-semibold">{t('Nombre','Name')}<input autoFocus aria-label={t('Nombre','Name')} maxLength={dialog.kind==='rename_file'?160:80} value={dialogValue} onChange={e=>setDialogValue(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] px-3"/></label>
      :<label className="block text-sm font-semibold">{t('Carpeta de destino','Destination folder')}<select aria-label={t('Carpeta de destino','Destination folder')} value={dialogValue} onChange={e=>setDialogValue(e.target.value)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3"><option value="">{t('Inicio (sin carpeta)','Home (no folder)')}</option>{folderOptions(dialog.kind==='move_folder'?dialog.id:undefined).map(o=><option key={o.id} value={o.id}>{o.label}</option>)}</select></label>}
-    {dialog.kind==='rename_file'&&<p className="text-xs text-[#52627a]">{t('La extensión se conserva. El archivo original no cambia.','The extension is kept. The original file does not change.')}</p>}
+    {dialog.kind==='rename_file'&&<p className="text-xs text-[#52627a]">{t('El archivo original no cambia.','The original file does not change.')}</p>}
     {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
    </form>
   </Modal>}

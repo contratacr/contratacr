@@ -85,42 +85,42 @@ function copy(en:boolean){
   approvedDone:'Option approved.',commentDone:'Comment sent to your professional.',clientConflict:'This item changed. We reloaded it; review it before answering.',clientFailed:'Could not save your answer. Try again.',
   clientLoadError:'Could not load the selections.',commentRequired:'Write a comment.',clientEmpty:'There are no selections to review yet.',photo:(v:string)=>`Photo of ${v}`,
  }:{
-  title:'Selecciones',intro:'Organice por área lo que su cliente aún debe elegir, ofrezca opciones con precio y foto, y publique cada ítem cuando esté listo para aprobar.',
+  title:'Selecciones',intro:'Organice por área lo que su cliente aún debe elegir, ofrezca opciones con precio y foto, y publique cada artículo cuando esté listo para aprobar.',
   board:'Tablero',tracker:'Seguimiento',newArea:'Nueva área',areaName:'Nombre del área',areaPlaceholder:'Ej.: Cocina',saveArea:'Guardar área',rename:'Renombrar',
-  newItem:'Nuevo ítem',itemName:'Qué se debe elegir',itemPlaceholder:'Ej.: Grifería',area:'Área',due:'Fecha límite para decidir (opcional)',notes:'Notas internas (opcional)',notesHelp:'Solo usted ve estas notas.',
-  allowance:'Monto previsto vinculado (opcional)',noAllowance:'Sin monto previsto',saveItem:'Guardar ítem',saveChanges:'Guardar cambios',cancel:'Cancelar',saving:'Guardando…',
+  newItem:'Nuevo artículo',itemName:'Qué se debe elegir',itemPlaceholder:'Ej.: Grifería',area:'Área',due:'Fecha límite para decidir (opcional)',notes:'Notas internas (opcional)',notesHelp:'Solo usted ve estas notas.',
+  allowance:'Monto previsto vinculado (opcional)',noAllowance:'Sin monto previsto',saveItem:'Guardar artículo',saveChanges:'Guardar cambios',cancel:'Cancelar',saving:'Guardando…',
   addOption:'Agregar opción',optionName:'Nombre de la opción',optionPlaceholder:'Ej.: Grifo monomando, acero cepillado',brand:'Proveedor o marca (opcional)',url:'Enlace del producto (opcional)',urlHelp:'Solo enlaces https://.',
   quantity:'Cantidad',unit:'Precio unitario (₡)',clientNotes:'Notas para el cliente (opcional)',clientNotesHelp:'Su cliente ve estas notas.',image:'Foto (opcional)',noImage:'Sin foto',
-  imageHelp:'Elija una foto ya subida a este trabajo. Las fotos se suben en Avances › Archivos del trabajo.',imageLoadError:'No se pudieron cargar las fotos del trabajo.',saveOption:'Guardar opción',
+  imageHelp:'Elija una foto ya subida a este proyecto. Las fotos se suben en Avances › Archivos del proyecto.',imageLoadError:'No se pudieron cargar las fotos del proyecto.',saveOption:'Guardar opción',
   total:'Total',each:(q:string,u:string)=>`${q} × ${u}`,viewProduct:'Ver producto',recommend:'Marcar como recomendada',unrecommend:'Quitar recomendación',recommended:'Recomendada',approvedOption:'Aprobada',
   edit:'Editar',remove:'Quitar',publish:'Publicar al cliente',unpublish:'Retirar publicación',reopen:'Reabrir',archive:'Archivar',restore:'Restaurar',
   states:{no_options:'Sin opciones',draft:'Sin publicar',pending_client:'Pendiente del cliente',approved:'Aprobado',changes_requested:'Cambios solicitados',archived:'Archivado'} as Record<SelectionState,string>,
   published:'Publicado',pastDue:'Vencido',dueOn:(v:string)=>`Decidir antes del ${v}`,noDue:'Sin fecha límite',clientComment:'Comentario del cliente',approvedOn:(v:string)=>`Aprobado el ${v}`,
-  emptyAreas:'Todavía no hay áreas.',emptyAreasHelp:'Cree un área por espacio, por ejemplo Cocina o Baño principal, y agregue los ítems por elegir.',emptyItems:'Todavía no hay ítems en esta área.',noOptions:'Agregue al menos una opción antes de publicar.',
-  archiveAreaHint:'Archive o mueva sus ítems para archivar esta área.',showArchived:(n:number)=>`Mostrar archivados (${n})`,hideArchived:'Ocultar archivados',archivedAreas:'Áreas archivadas',archivedItems:'Ítems archivados',
+  emptyAreas:'Todavía no hay áreas.',emptyAreasHelp:'Cree un área por espacio, por ejemplo Cocina o Baño principal, y agregue los artículos por elegir.',emptyItems:'Todavía no hay artículos en esta área.',noOptions:'Agregue al menos una opción antes de publicar.',
+  archiveAreaHint:'Archive o mueva sus artículos para archivar esta área.',showArchived:(n:number)=>`Mostrar archivados (${n})`,hideArchived:'Ocultar archivados',archivedAreas:'Áreas archivadas',archivedItems:'Artículos archivados',
   loading:'Cargando selecciones…',loadError:'No se pudieron cargar las selecciones.',retry:'Reintentar',reload:'Recargar',
   conflict:'Esta selección cambió en otra ventana o su cliente ya respondió. Recargue antes de volver a intentarlo.',uncertain:'No pudimos confirmar si se guardó. Reintente la misma operación; no se aplicará dos veces.',retrySame:'Reintentar la misma operación',
   failed:'No se pudo guardar. Revise los datos y vuelva a intentarlo.',invalidArea:'Indique el nombre del área.',invalidItem:'Indique qué se debe elegir. La fecha debe ser un día real.',
   invalidOption:'Indique un nombre, una cantidad mayor que cero y un precio unitario válido. El enlace debe empezar con https://.',
-  saved:'Guardado.',published_:'Ítem publicado. Su cliente ya puede aprobarlo.',unpublished_:'Publicación retirada.',reopened_:'Ítem reabierto.',archived_:'Ítem archivado.',restored_:'Restaurado.',
+  saved:'Guardado.',published_:'Artículo publicado. Su cliente ya puede aprobarlo.',unpublished_:'Publicación retirada.',reopened_:'Artículo reabierto.',archived_:'Artículo archivado.',restored_:'Restaurado.',
   leave:'Guarde o cancele la selección que está editando antes de salir.',back:'Volver',
-  publishTitle:'¿Publicar este ítem a su cliente?',publishText:'Su cliente verá sus opciones (nunca sus notas internas) y podrá aprobar una o pedir cambios. No se envía ninguna notificación.',
-  publishPhotos:'Las fotos de sus opciones también quedan visibles para su cliente, aunque no las haya compartido en Archivos del trabajo.',
-  reopenTitle:'¿Reabrir este ítem?',reopenText:'La respuesta actual se quita y queda en el historial. Si sigue publicado, vuelve a quedar pendiente del cliente.',
-  archiveTitle:'¿Archivar este ítem?',archiveText:'Sale del tablero, del seguimiento y de la vista del cliente. Puede restaurarlo.',removeTitle:'¿Quitar esta opción?',removeText:'Queda en el historial.',
-  clientOff:'La sección Selecciones está apagada en la Vista del cliente: su cliente todavía no ve los ítems publicados.',openClientView:'Abrir Vista del cliente',
+  publishTitle:'¿Publicar este artículo a su cliente?',publishText:'Su cliente verá sus opciones (nunca sus notas internas) y podrá aprobar una o pedir cambios. No se envía ninguna notificación.',
+  publishPhotos:'Las fotos de sus opciones también quedan visibles para su cliente, aunque no las haya compartido en Archivos del proyecto.',
+  reopenTitle:'¿Reabrir este artículo?',reopenText:'La respuesta actual se quita y queda en el historial. Si sigue publicado, vuelve a quedar pendiente del cliente.',
+  archiveTitle:'¿Archivar este artículo?',archiveText:'Sale del tablero, del seguimiento y de la vista del cliente. Puede restaurarlo.',removeTitle:'¿Quitar esta opción?',removeText:'Queda en el historial.',
+  clientOff:'La sección Selecciones está apagada en la Vista del cliente: su cliente todavía no ve los artículos publicados.',openClientView:'Abrir Vista del cliente',
   linkedAllowance:(v:string)=>`Monto previsto: ${v}`,applyAllowance:'Usar este total en el monto previsto',applyTitle:'¿Usar el total aprobado en el monto previsto?',
   applyText:(v:string)=>`El monto previsto se define con la opción aprobada y un total de ${v}. No se cobra ni se factura nada; puede reabrirlo en Montos previstos.`,
   applied:'Monto previsto definido con la opción aprobada.',allowanceDecided:(v:string)=>`El monto previsto ya está definido (${v}). Reábralo en Montos previstos para cambiarlo.`,allowanceFailed:'No se pudo definir el monto previsto. Recargue y vuelva a intentarlo.',
-  summary:{total:'Ítems',pending:'Pendientes del cliente',approved:'Aprobados',changes:'Cambios solicitados',overdue:'Vencidos'},
-  filterState:'Estado',filterArea:'Área',all:'Todos',onlyOverdue:'Solo vencidos',noRows:'Ningún ítem coincide con estos filtros.',
-  col:{area:'Área',item:'Ítem',state:'Estado',option:'Opción aprobada',total:'Total',due:'Fecha límite'},none:'—',
+  summary:{total:'Artículos',pending:'Pendientes del cliente',approved:'Aprobados',changes:'Cambios solicitados',overdue:'Vencidos'},
+  filterState:'Estado',filterArea:'Área',all:'Todos',onlyOverdue:'Solo vencidos',noRows:'Ningún artículo coincide con estos filtros.',
+  col:{area:'Área',item:'Artículo',state:'Estado',option:'Opción aprobada',total:'Total',due:'Fecha límite'},none:'—',
   history:'Historial de cambios',historyEmpty:'Todavía no hay cambios.',byCustomer:'Cliente',
-  actions:{area_create:'Área creada',area_update:'Área renombrada',area_archive:'Área archivada',area_restore:'Área restaurada',item_create:'Ítem creado',item_update:'Ítem editado',option_add:'Opción agregada',option_update:'Opción editada',option_remove:'Opción quitada',recommend:'Recomendación cambiada',publish:'Publicado',unpublish:'Publicación retirada',reopen:'Reabierto',archive:'Archivado',restore:'Restaurado',approve:'Aprobado por el cliente',request_changes:'Cambios pedidos por el cliente'} as Record<SelectionHistoryEntry['action'],string>,
+  actions:{area_create:'Área creada',area_update:'Área renombrada',area_archive:'Área archivada',area_restore:'Área restaurada',item_create:'Artículo creado',item_update:'Artículo editado',option_add:'Opción agregada',option_update:'Opción editada',option_remove:'Opción quitada',recommend:'Recomendación cambiada',publish:'Publicado',unpublish:'Publicación retirada',reopen:'Reabierto',archive:'Archivado',restore:'Restaurado',approve:'Aprobado por el cliente',request_changes:'Cambios pedidos por el cliente'} as Record<SelectionHistoryEntry['action'],string>,
   clientTitle:'Selecciones',clientIntro:'Revise las opciones que preparó su profesional y apruebe una, o pida cambios.',approve:'Aprobar esta opción',approveTitle:'¿Aprobar esta opción?',
   approveText:'Su profesional verá su aprobación en el proyecto. Si cambia de idea, puede pedirle que la reabra.',requestChanges:'Pedir cambios',comment:'¿Qué le gustaría cambiar?',sendComment:'Enviar comentario',
   youApproved:(v:string)=>`Usted aprobó: ${v}`,youAsked:'Usted pidió cambios',waitingPro:'Su profesional revisará su comentario.',recommendedByPro:'Recomendada por su profesional',
-  approvedDone:'Opción aprobada.',commentDone:'Comentario enviado a su profesional.',clientConflict:'Este ítem cambió. Lo recargamos; revíselo antes de responder.',clientFailed:'No se pudo guardar su respuesta. Vuelva a intentarlo.',
+  approvedDone:'Opción aprobada.',commentDone:'Comentario enviado a su profesional.',clientConflict:'Este artículo cambió. Lo recargamos; revíselo antes de responder.',clientFailed:'No se pudo guardar su respuesta. Vuelva a intentarlo.',
   clientLoadError:'No se pudieron cargar las selecciones.',commentRequired:'Escriba un comentario.',clientEmpty:'Todavía no hay selecciones para revisar.',photo:(v:string)=>`Foto de ${v}`,
  };
 }
@@ -257,7 +257,7 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
   {!detail.clientVisible&&items.some(item=>item.published)&&<div data-selections-client-off className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fff6e5] p-3 text-sm text-[#7a4b00]"><p className="min-w-0">{c.clientOff}</p>{onOpenClientView&&<Button type="button" variant="secondary" disabled={locked} onClick={onOpenClientView}>{c.openClientView}</Button>}</div>}
   {/* Segmented view switch (not ARIA tabs: there is no tabpanel/arrow-key model). */}
   <div role="group" aria-label={c.title} className="inline-flex rounded-xl bg-[#e9eff5] p-1">
-   {(['board','tracker','global'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value} data-selections-mode={value} onClick={()=>setMode(value)} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${mode===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='board'?c.board:value==='tracker'?c.tracker:(en?'All jobs':'Todos los trabajos')}</button>)}
+   {(['board','tracker','global'] as const).map(value=><button key={value} type="button" aria-pressed={mode===value} data-selections-mode={value} onClick={()=>setMode(value)} className={`min-h-11 rounded-lg px-4 text-sm font-semibold ${mode===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='board'?c.board:value==='tracker'?c.tracker:(en?'All jobs':'Todos los proyectos')}</button>)}
   </div>
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] p-3 text-sm text-[#18573a]">{notice}</p>}
   {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" disabled={loading||saving} onClick={()=>void load()}>{c.retry}</Button></div>}
@@ -504,7 +504,7 @@ function CatalogOptionPicker({en,disabled,onPick}:{en:boolean;disabled:boolean;o
  return <div data-selection-catalog-picker className="w-full space-y-2 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3">
   <div className="flex flex-wrap gap-2"><input type="search" aria-label={en?'Search the catalog':'Buscar en el catálogo'} placeholder={en?'Search by name or SKU':'Buscar por nombre o código'} value={q} maxLength={100} onChange={e=>setQ(e.target.value)} className="min-h-11 min-w-0 flex-1 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base"/><label className="flex items-center gap-2 text-sm font-semibold">{en?'Quantity':'Cantidad'}<input inputMode="decimal" aria-label={en?'Quantity':'Cantidad'} value={quantity} onChange={e=>setQuantity(e.target.value)} className="min-h-11 w-24 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base"/></label><Button type="button" variant="ghost" className="min-h-11" onClick={()=>setOpen(false)}>{en?'Close':'Cerrar'}</Button></div>
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-  {rows&&!rows.length&&<p className="text-sm text-[#52627a]">{en?'No catalog items match. You can add products in Inventory, or type the option by hand.':'Ningún artículo del catálogo coincide. Puede agregarlos en Inventario o escribir la opción a mano.'}</p>}
+  {rows&&!rows.length&&<p className="text-sm text-[#52627a]">{en?'No catalog items match. You can add products in Inventory, or type the option by hand.':'Ningún artículo del catálogo coincide. Puede agregarlos en Productos y servicios o escribir la opción a mano.'}</p>}
   <ul className="max-h-72 space-y-1 overflow-y-auto">{rows?.map(row=><li key={row.id}><button type="button" data-selection-catalog-product={row.id} disabled={disabled||!validQty} onClick={()=>{onPick(row.id,qty);setOpen(false);}} className="flex min-h-11 w-full min-w-0 items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-left text-sm hover:bg-[#eaf5fb] disabled:opacity-50"><span className="min-w-0 break-words font-semibold">{row.name}<span className="block text-xs font-normal text-[#68778d]">{row.sku}{row.unit?' · '+row.unit:''}</span><CatalogSpecsLine specs={specs[row.id]} className="block text-xs font-normal text-[#52627a]"/></span><span className="shrink-0 font-semibold">{proMoney(row.price,en)}</span></button></li>)}</ul>
  </div>;
 }

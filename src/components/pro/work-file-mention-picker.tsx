@@ -101,9 +101,9 @@ export function MentionTextarea({id,value,onChange,chosen,onChosenChange,disable
     <button type="button" className="min-h-11 rounded-lg px-3 font-semibold text-[#008bb5] hover:bg-[#f1f8fb]" onMouseDown={event=>event.preventDefault()} onClick={()=>void targets.load()}>{t('Reintentar','Retry')}</button></div>
    :!targets.items?<PanelListSkeleton compacto rows={3} className="p-2" />
    :full?<p role="status" className="p-2 text-sm text-[#52627a]">{t(`Puede mencionar hasta ${FILE_MENTION_MAX} personas por comentario.`,`You can mention up to ${FILE_MENTION_MAX} people per comment.`)}</p>
-   :!targets.items.length?<p role="status" className="p-2 text-sm text-[#52627a]">{t('Este trabajo no tiene integrantes con acceso activo. Puede darles acceso desde Equipo.','This job has no members with active access. You can give them access from Team.')}</p>
+   :!targets.items.length?<p role="status" className="p-2 text-sm text-[#52627a]">{t('Este proyecto no tiene integrantes con acceso activo. Puede darles acceso desde Equipo.','This job has no members with active access. You can give them access from Team.')}</p>
    :!options.length?<p role="status" className="p-2 text-sm text-[#52627a]">{t('Nadie del equipo coincide con ese nombre.','No team member matches that name.')}</p>
-   :<ul id={listId} role="listbox" aria-label={t('Integrantes del equipo de este trabajo','Team members of this job')} className="max-h-64 overflow-y-auto">
+   :<ul id={listId} role="listbox" aria-label={t('Integrantes del equipo de este proyecto','Team members of this job')} className="max-h-64 overflow-y-auto">
     {options.map((person,index)=><li key={person.userId} id={optionId(index)} role="option" aria-selected={index===active} data-file-mention-option={person.userId}
      onMouseDown={event=>event.preventDefault()} onClick={()=>choose(person)} onMouseEnter={()=>setActive(index)}
      className={`flex min-h-11 cursor-pointer items-center gap-2 break-words rounded-lg px-3 py-2 text-sm ${index===active?'bg-[#e6f6fb] text-[#006e8f]':'text-[#162543]'}`}>
@@ -116,6 +116,6 @@ export function MentionTextarea({id,value,onChange,chosen,onChosenChange,disable
    {inText.map(person=><button type="button" key={person.userId} data-file-mention-chip={person.userId} disabled={disabled} onClick={()=>remove(person)}
     aria-label={t('Quitar mención: ','Remove mention: ')+person.name} className="min-h-11 max-w-full break-words rounded-full border border-[#b9e3f0] bg-[#e6f6fb] px-3 py-1 text-sm font-semibold text-[#006e8f] disabled:opacity-50">@{person.name} <span aria-hidden="true">×</span></button>)}
   </div>
-  <p id={hintId} className="text-xs text-[#52627a]">{t('Escriba @ para mencionar a alguien del equipo de este trabajo. Recibirá un aviso interno en Equipo, sin acceso al archivo.','Type @ to mention someone on this job’s team. They get an internal notice in Team, without access to the file.')}</p>
+  <p id={hintId} className="text-xs text-[#52627a]">{t('Escriba @ para mencionar a alguien del equipo de este proyecto. Recibirá un aviso interno en Equipo, sin acceso al archivo.','Type @ to mention someone on this job’s team. They get an internal notice in Team, without access to the file.')}</p>
  </div>;
 }

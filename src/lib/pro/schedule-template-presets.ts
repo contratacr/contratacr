@@ -12,7 +12,7 @@ export const scheduleTemplatePresets:ScheduleTemplatePreset[]=[
  {id:'bathroom',es:'Remodelación de baño',en:'Bathroom remodel',finishEs:'Entrega de baño',finishEn:'Bathroom handover',stages:[
   {es:'Revisión inicial',en:'Initial review',taskEs:'Revisar medidas, instalaciones y alcance',taskEn:'Review measurements, existing systems and scope',start:0,end:1},
   {es:'Preparación',en:'Preparation',taskEs:'Confirmar acabados y disponibilidad de materiales',taskEn:'Confirm finishes and material availability',start:2,end:5},
-  {es:'Ejecución',en:'Execution',taskEs:'Coordinar los trabajos y las instalaciones acordadas',taskEn:'Coordinate the agreed work and installations',start:6,end:12},
+  {es:'Ejecución',en:'Execution',taskEs:'Coordinar los proyectos y las instalaciones acordadas',taskEn:'Coordinate the agreed work and installations',start:6,end:12},
   {es:'Entrega',en:'Handover',taskEs:'Revisar funcionamiento y acabados con el cliente',taskEn:'Review operation and finishes with the client',start:13,end:14}]},
  {id:'residential',es:'Construcción de vivienda',en:'Residential new build',finishEs:'Revisión de entrega',finishEn:'Handover review',stages:[
   {es:'Alcance y planificación',en:'Scope and planning',taskEs:'Confirmar alcance, responsables y documentos necesarios',taskEn:'Confirm scope, responsibilities and required documents',start:0,end:7},

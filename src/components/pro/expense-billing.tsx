@@ -27,12 +27,12 @@ export function ExpenseBilling({expense,disabled=false,onChanged}:{expense:Inter
   if(attempt.current?.file!==file)attempt.current={receiptId:crypto.randomUUID(),file};
   setBusy(true);
   try{const response=await post({action:'attach',expenseId:expense.id,receiptId:attempt.current.receiptId,name:file.name.slice(0,160)||'comprobante',data:await base64(photo)});
-   if(!response.ok){const body=await response.json().catch(()=>({})) as {error?:string};setError(response.status===400?body.error??t('Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.','Use a JPG, PNG or WebP photo, or a PDF up to 20 MB.'):t('No se pudo guardar el comprobante. Reintente: no se duplicará.','Could not save the receipt. Retry: it will not be duplicated.'));return;}
+   if(!response.ok){const body=await response.json().catch(()=>({})) as {error?:string};setError(response.status===400?body.error??t('Use una foto JPG, PNG o WebP, o un PDF de hasta 20 MB.','Use a JPG, PNG or WebP photo, or a PDF up to 20 MB.'):t('No se pudo guardar el comprobante. Intente de nuevo.','Could not save the receipt. Try again.'));return;}
    attempt.current=null;setNotice(t('Comprobante guardado.','Receipt saved.'));onChanged();
-  }catch{setError(t('No se pudo guardar el comprobante. Reintente: no se duplicará.','Could not save the receipt. Retry: it will not be duplicated.'));}finally{setBusy(false);}
+  }catch{setError(t('No se pudo guardar el comprobante. Intente de nuevo.','Could not save the receipt. Try again.'));}finally{setBusy(false);}
  }
  async function remove(){
-  if(busy||!expense.receipt)return;if(!await confirm({title:t('¿Quitar el comprobante?','Remove the receipt?'),description:t('El gasto se conserva; solo se quita el archivo adjunto.','The expense is kept; only the attached file is removed.'),confirmLabel:t('Quitar','Remove'),cancelLabel:t('Cancelar','Cancel')}))return;
+  if(busy||!expense.receipt)return;if(!await confirm({title:t('¿Quitar el comprobante?','Remove the receipt?'),description:t('Solo se quita el archivo adjunto.','Only the attached file is removed.'),confirmLabel:t('Quitar','Remove'),cancelLabel:t('Cancelar','Cancel')}))return;
   setBusy(true);setError('');setNotice('');
   try{const response=await post({action:'remove',expenseId:expense.id,receiptId:expense.receipt.id});if(!response.ok){setError(t('No se pudo quitar el comprobante. Actualice el gasto.','Could not remove the receipt. Refresh the expense.'));return;}setNotice(t('Comprobante quitado.','Receipt removed.'));onChanged();}
   catch{setError(t('No se pudo quitar el comprobante. Actualice el gasto.','Could not remove the receipt. Refresh the expense.'));}finally{setBusy(false);}
@@ -41,7 +41,7 @@ export function ExpenseBilling({expense,disabled=false,onChanged}:{expense:Inter
  return <section data-expense-billing className="space-y-2 rounded-xl border border-[#d7e1ea] p-3 text-sm">
   <p data-expense-billable>{expense.billable?t('Facturable al cliente','Billable to the customer'):t('No facturable al cliente','Not billable to the customer')}{expense.paymentMethod?' · '+t('Pagado con ','Paid by ')+expenseMethodLabel(expense.paymentMethod,en):''}</p>
   {vat!==null&&expense.netCents!=null&&expense.vatCents!=null&&<p data-expense-vat-split>{t('Incluye IVA ','Includes VAT ')}{(vat/100).toLocaleString(en?'en-US':'es-CR')+(en?'%':' %')}: {money(expense.netCents)} + {money(expense.vatCents)} = {money(expense.amountCents)}</p>}
-  {expense.billable&&!expense.workId&&<p className="text-xs text-[#8a4b00]">{t('Vincúlelo a un trabajo (Costos y pagos del trabajo) para poder facturarlo.','Link it to a job (the job’s Costs & payments) to bill it.')}</p>}
+  {expense.billable&&!expense.workId&&<p className="text-xs text-[#8a4b00]">{t('Vincúlelo a un proyecto (Costos y pagos del proyecto) para poder facturarlo.','Link it to a job (the job’s Costs & payments) to bill it.')}</p>}
   {expense.invoicedDraftId&&<p data-expense-invoiced className="text-xs font-semibold text-[#8a4b00]">{t('En un borrador de factura activo: el importe, la fecha, el concepto y el IVA quedan fijos hasta archivar ese borrador.','In an active invoice draft: amount, date, description and VAT stay fixed until that draft is archived.')}</p>}
   <div className="space-y-2 border-t border-[#e5e7eb] pt-2">
    <p className="font-semibold">{t('Comprobante','Receipt')}</p>

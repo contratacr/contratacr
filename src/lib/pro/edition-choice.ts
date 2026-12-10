@@ -61,7 +61,7 @@ export const MODULE_COPY:Record<string,{es:string;en:string}>={
  payments:{es:'Pagos',en:'Payments'},catalog:{es:'Productos y servicios',en:'Products and services'},site:{es:'Sitio web',en:'Website'},
  statistics:{es:'Estadísticas',en:'Statistics'},expenses:{es:'Gastos',en:'Expenses'},team:{es:'Equipo',en:'Team'},marketing:{es:'Marketing',en:'Marketing'},
  ai_plus:{es:'IA avanzada',en:'Advanced AI'},projects:{es:'Proyectos',en:'Projects'},tasks:{es:'Tareas',en:'Tasks'},timesheets:{es:'Horas',en:'Timesheets'},
- visit_prep:{es:'Preparar visitas',en:'Visit preparation'},invoice_drafts:{es:'Borradores de facturación',en:'Invoice drafts'},bids:{es:'Licitaciones',en:'Bids'},
+ visit_prep:{es:'Preparar visitas',en:'Visit preparation'},invoice_drafts:{es:'Facturación',en:'Invoice drafts'},bids:{es:'Solicitudes de precio',en:'Bids'},
  auto_inventory:{es:'Inventario de vehículos',en:'Vehicle inventory'},listings:{es:'Anuncios',en:'Listings'},test_drives:{es:'Pruebas de manejo',en:'Test drives'},
  auto_finance_calc:{es:'Calculadora de financiamiento',en:'Financing calculator'},listing_metrics:{es:'Métricas de anuncios',en:'Listing metrics'},
  menu:{es:'Menú',en:'Menu'},table_reservations:{es:'Reservas de mesa',en:'Table reservations'},menu_from_photo:{es:'Menú desde una foto',en:'Menu from a photo'},

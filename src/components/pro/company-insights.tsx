@@ -46,7 +46,7 @@ export function CompanyInsights(){
    :<p data-insights-photo-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-4 text-sm text-[#52627a]">{t('Muestre fotos de sus proyectos terminados en su perfil.','Show photos of your completed projects on your profile.')}</p>}
    <div><p className="text-sm font-bold">{t('Mejore la calidad de sus fotos','Improve your photo quality')}</p><ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[#52627a]">{photoTips(en).map(x=><li key={x}>{x}</li>)}</ul></div>
    <p className="text-xs text-[#52627a]">{t('ContrataCR no mide cuántas veces se guarda o se ve cada foto, por eso no hay estadísticas por foto.','ContrataCR does not measure how often each photo is saved or viewed, so there are no per-photo statistics.')}</p>
-   {link(t('Casos de éxito','Success stories'),'casos')}</section>;
+   {link(t('Trabajos realizados','Success stories'),'casos')}</section>;
   else if(page==='website')body=<section className={card} data-insights-website aria-labelledby="ins-web"><h3 id="ins-web" className="font-bold">{t('Su sitio web','Your website')}</h3>
    <ul className="space-y-2">{websiteChecks(d,en).map(x=><li key={x.key} data-insights-check={x.key} data-done={x.done} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#f7f9fc] p-3 text-sm"><span className="min-w-0 break-words">{x.title}</span><Badge ok={x.done} en={en}/></li>)}</ul>
    <p className="text-sm text-[#52627a]">{t(`Solicitudes recibidas por el sitio: ${d.submissions}.`,`Requests received through the site: ${d.submissions}.`)}</p>{link(t('Abrir el sitio web','Open the website'),'sitio')}</section>;

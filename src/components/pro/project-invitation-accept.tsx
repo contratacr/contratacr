@@ -19,12 +19,12 @@ function copy(en:boolean){
   joined:'Done. The job is now in your account.',open:'Open the job',projects:'Go to My projects',
   states:{unknown:'The code is not valid. Check that you copied it completely.',expired:'This invitation expired. Ask the professional for a new one.',revoked:'This invitation was cancelled. Ask the professional for a new one.',used:'This invitation was already used. Ask the professional for a new one.',own:'This invitation is for one of your own jobs; send it to your customer.',unavailable:'This job is no longer available to join.',linked:'You already joined this job.'} as Record<string,string>,
   invalid:'The code is not valid. Check that you copied it completely.',failed:'Could not check the invitation. Retry.',back:'Back'}
- :{title:'Unirse a un proyecto',intro:'Un profesional lo invitó a seguir un trabajo desde su cuenta.',codeLabel:'Código de invitación',codeHelp:'Pegue el código o abra el enlace que recibió.',check:'Revisar invitación',checking:'Revisando…',
-  valid:(pro:string,service:string)=>`${pro} lo invita al trabajo "${service}".`,expires:(date:string)=>endSentence(`La invitación vence el ${date}`),
+ :{title:'Unirse a un proyecto',intro:'Un profesional lo invitó a seguir un proyecto desde su cuenta.',codeLabel:'Código de invitación',codeHelp:'Pegue el código o abra el enlace que recibió.',check:'Revisar invitación',checking:'Revisando…',
+  valid:(pro:string,service:string)=>`${pro} lo invita al proyecto "${service}".`,expires:(date:string)=>endSentence(`La invitación vence el ${date}`),
   shares:'Si se une, esta cuenta verá lo que el profesional le comparta de este trabajo: vista del cliente, avances, contratos, archivos y tableros. El profesional verá el nombre de su cuenta como cliente vinculado. Puede pedirle que lo desvincule cuando quiera.',
-  consent:'Quiero unirme a este trabajo con esta cuenta',join:'Unirme al proyecto',joining:'Uniéndose…',
-  joined:'Listo. El trabajo ya está en su cuenta.',open:'Abrir el trabajo',projects:'Ir a Mis proyectos',
-  states:{unknown:'El código no es válido. Revise que lo copió completo.',expired:'Esta invitación venció. Pida una nueva al profesional.',revoked:'Esta invitación fue anulada. Pida una nueva al profesional.',used:'Esta invitación ya se usó. Pida una nueva al profesional.',own:'Esta invitación es de un trabajo suyo; envíesela a su cliente.',unavailable:'Este trabajo ya no está disponible para unirse.',linked:'Usted ya se unió a este trabajo.'} as Record<string,string>,
+  consent:'Quiero unirme a este proyecto con esta cuenta',join:'Unirme al proyecto',joining:'Uniéndose…',
+  joined:'Listo. El trabajo ya está en su cuenta.',open:'Abrir el proyecto',projects:'Ir a Mis proyectos',
+  states:{unknown:'El código no es válido. Revise que lo copió completo.',expired:'Esta invitación venció. Pida una nueva al profesional.',revoked:'Esta invitación fue anulada. Pida una nueva al profesional.',used:'Esta invitación ya se usó. Pida una nueva al profesional.',own:'Esta invitación es de un proyecto suyo; envíesela a su cliente.',unavailable:'Este proyecto ya no está disponible para unirse.',linked:'Usted ya se unió a este proyecto.'} as Record<string,string>,
   invalid:'El código no es válido. Revise que lo copió completo.',failed:'No se pudo revisar la invitación. Reintente.',back:'Volver'};
 }
 export function ProjectInvitationAccept(){

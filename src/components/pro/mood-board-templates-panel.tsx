@@ -33,14 +33,14 @@ export function MoodTemplatesPanel({accountId,page,pageFormat,disabled,onApply,o
    const json=await response.json().catch(()=>({}));
    if(!response.ok){if(alive.current)setError(response.status===409?t('Ya existe una plantilla con ese nombre o cambió en otra pestaña. Actualice la lista.','A template with that name already exists or it changed in another tab. Reload the list.'):response.status===429?t('Llegó al máximo de 50 plantillas. Archive alguna.','You reached the limit of 50 templates. Archive one.'):t('No se pudo guardar la plantilla. Revise el nombre e intente de nuevo.','Could not save the template. Check the name and try again.'));return false;}
    moodTemplateResultSchema.parse(json);attempt.current=null;if(alive.current){setNotice(done);await load();}return true;
-  }catch{if(alive.current)setError(t('No se pudo guardar. Reintente: no se duplicará.','Could not save. Retry: it will not duplicate.'));return false;}
+  }catch{if(alive.current)setError(t('No se pudo guardar. Intente de nuevo.','Could not save. Try again.'));return false;}
   finally{if(alive.current)setBusy(false);}
  }
  const kept=templateFromPage(page,moodElementInput);
  async function save(event:FormEvent){
   event.preventDefault();const value=name.trim();if(!value){setError(t('Escriba un nombre para la plantilla.','Enter a name for the template.'));return;}
   if(!kept.elements.length){setError(t('La página no tiene colores, notas, textos ni trazos que guardar.','The page has no colors, notes, text or strokes to save.'));return;}
-  if(await send({action:'create',id:crypto.randomUUID(),name:value.slice(0,MOOD_NAME_MAX),pageFormat,background:kept.background,elements:kept.elements},kept.dropped?t(`Plantilla guardada. ${kept.dropped} foto(s) o artículo(s) no se incluyen: pertenecen a este trabajo.`,`Template saved. ${kept.dropped} photo(s) or item(s) are not included: they belong to this job.`):t('Plantilla guardada.','Template saved.')))setName('');
+  if(await send({action:'create',id:crypto.randomUUID(),name:value.slice(0,MOOD_NAME_MAX),pageFormat,background:kept.background,elements:kept.elements},kept.dropped?t(`Plantilla guardada. ${kept.dropped} foto(s) o artículo(s) no se incluyen: pertenecen a este proyecto.`,`Template saved. ${kept.dropped} photo(s) or item(s) are not included: they belong to this job.`):t('Plantilla guardada.','Template saved.')))setName('');
  }
  async function apply(template:SavedMoodTemplate){
   if(page.elements.length){const answer=await confirm({title:t('¿Aplicar la plantilla?','Apply the template?'),description:template.name,detail:t('Reemplaza el contenido de esta página. Puede deshacerlo antes de guardar.','It replaces the content of this page. You can undo it before saving.'),confirmLabel:t('Aplicar','Apply'),cancelLabel:t('Cancelar','Cancel')});if(!answer.confirmed)return;}
@@ -53,7 +53,7 @@ export function MoodTemplatesPanel({accountId,page,pageFormat,disabled,onApply,o
  return <section data-mood-templates className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   {dialogNode}
   <div className="flex items-center justify-between gap-2"><h4 className="text-sm font-semibold">{t('Mis plantillas de página','My page templates')}</h4><Button type="button" size="sm" variant="ghost" className="min-h-11" onClick={onClose}>{t('Cerrar','Close')}</Button></div>
-  <p className="text-xs text-[#52627a]">{t('Guarde la distribución de esta página (colores, notas, textos, flechas y trazos) para usarla en otros tableros. Las fotos y los artículos no se guardan porque son de este trabajo.','Save the layout of this page (colors, notes, text, arrows and strokes) to reuse it on other boards. Photos and items are not saved because they belong to this job.')}</p>
+  <p className="text-xs text-[#52627a]">{t('Guarde la distribución de esta página (colores, notas, textos, flechas y trazos) para usarla en otros tableros. Las fotos y los artículos no se guardan porque son de este proyecto.','Save the layout of this page (colors, notes, text, arrows and strokes) to reuse it on other boards. Photos and items are not saved because they belong to this job.')}</p>
   <form className="flex min-w-0 flex-wrap items-end gap-2" onSubmit={e=>void save(e)}>
    <label className="block min-w-0 flex-1 text-sm font-medium">{t('Nombre de la plantilla','Template name')}<input data-mood-template-name className={field} maxLength={MOOD_NAME_MAX} value={name} disabled={disabled||busy} onChange={e=>setName(e.target.value)}/></label>
    <Button type="submit" className="min-h-11" data-mood-template-save disabled={disabled||busy}>{t('Guardar esta página como plantilla','Save this page as a template')}</Button>

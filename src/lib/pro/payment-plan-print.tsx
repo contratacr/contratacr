@@ -16,7 +16,7 @@ export function paymentPlanPrintHtml(data:PaymentPlanRead,context:{issuer:string
   footer:'Payment schedule agreed directly between the professional and the customer, prepared in ContrataCR Pro. No interest and no third party: ContrataCR does not lend or collect. It is not an invoice or a tax document.',
   downLabel:'Down payment',installment:'Installment',milestone:'On key date: ',task:'When the agreed stage is completed',pendingDate:'To be set',
   statuses:{pending:'Pending',partial:'Partially paid',paid:'Paid',overdue:'Overdue'},freq:{weekly:'Weekly',biweekly:'Every two weeks',monthly:'Monthly',custom:'Custom dates'}}
- :{lang:'es',doc:'Plan de pagos',job:'Trabajo',customer:'Cliente',issuer:'Preparado por',generated:'Fecha',none:'Sin indicar',total:'Total del plan',down:'Prima',applied:'Abonado al plan',remaining:'Por pagar',
+ :{lang:'es',doc:'Plan de pagos',job:'Proyecto',customer:'Cliente',issuer:'Preparado por',generated:'Fecha',none:'Sin indicar',total:'Total del plan',down:'Prima',applied:'Abonado al plan',remaining:'Por pagar',
   fee:'Cargo fijo',late:'Recargo por cuota vencida',terms:'Condiciones',number:'N.º',concept:'Concepto',due:'Vence',amount:'Monto',paid:'Abonado',status:'Estado',accepted:'Aceptado por el cliente el ',notAccepted:'Todavía no lo acepta el cliente.',
   revision:'Versión',print:'Imprimir o guardar como PDF',help:'Solo imprime esta copia. No se envía nada al cliente.',
   footer:'Calendario de pagos acordado directamente entre el profesional y su cliente, preparado en ContrataCR Pro. Sin intereses ni terceros: ContrataCR no presta ni cobra. No es una factura ni un comprobante fiscal.',

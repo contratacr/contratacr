@@ -14,12 +14,12 @@ const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1e
 const copy=(en:boolean)=>en?{
  title:'Questions from vendors',help:'Each answer is visible only to the vendor that asked. Answer once; it cannot be edited afterwards.',none:'No questions yet.',
  loading:'Loading questions…',loadError:'Could not load the questions.',retry:'Retry',asked:'Asked',answerLabel:'Your answer',send:'Send answer',sending:'Saving…',
- answered:'Answered',saved:'Answer saved.',changed:'The question changed. Updated; try again.',failed:'Could not save the answer. Try again.',uncertain:'Could not confirm. Retry the same answer; it is not duplicated.',
+ answered:'Answered',saved:'Answer saved.',changed:'The question changed. Updated; try again.',failed:'Could not save the answer. Try again.',uncertain:'Could not confirm. Try again.',
  from:(name:string)=>`From ${name}`,
 }:{
  title:'Preguntas de proveedores',help:'Cada respuesta la ve solo el proveedor que preguntó. Se responde una vez; después no se puede editar.',none:'Todavía no hay preguntas.',
  loading:'Cargando preguntas…',loadError:'No se pudieron cargar las preguntas.',retry:'Reintentar',asked:'Preguntó',answerLabel:'Su respuesta',send:'Enviar respuesta',sending:'Guardando…',
- answered:'Respondida',saved:'Respuesta guardada.',changed:'La pregunta cambió. Ya se actualizó; vuelva a intentarlo.',failed:'No se pudo guardar la respuesta. Vuelva a intentarlo.',uncertain:'No se pudo confirmar. Reintente la misma respuesta; no se duplica.',
+ answered:'Respondida',saved:'Respuesta guardada.',changed:'La pregunta cambió. Ya se actualizó; vuelva a intentarlo.',failed:'No se pudo guardar la respuesta. Vuelva a intentarlo.',uncertain:'No se pudo confirmar. Intente de nuevo.',
  from:(name:string)=>`De ${name}`,
 };
 const stamp=(value:string,en:boolean)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(value));

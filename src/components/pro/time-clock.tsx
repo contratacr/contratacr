@@ -21,7 +21,7 @@ export function WeeklyTimesheets(){
  const [busy,setBusy]=useState(''),[open,setOpen]=useState<string|null>(null),sequence=useRef(0),pending=useRef<{key:string;id:string}|null>(null);
  const load=useCallback(async()=>{const request=++sequence.current;setLoading(true);setError('');
   try{const r=await fetch('/api/pro/time-clock?'+new URLSearchParams({week}),{cache:'no-store'});const body=await r.json();if(!r.ok)throw Error(body.error);if(request===sequence.current)setSheet(timesheetSchema.parse(body));}
-  catch{if(request===sequence.current)setError(t('No se pudo cargar la hoja de horas. Sus registros se conservan.','The timesheet could not be loaded. Your entries are preserved.'));}
+  catch{if(request===sequence.current)setError(t('No se pudo cargar la hoja de horas.','The timesheet could not be loaded.'));}
   finally{if(request===sequence.current)setLoading(false);}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[week]);
@@ -36,14 +36,14 @@ export function WeeklyTimesheets(){
   try{const r=await fetch('/api/pro/time-clock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body.action==='settings'?body:{...body,actionId:pending.current.id})});const data=await r.json().catch(()=>({}));
    if(!r.ok){if(r.status===409)pending.current=null;setError(typeof data.error==='string'?data.error:t('No se pudo guardar.','Could not save.'));if(r.status===409)await load();return;}
    if(body.action!=='settings')timesheetDecisionResultSchema.parse(data);pending.current=null;setNotice(done);await load();}
-  catch{setError(t('No se pudo comprobar el cambio. Reintente: no se duplicará.','Could not confirm the change. Retry: it will not be duplicated.'));}
+  catch{setError(t('No se pudo comprobar el cambio. Intente de nuevo.','Could not confirm the change. Try again.'));}
   finally{setBusy('');}
  }
  async function exportCsv(){if(!sheet)return;const {saveFile}=await import('@/lib/file-download');await saveFile(new Blob([timesheetCsv(sheet,en)],{type:'text/csv;charset=utf-8'}),(en?'timesheet-':'hoja-de-horas-')+sheet.weekStart+'.csv');}
  const days=Array.from({length:7},(_,i)=>addDays(week,i));
  return <section data-time-clock className="min-w-0 space-y-4 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5">
   <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-   <div className="min-w-0"><h2 className="text-lg font-bold text-[#162543]">{t('Fichaje y hojas de horas','Time clock and timesheets')}</h2><p className="text-sm text-[#52627a]">{t('Cada persona ficha entrada y salida desde el cronómetro de un trabajo (con tarea opcional). Aquí se revisa la semana de cada integrante y se aprueba.','Each person clocks in and out from a job timer (with an optional task). Review and approve each team member’s week here.')}</p></div>
+   <div className="min-w-0"><h2 className="text-lg font-bold text-[#162543]">{t('Marcas de entrada y salida','Time clock and timesheets')}</h2><p className="text-sm text-[#52627a]">{t('Cada persona ficha entrada y salida desde el cronómetro de un proyecto (con tarea opcional). Aquí se revisa la semana de cada integrante y se aprueba.','Each person clocks in and out from a job timer (with an optional task). Review and approve each team member’s week here.')}</p></div>
    <Button type="button" variant="secondary" data-time-clock-export disabled={!sheet||!sheet.people.some(p=>p.entries.length)} onClick={()=>void exportCsv()}>{t('Exportar CSV','Export CSV')}</Button>
   </div>
   <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={t('Semana','Week')}>

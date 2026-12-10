@@ -8,6 +8,7 @@ import {proCount} from '@/lib/pro/plural';
 import {useProSearchParams} from './use-pro-search-params';
 import {CompanyMailTools,TemplatePicker} from './company-mail-tools';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {Paperclip} from 'lucide-react';
 
 /**
  * Round 6B: Company › Correo, calendario y archivos. Google / Microsoft OAuth connections (PKCE; tokens only
@@ -43,7 +44,7 @@ export function CompanyConnectors(){
  }
  async function connect(provider:Provider){const body=await post({action:'connect',provider,locale:en?'en':'es',view:'conectores'});if(body?.authorizeUrl)window.location.assign(String(body.authorizeUrl));}
  async function disconnect(conn:Conn){
-  const answer=await confirm({cancelLabel:t('Cancelar','Cancel'),title:t('¿Desconectar la cuenta?','Disconnect the account?'),description:t('Se revoca el acceso y se borran los tokens cifrados. Los correos y la sincronización guardados se conservan.','Access is revoked and the encrypted tokens are deleted. Saved emails and sync records are kept.'),confirmLabel:t('Desconectar','Disconnect'),tone:'danger'});
+  const answer=await confirm({cancelLabel:t('Cancelar','Cancel'),title:t('¿Desconectar la cuenta?','Disconnect the account?'),description:t('Se revoca el acceso y se borran los tokens cifrados.','Access is revoked and the encrypted tokens are deleted.'),confirmLabel:t('Desconectar','Disconnect'),tone:'danger'});
   if(answer.confirmed&&await post({action:'disconnect',actionId:crypto.randomUUID(),provider:conn.provider,revision:conn.revision}))setNotice(t('Cuenta desconectada.','Account disconnected.'));
  }
  if(failed&&!data)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudieron cargar las conexiones.','Could not load the connections.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
@@ -70,7 +71,7 @@ export function CompanyConnectors(){
     <div className="flex min-w-0 flex-wrap justify-between gap-2"><strong className="min-w-0 break-words">{mail.subject}</strong><span className={'rounded-full px-2 py-0.5 text-xs font-bold '+(mail.status==='sent'?'bg-emerald-50 text-emerald-800':mail.status==='failed'?'bg-red-50 text-red-800':'bg-[#fff6e0] text-[#7a4b00]')}>{mail.status==='simulated'?t('Simulado · no enviado','Simulated · not sent'):mail.status==='sent'?t('Enviado','Sent'):mail.status==='queued'?t('En cola','Queued'):t('Falló','Failed')}</span></div>
     <p className="break-all text-xs text-[#52627a]">{t('De ','From ')}{mail.from} {t('para ','to ')}{mail.to.join(', ')} · {when(mail.createdAt)}</p>
     <p className="whitespace-pre-wrap break-words">{mail.body}</p>
-    {mail.attachments.length>0&&<ul className="text-xs">{mail.attachments.map(file=><li key={file.fileId} className="break-all">📎 {file.name}</li>)}</ul>}
+    {mail.attachments.length>0&&<ul className="text-xs">{mail.attachments.map(file=><li key={file.fileId} className="flex items-start gap-1 break-all"><Paperclip className="mt-0.5 h-4 w-4 shrink-0" aria-hidden/>{file.name}</li>)}</ul>}
    </li>)}</ul>}
   </section>
   {connected.length>0&&<CompanyMailTools providers={connected} works={data.works}/>}
@@ -105,7 +106,7 @@ export function Composer({providers,data,busy,post,confirm,onSent,fixedWork}:{pr
  return <section className={card} aria-labelledby="composer-title" data-email-composer><h3 id="composer-title" className="font-bold">{t('Correo de proyecto','Project email')}</h3>
   <form onSubmit={submit} className="grid min-w-0 gap-3 sm:grid-cols-2">
    <label className="block min-w-0 text-sm font-bold">{t('Enviar desde','Send from')}<select data-email-field="provider" className={field} value={provider} onChange={e=>{setProvider(e.target.value as Provider);setFiles([]);}}>{providers.map(p=><option key={p} value={p}>{names[p]}</option>)}</select></label>
-   {fixedWork?<p className="min-w-0 self-end text-sm"><span className="font-bold">{t('Proyecto: ','Project: ')}</span><span data-email-fixed-work={fixedWork} className="break-words">{data.works.find(w=>w.id===fixedWork)?.label??t('este trabajo','this job')}</span></p>
+   {fixedWork?<p className="min-w-0 self-end text-sm"><span className="font-bold">{t('Proyecto: ','Project: ')}</span><span data-email-fixed-work={fixedWork} className="break-words">{data.works.find(w=>w.id===fixedWork)?.label??t('este proyecto','this job')}</span></p>
    :<label className="block min-w-0 text-sm font-bold">{t('Proyecto (opcional)','Project (optional)')}<select data-email-field="work" className={field} value={work} onChange={e=>setWork(e.target.value)}><option value="">{t('Sin proyecto','No project')}</option>{data.works.map(w=><option key={w.id} value={w.id}>{w.label}</option>)}</select></label>}
    <TemplatePicker workLabel={data.works.find(w=>w.id===work)?.label??''} onPick={(nextSubject,nextBody)=>{setSubject(nextSubject);setBody(nextBody);}}/>
    <label className="block min-w-0 text-sm font-bold sm:col-span-2">{t('Para (separe con comas)','To (comma separated)')}<input data-email-field="to" className={field} required value={to} onChange={e=>setTo(e.target.value)} inputMode="email"/></label>
@@ -113,7 +114,7 @@ export function Composer({providers,data,busy,post,confirm,onSent,fixedWork}:{pr
    <label className="block min-w-0 text-sm font-bold sm:col-span-2">{t('Asunto','Subject')}<input data-email-field="subject" className={field} required maxLength={200} value={subject} onChange={e=>setSubject(e.target.value)}/></label>
    <label className="block min-w-0 text-sm font-bold sm:col-span-2">{t('Mensaje','Message')}<textarea data-email-field="body" className={field+' min-h-32 py-2'} required maxLength={20000} value={body} onChange={e=>setBody(e.target.value)}/></label>
    <div className="space-y-2 sm:col-span-2"><Button type="button" variant="secondary" data-email-attach onClick={()=>setPicker(true)}>{provider==='google'?t('Adjuntar desde Drive','Attach from Drive'):t('Adjuntar desde OneDrive','Attach from OneDrive')}</Button>
-    {files.length>0&&<ul data-email-attachments className="text-sm">{files.map(id=><li key={id} className="break-all">📎 {offered.find(f=>f.fileId===id)?.name??id}</li>)}</ul>}</div>
+    {files.length>0&&<ul data-email-attachments className="text-sm">{files.map(id=><li key={id} className="flex items-start gap-1 break-all"><Paperclip className="mt-0.5 h-4 w-4 shrink-0" aria-hidden/>{offered.find(f=>f.fileId===id)?.name??id}</li>)}</ul>}</div>
    {error&&<p role="alert" className="text-sm text-red-700 sm:col-span-2">{error}</p>}
    <div className="sm:col-span-2"><Button type="submit" data-email-send disabled={busy}>{t('Revisar y enviar','Review and send')}</Button></div>
   </form>
@@ -130,7 +131,7 @@ function CalendarPanel({providers,data,busy,post,modeOf}:{providers:Provider[];d
  async function sync(provider:Provider){const body=await post({action:'calendar_sync',actionId:crypto.randomUUID(),provider});if(!body)return;const n=(key:string)=>Number(body[key]??0);
   setSummary((en?'Synced: ':'Sincronizado: ')+[proCount(n('created'),en,['creado','creados'],['created','created']),proCount(n('updated'),en,['actualizado','actualizados'],['updated','updated']),proCount(n('pulled'),en,['traído del calendario','traídos del calendario'],['pulled from the calendar','pulled from the calendar']),proCount(n('removed'),en,['quitado','quitados'],['removed','removed']),proCount(n('conflicts'),en,['conflicto','conflictos'],['conflict','conflicts']),proCount(n('external'),en,['evento externo','eventos externos'],['external event','external events'])].join(', ')+'.');}
  return <section className={card} aria-labelledby="calendar-title" data-calendar-sync><h3 id="calendar-title" className="font-bold">{t('Calendario (dos sentidos)','Calendar (two-way)')}</h3>
-  <p className="text-sm text-[#52627a]">{t('Se envían los trabajos programados de la Agenda y las tareas con fecha. Desde el calendario se traen las fechas de las tareas; una cita movida o un cambio en ambos lados queda como conflicto para que usted decida.','Scheduled jobs from the Agenda and dated tasks are sent. Task dates are pulled back from the calendar; a moved appointment or a change on both sides becomes a conflict for you to decide.')}</p>
+  <p className="text-sm text-[#52627a]">{t('Se envían los proyectos programados de la Agenda y las tareas con fecha. Desde el calendario se traen las fechas de las tareas; una cita movida o un cambio en ambos lados queda como conflicto para que usted decida.','Scheduled jobs from the Agenda and dated tasks are sent. Task dates are pulled back from the calendar; a moved appointment or a change on both sides becomes a conflict for you to decide.')}</p>
   <div className="flex flex-wrap gap-2">{providers.map(p=><Button key={p} type="button" data-calendar-sync-now={p} disabled={busy} onClick={()=>void sync(p)}>{t('Sincronizar ','Sync ')}{p==='google'?'Google Calendar':'Outlook'}</Button>)}
    {providers.filter(p=>modeOf(p)==='mock').map(p=><Button key={p+'x'} type="button" variant="secondary" className="h-auto min-h-11 max-w-full whitespace-normal py-2 text-center" data-calendar-simulate-external={p} disabled={busy} onClick={()=>void post({action:'calendar_simulate',actionId:crypto.randomUUID(),provider:p,change:'external'})}>{t('Simular: evento personal en el calendario','Simulate: personal event in the calendar')}</Button>)}</div>
   {summary&&<p role="status" data-calendar-summary className="text-sm text-emerald-800">{summary}</p>}

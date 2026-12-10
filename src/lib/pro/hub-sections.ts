@@ -46,7 +46,7 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
    {key:'expenses',label:l('Gastos','Expenses'),tab:'pro_expenses'},
    {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics'},
    {key:'preparation',label:l('Preparar visitas','Visit preparation'),tab:'pro_tools',extra:{prepararVisita:'1'},preparation:true},
-   {key:'billing',label:l('Borradores de facturación','Invoice drafts'),tab:'pro_billing'},
+   {key:'billing',label:l('Facturación','Invoice drafts'),tab:'pro_billing'},
   ]},
   ...(directory.length?[{key:'directory' as const,label:l('Mi negocio en el directorio','My business in the directory'),items:directory}]:[]),
  ];

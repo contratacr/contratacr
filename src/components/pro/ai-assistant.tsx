@@ -16,7 +16,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 export const aiApi='/api/pro/ai';
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base font-normal';
 export function useAiCopy(){const en=useLocale()==='en';return {en,t:(es:string,english:string)=>en?english:es,errorText:(reason:string|undefined,fallback:string)=>{const copy=reason?aiErrorCopy[reason]:undefined;return copy?(en?copy.en:copy.es):fallback;}};}
-export function AiLabel({className=''}:{className?:string}){const {en}=useAiCopy();return <span data-ai-label className={'inline-flex items-center gap-1 rounded-full bg-[#f1ecff] px-2 py-0.5 text-xs font-bold text-[#4b2a99] '+className}>✦ {en?aiLabel.en:aiLabel.es}</span>;}
+export function AiLabel({className=''}:{className?:string}){const {en}=useAiCopy();return <span data-ai-label className={'text-xs text-[#52627a] '+className}>{en?aiLabel.en:aiLabel.es}</span>;}
 export async function aiPost(payload:Record<string,unknown>|FormData,url=aiApi):Promise<{ok:true;body:Record<string,unknown>}|{ok:false;status:number;reason?:string;error?:string}>{
  try{
   const response=await fetch(url,{method:'POST',cache:'no-store',...(payload instanceof FormData?{body:payload}:{headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})});
@@ -80,7 +80,7 @@ export function AiDraftAssist({feature,workId=null,getInput,onUse,disabled=false
  }
  function close(outcome:'used'|'discarded'){if(suggestion)reviewSuggestion(suggestion.id,outcome);if(outcome==='used')onUse(text.trim());setSuggestion(null);setText('');}
  return <div data-ai-assist={feature} className="min-w-0 space-y-2">
-  {!suggestion&&<Button type="button" variant="secondary" data-ai-suggest disabled={busy||disabled} onClick={()=>void suggest()} className="min-h-11">{busy?t('Generando sugerencia…','Generating suggestion…'):(label??t('✦ Sugerir con IA','✦ Suggest with AI'))}</Button>}
+  {!suggestion&&<Button type="button" variant="secondary" data-ai-suggest disabled={busy||disabled} onClick={()=>void suggest()} className="min-h-11">{busy?t('Generando sugerencia…','Generating suggestion…'):(label??t('Sugerir','Suggest'))}</Button>}
   {error&&(error.reason==='consent_required'?<ConsentHint/>:<p role="alert" data-ai-error={error.reason} className="text-sm text-red-700">{error.text}</p>)}
   {suggestion&&<div data-ai-suggestion={suggestion.id} className="min-w-0 space-y-2 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
    <AiLabel/>

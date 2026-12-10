@@ -46,13 +46,13 @@ export function MoodImageLibrary({accountId,disabled,onPick}:{accountId:string;d
   setBusyId(key);setError('');
   try{const response=await fetch(url,{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!response.ok)throw Error();const blob=await response.blob();
    await onPick(new File([blob],name.slice(0,150)||'foto.jpg',{type:blob.type||'image/jpeg'}));}
-  catch{if(alive.current)setError(t('No se pudo copiar la imagen al trabajo. Intente de nuevo.','Could not copy the image to the job. Try again.'));}
+  catch{if(alive.current)setError(t('No se pudo copiar la imagen al proyecto. Intente de nuevo.','Could not copy the image to the job. Try again.'));}
   finally{if(alive.current)setBusyId(null);}
  }
  return <div data-mood-library className="space-y-2 rounded-xl border border-[#e3eaf0] p-3">
   <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-semibold">{t('Mi biblioteca de imágenes','My image library')}</h5>
    <div role="group" aria-label={t('Origen de las imágenes','Image source')} className="flex gap-1 rounded-xl bg-[#e9eff5] p-1">{(['company','catalog'] as const).map(value=><button key={value} type="button" data-mood-library-source={value} aria-pressed={source===value} onClick={()=>setSource(value)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${source===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='company'?t('Archivos de la empresa','Company files'):t('Fotos de artículos','Item photos')}</button>)}</div></div>
-  <p className="text-xs text-[#52627a]">{t('Al elegir una imagen se copia como foto privada de este trabajo. No se usan bancos de imágenes externos.','Choosing an image copies it as a private photo of this job. No external image banks are used.')}</p>
+  <p className="text-xs text-[#52627a]">{t('Al elegir una imagen se copia como foto privada de este proyecto. No se usan bancos de imágenes externos.','Choosing an image copies it as a private photo of this job. No external image banks are used.')}</p>
   {error&&<p role="alert" className="text-sm text-[#8a2a1b]">{error}</p>}
   {source==='company'&&company&&!company.length&&<p className="text-sm text-[#52627a]">{t('No hay imágenes en los archivos de la empresa.','There are no images in the company files.')}</p>}
   {source==='catalog'&&catalog&&!catalog.length&&<p className="text-sm text-[#52627a]">{t('Ningún artículo tiene foto todavía.','No item has a photo yet.')}</p>}

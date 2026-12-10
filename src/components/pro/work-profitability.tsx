@@ -25,7 +25,7 @@ function copy(en:boolean){return en?{
  alerts:{loss:'The projected cost is above what was agreed: the job is expected to lose money.',low_margin:(p:string)=>`The projected margin (${p}) is below your minimum.`,no_agreed:'There is no agreed amount yet, so the margin cannot be calculated. Accept a quote or set the amount in Costs & payments.',
   cost_over_estimate:'The projected cost is above the estimated cost of the budget.',over_lines:(n:number)=>n===1?'1 budget line is expected to exceed its planned cost.':`${n} budget lines are expected to exceed their planned cost.`,incomplete:'Some time has no hourly cost, so the real cost is incomplete.'},
 }:{
- title:'Rentabilidad',intro:'Lo que acordó cobrar frente a lo que cuesta el trabajo y lo que se espera que cueste hasta cerrarlo.',
+ title:'Rentabilidad',intro:'Lo que acordó cobrar frente a lo que cuesta el proyecto y lo que se espera que cueste hasta cerrarlo.',
  agreed:'Acordado (sin IVA)',agreedAsIs:'Acordado (IVA no desglosado)',changes:'Cambios aprobados incluidos',pendingChanges:(n:number,v:string)=>`${n===1?'1 cambio':n+' cambios'} por aprobar (${v}) no se cuentan`,
  withProposed:'Margen proyectado si se aprueban los cambios por aprobar',withProposedNote:'Suma solo su precio. Su costo adicional cuenta cuando se registra como costo u orden de compra.',
  estimatedCost:'Costo estimado (presupuesto)',estimatedMargin:'Margen estimado',actual:'Costo real',committed:'Comprometido en órdenes de compra',allowances:'Montos previstos por elegir',
@@ -34,7 +34,7 @@ function copy(en:boolean){return en?{
  target:'Margen mínimo para la alerta',save:'Guardar',saving:'Guardando…',invalid:'Escriba un porcentaje entre 0 y 100.',saved:'Margen mínimo guardado.',
  conflict:'El ajuste cambió. Se recargó: revise e intente de nuevo.',failed:'No se pudo confirmar. Reintente la misma operación: nunca se aplica dos veces.',retry:'Reintentar la misma operación',
  loadError:'No se pudo calcular la rentabilidad.',reload:'Reintentar',loading:'Calculando…',
- alerts:{loss:'El costo proyectado supera lo acordado: se espera que el trabajo genere pérdida.',low_margin:(p:string)=>`El margen proyectado (${p}) está por debajo de su mínimo.`,no_agreed:'Todavía no hay un importe acordado, así que no se puede calcular el margen. Acepte una cotización o defina el importe en Costos y pagos.',
+ alerts:{loss:'El costo proyectado supera lo acordado: se espera que el proyecto genere pérdida.',low_margin:(p:string)=>`El margen proyectado (${p}) está por debajo de su mínimo.`,no_agreed:'Todavía no hay un importe acordado, así que no se puede calcular el margen. Acepte una cotización o defina el importe en Costos y pagos.',
   cost_over_estimate:'El costo proyectado supera el costo estimado del presupuesto.',over_lines:(n:number)=>n===1?'1 partida del presupuesto va a superar su costo previsto.':`${n} partidas del presupuesto van a superar su costo previsto.`,incomplete:'Hay tiempo sin costo por hora, así que el costo real está incompleto.'},
 }}
 const pct=(bp:number|null,en:boolean)=>{if(bp===null)return '—';const v=(bp/100).toFixed(bp%100===0?0:1);return en?v+'%':v.replace('.',',')+' %';};

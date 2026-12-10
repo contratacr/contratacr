@@ -31,7 +31,7 @@ export class MockAtv implements AtvClient{
   return {outcome:'sent',status:202,message:'Simulación: comprobante recibido.'};
  }
  async status(input:AtvSubmission):Promise<AtvState>{
-  if(input.receptor?.number===MOCK_REJECT_ID)return {state:'rechazado',status:200,responseCode:3,message:'Simulación: el receptor no está inscrito en el padrón de contribuyentes.',responseXml:mensajeHaciendaXml(input,3,'SIMULACIÓN LOCAL — sin validez fiscal. Receptor no inscrito.')};
-  return {state:'aceptado',status:200,responseCode:1,message:'Simulación: comprobante aceptado.',responseXml:mensajeHaciendaXml(input,1,'SIMULACIÓN LOCAL — sin validez fiscal. Aceptado.')};
+  if(input.receptor?.number===MOCK_REJECT_ID)return {state:'rechazado',status:200,responseCode:3,message:'Simulación: el receptor no está inscrito en el padrón de contribuyentes.',responseXml:mensajeHaciendaXml(input,3,'SIMULACIÓN LOCAL: sin validez fiscal. Receptor no inscrito.')};
+  return {state:'aceptado',status:200,responseCode:1,message:'Simulación: comprobante aceptado.',responseXml:mensajeHaciendaXml(input,1,'SIMULACIÓN LOCAL: sin validez fiscal. Aceptado.')};
  }
 }

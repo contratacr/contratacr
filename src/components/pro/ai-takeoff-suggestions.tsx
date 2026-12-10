@@ -4,6 +4,7 @@ import {Button} from '@/components/ui/button';
 import type {AiSuggestion,AiTakeoffOutput} from '@/lib/pro/ai/features';
 import {AiLabel,ConsentHint,aiPost,reviewSuggestion,useAiCopy} from './ai-assistant';
 import {reviewQuantity,type TakeoffReview} from '@/lib/pro/takeoff-review';
+import {AlertTriangle} from 'lucide-react';
 
 /**
  * Round 6C (row 67): «Leer plano con IA». The assistant suggests measurement items (area / length / count) for
@@ -42,12 +43,12 @@ export function AiTakeoffSuggestions({workId,planId,pageNumber,unit,disabled,onA
  }
  async function add(){if(!draft||!chosen.length||chosen.some(item=>!valid(item)))return;if(await onAdd(chosen)){recordReview('accepted',chosen);reviewSuggestion(draft.id,'used');setDraft(null);}}
  return <section data-ai-takeoff className="min-w-0 space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
-  <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-bold text-[#162543]">{t('Sugerencias de medición con IA','AI measurement suggestions')}</h5>
-   {!draft&&<Button type="button" variant="secondary" className="min-h-11" data-ai-read-plan disabled={busy||disabled} onClick={()=>void read()}>{busy?t('Leyendo plano…','Reading plan…'):t('✦ Leer plano con IA','✦ Read plan with AI')}</Button>}</div>
+  <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-bold text-[#162543]">{t('Sugerencias de medición','AI measurement suggestions')}</h5>
+   {!draft&&<Button type="button" variant="secondary" className="min-h-11" data-ai-read-plan disabled={busy||disabled} onClick={()=>void read()}>{busy?t('Leyendo plano…','Reading plan…'):t('Leer plano','Read plan')}</Button>}</div>
   <p data-ai-takeoff-disclaimer className="text-xs text-[#7a4b00]">{t('Borrador aproximado para revisar: la IA puede equivocarse y no ofrece precisión estructural ni de ingeniería. Verifique cada cantidad contra el plano y la escala antes de usarla.','Rough draft to review: AI can be wrong and offers no structural or engineering precision. Check every quantity against the plan and the scale before using it.')}</p>
   {error&&(error.reason==='consent_required'?<ConsentHint/>:<p role="alert" data-ai-error={error.reason} className="text-sm text-red-700">{error.text}</p>)}
   {draft&&<div data-ai-takeoff-draft={draft.id} className="space-y-3"><AiLabel/>
-   {draft.warnings.map((warning,index)=><p key={index} className="text-xs text-[#52627a]">⚠ {warning}</p>)}
+   {draft.warnings.map((warning,index)=><p key={index} className="flex items-start gap-1 text-xs text-[#52627a]"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden/>{warning}</p>)}
    <ul className="space-y-2">{draft.items.map(item=><li key={item.key} data-ai-takeoff-item={item.kind} className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2 rounded-lg border border-[#e5e7eb] bg-white p-2">
     <input type="checkbox" aria-label={t('Incluir','Include')} data-ai-takeoff-include className="mt-3 h-5 w-5 accent-[#0089bb]" checked={item.include} onChange={event=>patch(item.key,{include:event.target.checked})}/>
     <div className="min-w-0 space-y-2">

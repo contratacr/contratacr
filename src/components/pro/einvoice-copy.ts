@@ -5,7 +5,7 @@ type Copy={es:string;en:string};
 const c=(es:string,en:string):Copy=>({es,en});
 export const EINVOICE_COPY={
  title:c('Factura electrónica','Electronic invoice'),close:c('Cerrar','Close'),loading:c('Cargando…','Loading…'),loadFailed:c('No se pudo cargar la emisión.','Could not load issuing.'),retry:c('Reintentar','Retry'),
- failed:c('No se pudo completar la operación.','The operation could not be completed.'),unconfirmed:c('No se pudo comprobar el resultado. Reintente: no se duplicará.','Could not confirm the result. Retry: it will not be duplicated.'),
+ failed:c('No se pudo completar la operación.','The operation could not be completed.'),unconfirmed:c('No se pudo comprobar el resultado. Intente de nuevo.','Could not confirm the result. Try again.'),
  testNotice:c('Modo de prueba: no se envía a Hacienda. Los comprobantes no tienen validez fiscal.','Test mode: nothing is sent to Hacienda. Documents have no fiscal validity.'),
  liveNotice:c('Se enviará a Hacienda con validez fiscal.','It will be sent to Hacienda with fiscal validity.'),liveBanner:c('Producción: comprobantes con validez fiscal.','Production: documents with fiscal validity.'),
  lockNotice:c('Después de emitir, el borrador queda bloqueado: para corregirlo se emite una nota de crédito o de débito.','After issuing, the draft is locked: corrections are made with a credit or debit note.'),
@@ -47,7 +47,7 @@ export const EINVOICE_ERRORS:Record<string,Copy>={
  validation:c('Revise los datos antes de emitir.','Check the details before issuing.'),
 };
 const OPERATION:Record<EinvoiceResponse['operation'],Copy>={issue:c('Envío','Submission'),status:c('Consulta de estado','Status query'),receiver_message:c('Envío del mensaje','Message submission'),receiver_status:c('Consulta del mensaje','Message query')};
-const OUTCOME:Record<EinvoiceResponse['outcome'],Copy>={received:c('recibido','received'),duplicate:c('ya recibido antes (sin duplicar)','already received (not duplicated)'),error:c('error','error'),timeout:c('sin respuesta a tiempo','timed out'),state:c('estado','state')};
+const OUTCOME:Record<EinvoiceResponse['outcome'],Copy>={received:c('recibido','received'),duplicate:c('ya recibido antes','already received'),error:c('error','error'),timeout:c('sin respuesta a tiempo','timed out'),state:c('estado','state')};
 const STATE:Record<string,Copy>={recibido:c('recibido','received'),procesando:c('en proceso','processing'),aceptado:c('aceptado','accepted'),rechazado:c('rechazado','rejected'),error:c('error de procesamiento','processing error')};
 export function einvoiceResponseLabel(row:EinvoiceResponse):Copy{
  const op=OPERATION[row.operation],out=row.outcome==='state'?STATE[row.state??'']??c(row.state??'',row.state??''):OUTCOME[row.outcome];

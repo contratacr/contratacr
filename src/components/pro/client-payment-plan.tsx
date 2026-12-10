@@ -39,15 +39,15 @@ function PlanSession({accountId,requestId}:{accountId:string;requestId:string}){
   try{
    const response=await fetch(api,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':accountId},body:JSON.stringify({action:'accept',actionId:request.current.id,requestId,planId:plan.planId,revision:plan.revision,contentHash:plan.contentHash})});
    if(response.status===409){request.current=null;setProblem(t('El plan cambió o ya se aceptó. Se actualizó; revíselo de nuevo.','The plan changed or was already accepted. It was refreshed; please review it again.'));setConfirming(false);await load();return;}
-   if(!response.ok){setProblem(response.status===403?t('Solo el cliente vinculado a este trabajo puede aceptar el plan.','Only the customer linked to this job can accept the plan.'):t('No se pudo comprobar la aceptación. Reintente: no se duplicará.','Could not confirm the acceptance. Retry: it will not be duplicated.'));return;}
+   if(!response.ok){setProblem(response.status===403?t('Solo el cliente vinculado a este proyecto puede aceptar el plan.','Only the customer linked to this job can accept the plan.'):t('No se pudo comprobar la aceptación. Intente de nuevo.','Could not confirm the acceptance. Try again.'));return;}
    const next=clientPaymentPlanBodySchema.parse(await response.json());request.current=null;setConfirming(false);setMessage(t('Plan aceptado. Gracias.','Plan accepted. Thank you.'));
    setView(old=>old&&old.visible?{...old,plan:next}:old);
-  }catch{setProblem(t('No se pudo comprobar la aceptación. Reintente: no se duplicará.','Could not confirm the acceptance. Retry: it will not be duplicated.'));}finally{setSaving(false);}
+  }catch{setProblem(t('No se pudo comprobar la aceptación. Intente de nuevo.','Could not confirm the acceptance. Try again.'));}finally{setSaving(false);}
  }
  const count=plan?.items.filter(item=>item.kind==='installment').length??0;
  return <section data-client-payment-plan aria-labelledby={'plan-'+requestId} className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] p-4">
-  <div><h3 id={'plan-'+requestId} className="text-lg font-bold">{t('Plan de pagos','Payment plan')}</h3><p className="text-xs text-[#52627a]">{t('Calendario de pagos que le ofrece su profesional para este trabajo. Sin intereses ni terceros.','Payment schedule your professional offers for this job. No interest and no third party.')}</p></div>
-  {!plan?<p className="text-sm text-[#52627a]">{t('Todavía no hay un plan de pagos para este trabajo.','There is no payment plan for this job yet.')}</p>:<>
+  <div><h3 id={'plan-'+requestId} className="text-lg font-bold">{t('Plan de pagos','Payment plan')}</h3><p className="text-xs text-[#52627a]">{t('Calendario de pagos que le ofrece su profesional para este proyecto. Sin intereses ni terceros.','Payment schedule your professional offers for this job. No interest and no third party.')}</p></div>
+  {!plan?<p className="text-sm text-[#52627a]">{t('Todavía no hay un plan de pagos para este proyecto.','There is no payment plan for this job yet.')}</p>:<>
    <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
     <div><dt className="text-xs text-[#52627a]">{t('Total del plan','Plan total')}</dt><dd data-client-payment-plan-total className="break-words text-base font-bold">{money(plan.totalCents)}</dd></div>
     <div><dt className="text-xs text-[#52627a]">{t('Abonado','Paid')}</dt><dd data-client-payment-plan-applied className="break-words text-base font-bold">{money(plan.appliedCents)}</dd></div>
