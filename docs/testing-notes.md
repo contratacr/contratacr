@@ -941,3 +941,15 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - «¿Sabe si este lugar acepta SINPE Móvil?» sin sesión: al tocar Sí, No o No sé se abre el inicio de sesión (con su X para salir). Al volver, la respuesta se envía sola y la página baja hasta esa pregunta. Antes se perdía y la página quedaba arriba.
 - Probar: con la sesión cerrada, tocar «Sí», iniciar sesión → debe volver a la ficha, sobre la pregunta, con «Gracias».
 - Cambio posterior: la pregunta «¿Sabe si este lugar…?» ya no se muestra sin sesión (Comodidades). Solo aparece con la sesión iniciada y después de dejar una reseña. La respuesta guardada al volver del inicio de sesión queda como respaldo.
+
+## 2026-12-10 — Flecha para volver en pantallas secundarias (teléfono)
+
+En teléfono, la barra superior muestra «← Título» (vuelve a la pantalla anterior del historial; si se abrió directo, va a la ruta de respaldo). Revisar cada pantalla abriéndola directo y viniendo desde otra:
+
+- /inmuebles/i/[slug] → respaldo /inmuebles; /vehiculos/v/[slug] → /vehiculos; solicitar (interés/visita/prueba) → la ficha del anuncio.
+- /dashboard/negocio → /dashboard/profesional; estadisticas, resenas, mensajes, fotos, ofertas, perfil, menu, reservas, lugar → /dashboard/negocio (layout nuevo; el chip «← Mi panel» se oculta en teléfono).
+- /mis-mensajes → /dashboard/profesional?tab=mis_mensajes; /reserva/[token], /mis-reservas, /lista/[token] → /; /eventos → /yo.
+- /ayuda, /notificaciones, /resena-google → /yo (ya no son pantallas raíz).
+- /eliminar-cuenta → /dashboard/profesional?tab=cuenta; /verificacion-de-identidad, /mejorar-mi-perfil, /contratacr-pro → /dashboard/profesional.
+- /como-funciona, /como-ordenamos, /pautas-de-resenas, /privacidad, /terminos → /.
+- En computadora no cambia nada.

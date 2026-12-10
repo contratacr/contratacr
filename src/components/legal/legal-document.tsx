@@ -1,3 +1,4 @@
+import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
@@ -91,7 +92,8 @@ export async function LegalDocument({ title, updated, intro, summary, sections, 
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <LandingNavbar />
+      <LandingNavbar seccionInicial={{ title: title }} />
+      <SectionHeaderTitle title={title} fallbackHref="/" tambienEnLaWeb />
       <main id="top" className="flex-1 pt-20 lg:pt-24 pb-20 px-4">
         <div className="mx-auto max-w-3xl">
           {en && (

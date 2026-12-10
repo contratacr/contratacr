@@ -10,8 +10,8 @@ export default function NotificationsPage() {
   const tSeccion = useTranslations("sectionTitles");
   return (
     <div className="flex min-h-screen flex-col bg-white lg:bg-white">
-      <LandingNavbar />
-      <SectionHeaderTitle title={tSeccion("notifications")} fallbackHref="/" raiz tambienEnLaWeb />
+      <LandingNavbar seccionInicial={{ title: tSeccion("notifications") }} />
+      <SectionHeaderTitle title={tSeccion("notifications")} fallbackHref="/yo" tambienEnLaWeb />
       <main className="ccr-notifications-page-main flex w-full flex-1 flex-col px-0 pb-0 pt-16 lg:px-8 lg:pb-16 lg:pt-20">
         {/* En el teléfono —app o web— la lista va de borde a borde, como en la
             app; la tarjeta sobre el lienzo gris queda para la computadora, del

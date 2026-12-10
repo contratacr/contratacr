@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DirectoryShell} from '@/components/directory/directory-shell';
+import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {SHARE_TOKEN_RE} from '@/lib/directory/place-features';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
@@ -26,7 +27,7 @@ export default async function SharedListRoute({params}:{params:Promise<{locale:s
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const nf=new Intl.NumberFormat(en?'en-US':'es-CR',{minimumFractionDigits:1,maximumFractionDigits:1});
  const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
- return <DirectoryShell><main id="contenido" data-shared-list className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
+ return <DirectoryShell section={{title:l.name}}><SectionHeaderTitle title={l.name} fallbackHref="/" tambienEnLaWeb/><main id="contenido" data-shared-list className="mx-auto max-w-3xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
   <header className="space-y-2"><p className="text-sm font-semibold text-[#0b4f6c]">{t('Lista compartida','Shared list')}</p>
    <h1 className="break-words text-3xl font-extrabold">{l.name}</h1>
    <p className="text-slate-700">{l.places.length} {t(l.places.length===1?'lugar':'lugares',l.places.length===1?'place':'places')}</p></header>

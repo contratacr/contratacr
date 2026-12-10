@@ -22,8 +22,8 @@ export default async function ResenaGooglePage() {
   const t = await getTranslations("resenaGoogle");
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar />
-      <SectionHeaderTitle title={t("titulo")} />
+      <LandingNavbar seccionInicial={{ title: t("titulo") }} />
+      <SectionHeaderTitle title={t("titulo")} fallbackHref="/yo" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       <main className="flex-1 px-4 py-12">
         <div className="mx-auto max-w-xl text-center">

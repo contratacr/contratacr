@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {DirectoryShell} from '@/components/directory/directory-shell';
+import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // Yelp parity Y11: public rules of the reviews of businesses (directory on only). Keep in sync with the rules the code
@@ -40,7 +41,8 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
 export default async function ReviewGuidelinesPage({params}:{params:Promise<{locale:string}>}){
  if(!DIR_ENABLED)notFound();
  const {locale}=await params,en=locale==='en',i=en?1:0;
- return <DirectoryShell footer="full"><main id="contenido" data-review-guidelines className="mx-auto max-w-3xl space-y-8 px-4 py-8 text-[#162543] sm:py-12">
+ const title=en?'Review guidelines':'Pautas de las reseñas';
+ return <DirectoryShell footer="full" section={{title}}><SectionHeaderTitle title={title} fallbackHref="/" tambienEnLaWeb/><main id="contenido" data-review-guidelines className="mx-auto max-w-3xl space-y-8 px-4 py-8 text-[#162543] sm:py-12">
   <header className="space-y-3">
    <h1 className="text-3xl font-extrabold leading-tight sm:text-4xl">{en?'Review guidelines':'Pautas de las reseñas'}</h1>
    <p className="text-lg text-slate-700">{en?'Reviews help people choose. These rules keep them real and fair, for customers and for businesses.':'Las reseñas ayudan a elegir. Estas reglas las mantienen reales y justas, para clientes y para negocios.'}</p>

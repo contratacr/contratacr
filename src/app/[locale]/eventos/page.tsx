@@ -2,6 +2,7 @@ import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DirectoryShell} from '@/components/directory/directory-shell';
+import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {EventCard} from '@/components/directory/place-events';
 import {SELECT_CLASS,SELECT_STYLE} from '@/components/directory/select-style';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
@@ -35,7 +36,7 @@ export default async function EventsRoute({params,searchParams}:{params:Promise<
  const data=r.error?null:r.data as PublicEventsPage;
  const qs=(n:number)=>{const q=new URLSearchParams();if(validFrom)q.set('desde',validFrom);if(validProvince)q.set('provincia',validProvince);if(validSection)q.set('seccion',validSection);if(n>1)q.set('pagina',String(n));const s=q.toString();return s?'?'+s:'';};
  const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
- return <DirectoryShell><main id="contenido" data-events-page className="mx-auto max-w-4xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
+ return <DirectoryShell section={{title:t('Eventos locales','Local events')}}><SectionHeaderTitle title={t('Eventos locales','Local events')} fallbackHref="/yo" tambienEnLaWeb/><main id="contenido" data-events-page className="mx-auto max-w-4xl space-y-6 px-4 py-8 text-[#162543] sm:py-12">
   <header className="space-y-2">
    <h1 className="text-3xl font-extrabold sm:text-4xl">{t('Eventos locales','Local events')}</h1>
    <p className="text-slate-700">{t('Lo que publican los negocios de la comunidad. Ordenados por fecha; nada aquí depende de pagos.','What community businesses publish. Ordered by date; nothing here depends on payment.')}</p>

@@ -1,6 +1,7 @@
+import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { IdCard, ScanFace, RefreshCw, Search } from "lucide-react";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { Navbar } from "@/components/layout/navbar";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { Link } from "@/i18n/navigation";
@@ -17,6 +18,7 @@ const rich = { strong: (c: React.ReactNode) => <strong>{c}</strong> };
 
 export default async function IdentityVerificationPage() {
   const t = await getTranslations("proveedoresPage");
+  const en = (await getLocale()) === "en";
   const STEPS = [
     { icon: IdCard, title: t("step1Title"), body: t("step1Body") },
     { icon: ScanFace, title: t("step2Title"), body: t("step2Body") },
@@ -24,7 +26,8 @@ export default async function IdentityVerificationPage() {
   ];
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <Navbar />
+      <Navbar seccionInicial={{ title: en ? "Identity verification" : "Verificación de identidad" }} />
+      <SectionHeaderTitle title={en ? "Identity verification" : "Verificación de identidad"} fallbackHref="/dashboard/profesional" tambienEnLaWeb />
       <main className="flex-1">
         {/* Hero */}
         <section className="bg-white border-b border-[#e5e7eb]">

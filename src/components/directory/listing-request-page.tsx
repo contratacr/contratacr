@@ -7,6 +7,7 @@ import {safeGetUser} from '@/lib/supabase/get-user';
 import {codeFromSegment,listingPath,mapPublicListing} from '@/lib/directory/listing-public';
 import {ACTION_TO_KIND,kindAllowed} from '@/lib/directory/listing-requests';
 import {DirectoryShell} from '@/components/directory/directory-shell';
+import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {ListingRequestForm} from '@/components/directory/listing-request-form';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 
@@ -29,7 +30,8 @@ export async function ListingRequestPage({vertical,locale,slug,accion}:{vertical
  const db=await createClient(),user=await safeGetUser(db);
  if(!user)redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(here)}`);
  const profile=await createAdminClient().from('profiles').select('full_name').eq('id',user.id).maybeSingle();
- return <DirectoryShell><main id="contenido" className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
+ const title=locale==='en'?(vertical==='vehiculos'?'Request about this vehicle':'Request about this property'):(vertical==='vehiculos'?'Solicitud sobre este vehículo':'Solicitud sobre este inmueble');
+ return <DirectoryShell section={{title:title}}><SectionHeaderTitle title={title} fallbackHref={back.replace(/^\/en(?=\/|$)/,'')} tambienEnLaWeb/><main id="contenido" className="mx-auto w-full max-w-xl px-4 py-6 sm:py-10">
   <ListingRequestForm code={listing.code} kind={kind} title={listing.title} backHref={back} locale={locale} vehicle={vertical==='vehiculos'} reserved={listing.status==='reserved'}
    rent={listing.vertical==='inmuebles'&&listing.operation==='rent'} defaultName={(profile.data?.full_name as string|null)??''} email={user.email??''}/>
  </main></DirectoryShell>;

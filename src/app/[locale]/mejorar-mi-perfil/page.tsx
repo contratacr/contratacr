@@ -1,7 +1,8 @@
 "use client";
 
+import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { Link } from "@/i18n/navigation";
@@ -29,12 +30,14 @@ const PROFILE_ACTIONS = [
 
 export default function AtraerClientesPage() {
   const t = useTranslations("atraerClientes");
+  const en = useLocale() === "en";
   const dos = (t.raw("dos") as string[]).slice(0, 4);
   const donts = (t.raw("donts") as string[]).slice(0, 4);
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar />
+      <LandingNavbar seccionInicial={{ title: en ? "Improve my profile" : "Mejorar mi perfil" }} />
+      <SectionHeaderTitle title={en ? "Improve my profile" : "Mejorar mi perfil"} fallbackHref="/dashboard/profesional" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       <main className="flex-1">
         <section className="border-b border-[#e5e7eb] px-4 pb-12 pt-4 sm:pb-14 lg:pt-8">

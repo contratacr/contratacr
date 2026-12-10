@@ -1,3 +1,4 @@
+import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { ArrowRight, CheckCircle2, Headset, ShieldCheck, Trash2 } from "lucide-react";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { Link } from "@/i18n/navigation";
@@ -44,7 +45,8 @@ export default async function DeleteAccountPage({
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar />
+      <LandingNavbar seccionInicial={{ title: en ? "Delete account" : "Eliminar cuenta" }} />
+      <SectionHeaderTitle title={en ? "Delete account" : "Eliminar cuenta"} fallbackHref="/dashboard/profesional?tab=cuenta" tambienEnLaWeb />
       <main className="flex-1 px-4 pb-16 pt-28 sm:pt-32">
         <div className="mx-auto max-w-2xl">
           {(status === "pending" || status === "completed") && (

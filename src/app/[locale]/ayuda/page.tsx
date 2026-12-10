@@ -71,8 +71,8 @@ export default function AyudaPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar />
-      <SectionHeaderTitle title={tSeccion("help")} fallbackHref="/" raiz />
+      <LandingNavbar seccionInicial={{ title: tSeccion("help") }} />
+      <SectionHeaderTitle title={tSeccion("help")} fallbackHref="/yo" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       <main className="flex-1">
         <section className="border-b border-[#e5e7eb] px-4 pb-10 pt-4 sm:pb-12 lg:pt-8">

@@ -6,6 +6,7 @@ import {codeFromSegment,formatMoney,listingPath,mapPublicListing,mapPublicPhotos
 import {listingPhotoUrl} from '@/lib/directory/listing-photo-url';
 import {ListingClient} from '@/components/directory/listing-client';
 import {DirectoryShell} from '@/components/directory/directory-shell';
+import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 
 // LOCAL PRO ONLY (R1, development only like /negocios): /inmuebles/i/<slug>-<code>. Public coordinates are always fuzzed by SQL.
 async function load(segment:string){
@@ -31,5 +32,6 @@ export default async function PropertyListingRoute({params}:{params:Promise<{loc
  if(!DIR_ENABLED||!DIRECTORY_LISTINGS_ENABLED)notFound();
  const {locale,slug}=await params,listing=await load(slug);if(!listing)notFound();
  const path=listingPath(listing,locale);if(!path.endsWith('/'+slug))permanentRedirect(path);
- return <DirectoryShell><ListingClient listing={listing} locale={locale} path={path} financing={null}/></DirectoryShell>;
+ const title=locale==='en'?'Properties':'Inmuebles';
+ return <DirectoryShell section={{title:title}}><SectionHeaderTitle title={title} fallbackHref="/inmuebles" tambienEnLaWeb/><ListingClient listing={listing} locale={locale} path={path} financing={null}/></DirectoryShell>;
 }

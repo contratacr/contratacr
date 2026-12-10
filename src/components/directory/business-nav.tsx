@@ -20,7 +20,7 @@ export function BusinessNav({locale,current,sections}:{locale:string;current:Bus
  ];
  return <nav aria-label={en?'My business tools':'Herramientas de mi negocio'} data-business-nav>
   <ul className="flex flex-wrap gap-2">
-   <li><a href={(en?'/en':'')+'/dashboard/profesional'} data-business-nav-link="panel" className={`inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-[#162543] ${ring}`}>{en?'← My panel':'← Mi panel'}</a></li>
+   <li className="max-lg:hidden"><a href={(en?'/en':'')+'/dashboard/profesional'} data-business-nav-link="panel" className={`inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-[#162543] ${ring}`}>{en?'← My panel':'← Mi panel'}</a></li>
    {items.filter(i=>i[3]).map(([key,path,label])=><li key={key}><a href={p+path} data-business-nav-link={key} aria-current={key===current?'page':undefined}
     className={`inline-flex min-h-11 items-center rounded-full px-4 text-sm font-semibold ${ring} ${key===current?'bg-[#162543] text-white':'border border-slate-300 bg-white text-[#162543] hover:border-[#009FD9]'}`}>{label}</a></li>)}
   </ul>

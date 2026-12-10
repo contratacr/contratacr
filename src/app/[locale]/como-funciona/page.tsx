@@ -1,9 +1,10 @@
+import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { Link } from "@/i18n/navigation";
@@ -99,6 +100,7 @@ function Journey({
 
 export default async function ComoFuncionaPage() {
   const t = await getTranslations("comoFunciona");
+  const en = (await getLocale()) === "en";
   const steps = (prefix: "client" | "publish" | "pro") => [0, 1, 2].map((i) => ({
     title: t(`${prefix}Step${i}Title`),
     body: t(`${prefix}Step${i}Body`),
@@ -106,7 +108,8 @@ export default async function ComoFuncionaPage() {
 
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar />
+      <LandingNavbar seccionInicial={{ title: en ? "How it works" : "Cómo funciona" }} />
+      <SectionHeaderTitle title={en ? "How it works" : "Cómo funciona"} fallbackHref="/" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       <main className="flex-1">
         <section className="border-b border-[#e5e7eb] px-4 pb-12 pt-4 sm:pb-14 lg:pt-8">

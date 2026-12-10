@@ -3,6 +3,7 @@ import {getTranslations} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {DirectoryShell} from '@/components/directory/directory-shell';
+import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {ReservationStatus} from '@/components/directory/reservation-status';
 import {reservationAccessHash} from '@/lib/directory/reservation-access';
 import type {CustomerReservation} from '@/lib/directory/place-features';
@@ -24,7 +25,8 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
 export default async function ReservationRoute({params}:{params:Promise<{locale:string;token:string}>}){
  if(!DIR_ENABLED)notFound();
  const {locale,token}=await params,r=await load(token);if(!r)notFound();
- return <DirectoryShell><main id="contenido" data-reservation-page className="mx-auto max-w-2xl px-4 py-8 text-[#162543] sm:py-12">
+ const title=locale==='en'?'My reservation':'Mi reserva';
+ return <DirectoryShell section={{title:title}}><SectionHeaderTitle title={title} fallbackHref="/" tambienEnLaWeb/><main id="contenido" data-reservation-page className="mx-auto max-w-2xl px-4 py-8 text-[#162543] sm:py-12">
   <ReservationStatus token={token} locale={locale} initial={r}/>
  </main></DirectoryShell>;
 }

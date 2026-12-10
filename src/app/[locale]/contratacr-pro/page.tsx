@@ -1,3 +1,4 @@
+import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { notFound, redirect } from "next/navigation";
@@ -78,7 +79,8 @@ export default async function ContrataCRProPage({ params }: { params: Promise<{ 
   );
   return (
     <div className="flex min-h-screen flex-col bg-white">
-      <LandingNavbar />
+      <LandingNavbar seccionInicial={{ title: "ContrataCR Pro" }} />
+      <SectionHeaderTitle title={"ContrataCR Pro"} fallbackHref="/dashboard/profesional" tambienEnLaWeb />
       <div className="ccr-navbar-spacer h-16" aria-hidden />
       <main id="contenido" className="flex-1" data-pro-landing="">
         <section className="border-b border-[#e5e7eb] px-4 pb-12 pt-6 sm:pb-14 lg:pt-10">
