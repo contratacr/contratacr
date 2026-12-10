@@ -1628,7 +1628,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 </div>
               </div>
             </div>
-            {directoryOn && similaresIniciales && <ProfileSimilar pros={similaresIniciales} en={locale === "en"} />}
+            {/* One page (test): «Profesionales similares cerca» after the last section, with the same grey band (2026-12-10). */}
+            {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? "mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]" : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} /></div>}
             </div>
 
             {/* ── COLUMNA DERECHA (solo computadora): contacto siempre a la vista ── */}

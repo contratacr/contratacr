@@ -477,6 +477,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {/* Owner 2026-11-27: no separator line above «Negocios similares cerca», and no footer lines (data credit, report link):
       the OSM/ODbL credit lives in the map's own attribution control and in the Terms («Origen de los datos»); «Reportar»
       is in the «…» menu and the report form opens at the end of «Información». */}
-  {slots.similar&&<div className="mt-10">{slots.similar}</div>}
+  {/* Same grey band as between the sections (owner 2026-12-10, «después de reseñas no hay separación»). */}
+  {slots.similar&&<div className="mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]" data-similar-band>{slots.similar}</div>}
  </main>;
 }
