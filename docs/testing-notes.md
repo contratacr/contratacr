@@ -1010,3 +1010,9 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
 ## 2026-12-10 — Ícono nuevo de «Cómo llegar»
 - «Cómo llegar» usa ahora el rombo de señal de tránsito con la flecha de giro a la derecha, como Google Maps, Waze y Yelp. Reemplaza al ícono de ruta.
 - Aparece en la franja de abajo de la ficha, en la tarjeta de resultados, en la tarjeta sobre el mapa y en Sucursales (src/components/icons/directions-icon.ts).
+
+## 2026-12-10 — «Más restaurantes cerca» con ícono cuando no hay foto
+- El carril al final de la ficha ya no dice «Negocios similares cerca»: lleva el nombre de la sección.
+  - Con nombre en plural: «Más restaurantes cerca», «Más supermercados cerca», «Más bancos y cajeros cerca».
+  - Con nombre en singular: «Más opciones de belleza cerca», «Más opciones de hospedaje cerca».
+- Las tarjetas sin foto real muestran el ícono de la sección (el mismo del encabezado de la ficha) sobre un fondo celeste, con la misma altura que una foto. Así el carril queda parejo, sin fotos inventadas.

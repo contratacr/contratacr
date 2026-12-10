@@ -258,9 +258,16 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,
    // Streamed below the fold (its own Suspense): the section search and its card extras never hold the first byte.
    similar:place.status==='published'&&searchVertical?<Suspense fallback={<SimilarPlacesSkeleton/>}><SimilarPlacesBlock slug={slug} locale={locale} searchVertical={searchVertical} loc={loc}
-    title={loc?(en?'Similar businesses nearby':'Negocios similares cerca'):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
+    // Owner 2026-12-10: named after the section («Más restaurantes cerca»), not the generic «Negocios similares».
+    title={loc?similarTitle(en?place.vertical.nameEn:place.vertical.nameEs,en):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
     moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/></Suspense>:null,
   }}/>{published&&!managesHere&&<PlaceActivityBeacon slug={slug}/>}</DirectoryShell>;
+}
+
+/** «Más restaurantes cerca»: plural section names read as they are; the rest («Belleza», «Lavacar») as «Más opciones de…». */
+function similarTitle(name:string,en:boolean){
+ const n=name.toLowerCase(),plural=/s$/.test(n.split(/[\s,]+/)[0]??"");
+ return en?(plural?`More ${n} nearby`:`More ${n} options nearby`):(plural?`Más ${n} cerca`:`Más opciones de ${n} cerca`);
 }
 
 /** «Negocios similares cerca», streamed: the same section search (edge-cached 10 min, keyed only by the place) and the

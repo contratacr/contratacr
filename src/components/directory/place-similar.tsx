@@ -6,6 +6,7 @@ import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {formatDistance} from './place-card';
 import {ratingNumber,reviewsLabel} from './biz-ui';
 import type {StreetView} from '@/lib/directory/street-view';
+import {SectionIcon} from '@/lib/visuals/section-icon';
 
 /**
  * «Lugares similares cerca» (2026-11-26 redesign, Yelp «People also viewed» model): other published places of the same
@@ -29,9 +30,13 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
     return <li key={item.slug} className="w-[72%] max-w-[260px] shrink-0 snap-start">
      <a href={`${en?'/en':''}/negocios/${item.slug}`} data-similar-place={item.slug} className="group block h-full overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
       {/* Owner 2026-11-27: only real photos of the business; without one the card is text only (no gradient/initial). */}
-      {photo&&<span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
+      {/* Without a real photo (owner 2026-12-10): the section's own icon on its tint, same height as a photo, so the rail
+          reads even (never a stock or invented picture: same icon as the business's header). */}
+      {photo?<span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
        {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route */}
        <img src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"/>
+      </span>:<span className="grid aspect-[16/10] place-items-center bg-[#f1f7fb]" data-similar-icon aria-hidden="true">
+       <SectionIcon vertical={item.vertical.id} size="xl" className="h-20 w-20 rounded-full" glyphClassName="h-9 w-9"/>
       </span>}
       <span className="flex flex-col gap-1 p-3.5">
        <span className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{item.name}</span>
