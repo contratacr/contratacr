@@ -1121,3 +1121,5 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 ## 2026-12-10 — «Buscar en esta zona» sin resultados se amplía
 - En las secciones de negocios, si la zona visible del mapa no tiene nada, se busca alrededor del mismo centro: hasta 10 km (más o menos un cantón), luego 25 km y luego 60 km. El conteo dice «No hay en esta zona · los más cercanos, hasta X km».
 - Pendiente: el botón «Ver más» de esa lista ampliada vuelve a usar la zona original. La búsqueda de profesionales (/buscar) todavía no tiene esta ampliación.
+
+- Nivel de precio: el filtro sigue con signos de colón (₡ a ₡₡₡₡). En Restaurantes y Cafés agrega el monto aproximado por persona (menos de ₡5 000, ₡5 000 a ₡10 000, ₡10 000 a ₡20 000, más de ₡20 000). En Hospedaje, por noche (menos de ₡30 000 hasta más de ₡120 000).
