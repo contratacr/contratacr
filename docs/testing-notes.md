@@ -858,3 +858,6 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Pines iguales por categoría
 - Mapa de una sección (ej. /restaurantes): todos los pines llevan el ícono de la sección (tenedor y cuchillo); ya no cambia por subcategoría (plato, gorro de chef). Filtrado a una subcategoría (ej. Pizza), todos llevan el de esa subcategoría. Los pines con número son grupos de varios negocios cercanos (al acercar el mapa se separan).
+
+## 2026-12-09 · Ícono de «Cómo llegar»
+- Todos los botones «Cómo llegar» (tarjetas, tarjeta del mapa, ficha del negocio, sucursales) usan el ícono de ruta (dos puntos unidos por un camino) en vez de la flecha.
