@@ -1138,3 +1138,7 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 - Qué probar en un teléfono (390 px): sin dobles bordes junto a las bandas grises, filas tocables de al menos 44 px, texto sin cortar, y que en computadora no cambie nada.
 
 - Reseñas: ya no se pregunta «¿Ha sido cliente de…?». Se muestra directo «Deje su reseña de {nombre}» con las estrellas, en negocios y en profesionales.
+
+## 2026-12-10 — Factura electrónica «Próximamente»
+- Mientras se constituye la sociedad, Pro sigue funcionando. Factura electrónica (Mi empresa › Facturación, el paso «Hacienda» de una factura e Integraciones › Hacienda) muestra «Factura electrónica · Próximamente». Las facturas normales, los PDF y los pagos siguen igual.
+- Las cuentas internas @contratacr.test (por ejemplo e2e.pro) siguen viendo las pantallas reales para las pruebas con Hacienda. La demostración ve «Próximamente».

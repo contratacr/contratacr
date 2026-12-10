@@ -2,6 +2,7 @@
 import {templatePartCount} from '@/lib/pro/template-parts';
 import {DocumentBrandingSettings} from './document-branding';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
+import {EinvoiceGate} from './einvoice-gate';
 import dynamic from 'next/dynamic';
 import {reconnectingImport} from '@/lib/reconnecting-import';
 import {useLocale} from 'next-intl';
@@ -126,7 +127,7 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='contabilidad'&&user&&<CompanyAccounting key={user.id}/>}
    {view==='cobros'&&user&&<PaymentReconciliation key={user.id}/>}
    {view==='documentos'&&user&&<DocumentBrandingSettings key={user.id}/>}
-   {view==='facturacion'&&user&&<CompanyEinvoice key={user.id}/>}
+   {view==='facturacion'&&user&&<EinvoiceGate><CompanyEinvoice key={user.id}/></EinvoiceGate>}
    {view==='casos'&&user&&<CompanyPortfolio key={user.id}/>}
    {view==='ayuda'&&user&&<ProHelpCenter key={user.id}/>}
    {view==='formacion'&&user&&<ProTraining key={user.id}/>}

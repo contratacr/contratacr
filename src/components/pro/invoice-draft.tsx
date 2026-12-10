@@ -8,6 +8,7 @@ import {Modal} from '@/components/ui/modal';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {InvoicePayments} from './invoice-payments';
 import {InvoiceEinvoice} from './invoice-einvoice';
+import {EinvoiceGate} from './einvoice-gate';
 import {InvoiceDelivery} from './invoice-delivery';
 import {InvoicePaymentLinkStep} from './payment-link-panel';
 import {InvoiceDetailEditor} from './invoice-detail-editor';
@@ -49,7 +50,7 @@ export function InvoiceDraftAction({kind,sourceId,disabled=false,secondary=true}
  {parentMounted&&mine&&params.get('factura')&&<InvoiceDraftEditor key={kind+':'+sourceId} kind={kind} sourceId={sourceId}/>}</>;
 }
 type DraftEditorProps={kind?:InvoiceSourceKind;sourceId?:string;onSaved?:(draft:InvoiceDraft)=>void};
-export function InvoiceDraftEditor(props:DraftEditorProps){const params=useProSearchParams(),id=params.get('factura')??'nueva';if(id!=='nueva'&&params.get('pagosFactura')===id)return <InvoicePayments id={id}/>;if(id!=='nueva'&&params.get('fiscalFactura')===id)return <InvoiceEinvoice id={id}/>;if(id!=='nueva'&&params.get('cobroFactura')===id)return <InvoicePaymentLinkStep id={id}/>;return <InvoiceArchiveGate id={params.get('factura')??'nueva'}>{onCreated=>params.get('detalleFactura')==='1'?<InvoiceDetailEditor onSaved={props.onSaved}/>:<InvoiceDraftForm {...props} onCreated={onCreated}/>}</InvoiceArchiveGate>;}
+export function InvoiceDraftEditor(props:DraftEditorProps){const params=useProSearchParams(),id=params.get('factura')??'nueva';if(id!=='nueva'&&params.get('pagosFactura')===id)return <InvoicePayments id={id}/>;if(id!=='nueva'&&params.get('fiscalFactura')===id)return <EinvoiceGate><InvoiceEinvoice id={id}/></EinvoiceGate>;if(id!=='nueva'&&params.get('cobroFactura')===id)return <InvoicePaymentLinkStep id={id}/>;return <InvoiceArchiveGate id={params.get('factura')??'nueva'}>{onCreated=>params.get('detalleFactura')==='1'?<InvoiceDetailEditor onSaved={props.onSaved}/>:<InvoiceDraftForm {...props} onCreated={onCreated}/>}</InvoiceArchiveGate>;}
 function InvoiceDraftForm({kind='work',sourceId='',onSaved,onCreated}:DraftEditorProps&{onCreated:(id:string)=>Promise<void>}){
  const en=useLocale()==='en',params=useProSearchParams(),id=params.get('factura')||'nueva';
  const t=useCallback((es:string,eng:string)=>en?eng:es,[en]);

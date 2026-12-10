@@ -8,6 +8,7 @@ import {blankEmisor,emisorSettingsSchema,type EmisorSettings} from '@/lib/pro/in
 import {einvoiceSettingsReadSchema} from '@/lib/pro/integrations/hacienda/api';
 import {AiSettingsPanel} from './ai-assistant';
 import {HaciendaCredentialsPanel} from './hacienda-credentials';
+import {EinvoiceGate} from './einvoice-gate';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 /**
@@ -68,7 +69,7 @@ export function CompanyIntegrations(){
    <div className="flex flex-wrap items-center gap-2"><Button type="button" variant="secondary" data-integration-test disabled={busy!==null} onClick={()=>void test(provider)}>{busy===provider.id+':test'?t('Probando…','Testing…'):t('Probar conexión','Test connection')}</Button>
     {provider.connection.lastTestAt&&<span data-integration-last-test={provider.connection.lastTestOk?'ok':'fail'} className="text-xs text-[#52627a]">{t('Última prueba: ','Last test: ')}{when(provider.connection.lastTestAt)} · {provider.connection.lastTestOk?t('correcta','passed'):t('falló','failed')}</span>}</div>
    {message?.provider===provider.id&&<p role="status" data-integration-test-result={message.ok?'ok':'fail'} className={'text-sm '+(message.ok?'text-green-800':'text-red-700')}>{message.text}</p>}
-   {provider.id==='hacienda'&&<HaciendaCredentialsPanel onChanged={()=>void load()}/>}
+   {provider.id==='hacienda'&&<EinvoiceGate><HaciendaCredentialsPanel onChanged={()=>void load()}/></EinvoiceGate>}
    {provider.id==='ai'&&<AiSettingsPanel/>}
    {provider.id==='tilopay'&&<PaymentOptions provider={provider} busy={busy!==null} onSave={config=>post(provider.id,{action:'save_config',provider:provider.id,revision:provider.connection.revision,config})}/>}
   </section>)}
