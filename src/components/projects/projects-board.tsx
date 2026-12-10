@@ -7,7 +7,9 @@ import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback } from "@/components/marketplace/feed-loading";
-import type { FeedPage } from "@/lib/marketplace/feed";
+import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
+import { BoardFilters, categoryGroup, zoneGroup } from "@/components/marketplace/board-filters";
+import { SOLICITUDES_FILTROS_DESDE } from "@/lib/marketplace/filtros-por-volumen";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -457,6 +459,9 @@ export function ProjectsBoard({
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q")?.trim() ?? "");
   const [lugar, setLugar] = useState(() => searchParams.get("location")?.trim() ?? "");
+  // Con el directorio encendido (test): un solo botón «Filtros», y solo cuando ya hay suficientes solicitudes.
+  const filtrosEnHoja = siteFeatures.directorySections.length > 0;
+  const [categoria, setCategoria] = useState(() => filtrosEnHoja ? searchParams.get("categoria")?.trim() || "all" : "all");
   // La misma línea de arriba que Empleos y Promociones: aparece al bajar, no
   // desde el primer momento. Proyectos la traía siempre puesta y de otro gris,
   // así que la misma barra se veía distinta según la sección.
@@ -472,11 +477,12 @@ export function ProjectsBoard({
       if (q) params.set("q", q); else params.delete("q");
       const donde = lugar.trim();
       if (donde) params.set("location", donde); else params.delete("location");
+      if (filtrosEnHoja) { if (categoria !== "all") params.set("categoria", categoria); else params.delete("categoria"); }
       const cadena = params.toString();
       reemplazarDireccionSiCambia(`${window.location.pathname}${cadena ? `?${cadena}` : ""}`);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [query, lugar]);
+  }, [query, lugar, categoria, filtrosEnHoja]);
   // La ficha que se ve a la derecha en computadora. Llegando por
   // /solicitudes/[id] es esa; si no, la primera de la lista.
   const [elegidoId, setElegidoId] = useState<string | null>(detalle?.id ?? null);
@@ -496,7 +502,7 @@ export function ProjectsBoard({
   // between SSR and hydration must not change the initial text.
   const [ahora, setAhora] = useState(() => Date.parse(initialFeed?.asOf ?? "") || 0);
   useEffect(() => { queueMicrotask(() => setAhora(Date.now())); }, []);
-  const feed=useMarketplaceFeed("proyectos",detalle?undefined:initialFeed,{q:query,location:lugar,published:publicado},locale);
+  const feed=useMarketplaceFeed("proyectos",detalle?undefined:initialFeed,{q:query,location:lugar,published:publicado,categoria},locale);
   const proyectos=useMemo(()=>feed.enabled?feed.items??[]:initialProjects,[feed.enabled,feed.items,initialProjects]);
   const resultTotal=feed.enabled?feed.total:undefined;
   const catalogueSize=feed.enabled?feed.catalogTotal:proyectos.length;
@@ -523,10 +529,11 @@ export function ProjectsBoard({
       // Sin zona escrita, un proyecto «Todo Costa Rica» entra en cualquier
       // búsqueda: no tiene lugar contra el cual comparar.
       if (zona && !(p.location_label ?? "").toLowerCase().includes(zona)) return false;
+      if (categoria !== "all" && p.category_id !== categoria) return false;
       if (!termino) return true;
       return `${p.title} ${p.description} ${p.category_name ?? ""} ${p.location_label ?? ""}`.toLowerCase().includes(termino);
     });
-  }, [ahora, lugar, proyectos, publicado, query,feed.enabled]);
+  }, [ahora, categoria, lugar, proyectos, publicado, query,feed.enabled]);
   const lugaresSugeridos = useMemo(
     () => feed.enabled?feed.locations:[...new Set(proyectos.map((p) => p.location_label?.trim()).filter((v): v is string => Boolean(v)))],
     [proyectos,feed.enabled,feed.locations],
@@ -589,7 +596,8 @@ export function ProjectsBoard({
   // the search, ONE sliding row of filter chips and the two buttons («Mis solicitudes» and «Publicar una solicitud»),
   // in Empleos' order and with its classes (jobs-board.tsx, renderFilters / renderActions). The same chips sit next to
   // the title on computers. The count only shows when something was searched or filtered, like Empleos.
-  const hayFiltro = !!(query.trim() || lugar.trim() || publicado !== "all");
+  // (Esa fila de pastillas es la de producción; con el directorio encendido la reemplaza la hoja de abajo.)
+  const hayFiltro = !!(query.trim() || lugar.trim() || publicado !== "all" || categoria !== "all");
   const servicioElegido = serviciosSugeridos.includes(query.trim()) ? query.trim() : "all";
   const zonas = useMemo(
     () => [...new Set(lugaresSugeridos.map((l) => l.split(",").at(-1)?.trim() ?? "").filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
@@ -629,11 +637,26 @@ export function ProjectsBoard({
       </button>
     </>
   );
+  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("proyectos", proyectos)) : undefined;
+  const grupos = filtrosEnHoja && (catalogueSize >= SOLICITUDES_FILTROS_DESDE || categoria !== "all")
+    ? [...categoryGroup(facets, categoria, setCategoria, locale), ...zoneGroup(facets, lugar, setLugar, locale)]
+    : [];
+  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (lugar.trim() ? 1 : 0);
+  const hoja = grupos.length > 0 ? (
+    <BoardFilters
+      kind="requests"
+      groups={grupos}
+      activeCount={filtrosActivos}
+      total={feed.loading ? undefined : resultTotal ?? filtrados.length}
+      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); } : undefined}
+    />
+  ) : null;
   const limpiarFiltros = (
     <MarketplaceClearFilters
       conSeparador
-      activos={[servicioElegido !== "all", zonaElegida !== "all", publicado !== "all"].filter(Boolean).length}
+      activos={filtrosEnHoja ? filtrosActivos : [servicioElegido !== "all", zonaElegida !== "all", publicado !== "all"].filter(Boolean).length}
       onClear={() => {
+        if (filtrosEnHoja) { setCategoria("all"); setLugar(""); return; }
         if (servicioElegido !== "all") setQuery("");
         if (zonaElegida !== "all") setLugar("");
         setPublicado("all");
@@ -733,9 +756,11 @@ export function ProjectsBoard({
           <>
             {/* 2026-12-10 (owner): pinned like Empleos: search, one sliding row of chips, then the two buttons. */}
             {!dirHeader && <div className="px-4 pb-3">{buscador}</div>}
-            <div data-solicitudes-filtros>
-              <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{filtros}</ScrollRail>
-            </div>
+            {filtrosEnHoja
+              ? hoja && <div data-solicitudes-filtros className="px-4 pb-3">{hoja}</div>
+              : <div data-solicitudes-filtros>
+                  <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{filtros}</ScrollRail>
+                </div>}
             <div data-solicitudes-encabezado className="px-4 pb-3">{acciones}</div>
           </>
         )}
@@ -771,7 +796,7 @@ export function ProjectsBoard({
               </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtros}</div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtrosEnHoja ? hoja : filtros}</div>
           <div className="flex shrink-0 gap-2">{acciones}</div>
         </div>
       </div>
@@ -854,7 +879,7 @@ export function ProjectsBoard({
                     ) : catalogueSize > 0 ? (
                       <button
                         type="button"
-                        onClick={() => { setQuery(""); setLugar(""); setPublicado("all"); }}
+                        onClick={() => { setQuery(""); setLugar(""); setPublicado("all"); setCategoria("all"); }}
                         className="inline-flex items-center justify-center rounded-full border border-[#b9d9e8] bg-white px-5 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"
                       >
                         {copy.verTodos}

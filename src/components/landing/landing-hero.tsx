@@ -13,6 +13,7 @@ import { matchProvinceCanton } from "@/lib/data/cr-geography";
 import { resolveCategoryIntent } from "@/lib/data/categories";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
+import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { RodilloDeEjemplos } from "@/components/landing/rodillo-de-ejemplos";
 import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
@@ -701,7 +702,14 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       search_string: params.get("categoria") ? "category" : params.get("q") ? "text" : "general",
       has_location: params.has("provincia") || params.has("canton") || params.has("lat"),
     });
-    startBusqueda(() => router.push(rutaDeBusqueda(params)));
+    // Only a place word or brand («pulpería», «bac»): the places, with the same location. A picked service stays.
+    const lugares = chosen ? null : exactPlaceHref(service, directorySections, {
+      provinceId: params.get("provincia"),
+      cantonId: params.get("canton"),
+      lat: params.has("lat") ? Number(params.get("lat")) : null,
+      lng: params.has("lng") ? Number(params.get("lng")) : null,
+    });
+    startBusqueda(() => router.push(lugares ?? rutaDeBusqueda(params)));
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {

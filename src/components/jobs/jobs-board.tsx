@@ -6,7 +6,8 @@ import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
-import type { FeedPage } from "@/lib/marketplace/feed";
+import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
+import { BoardFilters, categoryGroup, valueGroup, zoneGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -159,11 +160,14 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   const [workplace, setWorkplace] = useState(() => deLaUrl("workplace", Object.keys(WORKPLACE_TYPES)));
   const [experience, setExperience] = useState(() => deLaUrl("experience", Object.keys(EXPERIENCE_LEVELS)));
   const [employment, setEmployment] = useState(() => deLaUrl("employment", Object.keys(EMPLOYMENT_TYPES)));
+  // Con el directorio encendido (test): un solo botón «Filtros» con su hoja, con Zona y Categoría (10-dic-2026).
+  const filtrosEnHoja = siteFeatures.directorySections.length > 0;
+  const [categoria, setCategoria] = useState(() => filtrosEnHoja ? searchParams.get("categoria")?.trim() || "all" : "all");
   const [ahora, setAhora] = useState(0);
   useEffect(() => { queueMicrotask(() => setAhora(Date.now())); }, []);
   const [selectedId, setSelectedId] = useState(() => searchParams.get("job") ?? searchParams.get("apply") ?? initialSelectedJobId ?? initialJobs[0]?.id ?? "");
 
-  const feed=useMarketplaceFeed("empleos",detailOnly?undefined:initialFeed,{q:query,location:locationFilter,published,workplace,experience,employment},locale);
+  const feed=useMarketplaceFeed("empleos",detailOnly?undefined:initialFeed,{q:query,location:locationFilter,published,workplace,experience,employment,categoria},locale);
   const jobs=useMemo(()=>feed.enabled?feed.items??[]:initialJobs,[feed.enabled,feed.items,initialJobs]);
   const resultTotal=feed.enabled?feed.total:undefined;
 
@@ -187,14 +191,21 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     // Hydration already receives these filters from the URL. Serializing an
     // equivalent query (%20 versus +, for example) would still notify Next and
     // can cancel a detail navigation that the visitor has just started.
-    if ((params.get("q") ?? "") === cleanQuery && (params.get("location") ?? "") === cleanLocation) return;
+    // The sheet filters travel in the address too, so reloading or sharing keeps them.
+    const enDireccion = filtrosEnHoja ? Object.entries({ categoria, experience, employment, workplace, published }) : [];
+    if ((params.get("q") ?? "") === cleanQuery && (params.get("location") ?? "") === cleanLocation
+      && enDireccion.every(([clave, valor]) => (params.get(clave) ?? "all") === valor)) return;
+    for (const [clave, valor] of enDireccion) {
+      if (valor !== "all") params.set(clave, valor);
+      else params.delete(clave);
+    }
     if (cleanQuery) params.set("q", cleanQuery);
     else params.delete("q");
     if (cleanLocation) params.set("location", cleanLocation);
     else params.delete("location");
     const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
     reemplazarDireccionSiCambia(nextUrl);
-  }, [locationFilter, query]);
+  }, [categoria, employment, experience, filtrosEnHoja, locationFilter, published, query, workplace]);
 
   // Los enlaces viejos con ?apply= siguen abriendo el empleo. La postulación
   // vive en /empleos/<id>/postular.
@@ -210,10 +221,11 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     const edad = ahora - new Date(job.created_at).getTime();
     const matchesDate = published === "all" || (ahora > 0 && edad <= Number(published) * 86_400_000);
     return matchesQuery && matchesLocation && matchesDate
+      && (categoria === "all" || job.service_category_id === categoria)
       && (workplace === "all" || job.workplace_type === workplace)
       && (employment === "all" || job.employment_type === employment)
       && (experience === "all" || (job.experience_level ?? "any") === experience);
-  }), [ahora, employment, experience, jobs, locationFilter, published, query, workplace,feed.enabled]);
+  }), [ahora, categoria, employment, experience, jobs, locationFilter, published, query, workplace,feed.enabled]);
 
   // El enlace corto (…/empleos/tecnico-de-redes-d4000000) trae el título y los
   // 8 primeros del id: se resuelve igual que el enlace largo de siempre.
@@ -225,7 +237,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     [jobs,feed.enabled,feed.locations],
   );
   const hasActiveFilters = Boolean(query.trim()) || Boolean(locationFilter)
-    || published !== "all" || workplace !== "all" || experience !== "all" || employment !== "all";
+    || published !== "all" || workplace !== "all" || experience !== "all" || employment !== "all" || categoria !== "all";
 
   function clearSearchAndFilters() {
     setQuery("");
@@ -234,6 +246,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     setWorkplace("all");
     setExperience("all");
     setEmployment("all");
+    setCategoria("all");
     const params = new URLSearchParams(window.location.search);
     params.delete("location");
     const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
@@ -265,7 +278,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       }}
     />
   );
-  // MODALIDAD, TIPO DE EMPLEO Y EXPERIENCIA SE QUEDAN SIEMPRE. No dependen del
+  // SIN EL DIRECTORIO (producción): MODALIDAD, TIPO DE EMPLEO Y EXPERIENCIA SE QUEDAN SIEMPRE. No dependen del
   // volumen: son las tres preguntas que cualquiera se hace al buscar trabajo
   // —¿es remoto?, ¿es de tiempo completo?, ¿me piden experiencia?— y cambian la
   // decisión aunque haya cinco vacantes. La FECHA no: el tablero ya viene
@@ -275,8 +288,9 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   const limpiarFiltros = (
     <MarketplaceClearFilters
       conSeparador
-      activos={[workplace, employment, experience, published].filter((value) => value !== "all").length}
+      activos={[workplace, employment, experience, published, categoria].filter((value) => value !== "all").length}
       onClear={() => {
+        setCategoria("all");
         setWorkplace("all");
         setEmployment("all");
         setExperience("all");
@@ -295,6 +309,28 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       )}
     </>
   );
+  // La hoja: solo los grupos que de verdad parten las vacantes (ver grupoParte), más cualquiera que esté puesto.
+  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("empleos", jobs)) : undefined;
+  const total = facets?.total ?? 0;
+  const grupos = filtrosEnHoja ? [
+    ...zoneGroup(facets, locationFilter, setLocationFilter, locale),
+    ...categoryGroup(facets, categoria, setCategoria, locale),
+    ...valueGroup({ id: "experience", title: copy.experience, attr: "data-experience-option", counts: facets?.experience, total, value: experience, values: Object.keys(EXPERIENCE_LEVELS), allLabel: copy.anyExperience, label: (v) => experienceLevelLabel(v as keyof typeof EXPERIENCE_LEVELS, locale), onChange: setExperience }),
+    ...valueGroup({ id: "employment", title: copy.employmentType, attr: "data-employment-option", counts: facets?.employment, total, value: employment, values: Object.keys(EMPLOYMENT_TYPES), allLabel: copy.anyEmploymentType, label: (v) => employmentTypeLabel(v as keyof typeof EMPLOYMENT_TYPES, locale), onChange: setEmployment }),
+    ...valueGroup({ id: "workplace", title: copy.workplace, attr: "data-workplace-option", counts: facets?.workplace, total, value: workplace, values: Object.keys(WORKPLACE_TYPES), allLabel: copy.anyWorkplace, label: (v) => workplaceTypeLabel(v as keyof typeof WORKPLACE_TYPES, locale), onChange: setWorkplace }),
+    // La fecha no se ofrece en la hoja; solo aparece si llegó puesta en la dirección, para poder quitarla.
+    ...(published !== "all" ? [{ id: "date", title: copy.published, attr: "data-date-option", value: published, none: "all", onChange: setPublished, options: [{ value: "all", label: copy.anyDate }, { value: "1", label: copy.last24Hours }, { value: "7", label: copy.lastWeek }, { value: "30", label: copy.lastMonth }] }] : []),
+  ] : [];
+  const filtrosActivos = [categoria, experience, employment, workplace, published].filter((value) => value !== "all").length + (locationFilter.trim() ? 1 : 0);
+  const hoja = grupos.length > 0 ? (
+    <BoardFilters
+      kind="jobs"
+      groups={grupos}
+      activeCount={filtrosActivos}
+      total={feed.loading ? undefined : resultTotal ?? filtered.length}
+      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setExperience("all"); setEmployment("all"); setWorkplace("all"); setPublished("all"); setLocationFilter(""); } : undefined}
+    />
+  ) : null;
   const renderActions = () => (
     <div className={canPost ? "grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center [&>*]:w-full sm:[&>*]:w-auto" : "flex w-full sm:w-auto"}>
       {canPost && (
@@ -406,7 +442,9 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
         </div>
         {!dirHeader && <div className="px-4 pb-3">{renderSearch()}</div>}
         {/* Una sola línea que se desliza: cuatro filtros no pueden costar cuatro renglones. */}
-        <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{renderFilters()}</ScrollRail>
+        {filtrosEnHoja
+          ? hoja && <div className="px-4 pb-3">{hoja}</div>
+          : <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{renderFilters()}</ScrollRail>}
         <div className="px-4 pb-3" data-testid="jobs-mobile-sticky-actions">{renderActions()}</div>
       </div>
     </section>
@@ -442,7 +480,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
               </span>
             )}
           </div>
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{renderFilters()}</div>
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtrosEnHoja ? hoja : renderFilters()}</div>
           <div className="flex shrink-0 gap-2">{renderActions()}</div>
         </div>
       </div>

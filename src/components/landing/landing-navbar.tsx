@@ -53,6 +53,7 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
+import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
@@ -635,7 +636,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const pathname = usePathname();
   const currentSearchParams = useParametrosDeBusqueda();
   // Directory on: group names come from the group tree (lib/directory/group-tree.ts).
-  const arbol = useSiteFeatures().directorySections.length > 0;
+  const { directorySections } = useSiteFeatures();
+  const arbol = directorySections.length > 0;
   // En /buscar el campo de la barra nace YA con lo que dice la dirección. Antes
   // nacía vacío y un efecto lo llenaba tras el primer pintado: se veía el texto
   // de ayuda («Servicio») y un instante después el oficio buscado. El efecto de
@@ -1486,7 +1488,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       has_location: params.has("provincia") || params.has("canton") || params.has("lat") || params.has("lng"),
       source: "navbar",
     });
-    const destination = rutaDeBusqueda(params);
+    // Only a place word or brand («pulpería», «bac»): the places, with the same location. A picked service stays.
+    const lugares = servicioElegido ? null : exactPlaceHref(svc, directorySections, {
+      provinceId: params.get("provincia"),
+      cantonId: params.get("canton"),
+      lat: activeCurrentCoords?.latitude,
+      lng: activeCurrentCoords?.longitude,
+    });
+    const destination = lugares ?? rutaDeBusqueda(params);
     const target = new URL(destination, window.location.origin);
     const currentQuery = new URLSearchParams(window.location.search);
     target.searchParams.sort(); currentQuery.sort();

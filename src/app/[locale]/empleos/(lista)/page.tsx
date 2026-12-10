@@ -6,6 +6,7 @@ import { type JobPost } from "@/lib/jobs";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { cargarCandidato } from "@/lib/jobs/candidato-server";
+import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import type { Candidato } from "@/components/jobs/candidato-context";
 
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function JobsPage({searchParams}:{searchParams:Promise<Reco
   try {
     const params=await searchParams;const locale=await getLocale();const db=await createClient();const user=await safeGetUser(db);
     const [feed,{data:professional},candidato]=await Promise.all([
-      marketplacePage("empleos",{q:params.q,location:params.location,published:params.published,workplace:params.workplace,experience:params.experience,employment:params.employment},user?.id,locale,{selectedId:params.job??params.apply}),
+      marketplacePage("empleos",{q:params.q,location:params.location,published:params.published,workplace:params.workplace,experience:params.experience,employment:params.employment,categoria:sitemapSections().length?params.categoria:undefined},user?.id,locale,{selectedId:params.job??params.apply}),
       user?db.from("professionals").select("id").eq("profile_id",user.id).maybeSingle():Promise.resolve({data:null}),
       cargarCandidato(db,user?.id),
     ]);

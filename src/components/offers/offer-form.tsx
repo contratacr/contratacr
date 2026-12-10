@@ -247,6 +247,12 @@ const OFFER_FORM_COPY = {
   },
 } as const;
 
+// Con el directorio encendido (test), lo que clasifica una promoción se llama «Categoría», no «Servicio» (10-dic-2026).
+const CATEGORY_COPY = {
+  es: { service: "Categoría", filaServicio: "Categoría", selectService: "Seleccione una categoría", serviceNotFound: "No encontramos esa categoría.", serviceError: "Seleccione una categoría de ContrataCR de las sugerencias." },
+  en: { service: "Category", filaServicio: "Category", selectService: "Select a category", serviceNotFound: "We could not find that category.", serviceError: "Select a ContrataCR category from the suggestions." },
+} as const;
+
 function RequiredLabel({ children }: { children: React.ReactNode }) {
   return <span>{children} <span className="text-red-500">*</span></span>;
 }
@@ -278,7 +284,10 @@ function pareceVacante(texto: string): boolean {
 export function OfferForm({ professionalId, serviceOptions, backHref = "/promociones", initialOffer = null, initialFiles, presentation = "page", onSaved, onCancel }: OfferFormProps) {
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const locale = marketplaceLocale(useLocale());
-  const copy = OFFER_FORM_COPY[locale];
+  const asCategory = useSiteFeatures().directorySections.length > 0;
+  const copy = asCategory
+    ? { ...OFFER_FORM_COPY[locale], ...CATEGORY_COPY[locale] } as unknown as (typeof OFFER_FORM_COPY)[typeof locale]
+    : OFFER_FORM_COPY[locale];
   const localeCode = locale === "en" ? "en-US" : "es-CR";
   const editing = Boolean(initialOffer?.id);
   const router = useRouter();

@@ -1,0 +1,43 @@
+import { resolveLocation } from "@/lib/data/location-search";
+import { stripSearchNoise } from "@/lib/directory/vertical-vocabulary";
+import { directorySectionHref, type DirectoryLocation } from "@/lib/search/directory-search";
+
+// Apart from directory-search.ts so that file does not pull the district tables into every screen that imports it.
+
+// HOME AND NAVBAR (owner, 2026-12-10): those two match services before places, so «pulpería» opened Supermercados,
+// «la bomba» Bombas de agua and «bac» dance classes. When the WHOLE search is one of these place words or brands, it
+// opens the places. A short explicit list on purpose: with any other word, or a word that also names a trade
+// («bomba», «panadería», «veterinaria», «pintura»), the search stays as it was.
+const EXACT_PLACE_WORDS: Record<string, readonly string[]> = {
+  bancos: ["banco", "bancos", "cajero", "cajeros", "cajero automatico", "cajeros automaticos", "atm", "bac", "bac credomatic", "bn", "bcr", "banco nacional", "banco de costa rica", "banco popular", "scotiabank", "davivienda", "promerica"],
+  gasolineras: ["gasolinera", "gasolineras", "gasolineria", "gasolina", "la bomba", "bomba de gasolina", "servicentro", "servicentros", "estacion de servicio"],
+  farmacias: ["farmacia", "farmacias", "farmasia", "botica", "boticas", "drogueria", "droguerias", "fischel", "farmacia fischel", "farmacia sucre"],
+  pulperias: ["pulperia", "pulperias", "pulperida", "pulpe", "pulpes", "minisuper", "minisupers", "mini super", "abastecedor", "abastecedores"],
+  supermercados: ["supermercado", "supermercados", "super", "super mercado", "automercado", "auto mercado", "pali", "maxi pali", "maxipali", "masxmenos", "mas x menos", "walmart", "megasuper", "mega super", "perimercados", "pricesmart", "price smart"],
+  restaurantes: ["soda", "sodas", "restaurante", "restaurantes", "restaurant"],
+  cafes: ["cafeteria", "cafeterias", "bar", "bares"],
+  ferreterias: ["ferreteria", "ferreterias", "epa", "el lagar"],
+  hospedaje: ["hotel", "hoteles", "hostal", "hostales", "hostel", "motel", "moteles"],
+  parqueos: ["parqueo", "parqueos"],
+  "centros-comerciales": ["centro comercial", "centros comerciales", "mall", "malls"],
+};
+/** Short names the section page would not find as text. */
+const PLACE_WORD_QUERY: Record<string, string> = { bn: "banco nacional" };
+const LEADING_ARTICLE = /^(?:el|la|los|las|un|una|unos|unas) /;
+
+/**
+ * Section page for a search that is ONLY a place word or brand («la pulpería», «bac cerca de mí», «banco en Heredia»),
+ * or null. A place typed in the search wins over `location` (the location field).
+ */
+export function exactPlaceHref(text: string, enabled: readonly string[], location: DirectoryLocation = {}): string | null {
+  const full = stripSearchNoise(text, false);
+  const bare = stripSearchNoise(text);
+  for (const word of [bare, bare.replace(LEADING_ARTICLE, "")]) {
+    const section = enabled.find((s) => EXACT_PLACE_WORDS[s]?.includes(word));
+    if (!section) continue;
+    const typed = full === bare ? null : resolveLocation(full.slice(bare.length + " en ".length));
+    const where = !typed ? location : typed.type === "province" ? { provinceId: typed.id } : { provinceId: typed.provinceId, cantonId: typed.id };
+    return directorySectionHref(section, PLACE_WORD_QUERY[word] ?? word, where);
+  }
+  return null;
+}

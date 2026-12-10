@@ -263,6 +263,12 @@ const JOB_POST_COPY = {
 
 type JobPostCopy = (typeof JOB_POST_COPY)[keyof typeof JOB_POST_COPY];
 
+// Con el directorio encendido (test), lo que clasifica una vacante se llama «Categoría», no «Servicio» (10-dic-2026).
+const CATEGORY_COPY = {
+  es: { step: "Puesto y categoría", service: "Categoría del empleo", filaServicio: "Categoría", serviceError: "Elija la categoría de la vacante." },
+  en: { step: "Job title and category", service: "Job category", filaServicio: "Category", serviceError: "Choose the category for this job." },
+} as const;
+
 function initialLocation(locationLabel?: string | null) {
   if (!locationLabel) return { province: "", canton: "" };
   const normalized = locationLabel.toLocaleLowerCase("es-CR");
@@ -403,7 +409,11 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
   const router = useRouter();
   useBarraAccionFija();
   const locale = marketplaceLocale(useLocale());
-  const copy = JOB_POST_COPY[locale];
+  const base = JOB_POST_COPY[locale];
+  const { step, ...categoryCopy } = CATEGORY_COPY[locale];
+  const copy = useSiteFeatures().directorySections.length > 0
+    ? { ...base, ...categoryCopy, pasos: [step, ...base.pasos.slice(1)] } as unknown as JobPostCopy
+    : base;
   const savedLocation = initialLocation(initialJob?.location_label);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");

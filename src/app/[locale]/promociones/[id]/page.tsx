@@ -29,6 +29,7 @@ import {
   type ProfessionalOffer,
 } from "@/lib/offers";
 import { marketplaceLocale, offerTypeLabel } from "@/lib/marketplace-copy";
+import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -54,6 +55,7 @@ const COPY = {
     available: "disponibles",
     rowType: "Tipo",
     rowService: "Servicio",
+    rowCategory: "Categoría",
     rowLocation: "Ubicación",
     rowValid: "Vigencia",
     untilSoldOut: "Hasta agotar existencias",
@@ -73,6 +75,7 @@ const COPY = {
     available: "available",
     rowType: "Type",
     rowService: "Service",
+    rowCategory: "Category",
     rowLocation: "Location",
     rowValid: "Valid until",
     untilSoldOut: "While supplies last",
@@ -210,7 +213,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
   const before = formatOfferBeforePrice(offer, locale);
   const filasDeDatos: Array<[string, string]> = ([
     [copy.rowType, offerTypeLabel(offer.offer_type, locale)] as [string, string],
-    ...(offer.service_label ? [[copy.rowService, offer.service_label] as [string, string]] : []),
+    ...(offer.service_label ? [[sitemapSections().length > 0 ? copy.rowCategory : copy.rowService, offer.service_label] as [string, string]] : []),
     [copy.rowLocation, offer.location_label || copy.wholeCountry],
     [copy.rowValid, offer.valid_until ? new Intl.DateTimeFormat(dateLocale, { day: "numeric", month: "long", year: "numeric" }).format(new Date(`${offer.valid_until}T12:00:00`)) : copy.untilSoldOut] as [string, string],
     ...(offer.quantity_available != null ? [[copy.rowAvailable, `${offer.quantity_available}`] as [string, string]] : []),

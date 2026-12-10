@@ -1,0 +1,108 @@
+"use client";
+import { useState } from "react";
+import { Check } from "lucide-react";
+import { useLocale } from "next-intl";
+import { ChipSheet, FiltersButton, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
+import { PROVINCES } from "@/lib/data/cr-geography";
+import { getCategoryLabel } from "@/lib/data/categories";
+import { grupoParte } from "@/lib/marketplace/filtros-por-volumen";
+import type { FeedFacets } from "@/lib/marketplace/feed";
+
+export type BoardFilterOption = { value: string; label: string; /** Value of the data-* hook when it differs from `value`. */ hook?: string };
+export type BoardFilterGroup = {
+  id: string;
+  title: string;
+  /** Name of the data attribute on each option («data-category-option»). */
+  attr: string;
+  value: string;
+  options: BoardFilterOption[];
+  onChange: (value: string) => void;
+  /** The value that means «no filter». */
+  none: string;
+};
+
+/**
+ * The ONE «Filtros» button of Empleos, Promociones and Solicitudes (owner 2026-12-10), on phones and computers: the same
+ * button and sheet as the directory results. Every tap applies at once; «Ver N resultados» only closes the sheet.
+ */
+export function BoardFilters({ kind, groups, activeCount, total, onClear }: {
+  kind: string;
+  groups: BoardFilterGroup[];
+  activeCount: number;
+  /** Results with the current filters; undefined while they load. */
+  total: number | undefined;
+  /** Missing = nothing to clear. */
+  onClear?: () => void;
+}) {
+  const en = useLocale() === "en";
+  const [open, setOpen] = useState(false);
+  const title = en ? "Filters" : "Filtros";
+  const count = total == null ? null : String(total).replace(/\B(?=(\d{3})+(?!\d))/g, en ? "," : ".");
+  const see = count == null
+    ? (en ? "Show results" : "Ver resultados")
+    : en ? `Show ${count} ${total === 1 ? "result" : "results"}` : `Ver ${count} ${total === 1 ? "resultado" : "resultados"}`;
+  return (
+    <>
+      <FiltersButton kind={kind} count={activeCount} label={title} onOpen={() => setOpen(true)} />
+      {open && (
+        <ChipSheet title={title} onClose={() => setOpen(false)} footer={<SheetFooter clear={en ? "Clear" : "Limpiar"} onClear={onClear} seeLabel={see} onSee={() => setOpen(false)} />}>
+          {groups.map((group) => (
+            <SheetGroup key={group.id} id={group.id} title={group.title}>
+              {group.options.map((option) => {
+                const active = group.value === option.value;
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    aria-pressed={active}
+                    // Tapping the chosen option again removes it.
+                    onClick={() => group.onChange(active ? group.none : option.value)}
+                    className={sheetOption(active)}
+                    {...{ [group.attr]: option.hook ?? option.value }}
+                  >
+                    {active && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
+                    <span className="break-words">{option.label}</span>
+                  </button>
+                );
+              })}
+            </SheetGroup>
+          ))}
+        </ChipSheet>
+      )}
+    </>
+  );
+}
+
+/** «Categoría», only if it splits the results or is already chosen. */
+export function categoryGroup(facets: FeedFacets | undefined, value: string, onChange: (value: string) => void, locale: string): BoardFilterGroup[] {
+  const active = value !== "all";
+  if (!active && !grupoParte(facets?.categoria, facets?.total ?? 0)) return [];
+  const en = locale === "en";
+  const ids = [...new Set([...Object.keys(facets?.categoria ?? {}), ...(active ? [value] : [])])];
+  const options = ids.map((id) => ({ value: id, label: getCategoryLabel(id, locale) })).sort((a, b) => a.label.localeCompare(b.label, en ? "en" : "es"));
+  return [{ id: "category", title: en ? "Category" : "Categoría", attr: "data-category-option", value, none: "all", onChange, options: [{ value: "all", label: en ? "Any category" : "Cualquier categoría" }, ...options] }];
+}
+
+/** «Zona»: provinces with publications. It writes the same place filter as the search field. */
+export function zoneGroup(facets: FeedFacets | undefined, location: string, onChange: (location: string) => void, locale: string): BoardFilterGroup[] {
+  const typed = location.trim();
+  if (!typed && !grupoParte(facets?.zona, facets?.total ?? 0)) return [];
+  const en = locale === "en";
+  const chosen = PROVINCES.find((p) => p.name.toLocaleLowerCase("es-CR") === typed.toLocaleLowerCase("es-CR"));
+  const options: BoardFilterOption[] = PROVINCES
+    .filter((p) => (facets?.zona[p.name] ?? 0) > 0 || p.id === chosen?.id)
+    .map((p) => ({ value: p.name, label: p.name, hook: p.id }));
+  // A place typed in the search that is not a province (a canton) also shows as chosen.
+  if (typed && !chosen) options.unshift({ value: typed, label: typed });
+  return [{ id: "province", title: en ? "Area" : "Zona", attr: "data-province-option", value: chosen?.name ?? typed, none: "", onChange, options: [{ value: "", label: en ? "Whole country" : "Todo el país", hook: "all" }, ...options] }];
+}
+
+/** A group with fixed values (experience, job type...): only the values with publications, plus the chosen one. */
+export function valueGroup({ id, title, attr, counts, total, value, values, allLabel, label, onChange }: {
+  id: string; title: string; attr: string; counts: Record<string, number> | undefined; total: number; value: string;
+  values: string[]; allLabel: string; label: (value: string) => string; onChange: (value: string) => void;
+}): BoardFilterGroup[] {
+  if (value === "all" && !grupoParte(counts, total)) return [];
+  const shown = values.filter((v) => (counts?.[v] ?? 0) > 0 || v === value);
+  return [{ id, title, attr, value, none: "all", onChange, options: [{ value: "all", label: allLabel }, ...shown.map((v) => ({ value: v, label: label(v) }))] }];
+}

@@ -1315,3 +1315,29 @@ Qué revisar:
 - En producción (directorio apagado) también aplican las palabras nuevas de servicios y que «cerca de mí» se ignore.
 
 Pendiente de decisión: en portada y barra superior, «pulpería», «bar», «mall» o «cajero» todavía caen en un servicio parecido en vez de la sección de lugares.
+
+## 2026-12-10 — Búsquedas: palabra de lugar abre los lugares
+
+- Con el directorio encendido, en la portada y en la barra superior, escribir solo una palabra o marca de lugar («pulpería», «la bomba», «bac», «bn», «banco en Heredia», «farmacia 24 horas») y dar Enter o «Buscar» abre esa sección conservando la ubicación; con más palabras («bomba de agua», «banco de sangre») o al elegir un servicio de la lista, la búsqueda sigue como antes.
+
+## 2026-12-10 — Filtros según lo que hay; «Categoría» en empleos y promociones
+
+Solo con el directorio encendido (test). Producción queda igual.
+
+Qué revisar:
+
+- /empleos, /promociones y /solicitudes, en teléfono y computadora: un solo botón «Filtros» con el número de filtros puestos. La hoja trae «Limpiar» y «Ver N resultados» (en computadora sale centrada).
+- Un grupo sale solo si tiene al menos dos opciones con publicaciones y ninguna llega al 85 %. Un filtro puesto siempre se ve.
+- Empleos: Zona, Categoría y Experiencia. «Tipo de empleo» y «Modalidad» solo si reparten (con los datos de producción no saldrían). La fecha solo si llega en la dirección (`?published=7`).
+- Promociones: Ordenar, Categoría, Zona y Tipo (Servicio / Producto). «Solo con descuento» solo si llega en la dirección (`?descuento=1`).
+- Solicitudes: sin botón mientras haya menos de 10 (el buscador sigue). Desde 10: Categoría y Zona. Ya no están las pastillas «Servicio» y «Nuevas».
+- Recargar o compartir la dirección conserva los filtros (`categoria`, `location`, `tipo`, `experience`, `employment`, `workplace`).
+- Publicar y editar empleo y promoción: el campo y el resumen dicen «Categoría»; el primer paso del empleo es «Puesto y categoría». Ficha de una promoción: «Categoría».
+- Restaurantes, farmacias, supermercados y demás comercios ya se podían elegir en esos dos formularios; no cambió.
+- «¿Qué servicio necesita?» (solicitud) y los «Servicios» de un profesional siguen igual.
+
+Pruebas por actualizar (no se editaron):
+
+- borrador-sin-sesion.spec.ts 105: `getByText("Seleccione un servicio")` pasa a «Seleccione una categoría» con el directorio encendido.
+- marketplace-editors.spec.ts 197: el mismo cambio.
+- Marcadores: `[data-chip-row="jobs|offers|requests"] [data-chip="filters"]` (hay uno de teléfono y uno de computadora; usar el visible), `[data-filter-group="sort|category|province|type|experience|employment|workplace|discount|date"]`, `[data-type-option]`, `[data-experience-option]`, `[data-employment-option]`, `[data-workplace-option]`. `[data-solicitudes-filtros]` no existe con menos de 10 solicitudes.

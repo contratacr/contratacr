@@ -5,7 +5,8 @@ import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
-import type { FeedPage } from "@/lib/marketplace/feed";
+import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
+import { BoardFilters, categoryGroup, valueGroup, zoneGroup, type BoardFilterGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -22,7 +23,7 @@ import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { OfferThumbnail } from "@/components/offers/offer-thumbnail";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Check, MapPin, Menu, Store } from "lucide-react";
+import { CalendarDays, MapPin, Menu, Store } from "lucide-react";
 import { HeaderAccountLink } from "@/components/landing/landing-navbar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { Link } from "@/i18n/navigation";
@@ -44,6 +45,7 @@ import {
   formatOfferBeforePrice,
   formatOfferPrice,
   offerDiscountPercent,
+  OFFER_TYPES,
   type ProfessionalOffer,
 } from "@/lib/offers";
 import { ScrollRail } from "@/components/ui/scroll-rail";
@@ -57,9 +59,6 @@ import { CABECERA_BOTON, CABECERA_FILA, CABECERA_GLIFO } from "@/components/layo
 import { useAvisoPerfilProfesional } from "@/components/marketplace/use-aviso-perfil-profesional";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
-import { ChipSheet, FiltersButton, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
-import { PROVINCES } from "@/lib/data/cr-geography";
-import { getCategoryLabel } from "@/lib/data/categories";
 
 type Props = {
   offers: ProfessionalOffer[];
@@ -89,6 +88,8 @@ const OFFERS_COPY = {
     lastMonth: "Último mes",
     offerType: "Tipo de promoción",
     anyType: "Cualquier tipo",
+    type: "Tipo",
+    typeShort: { service_offer: "Servicio", product: "Producto", package: "Paquete" },
     myOffers: "Mis promociones",
     publishOffer: "Publicar promoción",
     offers: "Promociones",
@@ -114,21 +115,12 @@ const OFFERS_COPY = {
     view: (title: string) => `Ver ${title}`,
     availableUntil: "Disponible hasta",
     untilSoldOut: "Hasta agotar existencias",
-    filters: "Filtros",
     sort: "Ordenar",
     sortRecent: "Más recientes",
     sortDiscount: "Mayor descuento",
     sortEnds: "Vencen pronto",
-    category: "Categoría",
-    anyCategory: "Cualquier categoría",
-    province: "Provincia",
-    anyProvince: "Todo el país",
     discount: "Descuento",
-    anyPrice: "Con o sin descuento",
     withDiscount: "Solo con descuento",
-    clear: "Limpiar",
-    seeResults: "Ver resultados",
-    seeN: (n: number) => `Ver ${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ${n === 1 ? "resultado" : "resultados"}`,
   },
   en: {
     location: "Location",
@@ -142,6 +134,8 @@ const OFFERS_COPY = {
     lastMonth: "Past month",
     offerType: "Promotion type",
     anyType: "Any type",
+    type: "Type",
+    typeShort: { service_offer: "Service", product: "Product", package: "Package" },
     myOffers: "My promotions",
     publishOffer: "Post a promotion",
     offers: "Promotions",
@@ -167,21 +161,12 @@ const OFFERS_COPY = {
     view: (title: string) => `View ${title}`,
     availableUntil: "Available until",
     untilSoldOut: "While supplies last",
-    filters: "Filters",
     sort: "Sort",
     sortRecent: "Most recent",
     sortDiscount: "Biggest discount",
     sortEnds: "Ending soon",
-    category: "Category",
-    anyCategory: "Any category",
-    province: "Province",
-    anyProvince: "Whole country",
     discount: "Discount",
-    anyPrice: "With or without discount",
     withDiscount: "Discounted only",
-    clear: "Clear",
-    seeResults: "Show results",
-    seeN: (n: number) => `Show ${String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} ${n === 1 ? "result" : "results"}`,
   },
 } satisfies Record<MarketplaceLocale, Record<string, unknown>>;
 
@@ -213,15 +198,17 @@ export function OffersBoard({
   const [locationFilter, setLocationFilter] = useState(initialLocation);
   // Los dos filtros de producción: tipo de promoción y fecha. Ver la nota en
   // Empleos: se fueron junto con los chips de servicio y no debían.
-  const [tipo, setTipo] = useState("all");
-  const [published, setPublished] = useState("all");
-  // Filtros de Promociones (2026-12-10, con el directorio encendido = test): en el teléfono UN botón «Filtros» con su
-  // hoja, como los demás listados. Categoría, descuento y orden viajan en la dirección, como la búsqueda y el lugar.
+  // Filtros de Promociones (2026-12-10, con el directorio encendido = test): UN botón «Filtros» con su hoja, en
+  // teléfono y computadora. Categoría, tipo, descuento y orden viajan en la dirección, como la búsqueda y el lugar.
   const filtrosEnHoja = siteFeatures.directorySections.length > 0;
+  const [tipo, setTipo] = useState(() => {
+    const valor = searchParams.get("tipo") ?? "";
+    return filtrosEnHoja && Object.hasOwn(OFFER_TYPES, valor) ? valor : "all";
+  });
+  const [published, setPublished] = useState("all");
   const [categoria, setCategoria] = useState(() => searchParams.get("categoria")?.trim() || "all");
   const [orden, setOrden] = useState(() => searchParams.get("orden")?.trim() || "recent");
   const [descuento, setDescuento] = useState(() => searchParams.get("descuento") === "1" ? "1" : "all");
-  const [hojaAbierta, setHojaAbierta] = useState(false);
   const [ahora, setAhora] = useState(0);
   useEffect(() => { queueMicrotask(() => setAhora(Date.now())); }, []);
   const [selectedId, setSelectedId] = useState(
@@ -257,6 +244,10 @@ export function OffersBoard({
       else params.delete("location");
       if (categoria !== "all") params.set("categoria", categoria);
       else params.delete("categoria");
+      if (filtrosEnHoja) {
+        if (tipo !== "all") params.set("tipo", tipo);
+        else params.delete("tipo");
+      }
       if (descuento === "1") params.set("descuento", "1");
       else params.delete("descuento");
       if (orden !== "recent") params.set("orden", orden);
@@ -266,7 +257,7 @@ export function OffersBoard({
     }, 300);
 
     return () => window.clearTimeout(timer);
-  }, [categoria, descuento, locationFilter, orden, query]);
+  }, [categoria, descuento, filtrosEnHoja, locationFilter, orden, query, tipo]);
   const filtered = useMemo(() => {
     if(feed.enabled)return offers;
     const needle = deferredQuery.trim().toLocaleLowerCase("es-CR");
@@ -326,6 +317,7 @@ export function OffersBoard({
     const params = new URLSearchParams(window.location.search);
     params.delete("location");
     params.delete("categoria");
+    params.delete("tipo");
     params.delete("descuento");
     params.delete("orden");
     const nextUrl = `${window.location.pathname}${params.toString() ? `?${params.toString()}` : ""}${window.location.hash}`;
@@ -385,64 +377,26 @@ export function OffersBoard({
       )}
     </>
   );
-  // Lo que la hoja ofrece: solo grupos con datos detrás. La provincia usa el mismo filtro de lugar del buscador.
-  const provinciaElegida = PROVINCES.find((p) => p.name.toLocaleLowerCase("es-CR") === locationFilter.trim().toLocaleLowerCase("es-CR"))?.name ?? "";
-  const etiquetaDeServicio = (id: string) => publishServiceOptions.find((o) => o.value === id)?.label ?? getCategoryLabel(id, locale);
-  const categorias = [...new Set([...(feed.enabled ? feed.categories : [...new Set(offers.map((o) => o.service_category_id).filter((v): v is string => Boolean(v)))]), ...(categoria !== "all" ? [categoria] : [])])]
-    .map((id) => ({ id, label: etiquetaDeServicio(id) }))
-    .sort((a, b) => a.label.localeCompare(b.label, locale === "en" ? "en" : "es"));
-  const ordenes: Array<[string, string]> = [["recent", copy.sortRecent], ["descuento", copy.sortDiscount], ["vence", copy.sortEnds]];
-  const conFecha = conFiltroDeFecha(feed.enabled ? feed.catalogTotal : offers.length);
-  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (descuento === "1" ? 1 : 0) + (published !== "all" ? 1 : 0);
-  const algoQueLimpiar = filtrosActivos > 0 || orden !== "recent";
-  const limpiarFiltros = () => { setCategoria("all"); setDescuento("all"); setOrden("recent"); setPublished("all"); setLocationFilter(""); };
-  const marca = <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />;
-  const opcion = (activa: boolean, alTocar: () => void, texto: string, dato: Record<string, string>) => (
-    <button type="button" aria-pressed={activa} onClick={alTocar} className={sheetOption(activa)} {...dato}>{activa && marca}<span className="break-words">{texto}</span></button>
-  );
-  const renderFiltrosEnHoja = () => (
-    <>
-      <FiltersButton kind="offers" count={filtrosActivos} label={copy.filters} onOpen={() => setHojaAbierta(true)} />
-      {hojaAbierta && (
-        <ChipSheet
-          title={copy.filters}
-          onClose={() => setHojaAbierta(false)}
-          footer={<SheetFooter clear={copy.clear} onClear={algoQueLimpiar ? limpiarFiltros : undefined} seeLabel={feed.loading ? copy.seeResults : copy.seeN(resultTotal ?? filtered.length)} onSee={() => setHojaAbierta(false)} />}
-        >
-          <SheetGroup id="sort" title={copy.sort}>
-            {ordenes.map(([valor, texto]) => <span key={valor} className="contents">{opcion(orden === valor, () => setOrden(valor), texto, { "data-sort-option": valor })}</span>)}
-          </SheetGroup>
-          {categorias.length > 1 && (
-            <SheetGroup id="category" title={copy.category}>
-              {opcion(categoria === "all", () => setCategoria("all"), copy.anyCategory, { "data-category-option": "all" })}
-              {categorias.map((c) => <span key={c.id} className="contents">{opcion(categoria === c.id, () => setCategoria(categoria === c.id ? "all" : c.id), c.label, { "data-category-option": c.id })}</span>)}
-            </SheetGroup>
-          )}
-          <SheetGroup id="province" title={copy.province}>
-            {opcion(!locationFilter.trim(), () => setLocationFilter(""), copy.anyProvince, { "data-province-option": "all" })}
-            {PROVINCES.map((p) => <span key={p.id} className="contents">{opcion(provinciaElegida === p.name, () => setLocationFilter(provinciaElegida === p.name ? "" : p.name), p.name, { "data-province-option": p.id })}</span>)}
-          </SheetGroup>
-          <SheetGroup id="discount" title={copy.discount}>
-            {opcion(descuento === "1", () => setDescuento(descuento === "1" ? "all" : "1"), copy.withDiscount, { "data-discount-option": "1" })}
-          </SheetGroup>
-          {conFecha && (
-            <SheetGroup id="date" title={copy.date}>
-              {([["all", copy.anyDate], ["1", copy.last24Hours], ["7", copy.lastWeek], ["30", copy.lastMonth]] as Array<[string, string]>).map(([valor, texto]) => <span key={valor} className="contents">{opcion(published === valor, () => setPublished(valor), texto, { "data-date-option": valor })}</span>)}
-            </SheetGroup>
-          )}
-        </ChipSheet>
-      )}
-    </>
-  );
-  // En computadora, los mismos grupos como pastillas de la barra.
-  const renderFiltrosEnBarra = () => (
-    <>
-      <MarketplaceFilterChip label={copy.sort} value={orden} onChange={setOrden} options={ordenes} />
-      {categorias.length > 1 && <MarketplaceFilterChip label={copy.category} value={categoria} onChange={setCategoria} options={[["all", copy.anyCategory], ...categorias.map((c): [string, string] => [c.id, c.label])]} />}
-      <MarketplaceFilterChip label={copy.province} value={provinciaElegida || "all"} onChange={(valor) => setLocationFilter(valor === "all" ? "" : valor)} options={[["all", copy.anyProvince], ...PROVINCES.map((p): [string, string] => [p.name, p.name])]} />
-      <MarketplaceFilterChip label={copy.discount} value={descuento} onChange={setDescuento} options={[["all", copy.anyPrice], ["1", copy.withDiscount]]} />
-      {renderFilters()}
-    </>
+  // La hoja: Ordenar siempre; Categoría, Zona y Tipo solo si parten las promociones (ver grupoParte) o están puestos.
+  const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("promociones", offers)) : undefined;
+  const grupos: BoardFilterGroup[] = filtrosEnHoja ? [
+    { id: "sort", title: copy.sort, attr: "data-sort-option", value: orden, none: "recent", onChange: setOrden, options: [{ value: "recent", label: copy.sortRecent }, { value: "descuento", label: copy.sortDiscount }, { value: "vence", label: copy.sortEnds }] },
+    ...categoryGroup(facets, categoria, setCategoria, locale),
+    ...zoneGroup(facets, locationFilter, setLocationFilter, locale),
+    ...valueGroup({ id: "type", title: copy.type, attr: "data-type-option", counts: facets?.tipo, total: facets?.total ?? 0, value: tipo, values: Object.keys(OFFER_TYPES), allLabel: copy.anyType, label: (v) => copy.typeShort[v as keyof typeof OFFER_TYPES], onChange: setTipo }),
+    // «Solo con descuento» ya no se ofrece; si llegó en la dirección, se ve para poder quitarlo.
+    ...(descuento === "1" ? [{ id: "discount", title: copy.discount, attr: "data-discount-option", value: descuento, none: "all", onChange: setDescuento, options: [{ value: "1", label: copy.withDiscount }] }] : []),
+  ] : [];
+  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0);
+  const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setLocationFilter(""); };
+  const hoja = (
+    <BoardFilters
+      kind="offers"
+      groups={grupos}
+      activeCount={filtrosActivos}
+      total={feed.loading ? undefined : resultTotal ?? filtered.length}
+      onClear={filtrosActivos > 0 || orden !== "recent" ? limpiarFiltros : undefined}
+    />
   );
 
   const renderActions = () => (
@@ -524,7 +478,7 @@ export function OffersBoard({
           </div>
           {!dirHeader && <div className="px-4 pb-3">{renderSearch()}</div>}
           {filtrosEnHoja
-            ? <div className="px-4 pb-3">{renderFiltrosEnHoja()}</div>
+            ? <div className="px-4 pb-3">{hoja}</div>
             : hayFiltros && <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{renderFilters()}</ScrollRail>}
           <div className="px-4 pb-3" data-testid="offers-mobile-sticky-actions">
             {renderActions()}
@@ -563,7 +517,7 @@ export function OffersBoard({
             )}
           </div>
           {filtrosEnHoja
-            ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{renderFiltrosEnBarra()}</div>
+            ? <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{hoja}</div>
             : hayFiltros && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{renderFilters()}</div>}
           <div className="flex shrink-0 gap-2">{renderActions()}</div>
         </div>

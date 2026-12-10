@@ -41,8 +41,8 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // transformed ancestor turns «fixed» into «relative to it» — the sheet opened below the screen, only its dimmer showed.
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
  // fixed under the scrolling groups.
- return createPortal(<div className="fixed inset-0 z-[100] flex items-end bg-black/45" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-  <div onClick={e=>e.stopPropagation()} className="flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543]" data-chip-sheet>
+ return createPortal(<div className="fixed inset-0 z-[100] flex items-end bg-black/45 lg:z-[1400] lg:items-center lg:justify-center lg:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
+  <div onClick={e=>e.stopPropagation()} className="flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
    <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4"><h2 className="text-[18px] font-extrabold">{title}</h2>
     <button type="button" onClick={onClose} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa]"><X className="h-5 w-5" aria-hidden="true"/></button></div>
    <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer?'pb-3':'pb-[calc(env(safe-area-inset-bottom)+88px)]'}`}>{children}</div>
