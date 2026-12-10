@@ -1345,3 +1345,7 @@ Pruebas por actualizar (no se editaron):
 - El buscador dice «¿Qué necesita hoy?» (portada, barra, Categorías).
 
 - Perfil: si abajo solo está el botón de cotización (sin Llamar), dice «Solicitar cotización» completo; junto a Llamar sigue «Cotizar».
+
+## 2026-12-10 — «Cómo llegar» en perfiles; negocios en «Ver todo en la zona»
+- Perfil de profesional: en vez de los íconos de Maps y Waze entre las redes, un botón «Cómo llegar» que abre la ventana para elegir Google Maps o Waze. Solo sale si el profesional tiene un lugar fijo en el mapa. Specs que usen [data-directions-provider] con el directorio encendido: usar [data-pro-directions].
+- «Ver todo en {provincia o cantón}»: los negocios ahora salen siempre junto a los profesionales (antes a veces no alcanzaba el tiempo).

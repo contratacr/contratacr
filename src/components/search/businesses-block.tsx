@@ -1,7 +1,8 @@
 import {directorySectionHref,directorySectionLabel,suggestDirectorySections,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras} from '@/lib/directory/card-extras';
-import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
+import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem} from '@/lib/directory/search-schemas';
+import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
 
 /**
@@ -57,16 +58,21 @@ export async function loadZoneBusinessMix(sections:readonly string[],locale:stri
   const picked=ZONE_SECTIONS.filter(s=>sections.includes(s));
   const pages=await Promise.all(picked.map(async section=>{
    const base=directorySectionHref(section,'',location);
-   const params=Object.fromEntries(new URLSearchParams(base.split('?')[1]??'')) as Record<string,string>;
-   params.limit='3';
-   const page=await loadDirectorySearch(section as Parameters<typeof loadDirectorySearch>[0],params).catch(()=>null);
-   return page&&page.ok?page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place').slice(0,3):[];
-  }));
+   const params=new URLSearchParams(base.split('?')[1]??'');
+   params.set('vertical',section);params.set('limit','3');params.set('sort','best_rated');
+   // The list only (no facets), edge-cached 10 min: the full section search of six sections did not fit the time limit,
+   // so the businesses showed up one visit and not the next (owner 2026-12-10).
+   const {parsed}=parseSectionParams(params);
+   if(!parsed.ok)return [];
+   const r=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:null,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
+    p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:null,p_limit:3},{freshSeconds:600});
+   return r.error||!r.data?[]:(r.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place').slice(0,3);
+  }).map(p=>Promise.race([p.catch(()=>[] as PlaceSearchItem[]),new Promise<PlaceSearchItem[]>(r=>setTimeout(()=>r([]),3500))])));
   const items:PlaceSearchItem[]=[];
   for(let r=0;r<3;r++)for(const list of pages){const it=list[r];if(it&&items.length<SHOWN*2)items.push(it);}
   if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
   return {section:'zona',label:locale==='en'?'Businesses':'Negocios',href:'',total:items.length,items,extras};
  })().catch(()=>null);
- return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),1800))]);
+ return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),5000))]);
 }

@@ -1,4 +1,7 @@
-import type { CSSProperties } from 'react';
+'use client';
+import { useState, type CSSProperties } from 'react';
+import { DirectionsSheet } from '@/components/directory/card-directions';
+import { DirectionsIcon } from '@/components/icons/directions-icon';
 import { publicWorkplaces, directionsUrl, wazeUrl, type PublicWorkplace } from '@/lib/public-workplaces';
 /**
  * Compact navigation controls share the social row; each provider keeps its own destination chooser.
@@ -27,4 +30,26 @@ export function WorkplaceDirections({ places, english = false }: { places?: Publ
       <div className="absolute right-0 z-20 mt-2 w-56 max-w-[calc(100vw-4rem)] shadow-lg divide-y divide-[#eef2f6] rounded-xl border border-[#e5e7eb] bg-white px-3 text-left">{locations.map(w => <a key={`${w.lat},${w.lng}`} href={url(w)!} target="_blank" rel="noopener noreferrer" className="block min-h-11 py-3 text-sm text-[#162543]"><span className="font-semibold">{w.name || name}</span>{w.address && <span className="mt-1 block break-words text-xs text-[#68778d]">{w.address}</span>}</a>)}</div>
     </details>
   ))}</>;
+}
+
+/**
+ * Directory on (owner 2026-12-10): one «Cómo llegar» button next to the address, not Maps/Waze icons among the social
+ * networks. It opens the same sheet as the business pages. Only for a professional with a fixed public place on the map
+ * (publicWorkplaces): someone who only works at the client's place shows nothing.
+ */
+export function WorkplaceDirectionsButton({ places, english = false }: { places?: PublicWorkplace[]; english?: boolean }) {
+  const locations = publicWorkplaces(places);
+  const [open, setOpen] = useState<number | null>(null);
+  if (!locations.length) return null;
+  const label = english ? 'Directions' : 'Cómo llegar';
+  const current = open === null ? null : locations[open];
+  return <>
+    {locations.map((w, i) => (
+      <button key={`${w.lat},${w.lng}`} type="button" data-pro-directions onClick={() => setOpen(i)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 py-2 text-sm font-bold text-[#162543] hover:border-[#009FD9]">
+        <DirectionsIcon className="h-4 w-4 shrink-0" aria-hidden />
+        <span className="break-words">{locations.length > 1 && w.name ? `${label}: ${w.name}` : label}</span>
+      </button>
+    ))}
+    {current && <DirectionsSheet name={current.name || label} maps={{ google: directionsUrl(current)!, waze: wazeUrl(current)! }} en={english} withMap={false} onClose={() => setOpen(null)} />}
+  </>;
 }

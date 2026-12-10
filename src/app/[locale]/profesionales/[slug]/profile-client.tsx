@@ -2,7 +2,7 @@
 import { useSiteFeatures } from "@/components/site-features";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
-import { WorkplaceDirections } from "@/components/professionals/workplace-directions";
+import { WorkplaceDirections, WorkplaceDirectionsButton } from "@/components/professionals/workplace-directions";
 import { serviceModalities } from "@/components/professionals/service-modalities";
 import type { CoverageArea } from "@/lib/public-workplaces";
 
@@ -882,7 +882,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               <Icon className="h-4 w-4" />
             </a>
           ))}
-          <WorkplaceDirections places={professional.workplaces} english={locale === "en"}/>
+          {yelpOn ? <WorkplaceDirectionsButton places={professional.workplaces} english={locale === "en"}/> : <WorkplaceDirections places={professional.workplaces} english={locale === "en"}/>}
         </div>
       ) : null}
     </div>
