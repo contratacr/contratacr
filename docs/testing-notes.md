@@ -883,3 +883,8 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Encabezado de cada ficha: el nombre va en una sola línea. Si es largo, la letra se achica hasta 14 px; solo si aun así no cabe, pasa a dos líneas (nunca se corta con «…»).
 - Probar: un perfil con nombre largo (JVR TECHNICAL SOLUTIONS), un perfil con teléfono y la ficha de un restaurante con WhatsApp, teléfono y ubicación.
 - La franja de abajo del perfil ya no se esconde al hacer scroll: queda siempre visible en el teléfono (antes aparecía solo después de pasar la tarjeta «Pida precio y disponibilidad»).
+
+## 2026-12-10 — Primera tarjeta del perfil sin repetidos (teléfono)
+- Se quitó la foto de la tarjeta cuando ya sale en la portada.
+- El título dice solo los servicios (ya no «· 3 zonas de servicio»: las zonas están en la línea de ubicación).
+- Se quitaron los botones WhatsApp, «Más información» y Compartir (están abajo, en las pestañas y en «…»). Quedan solo Llamar, cuando abajo sale «Cotizar», y Sitio web si tiene.
