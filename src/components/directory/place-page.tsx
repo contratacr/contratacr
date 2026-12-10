@@ -390,10 +390,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {/* The search's «Recientes» lists the businesses opened, like the profiles (owner 2026-11-26). */}
   <RecordRecentVisit surface="negocios" visita={{id:`lugar:${place.slug}`,titulo:place.name,subtitulo:[vertical,place.address.adminArea2].filter(Boolean).join(' · '),imagen:photos[0]?.url,iniciales:place.name.slice(0,2).toUpperCase(),href:`${en?'/en':''}/negocios/${place.slug}`}}/>
 
-  {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name, rating, «Ver las N
-      fotos» and round Guardar/Compartir; the bar shows the name once the cover is gone. */}
+  {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name and rating; tapping it opens
+      the photos large; the bar shows the name once the cover is gone. */}
   {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
-   alt={coverPhoto.caption??place.name} name={place.name} photos={photos.length}
+   alt={coverPhoto.caption??place.name} name={place.name} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
 />
    <CoverTitleSwap name={place.name}/></>}

@@ -889,3 +889,4 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - El título dice solo los servicios (ya no «· 3 zonas de servicio»: las zonas están en la línea de ubicación).
 - Se quitaron los botones WhatsApp, «Más información» y Compartir (están abajo, en las pestañas y en «…»). Quedan solo Llamar, cuando abajo sale «Cotizar», y Sitio web si tiene.
 - Perfil de profesional: se quitaron los botones Guardar y Compartir de encima de la foto de portada; quedan solo en «…», como en las fichas de negocios.
+- Portada (profesionales y negocios): se quitó el botón «Ver las N fotos». Al tocar la foto se abre en grande, con flechas si hay varias. Revisar specs que usen [data-cover-photos].

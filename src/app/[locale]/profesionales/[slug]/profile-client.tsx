@@ -722,10 +722,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const serviciosDelPerfil = ((professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : []) as string[])
     .filter((id, i, all) => !!id && all.indexOf(id) === i);
   const servicioElegido = activeCategory && serviciosDelPerfil.includes(activeCategory) ? activeCategory : serviciosDelPerfil[0];
-  const verTrabajos = () => {
-    setActiveTab("casos");
-    requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
   const destacados: Highlight[] = !yelpOn ? [] : [
     ...(professional.verificationStatus === "verified" ? [{ key: "verified", icon: <BadgeCheck />, label: enLocale ? "Verified identity" : "Identidad verificada" }] : []),
     ...(expYears > 0 ? [{ key: "years", icon: <Briefcase />, label: enLocale ? `${expYears} years of experience` : `${expYears} ${expYears === 1 ? "año" : "años"} de experiencia` }] : []),
@@ -988,8 +984,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryDesktop}
-                photos={fotosDeTrabajo.length}
-                onPhotos={verTrabajos}
+                photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
               />
               <CoverTitleSwap name={displayName.primaryMobile} />
