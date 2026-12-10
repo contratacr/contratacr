@@ -51,9 +51,12 @@ const DEMO_BLOCKED_PRO =
   /^\/api\/pro\/(?:team|team-roles|project-invitation|work-client-invitations|invoice-delivery|marketing|marketing-confirm|marketing-lists|marketing-unsubscribe|social|social-content|esign|payment-links|pay|payment-plan-reminders|quote-link|schedule-links|bid-portal-links|purchase-order-vendor-links|po-portal|sub-portal|company-email-tools|correos-prueba|company-site-domain|connectors|integrations|oauth|einvoice|invoice-einvoice|notification-channels|appointment-reminders|work-messages|work-message-files|request-followups|lead-followups|review-replies|promotions|ads-tracking|contact-form|identity-lookup|editions|subcontractors|company-support|ai|ai-meetings|ai-takeoff-review|daily-log-autofill|catalog-clipper)(?:\/|$)/;
 
 /** True when a write in the demo session must be refused (see DEMO_BLOCKED_PRO). The demo route itself is allowed. */
+// 2026-12-10 (owner, «solo para visualizarlo»): the demo is READ-ONLY. Every write is refused, so the shared sample
+// company always looks the same for the next visitor and no nightly reset is needed. DEMO_BLOCKED_PRO stays as the
+// documented list of what can never be allowed even if edits come back.
 export function isDemoBlockedWrite(method: string, path: string): boolean {
   if (method === "GET" || method === "HEAD" || method === "OPTIONS") return false;
   if (path === "/api/pro/demo") return false;
-  if (!path.startsWith("/api/pro/")) return path.startsWith("/api/") && !/^\/api\/(?:analytics|client-error|attribution)(?:\/|$)/.test(path);
-  return DEMO_BLOCKED_PRO.test(path);
+  if (/^\/api\/(?:analytics|client-error|attribution)(?:\/|$)/.test(path)) return false;
+  return path.startsWith("/api/") || DEMO_BLOCKED_PRO.test(path);
 }

@@ -956,3 +956,10 @@ En teléfono, la barra superior muestra «← Título» (vuelve a la pantalla an
 
 ## 2026-12-10 — Menú: «Herramientas» abre la lista Pro
 - Con Pro encendido (test), «Herramientas» del menú ☰ ya no despliega Cotizaciones/Currículum/Carta: abre /herramientas, con los cinco grupos y la demostración. Con sesión iniciada lleva a Mi panel → Herramientas. En producción no cambia nada.
+
+## 2026-12-10 — Demostración Pro de solo lectura y logo para volver a ContrataCR
+- La demostración es de solo lectura: se puede recorrer todo, pero cualquier cambio (crear, editar o borrar) responde «Esta es una demostración: puede recorrer todo, pero los cambios no se guardan. Cree su cuenta gratis…». Así la empresa de ejemplo siempre se ve igual y no hace falta restaurarla cada noche.
+- El aviso de arriba ahora dice: «Demostración con datos de ejemplo: recorra todo con libertad, los cambios no se guardan.»
+- Espacio Pro: el logo de arriba lleva a la portada de ContrataCR (en teléfono y computadora).
+- Probar: entrar a la demo, intentar crear un cliente (debe salir el aviso), tocar el logo (va a la portada) y salir de la demostración.
+- Revisar antes de prod: alguna vista Pro que lea datos con POST quedaría bloqueada en la demo; si aparece, agregarla a la lista permitida en src/lib/pro/demo.ts.

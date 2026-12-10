@@ -89,7 +89,7 @@ export function ProFrame({tab,labels,subtitle,navigating,jobRoute=false,children
   {/* Mobile (2026-11-26): one header row at 390 px (symbol + «Pro» + the five icons); a running timer takes its own row.
       The only way back is the button next to the section title. */}
   <header style={{paddingTop:"var(--ccr-safe-top, env(safe-area-inset-top))"}} className="border-b border-[#e5e7eb] bg-white"><div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
-   <div className="flex shrink-0 items-center gap-2 sm:gap-3"><ContrataCRMark className="sm:hidden"/><span className="hidden sm:inline-flex"><ContrataCRLogo/></span><span className="rounded-lg bg-[#eaf7fb] px-2 py-1 text-sm font-bold text-[#008bb5]">Pro</span></div>
+   <div className="flex shrink-0 items-center gap-2 sm:gap-3">{/* The logo goes back to ContrataCR (owner 2026-12-10, «opción de volver a ContrataCR»): a full page load, since the Pro space runs in its own Worker. */}<a href={en?'/en':'/'} aria-label={en?'Go to ContrataCR':'Ir a ContrataCR'} data-pro-home-link className="inline-flex items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]"><ContrataCRMark className="sm:hidden"/><span className="hidden sm:inline-flex"><ContrataCRLogo/></span></a><span className="rounded-lg bg-[#eaf7fb] px-2 py-1 text-sm font-bold text-[#008bb5]">Pro</span></div>
    <div className="order-last w-full empty:hidden lg:order-none lg:ml-auto lg:w-auto"><RunningTimerIndicator/></div>
    <div className="flex items-center gap-1 sm:gap-2"><ProQuickMenus/><NotificationBell/><ProBlockedNavigationNotice/></div>
   </div></header>

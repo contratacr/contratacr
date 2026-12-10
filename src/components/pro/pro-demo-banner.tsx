@@ -10,7 +10,7 @@ export async function ProDemoBanner() {
   const en = (await getLocale()) === "en";
   return (
     <div data-pro-demo-banner role="status" className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-[#162543] px-4 py-2 text-center text-[14px] leading-5 text-white">
-      <span className="break-words">{en ? "You are viewing a demo with sample data." : "Está viendo una demostración con datos de ejemplo."}</span>
+      <span className="break-words">{en ? "Demo with sample data: look around freely, changes are not saved." : "Demostración con datos de ejemplo: recorra todo con libertad, los cambios no se guardan."}</span>
       <form method="post" action="/api/pro/demo">
         <input type="hidden" name="accion" value="salir" />
         <input type="hidden" name="idioma" value={en ? "en" : "es"} />
