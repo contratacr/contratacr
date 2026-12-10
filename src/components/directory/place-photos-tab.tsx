@@ -68,6 +68,5 @@ export function PlaceMenuFallback({link,slug,vertical,locale,viewer,manageHref}:
    {!prices&&!viewer.isManager&&<PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={false} vertical={vertical} category="menu" label={t('Agregar foto del menú','Add a menu photo')}/>}
    {manageHref&&<a href={manageHref} data-place-menu-owner className={`inline-flex min-h-11 items-center rounded-full border border-[#162543] px-5 text-sm font-semibold text-[#162543] hover:bg-[#F7FAFC] ${ring}`}>{prices?t('Suba sus precios','Upload your prices'):t('Suba su menú','Upload your menu')}</a>}
   </div>
-  <p className="text-xs text-[#68778d]">{t('Se abre en otro sitio. ContrataCR no controla ese contenido.','Opens on another site. ContrataCR does not control that content.')}</p>
  </section>;
 }

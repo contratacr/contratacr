@@ -1430,3 +1430,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Reseña: «¿Ya tiene cuenta? Iniciar sesión»
 - Sin sesión, escriba una reseña y toque «Publicar»: además de Google, Apple y correo sale «Iniciar sesión». Al entrar vuelve a la ficha y la reseña se publica sola.
+
+## 2026-12-10 · Menú sin el aviso de sitio externo
+- Bajo «Ver menú en…» ya no sale «Se abre en otro sitio…».
