@@ -834,3 +834,6 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Sin resultados: el mensaje y debajo, en su propia franja, la tarjeta «¿Ofrece este servicio?».
 - Además: sin chip «Calificación» (Ordenar → Mejor calificados lo cubre) ni «Provincia» (la ubicación va en el buscador); ambos reaparecen solo si ya vienen activos en la URL.
 - PENDIENTE antes de prod: actualizar tests/e2e/pro-dir-filters-rating-price.spec.ts (espera los chips de calificación y promociones).
+
+## 2026-12-09 · Tarjetas del mapa: pin al instante
+- Teléfono, mapa de resultados (negocios y profesionales): al deslizar las tarjetas, el pin de la tarjeta del centro se marca durante el deslizamiento (antes esperaba a que el carrusel se detuviera). El mapa se mueve al pin solo cuando la tarjeta se detiene. Tocar un pin sigue llevando el carrusel a su tarjeta sin marcar los pines intermedios.

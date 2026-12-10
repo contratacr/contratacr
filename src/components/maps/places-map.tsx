@@ -337,6 +337,14 @@ export function PlacesMap({
     setCardId(id);
     setCardAway(false);
   };
+  // Swiping the pin cards: the pin under the middle card lights up at once (same look as the selection, no pan).
+  const previewCard = (id: string) => {
+    const ctx = ctxRef.current;
+    if (!ctx || ctx.active === id) return;
+    if (ctx.active) setActive(ctx, ctx.active, false);
+    ctx.active = id;
+    setActive(ctx, id, true);
+  };
   const selectCardRef = useRef(selectCard);
   useEffect(() => { selectCardRef.current = selectCard; });
   // «Buscar en esta zona»: shown after a move by the person on THIS map (`key`); «Buscando…» until the new results arrive.
@@ -622,6 +630,7 @@ export function PlacesMap({
           away={cardAway}
           containerRef={frameRef}
           onSelect={selectCard}
+          onPreview={previewCard}
           onClose={closeCard}
           onOpen={(item) => { closeCard(); window.location.assign(item.href); }}
           onReveal={revealPin}

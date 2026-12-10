@@ -79,6 +79,7 @@ export function MapResultCarousel({
   items,
   activeId,
   onSelect,
+  onPreview,
   onOpen,
   onClose,
   onReveal,
@@ -91,6 +92,8 @@ export function MapResultCarousel({
   activeId: string | null;
   /** The person swiped to another card. */
   onSelect: (id: string) => void;
+  /** Swiping: light up this pin now (no pan, no selection yet). */
+  onPreview?: (id: string) => void;
   onOpen: (item: MapCardItem) => void;
   /** Closed from here (the sheet was raised, Escape). */
   onClose: () => void;
@@ -112,10 +115,12 @@ export function MapResultCarousel({
   const activeRef = useRef(activeId);
   const onCloseRef = useRef(onClose);
   const onSelectRef = useRef(onSelect);
+  const onPreviewRef = useRef(onPreview);
   useEffect(() => {
     activeRef.current = activeId;
     onCloseRef.current = onClose;
     onSelectRef.current = onSelect;
+    onPreviewRef.current = onPreview;
   });
   // Shown once the sheet has reached its peek stop (or right away when it was already there); `bottom` keeps the card
   // 12px above the sheet's top edge. Both are set from callbacks (sheet events, timers), never during render.
@@ -212,24 +217,40 @@ export function MapResultCarousel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, shown, activeId]);
 
+  // Card nearest to the middle of the scroller right now.
+  const centerCardId = () => {
+    const scroller = scrollerRef.current;
+    if (!scroller) return null;
+    const center = scroller.scrollLeft + scroller.clientWidth / 2;
+    let best: HTMLElement | null = null;
+    let dist = Infinity;
+    for (const el of scroller.querySelectorAll<HTMLElement>("[data-map-card]")) {
+      const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
+      if (d < dist) { dist = d; best = el; }
+    }
+    return best?.dataset.mapCard ?? null;
+  };
+  // Owner 2026-12-09 («dura mucho el cambiar el pin»): while the finger swipes, the pin of the card in the middle lights
+  // up at once (one check per frame); the selection and the map pan still wait for the scroll to settle.
+  const previewFrameRef = useRef<number | null>(null);
+  const previewedRef = useRef<string | null>(null);
   // Swipe: when the scroll settles, the card in the middle is the selection.
   const onScroll = () => {
+    if (previewFrameRef.current == null && Date.now() - programmaticAtRef.current >= 700) {
+      previewFrameRef.current = window.requestAnimationFrame(() => {
+        previewFrameRef.current = null;
+        const id = centerCardId();
+        if (id && id !== previewedRef.current) { previewedRef.current = id; onPreviewRef.current?.(id); }
+      });
+    }
     if (settleRef.current) window.clearTimeout(settleRef.current);
     settleRef.current = window.setTimeout(() => {
       settleRef.current = null;
       if (Date.now() - programmaticAtRef.current < 700) return;
-      const scroller = scrollerRef.current;
-      if (!scroller) return;
-      const center = scroller.scrollLeft + scroller.clientWidth / 2;
-      let best: HTMLElement | null = null;
-      let dist = Infinity;
-      for (const el of scroller.querySelectorAll<HTMLElement>("[data-map-card]")) {
-        const d = Math.abs(el.offsetLeft + el.offsetWidth / 2 - center);
-        if (d < dist) { dist = d; best = el; }
-      }
-      const id = best?.dataset.mapCard;
+      const id = centerCardId();
+      previewedRef.current = null;
       if (id && id !== activeRef.current) onSelectRef.current(id);
-    }, 110);
+    }, 90);
   };
 
   if (!open || !shown) return <style dangerouslySetInnerHTML={{ __html: CAROUSEL_CSS }} />;

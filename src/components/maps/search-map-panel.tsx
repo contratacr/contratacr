@@ -407,6 +407,15 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     setCardAway(false);
     labelsRef.current?.schedule();
   }
+  // Swiping the pin cards: the pin under the middle card lights up at once (no pan; the selection waits for the settle).
+  function previewCard(proId: string) {
+    const prev = cardIdRef.current;
+    if (prev === proId) return;
+    if (prev) setPinActive(prev, false);
+    cardIdRef.current = proId;
+    setPinActive(proId, true);
+    labelsRef.current?.schedule();
+  }
   function closeCard() {
     if (!cardIdRef.current) return;
     setPinActive(cardIdRef.current, false);
@@ -680,6 +689,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
           away={cardAway}
           containerRef={wrapRef}
           onSelect={selectCard}
+          onPreview={previewCard}
           onClose={closeCard}
           onOpen={(item) => { closeCard(); router.push(item.href); }}
           onReveal={revealPin}
