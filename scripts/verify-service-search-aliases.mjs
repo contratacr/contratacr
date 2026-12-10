@@ -185,3 +185,15 @@ test("sales wording does not take over neighbouring services", () => {
   }
   api.setCustomCategories(approved);
 });
+
+test("car alarms and home alarms reach different services", () => {
+  api.setCustomCategories([...approved, { id: "alarmas", label: "Alarmas para casas y negocios", groupId: "hogar" }, { id: "alarmas_para_vehiculos", label: "Alarmas para vehículos", groupId: "automotriz" }]);
+  const cases = [
+    ["alarma de carro", "alarmas_para_vehiculos"], ["alarma para carro", "alarmas_para_vehiculos"],
+    ["instalar alarma al carro", "alarmas_para_vehiculos"], ["alarma de moto", "alarmas_para_vehiculos"],
+    ["car alarm", "alarmas_para_vehiculos"], ["alarma de casa", "alarmas"], ["alarma para negocio", "alarmas"],
+    ["instalación de alarmas", "alarmas"], ["alarmas contra robo", "alarmas"], ["monitoreo de alarmas", "monitoreo_alarmas"],
+  ];
+  for (const [query, id] of cases) assert.equal(api.searchCategories(query)[0]?.id, id, query);
+  api.setCustomCategories(approved);
+});

@@ -134,7 +134,7 @@ export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = {
   ventanas_puertas: ["ventaneria", "ventaneria de aluminio"],
   vidrieria: ["puertas de baño", "puertas de ducha"],
   unhas: ["manicura", "manicure y pedicure", "pedicure", "pedicura"],
-  alarmas: ["alarmas contra robo", "alarma antirrobo"],
+  alarmas: ["alarmas contra robo", "alarma antirrobo", "instalacion de alarmas", "alarma para casa", "alarma de casa", "alarma para negocio", "alarma residencial", "home alarm"],
   control_acceso: ["control de accseso"],
   bombas_agua: ["sistemas de bombeo", "sistema de bombeo"],
   monitoreo_alarmas: ["respuesta armada inmediata", "respuesta ante activacion de alarmas"],
@@ -153,6 +153,7 @@ export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = {
   gasolineras: ["gasolinera", "estacion de combustible", "gas station"],
   vendedor: ["ventas", "agente de ventas", "asesor de ventas", "impulsadora", "vendedora"],
   clases_cocina: ["clase de pizza", "curso de pizza", "clases de pizza"],
+  alarmas_para_vehiculos: ["alarma de carro", "alarma para carro", "alarma de vehiculo", "alarma para vehiculo", "alarma automotriz", "instalar alarma al carro", "alarma de moto", "alarma para moto", "car alarm"],
 
   // Preparada para la revisión pendiente; no aparece hasta que se apruebe.
   imprenta: ["impresion comercial", "impresion digital", "impresion offset", "litografia", "impresion de tarjetas", "impresion de volantes", "impresion de folletos", "impresion de afiches", "print shop", "commercial printing"],
