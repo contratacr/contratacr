@@ -1,5 +1,6 @@
 import {createElement,type ReactNode} from 'react';
-import {Banknote,CalendarCheck,Clock,ExternalLink,FileText,MessageCircle,Phone,Route,ShoppingBag,Star,UtensilsCrossed,type LucideIcon} from 'lucide-react';
+import {Banknote,CalendarCheck,Clock,ExternalLink,FileText,MessageCircle,Phone,ShoppingBag,Star,UtensilsCrossed,type LucideIcon} from 'lucide-react';
+import { DirectionsIcon } from '@/components/icons/directions-icon';
 import {cn} from '@/lib/utils';
 import type {PlaceAction,PlaceActionId} from '@/lib/directory/place-actions';
 import {PlaceContactLink} from './place-contact-link';
@@ -11,7 +12,7 @@ import {PlaceDirectionsMenu} from './place-directions-menu';
  * first button filled), the contact card, the header row and the result cards. Server component; only the contact
  * recorder and the directions menu are client islands.
  */
-const ICONS:Record<PlaceActionId,LucideIcon>={reserve:CalendarCheck,call:Phone,whatsapp:MessageCircle,quote:FileText,order:ShoppingBag,directions:Route,hours:Clock,menu:UtensilsCrossed,prices:Banknote,website:ExternalLink,review:Star};
+const ICONS:Record<PlaceActionId,LucideIcon>={reserve:CalendarCheck,call:Phone,whatsapp:MessageCircle,quote:FileText,order:ShoppingBag,directions:DirectionsIcon,hours:Clock,menu:UtensilsCrossed,prices:Banknote,website:ExternalLink,review:Star};
 export const actionIcon=(id:PlaceActionId,className:string)=>createElement(ICONS[id],{'aria-hidden':true,className});
 const ext=(a:PlaceAction)=>a.external?{target:'_blank',rel:a.id==='website'||a.id==='order'?'nofollow ugc noopener noreferrer':'noopener noreferrer'}:{};
 

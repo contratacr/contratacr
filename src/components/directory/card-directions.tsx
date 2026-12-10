@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { MapPinned, Route, X } from "lucide-react";
+import { MapPinned, X } from "lucide-react";
+import { DirectionsIcon } from "@/components/icons/directions-icon";
 import { WazeIcon, GoogleMapsIcon } from "@/components/ui/nav-app-icons";
 
 /**
@@ -14,7 +15,7 @@ export function CardDirections({ id, name, maps, en, className, withMap = true }
   return (
     <>
       <button type="button" data-place-action="directions" aria-haspopup="dialog" className={className} onClick={() => setOpen(true)}>
-        <Route className="h-4 w-4 shrink-0" aria-hidden />{en ? "Directions" : "Cómo llegar"}
+        <DirectionsIcon className="h-4 w-4 shrink-0" aria-hidden />{en ? "Directions" : "Cómo llegar"}
       </button>
       {open && <DirectionsSheet id={id} name={name} maps={maps} en={en} withMap={withMap} onClose={() => setOpen(false)} />}
     </>

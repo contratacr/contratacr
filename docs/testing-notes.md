@@ -1006,3 +1006,7 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
 ## 2026-12-10 — ContrataCR Pro: espacios para video y capturas
 - La página /contratacr-pro (solo test) tiene debajo del encabezado unas cajas punteadas que marcan dónde irán el video (16:9, «recorrido de 60 segundos») y tres capturas del teléfono (Inicio, una cotización, un proyecto).
 - Se reemplazan con el material real cuando Pro esté listo. Se buscan con data-media-slot.
+
+## 2026-12-10 — Ícono nuevo de «Cómo llegar»
+- «Cómo llegar» usa ahora el rombo de señal de tránsito con la flecha de giro a la derecha, como Google Maps, Waze y Yelp. Reemplaza al ícono de ruta.
+- Aparece en la franja de abajo de la ficha, en la tarjeta de resultados, en la tarjeta sobre el mapa y en Sucursales (src/components/icons/directions-icon.ts).

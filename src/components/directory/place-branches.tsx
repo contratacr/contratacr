@@ -1,4 +1,5 @@
-import {MapPin,Route} from 'lucide-react';
+import {MapPin} from 'lucide-react';
+import { DirectionsIcon } from '@/components/icons/directions-icon';
 import type {BrandBranch,PlaceBrand} from '@/lib/directory/place-features';
 import {directionsLinks} from '@/lib/maps/maplibre';
 import {BIZ,HeroTile,RatingLine} from './biz-ui';
@@ -47,7 +48,7 @@ export function BranchCard({branch,locale,rank,distanceKm,extra}:{branch:BrandBr
    </div>
   </div>
   {directions&&<div className="flex min-w-0 flex-col gap-2 lg:ml-5 lg:w-[240px] lg:shrink-0 lg:justify-center lg:border-l lg:border-[#eef2f6] lg:pl-5">
-   <a className="relative z-10 inline-flex h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]" href={directions.google} rel="noopener noreferrer" target="_blank"><Route aria-hidden="true" className="h-4 w-4 shrink-0"/>{en?'Directions':'Cómo llegar'}</a></div>}
+   <a className="relative z-10 inline-flex h-11 w-full min-w-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#009FD9] px-4 text-[13px] font-bold text-white transition-colors hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]" href={directions.google} rel="noopener noreferrer" target="_blank"><DirectionsIcon aria-hidden="true" className="h-4 w-4 shrink-0"/>{en?'Directions':'Cómo llegar'}</a></div>}
   <a href={href} className="absolute inset-0 z-0" tabIndex={-1} aria-hidden="true"/>
  </article>;
 }

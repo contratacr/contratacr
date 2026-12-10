@@ -8,7 +8,8 @@
 // A pan or zoom by the person hides the carousel (fade + slide down, 200 ms); the next pin tap brings it back.
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { MapPin, Phone, Route, Star } from "lucide-react";
+import { MapPin, Phone, Star } from "lucide-react";
+import { DirectionsIcon } from "@/components/icons/directions-icon";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 
 export type MapCardItem = {
@@ -60,7 +61,7 @@ const CAROUSEL_CSS =
 
 /** A business's direct action on the pin card, with the same data-place-action ids as the result card buttons. */
 export function PlaceActionButton({ action }: { action: { id: "whatsapp" | "call" | "maps"; label: string; href: string; external: boolean } }) {
-  const Icon = action.id === "call" ? Phone : action.id === "maps" ? Route : null;
+  const Icon = action.id === "call" ? Phone : action.id === "maps" ? DirectionsIcon : null;
   return (
     <a
       href={action.href}
