@@ -887,7 +887,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
         const actionLabel = notificationActionLabel(enTarjeta, role, locale);
         const esGoogle = enTarjeta.type === "resena_google";
         const enIngles = locale === "en";
-        const boton = "inline-flex h-11 w-full items-center justify-center rounded-full text-[15px] font-bold transition-colors";
+        const boton = "inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full px-3 text-center text-[15px] font-bold leading-tight transition-colors";
         return (
           <Modal
             open
@@ -896,7 +896,10 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
             mobilePresentation="center"
             size="sm"
             footer={
-              <div className="grid w-full gap-2">
+              <div className="flex w-full gap-3">
+                <button type="button" onClick={() => setEnTarjeta(null)} className={cn(boton, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}>
+                  {enIngles ? "Got it" : "Entendido"}
+                </button>
                 {esGoogle ? (
                   <a href={ENLACE_RESENA_GOOGLE} target="_blank" rel="noopener noreferrer" onClick={() => setEnTarjeta(null)} className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
                     {enIngles ? "Leave a Google review" : "Dejar reseña en Google"}
@@ -906,9 +909,6 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
                     {actionLabel}
                   </button>
                 ) : null}
-                <button type="button" onClick={() => setEnTarjeta(null)} className={cn(boton, "bg-[#f1f5f9] text-[#162543] hover:bg-[#e6edf4]")}>
-                  {enIngles ? "Got it" : "Entendido"}
-                </button>
               </div>
             }
           >

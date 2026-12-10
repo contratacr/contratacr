@@ -32,7 +32,7 @@ export function ExpenseBilling({expense,disabled=false,onChanged}:{expense:Inter
   }catch{setError(t('No se pudo guardar el comprobante. Intente de nuevo.','Could not save the receipt. Try again.'));}finally{setBusy(false);}
  }
  async function remove(){
-  if(busy||!expense.receipt)return;if(!await confirm({title:t('¿Quitar el comprobante?','Remove the receipt?'),description:t('Solo se quita el archivo adjunto.','Only the attached file is removed.'),confirmLabel:t('Quitar','Remove'),cancelLabel:t('Cancelar','Cancel')}))return;
+  if(busy||!expense.receipt)return;if(!await confirm({tone:'danger',title:t('¿Quitar el comprobante?','Remove the receipt?'),description:t('Solo se quita el archivo adjunto.','Only the attached file is removed.'),confirmLabel:t('Quitar','Remove'),cancelLabel:t('Cancelar','Cancel')}))return;
   setBusy(true);setError('');setNotice('');
   try{const response=await post({action:'remove',expenseId:expense.id,receiptId:expense.receipt.id});if(!response.ok){setError(t('No se pudo quitar el comprobante. Actualice el gasto.','Could not remove the receipt. Refresh the expense.'));return;}setNotice(t('Comprobante quitado.','Receipt removed.'));onChanged();}
   catch{setError(t('No se pudo quitar el comprobante. Actualice el gasto.','Could not remove the receipt. Refresh the expense.'));}finally{setBusy(false);}

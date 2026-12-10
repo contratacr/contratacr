@@ -200,10 +200,10 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
         <span className="ccr-caja-icono mx-auto grid h-16 w-16 place-items-center rounded-2xl"><ClipboardList className="h-8 w-8" strokeWidth={1.6} /></span>
         <h2 id="pide-cuenta-titulo" className="mt-4 text-xl font-extrabold text-[#162543]">{copy.pideCuentaTitulo}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-[#526277]">{proyecto.allow_phone_contact ? copy.necesitaCuentaConLlamada : copy.necesitaCuentaSoloWhatsapp}</p>
-        <div className="mt-6 space-y-2.5">
-          <button type="button" onClick={() => irA("/login")} className="h-12 w-full rounded-full bg-[#009FD9] text-[15px] font-bold text-white hover:bg-[#0089bb]">{copy.ingresar}</button>
+        <div className="mt-6 grid grid-cols-2 gap-3">
           {/* Blanco con borde: el mismo estilo que «Registrarme» del menú (teléfono y PC). */}
-          <button type="button" onClick={() => irA("/registro/profesional")} className="h-12 w-full rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] hover:bg-[#f8fafc]">{copy.crearCuenta}</button>
+          <button type="button" onClick={() => irA("/registro/profesional")} className="min-h-12 min-w-0 rounded-full border border-[#d6dde5] bg-white px-3 py-2 text-[15px] font-bold leading-tight text-[#162543] hover:bg-[#f8fafc]">{copy.crearCuenta}</button>
+          <button type="button" onClick={() => irA("/login")} className="min-h-12 min-w-0 rounded-full bg-[#009FD9] px-3 py-2 text-[15px] font-bold leading-tight text-white hover:bg-[#0089bb]">{copy.ingresar}</button>
         </div>
       </div>
     </div>,

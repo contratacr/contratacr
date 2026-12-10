@@ -2727,3 +2727,39 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 .ccr-tap-bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 3px; z-index: 10090; pointer-events: none;
   background: linear-gradient(90deg, transparent, #009FD9, transparent) 0 0 / 45% 100% no-repeat; animation: ccrTapBar 900ms linear infinite; }
 @keyframes ccrTapBar { from { background-position: -80% 0; } to { background-position: 180% 0; } }
+
+/* Regla de botones (dueño, 10-dic-2026), pie de las ventanas EN EL TELÉFONO:
+   un botón ocupa todo el ancho; dos van lado a lado con el mismo ancho y alto
+   (secundario a la izquierda, principal a la derecha: es el orden del
+   documento); con tres o más, el principal —el último— va solo arriba y los
+   demás comparten una fila. El rótulo largo se parte, nunca se recorta.
+   `.ccr-botones` es para un grupo que no es hijo directo del pie.
+   La hoja de filtros (`data-filters-footer`) trae su propio acomodo. */
+@media (max-width: 639px) {
+  /* El grupo que envuelve los botones ocupa todo el pie. */
+  .ccr-pie-modal > div:only-child:not([data-filters-footer]) {
+    flex: 1 1 100%;
+    width: 100%;
+    min-width: 0;
+  }
+  :is(.ccr-pie-modal, .ccr-pie-modal > div:only-child:not([data-filters-footer]), .ccr-botones) > :is(button, a) {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: auto;
+    min-height: 3rem;
+    padding-block: 0.5rem;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+  :is(.ccr-pie-modal, .ccr-pie-modal > div:only-child:not([data-filters-footer]), .ccr-botones):has(> :is(button, a) ~ :is(button, a)) {
+    flex-direction: row;
+  }
+  :is(.ccr-pie-modal, .ccr-pie-modal > div:only-child:not([data-filters-footer]), .ccr-botones):has(> :is(button, a) ~ :is(button, a) ~ :is(button, a)) {
+    flex-wrap: wrap;
+  }
+  :is(.ccr-pie-modal, .ccr-pie-modal > div:only-child:not([data-filters-footer]), .ccr-botones):has(> :is(button, a) ~ :is(button, a) ~ :is(button, a)) > :is(button, a):last-child {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

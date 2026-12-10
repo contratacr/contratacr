@@ -158,7 +158,7 @@ function AdminDialog({
             </div>
           )}
         </div>
-        <div className="flex flex-col-reverse gap-2 border-t border-[#eef2f6] bg-white p-4 sm:flex-row sm:justify-end">
+        <div className={`grid gap-3 border-t border-[#eef2f6] bg-white p-4 sm:flex sm:justify-end ${dialog.cancelLabel ? "grid-cols-2" : "grid-cols-1"}`}>
           {dialog.cancelLabel && (
             <button type="button" onClick={onClose} disabled={busy} className="inline-flex min-h-10 items-center justify-center rounded-lg border border-[#d7e1ea] bg-white px-4 text-sm font-semibold text-[#374151] transition hover:bg-[#f9fafb] disabled:opacity-50">
               {dialog.cancelLabel}
@@ -168,7 +168,7 @@ function AdminDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className={`inline-flex h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-white transition disabled:opacity-50 ${danger ? "bg-[#dc2626] hover:bg-[#b91c1c]" : "bg-[#009FD9] hover:bg-[#0089bb]"}`}
+            className={`inline-flex min-h-10 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-white transition disabled:opacity-50 ${danger ? "bg-[#dc2626] hover:bg-[#b91c1c]" : "bg-[#009FD9] hover:bg-[#0089bb]"}`}
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
             {dialog.confirmLabel}

@@ -34,6 +34,10 @@ type DialogResult = {
   value?: string;
 };
 
+// En media columna el rótulo largo («Descartar cambios de la etapa») se parte
+// en dos renglones; la cuadrícula deja los dos botones del mismo alto.
+const BOTON_DE_PAR = "h-auto min-h-11 w-full min-w-0 whitespace-normal py-2 text-center leading-tight";
+
 function toneClasses(tone: DialogTone = "default") {
   if (tone === "danger") {
     return {
@@ -99,18 +103,20 @@ export function useAppDialog() {
         hideHeader
         size="sm"
         mobilePresentation="center"
-        footerClassName="flex-col-reverse gap-2 sm:flex-row sm:justify-center"
+        // Regla de botones (10-dic-2026): dos, lado a lado y del mismo tamaño
+        // (cancelar a la izquierda); uno solo, a todo el ancho en el teléfono.
+        footerClassName={dialog.mode === "confirm" ? "grid grid-cols-2 gap-3" : "justify-center"}
         footer={(
           <>
             {dialog.mode === "confirm" && (
-              <Button type="button" variant="secondary" className="w-full sm:w-auto sm:min-w-[9rem]" onClick={() => close({ confirmed: false })}>
+              <Button type="button" variant="secondary" className={BOTON_DE_PAR} onClick={() => close({ confirmed: false })}>
                 {dialog.cancelLabel ?? "Cancelar"}
               </Button>
             )}
             <Button
               type="button"
               variant={classes.button}
-              className="w-full sm:w-auto sm:min-w-[9rem]"
+              className={dialog.mode === "confirm" ? BOTON_DE_PAR : "w-full sm:w-auto sm:min-w-[9rem]"}
               onClick={() => close({ confirmed: true, value: inputValue.trim() })}
             >
               {dialog.confirmLabel ?? (dialog.mode === "confirm" ? "Confirmar" : "Entendido")}

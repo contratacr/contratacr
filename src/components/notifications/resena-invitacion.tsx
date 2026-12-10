@@ -127,7 +127,7 @@ export function ResenaInvitacion() {
     if (veces >= MAX_POSPUESTAS) marcarLeida();
     setAviso(null);
   };
-  const boton = "inline-flex h-11 w-full items-center justify-center rounded-full text-[15px] font-bold transition-colors";
+  const boton = "inline-flex h-11 w-full min-w-0 items-center justify-center rounded-full px-3 text-center text-[15px] font-bold leading-tight transition-colors";
 
   return (
     <Modal
@@ -138,7 +138,10 @@ export function ResenaInvitacion() {
       mobilePresentation="center"
       size="sm"
       footer={
-        <div className="grid w-full gap-2">
+        <div className="flex w-full gap-3">
+          <button type="button" data-resena-invitacion="ahora-no" onClick={posponer} className={cn(boton, "border border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#f6f9fb]")}>
+            {en ? "Not now" : "Ahora no"}
+          </button>
           <a
             href={aviso.destino.href}
             target="_blank"
@@ -150,9 +153,6 @@ export function ResenaInvitacion() {
           >
             {en ? "Leave my review" : "Dejar mi reseña"}
           </a>
-          <button type="button" data-resena-invitacion="ahora-no" onClick={posponer} className={cn(boton, "bg-[#f1f5f9] text-[#162543] hover:bg-[#e6edf4]")}>
-            {en ? "Not now" : "Ahora no"}
-          </button>
         </div>
       }
     >

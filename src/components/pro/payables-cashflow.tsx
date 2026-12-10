@@ -149,7 +149,7 @@ function useSubmit(actor:string,onDone:()=>void,onStale:()=>void){
   finally{setBusy(false);}};
  return {busy,message,setMessage,submit};
 }
-const Footer=({busy,onClose,label,form}:{busy:boolean;onClose:()=>void;label:string;form:string})=>{const {t}=useText();return <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={onClose}>{t('Cancelar','Cancel')}</Button><Button type="submit" form={form} className="min-h-11" disabled={busy} data-pro-payable-submit>{busy?t('Guardando…','Saving…'):label}</Button></div>;};
+const Footer=({busy,onClose,label,form,danger=false}:{busy:boolean;onClose:()=>void;label:string;form:string;danger?:boolean})=>{const {t}=useText();return <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" className="min-h-11" onClick={onClose}>{t('Cancelar','Cancel')}</Button><Button type="submit" form={form} variant={danger?'destructive':'default'} className="min-h-11" disabled={busy} data-pro-payable-submit>{busy?t('Guardando…','Saving…'):label}</Button></div>;};
 const Message=({text}:{text:string})=>text?<p role="alert" data-pro-payable-error className="rounded-xl bg-[#fde8e4] px-3 py-2 text-sm text-[#8a2a1b]">{text}</p>:null;
 function Summary({row}:{row:PayableRow}){const {t,money,en}=useText();return <div className="rounded-xl bg-[#f7f9fc] p-3 text-sm"><p className="font-semibold">{row.supplierName}</p><p className={muted}>{[payableKindLabel(row.sourceKind,en)+(row.reference?' '+row.reference:''),row.concept].filter(Boolean).join(' · ')}</p><p className="mt-1">{t('Saldo','Balance')}: <span className="font-semibold tabular-nums">{money(row.balanceCents)}</span> {t('de','of')} {money(row.amountCents)}</p></div>;}
 
@@ -203,7 +203,7 @@ function BillDialog({actor,dialog,today,onClose,onDone,onStale}:{actor:string;di
 function VoidDialog({actor,row,onClose,onDone,onStale}:{actor:string;row:PayableRow;onClose:()=>void;onDone:()=>void;onStale:()=>void}){
  const {t}=useText();const actionId=useRef(crypto.randomUUID());const [reason,setReason]=useState('');
  const {busy,message,setMessage,submit}=useSubmit(actor,onDone,onStale);
- return <Modal manageFocus open onClose={onClose} title={t('Anular factura','Void bill')} ariaLabel={t('Anular factura','Void bill')} closeLabel={t('Cerrar','Close')} mobilePresentation="sheet-compact" footer={<Footer busy={busy} onClose={onClose} form="pro-payable-void" label={t('Anular','Void')}/>}>
+ return <Modal manageFocus open onClose={onClose} title={t('Anular factura','Void bill')} ariaLabel={t('Anular factura','Void bill')} closeLabel={t('Cerrar','Close')} mobilePresentation="sheet-compact" footer={<Footer busy={busy} onClose={onClose} form="pro-payable-void" danger label={t('Anular','Void')}/>}>
   <form id="pro-payable-void" className="space-y-3" data-pro-payable-void-form onSubmit={e=>{e.preventDefault();if(!reason.trim()){setMessage(t('Escriba el motivo.','Enter the reason.'));return;}
    void submit({action:'void',actionId:actionId.current,sourceKind:row.sourceKind,sourceId:row.sourceId,revision:row.billRevision,reason:reason.trim()});}}>
    <Summary row={row}/>

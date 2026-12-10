@@ -288,7 +288,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
     </Group>
    </fieldset>
    {formError&&<p role="alert" data-inventory-form-error className="text-sm text-red-700">{formError}</p>}
-   <div className="flex flex-col-reverse gap-2 min-[420px]:flex-row min-[420px]:justify-end">
+   <div className="grid grid-cols-2 gap-3 [&>:only-child]:col-span-2 sm:flex sm:justify-end">
     <button type="button" className={secondary} onClick={()=>void close()} disabled={saving}>{t('Cancelar','Cancel')}</button>
     {editable&&<button type="submit" className={primary} disabled={saving} data-inventory-save>{saving?t('Guardando…','Saving…'):t('Guardar','Save')}</button>}
    </div>

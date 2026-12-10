@@ -140,7 +140,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
         footer={role === "pro" && abierta ? (
           <BotonCompartirCotizacion quote={quote} proName={proName ?? quote.professional_name ?? ""} proSlug={proSlug} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
         ) : role === "client" && PRO_UI_ENABLED && (quote.project_id||requestQuote) && (abierta||uncertain) ? (
-          <div className="flex w-full flex-wrap gap-2">{uncertain?<><p role="alert" className="w-full text-sm">{qc("responseUnverified")}</p><Button disabled={busy} onClick={()=>void respond(pendingResponse.current?.action??'accept')}>{qc("checkSavedResult")}</Button></>:<><Button disabled={busy} onClick={()=>void respond('accept')}>{t("accept")}</Button><Button variant="secondary" disabled={busy} onClick={()=>void respond('decline')}>{t("decline")}</Button></>}</div>
+          <div className="flex w-full flex-wrap gap-2">{uncertain?<><p role="alert" className="w-full text-sm">{qc("responseUnverified")}</p><Button disabled={busy} onClick={()=>void respond(pendingResponse.current?.action??'accept')}>{qc("checkSavedResult")}</Button></>:<><Button variant="secondary" disabled={busy} onClick={()=>void respond('decline')}>{t("decline")}</Button><Button disabled={busy} onClick={()=>void respond('accept')}>{t("accept")}</Button></>}</div>
         ) : role === "client" ? (
           <BotonDescargarCotizacion quote={quote} proName={quote.professional_name ?? ""} className="w-full sm:w-auto" />
         ) : undefined}

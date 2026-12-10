@@ -62,6 +62,7 @@ export function UnsavedChangesGuard({
   const pendingAnchor = useRef<HTMLAnchorElement | null>(null);
   const pendingAction = useRef<(() => void) | null>(null);
   const bypass = useRef(false);
+  const keepButton = useRef<HTMLButtonElement | null>(null);
   const guardOwner = useRef({});
   const validationErrorRef = useRef(validationError);
   // La referencia se pone al día después de pintar: escribirla durante el
@@ -239,6 +240,8 @@ export function UnsavedChangesGuard({
           // Sin cuerpo de texto no hay descripción que anunciar; sin esto Radix
           // deja un aviso en consola en cada apertura.
           aria-describedby={presentedValidationError ? undefined : ""}
+          // La opción segura recibe el foco: Enter no pierde ni guarda nada.
+          onOpenAutoFocus={(event) => { event.preventDefault(); keepButton.current?.focus(); }}
           onEscapeKeyDown={(event) => event.preventDefault()}
           onInteractOutside={(event) => event.preventDefault()}
           onPointerDownOutside={(event) => event.preventDefault()}
@@ -265,28 +268,33 @@ export function UnsavedChangesGuard({
               </div>
             </div>
 
-            <div className="mt-5 flex flex-col gap-2">
+            <div className="mt-5 flex flex-col gap-3">
               {onSave && !presentedValidationError && (
-                <Button onClick={saveAndStay} loading={saving} className="h-11 w-full rounded-full bg-[#009FD9] text-sm font-bold shadow-sm hover:bg-[#0089bb]">
+                <Button onClick={saveAndStay} loading={saving} className="h-auto min-h-11 w-full whitespace-normal rounded-full bg-[#009FD9] py-2 text-sm font-bold shadow-sm hover:bg-[#0089bb]">
                   {saving ? t("saving") : <><Save className="h-4 w-4" /> {t("saveChanges")}</>}
                 </Button>
               )}
-              <button
-                type="button"
-                onClick={presentedValidationError ? keepEditing : leaveWithoutSaving}
-                disabled={saving}
-                className={`h-11 w-full rounded-full text-sm font-bold transition-colors disabled:opacity-50 ${presentedValidationError ? "bg-[#009FD9] text-white shadow-sm hover:bg-[#0089bb]" : "border border-[#dbe7ef] bg-white text-[#162543] hover:bg-[#f5f9fc]"}`}
-              >
-                {presentedValidationError ? t("keepEditing") : t("leaveWithout")}
-              </button>
-              <button
-                type="button"
-                onClick={presentedValidationError ? leaveWithoutSaving : keepEditing}
-                disabled={saving}
-                className={`h-10 w-full rounded-xl text-sm font-semibold transition-colors hover:bg-[#f8fafc] disabled:opacity-50 ${presentedValidationError ? "text-[#b91c1c]" : "text-[#64748b]"}`}
-              >
-                {presentedValidationError ? t("leaveWithout") : t("keepEditing")}
-              </button>
+              {/* Regla de botones (10-dic-2026): salir a la izquierda, en blanco
+                  con rojo; seguir editando a la derecha, azul y con el foco. */}
+              <div className="grid grid-cols-2 gap-3">
+                <button
+                  type="button"
+                  onClick={leaveWithoutSaving}
+                  disabled={saving}
+                  className="min-h-11 min-w-0 rounded-full border border-[#fecaca] bg-white px-3 py-2 text-sm font-bold leading-tight text-[#b91c1c] transition-colors hover:bg-[#fef2f2] disabled:opacity-50"
+                >
+                  {t("leaveWithout")}
+                </button>
+                <button
+                  ref={keepButton}
+                  type="button"
+                  onClick={keepEditing}
+                  disabled={saving}
+                  className="min-h-11 min-w-0 rounded-full bg-[#009FD9] px-3 py-2 text-sm font-bold leading-tight text-white shadow-sm transition-colors hover:bg-[#0089bb] disabled:opacity-50"
+                >
+                  {t("keepEditing")}
+                </button>
+              </div>
             </div>
           </div>
           {/* Mientras guarda, un velo que solo bloquea los toques. Tenía su

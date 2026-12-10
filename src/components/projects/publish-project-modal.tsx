@@ -693,16 +693,13 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
                 pasa a ser la salida secundaria. Antes la única salida era
                 cerrar, y el proyecto recién creado quedaba sin rastro. */}
             {published ? (
-              // En el teléfono no caben lado a lado sin partir el rótulo en dos
-              // renglones: se apilan con el principal arriba.
-              <div className="flex w-full flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                {/* Alto y ancho explícitos: con `flex-1` dentro de una columna el
-                    alto se colapsaba al del texto, y como uno es botón y el otro
-                    enlace, salían de tamaños distintos. */}
-                <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-12 w-full sm:w-auto sm:px-6">
+              // Lado a lado y del mismo tamaño; el rótulo largo se parte en dos
+              // renglones y el otro botón se estira a su alto.
+              <div className="flex w-full gap-3 sm:justify-end">
+                <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-auto min-h-12 min-w-0 flex-1 whitespace-normal px-3 py-2 text-center leading-tight sm:flex-none sm:px-6">
                   {t("close")}
                 </Button>
-                <Button asChild size="lg" className="h-12 w-full sm:w-auto sm:px-8">
+                <Button asChild size="lg" className="h-auto min-h-12 min-w-0 flex-1 whitespace-normal px-3 py-2 text-center leading-tight sm:flex-none sm:px-8">
                   <Link href={published.conPropuestas && published.id ? `/solicitudes/${published.id}` : "/dashboard/profesional?tab=sent_projects"} onClick={published.conPropuestas ? undefined : onClose} data-published-link>
                     <span className="break-words">{published.conPropuestas ? t("guiadoVerSolicitud") : t("successGoToProjects")}</span>
                   </Link>

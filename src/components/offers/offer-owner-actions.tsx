@@ -40,6 +40,12 @@ export function OfferOwnerActions({ offer, professionalId, serviceOptions, fromP
           parecía cortada. Con dos, cada una toma su mitad y siguen
           distinguiéndose por el color. */}
       <div className="grid grid-cols-2 gap-3">
+        <Link href="/dashboard/profesional?mode=offer&tab=offers" className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:px-4">
+          {/* Siempre en corto: comparte fila con «Editar», y «Administrar
+              promoción» no cabe en media columna. Sale de la tabla de copy
+              —como en Empleos y Proyectos— y no escrito a mano aquí. */}
+          <span className="break-words">{copy.manageCorto}</span>
+        </Link>
         <button
           type="button"
           onClick={() => setEditing(true)}
@@ -49,12 +55,6 @@ export function OfferOwnerActions({ offer, professionalId, serviceOptions, fromP
         </button>
         <Link href={editHref} className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3] sm:px-4 lg:hidden">
           <span className="break-words">{copy.editCorto}</span>
-        </Link>
-        <Link href="/dashboard/profesional?mode=offer&tab=offers" className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc] sm:px-4">
-          {/* Siempre en corto: comparte fila con «Editar», y «Administrar
-              promoción» no cabe en media columna. Sale de la tabla de copy
-              —como en Empleos y Proyectos— y no escrito a mano aquí. */}
-          <span className="break-words">{copy.manageCorto}</span>
         </Link>
       </div>
 

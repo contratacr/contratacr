@@ -329,7 +329,7 @@ export function Modal({
 
         {/* Footer (pinned) */}
         {footer && (
-          <div className={cn(PIE_VENTANA_BASE, "relative z-10 flex justify-end gap-3", footerNotice && "border-t-0", footerClassName)}>
+          <div className={cn(PIE_VENTANA_BASE, "ccr-pie-modal relative z-10 flex justify-end gap-3", footerNotice && "border-t-0", footerClassName)}>
             {footer}
           </div>
         )}
