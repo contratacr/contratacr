@@ -33,10 +33,13 @@ const approved = [
   ["gestoria_tramites", "Gestoría de trámites"],
   ["cesped_sintetico", "Césped sintético"],
   ["instalaciones_y_armado_de_muebles", "Instalaciones y armado de muebles"],
-  ["neuropsicologa", "Neuropsicóloga"],
+  ["neuropsicologa", "Neuropsicología"],
   ["elaboracion_de_curriculum", "Elaboración de currículum"],
   ["asistente_administrativo", "Asistente administrativo"],
   ["manufactura", "Manufactura industrial"],
+  ["vendedor", "Vendedor"],
+  ["instalacion_de_canoas", "Instalación y reparación de canoas"],
+  ["sublimaciones", "Sublimación"],
 ].map(([id, label]) => ({ id, label, groupId: "profesional" }));
 
 test("aliases never create or publish a pending service", () => {
@@ -84,6 +87,18 @@ test("reviewed wording reaches the real service in both search and intent resolu
     ["zacate sintético", "cesped_sintetico"],
     ["furniture assembly", "instalaciones_y_armado_de_muebles"],
     ["neuropsicología", "neuropsicologa"],
+    ["ventas", "vendedor"],
+    ["agente de ventas", "vendedor"],
+    ["asesor de ventas", "vendedor"],
+    ["impulsadora", "vendedor"],
+    ["clase de pizza", "clases_cocina"],
+    ["curso de pizza", "clases_cocina"],
+    ["canoas metálicas", "instalacion_de_canoas"],
+    ["instalador eléctrico", "electricidad"],
+    ["farmacia", "farmacias"],
+    ["gasolinera", "gasolineras"],
+    ["cafetería", "cafeterias"],
+    ["regalos personalizados", "sublimaciones"],
   ];
   for (const [query, id] of cases) {
     assert.equal(api.resolveStrongCategoryIntent(query)?.id, id, `intent: ${query}`);
@@ -160,4 +175,13 @@ test("the bilingual local catalogue preserves literal freight ranking after the 
     }
     assert.ok(api.searchCategories("Flete","es").some(c=>c.id==="mudanzas"));
   } finally {api.setCustomCategories([]);}
+});
+
+test("sales wording does not take over neighbouring services", () => {
+  api.setCustomCategories([...approved, { id: "muebles", label: "Muebles", groupId: "comercios" }, { id: "venta_repuestos_automotris", label: "Repuestos automotriz", groupId: "automotriz" }, { id: "pizzeria", label: "Pizzería", groupId: "comercios" }]);
+  for (const query of ["venta de muebles", "repuestos para carro", "venta de equipo médico", "pizza a domicilio", "ingeniería eléctrica", "bienes raíces"]) {
+    const first = api.searchCategories(query)[0]?.id;
+    assert.ok(first && !["vendedor", "clases_cocina", "electricidad"].includes(first), `${query} -> ${first}`);
+  }
+  api.setCustomCategories(approved);
 });
