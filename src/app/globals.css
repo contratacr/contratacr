@@ -2358,26 +2358,18 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transform: translate3d(0, 0, 0);
   transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
-/* Directory on only (data-menu-cortina). Owner 2026-12-10 (second pass, «¿de derecha a izquierda?»): the logo row is the
-   page header itself and never moves; below it the menu SLIDES IN FROM THE RIGHT, from the side of the ☰ that opened it
-   (the usual side sheet), over the dimmed page. The X still turns in and the options fade in with a short stagger.
-   Closing slides it back to the right. */
+/* Directory on only (data-menu-cortina). Owner 2026-12-10 (third pass): the WHOLE menu, logo row included, is one white
+   surface that slides in from the right (the side of the ☰). The X turns in and the options fade in with a short stagger. */
 .ccr-menu-completo[data-menu-cortina] {
-  transform: none;
   clip-path: none;
-  background: transparent;
-  transition: visibility 0s linear 240ms;
-}
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto { transform: none; transition: visibility 0s; }
-.ccr-menu-completo[data-menu-cortina] .ccr-menu-cuerpo {
+  background: #fff;
   transform: translate3d(100%, 0, 0);
-  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1);
-  box-shadow: -12px 0 32px -18px rgba(15, 23, 42, 0.35);
+  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 240ms;
   will-change: transform;
 }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo {
+.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto {
   transform: none;
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
 }
 /* Open: the final state is visible even if an engine skips the animation; the animation only adds the entry. */
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,

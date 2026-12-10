@@ -1115,3 +1115,5 @@ Prueba manual (test, después de aplicar la migración 730 y poner `PRO_HACIENDA
 11. Primera emisión real en el ambiente de pruebas (con la autorización del dueño): confirmar en el Worker de pruebas que la .p12 real del ATV abre y firma (usa `node:crypto` con 3DES/RC2, sin verificar todavía en Workers).
 
 Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `tests/e2e/pro-einvoice-unit.spec.ts` (prueba nueva de cifrado y estado sin secretos), `tests/e2e/pro-round6a-integrations.spec.ts` ahora busca la variable `PRO_HACIENDA_CREDENTIALS_KEY` en lugar de `PRO_HACIENDA_SANDBOX_P12_PATH`.
+
+- Menú ☰ (tercera versión): todo el menú, con la fila del logo incluida, es una sola superficie blanca que entra desde la derecha. La X gira y las opciones aparecen con un fundido corto.
