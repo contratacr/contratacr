@@ -1445,3 +1445,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Reseña: línea corta de términos
 - Bajo las opciones para publicar sale «Al continuar acepta los Términos y la Privacidad», con enlaces que abren aparte.
+
+## 2026-12-10 · «Similares cerca» en el perfil profesional
+- Título en una línea. Tarjetas con foto arriba (o el icono del servicio) y los datos abajo, igual que en negocios.

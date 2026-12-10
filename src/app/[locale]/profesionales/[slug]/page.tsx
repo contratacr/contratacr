@@ -76,6 +76,7 @@ async function profesionalesSimilares(pro: NonNullable<Awaited<ReturnType<typeof
       name: p.businessName?.trim() || proDisplayName(p.fullName),
       avatarUrl: p.avatarUrl ?? null,
       trade: getCategoryLabel(p.categoryId, locale),
+      categoryId: p.categoryId,
       area: [p.cantonName, p.provinceName].filter(Boolean).join(", "),
       ratingAvg: p.ratingAvg,
       reviewCount: p.reviewCount,
