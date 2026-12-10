@@ -77,7 +77,14 @@ export function ServiceChipExtras({auto=false,videoOk=false}:{auto?:boolean;vide
 export const ChipSheet=Sheet;
 /** The single «Filtros» button of the phone results (owner 2026-12-10, Yelp/Airbnb): sliders icon, the number of active
  *  filters as a badge, 44 px tall. Everything else lives in the one sheet it opens. */
-export function FiltersButton({count,label,onOpen,kind}:{count:number;label:string;onOpen:()=>void;kind:string}){
+export function FiltersButton({count,label,onOpen,kind,compact=false}:{count:number;label:string;onOpen:()=>void;kind:string;/** Square icon button that sits beside a search field (phone boards, owner 2026-12-10). */compact?:boolean}){
+ if(compact)return <div className="relative shrink-0" data-chip-row={kind}>
+  <button type="button" data-chip="filters" aria-haspopup="dialog" aria-label={label} title={label} onClick={onOpen}
+   className={`grid h-12 w-12 place-items-center rounded-xl border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#e5e7eb] bg-white text-[#162543]'}`}>
+   <SlidersHorizontal className="h-5 w-5" aria-hidden="true"/>
+  </button>
+  {count>0&&<span data-filters-count={count} className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
+ </div>;
  return <div className="flex w-full min-w-0 items-center" data-chip-row={kind}>
   <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={onOpen}
    className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[14px] font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#d7e1ea] bg-white text-[#162543]'}`}>

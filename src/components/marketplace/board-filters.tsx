@@ -24,7 +24,9 @@ export type BoardFilterGroup = {
  * The ONE «Filtros» button of Empleos, Promociones and Solicitudes (owner 2026-12-10), on phones and computers: the same
  * button and sheet as the directory results. Every tap applies at once; «Ver N resultados» only closes the sheet.
  */
-export function BoardFilters({ kind, groups, activeCount, total, onClear }: {
+export function BoardFilters({ kind, groups, activeCount, total, onClear, compact = false }: {
+  /** Icon only, beside the search field. */
+  compact?: boolean;
   kind: string;
   groups: BoardFilterGroup[];
   activeCount: number;
@@ -42,7 +44,7 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear }: {
     : en ? `Show ${count} ${total === 1 ? "result" : "results"}` : `Ver ${count} ${total === 1 ? "resultado" : "resultados"}`;
   return (
     <>
-      <FiltersButton kind={kind} count={activeCount} label={title} onOpen={() => setOpen(true)} />
+      <FiltersButton kind={kind} count={activeCount} label={title} compact={compact} onOpen={() => setOpen(true)} />
       {open && (
         <ChipSheet title={title} onClose={() => setOpen(false)} footer={<SheetFooter clear={en ? "Clear" : "Limpiar"} onClear={onClear} seeLabel={see} onSee={() => setOpen(false)} />}>
           {groups.map((group) => (

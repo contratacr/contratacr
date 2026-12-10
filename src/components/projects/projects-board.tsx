@@ -20,7 +20,7 @@ import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 import { rutaProyecto } from "@/lib/marketplace-url";
 import { formatPersonDisplayName } from "@/lib/display-name";
 import { useAppDialog } from "@/hooks/use-app-dialog";
-import { createElement, useEffect, useMemo, useState } from "react";
+import { createElement, useEffect, useMemo, useState, cloneElement } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
 import { ArrowLeft, ClipboardList, Loader2, Menu, Phone, X } from "lucide-react";
@@ -755,9 +755,9 @@ export function ProjectsBoard({
         {!detalle && (
           <>
             {/* 2026-12-10 (owner): pinned like Empleos: search, one sliding row of chips, then the two buttons. */}
-            {!dirHeader && <div className="px-4 pb-3">{buscador}</div>}
+            {!dirHeader && <div className="flex items-center gap-2 px-4 pb-3"><div className="min-w-0 flex-1">{buscador}</div>{filtrosEnHoja && hoja && <div data-solicitudes-filtros>{cloneElement(hoja, { compact: true })}</div>}</div>}
             {filtrosEnHoja
-              ? hoja && <div data-solicitudes-filtros className="px-4 pb-3">{hoja}</div>
+              ? dirHeader && hoja && <div data-solicitudes-filtros className="px-4 pb-3">{hoja}</div>
               : <div data-solicitudes-filtros>
                   <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{filtros}</ScrollRail>
                 </div>}

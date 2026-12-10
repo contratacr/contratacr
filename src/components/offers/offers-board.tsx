@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState, cloneElement } from "react";
 import { OfferThumbnail } from "@/components/offers/offer-thumbnail";
 import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarDays, MapPin, Menu, Store } from "lucide-react";
@@ -476,9 +476,9 @@ export function OffersBoard({
               )}
             </div>
           </div>
-          {!dirHeader && <div className="px-4 pb-3">{renderSearch()}</div>}
+          {!dirHeader && <div className="flex items-center gap-2 px-4 pb-3"><div className="min-w-0 flex-1">{renderSearch()}</div>{filtrosEnHoja && hoja && <div>{cloneElement(hoja, { compact: true })}</div>}</div>}
           {filtrosEnHoja
-            ? <div className="px-4 pb-3">{hoja}</div>
+            ? dirHeader && <div className="px-4 pb-3">{hoja}</div>
             : hayFiltros && <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{renderFilters()}</ScrollRail>}
           <div className="px-4 pb-3" data-testid="offers-mobile-sticky-actions">
             {renderActions()}

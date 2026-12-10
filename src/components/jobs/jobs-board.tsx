@@ -20,7 +20,7 @@ import { VerificationInfo } from "@/components/ui/verification-info";
 import { cn } from "@/lib/utils";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, cloneElement } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowLeft, BriefcaseBusiness, Building2, Menu } from "lucide-react";
@@ -440,10 +440,10 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             )}
           </div>
         </div>
-        {!dirHeader && <div className="px-4 pb-3">{renderSearch()}</div>}
+        {!dirHeader && <div className="flex items-center gap-2 px-4 pb-3"><div className="min-w-0 flex-1">{renderSearch()}</div>{filtrosEnHoja && hoja && <div>{cloneElement(hoja, { compact: true })}</div>}</div>}
         {/* Una sola línea que se desliza: cuatro filtros no pueden costar cuatro renglones. */}
         {filtrosEnHoja
-          ? hoja && <div className="px-4 pb-3">{hoja}</div>
+          ? dirHeader && hoja && <div className="px-4 pb-3">{hoja}</div>
           : <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{renderFilters()}</ScrollRail>}
         <div className="px-4 pb-3" data-testid="jobs-mobile-sticky-actions">{renderActions()}</div>
       </div>

@@ -1411,3 +1411,5 @@ Revisar a 320 y 390 px, y una vez en computadora:
 - En Pro ahora salen en rojo: eliminar etiqueta, anular costo, quitar comentario, quitar aplicación de pago, quitar comprobante, retirar solicitud de cambios, retirar consentimiento, cancelar copia pendiente y cancelar lista de tareas.
 
 Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, no por posición; correrlas igual): `professional-profile.spec.ts`, `whatsapp-review-followup.spec.ts`, `notification-modal-layout.spec.ts`, `marketplace-editors.spec.ts`, `pro-solicitudes-propuestas.spec.ts`, `pro-payables-cashflow.spec.ts`, `pro-form-keyboard.spec.ts` (teclado en «¿Salir sin guardar?»), `create-sheet-navigation.spec.ts` y `service-suggestion-flow.spec.ts` (usan el primer «Cancelar» del diálogo), `pro-modal-localization-journey.spec.ts`, `final-de-pantalla.spec.ts`, `sombras-al-desplazar.spec.ts` y las capturas visuales (`tests/visual`).
+
+- Empleos, Promociones y Solicitudes (teléfono): «Filtros» es un botón cuadrado con ícono al lado del buscador (con el número de filtros activos), ya no una fila aparte.
