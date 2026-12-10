@@ -165,7 +165,7 @@ function pointMarker(ctx: Ctx | null, lib: MapLibreModule, p: PlacesMapPoint): M
   // Every place pin carries its section icon and, underneath, its name and type (pins.ts, owner 2026-12-09).
   const glyph = p.verticalId ? ctx?.glyph?.(p.verticalId, p.visual) : undefined;
   const name = p.name ?? p.label;
-  const el = roundPinEl({ label: name, tag: interactive ? "a" : "button", glyph, featured: !!p.featured, name, sub: p.sub });
+  const el = roundPinEl({ label: name, tag: interactive ? "a" : "button", glyph, name, sub: p.sub });
   el.title = name;
   if (p.href) (el as HTMLAnchorElement).href = p.href;
   else { el.setAttribute("role", "img"); el.setAttribute("tabindex", "-1"); }

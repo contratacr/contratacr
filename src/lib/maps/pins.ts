@@ -1,8 +1,8 @@
 // ONE map-marker design for every ContrataCR map (professionals results map, places results map, branch map, place
 // mini map). Owner 2026-12-09 (Yelp app): a small ROUND pin in the brand colour with the white icon of what was searched,
 // no list number and no tail; under it the name (bold) and the category in grey while there is room (layoutPinLabels
-// hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Verified/claimed results
-// use the navy variant with a star; the selected pin is the same circle, 1.3x, white with a 2.5px ring and the icon in the
+// hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Every result pin looks
+// the same (verified / claimed shows on the card, never on the pin); the selected pin is the same circle, 1.3x, white with a 2.5px ring and the icon in the
 // ring's colour, a soft shadow and a short spring, drawn on top. Clusters are the same round pin with their count.
 // Markers use anchor «center»: the circle's centre is the place. search-map-panel.tsx and places-map.tsx both import
 // from here so they cannot drift.
@@ -35,16 +35,10 @@ export const PIN_CSS =
   ".ccr-pin .num{color:inherit;font:800 11.5px/1 Inter,system-ui,sans-serif;}" +
   ".ccr-pin .num.is-long{font-size:9.5px;}" +
   ".ccr-pin .dot{width:8px;height:8px;border-radius:9999px;background:currentColor;}" +
-  // Verified / claimed: navy with a small star (Yelp's blue star pin).
-  ".ccr-pin.is-featured .ccr-pin-body{background:" + PIN_NAVY + ";}" +
-  ".ccr-pin .star{position:absolute;top:-6px;right:-7px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#16a34a;color:#fff;border:1.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 2px rgba(15,23,42,.35);}" +
-  ".ccr-pin .star svg{display:block;width:9px;height:9px;}" +
   // Selected (and hover on computers, never a sticky hover after a tap).
   selectedLook(".ccr-pin.is-active", PIN_BASE) +
-  selectedLook(".ccr-pin.is-featured.is-active", PIN_NAVY) +
   "@media (hover: hover){" +
     selectedLook(".ccr-pin:not([role=img]):hover", PIN_BASE) +
-    selectedLook(".ccr-pin.is-featured:not([role=img]):hover", PIN_NAVY) +
   "}" +
   // The label under the pin: the whole name (it wraps, never cut) and the category, on a white halo. It never takes taps.
   ".ccr-pin-label{position:absolute;left:50%;top:" + (PIN_SIZE + 2) + "px;width:max-content;max-width:128px;transform:translateX(-50%);pointer-events:none;text-align:center;font-family:Inter,system-ui,sans-serif;text-shadow:" + HALO + ";transition:opacity .15s ease,transform .28s " + SPRING + ";}" +
@@ -77,10 +71,6 @@ export const PIN_CSS =
   ".ccr-map .maplibregl-ctrl-attrib,.ccr-pmap .maplibregl-ctrl-attrib{font:11px/1.4 Inter,system-ui,sans-serif;}" +
   ".ccr-map .maplibregl-ctrl-attrib a,.ccr-pmap .maplibregl-ctrl-attrib a{color:#334155;}";
 
-// Verified / claimed: a check (Yelp's verified check), not a star, which read as a rating (owner 2026-12-10).
-const STAR_SVG =
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">` +
-  `<path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>`;
 
 export type RoundPinOptions = {
   /** Accessible name (the pin is a real <button>/<a>: keyboard + screen reader). */
@@ -90,28 +80,26 @@ export type RoundPinOptions = {
   glyph?: string;
   /** Clusters only: how many results the pin groups. Results never carry their list number. */
   count?: number;
-  /** Verified / claimed / featured: the navy pin with a check. */
-  featured?: boolean;
   /** The label under the pin: name (bold) and category (grey). */
   name?: string;
   sub?: string;
 };
 
 /** THE shared marker: a small round pin with the searched category's icon (anchor «center»: the circle's centre is the place). */
-export function roundPinEl({ label, tag = "button", glyph, count, featured = false, name, sub }: RoundPinOptions): HTMLElement {
+export function roundPinEl({ label, tag = "button", glyph, count, name, sub }: RoundPinOptions): HTMLElement {
   const el = document.createElement(tag);
   if (tag === "button") (el as HTMLButtonElement).type = "button";
-  el.className = featured ? "ccr-pin is-featured" : "ccr-pin";
+  // Every pin looks the same (Yelp): verified / claimed shows on the card and the page, never on the map (owner 2026-12-10).
+  el.className = "ccr-pin";
   el.setAttribute("aria-label", label);
   const text = count != null ? String(count) : "";
   const inner = text
     ? `<span class="num${text.length > 2 ? " is-long" : ""}" aria-hidden="true">${esc(text)}</span>`
     : glyph ? `<span class="glyph" aria-hidden="true">${glyph}</span>` : `<span class="dot" aria-hidden="true"></span>`;
-  const star = featured && !text ? `<span class="star" aria-hidden="true">${STAR_SVG}</span>` : "";
   const caption = name
     ? `<span class="ccr-pin-label" aria-hidden="true"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>`
     : "";
-  el.innerHTML = `<span class="ccr-pin-body">${inner}${star}</span>${caption}`;
+  el.innerHTML = `<span class="ccr-pin-body">${inner}</span>${caption}`;
   el.dataset.pinKind = text ? "cluster" : glyph ? "glyph" : "plain";
   if (name) el.classList.add("no-label");
   return el;

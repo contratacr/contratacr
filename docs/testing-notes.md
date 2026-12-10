@@ -872,5 +872,5 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-10 — Pines de profesionales
 - Sin una categoría buscada, cada pin de profesional muestra el ícono de su servicio (el mismo de las tarjetas). Si no tiene servicio, muestra un maletín. Ya no sale el punto blanco.
-- Verificados (profesionales) y negocios reclamados: el pin azul oscuro lleva un check verde en lugar de la estrella amarilla, que se confundía con la calificación.
-- Probar: /buscar sin texto, /buscar?categoria=electricista y /restaurantes (allí el check es para los negocios reclamados).
+- Todos los pines son iguales, como en Yelp: se quitaron la estrella y el color azul oscuro de verificados y reclamados. La verificación se ve en la tarjeta y en la ficha.
+- Probar: /buscar sin texto, /buscar?categoria=electricista y /restaurantes.

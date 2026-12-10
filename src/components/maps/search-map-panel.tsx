@@ -469,7 +469,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       const label = pro.kind === "business"
         ? (en ? `${titleName}, view page` : `${titleName}, ver ficha`)
         : (en ? `${titleName}, view profile` : `${titleName}, ver perfil`);
-      const el = roundPinEl({ label, glyph: glyphFor(pro), featured: pro.kind === "business" ? !!pro.featured : !!pro.verified, name: titleName, sub });
+      const el = roundPinEl({ label, glyph: glyphFor(pro), name: titleName, sub });
       el.dataset.basez = String(zIndex);
       // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
       // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).
