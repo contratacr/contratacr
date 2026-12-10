@@ -9,7 +9,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
 import { PRO_DEMO_ENABLED } from "@/lib/pro/demo";
 import { ProDemoEntry, ProDemoToolButton } from "@/components/pro/pro-demo-entry";
-import { TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, isToolsGroupId, toolsCatalog } from "@/lib/pro/tools-catalog";
+import { PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
 
 // Herramientas (owner, 2026-11-26): five groups by what the person wants to do (not by how the panel is built); a group
 // opens its list of tools with the Pro panel's names. Pro-only page: 404 while PRO_ENABLED is off (production).
@@ -40,7 +40,6 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
       {open ? <SectionHeaderTitle title={open.label} fallbackHref="/herramientas" tambienEnLaWeb /> : <SectionHeaderTitle title={title} raiz tambienEnLaWeb />}
       <main id="contenido" className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4">
         <h1 className="sr-only">{open ? open.label : title}</h1>
-        {PRO_DEMO_ENABLED ? <ProDemoEntry en={en} error={demo === "error"} /> : null}
         {open ? (
           <section data-tools-group={open.id}>
             {/* Desktop only: on phones the bar is «← group» and already goes back. */}
@@ -70,17 +69,37 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
             </ul>
           </section>
         ) : (
-          <ul className="space-y-2">
-            {groups.map(({ id, label, icon: Icon }) => (
-              <li key={id}>
-                <Link href={`/herramientas?grupo=${id}`} prefetch={false} data-tools-group-tile={id} className={TOOLS_ROW}>
-                  <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
-                  <span className="min-w-0 flex-1 break-words">{label}</span>
-                  <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          // Owner 2026-12-10: the free tools first (signed out they go to the login and come back), then
+          // «ContrataCR Pro · Herramientas para su negocio» with the demo and the Pro groups.
+          <div className="space-y-6">
+            <ul className="space-y-2" data-tools-free>
+              {freeTools(en, true).map(({ key, label, href, icon: Icon }) => (
+                <li key={key}>
+                  <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
+                    <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+                    <span className="min-w-0 flex-1 break-words">{label}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <section data-tools-pro aria-labelledby="tools-pro-heading">
+              <h2 id="tools-pro-heading" className="text-[17px] font-extrabold text-[#162543]">{en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es}</h2>
+              <p className="mb-3 text-[14px] text-[#52627a]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</p>
+              {PRO_DEMO_ENABLED ? <ProDemoEntry en={en} error={demo === "error"} /> : null}
+              <ul className="space-y-2">
+                {proToolGroups(en).map(({ id, label, icon: Icon }) => (
+                  <li key={id}>
+                    <Link href={`/herramientas?grupo=${id}`} prefetch={false} data-tools-group-tile={id} className={TOOLS_ROW}>
+                      <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+                      <span className="min-w-0 flex-1 break-words">{label}</span>
+                      <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         )}
       </main>
     </DirectoryShell>

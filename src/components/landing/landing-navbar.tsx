@@ -2843,14 +2843,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
                   </Link>
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
-                {/* Pro on (test, owner 2026-12-10): «Herramientas» opens the five groups (/herramientas; signed in it redirects
-                    to «Mi panel» → Herramientas), where every Pro tool and the demo live. Production keeps the old submenu. */}
-                {PRO_UI_ENABLED ? (
-                  <Link href="/herramientas" prefetch={false} onClick={cerrarCajon} className={claseCajon("/herramientas")} data-testid="menu-herramientas">
-                    <DrawerIcon><Wrench /></DrawerIcon>
-                    <span className={mobileDrawerTextClass}>{t("tools")}</span>
-                  </Link>
-                ) : (
+                {/* Herramientas unfolds (owner 2026-12-10): the free tools, and with Pro on (test) a last row
+                    «ContrataCR Pro · Herramientas para su negocio» that opens /herramientas. */}
                 <div>
                   <button
                     type="button"
@@ -2875,10 +2869,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           {t(o.k)}
                         </Link>
                       ))}
+                      {PRO_UI_ENABLED && (
+                        <Link href="/herramientas" prefetch={false} onClick={cerrarCajon} className="ccr-menu-sub-fila" data-menu-pro-tools>
+                          <span className="flex min-w-0 flex-col">
+                            <span className="font-bold text-[#162543]">ContrataCR Pro</span>
+                            <span className="text-[13px] font-normal text-[#68778d]">{locale === "en" ? "Tools for your business" : "Herramientas para su negocio"}</span>
+                          </span>
+                        </Link>
+                      )}
                     </div>
                   )}
                 </div>
-                )}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
                   <DrawerIcon><Compass /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{t("categories")}</span>

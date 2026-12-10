@@ -5,7 +5,7 @@ import { proHubGroups } from "@/lib/pro/hub-sections";
 // «Mi panel» (?tab=tools, logged in). Five groups by what the person wants to do; each tool keeps the Pro panel's name.
 // Pure data (no server imports): the panel is a client component.
 export type ToolsGroupId = "sales" | "work" | "money" | "company" | "free";
-export type ToolsTool = { key: string; label: string; href: string; icon: LucideIcon; panelTab?: "cv" | "carta" };
+export type ToolsTool = { key: string; label: string; href: string; icon: LucideIcon; panelTab?: "cv" | "carta" | "quotes" };
 export type ToolsGroup = { id: ToolsGroupId; label: string; icon: LucideIcon; tools: ToolsTool[] };
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
@@ -49,6 +49,24 @@ export function toolsCatalogFor(en: boolean, professional: boolean): ToolsGroup[
   if (professional) return groups;
   return groups.map((g) => ({ ...g, tools: g.tools.filter((t) => t.panelTab) })).filter((g) => g.tools.length);
 }
+
+/**
+ * Owner 2026-12-10: «Herramientas» shows first the free tools everyone uses (Cotizaciones for those who offer services,
+ * Currículum, Carta de presentación) and then «ContrataCR Pro · Herramientas para su negocio» with its groups.
+ */
+export function freeTools(en: boolean, professional: boolean): ToolsTool[] {
+  return [
+    ...(professional ? [{ key: "quotes-free", label: en ? "Quotes" : "Cotizaciones", icon: FileSignature, href: "/dashboard/profesional?mode=offer&tab=quotes", panelTab: "quotes" as const }] : []),
+    { key: "cv", label: en ? "Create a resume" : "Crear currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
+    { key: "letter", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: FileText, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
+  ];
+}
+/** The Pro groups (everything but the free job-search group, whose tools are listed on their own above). */
+export function proToolGroups(en: boolean): ToolsGroup[] {
+  return toolsCatalog(en).filter((g) => g.id !== "free");
+}
+export const PRO_TOOLS_HEADING = { es: "ContrataCR Pro", en: "ContrataCR Pro" } as const;
+export const PRO_TOOLS_SUB = { es: "Herramientas para su negocio", en: "Tools for your business" } as const;
 
 // Same row as «Mi panel» in production: separate rounded rows, grey outline icon, name that wraps (never cut), chevron.
 export const TOOLS_ROW = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]";

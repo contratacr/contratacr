@@ -2,7 +2,7 @@
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, proToolGroups, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 
 /**
  * «Herramientas» inside «Mi panel» while Pro is on (owner, 2026-11-27): the five groups of the public page, with the
@@ -49,17 +49,35 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
       </section>
     );
   }
+  // Root (owner 2026-12-10): the free tools first, as direct rows; then «ContrataCR Pro · Herramientas para su negocio»
+  // with its groups (professionals only: a client account never sees a tool that opens the Pro space).
+  const fila = (Icon: React.ComponentType<{ "aria-hidden"?: boolean }>, label: string) => <>
+    <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+    <span className="min-w-0 flex-1 break-words">{label}</span>
+    <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
+  </>;
   return (
-    <ul className="space-y-2" data-tools-panel>
-      {groups.map(({ id, label, icon: Icon }) => (
-        <li key={id}>
-          <button type="button" data-tools-group-tile={id} onClick={() => alAbrirGrupo(id)} className={TOOLS_ROW}>
-            <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
-            <span className="min-w-0 flex-1 break-words">{label}</span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-          </button>
-        </li>
-      ))}
-    </ul>
+    <div className="space-y-6" data-tools-panel>
+      <ul className="space-y-2" data-tools-free>
+        {freeTools(en, esProfesional).map(({ key, label, icon: Icon, panelTab }) => (
+          <li key={key}>
+            <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label)}</button>
+          </li>
+        ))}
+      </ul>
+      {esProfesional && (
+        <section data-tools-pro aria-labelledby="tools-pro-heading">
+          <h2 id="tools-pro-heading" className="text-[17px] font-extrabold text-[#162543]">{en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es}</h2>
+          <p className="mb-3 text-[14px] text-[#52627a]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</p>
+          <ul className="space-y-2">
+            {proToolGroups(en).map(({ id, label, icon: Icon }) => (
+              <li key={id}>
+                <button type="button" data-tools-group-tile={id} onClick={() => alAbrirGrupo(id)} className={TOOLS_ROW}>{fila(Icon, label)}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
