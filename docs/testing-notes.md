@@ -1002,3 +1002,7 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
 - La empresa de ejemplo pasa de «Sánchez Monge Construcción y Remodelación» (Isaac Sánchez Monge) a «Solís Construcción y Remodelación» (Mauricio Solís Calderón). Ahora es pública, así que no lleva el nombre de una persona real.
 - Se aplica volviendo a correr el seed en test: workflow «Supabase migrations», target test, pro_demo=true.
 - Los PDF que ya existían conservan el nombre viejo hasta que se regeneren.
+
+## 2026-12-10 — ContrataCR Pro: espacios para video y capturas
+- La página /contratacr-pro (solo test) tiene debajo del encabezado unas cajas punteadas que marcan dónde irán el video (16:9, «recorrido de 60 segundos») y tres capturas del teléfono (Inicio, una cotización, un proyecto).
+- Se reemplazan con el material real cuando Pro esté listo. Se buscan con data-media-slot.

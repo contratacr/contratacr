@@ -64,6 +64,7 @@ async function isProfessional(): Promise<boolean> {
 export default async function ContrataCRProPage({ params }: { params: Promise<{ locale: string }> }) {
   if (!PRO_ENABLED) notFound();
   const { locale } = await params;
+  const en = locale === "en";
   // A professional with an account goes straight to their Pro space.
   if (await isProfessional()) redirect(rutaConIdioma(locale, "/dashboard/pro"));
   const t = await getTranslations("proLanding");
@@ -90,6 +91,19 @@ export default async function ContrataCRProPage({ params }: { params: Promise<{ 
             <p className="mx-auto mt-4 max-w-2xl text-base leading-7 text-[#6b7280] sm:text-lg">{t("subtitle")}</p>
             {cta("hero")}
             <p className="mt-3 text-[13px] font-medium text-[#68778d]">{t("free")}</p>
+          </div>
+        </section>
+
+        {/* Owner 2026-12-10: the spaces where the tour video and the screenshots will go, once the Pro version is final.
+            Test-only page (PRO_ENABLED). Replace each box with the real video / screenshot; keep the sizes. */}
+        <section className="px-4 pt-10 sm:pt-14" aria-label={en ? "Video and screenshots (coming)" : "Video y capturas (pendientes)"} data-pro-media-placeholders>
+          <div className="mx-auto max-w-6xl space-y-4">
+            <div className="aspect-video w-full flex items-center justify-center rounded-2xl border-2 border-dashed border-[#c9d6e2] bg-[#f7fafc] p-4 text-center text-[14px] font-semibold text-[#68778d]" data-media-slot="video">{en ? "Video: a 60-second tour (coming)" : "Video: recorrido de 60 segundos (pendiente)"}</div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {(en ? ["Screenshot: Home", "Screenshot: a quote", "Screenshot: a project"] : ["Captura: Inicio", "Captura: una cotización", "Captura: un proyecto"]).map((label, i) => (
+                <div key={i} className="aspect-[9/16] max-h-[420px] w-full flex items-center justify-center rounded-2xl border-2 border-dashed border-[#c9d6e2] bg-[#f7fafc] p-4 text-center text-[14px] font-semibold text-[#68778d]" data-media-slot={`captura-${i + 1}`}>{label}</div>
+              ))}
+            </div>
           </div>
         </section>
 
