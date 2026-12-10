@@ -16,7 +16,7 @@ import type {ReviewReactionMap} from '@/lib/directory/review-reactions';
 /**
  * LOCAL PRO ONLY (multivertical F5): reviews of a place. Same rules as professional reviews (half stars, 300
  * characters, no links). With an account the profile name is used; without one, after contacting the business from
- * ContrataCR on this device, or (2026-12-10) after confirming an e-mail code in the card itself. Names show as «María R.». After sending, the page refreshes so the new review shows in the list.
+ * ContrataCR on this device, or (2026-12-10) after choosing Google, Apple or an e-mail code in the card itself. Names show as «María R.». After sending, the page refreshes so the new review shows in the list.
  * M1: the business (manage = dir_review_reply_targets, only for its managers) replies once per review and may edit the
  * reply («editada»); everyone else can report a review to the moderators.
  *
@@ -89,11 +89,12 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    requestAnimationFrame(()=>{const box=sectionRef.current?.querySelector('[data-place-review-form]');box?.scrollIntoView({block:'center'});(box?.querySelector('button') as HTMLElement|null)?.focus({preventScroll:true});});};
   fromHash();window.addEventListener('hashchange',fromHash);return()=>window.removeEventListener('hashchange',fromHash);
  },[]);
- const enviar=async({rating,comment,nombre,verificado}:{rating:number;comment:string;nombre?:string;verificado?:boolean}):Promise<string|null>=>{
+ const enviar=async({rating,comment,nombre,verificado,actionId}:{rating:number;comment:string;nombre?:string;verificado?:boolean;actionId?:string}):Promise<string|null>=>{
   // 2026-12-10: right after the e-mail code the person already has a session (the page still says signed out until the refresh).
   const conSesion=signedIn||!!verificado;
   // Same rights rule as the place photo uploader: attached photos need the confirmation.
   if(signedIn&&photos.length&&!rights)return t('Confirme que tomó estas fotos o tiene permiso para publicarlas.','Please confirm you took these photos or have permission to publish them.');
+  if(actionId)action.current=actionId;
   if(!action.current)action.current=crypto.randomUUID();
   try{
    const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas`,{method:'POST',headers:{'content-type':'application/json','accept-language':en?'en':'es'},
@@ -124,7 +125,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   <div className="mb-6">
    {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra este negocio: puede responder las reseñas, pero no reseñarlo.','You manage this business: you can reply to reviews, but not review it.')}</p>
    :<div data-place-review-form data-ready={ready||undefined}>
-    <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} verificarCorreo={!signedIn}
+    <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} verificarCorreo
      pregunta={placeName?t(`Deje su reseña de ${placeName}`,`Review ${placeName}`):t('Deje su reseña','Write a review')} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
      extra={signedIn?<div className="space-y-2 rounded-xl bg-[#f3f9fc] p-3 text-sm" data-place-review-photos>

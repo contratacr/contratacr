@@ -4,7 +4,7 @@ import { resolveSearchSort } from "@/lib/search/sort";
 
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { Carril } from "@/components/ui/carril";
-import { FiltersButton } from "@/components/directory/result-chips";
+import { FiltersButton, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { useToquePropio } from "@/hooks/use-toque-propio";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -1116,18 +1116,54 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     );
   }
 
-  const fieldLabel = "mb-1.5 block text-[12px] font-bold text-[#52627a]";
+  // The drawer on phones (`closable`, owner 2026-12-10, Yelp): everything stacked top to bottom, a large heading per
+  // group and one full-width row per option. The dropdowns stay for computers.
+  const fieldLabel = cn("mb-1.5 block text-[12px] font-bold text-[#52627a]", closable && "max-lg:mb-3 max-lg:text-[22px] max-lg:font-extrabold max-lg:leading-tight max-lg:text-[#162543]");
+  const phoneField = closable ? "max-lg:border-b max-lg:border-[#d5dde5] max-lg:pb-6 max-lg:pt-7 max-lg:[&_input]:h-[52px]" : "";
+  const desktopOnly = closable ? "max-lg:hidden" : "";
+  function chooseSort(value: string) {
+    setSortBy(value);
+    if (value === "cercania" && !geoActive) requestMyLocation();
+    else applyFilters({ sortBy: value });
+  }
+  function chooseModality(value: string) {
+    const next = isSearchModality(value) ? [value] : [];
+    setModalities(next);
+    applyFilters({ modalidad: serializeMultiParam(next) });
+  }
+  function chooseLanguage(value: string) {
+    // En escritorio se elige de a uno; la app permite varios.
+    const next = value === ANY_LANGUAGE ? [] : [value];
+    setLanguages(next);
+    applyFilters({ idioma: serializeMultiParam(next) });
+  }
+  function chooseInsurers(next: string[]) {
+    setInsurers(next);
+    applyFilters({ aseguradora: serializeMultiParam(next) });
+  }
+  const phoneRows = (id: string, title: string, current: string[], options: FilterSheetOption[], onPick: (value: string) => void, multi = false) => (
+    <SheetGroup id={id} title={title} className="lg:hidden">
+      {options.map((option) => {
+        const checked = current.includes(option.value);
+        return (
+          <button key={option.value} type="button" data-filter-option={option.value} aria-pressed={checked} onClick={() => onPick(option.value)} className={sheetOption(checked)}>
+            <OptionContent multi={multi} checked={checked}>{option.label}</OptionContent>
+          </button>
+        );
+      })}
+    </SheetGroup>
+  );
   // `hideHeader` = rendered inside the mobile filter sheet, which supplies its own
   // chrome (title bar / padding) - so drop the card border/rounding/padding here.
   const inDrawer = hideHeader;
   return (
-    <div className={inDrawer ? "" : "rounded-2xl border border-[#e5e7eb] bg-white p-4"}>
+    <div className={cn(!inDrawer && "rounded-2xl border border-[#e5e7eb] bg-white p-4", closable && "max-lg:rounded-none max-lg:border-0 max-lg:p-0")}>
       {/* Header - "Filtros" + a live active-count (inline clear when any are on) + an
           optional close X. `closable` is set ONLY for the mobile drawer instance, so the
           X lives INSIDE this white container's header; the desktop sidebar has no X. */}
       {!hideHeader && (
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-[#162543]">{t("filters.title")}</h2>
+        <div className={cn("mb-3 flex items-center justify-between gap-2", closable && "max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:mb-0 max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:bg-white")}>
+          <h2 className={cn("text-sm font-bold text-[#162543]", closable && "max-lg:text-[18px] max-lg:font-extrabold")}>{t("filters.title")}</h2>
           <div className="flex items-center gap-1.5">
             {activeCount > 0 && (
               // CLEAR = a LABELLED text link "Limpiar filtros (N)" - NOT a bare X (which read
@@ -1144,7 +1180,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent("ccr:close-filters"))}
                 aria-label={t("close")}
-                className="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543] active:scale-95 transition-all"
+                className="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543] active:scale-95 transition-all max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:mr-0 max-lg:h-11 max-lg:w-11 max-lg:rounded-full max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:text-[#162543]"
               >
                 <X className="h-[18px] w-[18px]" />
               </button>
@@ -1159,19 +1195,16 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           control is the FIRST field - a search INPUT, but boxed + padded to match the
           Select triggers EXACTLY (it used to be a label-less, icon-indented `pl-9` input,
           which read as a different size next to the px-4 dropdowns). */}
-      <div className="flex flex-col gap-3">
-        {panelExtras && <div data-panel-extras className="flex flex-wrap gap-2">{panelExtras}</div>}
+      <div className={cn("flex flex-col gap-3", closable && "max-lg:gap-0 max-lg:px-5 max-lg:pb-4")}>
+        {closable && phoneRows("sort", t("filters.sortBy"), [sortBy], selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) })), chooseSort)}
+        {panelExtras && <div data-panel-extras className={cn("flex flex-wrap gap-2", closable && "max-lg:block")}>{panelExtras}</div>}
         {/* Ordenar no es filtrar: no quita ni un resultado, solo los acomoda.
             Mezclado entre Precio e Idioma parecía uno más —y el contador de
             «Limpiar filtros» nunca lo contó, que es la prueba—. Va arriba, con
             una línea que lo separa de lo que sí reduce la lista. */}
-        <div className="border-b border-[#eef2f6] pb-4">
+        <div className={cn("border-b border-[#eef2f6] pb-4", desktopOnly)}>
           <label className={fieldLabel}>{t("filters.sortBy")}</label>
-          <Select value={sortBy} onValueChange={(v) => {
-            setSortBy(v);
-            if (v === "cercania" && !geoActive) requestMyLocation();
-            else applyFilters({ sortBy: v });
-          }}>
+          <Select value={sortBy} onValueChange={chooseSort}>
             <SelectTrigger className={FILTER_TRIGGER}><SelectValue>{sortLabel}</SelectValue></SelectTrigger>
             <SelectContent className={FILTER_CONTENT}>
               {selectableSortOptions.map((option) => (
@@ -1185,7 +1218,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
             label + h-10 w-full px-4 (NO left search icon, so its text starts at the same
             x as Provincia/Canton/Ordenar/Aseguradora). */}
         {!hideSearch && (
-          <div>
+          <div className={phoneField}>
             <label className={fieldLabel}>{t("filters.service")}</label>
             <div ref={searchFieldRef} className="relative">
               <input
@@ -1266,7 +1299,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
             (Categoria / Ordenar / Aseguradora). The old 2-column row made each box too
             narrow for "Todas las provincias"/"Todos los cantones" (overflow) and put the
             disabled-Canton faded border right next to Provincia - visually inconsistent. */}
-        <div>
+        <div className={phoneField}>
           <label className={fieldLabel}>{t("filters.location")}</label>
           <div ref={locationFieldRef} className="relative">
             <input
@@ -1350,8 +1383,13 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           {geoError && <span className="mt-1 block px-1 text-[11px] text-[#b45309]">{geoError}</span>}
         </div>
 
+        {closable && showVideoFilter && phoneRows("attention", t("filters.attention"), [modalities[0] ?? ""], [
+          { value: "", label: t("filters.attentionAny") },
+          { value: "in_person", label: t("filters.attentionInPerson") },
+          { value: "video", label: t("filters.attentionVideo") },
+        ], chooseModality)}
         {showVideoFilter && (
-          <div>
+          <div className={desktopOnly}>
             <label className={fieldLabel}>{t("filters.attention")}</label>
             <DesktopMultiSelect
               label={t("filters.attention")}
@@ -1370,17 +1408,16 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           </div>
         )}
 
+        {closable && idiomasOfrecidos.length > 0 && phoneRows("language", t("filters.language"), [languages[0] ?? ANY_LANGUAGE], [
+          { value: ANY_LANGUAGE, label: t("filters.anyLanguage") },
+          ...idiomasOfrecidos.map((item) => ({ value: item.id, label: languageLabel(item.id, locale) })),
+        ], chooseLanguage)}
         {idiomasOfrecidos.length > 0 && (
-        <div>
+        <div className={desktopOnly}>
           <label className={fieldLabel}>{t("filters.language")}</label>
           <Select
             value={languages[0] ?? ANY_LANGUAGE}
-            onValueChange={(value) => {
-              // En escritorio se elige de a uno; la app permite varios.
-              const siguientes = value === ANY_LANGUAGE ? [] : [value];
-              setLanguages(siguientes);
-              applyFilters({ idioma: serializeMultiParam(siguientes) });
-            }}
+            onValueChange={chooseLanguage}
           >
             {/* Con hijos explícitos el rótulo sale en el primer pintado; vacío,
                 Radix no lo conoce hasta montar las opciones y el control nacía
@@ -1398,18 +1435,18 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
         </div>
         )}
 
+        {closable && showInsurerFilter && phoneRows("insurer", t("filters.insurer"), insurers,
+          aseguradorasOfrecidas.map((item) => ({ value: item.id, label: item.label })),
+          (value) => chooseInsurers(toggleMultiValue(insurers, value)), true)}
         {showInsurerFilter && (
-        <div>
+        <div className={desktopOnly}>
           <label className={fieldLabel}>{t("filters.insurer")}</label>
           <DesktopMultiSelect
             label={t("filters.insurer")}
             emptyLabel={t("filters.anyInsurer")}
             values={insurers}
             options={aseguradorasOfrecidas.map((item) => ({ value: item.id, label: item.label }))}
-            onChange={(next) => {
-              setInsurers(next);
-              applyFilters({ aseguradora: serializeMultiParam(next) });
-            }}
+            onChange={chooseInsurers}
           />
         </div>
         )}

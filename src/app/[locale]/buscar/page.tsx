@@ -764,7 +764,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               ? <Suspense fallback={null}><ResultChips section={placeResults.section} total={sectionTotal} /></Suspense>
               : <Suspense fallback={null}><SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} /></Suspense>}
             titleRow={placeResults ? { title: placeResults.label ?? pageTitle, subtitle: areaName ?? "Costa Rica", mapLabel: appEnglish ? "Map" : "Mapa", listLabel: appEnglish ? "List" : "Lista" } : undefined}
-            drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={placeResults ? undefined : workHoursChips} /></Suspense>}
+            drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeResults && workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
           >
 
             {/* Phones, place search: the Yelp-style list of places (the mixed list below stays for lg and up). */}

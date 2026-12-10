@@ -619,15 +619,16 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       {showFilters && (
         <div className={`xl:hidden fixed inset-0 ${CAPA_HOJA}`}>{/* above the mobile tab bar */}
           <div className="absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
-          {/* Phones (owner 2026-12-10, Yelp/Airbnb): the panel the single «Filtros» button opens, full width, with
-              «Limpiar» and «Ver N resultados» fixed at the bottom (filters still apply at once; the button closes). */}
-          <div className="absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:w-full max-lg:max-w-none" data-filters-panel>
-            <div className="min-h-0 flex-1 overflow-y-auto p-2.5">{drawerFilters ?? filters}</div>
+          {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
+              sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
+              the button closes). */}
+          <div className="absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl" data-filters-panel>
+            <div className="min-h-0 flex-1 overflow-y-auto p-2.5 max-lg:p-0">{drawerFilters ?? filters}</div>
             <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:hidden" data-filters-footer>
               {limpiar
-                ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543]">{locale === "en" ? "Clear" : "Limpiar"}</Link>
-                : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40">{locale === "en" ? "Clear" : "Limpiar"}</span>}
-              <button type="button" onClick={() => setShowFilters(false)} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-[15px] font-extrabold text-white">
+                ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{locale === "en" ? "Clear" : "Limpiar"}</Link>
+                : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{locale === "en" ? "Clear" : "Limpiar"}</span>}
+              <button type="button" onClick={() => setShowFilters(false)} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
                 {resultsTotal == null
                   ? (locale === "en" ? "Show results" : "Ver resultados")
                   : locale === "en"

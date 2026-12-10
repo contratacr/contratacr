@@ -1358,3 +1358,55 @@ Pruebas por actualizar (no se editaron):
 - Al tocar cualquier enlace, el botón se marca al instante y corre una barra azul arriba hasta que abre la pantalla (solo con el directorio encendido).
 - Tarjetas de búsqueda: si «Cómo llegar» es el único botón, va en celeste.
 - Restaurantes: se quitó la fila «Todos los restaurantes / Sodas…»; los tipos están en Filtros > Tipo de comida.
+
+## 2026-12-10 — Reseñas: Google, Apple o correo
+
+Solo con el directorio encendido (test). Producción sigue igual. Sin sesión, la reseña se escribe primero y «Enviar reseña» muestra «Continuar con Google», «Continuar con Apple» y «Usar mi correo».
+
+Pruebas en el teléfono (en un negocio y en un profesional, con la sesión cerrada):
+
+1. Tocar las estrellas y escribir un comentario. No debe pedir nombre ni correo todavía. Tocar «Enviar reseña»: salen Google, Apple y «Usar mi correo».
+2. «Continuar con Google»: al volver queda en la misma página, en las reseñas, con «¡Gracias por su reseña!» sin tocar nada más. Recargar: la reseña sale una sola vez, como «María R.».
+3. Repetir con Apple en Safari y en la app de iPhone. En Android, la app abre Apple solo contra contratacr.com, así que en test se prueba en el navegador.
+4. «Usar mi correo»: salen nombre, apellido opcional y correo; «Enviar código», escribir los 6 números y la reseña se publica.
+5. Negocio al que ya se le tocó «Llamar» desde ese teléfono: «Usar mi correo», nombre y correo, «Enviar código» publica de una vez, sin pedir código (como antes).
+6. Ir a Google y volver con «Atrás» sin entrar: las estrellas y el comentario siguen ahí y los botones responden.
+7. Probar con una cuenta nueva de Google: debe volver a la reseña, no al registro.
+8. Reseñarse a sí mismo (profesional con su propia cuenta): al volver sale el error y lo escrito queda en la caja.
+9. Con la sesión ya abierta, reseñar sigue igual que antes.
+
+El borrador vive en el teléfono (localStorage `contratacr:review-social-draft`), dura 30 minutos y vale solo para la ficha donde se escribió.
+
+Pruebas por actualizar (no se editaron):
+
+- pro-dir-claims-reviews.spec.ts, parte «Guest» (cerca de la línea 150): ya no hay `input[autocomplete="name"]` a la vista. Ahora es «Enviar reseña», `[data-review-use-email]`, llenar `[data-review-first-name]` y `[data-review-email]`, «Enviar código». Sin contacto previo ya no sale «contacte primero al negocio», sale el paso del código `[data-review-code-step]`.
+- Marcador nuevo: `[data-review-sign-in-choice]`.
+- Falta una prueba del regreso: sembrar `contratacr:review-social-draft` en localStorage, abrir la ficha con sesión y esperar una sola reseña.
+
+## 2026-12-10 — Filtros estilo Yelp
+
+En el teléfono, todas las hojas de «Filtros» van de arriba para abajo. En computadora se ven igual que antes.
+
+- Arriba (fijo): «Limpiar» a la izquierda, «Filtros» al centro, X redonda a la derecha. Abajo: un solo botón «Ver N resultados».
+- Cada grupo tiene un título grande y una fila por opción. Círculo cuando se elige una sola; cuadrado cuando es de encender y apagar (Abierto ahora, nivel de precio, aseguradoras, opciones).
+- Los grupos de más de 6 opciones muestran 5 (y la elegida, aunque esté más abajo) y la fila «Ver todas (N)»; al tocarla se abre el resto ahí mismo y cambia a «Ver menos».
+- Revisar en: Restaurantes, Bancos y Farmacias (incluido el rango de precio), /buscar de negocios, Profesionales (Ordenar, Horario, Servicio, Ubicación, Atención, Idioma, Aseguradora), Empleos, Promociones y Solicitudes.
+- Probar: elegir y quitar opciones, «Limpiar», X, «Ver N resultados», y que ningún texto salga cortado a 360 px.
+
+## 2026-12-10 — Regla de botones
+
+La regla: un botón ocupa todo el ancho en el teléfono; dos van lado a lado, del mismo ancho y alto, el secundario (blanco con borde) a la izquierda y el principal (azul) a la derecha; con tres o más, el principal va solo arriba y los demás en una fila. Al eliminar o anular: cancelar a la izquierda en blanco y la acción a la derecha en rojo. Los rótulos largos se parten en dos renglones, no se cortan.
+
+Revisar a 320 y 390 px, y una vez en computadora:
+
+- «Tiene cambios sin guardar» (editar perfil, servicios, fotos, publicar empleo o promoción, soporte): «Guardar cambios» arriba cuando existe; abajo «Salir sin guardar» (blanco, rojo) a la izquierda y «Seguir editando» (azul) a la derecha. El foco empieza en «Seguir editando»: Enter ya no guarda.
+- Avisos y confirmaciones generales (retirar postulación, eliminar servicio o foto, confirmaciones de Pro): dos botones lado a lado; un solo «Entendido» a todo el ancho.
+- Pie de las ventanas: ajustar foto, eliminar proyecto, solicitar cotización, reservar cita, editar servicio y perfil, importar desde Instagram, ventanas de Pro. En Pro con tres botones (formulario de contacto, vista previa de cotización, versión aceptada) el principal queda arriba.
+- Invitación a dejar reseña y tarjeta de una notificación: «Ahora no» / «Entendido» a la izquierda, la acción a la derecha.
+- Proyectos sin cuenta al tocar «WhatsApp»: «Crear cuenta» a la izquierda, «Ingresar» a la derecha.
+- Proyecto publicado: «Cerrar» a la izquierda, «Ver mi solicitud / Ir a mis proyectos» a la derecha.
+- Empleo propio y promoción propia: «Administrar» a la izquierda, «Editar» a la derecha.
+- Cotización recibida: «Rechazar» a la izquierda, «Aceptar» a la derecha.
+- Administración de categorías, inventario de anuncios (Pro) y «Anular factura» de proveedor (ahora en rojo).
+
+Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, no por posición; correrlas igual): `professional-profile.spec.ts`, `whatsapp-review-followup.spec.ts`, `notification-modal-layout.spec.ts`, `marketplace-editors.spec.ts`, `pro-solicitudes-propuestas.spec.ts`, `pro-payables-cashflow.spec.ts`, `pro-modal-localization-journey.spec.ts`, `final-de-pantalla.spec.ts`, `sombras-al-desplazar.spec.ts` y las capturas visuales (`tests/visual`).

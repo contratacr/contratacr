@@ -12,7 +12,15 @@ import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 // as /login, but the round trip returns HERE (next = the current page) so the
 // person continues the same form with their identity already connected.
 // Apple uses the same provider on the website and in the native app.
-export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
+//
+// `returnTrip` is the review card (2026-12-10): Google goes first, there is no
+// «o» divider below, and every way in ends in a full load of `nextPath` through
+// /auth/callback, exactly like /login, so the page comes back signed in.
+export function SocialSignupButtons({ nextPath, returnTrip }: {
+  nextPath?: string;
+  /** Pass stable functions: Google's button keeps the ones from its first render. */
+  returnTrip?: { onStart: () => void; onAbort: () => void };
+}) {
   const locale = useLocale();
   const t = useTranslations("auth.login");
   // Google switches between its browser button and the native sheet after hydration.
@@ -40,6 +48,16 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
     return `${window.location.origin}/auth/callback?flow=oauth&provider=${provider}&locale=${locale}&next=${encodeURIComponent(next)}`;
   }
 
+  // Same hand-off as /login after the native sheet or Google's own button: the
+  // session cookie first, then the callback resolves the destination.
+  async function returnThroughCallback(provider: "google" | "apple") {
+    const started = Date.now();
+    const hasCookie = () => document.cookie.split(";").some((c) => c.trim().startsWith("sb-") && c.includes("-auth-token"));
+    while (!hasCookie() && Date.now() - started < 2000) await new Promise((r) => setTimeout(r, 40));
+    const callback = callbackUrl(provider).replace("flow=oauth", "flow=native");
+    window.location.assign(callback.slice(callback.indexOf("/auth/callback")));
+  }
+
   async function start(provider: "google" | "apple") {
     setLoading(provider);
     setError(null);
@@ -50,6 +68,7 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
       setLoading(null);
       return;
     }
+    returnTrip?.onStart();
     const supabase = createClient();
     if (isNativeAppRuntime()) {
       // Inside the app the platform sheet signs the person in without leaving
@@ -59,16 +78,19 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
         if (outcome === "signed-in") {
           rememberSignIn(provider);
           setCovering(true);
-          await settleSignedInHere();
+          if (returnTrip) await returnThroughCallback(provider);
+          else await settleSignedInHere();
           return;
         }
         if (outcome === "cancelled") {
+          returnTrip?.onAbort();
           setLoading(null);
           return;
         }
         // A native provider must never continue into browser OAuth.
         throw new Error("native-social-unavailable");
       } catch (error) {
+        returnTrip?.onAbort();
         setError((error as Error)?.message === "native-apple-update-required"
           ? t("nativeAppleUpdateRequired")
           : t("nativeSocialError", { provider: provider === "google" ? "Google" : "Apple" }));
@@ -81,7 +103,13 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
       options: { redirectTo: callbackUrl(provider) },
     });
     if (oauthError) {
-      setError(oauthError.message);
+      returnTrip?.onAbort();
+      const unavailable = /provider is not enabled|unsupported provider|validation_failed/i.test(oauthError.message);
+      setError(returnTrip && provider === "apple" && unavailable
+        ? locale === "en"
+          ? "Sign in with Apple is temporarily unavailable. Please use Google or your email while we finish configuring it."
+          : "Iniciar sesión con Apple no está disponible temporalmente. Use Google o su correo mientras terminamos de configurarlo."
+        : oauthError.message);
       setLoading(null);
     }
   }
@@ -105,8 +133,25 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
       return;
     }
     rememberSignIn("google");
+    if (returnTrip) {
+      returnTrip.onStart();
+      await returnThroughCallback("google");
+      return;
+    }
     await settleSignedInHere();
   }
+
+  const appleButton = (
+    <button
+        type="button"
+        onClick={() => { void start("apple"); }}
+        disabled={runtime === "unknown" || loading !== null}
+        className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#111827] bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-60"
+      >
+        <svg aria-hidden="true" className="h-5 w-5 fill-current" viewBox="0 0 24 24"><path d="M17.05 12.54c-.03-3.01 2.46-4.48 2.57-4.55a5.5 5.5 0 0 0-4.33-2.34c-1.82-.19-3.58 1.09-4.5 1.09-.94 0-2.36-1.07-3.9-1.04A5.73 5.73 0 0 0 2.08 8.6c-2.09 3.62-.53 8.95 1.47 11.88 1 1.43 2.17 3.03 3.71 2.97 1.51-.06 2.08-.95 3.91-.95 1.81 0 2.35.95 3.92.91 1.62-.02 2.64-1.44 3.6-2.88a11.78 11.78 0 0 0 1.65-3.36 5.2 5.2 0 0 1-3.29-4.63ZM14.1 3.72A5.28 5.28 0 0 0 15.3 0a5.35 5.35 0 0 0-3.46 1.77 5.02 5.02 0 0 0-1.23 3.58 4.4 4.4 0 0 0 3.49-1.63Z" /></svg>
+        {loading === "apple" ? t("redirecting") : locale === "en" ? "Continue with Apple" : "Continuar con Apple"}
+      </button>
+  );
 
   return (
     <div className="flex flex-col gap-3">
@@ -116,15 +161,7 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
           <div className="h-16 bg-white shadow-[0_1px_0_#e5e7eb]" />
         </div>
       )}
-      <button
-          type="button"
-          onClick={() => { void start("apple"); }}
-          disabled={runtime === "unknown" || loading !== null}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-[#111827] bg-[#111827] px-4 py-2.5 text-sm font-semibold text-white transition-colors disabled:opacity-60"
-        >
-          <svg aria-hidden="true" className="h-5 w-5 fill-current" viewBox="0 0 24 24"><path d="M17.05 12.54c-.03-3.01 2.46-4.48 2.57-4.55a5.5 5.5 0 0 0-4.33-2.34c-1.82-.19-3.58 1.09-4.5 1.09-.94 0-2.36-1.07-3.9-1.04A5.73 5.73 0 0 0 2.08 8.6c-2.09 3.62-.53 8.95 1.47 11.88 1 1.43 2.17 3.03 3.71 2.97 1.51-.06 2.08-.95 3.91-.95 1.81 0 2.35.95 3.92.91 1.62-.02 2.64-1.44 3.6-2.88a11.78 11.78 0 0 0 1.65-3.36 5.2 5.2 0 0 1-3.29-4.63ZM14.1 3.72A5.28 5.28 0 0 0 15.3 0a5.35 5.35 0 0 0-3.46 1.77 5.02 5.02 0 0 0-1.23 3.58 4.4 4.4 0 0 0 3.49-1.63Z" /></svg>
-          {loading === "apple" ? t("redirecting") : locale === "en" ? "Continue with Apple" : "Continuar con Apple"}
-        </button>
+      {returnTrip ? null : appleButton}
       {(() => {
         const googleFallback = (
           <button
@@ -153,15 +190,18 @@ export function SocialSignupButtons({ nextPath }: { nextPath?: string }) {
           />
         ) : googleFallback;
       })()}
+      {returnTrip ? appleButton : null}
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <div className="relative my-1" aria-hidden>
-        <div className="absolute inset-0 flex items-center">
-          <div className="w-full border-t border-[#e5e7eb]" />
+      {returnTrip ? null : (
+        <div className="relative my-1" aria-hidden>
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-[#e5e7eb]" />
+          </div>
+          <div className="relative flex justify-center">
+            <span className="bg-white px-4 text-xs text-[#68778d]">{t("or")}</span>
+          </div>
         </div>
-        <div className="relative flex justify-center">
-          <span className="bg-white px-4 text-xs text-[#68778d]">{t("or")}</span>
-        </div>
-      </div>
+      )}
     </div>
   );
 }

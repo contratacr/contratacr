@@ -7,6 +7,8 @@ import { useTranslations } from "next-intl";
 import { AlertCircle, Star, X } from "lucide-react";
 import { SuccessIcon } from "@/components/ui/success-icon";
 import { ReviewEmailCode, enviarCodigoDeResena } from "@/components/reviews/review-email-code";
+import { SocialSignupButtons } from "@/components/auth/social-signup-buttons";
+import { borrarResenaParaVolver, guardarResenaParaVolver, leerResenaParaVolver, rutaDeRegresoALaResena, type BorradorDeResena } from "@/components/reviews/review-social-draft";
 
 /**
  * Respuesta de `enviar` cuando la reseña sin sesión no tiene un contacto previo
@@ -38,12 +40,15 @@ interface LeaveReviewModalProps {
    * profesionales»): la MISMA caja, pero envía con esta función (devuelve el mensaje de error, o null si se publicó) y
    * no consulta ni guarda nada de /api/reviews. Sin esta prop todo queda como estaba.
    */
-  enviar?: (datos: { rating: number; comment: string; nombre?: string; /** La persona acaba de confirmar su correo: ya tiene sesión. */ verificado?: boolean }) => Promise<string | null>;
+  enviar?: (datos: { rating: number; comment: string; nombre?: string; /** La persona acaba de confirmar su correo: ya tiene sesión. */ verificado?: boolean; /** Identificador guardado con la reseña que volvió de Google o Apple. */ actionId?: string }) => Promise<string | null>;
   /**
-   * Reseña sin crear cuenta (directorio encendido, dueño 2026-12-10): sin sesión,
-   * la caja pide nombre, apellido opcional y correo; «Enviar código» manda un
-   * código de 6 números y, al confirmarlo, publica la MISMA reseña con la sesión
-   * nueva. Sin esta prop todo queda como estaba (sin sesión se va al login).
+   * Reseña sin crear cuenta (directorio encendido, dueño 2026-12-10, como Yelp):
+   * sin sesión se escribe primero y «Enviar reseña» deja elegir Google, Apple o
+   * correo. Con Google o Apple se guarda lo escrito, se entra y al volver se
+   * publica sola. «Usar mi correo» pide nombre, apellido opcional y correo,
+   * manda un código de 6 números y publica con la sesión nueva. Sin esta prop
+   * todo queda como estaba (sin sesión se va al login). Debe seguir puesta con
+   * sesión: es lo que publica la reseña al volver.
    */
   verificarCorreo?: boolean;
   /** Pregunta de la caja incrustada cuando no es un profesional («¿Ya visitó este lugar?»). */
@@ -118,6 +123,7 @@ export function LeaveReviewModal({
   const [comment, setComment] = useState(initialReview?.comment ?? recordada?.comment ?? "");
   const [savedReview, setSavedReview] = useState({ rating: initialReview?.rating ?? recordada?.rating ?? 0, comment: initialReview?.comment ?? recordada?.comment ?? "" });
   const touched = useRef(false);
+  const cajaRef = useRef<HTMLDivElement>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
@@ -129,6 +135,10 @@ export function LeaveReviewModal({
   const [verificado, setVerificado] = useState(false);
   const [publicando, setPublicando] = useState(false);
   const pideCodigo = verificarCorreo && !isAuthenticated && !verificado;
+  const [eligiendo, setEligiendo] = useState(false);
+  const [conCorreo, setConCorreo] = useState(false);
+  const [intentoSocial, setIntentoSocial] = useState(0);
+  const tipoDeFicha: BorradorDeResena["kind"] = professionalId.startsWith("lugar:") ? "place" : "pro";
   const nombreCompleto = [nombre.trim(), apellido.trim()].filter(Boolean).join(" ").replace(/\s+/gu, " ");
   // La reseña propia se consulta al montar. Sin esta espera el cuadro se pintaba
   // vacío ("Dejar tu reseña", 0 estrellas) y saltaba a la reseña existente
@@ -289,27 +299,30 @@ export function LeaveReviewModal({
     setApellido("");
     setCorreo("");
     setPasoCodigo(false);
+    setEligiendo(false);
+    setConCorreo(false);
     setError(null);
   };
 
-  function publicada() {
-    setSavedReview({ rating, comment: comment.trim() });
+  function publicada(datos = { rating, comment: comment.trim() }) {
+    borrarResenaParaVolver();
+    setSavedReview(datos);
     setSuccess(true);
     window.setTimeout(() => { onSuccess?.(); if (!embedded) onClose(); }, 1200);
   }
 
   /** La reseña con la sesión que acaba de abrir el código. Devuelve el error, o null si se publicó. */
-  async function publicarConSesion(): Promise<string | null> {
+  async function publicarConSesion(datos = { rating, comment: comment.trim() }, actionId?: string): Promise<string | null> {
     try {
-      if (enviar) return await enviar({ rating, comment: comment.trim(), verificado: true });
+      if (enviar) return await enviar({ ...datos, verificado: true, ...(actionId ? { actionId } : {}) });
       const response = await fetch("/api/reviews", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ professionalId, rating, comment: comment.trim(), projectId, contactId }),
+        body: JSON.stringify({ professionalId, ...datos, projectId, contactId }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) return data.error ?? t("errSubmit");
-      guardarReseñaPropia(query, { rating, comment: comment.trim() });
+      guardarReseñaPropia(query, datos);
       return null;
     } catch {
       return t("errConnection");
@@ -332,6 +345,69 @@ export function LeaveReviewModal({
     publicada();
   }
 
+  // La reseña que volvió de Google o Apple. Si falla, queda en la caja con el
+  // error y el botón normal.
+  async function publicarBorrador(borrador: BorradorDeResena) {
+    const datos = { rating: borrador.rating, comment: borrador.comment.trim() };
+    touched.current = true;
+    setRating(datos.rating);
+    setComment(datos.comment);
+    if (!(datos.rating >= 0.5 && datos.rating <= 5)) { setError(t("errRating")); return; }
+    if (!datos.comment) { setError(t("errComment")); return; }
+    setError(null);
+    setLoading(true);
+    const fallo = await publicarConSesion(datos, borrador.actionId);
+    setLoading(false);
+    if (fallo) { setError(fallo); return; }
+    publicada(datos);
+    window.setTimeout(() => cajaRef.current?.scrollIntoView({ block: "center" }), 100);
+  }
+  const publicarBorradorRef = useRef(publicarBorrador);
+  useEffect(() => { publicarBorradorRef.current = publicarBorrador; });
+
+  useEffect(() => {
+    if (!verificarCorreo) return;
+    const timer = window.setTimeout(() => {
+      const borrador = leerResenaParaVolver(professionalId);
+      if (!borrador) return;
+      if (!isAuthenticated) {
+        // Volvió sin entrar (o la sesión todavía no se conoce): lo escrito sigue ahí.
+        touched.current = true;
+        setRating(borrador.rating);
+        setComment(borrador.comment);
+        return;
+      }
+      // Se borra ANTES de enviar: se publica una sola vez.
+      borrarResenaParaVolver();
+      void publicarBorradorRef.current(borrador);
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [verificarCorreo, isAuthenticated, professionalId]);
+
+  // Google guarda las funciones de su primer pintado: leen lo escrito desde aquí.
+  const escrito = useRef({ rating, comment });
+  useEffect(() => { escrito.current = { rating, comment }; }, [rating, comment]);
+  const salirAEntrar = useCallback(() => {
+    guardarResenaParaVolver({ kind: tipoDeFicha, id: professionalId, rating: escrito.current.rating, comment: escrito.current.comment.trim() });
+    // Lo escrito queda guardado: salir a Google o Apple no pregunta «¿salir sin guardar?».
+    window.__ccrUnsavedNavigationBypass = true;
+  }, [professionalId, tipoDeFicha]);
+  const noEntro = useCallback(() => {
+    borrarResenaParaVolver();
+    window.__ccrUnsavedNavigationBypass = false;
+  }, []);
+  // «Atrás» desde Google o Apple puede devolver la página congelada, con el botón en «Redirigiendo…».
+  useEffect(() => {
+    if (!verificarCorreo) return;
+    const alMostrar = (event: PageTransitionEvent) => {
+      if (!event.persisted) return;
+      window.__ccrUnsavedNavigationBypass = false;
+      setIntentoSocial((n) => n + 1);
+    };
+    window.addEventListener("pageshow", alMostrar);
+    return () => window.removeEventListener("pageshow", alMostrar);
+  }, [verificarCorreo]);
+
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (rating === 0) {
@@ -343,6 +419,11 @@ export function LeaveReviewModal({
       return;
     }
     if (pideCodigo) {
+      if (!conCorreo) {
+        setError(null);
+        setEligiendo(true);
+        return;
+      }
       if (nombre.trim().length < 2) {
         setError(t("errName"));
         return;
@@ -383,6 +464,7 @@ export function LeaveReviewModal({
       try {
         const fallo = await enviar({ rating, comment: comment.trim(), ...(pedirNombre ? { nombre: nombre.trim() } : {}), ...(verificado ? { verificado: true } : {}) });
         if (fallo) { setError(fallo); return; }
+        borrarResenaParaVolver();
         setSavedReview({ rating, comment: comment.trim() });
         setSuccess(true);
         window.setTimeout(() => { onSuccess?.(); if (!embedded) onClose(); }, 1200);
@@ -458,6 +540,7 @@ export function LeaveReviewModal({
         setError(data.error ?? t("errSubmit"));
         return;
       }
+      borrarResenaParaVolver();
       // Lo recién guardado es la reseña propia de ahora en adelante.
       guardarReseñaPropia(query, { rating, comment: comment.trim() });
       setSavedReview({ rating, comment: comment.trim() });
@@ -546,9 +629,24 @@ export function LeaveReviewModal({
       </div>}
       {/* Sin cuenta se pide el nombre y nada más: es lo único que hace falta
           para que la reseña se pueda leer. */}
-      {/* Sin sesión y con el directorio encendido: nombre, apellido opcional y
-          correo, que se confirma con un código (nunca se habla de «cuenta»). */}
-      {pideCodigo && (!embedded || rating > 0) && (
+      {/* Sin sesión y con el directorio encendido: primero se escribe y al
+          enviar se elige cómo entrar (nunca se habla de «cuenta»). */}
+      {pideCodigo && eligiendo && (!embedded || rating > 0) && (
+        <div className="flex flex-col gap-3" data-review-sign-in-choice>
+          <p className="text-sm font-extrabold text-[#162543]">{t("choiceTitle")}</p>
+          <SocialSignupButtons key={intentoSocial} nextPath={rutaDeRegresoALaResena(tipoDeFicha)} returnTrip={{ onStart: salirAEntrar, onAbort: noEntro }} />
+          {!conCorreo && (
+            <>
+              <button type="button" onClick={() => { setConCorreo(true); setError(null); }} data-review-use-email className="min-h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm font-semibold text-[#162543] transition-colors hover:bg-[#f9fafb]">
+                {t("useEmail")}
+              </button>
+              <p className="text-xs text-[#68778d]">{t("choiceHelp")}</p>
+            </>
+          )}
+        </div>
+      )}
+      {/* «Usar mi correo»: nombre, apellido opcional y correo, que se confirma con un código. */}
+      {pideCodigo && eligiendo && conCorreo && (!embedded || rating > 0) && (
         <div className="flex flex-col gap-3" data-review-verify-fields>
           <label className="block">
             <span className="mb-1.5 block text-sm font-medium text-[#374151]"><EtiquetaObligatoria>{t("firstNameLabel")}</EtiquetaObligatoria></span>
@@ -588,20 +686,20 @@ export function LeaveReviewModal({
         </div>
       )}
       {verificado && error && <p className="text-xs text-[#526277]">{t("verifiedRetry")}</p>}
-      {(!embedded || rating > 0 || isEditing) && <button type="submit" disabled={loading} className={`bg-[#009FD9] text-sm font-semibold text-white transition hover:bg-[#0089bb] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#009FD9]/40 ${embedded ? "ml-auto min-w-[146px] rounded-xl px-5 py-2.5" : "w-full rounded-xl px-4 py-3"}`}>
+      {(!embedded || rating > 0 || isEditing) && !(pideCodigo && eligiendo && !conCorreo) && <button type="submit" disabled={loading} className={`bg-[#009FD9] text-sm font-semibold text-white transition hover:bg-[#0089bb] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#009FD9]/40 ${embedded ? "ml-auto min-w-[146px] rounded-xl px-5 py-2.5" : "w-full rounded-xl px-4 py-3"}`}>
         {loading ? (
           <span className="flex items-center justify-center gap-2">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
             {t("sending")}
           </span>
-        ) : pideCodigo ? t("sendCode") : isEditing ? t("submitUpdate") : t("submitNew")}
+        ) : pideCodigo && conCorreo ? t("sendCode") : isEditing ? t("submitUpdate") : t("submitNew")}
       </button>}
       {!embedded && <button type="button" onClick={requestClose} className="text-sm font-medium text-[#6b7280] transition hover:text-[#162543]">{t("skip")}</button>}
     </form>
   );
 
   const panel = (
-    <div className={embedded ? "w-full" : "app-bottom-sheet relative max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white shadow-2xl sm:max-w-[420px] sm:rounded-2xl"}>
+    <div ref={cajaRef} className={embedded ? "w-full" : "app-bottom-sheet relative max-h-[92vh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-white shadow-2xl sm:max-w-[420px] sm:rounded-2xl"}>
       {!embedded && (
         <div className="flex items-center justify-between border-b border-[#e5e7eb] px-6 pb-4 pt-6">
           <div>

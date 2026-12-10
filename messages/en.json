@@ -483,6 +483,9 @@
     "resendIn": "Resend code in {seconds} s",
     "codeResent": "We sent you a new code.",
     "changeEmail": "Change email",
+    "choiceTitle": "How would you like to post your review?",
+    "useEmail": "Use my e-mail",
+    "choiceHelp": "Your review shows your first name and the initial of your last name. By continuing you accept ContrataCR's Terms and Privacy Policy.",
     "verifiedRetry": "Your email is confirmed. Tap \"Submit review\" to try again."
   },
   "schedule": {

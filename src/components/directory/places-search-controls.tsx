@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {Check,ChevronDown,Navigation,SlidersHorizontal,X} from 'lucide-react';
 import {CAPA_HOJA} from '@/lib/capas';
-import {ChipSheet,FiltersButton,SheetFooter,SheetGroup,sheetOption} from './result-chips';
+import {ChipSheet,FiltersButton,OptionContent,SheetFooter,SheetGroup,sheetOption} from './result-chips';
 
 /**
  * Filter chips + filters drawer of the places sections (/restaurantes, /farmacias…), 2026-11-19: the same row of pills
@@ -122,8 +122,6 @@ export type PanelGroup={key:string;title:string;menu?:ChipMenu;toggles?:ChipTogg
 export type PhonePanel={groups:PanelGroup[];priceRange?:PriceRange|null;
  /** «Ver N resultados»: the label with the current count. */seeLabel?:string};
 
-const check=<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>;
-
 /** Phones (owner 2026-12-10, Yelp/Airbnb): one «Filtros» button with the active count; its sheet holds every useful group
  *  in a fixed order. A tap applies at once (the URL is replaced in place, so the list, the pins and the count behind
  *  update) and the sheet stays open; «Ver N resultados» closes it, «Limpiar» removes every filter. */
@@ -141,10 +139,10 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick}:{panel:PhonePanel;
      {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
      {g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined}
       onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:undefined}
-      className={sheetOption(o.current)}>{o.current&&check}<span className="break-words">{o.label}</span></a>)}
+      className={sheetOption(o.current)}><OptionContent multi={g.key==='price-level'&&o.value!=='price-level-all'} checked={o.current}>{o.label}</OptionContent></a>)}
      {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active}
       onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:undefined}
-      className={sheetOption(x.active)}>{x.active&&check}<span className="break-words">{x.label}</span></a>)}
+      className={sheetOption(x.active)}><OptionContent multi checked={x.active}>{x.label}</OptionContent></a>)}
      {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
     </SheetGroup>)}
     {panel.priceRange&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
@@ -166,16 +164,16 @@ function PriceRangeGroup({range,en,go}:{range:PriceRange;en:boolean;go:Go}){
   go(u.pathname+u.search);
  };
  return <SheetGroup id="price-range" title={title}>
-  <form onSubmit={submit} className="w-full space-y-3" data-price-range-form={range.mode}>
+  <form onSubmit={submit} className="w-full space-y-3 max-lg:pt-1" data-price-range-form={range.mode}>
    {range.mode==='product'&&<label className="block text-sm font-semibold">{t('Producto','Product')}{range.example?` (${t('por ejemplo','for example')}: ${range.example})`:''}
     <input type="text" name="product" maxLength={80} defaultValue={range.product??''} className={field} autoComplete="off"/></label>}
-   <div className="grid grid-cols-2 gap-3">
+   <div className="grid grid-cols-2 gap-3 max-lg:grid-cols-1">
     <label className="block text-sm font-semibold">{t('Mínimo (₡)','Minimum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMin" defaultValue={range.priceMin??''} className={field}/></label>
     <label className="block text-sm font-semibold">{t('Máximo (₡)','Maximum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMax" defaultValue={range.priceMax??''} className={field}/></label>
    </div>
-   <div className="flex gap-2">
-    {active&&<a href={range.baseHref} onClick={e=>{e.preventDefault();go(range.baseHref);}} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543]">{t('Quitar','Remove')}</a>}
-    <button type="submit" className="min-h-11 flex-[2] rounded-full border border-[#009FD9] bg-white text-[14px] font-extrabold text-[#007fae]">{t('Aplicar precio','Apply price')}</button>
+   <div className="flex gap-2 max-lg:flex-col-reverse">
+    {active&&<a href={range.baseHref} onClick={e=>{e.preventDefault();go(range.baseHref);}} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] max-lg:flex-none">{t('Quitar','Remove')}</a>}
+    <button type="submit" className="min-h-11 flex-[2] rounded-full border border-[#009FD9] max-lg:flex-none bg-white text-[14px] font-extrabold text-[#007fae]">{t('Aplicar precio','Apply price')}</button>
    </div>
   </form>
  </SheetGroup>;

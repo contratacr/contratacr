@@ -1,9 +1,9 @@
 'use client';
-import {useState,type ReactNode} from 'react';
+import {Children,cloneElement,isValidElement,useState,type ReactElement,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
-import {Check,SlidersHorizontal,X} from 'lucide-react';
+import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 
@@ -40,11 +40,12 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // Portalled to <body> (2026-11-27): the chips live inside the results sheet, which moves with a CSS transform, and a
  // transformed ancestor turns «fixed» into «relative to it» — the sheet opened below the screen, only its dimmer showed.
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
- // fixed under the scrolling groups.
+ // fixed under the scrolling groups. Phones (owner 2026-12-10, Yelp): nearly full height, «Filtros» centred, round X on
+ // the right; the footer's «Limpiar» moves up to the left of this header (SheetFooter), hence the `relative`.
  return createPortal(<div className="fixed inset-0 z-[100] flex items-end bg-black/45 lg:z-[1400] lg:items-center lg:justify-center lg:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-  <div onClick={e=>e.stopPropagation()} className="flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
-   <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4"><h2 className="text-[18px] font-extrabold">{title}</h2>
-    <button type="button" onClick={onClose} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa]"><X className="h-5 w-5" aria-hidden="true"/></button></div>
+  <div onClick={e=>e.stopPropagation()} className="relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
+   <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4 max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:px-24 max-lg:py-0"><h2 className="text-[18px] font-extrabold max-lg:text-center">{title}</h2>
+    <button type="button" onClick={onClose} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa] max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white"><X className="h-5 w-5" aria-hidden="true"/></button></div>
    <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer?'pb-3':'pb-[calc(env(safe-area-inset-bottom)+88px)]'}`}>{children}</div>
    {footer&&<div className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)]">{footer}</div>}
   </div>
@@ -86,20 +87,54 @@ export function FiltersButton({count,label,onOpen,kind}:{count:number;label:stri
  </div>;
 }
 
-/** Group of the filters sheet: a heading and its options. */
-export function SheetGroup({id,title,children}:{id:string;title:string;children:ReactNode}){
- return <section data-filter-group={id} aria-label={title} className="border-b border-[#eef2f6] py-4 first:pt-1 last:border-0">
-  <h3 className="mb-2.5 text-[15px] font-extrabold text-[#162543]">{title}</h3>
-  <div className="flex flex-wrap gap-2">{children}</div>
+/** A group with more than LONG_GROUP options shows the first SHORT_GROUP on phones, until «Ver todas». */
+const SHORT_GROUP=5,LONG_GROUP=6;
+type OptionProps={className?:string;'aria-pressed'?:boolean|'true'|'false';'aria-current'?:string|boolean};
+const isOption=(c:ReactNode):c is ReactElement<OptionProps>=>isValidElement(c)&&(c.type==='a'||c.type==='button');
+const isChosen=(c:ReactElement<OptionProps>)=>[c.props['aria-pressed'],c.props['aria-current']].some(v=>v===true||v==='true');
+
+/** Group of the filters sheet: a heading and its options. Phones (owner 2026-12-10, Yelp): large heading and one full-width
+ *  row per option; a long list shows the first five (and any chosen one) with a centred «Ver todas (N)» row that expands it
+ *  in place and turns into «Ver menos». Computers: pills. */
+export function SheetGroup({id,title,children,className=''}:{id:string;title:string;children:ReactNode;className?:string}){
+ const en=useLocale()==='en';
+ const [all,setAll]=useState(false);
+ const items=Children.toArray(children),options=items.filter(isOption);
+ const long=options.length>LONG_GROUP,collapsed=long&&!all;
+ const hidden=new Set<ReactNode>(collapsed?options.slice(SHORT_GROUP).filter(c=>!isChosen(c)):[]);
+ return <section data-filter-group={id} aria-label={title} className={`border-b border-[#eef2f6] py-4 first:pt-1 last:border-0 max-lg:border-[#d5dde5] max-lg:pb-5 max-lg:pt-7 max-lg:first:pt-5 max-lg:last:pb-2 ${className}`}>
+  <h3 className="mb-2.5 text-[15px] font-extrabold text-[#162543] max-lg:mb-2 max-lg:text-[22px] max-lg:leading-tight">{title}</h3>
+  <div className="flex flex-wrap gap-2 max-lg:flex-col max-lg:flex-nowrap max-lg:gap-0">
+   {items.map(c=>isOption(c)&&hidden.has(c)?cloneElement(c,{className:`${c.props.className??''} max-lg:!hidden`}):c)}
+   {long&&<button type="button" data-filter-more={id} aria-expanded={all} onClick={()=>setAll(!all)} className="flex min-h-[52px] w-full items-center justify-center gap-2 py-3 text-center text-[16px] font-bold text-[#007fae] lg:hidden">
+    {all?(en?'See less':'Ver menos'):(en?`See all (${options.length})`:`Ver todas (${options.length})`)}<ChevronDown className={`h-4 w-4 shrink-0 ${all?'rotate-180':''}`} strokeWidth={2.5} aria-hidden="true"/></button>}
+  </div>
  </section>;
 }
-/** Option pill of the filters sheet (44 px, wraps a long label instead of cutting it). */
-export const sheetOption=(active:boolean)=>`inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full border px-4 py-2 text-left text-[14px] font-bold leading-snug transition-colors ${active?'border-[#009FD9] bg-[#009FD9] text-white':'border-[#d7e1ea] bg-white text-[#162543]'}`;
-/** Footer of the filters sheet: «Limpiar» and «Ver N resultados» (closes; the filters already applied on tap). */
+/** Option of the filters sheet. Phones: a full-width row of at least 52 px, label left, mark right (OptionContent).
+ *  Computers: a 44 px pill. A long label wraps, never cut. */
+export const sheetOption=(active:boolean)=>`flex min-h-[52px] w-full items-center gap-4 border-b border-[#e8edf2] py-3 text-left text-[16px] font-medium leading-snug text-[#162543] transition-colors max-lg:last:border-b-0 lg:inline-flex lg:min-h-11 lg:w-auto lg:max-w-full lg:gap-1.5 lg:rounded-full lg:border lg:px-4 lg:py-2 lg:text-[14px] lg:font-bold ${active?'lg:border-[#009FD9] lg:bg-[#009FD9] lg:text-white':'lg:border-[#d7e1ea] lg:bg-white lg:text-[#162543]'}`;
+/** Phones: the radio circle (one choice) or the square checkbox (`multi`, on/off) of an option row. */
+function OptionMark({checked,multi}:{checked:boolean;multi:boolean}){
+ return <span aria-hidden="true" data-option-mark={multi?'checkbox':'radio'} className={`grid h-6 w-6 shrink-0 place-items-center border-2 ${multi?'rounded-[6px]':'rounded-full'} ${checked?`border-[#009FD9] ${multi?'bg-[#009FD9]':'bg-white'}`:'border-[#c3ced9] bg-white'}`}>
+  {checked&&(multi?<Check className="h-4 w-4 text-white" strokeWidth={3}/>:<span className="h-3 w-3 rounded-full bg-[#009FD9]"/>)}
+ </span>;
+}
+/** Inside an option: the label and, on phones, its mark on the right. Computers keep the check before the label of a
+ *  chosen pill. */
+export function OptionContent({checked,multi=false,children}:{checked:boolean;multi?:boolean;children:ReactNode}){
+ return <>
+  {checked&&<Check className="h-3.5 w-3.5 shrink-0 max-lg:hidden" strokeWidth={3} aria-hidden="true"/>}
+  <span className="min-w-0 break-words max-lg:flex-1">{children}</span>
+  <span className="shrink-0 lg:hidden"><OptionMark checked={checked} multi={multi}/></span>
+ </>;
+}
+/** Footer of the filters sheet: «Limpiar» and «Ver N resultados» (closes; the filters already applied on tap). On phones
+ *  «Limpiar» sits at the left of the sheet header and «Ver N resultados» takes the whole footer. */
 export function SheetFooter({clear,onClear,seeLabel,onSee}:{clear:string;onClear?:()=>void;seeLabel:string;onSee:()=>void}){
  return <div className="-mx-5 flex gap-2 border-t border-[#eef2f6] bg-white px-5 pt-3" data-filters-footer>
-  <button type="button" onClick={onClear} disabled={!onClear} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] disabled:opacity-40">{clear}</button>
-  <button type="button" onClick={onSee} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 text-[15px] font-extrabold text-white">{seeLabel}</button>
+  <button type="button" onClick={onClear} disabled={!onClear} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] disabled:opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{clear}</button>
+  <button type="button" onClick={onSee} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">{seeLabel}</button>
  </div>;
 }
 
@@ -129,7 +164,6 @@ export function ResultChips({section,total}:{section?:string;
  const options:{v:string;label:string}[]=[
   {v:'relevance',label:t('Recomendado','Recommended')},{v:'distance',label:t('Distancia','Distance')},
   {v:'rating',label:t('Calificación','Rating')},{v:'reviews',label:t('Más reseñas','Most reviewed')}];
- const check=<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>;
  const count=(abierto?1:0)+(llevar?1:0)+(niveles.length?1:0);
  const anything=count>0||placeSort!=='relevance';
  const title=t('Filtros','Filters');
@@ -141,17 +175,17 @@ export function ResultChips({section,total}:{section?:string;
    <SheetGroup id="sort" title={t('Ordenar','Sort')}>
     {options.map(o=><button key={o.v} type="button" data-sort-option={o.label} aria-pressed={placeSort===o.v} className={sheetOption(placeSort===o.v)}
      onClick={()=>{const apply=(extra:Record<string,string|null>={})=>write({orden:o.v==='relevance'?null:o.v,...extra});if(o.v==='distance')withLocation((lat,lng)=>apply({lat,lng}));else apply();}}>
-     {placeSort===o.v&&check}<span className="break-words">{o.label}{o.v==='distance'&&!hasPoint?t(' (pedirá su ubicación)',' (will ask for your location)'):''}</span></button>)}
+     <OptionContent checked={placeSort===o.v}>{o.label}{o.v==='distance'&&!hasPoint?t(' (pedirá su ubicación)',' (will ask for your location)'):''}</OptionContent></button>)}
    </SheetGroup>
    {geoMsg&&<p role="status" className="-mt-2 pb-2 text-[13px] font-semibold text-[#c0392b]">{geoMsg}</p>}
    <SheetGroup id="hours" title={t('Horario','Opening hours')}>
-    <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={sheetOption(abierto)}>{abierto&&check}{t('Abierto ahora','Open now')}</button>
+    <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={sheetOption(abierto)}><OptionContent multi checked={abierto}>{t('Abierto ahora','Open now')}</OptionContent></button>
    </SheetGroup>
    <SheetGroup id="price" title={t('Nivel de precio','Price level')}>
-    {[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${sheetOption(niveles.includes(String(n)))} min-w-14 justify-center`}>{'₡'.repeat(n)}</button>)}
+    {[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${sheetOption(niveles.includes(String(n)))} lg:min-w-14 lg:justify-center`}><span className="min-w-0 break-words max-lg:flex-1">{'₡'.repeat(n)}</span><span className="lg:hidden"><OptionMark multi checked={niveles.includes(String(n))}/></span></button>)}
    </SheetGroup>
    {food&&<SheetGroup id="options" title={t('Opciones','Options')}>
-    <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}>{llevar&&check}{t('Para llevar','Takeout')}</button>
+    <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}><OptionContent multi checked={llevar}>{t('Para llevar','Takeout')}</OptionContent></button>
    </SheetGroup>}
   </Sheet>}
  </>;

@@ -1,8 +1,7 @@
 "use client";
 import { useState } from "react";
-import { Check } from "lucide-react";
 import { useLocale } from "next-intl";
-import { ChipSheet, FiltersButton, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
+import { ChipSheet, FiltersButton, OptionContent, SheetFooter, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { PROVINCES } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { grupoParte } from "@/lib/marketplace/filtros-por-volumen";
@@ -60,8 +59,7 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear }: {
                     className={sheetOption(active)}
                     {...{ [group.attr]: option.hook ?? option.value }}
                   >
-                    {active && <Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true" />}
-                    <span className="break-words">{option.label}</span>
+                    <OptionContent checked={active}>{option.label}</OptionContent>
                   </button>
                 );
               })}

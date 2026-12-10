@@ -483,6 +483,9 @@
     "resendIn": "Reenviar código en {seconds} s",
     "codeResent": "Le enviamos un código nuevo.",
     "changeEmail": "Cambiar correo",
+    "choiceTitle": "¿Cómo quiere publicar su reseña?",
+    "useEmail": "Usar mi correo",
+    "choiceHelp": "Su reseña muestra su nombre y la inicial de su apellido. Al continuar acepta los Términos y la Política de privacidad de ContrataCR.",
     "verifiedRetry": "Su correo quedó confirmado. Toque «Enviar reseña» para intentarlo de nuevo."
   },
   "schedule": {
