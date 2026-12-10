@@ -1127,3 +1127,5 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 - Filtros: «Abierto 24 horas» ahora es un chip al lado de «Abierto ahora», en toda sección donde se conocen los horarios. Antes solo aparecía cuando ya estaba activo.
 
 - Separación después de Reseñas: el carril «Más … cerca» (negocios) y «Profesionales similares cerca» (perfiles; antes no se mostraba en test) llevan la misma banda gris que las demás secciones.
+
+- Perfil de profesional (una sola página): «Información» va primero, igual que en los negocios. El carril final dice «Más profesionales de {servicio} cerca», por ejemplo «Más profesionales de electricidad cerca».

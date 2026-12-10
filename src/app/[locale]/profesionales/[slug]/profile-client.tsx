@@ -762,7 +762,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   ];
   // Directory on (owner 2026-12-10): one page like the business pages — every section one under the other, in this
   // order, and a sticky bar (SpyTabs) that follows the scroll. The order is the DOM order of the sections below.
-  const ORDEN_PAGINA: Tab[] = ["servicios", "promociones", "empleos", "casos", "certificaciones", "resenas", "sobre"];
+  // Información first, like the business pages (owner 2026-12-10).
+  const ORDEN_PAGINA: Tab[] = ["sobre", "servicios", "promociones", "empleos", "casos", "certificaciones", "resenas"];
   const TABS = unaPagina ? ORDEN_PAGINA.map((id) => TABS_CLASICAS.find((x) => x.id === id)).filter((x): x is { id: Tab; label: string } => !!x) : TABS_CLASICAS;
 
   // Precio, horarios, contacto y redes. En el teléfono es la pestaña
@@ -1244,6 +1245,65 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 {/* Tab content */}
                 <div className={unaPagina ? "flex flex-col pb-2 pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-[#162543]" : "p-6"}>
 
+                  {/* ── TAB: Sobre mí ── */}
+                  {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={!unaPagina && tabEfectiva !== "sobre"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
+                    // Facts in display order — each = brand-tint icon + uppercase label + value
+                    // + an optional caption, laid out in a hairline-divided grid (owner mockup).
+                    type Fact = { key: string; icon: ReactNode; label: string; value: ReactNode; caption?: ReactNode };
+                    const facts: Fact[] = [];
+                    const profileCategoryIds = (professional.professions && professional.professions.length > 0)
+                      ? professional.professions
+                      : (professional.categoryId ? [professional.categoryId] : []);
+                    const offersVideoConsult = !!professional.videoconsulta && anyVideoConsultCategory(profileCategoryIds);
+                    if (professional.languages && professional.languages.length > 0) facts.push({
+                      key: "lang", icon: <Languages className="h-5 w-5" />, label: t("languages"),
+                      value: professional.languages.map((l) => languageLabel(l, locale)).join(" · "),
+                    });
+                    if (professional.insuranceNetworks && professional.insuranceNetworks.length > 0) facts.push({
+                      key: "ins", icon: <Shield className="h-5 w-5" />, label: t("insurers"),
+                      value: professional.insuranceNetworks.map((id) => insurerLabel(id)).join(" · "),
+                    });
+                    const dondeAtiende = serviceModalities({
+                      workplaces: professional.workplaces as CoverageArea[] | undefined,
+                      fallbackLocation: locationText,
+                      video: offersVideoConsult,
+                      videoCountry: !!professional.coverage?.country,
+                      english: locale === "en",
+                    });
+                    if (dondeAtiende) facts.unshift({
+                      key: "service-location", icon: <MapPin className="h-5 w-5" />,
+                      label: t("whereServes"), value: dondeAtiende,
+                    });
+                    return (
+                      <div className="flex flex-col gap-6">
+                        {professional.bio && (
+                          <section>
+                            <h2 className="text-lg font-semibold text-[#162543]">{t("tabs.sobre")}</h2>
+                            <p className="mt-2 whitespace-pre-line text-[15px] leading-7 text-[#3f4c63] [overflow-wrap:anywhere]">
+                              {professional.bio}
+                            </p>
+                          </section>
+                        )}
+                        {facts.length > 0 && (
+                          <section className={professional.bio ? "border-t border-[#eef2f6]" : ""}>
+                            <div className="divide-y divide-[#eef2f6]">
+                              {facts.map((f) => (
+                                <div key={f.key} className="flex items-start gap-3.5 py-4">
+                                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-[#009FD9]">{f.icon}</span>
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68778d]">{f.label}</p>
+                                    <div className="mt-1 text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{f.value}</div>
+                                    {f.caption && <div className="mt-1 text-xs leading-relaxed text-[#6b7280] [overflow-wrap:anywhere]">{f.caption}</div>}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </section>
+                        )}
+                      </div>
+                    );
+                  })()}</div>}
+
                   {/* ── TAB: Servicios ── */}
                   {montada("servicios") && <div id="perfil-servicios" data-profile-section="servicios" hidden={!unaPagina && tabEfectiva !== "servicios"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
                     // Text-only service cards: ONE card per service CATEGORY (the pro's professions),
@@ -1566,70 +1626,13 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     </div>
                   )}</div>}
 
-                  {/* ── TAB: Sobre mí ── */}
-                  {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={!unaPagina && tabEfectiva !== "sobre"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
-                    // Facts in display order — each = brand-tint icon + uppercase label + value
-                    // + an optional caption, laid out in a hairline-divided grid (owner mockup).
-                    type Fact = { key: string; icon: ReactNode; label: string; value: ReactNode; caption?: ReactNode };
-                    const facts: Fact[] = [];
-                    const profileCategoryIds = (professional.professions && professional.professions.length > 0)
-                      ? professional.professions
-                      : (professional.categoryId ? [professional.categoryId] : []);
-                    const offersVideoConsult = !!professional.videoconsulta && anyVideoConsultCategory(profileCategoryIds);
-                    if (professional.languages && professional.languages.length > 0) facts.push({
-                      key: "lang", icon: <Languages className="h-5 w-5" />, label: t("languages"),
-                      value: professional.languages.map((l) => languageLabel(l, locale)).join(" · "),
-                    });
-                    if (professional.insuranceNetworks && professional.insuranceNetworks.length > 0) facts.push({
-                      key: "ins", icon: <Shield className="h-5 w-5" />, label: t("insurers"),
-                      value: professional.insuranceNetworks.map((id) => insurerLabel(id)).join(" · "),
-                    });
-                    const dondeAtiende = serviceModalities({
-                      workplaces: professional.workplaces as CoverageArea[] | undefined,
-                      fallbackLocation: locationText,
-                      video: offersVideoConsult,
-                      videoCountry: !!professional.coverage?.country,
-                      english: locale === "en",
-                    });
-                    if (dondeAtiende) facts.unshift({
-                      key: "service-location", icon: <MapPin className="h-5 w-5" />,
-                      label: t("whereServes"), value: dondeAtiende,
-                    });
-                    return (
-                      <div className="flex flex-col gap-6">
-                        {professional.bio && (
-                          <section>
-                            <h2 className="text-lg font-semibold text-[#162543]">{t("tabs.sobre")}</h2>
-                            <p className="mt-2 whitespace-pre-line text-[15px] leading-7 text-[#3f4c63] [overflow-wrap:anywhere]">
-                              {professional.bio}
-                            </p>
-                          </section>
-                        )}
-                        {facts.length > 0 && (
-                          <section className={professional.bio ? "border-t border-[#eef2f6]" : ""}>
-                            <div className="divide-y divide-[#eef2f6]">
-                              {facts.map((f) => (
-                                <div key={f.key} className="flex items-start gap-3.5 py-4">
-                                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center text-[#009FD9]">{f.icon}</span>
-                                  <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-semibold uppercase tracking-wide text-[#68778d]">{f.label}</p>
-                                    <div className="mt-1 text-[15px] font-semibold text-[#162543] [overflow-wrap:anywhere]">{f.value}</div>
-                                    {f.caption && <div className="mt-1 text-xs leading-relaxed text-[#6b7280] [overflow-wrap:anywhere]">{f.caption}</div>}
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          </section>
-                        )}
-                      </div>
-                    );
-                  })()}</div>}
+
 
                 </div>
               </div>
             </div>
             {/* One page (test): «Profesionales similares cerca» after the last section, with the same grey band (2026-12-10). */}
-            {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? "mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]" : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} /></div>}
+            {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? "mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]" : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} title={unaPagina && catLabel(servicioElegido) ? (enLocale ? `More ${catLabel(servicioElegido).toLowerCase()} professionals nearby` : `Más profesionales de ${catLabel(servicioElegido).toLowerCase()} cerca`) : undefined} /></div>}
             </div>
 
             {/* ── COLUMNA DERECHA (solo computadora): contacto siempre a la vista ── */}

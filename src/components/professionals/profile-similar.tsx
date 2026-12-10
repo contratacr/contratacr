@@ -23,11 +23,11 @@ export type SimilarPro = {
 
 const initials = (name: string) => name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => [...w][0]?.toUpperCase() ?? "").join("");
 
-export function ProfileSimilar({ pros, en }: { pros: SimilarPro[]; en: boolean }) {
+export function ProfileSimilar({ pros, en, title, flush = false }: { pros: SimilarPro[]; en: boolean; /** «Más profesionales de electricidad cerca» (owner 2026-12-10). */ title?: string; flush?: boolean }) {
   if (!pros.length) return null;
   return (
-    <section aria-labelledby="pro-similar" data-pro-similar={pros.length} className="-mx-4 mt-10">
-      <ScrollRow title={<h2 id="pro-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{en ? "Similar professionals nearby" : "Profesionales similares cerca"}</h2>} prevLabel={en ? "Previous" : "Anteriores"} nextLabel={en ? "Next" : "Siguientes"}>
+    <section aria-labelledby="pro-similar" data-pro-similar={pros.length} className={flush ? "-mx-4" : "-mx-4 mt-10"}>
+      <ScrollRow title={<h2 id="pro-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{title ?? (en ? "Similar professionals nearby" : "Profesionales similares cerca")}</h2>} prevLabel={en ? "Previous" : "Anteriores"} nextLabel={en ? "Next" : "Siguientes"}>
         {pros.map((p) => (
           <li key={p.slug} className="w-[78%] max-w-[300px] shrink-0 snap-start">
             <Link href={`/profesionales/${p.slug}`} prefetch={false} data-pro-similar-card={p.slug}
