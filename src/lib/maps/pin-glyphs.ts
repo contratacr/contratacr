@@ -4,7 +4,7 @@
 // Rendered once to static SVG, on demand.
 
 import { createElement, type ReactElement } from "react";
-import { PawPrint, type LucideIcon } from "lucide-react";
+import { BriefcaseBusiness, PawPrint, type LucideIcon } from "lucide-react";
 import { categoryIcon, sectionIcon, sectionIconForVertical, serviceGroupIcon } from "@/lib/visuals/section-visuals";
 
 /** What a results map is about: a business section ("veterinarias"), a service ("electricista") or a service group. */
@@ -49,4 +49,19 @@ export async function loadPinIcons(): Promise<(key: PinIconKey) => string> {
 export async function loadPinGlyphs(): Promise<(verticalId: string, visual?: string) => string> {
   const icons = await loadPinIcons();
   return (verticalId: string, visual?: string) => icons(visual ? { kind: "section", id: visual } : { kind: "vertical", id: verticalId });
+}
+
+/** Professionals with no searched category: their own service's icon (categoryIcon), else a briefcase. */
+export async function loadProPinIcon(): Promise<(categoryId?: string | null) => string> {
+  const { renderToStaticMarkup } = await import("react-dom/server");
+  const render = makeRender(renderToStaticMarkup);
+  return (categoryId) => {
+    const id = categoryId ? `category:${categoryId}` : "pro:default";
+    let svg = cache.get(id);
+    if (!svg) {
+      svg = render(categoryId ? categoryIcon(categoryId) : BriefcaseBusiness);
+      cache.set(id, svg);
+    }
+    return svg;
+  };
 }

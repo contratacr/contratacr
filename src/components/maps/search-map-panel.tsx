@@ -439,7 +439,8 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     map.panBy([pt.x - w / 2, pt.y - (top + bottom) / 2], { duration: window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : 450 });
   }
 
-  function renderMarkers(lib: MapLibreModule, glyph: string | undefined) {
+  // glyphFor: the searched category's icon for every pin; with no search, each professional shows its own service's icon.
+  function renderMarkers(lib: MapLibreModule, glyphFor: (pro: MapProfessional) => string | undefined) {
     const map = ensureMap(lib);
     if (!map) return;
 
@@ -468,7 +469,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       const label = pro.kind === "business"
         ? (en ? `${titleName}, view page` : `${titleName}, ver ficha`)
         : (en ? `${titleName}, view profile` : `${titleName}, ver perfil`);
-      const el = roundPinEl({ label, glyph, featured: pro.kind === "business" ? !!pro.featured : !!pro.verified, name: titleName, sub });
+      const el = roundPinEl({ label, glyph: glyphFor(pro), featured: pro.kind === "business" ? !!pro.featured : !!pro.verified, name: titleName, sub });
       el.dataset.basez = String(zIndex);
       // data-pin-pro-id, not data-pro-id: data-pro-id names the result CARD (buscar/page.tsx) and the pins come first in
       // the DOM, so a shared name made "[data-pro-id]" resolve to a pin wherever the map renders (WebKit, 2026-11-30).
@@ -585,10 +586,15 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         if (cancelled) return;
         if (!supportsWebGL()) { setUnavailable(true); return; }
         libRef.current = lib;
-        const draw = (glyph?: string) => { if (!cancelled) { try { renderMarkers(lib, glyph); } catch { setUnavailable(true); } } };
-        // The icon renderer loads first, so every pin is drawn complete (never a plain pin that changes).
-        if (pinIcon) import("@/lib/maps/pin-glyphs").then(({ loadPinIcons }) => loadPinIcons()).then((icons) => draw(icons(pinIcon))).catch(() => draw());
-        else draw();
+        const draw = (glyphFor: (pro: MapProfessional) => string | undefined) => { if (!cancelled) { try { renderMarkers(lib, glyphFor); } catch { setUnavailable(true); } } };
+        // The icon renderer loads first, so every pin is drawn complete (never a plain pin that changes). The searched
+        // category's icon wins; otherwise a professional shows its own service's icon, else a briefcase (never a bare dot).
+        import("@/lib/maps/pin-glyphs").then(({ loadPinIcons, loadProPinIcon }) => Promise.all([loadPinIcons(), loadProPinIcon()]))
+          .then(([icons, proIcon]) => {
+            const searched = pinIcon ? icons(pinIcon) : undefined;
+            draw((pro) => searched ?? (pro.kind === "business" ? undefined : proIcon(pro.categoryId)));
+          })
+          .catch(() => draw(() => undefined));
       })
       .catch(() => { if (!cancelled) setUnavailable(true); });
     return () => { cancelled = true; };

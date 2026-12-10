@@ -37,8 +37,8 @@ export const PIN_CSS =
   ".ccr-pin .dot{width:8px;height:8px;border-radius:9999px;background:currentColor;}" +
   // Verified / claimed: navy with a small star (Yelp's blue star pin).
   ".ccr-pin.is-featured .ccr-pin-body{background:" + PIN_NAVY + ";}" +
-  ".ccr-pin .star{position:absolute;top:-6px;right:-7px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#fff;color:#f59e0b;box-shadow:0 1px 2px rgba(15,23,42,.35);}" +
-  ".ccr-pin .star svg{display:block;width:10px;height:10px;}" +
+  ".ccr-pin .star{position:absolute;top:-6px;right:-7px;display:flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:9999px;background:#16a34a;color:#fff;border:1.5px solid #fff;box-sizing:border-box;box-shadow:0 1px 2px rgba(15,23,42,.35);}" +
+  ".ccr-pin .star svg{display:block;width:9px;height:9px;}" +
   // Selected (and hover on computers, never a sticky hover after a tap).
   selectedLook(".ccr-pin.is-active", PIN_BASE) +
   selectedLook(".ccr-pin.is-featured.is-active", PIN_NAVY) +
@@ -77,9 +77,10 @@ export const PIN_CSS =
   ".ccr-map .maplibregl-ctrl-attrib,.ccr-pmap .maplibregl-ctrl-attrib{font:11px/1.4 Inter,system-ui,sans-serif;}" +
   ".ccr-map .maplibregl-ctrl-attrib a,.ccr-pmap .maplibregl-ctrl-attrib a{color:#334155;}";
 
+// Verified / claimed: a check (Yelp's verified check), not a star, which read as a rating (owner 2026-12-10).
 const STAR_SVG =
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false">` +
-  `<path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.6 1.3 6.6L12 17.3l-5.9 3.3 1.3-6.6-4.9-4.6 6.6-.8z"/></svg>`;
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">` +
+  `<path d="M5.5 12.5l4.2 4.2 8.8-9.2"/></svg>`;
 
 export type RoundPinOptions = {
   /** Accessible name (the pin is a real <button>/<a>: keyboard + screen reader). */
@@ -89,7 +90,7 @@ export type RoundPinOptions = {
   glyph?: string;
   /** Clusters only: how many results the pin groups. Results never carry their list number. */
   count?: number;
-  /** Verified / claimed / featured: the navy pin with a star. */
+  /** Verified / claimed / featured: the navy pin with a check. */
   featured?: boolean;
   /** The label under the pin: name (bold) and category (grey). */
   name?: string;

@@ -869,3 +869,8 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Ficha del negocio: ya no hay «Destacados». Secciones propias con su pestaña: Comodidades (íconos + la pregunta «¿Sabe si este lugar…?»), Menú/Precios, Promociones, Fotos, Información, Reseñas.
 - Teléfono: Guardar y Compartir solo dentro del «…» de arriba; la fila de chips muestra solo Sitio web y Pedir (y no se dibuja si no hay ninguno).
 - «Abierto ahora» (secciones de negocios): sale en toda sección con al menos 20 negocios con horario conocido (antes además pedía 30 % de la sección, lo que lo ocultaba en Restaurantes). Revisar Restaurantes, Cafés, Farmacias, Supermercados, Veterinarias.
+
+## 2026-12-10 — Pines de profesionales
+- Sin una categoría buscada, cada pin de profesional muestra el ícono de su servicio (el mismo de las tarjetas). Si no tiene servicio, muestra un maletín. Ya no sale el punto blanco.
+- Verificados (profesionales) y negocios reclamados: el pin azul oscuro lleva un check verde en lugar de la estrella amarilla, que se confundía con la calificación.
+- Probar: /buscar sin texto, /buscar?categoria=electricista y /restaurantes (allí el check es para los negocios reclamados).
