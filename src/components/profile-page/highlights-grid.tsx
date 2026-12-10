@@ -6,10 +6,10 @@ import type {ReactNode} from 'react';
  * Nothing is drawn without items.
  */
 export type Highlight={key:string;icon:ReactNode;label:string;note?:string};
-export function HighlightsGrid({items,title,id}:{items:Highlight[];title:string;id?:string}){
+export function HighlightsGrid({items,title,id}:{items:Highlight[];title?:string;id?:string}){
  if(!items.length)return null;
- return <section aria-labelledby={id?`${id}-title`:undefined} data-highlights={items.length} className="space-y-3">
-  <h3 id={id?`${id}-title`:undefined} className="text-[17px] font-extrabold text-[#162543]">{title}</h3>
+ return <section aria-labelledby={id&&title?`${id}-title`:undefined} data-highlights={items.length} className="space-y-3">
+  {title&&<h3 id={id?`${id}-title`:undefined} className="text-[17px] font-extrabold text-[#162543]">{title}</h3>}
   <ul className="grid grid-cols-3 gap-x-2 gap-y-4 sm:grid-cols-4">
    {items.map(h=><li key={h.key} data-highlight={h.key} className="flex flex-col items-center gap-1.5 text-center">
     <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0] [&_svg]:h-6 [&_svg]:w-6">{h.icon}</span>

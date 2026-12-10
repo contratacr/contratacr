@@ -93,7 +93,7 @@ function offerTabLabel(vertical:string,en:boolean):string{
  if(vertical==='vehicle_dealer'||vertical==='real_estate')return en?'Listings':'Anuncios';
  return en?'Prices':'Precios';
 }
-export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,coverSaveSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** «Guardar» chip under the phone cover (2026-12-09: with Sitio web and Compartir, the only secondary tools on phones). */coverSaveSlot?:ReactNode;/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
+export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** «Guardar» chip under the phone cover (2026-12-09: with Sitio web and Compartir, the only secondary tools on phones). */coverSaveSlot?:ReactNode;/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const area=joinPlaceParts([place.address.adminArea3,place.address.adminArea2,place.address.adminArea1]);
  const days=en?WEEKDAYS.en:WEEKDAYS.es,vertical=en?place.vertical.nameEn:place.vertical.nameEs;
@@ -301,19 +301,26 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    {/* 2+ photos: shown like the production professional's «Casos de éxito» (owner 2026-11-27); one photo keeps the grid. */}
    <PlacePhotoGallery en={en} placeName={place.name} photos={photos} variant={photos.length>1?'cases':'grid'}/></section>:null;
  const attrAsk=published&&viewer&&!viewer.isManager&&attrQueue.length>0?<PlaceAttributeQuestion slug={place.slug} locale={locale} keys={attrQueue} signedIn={viewer.signedIn} loginHref={viewer.loginHref} where="info"/>:null;
- const highlightsSection=highlights.length||hasOffer||slots.offers||photosBlock||attrAsk?<section id="destacados" aria-labelledby="place-highlights" data-place-highlights className="scroll-mt-32 space-y-8">
-  <h2 id="place-highlights" className={H2}>{t('Destacados','Highlights')}</h2>
-  {highlights.length>0&&<div id="comodidades" className="scroll-mt-32" data-place-amenities={amenities.length}><HighlightsGrid id="place-amenities" title={t('Comodidades y más','Amenities and more')} items={highlights}/></div>}
+ // Owner 2026-12-09: no «Destacados» grab-bag; each thing in its own section with its own title and tab: Comodidades
+ // (with the «¿Sabe si este lugar…?» question, which feeds it), the menu / price list, promotions and photos.
+ const amenitiesSection=highlights.length||attrAsk?<section id="comodidades" aria-labelledby="place-amenities-h" data-place-highlights data-place-amenities={amenities.length} className="scroll-mt-32 space-y-5">
+  <h2 id="place-amenities-h" className={H2}>{t('Comodidades','Amenities')}</h2>
+  {highlights.length>0&&<HighlightsGrid id="place-amenities" items={highlights}/>}
   {attrAsk}
-  {hasOffer&&<div id="precios" className="scroll-mt-32 space-y-6" data-place-offer={offerLabel}>{slots.offer}
-   {menuPhotos.length>0&&viewer&&<PlaceMenuPhotos photos={menuPhotos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>}
-   {menuFallback&&viewer&&<PlaceMenuFallback link={menuFallback} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer} manageHref={menuManageHref}/>}</div>}
-  {slots.offers}
-  {photosBlock}
  </section>:null;
+ // Its blocks carry their own titles (Menú, Precios…), so the wrapper adds none.
+ const offerSection=hasOffer?<div id="precios" className="scroll-mt-32 space-y-6" data-place-offer={offerLabel}>
+  {slots.offer}
+  {menuPhotos.length>0&&viewer&&<PlaceMenuPhotos photos={menuPhotos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>}
+  {menuFallback&&viewer&&<PlaceMenuFallback link={menuFallback} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer} manageHref={menuManageHref}/>}
+ </div>:null;
+ const offersSection=slots.offers?<div id="promociones" className="scroll-mt-32">{slots.offers}</div>:null;
+ const photosSection=photosBlock?<div id="seccion-fotos" className="scroll-mt-32">{photosBlock}</div>:null;
  const reviewsSection=reviews?<div id="seccion-resenas" className="scroll-mt-32">{slots.reviews??<section id="resenas" className="space-y-3"><h2 className={H2}>{t('Reseñas','Reviews')}</h2><p className={BIZ.sub} data-place-reviews-empty>{t('Todavía no hay reseñas.','No reviews yet.')}</p></section>}</div>:null;
  const spyTabs:SpyTab[]=[
-  ...(highlightsSection?[{id:'destacados',label:t('Destacados','Highlights')}]:[]),
+  ...(amenitiesSection?[{id:'comodidades',label:t('Comodidades','Amenities')}]:[]),
+  ...(offerSection?[{id:'precios',label:offerLabel}]:[]),
+  ...(photosSection?[{id:'seccion-fotos',label:t('Fotos','Photos')}]:[]),
   {id:'informacion',label:t('Información','Information')},
   ...(reviewsSection?[{id:'seccion-resenas',label:t('Reseñas','Reviews')}]:[]),
  ];
@@ -336,12 +343,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // channels that exist. Computers keep the side card and the icon row.
  const PHONE_CHIP=PLACE_PHONE_CHIP;
  // Phones (owner 2026-12-09, «no repetir»): each action in ONE place. The fixed bottom bar carries the contact
- // (WhatsApp/Llamar, Reservar) and Cómo llegar; these chips only the secondary tools: Sitio web, Pedir, Compartir, Guardar.
- const phoneChips=published?<PlaceChipRail className={cn(CHIP_ROW,'lg:hidden')} data-place-phone-chips>
+ // (WhatsApp/Llamar, Reservar) and Cómo llegar; these chips only Sitio web and Pedir; Guardar and Compartir live only in the top bar's «…» (owner 2026-12-09).
+ const phoneChips=published&&(website||orderAction)?<PlaceChipRail className={cn(CHIP_ROW,'lg:hidden')} data-place-phone-chips>
   {website&&<a className={PHONE_CHIP} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-chip="website"><Globe aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Sitio web','Website')}</a>}
   {orderAction&&<ActionButton action={orderAction} slug={place.slug} locale={locale} className={PHONE_CHIP}>{actionIcon('order','h-4 w-4 shrink-0')}{orderAction.label}</ActionButton>}
-  <ShareButton title={place.name} locale={locale} suggest sheet className={PHONE_CHIP}/>
-  {coverSaveSlot}
  </PlaceChipRail>:null;
  const kindLine=[kind??vertical,place.address.adminArea2??place.address.adminArea1??null].filter(Boolean);
  // Owner 2026-11-27, «como en prod con los perfiles»: on phones the contact buttons sit in the fixed bar at the bottom
@@ -446,7 +451,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
 
     <SpyTabs tabs={spyTabs} label={t('Secciones del negocio','Business sections')}/>
     <div className="space-y-12 pt-6" data-place-sections>
-     {highlightsSection}
+     {amenitiesSection}
+     {offerSection}
+     {offersSection}
+     {photosSection}
      <div id="informacion" className="scroll-mt-32 space-y-8" data-place-info>
       <h2 className={cn(H2,'sr-only')}>{t('Información','Information')}</h2>
       {locationTab}

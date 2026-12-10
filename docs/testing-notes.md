@@ -864,3 +864,7 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · «Cómo llegar» igual en la ficha
 - Ficha del negocio (barra de abajo y tarjeta lateral): «Cómo llegar» abre la MISMA hoja que en los resultados: nombre del negocio, Waze y Google Maps con sus íconos (sin «Ver en el mapa», la ficha no tiene mapa de resultados). Botón blanco a propósito: el azul queda solo para la acción principal (Llamar/Reservar), igual que en las tarjetas.
+
+## 2026-12-09 · Ficha por secciones
+- Ficha del negocio: ya no hay «Destacados». Secciones propias con su pestaña: Comodidades (íconos + la pregunta «¿Sabe si este lugar…?»), Menú/Precios, Promociones, Fotos, Información, Reseñas.
+- Teléfono: Guardar y Compartir solo dentro del «…» de arriba; la fila de chips muestra solo Sitio web y Pedir (y no se dibuja si no hay ninguno).
