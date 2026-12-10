@@ -1448,3 +1448,9 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · «Similares cerca» en el perfil profesional
 - Título en una línea. Tarjetas con foto arriba (o el icono del servicio) y los datos abajo, igual que en negocios.
+
+## 2026-12-10 · Perfiles de profesional y negocio con el mismo diseño en teléfono
+- En ambos perfiles las secciones van sobre blanco, separadas por la franja gris, con el mismo tamaño de título. En el negocio, cada bloque de «Información» (Ubicación, Contacto, Horario, etc.) tiene su franja.
+- Servicios, precios, contacto, horario y comodidades: filas con más aire y una línea fina entre ellas, sin cuadros.
+- Solo llevan cuadro: promociones, empleos, fotos, sucursales y el formulario de reserva o de mensaje.
+- Revisar en un teléfono (390 px) un profesional con varios servicios y un negocio con horario, comodidades y promoción. En computadora debe verse casi igual que antes.

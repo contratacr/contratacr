@@ -155,19 +155,19 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
 
  // ── Hours card: Maps-like status on top, the week below with today highlighted ──
  const hoursTable=place.hours.length>0&&<section aria-labelledby="place-hours" className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
-  <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5 max-lg:px-0">
-   <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0]"><Clock className="h-[18px] w-[18px]"/></span>
+  <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5 max-lg:mb-2 max-lg:border-0 max-lg:p-0">
+   <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0] max-lg:hidden"><Clock className="h-[18px] w-[18px]"/></span>
    <div className="min-w-0">
-    <h3 id="place-hours" className="text-[15px] font-extrabold text-[#162543]">{t('Horario','Opening hours')}</h3>
-    {statusText&&<p className="text-[13px] font-semibold leading-snug"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}
+    <h3 id="place-hours" className="text-[15px] font-extrabold text-[#162543] max-lg:text-xl max-lg:tracking-tight">{t('Horario','Opening hours')}</h3>
+    {statusText&&<p className="text-[13px] font-semibold leading-snug max-lg:mt-1 max-lg:text-sm"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}
    </div>
   </div>
   <dl className="grid grid-cols-[max-content_1fr] px-2 py-2 text-[14.5px] max-lg:px-0">
    {days.map((day,i)=>{const slots=place.hours.filter(h=>h.weekday===i),now=i===today;return <div key={day} className="contents" data-place-today={now||undefined}>
-    <dt className={`rounded-l-xl py-2 pl-3 pr-6 ${now?'bg-[#eaf7fd] font-extrabold text-[#162543]':'font-medium text-[#475569]'}`}>{day}{now&&<span className="ml-2 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 align-[1px] text-[10.5px] font-extrabold uppercase tracking-wide text-white">{t('hoy','today')}</span>}</dt>
-    <dd className={`rounded-r-xl py-2 pr-3 text-right tabular-nums ${now?'bg-[#eaf7fd] font-bold text-[#162543]':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${h.opens}–${h.closes}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
+    <dt className={`rounded-l-xl py-2 pl-3 pr-6 max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:rounded-none max-lg:py-3.5 max-lg:pl-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-extrabold text-[#162543] max-lg:bg-transparent':'font-medium text-[#475569]'}`}>{day}{now&&<span className="ml-2 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 align-[1px] text-[10.5px] font-extrabold uppercase tracking-wide text-white">{t('hoy','today')}</span>}</dt>
+    <dd className={`rounded-r-xl py-2 pr-3 text-right tabular-nums max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:justify-end max-lg:rounded-none max-lg:py-3.5 max-lg:pr-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-bold text-[#162543] max-lg:bg-transparent':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${h.opens}–${h.closes}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
   </dl>
-  {hoursSource==='osm'&&<p data-place-hours-source="osm" className="border-t border-[#eef2f6] px-4 py-2.5 text-xs text-slate-600">{t('Horario según OpenStreetMap.','Hours from OpenStreetMap.')}</p>}
+  {hoursSource==='osm'&&<p data-place-hours-source="osm" className="border-t border-[#eef2f6] px-4 py-2.5 text-xs text-slate-600 max-lg:px-0">{t('Horario según OpenStreetMap.','Hours from OpenStreetMap.')}</p>}
  </section>;
 
  // Under the map: Google Maps and Waze as two equal buttons (owner 2026-11-27: «quita Apple Maps… que Google Maps y Waze
@@ -232,7 +232,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // «Contacto» inside «Información» (owner 2026-11-27): only what exists — phone with its number, WhatsApp, website, social links.
  // One list style for the whole «Información» tab (owner 2026-11-27, the production «Mi panel» rows): separate rounded-2xl
  // bordered rows ~58 px high, brand outline icon, navy label, light chevron; 8 px between rows.
- const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 ${ring}`;
+ const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-3.5 ${ring}`;
  // One line per row (owner 2026-11-27, like «Mi panel»): label (+ small badge) on the left, the value on the right; the
  // value only drops below when it truly does not fit, and is never cut.
  const rowBody=(icon:ReactNode,label:string,value?:ReactNode,badge?:string)=><>
@@ -254,7 +254,9 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
     aria-label={t(`${l.label} de ${place.name}`,`${l.label} of ${place.name}`)}>{rowBody(<Icon className="h-5 w-5"/>,l.label,shortUrl(l.url))}</a></li>;})}
   </ul>
  </section>;
- const infoTab=<div className="space-y-6">
+ // Phones (owner 2026-12-10): every block of «Información» is a section like the others, split by the same grey band
+ // (the untitled summary stays with «Ubicación»).
+ const infoTab=<div className="space-y-6 max-lg:space-y-8 max-lg:[&>*:empty]:hidden max-lg:[&>*:not([data-place-about])]:border-t-8 max-lg:[&>*:not([data-place-about])]:border-[#f2f4f7] max-lg:[&>*:not([data-place-about])]:pt-8 max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6">
   {slots.top&&<div className="space-y-4">{slots.top}</div>}
   {about}
   {slots.ownerAbout}
@@ -455,7 +457,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
 
     <SpyTabs tabs={spyTabs} label={t('Secciones del negocio','Business sections')}/>
     {/* Sections split by a soft grey band on phones (Yelp, owner 2026-12-10), a hairline on computers. */}
-    <div className="pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6" data-place-sections>
+    <div className="pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6 max-lg:[&_h2]:text-xl max-lg:[&_h2]:font-extrabold max-lg:[&_h2]:tracking-tight max-lg:[&_h2]:text-[#162543] max-lg:[&_h2+*]:!mt-4" data-place-sections>
      <div id="informacion" className="scroll-mt-32 space-y-8" data-place-info>
       <h2 className={cn(H2,'sr-only')}>{t('Información','Information')}</h2>
       {locationTab}

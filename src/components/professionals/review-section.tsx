@@ -304,7 +304,7 @@ export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subt
 }) {
   const locale = useLocale();
   return (
-    <div className={directory ? "flex gap-3 rounded-2xl border border-[#e8edf2] bg-white p-4 sm:p-5 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:py-3" : "flex gap-3"}>
+    <div className={directory ? "flex gap-3 rounded-2xl border border-[#e8edf2] bg-white p-4 sm:p-5 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:py-4" : "flex gap-3"}>
       <Avatar className={directory ? "h-11 w-11 shrink-0" : "h-9 w-9 shrink-0"}>
         <AvatarImage src={avatarUrl ?? undefined} />
         <AvatarFallback>{getInitials(name)}</AvatarFallback>

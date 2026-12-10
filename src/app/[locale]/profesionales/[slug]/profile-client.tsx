@@ -1279,7 +1279,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         {professional.bio && (
                           <section>
                             <h2 className="text-lg font-semibold text-[#162543]">{t("tabs.sobre")}</h2>
-                            <p className="mt-2 whitespace-pre-line text-[15px] leading-7 text-[#3f4c63] [overflow-wrap:anywhere]">
+                            <p className={cn("mt-2 whitespace-pre-line text-[15px] leading-7 text-[#3f4c63] [overflow-wrap:anywhere]", unaPagina && "max-lg:mt-4")}>
                               {professional.bio}
                             </p>
                           </section>
@@ -1325,7 +1325,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         {/* «Destacados» removed from Servicios (owner 2026-12-10): verification, years and the rest already show elsewhere. */}
                         <h2 className={directoryOn ? "mb-1 text-xl font-extrabold tracking-tight text-[#162543]" : "text-lg font-semibold text-[#162543] mb-1"}>{t("servicesOffered")}</h2>
                         {/* Directory on (owner 2026-11-26): no generic subtitle; the services speak for themselves. */}
-                        {directoryOn ? <div className="mb-4" /> : <p className="text-sm text-[#68778d] mb-5">{t("servicesOfferedSub")}</p>}
+                        {directoryOn ? <div className="mb-4" /> : <p className={cn("text-sm text-[#68778d] mb-5", unaPagina && "max-lg:mb-4")}>{t("servicesOfferedSub")}</p>}
                         {cats.length === 0 ? (
                           <FichaVacio icono="servicios" titulo={t("noServices")} />
                         ) : (
@@ -1371,7 +1371,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               return (
                                 <article key={cat} className={directoryOn
                                   ? "flex flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-[0_8px_24px_rgba(22,37,67,0.08)]"
-                                  : cn("flex flex-col overflow-hidden rounded-2xl sm:min-h-[280px] border border-[#e5e7eb] bg-white shadow-sm transition-colors hover:border-[#bdd7e5]", unaPagina && "max-lg:min-h-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:py-3 max-lg:shadow-none max-lg:first:pt-0")}>
+                                  : cn("flex flex-col overflow-hidden rounded-2xl sm:min-h-[280px] border border-[#e5e7eb] bg-white shadow-sm transition-colors hover:border-[#bdd7e5]", unaPagina && "max-lg:min-h-14 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:py-4 max-lg:shadow-none max-lg:first:pt-0 max-lg:last:pb-0")}>
                                   {serviceImageUrl && (
                                     <ImagePreviewDialog
                                       src={serviceImageUrl}
@@ -1381,7 +1381,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                       className="block w-full"
                                       imageClassName="sm:max-w-[900px]"
                                     >
-                                      <span className="flex aspect-[16/9] w-full items-center justify-center overflow-hidden border-b border-[#e5e7eb] bg-[#eef2f6]">
+                                      <span className={cn("flex aspect-[16/9] w-full items-center justify-center overflow-hidden border-b border-[#e5e7eb] bg-[#eef2f6]", unaPagina && "max-lg:mb-3 max-lg:rounded-xl max-lg:border-b-0")}>
                                         <ProgressiveImage src={r2Large(serviceImageUrl, 900)} alt={title} fit="cover" wrapperClassName="h-full w-full" />
                                       </span>
                                     </ImagePreviewDialog>
@@ -1409,7 +1409,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                             tabIndex={hasFullDescription ? 0 : -1}
                                             className={cn(
                                               "mt-1 text-left text-xs font-semibold text-[#009FD9] transition-colors hover:text-[#0089bb]",
-                                              !hasFullDescription && "invisible pointer-events-none"
+                                              !hasFullDescription && "invisible pointer-events-none",
+                                              !hasFullDescription && unaPagina && "max-lg:hidden"
                                             )}
                                           >
                                             {t("readFullDescription")}
@@ -1421,7 +1422,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                         </>
                                       )}
                                     </div>
-                                    <div className="mt-3 space-y-2 text-sm">
+                                    <div className={cn("mt-3 space-y-2 text-sm", unaPagina && !credentialNumber && "max-lg:hidden")}>
                                       <p className="hidden items-center gap-2 text-[#162543]">
                                         <Banknote className="h-4 w-4 shrink-0 text-[#009FD9]" />
                                         <span className="font-bold [overflow-wrap:anywhere]">
@@ -1431,7 +1432,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                         </span>
                                       </p>
                                       {credentialNumber && (
-                                        <p className="flex items-start gap-2 border-t border-[#eef2f6] pt-3 text-xs font-semibold leading-snug text-[#526277]">
+                                        <p className={cn("flex items-start gap-2 border-t border-[#eef2f6] pt-3 text-xs font-semibold leading-snug text-[#526277]", unaPagina && "max-lg:border-t-0 max-lg:pt-0")}>
                                           <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
                                           <span className="min-w-0">
                                             <span className="font-bold text-[#162543]">{credentialLabel}:</span>{" "}
@@ -1458,7 +1459,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
                   {/* ── TAB: Casos de éxito (grouped per profession/service) ── */}
                   {montada("promociones") && <div id="perfil-promociones" data-profile-section="promociones" hidden={!unaPagina && tabEfectiva !== "promociones"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
-                    <section className="space-y-5">
+                    <section className={cn("space-y-5", unaPagina && "max-lg:space-y-4")}>
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543]">
                           {locale === "en" ? "Promotions" : "Promociones"}
@@ -1481,7 +1482,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                             <Link
                               key={offer.id}
                               href={`${rutaPromocion(offer)}?from=${encodeURIComponent(`/profesionales/${routeSlug}?tab=promociones`)}`}
-                              className={cn("group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white transition-colors hover:border-[#bfe3f5]", unaPagina && "max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent")}
+                              className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white transition-colors hover:border-[#bfe3f5]"
                             >
                               <span className="relative block aspect-[16/10] w-full overflow-hidden bg-[#eef2f6]">
                                 {cover
@@ -1491,7 +1492,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                   <span className="absolute left-3 top-3 rounded-md bg-[#009fd9] px-2.5 py-1 text-[12px] font-extrabold leading-4 text-white shadow-sm">-{descuento}%</span>
                                 )}
                               </span>
-                              <span className={cn("flex min-w-0 flex-1 flex-col gap-1 p-4", unaPagina && "max-lg:px-0")}>
+                              <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
                                 <span className="text-[15px] font-extrabold leading-5 text-[#162543]">{offer.title}</span>
                                 <span className="flex flex-wrap items-baseline gap-2">
                                   <span className="text-[17px] font-extrabold leading-6 text-[#007fae]">{formatOfferPrice(offer)}</span>
@@ -1509,7 +1510,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   )}</div>}
 
                   {montada("empleos") && <div id="perfil-empleos" data-profile-section="empleos" hidden={!unaPagina && tabEfectiva !== "empleos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
-                    <section className="space-y-5">
+                    <section className={cn("space-y-5", unaPagina && "max-lg:space-y-4")}>
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543]">
                           {locale === "en" ? "Jobs" : "Empleos"}
@@ -1523,12 +1524,12 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       {/* Cada vacante en su tarjeta: el salario, que es lo primero
                           que se mira, en grande, y la modalidad y la zona como
                           etiquetas. En una lista corrida se leían todas iguales. */}
-                      <div className={cn("grid gap-3", unaPagina && "max-lg:gap-0 max-lg:divide-y max-lg:divide-[#eef2f6]")}>
+                      <div className="grid gap-3">
                         {publicJobs.map((job) => (
                           <Link
                             key={job.id}
                             href={`${rutaEmpleo(job)}?from=${encodeURIComponent(`/profesionales/${routeSlug}?tab=empleos`)}`}
-                            className={cn("group flex min-w-0 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]", unaPagina && "max-lg:min-h-11 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-3")}
+                            className="group flex min-w-0 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]"
                           >
                             <span className="min-w-0 flex-1">
                               <span className="block text-[15px] font-extrabold leading-5 text-[#162543]">
@@ -1552,7 +1553,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   )}</div>}
 
                   {montada("casos") && <div id="perfil-casos" data-profile-section="casos" hidden={!unaPagina && tabEfectiva !== "casos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
-                    <div className="flex flex-col gap-6">
+                    <div className={cn("flex flex-col gap-6", unaPagina && "max-lg:gap-4")}>
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543] mb-1">{t("tabs.casos")}</h2>
                         <p className="text-sm text-[#68778d]">{t("casosSubtitle", { name: nombreDeSaludo(professional.fullName) })}</p>

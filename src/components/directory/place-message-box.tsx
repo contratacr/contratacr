@@ -9,7 +9,7 @@ import type {QuoteCandidate} from '@/lib/directory/place-messages';
  * default, nearest first, never ordered by payment). Signed-in only; replies arrive in «Mis mensajes» (in-app only).
  */
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
-const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] ${ring}`;
+const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-3.5 ${ring}`;
 const primary=`inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 text-sm font-semibold text-white hover:bg-[#22355c] disabled:opacity-60 ${ring}`;
 const field=`w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-[#162543] ${ring}`;
 
@@ -49,13 +49,13 @@ export function PlaceMessageBox({slug,placeName,locale,signedIn,loginHref}:{slug
   <span className="flex min-w-0 flex-1 flex-col"><span className="text-[15px] font-semibold leading-snug text-[#162543]">{label}</span><span className="text-[13px] text-[#526277]">{hint}</span></span></>;
  return <section id="escribir-negocio" aria-labelledby="place-message-title" data-place-message-box className="scroll-mt-32 space-y-3">
   <h2 id="place-message-title" className="text-xl font-extrabold text-[#162543]">{t('Escribir al negocio','Write to the business')}</h2>
-  {!signedIn?<ul className="space-y-2"><li><a className={ROW} href={loginHref??`${prefix}/login`} data-place-message-login>{rowBody(<MessageSquare className="h-5 w-5"/>,t('Inicie sesión para escribir al negocio','Sign in to write to the business'),t('Mensajes y cotizaciones dentro de ContrataCR.','Messages and quotes inside ContrataCR.'))}</a></li></ul>
+  {!signedIn?<ul><li><a className={ROW} href={loginHref??`${prefix}/login`} data-place-message-login>{rowBody(<MessageSquare className="h-5 w-5"/>,t('Inicie sesión para escribir al negocio','Sign in to write to the business'),t('Mensajes y cotizaciones dentro de ContrataCR.','Messages and quotes inside ContrataCR.'))}</a></li></ul>
   :state==='sent'?<div role="status" data-place-message-sent={sentTo.length} className="space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-[#065f46]">
    <p className="font-semibold">{sentTo.length>1?t(`Enviamos su solicitud a ${sentTo.length} negocios: ${sentTo.join(', ')}.`,`We sent your request to ${sentTo.length} businesses: ${sentTo.join(', ')}.`):t(`Enviamos su mensaje a "${placeName}".`,`We sent your message to "${placeName}".`)}</p>
    <p className="text-sm">{t('Las respuestas llegarán a "Mis mensajes" y a sus notificaciones.','Replies will arrive in "My messages" and in your notifications.')} <a className={`font-semibold underline ${ring}`} href={`${prefix}/mis-mensajes`}>{t('Abrir Mis mensajes','Open My messages')}</a></p>
   </div>
   :<>
-   <ul className="space-y-2">
+   <ul className="space-y-2 max-lg:space-y-0 max-lg:divide-y max-lg:divide-[#eef2f6]">
     <li><button type="button" className={ROW} aria-expanded={mode==='message'} onClick={()=>void start('message')} data-place-message-start="message">{rowBody(<MessageSquare className="h-5 w-5"/>,t('Enviar un mensaje','Send a message'),t('Una pregunta sobre horarios, disponibilidad o servicios.','A question about hours, availability or services.'))}</button></li>
     <li><button type="button" className={ROW} aria-expanded={mode==='quote'} onClick={()=>void start('quote')} data-place-message-start="quote">{rowBody(<FileText className="h-5 w-5"/>,t('Pedir una cotización','Request a quote'),t('Puede enviarla también a otros negocios que usted elija.','You can also send it to other businesses you choose.'))}</button></li>
    </ul>

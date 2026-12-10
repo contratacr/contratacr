@@ -69,7 +69,7 @@ export function PlaceReservation({slug,locale,config}:{slug:string;locale:string
    </div>}
    <p className="text-sm"><a href={`${en?'/en':''}${user?PANEL_MIS_RESERVAS:'/mis-reservas'}`} className={`font-semibold underline underline-offset-2 ${ring}`}>{t('Mis reservas (con cuenta)','My reservations (signed in)')}</a></p>
    <button type="button" className={`underline underline-offset-2 ${ring}`} onClick={()=>{setDone(null);form.current?.reset();}}>{t('Hacer otra solicitud','Make another request')}</button>
-  </div>:<>
+  </div>:<div className="space-y-4 max-lg:rounded-2xl max-lg:border max-lg:border-[#d7e1ea] max-lg:p-4">
    {config.waitlistOpen&&<div role="radiogroup" aria-label={t('Tipo de solicitud','Request type')} className="flex flex-wrap gap-2">
     {(['booking','waitlist'] as const).map(m=><button key={m} type="button" role="radio" aria-checked={mode===m} data-reservation-mode={m} onClick={()=>{setMode(m);setError(null);}}
      className={`min-h-11 rounded-full border px-4 font-semibold ${mode===m?'border-[#162543] bg-[#162543] text-white':'border-slate-300 bg-white'} ${ring}`}>
@@ -100,6 +100,6 @@ export function PlaceReservation({slug,locale,config}:{slug:string;locale:string
     <div className="sm:col-span-2"><button data-reservation-submit type="submit" className={button} disabled={busy||!ready}>{busy?t('Enviando…','Sending…'):mode==='booking'?t('Pedir reserva','Request a reservation'):t('Unirme a la lista','Join the waitlist')}</button></div>
    </form>
    <p className="text-xs text-slate-700">{t('Sin depósitos ni pagos: la reserva la confirma el negocio. Sus datos solo se comparten con este negocio.','No deposits or payments: the business confirms the booking. Your details are only shared with this business.')}</p>
-  </>}
+  </div>}
  </section>;
 }

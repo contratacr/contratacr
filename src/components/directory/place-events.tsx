@@ -25,7 +25,7 @@ export function PlaceEvents({events,locale}:{events:PlaceEvent[];locale:string})
  if(!events.length)return null;
  return <section id="eventos" aria-labelledby="place-events" data-place-events={events.length} className="scroll-mt-24 space-y-4">
   <h2 id="place-events" className={BIZ.h2}>{en?'Upcoming events':'Próximos eventos'}</h2>
-  <ul className="grid gap-3 sm:grid-cols-2 max-lg:block max-lg:divide-y max-lg:divide-[#eef2f6] max-lg:[&_article]:rounded-none max-lg:[&_article]:border-0 max-lg:[&_article]:bg-transparent max-lg:[&_article]:px-0 max-lg:[&_article]:py-3">{events.slice(0,6).map(e=><li key={e.id}><EventCard event={e} en={en}/></li>)}</ul>
+  <ul className="grid gap-3 sm:grid-cols-2 max-lg:block max-lg:divide-y max-lg:divide-[#eef2f6] max-lg:[&_article]:rounded-none max-lg:[&_article]:border-0 max-lg:[&_article]:bg-transparent max-lg:[&_article]:px-0 max-lg:[&_article]:py-4">{events.slice(0,6).map(e=><li key={e.id}><EventCard event={e} en={en}/></li>)}</ul>
   <p className="text-sm"><a className="underline underline-offset-2" href={en?'/en/eventos':'/eventos'}>{en?'See all events':'Ver todos los eventos'}</a></p>
  </section>;
 }
