@@ -55,7 +55,7 @@ export function PlaceQuestions({slug,locale,initial,signedIn,loginHref,isManager
    <button type="submit" className={button} disabled={busy!==null||!ready} data-qa-ask-submit>{t('Publicar pregunta','Post question')}</button>
   </form>:!signedIn&&loginHref?<p className="text-sm"><a className={link} href={loginHref}>{t('Inicie sesión para preguntar o responder','Sign in to ask or answer')}</a></p>:null}
   {data.items.length===0?<div className="rounded-2xl bg-[#f7fafc] p-5" data-qa-empty><p className="text-base font-semibold text-[#162543]">{t('Todavía no hay preguntas.','No questions yet.')}</p></div>
-   :<ul className="space-y-4">{data.items.map(q=><li key={q.id} data-qa-question={q.id} className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4">
+   :<ul className="space-y-4 max-lg:space-y-0 max-lg:divide-y max-lg:divide-[#eef2f6]">{data.items.map(q=><li key={q.id} data-qa-question={q.id} className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4 max-lg:rounded-none max-lg:border-0 max-lg:px-0 max-lg:py-4">
     <p className="font-semibold">{q.body}</p>
     <p className="text-xs text-slate-700">{q.name} · {date(q.createdAt)}</p>
     {q.answers.length>0&&<ul className="space-y-2 border-l-2 border-[#d7e1ea] pl-3">{q.answers.map(a=><li key={a.id} data-qa-answer={a.id} data-qa-owner={a.isOwner||undefined}>

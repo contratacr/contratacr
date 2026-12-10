@@ -1129,3 +1129,10 @@ Checks: `node scripts/pro/verify-einvoice-db.mjs` (grupo nuevo de la 730), `test
 - Separación después de Reseñas: el carril «Más … cerca» (negocios) y «Profesionales similares cerca» (perfiles; antes no se mostraba en test) llevan la misma banda gris que las demás secciones.
 
 - Perfil de profesional (una sola página): «Información» va primero, igual que en los negocios. El carril final dice «Más profesionales de {servicio} cerca», por ejemplo «Más profesionales de electricidad cerca».
+
+## 2026-12-10 — Fichas y perfiles planos en el teléfono
+- En el teléfono (menos de 1024 px) las fichas de negocios y los perfiles de profesionales (una sola página) ya no dibujan tarjetas con borde, fondo ni sombra dentro de las secciones; la separación la dan la banda gris de 8 px entre secciones y las líneas finas entre filas. En computadora todo sigue igual.
+- Perfil: la tarjeta de identidad bajo la portada, las tarjetas de servicios (ahora filas con línea divisoria), las vacantes, las promociones (sin borde), el resumen de calificación y cada reseña quedan planos.
+- Negocio: Horario, Ubicación (mapa y dirección), filas de Contacto y de «¿Es su negocio?», Promociones, Precios, Próximos eventos, preguntas y respuestas, Reservaciones y el enlace de menú quedan planos y con filas divididas.
+- Se conservan como tarjeta: los carriles laterales (negocios y profesionales similares, casos de éxito), las cajas de aviso o pregunta con fondo de color y los formularios.
+- Qué probar en un teléfono (390 px): sin dobles bordes junto a las bandas grises, filas tocables de al menos 44 px, texto sin cortar, y que en computadora no cambie nada.

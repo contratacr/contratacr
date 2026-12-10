@@ -51,7 +51,7 @@ export function PlaceReservation({slug,locale,config}:{slug:string;locale:string
   }catch{setError(featureReasonText('unavailable',en));}finally{setBusy(false);}
  };
  const fmtDay=(d:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{weekday:'long',day:'numeric',month:'long',timeZone:'UTC'}).format(new Date(d+'T12:00:00Z'));
- return <section aria-labelledby="place-reservations" data-place-reservations data-ready={ready||undefined} className="space-y-4 rounded-2xl border border-[#d7e1ea] p-5 text-[#162543]">
+ return <section aria-labelledby="place-reservations" data-place-reservations data-ready={ready||undefined} className="space-y-4 rounded-2xl border border-[#d7e1ea] p-5 text-[#162543] max-lg:rounded-none max-lg:border-0 max-lg:p-0">
   <h2 id="place-reservations" className="text-lg font-bold">{t('Reservar mesa','Book a table')}</h2>
   {done?<div role="status" data-reservation-done={done.kind} className="space-y-2 rounded-xl bg-emerald-50 p-4 text-emerald-950">
    <p className="font-semibold">{done.kind==='booking'?t('Solicitud enviada. El negocio la confirmará.','Request sent. The business will confirm it.'):t('Está en la lista de espera de hoy.','You are on today’s waitlist.')}</p>

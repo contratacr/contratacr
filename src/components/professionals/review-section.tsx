@@ -204,7 +204,7 @@ export function ReviewSection({
 
       {directory && reviews.length > 1 && <ReviewSortControl value={sort} onChange={setSort} />}
       {directory && reviews.length > 1 && <ReviewFinder en={locale === "en"} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={shownReviews.length} total={reviews.length} />}
-      <div className={directory ? "flex flex-col gap-3" : "flex flex-col gap-5"} data-review-list={directory ? sort : undefined}>
+      <div className={directory ? "flex flex-col gap-3 max-lg:gap-0 max-lg:divide-y max-lg:divide-[#eef2f6]" : "flex flex-col gap-5"} data-review-list={directory ? sort : undefined}>
         {shownReviews.map((review) => {
           const rawName = review.clientName === "Cliente" && locale === "en" ? "Client" : review.clientName;
           // Directory on (owner 2026-12-10, Yelp style): «María R.», never the full surname.
@@ -262,7 +262,7 @@ export function ReviewsSummary({ reviewCount, ratingAvg, distribution, note, hoo
       <h2 className="text-xl font-extrabold tracking-tight text-[#162543]">{t("reviewsHeading", { count: reviewCount })}</h2>
       {note}
       {reviewCount > 0 && (
-        <div data-rating-summary={hooks ? reviewCount : undefined} className="grid gap-5 rounded-2xl bg-gradient-to-br from-[#f3f9fc] to-white p-5 ring-1 ring-[#e5eef4] sm:grid-cols-[170px_1fr] sm:items-center sm:gap-8 sm:p-6">
+        <div data-rating-summary={hooks ? reviewCount : undefined} className="grid gap-5 rounded-2xl bg-gradient-to-br from-[#f3f9fc] to-white p-5 ring-1 ring-[#e5eef4] sm:grid-cols-[170px_1fr] sm:items-center sm:gap-8 sm:p-6 max-lg:rounded-none max-lg:bg-none max-lg:p-0 max-lg:ring-0">
           <div className="flex items-center gap-4 sm:block sm:space-y-2">
             <p className="text-[52px] font-extrabold leading-none tracking-tight text-[#162543]">{ratingAvg.toFixed(1)}</p>
             <div className="space-y-1"><StarRating rating={ratingAvg} size="md" />
@@ -299,7 +299,7 @@ export function ReviewCard({ directory, name, avatarUrl, rating, createdAt, subt
 }) {
   const locale = useLocale();
   return (
-    <div className={directory ? "flex gap-3 rounded-2xl border border-[#e8edf2] bg-white p-4 sm:p-5" : "flex gap-3"}>
+    <div className={directory ? "flex gap-3 rounded-2xl border border-[#e8edf2] bg-white p-4 sm:p-5 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:py-3" : "flex gap-3"}>
       <Avatar className={directory ? "h-11 w-11 shrink-0" : "h-9 w-9 shrink-0"}>
         <AvatarImage src={avatarUrl ?? undefined} />
         <AvatarFallback>{getInitials(name)}</AvatarFallback>

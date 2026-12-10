@@ -1041,7 +1041,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 contact={bloqueContacto(true)}
               />
             ) : (
-            <div className="relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6">
+            <div className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && "max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:shadow-none")}>
                 {/* En el teléfono: foto a la izquierda, y a su lado el nombre y
                     las cifras. Centrado ocupaba tres renglones para decir lo
                     mismo y empujaba los botones de contacto fuera de la
@@ -1330,7 +1330,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                           <FichaVacio icono="servicios" titulo={t("noServices")} />
                         ) : (
                           <>
-                          <div className={directoryOn ? "divide-y divide-[#eef2f6]" : "grid grid-cols-1 gap-4 sm:grid-cols-2"} data-profile-services>
+                          <div className={directoryOn ? "divide-y divide-[#eef2f6]" : cn("grid grid-cols-1 gap-4 sm:grid-cols-2", unaPagina && "max-lg:block max-lg:divide-y max-lg:divide-[#eef2f6]")} data-profile-services>
                             {cats.map((cat) => {
                               const items = byCat.get(cat) ?? [];
                               // ONE clean summary per service: its description + price (the model is
@@ -1371,7 +1371,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               return (
                                 <article key={cat} className={directoryOn
                                   ? "flex flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-[0_8px_24px_rgba(22,37,67,0.08)]"
-                                  : "flex flex-col overflow-hidden rounded-2xl sm:min-h-[280px] border border-[#e5e7eb] bg-white shadow-sm transition-colors hover:border-[#bdd7e5]"}>
+                                  : cn("flex flex-col overflow-hidden rounded-2xl sm:min-h-[280px] border border-[#e5e7eb] bg-white shadow-sm transition-colors hover:border-[#bdd7e5]", unaPagina && "max-lg:min-h-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:py-3 max-lg:shadow-none max-lg:first:pt-0")}>
                                   {serviceImageUrl && (
                                     <ImagePreviewDialog
                                       src={serviceImageUrl}
@@ -1386,7 +1386,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                       </span>
                                     </ImagePreviewDialog>
                                   )}
-                                  <div className="flex flex-1 flex-col p-4 sm:p-5">
+                                  <div className={cn("flex flex-1 flex-col p-4 sm:p-5", unaPagina && "max-lg:p-0")}>
                                     {/* El nombre del servicio se lleva el renglón entero y
                                         el precio va debajo, en una sola línea. Compartiendo
                                         fila, «Desarrollo de apps móviles» se partía en dos
@@ -1481,7 +1481,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                             <Link
                               key={offer.id}
                               href={`${rutaPromocion(offer)}?from=${encodeURIComponent(`/profesionales/${routeSlug}?tab=promociones`)}`}
-                              className="group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white transition-colors hover:border-[#bfe3f5]"
+                              className={cn("group flex min-w-0 flex-col overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white transition-colors hover:border-[#bfe3f5]", unaPagina && "max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent")}
                             >
                               <span className="relative block aspect-[16/10] w-full overflow-hidden bg-[#eef2f6]">
                                 {cover
@@ -1491,7 +1491,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                   <span className="absolute left-3 top-3 rounded-md bg-[#009fd9] px-2.5 py-1 text-[12px] font-extrabold leading-4 text-white shadow-sm">-{descuento}%</span>
                                 )}
                               </span>
-                              <span className="flex min-w-0 flex-1 flex-col gap-1 p-4">
+                              <span className={cn("flex min-w-0 flex-1 flex-col gap-1 p-4", unaPagina && "max-lg:px-0")}>
                                 <span className="text-[15px] font-extrabold leading-5 text-[#162543]">{offer.title}</span>
                                 <span className="flex flex-wrap items-baseline gap-2">
                                   <span className="text-[17px] font-extrabold leading-6 text-[#007fae]">{formatOfferPrice(offer)}</span>
@@ -1523,12 +1523,12 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       {/* Cada vacante en su tarjeta: el salario, que es lo primero
                           que se mira, en grande, y la modalidad y la zona como
                           etiquetas. En una lista corrida se leían todas iguales. */}
-                      <div className="grid gap-3">
+                      <div className={cn("grid gap-3", unaPagina && "max-lg:gap-0 max-lg:divide-y max-lg:divide-[#eef2f6]")}>
                         {publicJobs.map((job) => (
                           <Link
                             key={job.id}
                             href={`${rutaEmpleo(job)}?from=${encodeURIComponent(`/profesionales/${routeSlug}?tab=empleos`)}`}
-                            className="group flex min-w-0 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]"
+                            className={cn("group flex min-w-0 items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 transition-colors hover:border-[#bfe3f5] hover:bg-[#f8fcfe]", unaPagina && "max-lg:min-h-11 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-3")}
                           >
                             <span className="min-w-0 flex-1">
                               <span className="block text-[15px] font-extrabold leading-5 text-[#162543]">

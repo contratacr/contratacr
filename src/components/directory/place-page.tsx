@@ -154,15 +154,15 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const ratingAria=rated?t(`${ratingNumber(place.rating.average!)} de 5, ${reviewsLabel(place.rating.count,en)}`,`${ratingNumber(place.rating.average!)} out of 5, ${reviewsLabel(place.rating.count,en)}`):'';
 
  // ── Hours card: Maps-like status on top, the week below with today highlighted ──
- const hoursTable=place.hours.length>0&&<section aria-labelledby="place-hours" className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white">
-  <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5">
+ const hoursTable=place.hours.length>0&&<section aria-labelledby="place-hours" className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
+  <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5 max-lg:px-0">
    <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0]"><Clock className="h-[18px] w-[18px]"/></span>
    <div className="min-w-0">
     <h3 id="place-hours" className="text-[15px] font-extrabold text-[#162543]">{t('Horario','Opening hours')}</h3>
     {statusText&&<p className="text-[13px] font-semibold leading-snug"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}
    </div>
   </div>
-  <dl className="grid grid-cols-[max-content_1fr] px-2 py-2 text-[14.5px]">
+  <dl className="grid grid-cols-[max-content_1fr] px-2 py-2 text-[14.5px] max-lg:px-0">
    {days.map((day,i)=>{const slots=place.hours.filter(h=>h.weekday===i),now=i===today;return <div key={day} className="contents" data-place-today={now||undefined}>
     <dt className={`rounded-l-xl py-2 pl-3 pr-6 ${now?'bg-[#eaf7fd] font-extrabold text-[#162543]':'font-medium text-[#475569]'}`}>{day}{now&&<span className="ml-2 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 align-[1px] text-[10.5px] font-extrabold uppercase tracking-wide text-white">{t('hoy','today')}</span>}</dt>
     <dd className={`rounded-r-xl py-2 pr-3 text-right tabular-nums ${now?'bg-[#eaf7fd] font-bold text-[#162543]':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${h.opens}–${h.closes}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
@@ -215,11 +215,11 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // «Ubicación»: the map card with the address and the map apps (the map starts when the tab is first shown and stays mounted).
  const locationTab=<section id="ubicacion" aria-labelledby="place-location" data-place-location className="scroll-mt-32 space-y-4">
   <h2 id="place-location" className={H2}>{t('Ubicación','Location')}</h2>
-  <div className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white">
+  <div className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
    {place.location&&<PlaceMapDialog locale={locale} zoom={place.location.precision==='exact'?15:13} apps={dirLinks}
     label={t(`Mapa con la ubicación de ${place.name}`,`Map showing where ${place.name} is`)}
     points={[{id:place.slug,lat:place.location.lat,lng:place.location.lng,label:place.name}]}/>}
-   <div className="space-y-3 p-4">
+   <div className="space-y-3 p-4 max-lg:px-0">
     {/* Plain address, each name once (owner 2026-11-27: no pin bubble, never «San José, San José»). */}
     {fullAddress&&<div data-place-address><p className="text-[15px] font-semibold leading-snug text-[#162543]">{fullAddress}</p>
      {place.location&&place.location.precision!=='exact'&&<p className="text-[13px] text-slate-600">{t('Ubicación aproximada.','Approximate location.')}</p>}</div>}
@@ -232,7 +232,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // «Contacto» inside «Información» (owner 2026-11-27): only what exists — phone with its number, WhatsApp, website, social links.
  // One list style for the whole «Información» tab (owner 2026-11-27, the production «Mi panel» rows): separate rounded-2xl
  // bordered rows ~58 px high, brand outline icon, navy label, light chevron; 8 px between rows.
- const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] ${ring}`;
+ const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 ${ring}`;
  // One line per row (owner 2026-11-27, like «Mi panel»): label (+ small badge) on the left, the value on the right; the
  // value only drops below when it truly does not fit, and is never cut.
  const rowBody=(icon:ReactNode,label:string,value?:ReactNode,badge?:string)=><>
@@ -246,7 +246,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const hasContact=!!(call||wa||website||social.length);
  const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className={cn('scroll-mt-32 space-y-3',!social.length&&'max-lg:hidden')}>
   <h2 id="place-contact" className={H2}>{t('Contacto','Contact')}</h2>
-  <ul className="space-y-2">
+  <ul className="space-y-2 max-lg:space-y-0 max-lg:divide-y max-lg:divide-[#eef2f6]">
    {call&&<li className="max-lg:hidden"><ActionButton action={call} slug={place.slug} locale={locale} className={ROW}>{rowBody(<Phone className="h-5 w-5"/>,t('Teléfono','Phone'),phone?.kind==='cr'?phone.display:undefined)}</ActionButton></li>}
    {wa&&<li className="max-lg:hidden"><ActionButton action={wa} slug={place.slug} locale={locale} className={ROW}>{rowBody(<WhatsAppLogo className="h-5 w-5"/>,'WhatsApp')}</ActionButton></li>}
    {website&&<li className="max-lg:hidden"><a className={ROW} href={website} rel="noopener noreferrer nofollow" target="_blank" data-place-row="website">{rowBody(<Globe className="h-5 w-5"/>,t('Sitio web','Website'),shortUrl(website))}</a></li>}
@@ -272,7 +272,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {/* Owner 2026-11-27: «¿Es su negocio?» and «Sugerir un cambio» live only here, at the end of «Información», as rows. */}
   {published&&<section aria-labelledby={claimable?'place-claim-title':undefined} data-place-info-end className="space-y-3">
    {claimable&&<h2 id="place-claim-title" className={H2}>{t('¿Es su negocio?','Is this your business?')}</h2>}
-   <ul className="space-y-2">
+   <ul className="space-y-2 max-lg:space-y-0 max-lg:divide-y max-lg:divide-[#eef2f6]">
     {claimable&&<li data-place-claim-link><a className={ROW} href={`${prefix}/negocios/${place.slug}/reclamar`}>{rowBody(<Store className="h-5 w-5"/>,t('Reclamar este negocio gratis','Claim this business for free'))}</a></li>}
     <li><a href="#sugerir-cambio" data-place-suggest className={ROW}>{rowBody(<PenLine className="h-5 w-5"/>,t('Sugerir un cambio','Suggest an edit'))}</a></li>
    </ul>
