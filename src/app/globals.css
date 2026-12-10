@@ -2780,3 +2780,13 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 @media (prefers-reduced-motion: reduce) {
   .ccr-sheet-dim, .ccr-sheet-panel { animation: none !important; }
 }
+
+/* Profile section buttons on phones (owner 2026-12-10): all the same size, one under the other across the screen. */
+@media (max-width: 639px) {
+  .ccr-actions { display: flex; flex-direction: column; align-items: stretch; gap: .5rem; }
+  .ccr-actions > * { width: 100%; }
+  .ccr-actions > a, .ccr-actions [data-place-photo-add] > :is(a, button),
+  [data-place-checkin-button], [data-qa-ask-submit], [data-place-price-report] > :is(a, button) {
+    width: 100%; justify-content: center; min-height: 48px;
+  }
+}

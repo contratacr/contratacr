@@ -46,7 +46,7 @@ export function PlacePriceReport({slug,locale,loginHref,today}:{slug:string;loca
    action.current='';setState('idle');setError(msg(r.status===429&&j.reason!=='report_cap'?'limit':String(j.reason??'unavailable')));
   }catch{setState('idle');setError(msg('unavailable'));}
  };
- return <section aria-labelledby="place-price-report" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e3e9ef] bg-[#f7fafc] px-5 py-4 [&>form]:w-full [&>p]:w-full" data-place-price-report={state} data-ready={ready||undefined}>
+ return <section aria-labelledby="place-price-report" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e3e9ef] bg-[#f7fafc] px-5 py-4 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0 [&>form]:w-full [&>p]:w-full" data-place-price-report={state} data-ready={ready||undefined}>
   <h2 id="place-price-report" className="text-base font-bold">{t('¿Vio un precio aquí? Repórtelo','Did you see a price here? Report it')}</h2>
   {state==='sent'
    ?<p role="status" className="rounded-xl bg-emerald-50 p-3 text-emerald-900" data-price-report-sent>{t('Gracias. Su reporte queda pendiente de confirmación.','Thank you. Your report is pending confirmation.')}</p>

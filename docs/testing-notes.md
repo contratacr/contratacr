@@ -1423,3 +1423,7 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Mapa sin pines con número
 - Los lugares muy juntos se ven como un pin normal (sin número). Al tocarlo, el mapa se acerca y muestra todos los de ese grupo.
+
+## 2026-12-10 · Botones del perfil parejos y Fotos sin cuadro
+- En teléfono los botones de las secciones del negocio (Menú, Fotos, check-in, preguntas, reportar precio) ocupan todo el ancho y miden lo mismo.
+- Fotos vacía: sin cuadro gris punteado; un texto y un solo botón «Agregar fotos» («Agregar foto del menú» queda solo en Menú).
