@@ -2763,3 +2763,20 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
     flex-basis: 100%;
   }
 }
+
+/* Filters sheet (owner 2026-12-10): on phones it rises from the bottom and leaves the same way. The enter animation
+   does not keep its transform, so nothing inside is positioned differently once it is open. */
+@keyframes ccr-sheet-dim-in { from { background-color: transparent; } }
+@keyframes ccr-sheet-dim-out { to { background-color: transparent; } }
+@keyframes ccr-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes ccr-sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
+.ccr-sheet-dim { animation: ccr-sheet-dim-in .3s ease backwards; }
+.ccr-sheet-dim[data-sheet-closing], [data-sheet-closing] .ccr-sheet-dim { animation: ccr-sheet-dim-out .24s ease forwards; }
+[data-sheet-closing] { pointer-events: none; }
+@media (max-width: 1023px) {
+  .ccr-sheet-panel { animation: ccr-sheet-up .34s cubic-bezier(.22, 1, .36, 1) backwards; }
+  [data-sheet-closing] .ccr-sheet-panel { animation: ccr-sheet-down .24s cubic-bezier(.4, 0, 1, 1) forwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccr-sheet-dim, .ccr-sheet-panel { animation: none !important; }
+}

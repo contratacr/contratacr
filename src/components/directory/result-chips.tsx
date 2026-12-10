@@ -1,11 +1,12 @@
 'use client';
-import {Children,cloneElement,isValidElement,useState,type ReactElement,type ReactNode} from 'react';
+import {Children,cloneElement,createContext,isValidElement,useContext,useState,type ReactElement,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
 import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
+import {SHEET_EXIT_MS} from '@/lib/ui/sheet-exit';
 
 /**
  * Chips of the app results (phones, inside the draggable sheet header). Two modes:
@@ -35,21 +36,27 @@ function useParamWriter(){
  return {get,write};
 }
 
+/** Lets the footer's «Ver resultados» close the sheet through the same slide-down as the X and the dimmer. */
+const SheetClose=createContext<((then:()=>void)=>void)|null>(null);
+
 function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;children:ReactNode;footer?:ReactNode}){
  const locale=useLocale(),en=locale==='en';
+ // Phones (owner 2026-12-10): it rises from the bottom and goes back down; it unmounts once the slide ends.
+ const [closing,setClosing]=useState(false);
+ const close=(then:()=>void)=>{if(closing)return;setClosing(true);window.setTimeout(then,SHEET_EXIT_MS);};
  // Portalled to <body> (2026-11-27): the chips live inside the results sheet, which moves with a CSS transform, and a
  // transformed ancestor turns «fixed» into «relative to it» — the sheet opened below the screen, only its dimmer showed.
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
  // fixed under the scrolling groups. Phones (owner 2026-12-10, Yelp): nearly full height, «Filtros» centred, round X on
  // the right; the footer's «Limpiar» moves up to the left of this header (SheetFooter), hence the `relative`.
- return createPortal(<div className="fixed inset-0 z-[100] flex items-end bg-black/45 lg:z-[1400] lg:items-center lg:justify-center lg:p-6" onClick={onClose} role="dialog" aria-modal="true" aria-label={title}>
-  <div onClick={e=>e.stopPropagation()} className="relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
+ return createPortal(<SheetClose.Provider value={close}><div className="ccr-sheet-dim fixed inset-0 z-[100] flex items-end bg-black/45 lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}>
+  <div onClick={e=>e.stopPropagation()} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
    <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4 max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:px-24 max-lg:py-0"><h2 className="text-[18px] font-extrabold max-lg:text-center">{title}</h2>
-    <button type="button" onClick={onClose} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa] max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white"><X className="h-5 w-5" aria-hidden="true"/></button></div>
+    <button type="button" onClick={()=>close(onClose)} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa] max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white"><X className="h-5 w-5" aria-hidden="true"/></button></div>
    <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer?'pb-3':'pb-[calc(env(safe-area-inset-bottom)+88px)]'}`}>{children}</div>
    {footer&&<div className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)]">{footer}</div>}
   </div>
- </div>,document.body);
+ </div></SheetClose.Provider>,document.body);
 }
 
 /** Filters icon, first chip of the service row (opens the full professional filters drawer of the layout). */
@@ -139,9 +146,10 @@ export function OptionContent({checked,multi=false,children}:{checked:boolean;mu
 /** Footer of the filters sheet: «Limpiar» and «Ver N resultados» (closes; the filters already applied on tap). On phones
  *  «Limpiar» sits at the left of the sheet header and «Ver N resultados» takes the whole footer. */
 export function SheetFooter({clear,onClear,seeLabel,onSee}:{clear:string;onClear?:()=>void;seeLabel:string;onSee:()=>void}){
+ const close=useContext(SheetClose);
  return <div className="-mx-5 flex gap-2 border-t border-[#eef2f6] bg-white px-5 pt-3" data-filters-footer>
   <button type="button" onClick={onClear} disabled={!onClear} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] disabled:opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{clear}</button>
-  <button type="button" onClick={onSee} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">{seeLabel}</button>
+  <button type="button" onClick={()=>close?close(onSee):onSee()} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">{seeLabel}</button>
  </div>;
 }
 

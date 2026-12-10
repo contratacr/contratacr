@@ -1417,3 +1417,9 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - Búsquedas en teléfono: el número de resultados y el botón «Filtros» van en la misma línea del panel de abajo.
 
 - Tarjetas de búsqueda: «Cómo llegar» se ve igual (blanco con borde) esté solo o junto a Llamar.
+
+## 2026-12-10 · Filtros se abre y se cierra con movimiento
+- En teléfono, «Filtros» sube desde abajo y al cerrar (X, fondo oscuro o «Ver N resultados») baja. Revisar en búsqueda de profesionales, de negocios y en Empleos, Promociones y Solicitudes.
+
+## 2026-12-10 · Mapa sin pines con número
+- Los lugares muy juntos se ven como un pin normal (sin número). Al tocarlo, el mapa se acerca y muestra todos los de ese grupo.

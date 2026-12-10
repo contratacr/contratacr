@@ -239,12 +239,24 @@ function addClusteredMarkers(ctx: Ctx) {
       if (!marker) {
         if (props.cluster) {
           const count = props.point_count ?? 0;
-          const btn = roundPinEl({ count, label: en ? `${count} businesses here: zoom in` : `${count} empresas aquí: acercar` });
+          // Same pin as a single place, no number (owner 2026-12-10). Its icon is the section's when the map has only one.
+          const first = byId.values().next().value;
+          const oneKind = first?.verticalId && [...byId.values()].every((p) => p.verticalId === first.verticalId && p.visual === first.visual);
+          const btn = roundPinEl({
+            grouped: true,
+            glyph: oneKind ? ctx.glyph?.(first.verticalId!, first.visual) : undefined,
+            label: en ? `${count} businesses here: show them` : `${count} negocios aquí: verlos`,
+          });
           btn.addEventListener("click", async (e) => {
             e.stopPropagation();
+            // Frame every place of the group, so one tap shows them all.
             const source = map.getSource(SOURCE) as GeoJSONSource | undefined;
-            const z = await source?.getClusterExpansionZoom(props.cluster_id!).catch(() => null);
-            map.easeTo({ center: [lng, lat], zoom: z ?? map.getZoom() + 2 });
+            const leaves = await source?.getClusterLeaves(props.cluster_id!, count, 0).catch(() => null);
+            if (!leaves?.length) { map.easeTo({ center: [lng, lat], zoom: map.getZoom() + 2 }); return; }
+            const bounds = new lib.LngLatBounds();
+            for (const leaf of leaves) bounds.extend((leaf.geometry as GeoJSON.Point).coordinates as [number, number]);
+            const { clientWidth: w, clientHeight: h } = map.getContainer();
+            map.fitBounds(bounds, { padding: { top: h * 0.2, bottom: h * (isPhone() ? 0.4 : 0.2), left: w * 0.12, right: w * 0.12 }, maxZoom: 17 });
           });
           marker = new lib.Marker({ element: btn, anchor: "center" }).setLngLat([lng, lat]);
         } else {

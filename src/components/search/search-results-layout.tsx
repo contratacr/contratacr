@@ -1,5 +1,6 @@
 "use client";
 
+import { useSheetExit } from "@/lib/ui/sheet-exit";
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -201,6 +202,7 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  */
 export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
+  const filtersSheet = useSheetExit(showFilters);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -616,13 +618,13 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
           top — its OWN header now holds the title + the close X (the drawer no longer adds a
           separate X row above it, so there's no wasted gap). X + backdrop both dismiss;
           filters apply INSTANTLY (no apply button). */}
-      {showFilters && (
-        <div className={`xl:hidden fixed inset-0 ${CAPA_HOJA}`}>{/* above the mobile tab bar */}
-          <div className="absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
+      {filtersSheet.mounted && (
+        <div className={`xl:hidden fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={filtersSheet.closing || undefined}>{/* above the mobile tab bar */}
+          <div className="ccr-sheet-dim absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
           {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
               sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
               the button closes). */}
-          <div className="absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl" data-filters-panel>
+          <div className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl" data-filters-panel>
             <div className="min-h-0 flex-1 overflow-y-auto p-2.5 max-lg:p-0">{drawerFilters ?? filters}</div>
             <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:hidden" data-filters-footer>
               {limpiar

@@ -3,7 +3,7 @@
 // no list number and no tail; under it the name (bold) and the category in grey while there is room (layoutPinLabels
 // hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Every result pin looks
 // the same (verified / claimed shows on the card, never on the pin); the selected pin is the same circle, 1.3x, white with a 2.5px ring and the icon in the
-// ring's colour, a soft shadow and a short spring, drawn on top. Clusters are the same round pin with their count.
+// ring's colour, a soft shadow and a short spring, drawn on top. Grouped places use the same round pin, without a number.
 // Markers use anchor «center»: the circle's centre is the place. search-map-panel.tsx and places-map.tsx both import
 // from here so they cannot drift.
 
@@ -78,29 +78,26 @@ export type RoundPinOptions = {
   tag?: "button" | "a";
   /** The searched category's icon (pin-glyphs.ts, drawn in currentColor). */
   glyph?: string;
-  /** Clusters only: how many results the pin groups. Results never carry their list number. */
-  count?: number;
+  /** A pin that stands for several places too close to draw apart. It looks like any other; a tap spreads them out. */
+  grouped?: boolean;
   /** The label under the pin: name (bold) and category (grey). */
   name?: string;
   sub?: string;
 };
 
 /** THE shared marker: a small round pin with the searched category's icon (anchor «center»: the circle's centre is the place). */
-export function roundPinEl({ label, tag = "button", glyph, count, name, sub }: RoundPinOptions): HTMLElement {
+export function roundPinEl({ label, tag = "button", glyph, grouped, name, sub }: RoundPinOptions): HTMLElement {
   const el = document.createElement(tag);
   if (tag === "button") (el as HTMLButtonElement).type = "button";
   // Every pin looks the same (Yelp): verified / claimed shows on the card and the page, never on the map (owner 2026-12-10).
   el.className = "ccr-pin";
   el.setAttribute("aria-label", label);
-  const text = count != null ? String(count) : "";
-  const inner = text
-    ? `<span class="num${text.length > 2 ? " is-long" : ""}" aria-hidden="true">${esc(text)}</span>`
-    : glyph ? `<span class="glyph" aria-hidden="true">${glyph}</span>` : `<span class="dot" aria-hidden="true"></span>`;
+  const inner = glyph ? `<span class="glyph" aria-hidden="true">${glyph}</span>` : `<span class="dot" aria-hidden="true"></span>`;
   const caption = name
     ? `<span class="ccr-pin-label" aria-hidden="true"><b>${esc(name)}</b>${sub ? `<span>${esc(sub)}</span>` : ""}</span>`
     : "";
   el.innerHTML = `<span class="ccr-pin-body">${inner}</span>${caption}`;
-  el.dataset.pinKind = text ? "cluster" : glyph ? "glyph" : "plain";
+  el.dataset.pinKind = grouped ? "cluster" : glyph ? "glyph" : "plain";
   if (name) el.classList.add("no-label");
   return el;
 }
