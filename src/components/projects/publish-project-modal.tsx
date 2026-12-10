@@ -10,6 +10,7 @@ import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { CategorySearch } from "@/components/ui/category-search";
+import { ServicioPicker } from "@/components/projects/servicio-picker";
 import { SugerenciaDeServicio } from "@/components/ui/sugerencia-de-servicio";
 import { SelectMenu } from "@/components/ui/select-menu";
 import { AlertCircle, ArrowLeft, X } from "lucide-react";
@@ -460,20 +461,22 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
               {pasoActual === 0 && (
                 <div ref={categoryFieldRef}>
                   <p className={tituloPaso}>{t("category")}</p>
-                  <CategorySearch
-                    value={form.categoryId}
-                    onChange={(id) => { if (id && id !== form.categoryId) elegirYAvanzar(() => update("categoryId", id)); else update("categoryId", id); }}
-                    placeholder={t("categoryPlaceholder")}
-                    error={errorField === "category" ? error ?? undefined : undefined}
-                    onlyRequestable
-                  />
+                  {/* 2026-12-10: the aviso and «N profesionales…» go above the list: below it they were out of sight. */}
                   {linkedSection && !form.categoryId && (
-                    <p data-solicitud-solo-negocios className="mt-1.5 text-xs leading-relaxed text-[#4b5b70]">
+                    <p data-solicitud-solo-negocios className="-mt-1 mb-3 text-xs leading-relaxed text-[#4b5b70]">
                       {t("soloNegocios", { negocio: linkedBusinessName })}{" "}
                       <Link href={`/${linkedSection}`} className="font-semibold text-[#007fae] hover:underline">{t("verDirectorio")}</Link>
                     </p>
                   )}
-                  {destinatarios > 0 && <p className="mt-2 text-[13px] font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
+                  {destinatarios > 0 && <p className="-mt-1 mb-3 text-[13px] font-semibold text-[#0f7a4a]">{t("destinatarios", { n: destinatarios })}</p>}
+                  {/* 2026-12-10 (owner): an ordered screen instead of the field that opened a sheet of pills. Same
+                      selection and validation: picking still goes through update("categoryId") + elegirYAvanzar. */}
+                  <ServicioPicker
+                    value={form.categoryId}
+                    onPick={(id) => elegirYAvanzar(() => update("categoryId", id))}
+                    onAdvance={avanzar}
+                    error={errorField === "category" ? error ?? undefined : undefined}
+                  />
                 </div>
               )}
 

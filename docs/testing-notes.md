@@ -1237,3 +1237,64 @@ Pruebas e2e a actualizar (no se editaron):
 - Portada, sección por zona: el título dice «Busque por zona» (en una línea). El botón ahora es «Ver todo en {provincia}» y los textos hablan de negocios y profesionales.
 
 - «Ver todo en {provincia}» (búsqueda por provincia sin servicio): ahora mezcla los profesionales con los negocios mejor calificados de esa provincia (restaurantes, farmacias, supermercados, cafés, talleres y belleza; hasta 3 de cada uno).
+
+## 2026-12-10 — Solicitudes igual a Empleos; elegir servicio ordenado
+
+Qué cambió:
+- /solicitudes tiene ahora la misma cabecera que /empleos. En el teléfono, fijo arriba: buscador, una fila de pastillas que se desliza (Servicio, Zona, Nuevas) y debajo los dos botones a lo ancho, «Mis solicitudes» (con sesión) y «Publicar una solicitud», con las mismas medidas que «Mis empleos» y «Publicar empleo». Se quitaron del principio de la lista el conteo grande, el botón aparte y la fila «Mis solicitudes» con flecha.
+- El conteo sale igual que en Empleos: solo tras buscar o filtrar, con «Limpiar filtros» al lado (teléfono: primera fila de la lista; computadora: junto al título).
+- En computadora, junto al título, las mismas pastillas Servicio, Zona y Nuevas (antes solo «Fecha», y solo con volumen).
+- La tarjeta de cada solicitud usa las medidas de la de un empleo: mismo relleno, alto mínimo, ícono de 44/48 px, título de 15/16 px en azul, el nombre de quien publica como segunda línea, «lugar · hace X» y las respuestas en pastillas grises. En computadora, «lugar · servicio» y la fecha a la derecha en gris, como la línea del salario.
+- El esqueleto de carga de /solicitudes es ahora el mismo que el de /empleos.
+- «Publicar solicitud», paso 1 («¿Qué servicio necesita?»): ya no hay un campo que abre una hoja con pastillas. Es una pantalla ordenada: buscador arriba («Busque el servicio», con el ejemplo debajo para que no se corte), «Más pedidos» (Electricidad, Plomería, Limpieza, Pintura, Mecánica, Jardinería, Aire acondicionado, Construcción) y luego todos los servicios por grupo, todo en filas con el ícono del servicio y una flecha. Tocar una fila la elige y pasa a la siguiente pantalla. La fila elegida sale con el ícono azul y una marca; tocarla otra vez solo avanza. Solo salen servicios que aceptan solicitudes (los negocios del directorio no). El aviso de «solo negocios» y «N profesionales recibirán su solicitud» quedan arriba de la lista. Sin resultados: «Sugerir servicio».
+
+Cómo probar (teléfono 390 px y computadora 1280 px, test):
+1. /empleos y /solicitudes lado a lado: misma barra, misma fila de pastillas, mismos botones, mismas tarjetas (alto, letra, colores, separadores).
+2. /solicitudes: Servicio → elegir uno: aparece «N solicitudes · Limpiar filtros». «Limpiar filtros» vuelve a todas. «Nuevas» se pinta como las otras pastillas y se marca al tocar.
+3. Con sesión: «Mis solicitudes» va a /dashboard/profesional?tab=sent_projects. Sin sesión: «Publicar una solicitud» ocupa todo el ancho.
+4. Computadora: tocar una tarjeta abre la ficha a la derecha y la dirección cambia a /solicitudes/<id>.
+5. /publicar-solicitud: buscar «electricista», «plomero», «fontanero», «mecanica» (sin tilde) filtra las filas al escribir. Tocar una fila avanza al paso 2. Volver: la fila sale marcada.
+6. /publicar-solicitud?categoria=electricidad: en el paso 1 la fila Electricidad sale marcada; tocarla o «Siguiente» avanza.
+7. /publicar-solicitud?categoria=restaurantes: aviso de negocios arriba de la lista y ninguna fila de restaurantes.
+8. 360 px: ningún texto cortado en las tarjetas, los botones ni el paso 1.
+
+Pruebas e2e a actualizar (no se editaron):
+- native-edge-back.spec.ts 27-46: en /publicar-solicitud con preguntas guiadas ya no está el botón `/Ej\.: plomería, electricista, pintura/` ni la hoja `category-picker-sheet` / `data-native-back="category-picker"`. El paso 1 es la lista en la misma pantalla: filas `[data-servicio-opcion="<id>"]` (role="radio"), buscador `[data-servicio-buscar]`. El gesto de volver ya no tiene hoja que cerrar; reescribir la prueba sobre la lista o quitarla para este formulario (el selector con hoja sigue en el formulario sin pasos y en /empleos/publicar).
+- sugerencia-de-servicio.spec.ts 93-110: escribe la descripción en la primera pantalla y usa «Quitar servicio»; con pasos encendidos la descripción está en otro paso y el paso 1 ya no tiene «Quitar servicio». Vale solo con el formulario sin pasos.
+- borrador-sin-sesion.spec.ts 76-82, client-project-identity.spec.ts 22 y 49, pro-solicitudes-propuestas.spec.ts 73: llegan con ?categoria=; para pasar el paso 1 tocar `[data-servicio-opcion][aria-checked="true"]` o «Siguiente» (`answerGuidedQuestions` no toca el paso 1).
+- project-purpose.spec.ts 24 sigue valiendo: el enlace «Publicar una solicitud» ahora también está a la vista en el teléfono.
+- Marcadores movidos en /solicitudes: `data-solicitudes-filtros` (fila de pastillas, ahora en la cabecera fija), `data-solicitudes-encabezado` (fila de los dos botones, cabecera fija), `data-solicitudes-publicar` y `data-solicitudes-mias` (los enlaces de esa fila; también existen en la barra de computadora, filtrar por visibles), `data-solicitudes-nuevas` igual. Si alguna prueba esperaba el conteo «N solicitudes» siempre visible en el teléfono, ahora solo sale con un filtro puesto.
+
+## 2026-12-10 — Publicar empleo y promoción por pasos; filtros en Promociones
+
+Qué cambió (solo con el directorio encendido = test; producción conserva los formularios de una página y la fila de pastillas):
+- «Publicar empleo» (/empleos/publicar, /empleos/[id]/editar y las ventanas de Empleos y del panel) va por pasos, igual que «Publicar solicitud»: «Paso N de M» con barra, una pantalla por paso, pie «Cancelar» en el paso 1 y «Atrás» después, «Siguiente» hasta el resumen. Pasos: 1 Puesto y servicio · 2 ¿Qué tipo de empleo es? (filas con marca; avanza solo, salvo contrato, temporal y práctica, que piden la duración ahí mismo) · 3 ¿Cuánta experiencia pide? (filas, avanza solo) · 4 ¿Dónde se trabaja? (modalidad en filas; remoto avanza solo, presencial e híbrido piden provincia y cantón) · 5 Salario y vigencia (opcional: tipo de salario, montos, moneda, periodo, vacantes, fecha límite, mostrar salario) · 6 Descripción y requisitos (descripción, responsabilidades, requisitos, beneficios) · 7 Preguntas para postulantes · 8 Revisar y publicar (resumen con «Editar» por fila, WhatsApp y el botón «Publicar empleo»).
+- «Publicar promoción» (/promociones/publicar, /promociones/[id]/editar y sus ventanas): 1 Qué ofrece (título y servicio) · 2 ¿Qué tipo de promoción es? (filas, avanza solo) · 3 Precio y descuento (precio a consultar, precio actual y anterior, «Más opciones») · 4 Vigencia (hasta agotar existencias o fecha) · 5 Fotos y descripción (con el aviso de «parece una vacante») · 6 ¿Dónde la ofrece? · 7 Revisar y publicar (resumen, WhatsApp, «Publicar promoción»).
+- Los campos, reglas, envío, borrador sin sesión y marcadores data-* son los mismos. «Siguiente» revisa solo las reglas del paso que se ve. Al publicar con un error, la vista vuelve al paso que lo tiene (en promociones, un problema con la fecha vuelve a Vigencia). Enter en un paso anterior avanza, no publica.
+- Editar un empleo o una promoción, o volver con un borrador guardado antes de entrar, abre directo en «Revisar y guardar» / «Revisar y publicar».
+- El aviso de cuenta sin verificar sigue visible en todos los pasos.
+- Promociones, teléfono: la fila de pastillas se cambió por un solo botón «Filtros» con el número de filtros activos. Abre una hoja con Ordenar (Más recientes, Mayor descuento, Vencen pronto), Categoría (solo los servicios que tienen promociones), Provincia, Descuento (solo con descuento) y Fecha (solo con volumen, como antes). Pie: «Limpiar» y «Ver N resultados». En computadora, los mismos grupos como pastillas junto al título.
+- Categoría, descuento y orden viajan en la dirección (?categoria=, ?descuento=1, ?orden=descuento|vence) y el servidor los aplica a todo el catálogo; la provincia usa el mismo ?location= del buscador. Una promoción marcada «Todo Costa Rica» no sale al elegir una provincia.
+
+Cómo probar (teléfono 390 px y computadora 1280 px, test):
+1. /empleos/publicar: «Siguiente» con el puesto vacío marca el error y no avanza. Tocar «Tiempo completo» pasa solo al paso 3; «Contrato» se queda y muestra «Duración estimada». En el paso 4 «Remoto» pasa solo al 5.
+2. Llegar al resumen: cada fila dice lo escrito; «Editar» en Salario lleva al paso 5 con los montos puestos; «Siguiente» hasta el resumen y publicar.
+3. Con un error forzado (p. ej. salario máximo menor al mínimo) llegar al resumen y publicar: vuelve al paso 5 con el error marcado.
+4. /empleos/<id>/editar y /promociones/<id>/editar: abren en el resumen; «Guardar cambios» guarda sin pasar por los pasos.
+5. /promociones/publicar sin sesión: llenar todo, publicar, entrar; vuelve en el resumen con fotos y datos.
+6. /promociones/publicar: en Vigencia apagar «Hasta agotar existencias» sin fecha y tocar «Siguiente»: sale el aviso y no avanza.
+7. /promociones (teléfono): «Filtros» → Mayor descuento, una categoría, una provincia: el botón muestra el número, «Ver N resultados» cierra, la dirección lleva los parámetros y recargar la página conserva todo. «Limpiar» vuelve a todas.
+8. Producción (directorio apagado): los dos formularios siguen en una sola página y /promociones conserva la pastilla «Fecha».
+9. 360 px: ningún texto cortado en filas, resumen, hoja de filtros ni pie.
+
+Pruebas e2e a actualizar (no se editaron). La CI principal corre con el directorio apagado, así que hoy pasan; fallan con el directorio encendido (pro-local, test). Conviene bifurcar con `directoryEnabled(request)`:
+- pro-job-applications.spec.ts 94-104 (corre en pro-local, directorio encendido): editar abre en el resumen; `preguntas-editor` está oculto (tocar `[data-resumen-editar="preguntas"]`) y «Guardar cambios» solo existe en el resumen (avanzar con `[data-pasos-siguiente]`).
+- marketplace-editors.spec.ts 15-19, 282, 339: `pickSelectMenu(/^Presencial$/, /^Remoto$/)`; la modalidad ahora son filas `[data-opcion-modalidad="remote"]` en el paso 4.
+- marketplace-editors.spec.ts 272-287 y 335-345: publicar empleo necesita «Siguiente» entre puesto/servicio (1), modalidad (4), vacantes (5), descripción y listas (6) y publicar en el 8.
+- marketplace-editors.spec.ts 196-211: publicar promoción llena todo desde una pantalla; repartir por pasos (servicio 1, precios y cantidad 3, fotos y descripción 5).
+- marketplace-editors.spec.ts 219-222 y 293-295: editar abre en el resumen; los `.fill()` de título, precio y vacantes caen en campos ocultos (entrar con «Editar» y volver al resumen). Los `toHaveValue` de 218 y 292 siguen valiendo.
+- marketplace-editors.spec.ts 356-365: «parece una vacante» escribe la descripción desde el paso 1; ahora está en el paso 5.
+- borrador-sin-sesion.spec.ts 86-98 (incluye 96-97 Presencial/Remoto) y 102-115: llenado y publicación desde el paso 1; el WhatsApp ahora está en el resumen.
+- borrador-sin-sesion.spec.ts 138-150 (`esperarLleno`): busca solo campos visibles; el borrador abre en el resumen, así que el título no está a la vista (leer el resumen `[data-resumen-fila="puesto"]` / `="que"` o ir a «Editar»). La foto de 149 está en el paso 5, oculta.
+- Revisar corriendo: barras-al-pie.spec.ts 101-150 y 240-256 (el pie ahora tiene «Cancelar» + «Siguiente»), final-de-pantalla.spec.ts 59-60 y aire-bajo-navbar.spec.ts 46 (la barra de progreso es lo primero de la tarjeta).
+- Ninguna prueba usa la pastilla «Fecha» de /promociones en el teléfono. Marcadores nuevos: `[data-chip-row="offers"] [data-chip="filters"]`, `[data-filters-count]`, grupos `[data-filter-group="sort|category|province|discount|date"]`, opciones `data-sort-option`, `data-category-option`, `data-province-option`, `data-discount-option`, `data-date-option`, pie `[data-filters-clear]` / `[data-filters-see]`. Formularios: `[data-form-pasos="empleo|promocion"][data-form-paso=N]`, `[data-pasos-siguiente]`, `[data-pasos-atras]`, `[data-pasos-cancelar]`, `[data-pasos-publicar]`, `[data-resumen-fila]`, `[data-resumen-editar]`, filas `data-opcion-empleo`, `data-opcion-experiencia`, `data-opcion-modalidad`, `data-opcion-promocion`.

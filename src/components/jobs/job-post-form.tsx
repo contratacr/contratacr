@@ -21,6 +21,7 @@ import { normalizarPreguntas, type PreguntaFiltro } from "@/lib/jobs/postulacion
 import {
   COMMON_JOB_TITLES,
   EMPLOYMENT_TYPES,
+  formatJobSalary,
   EXPERIENCE_LEVELS,
   SALARY_PERIODS,
   WORKPLACE_TYPES,
@@ -44,8 +45,20 @@ import { Button } from "@/components/ui/button";
 import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
+import { useSiteFeatures } from "@/components/site-features";
+import { OptionRows } from "@/components/projects/guided-request-fields";
+import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 
 type FieldErrors = Partial<Record<"title" | "service" | "location" | "description" | "responsibilities" | "requirements" | "salary" | "openings" | "deadline" | "whatsapp", string>>;
+
+// Publicar empleo por pasos (2026-12-10, con el directorio encendido = test): una pantalla por paso, como «Publicar
+// solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso vive:
+// al publicar, la vista vuelve a ese paso.
+const PASO_REVISAR = 8;
+const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, location: 4, description: 6, responsibilities: 6, requirements: 6, salary: 5, openings: 5, deadline: 5, whatsapp: 8 };
+/** Un paso visible: sus campos uno debajo del otro. */
+const GRUPO = "flex flex-col gap-5";
+type ResumenDeCampos = { title: string; description: string; durationLabel: string; salaryMin: number | null; salaryMax: number | null; openings: number };
 
 const TODAY = new Date().toISOString().slice(0, 10);
 const FIELD_CLASS = "mt-1.5 h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none transition-colors focus:border-[#009fd9]";
@@ -125,6 +138,29 @@ const JOB_POST_COPY = {
     saveChanges: "Guardar cambios",
     cancel: "Cancelar",
     whatsapp: "WhatsApp", whatsappRequired: "Escriba un número de WhatsApp válido.",
+    siguiente: "Siguiente",
+    atras: "Atrás",
+    pasos: ["Puesto y servicio", "¿Qué tipo de empleo es?", "¿Cuánta experiencia pide?", "¿Dónde se trabaja?", "Salario y vigencia", "Descripción y requisitos", "Preguntas para postulantes", "Revisar y publicar"],
+    revisarYGuardar: "Revisar y guardar",
+    filaPuesto: "Puesto",
+    filaServicio: "Servicio",
+    filaTipo: "Tipo de empleo",
+    filaExperiencia: "Experiencia mínima",
+    filaLugar: "Lugar y modalidad",
+    filaSalario: "Salario",
+    filaVacantes: "Vacantes y fecha límite",
+    filaDescripcion: "Descripción",
+    filaListas: "Responsabilidades, requisitos y beneficios",
+    filaPreguntas: "Preguntas para postulantes",
+    sinIndicar: "Sin indicar",
+    sinSalario: "Sin salario indicado",
+    salarioOculto: "no se muestra en la publicación",
+    sinFecha: "sin fecha límite",
+    hasta: (fecha: string) => `postulaciones hasta el ${fecha}`,
+    vacantes: (n: number) => `${n} ${n === 1 ? "vacante" : "vacantes"}`,
+    listas: (r: number, q: number, b: number) => [r ? `${r} ${r === 1 ? "responsabilidad" : "responsabilidades"}` : "", q ? `${q} ${q === 1 ? "requisito" : "requisitos"}` : "", b ? `${b} ${b === 1 ? "beneficio" : "beneficios"}` : ""].filter(Boolean).join(" · ") || "Ninguno agregado",
+    preguntasN: (n: number) => n ? `${n} ${n === 1 ? "pregunta" : "preguntas"}` : "Ninguna",
+    notaContacto: "Las postulaciones llegan a este WhatsApp. Si lo deja vacío, se usa el de su cuenta.",
   },
   en: {
     optional: "optional",
@@ -199,6 +235,29 @@ const JOB_POST_COPY = {
     saveChanges: "Save changes",
     cancel: "Cancel",
     whatsapp: "WhatsApp", whatsappRequired: "Write a valid WhatsApp number.",
+    siguiente: "Next",
+    atras: "Back",
+    pasos: ["Job title and service", "What type of job is it?", "How much experience is required?", "Where is the work done?", "Salary and availability", "Description and requirements", "Questions for applicants", "Review and post"],
+    revisarYGuardar: "Review and save",
+    filaPuesto: "Job title",
+    filaServicio: "Service",
+    filaTipo: "Employment type",
+    filaExperiencia: "Minimum experience",
+    filaLugar: "Location and workplace",
+    filaSalario: "Salary",
+    filaVacantes: "Openings and deadline",
+    filaDescripcion: "Description",
+    filaListas: "Responsibilities, requirements and benefits",
+    filaPreguntas: "Questions for applicants",
+    sinIndicar: "Not specified",
+    sinSalario: "No salary given",
+    salarioOculto: "hidden in the job post",
+    sinFecha: "no deadline",
+    hasta: (fecha: string) => `applications until ${fecha}`,
+    vacantes: (n: number) => `${n} ${n === 1 ? "opening" : "openings"}`,
+    listas: (r: number, q: number, b: number) => [r ? `${r} ${r === 1 ? "responsibility" : "responsibilities"}` : "", q ? `${q} ${q === 1 ? "requirement" : "requirements"}` : "", b ? `${b} ${b === 1 ? "benefit" : "benefits"}` : ""].filter(Boolean).join(" · ") || "None added",
+    preguntasN: (n: number) => n ? `${n} ${n === 1 ? "question" : "questions"}` : "None",
+    notaContacto: "Applications go to this WhatsApp. If you leave it empty, your account's number is used.",
   },
 } as const;
 
@@ -407,9 +466,21 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
   const locationCantons = getCantonsByProvince(locationProvince);
   const showsDurationField = employmentType === "contract" || employmentType === "temporary" || employmentType === "internship";
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  // Pasos: con el directorio encendido (test), el mismo criterio de «Publicar solicitud». Editar un empleo, o volver
+  // con un borrador guardado antes de entrar, abre en el resumen: solo falta revisar y tocar el botón.
+  const porPasos = useSiteFeatures().directorySections.length > 0;
+  const [paso, setPaso] = useState(initialJob ? PASO_REVISAR : 1);
+  const [resumen, setResumen] = useState<ResumenDeCampos>(() => ({
+    title: initialJob?.title ?? "",
+    description: initialJob?.description ?? "",
+    durationLabel: initialJob?.duration_label ?? "",
+    salaryMin: initialJob?.salary_min ?? null,
+    salaryMax: initialJob?.salary_max ?? null,
+    openings: initialJob?.openings ?? 1,
+  }));
+
+  // Las mismas reglas de siempre, en un solo lugar: «Siguiente» revisa las del paso que se ve y «Publicar» todas.
+  function validar(form: FormData) {
     const title = String(form.get("title") || "").trim();
     const description = String(form.get("description") || "").trim();
     const durationLabel = String(form.get("duration_label") || "").trim().slice(0, 80);
@@ -443,13 +514,65 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
     if (deadline && /^\d{4}-\d{2}-\d{2}$/.test(deadline) && deadline < TODAY) nextErrors.deadline = copy.deadlinePast;
     if (!isWholeNumberInRange(salaryMin, 0, MAX_MONEY_AMOUNT) || !isWholeNumberInRange(salaryMax, 0, MAX_MONEY_AMOUNT)) nextErrors.salary = copy.salaryRange(formatNumberForMessage(MAX_MONEY_AMOUNT));
     if (!Number.isInteger(openings) || openings < 1 || openings > 100) nextErrors.openings = copy.openingsRange;
-    setFieldErrors(nextErrors);
     if (!servicio) nextErrors.service = copy.serviceError;
+    return { title, description, durationLabel, location, cleanResponsibilities, cleanRequirements, cleanBenefits, salaryMin, salaryMax, openings, nextErrors };
+  }
+
+  function llevarAlError() {
+    // El primer error A LA VISTA: por pasos, el orden del documento no es el de los pasos y uno oculto no se desplaza.
+    requestAnimationFrame(() => {
+      const visibles = Array.from(formRef.current?.querySelectorAll<HTMLElement>("[data-campo-con-error]") ?? []);
+      visibles.find((el) => el.offsetParent !== null)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  function irA(n: number) {
+    const destino = Math.max(1, Math.min(n, PASO_REVISAR));
+    if (destino === PASO_REVISAR && formRef.current) {
+      const v = validar(new FormData(formRef.current));
+      setResumen({ title: v.title, description: v.description, durationLabel: v.durationLabel, salaryMin: v.salaryMin, salaryMax: v.salaryMax, openings: v.openings });
+    }
+    setError("");
+    setPaso(destino);
+    // Cada paso empieza arriba, con «Paso N de M» a la vista (la cabecera fija del teléfono no lo tapa). En una
+    // ventana, el cuerpo de la ventana se desplaza solo hasta el formulario.
+    requestAnimationFrame(() => {
+      if (presentation === "page") { window.scrollTo({ top: 0 }); return; }
+      const caja = formRef.current?.getBoundingClientRect();
+      if (caja && caja.top < 0) formRef.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function siguiente() {
+    if (!formRef.current) return;
+    const { nextErrors } = validar(new FormData(formRef.current));
+    const deEstePaso = Object.fromEntries(Object.entries(nextErrors).filter(([campo]) => PASO_DE_CAMPO[campo as keyof FieldErrors] === paso)) as FieldErrors;
+    setFieldErrors(deEstePaso);
+    if (Object.keys(deEstePaso).length) { llevarAlError(); return; }
+    irA(paso + 1);
+  }
+
+  // Tocar una opción es responder: una pausa corta para verla marcada y la pantalla siguiente. Solo desde el paso que
+  // se tocó: un segundo toque rápido no se salta una pregunta.
+  function elegir(aplicar: () => void, avanzar: boolean) {
+    const desde = paso;
+    aplicar();
+    setConCambios(true);
+    if (avanzar) window.setTimeout(() => setPaso((p) => (p === desde ? desde + 1 : p)), 180);
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Enter en un paso anterior avanza; solo el resumen publica.
+    if (porPasos && paso !== PASO_REVISAR) { siguiente(); return; }
+    const form = new FormData(event.currentTarget);
+    const { title, description, durationLabel, location, cleanResponsibilities, cleanRequirements, cleanBenefits, salaryMin, salaryMax, openings, nextErrors } = validar(form);
+    setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
+      // Por pasos, primero al paso que tiene el problema.
+      if (porPasos) setPaso(Math.min(...Object.keys(nextErrors).map((campo) => PASO_DE_CAMPO[campo as keyof FieldErrors])));
       // Llevar la vista al primer campo señalado.
-      requestAnimationFrame(() => {
-        formRef.current?.querySelector("[data-campo-con-error]")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
+      llevarAlError();
     }
     if (Object.keys(nextErrors).length) {
       setError(copy.reviewFields);
@@ -531,6 +654,41 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
     }
   }
 
+  // El resumen del último paso: lo que se va a publicar, con «Editar» en cada fila.
+  const lugarElegido = (() => {
+    const provincia = getProvinceById(locationProvince);
+    const canton = getCantonById(locationCanton);
+    return provincia && canton ? `${canton.name}, ${provincia.name}` : "";
+  })();
+  const fechaLimite = /^\d{4}-\d{2}-\d{2}$/.test(deadline)
+    ? new Date(`${deadline}T12:00:00`).toLocaleDateString(locale === "en" ? "en-US" : "es-CR", { day: "numeric", month: "long", year: "numeric" })
+    : "";
+  const hayMonto = resumen.salaryMin != null || resumen.salaryMax != null;
+  const filasDelResumen: FilaDeResumen[] = porPasos && paso === PASO_REVISAR ? [
+    { id: "puesto", label: copy.filaPuesto, value: resumen.title || copy.sinIndicar, paso: 1 },
+    { id: "servicio", label: copy.filaServicio, value: servicio ? getCategoryLabel(servicio, locale) : copy.sinIndicar, paso: 1 },
+    { id: "tipo", label: copy.filaTipo, value: [employmentTypeLabel(employmentType as EmploymentType, locale), showsDurationField ? resumen.durationLabel : ""].filter(Boolean).join(" · "), paso: 2 },
+    { id: "experiencia", label: copy.filaExperiencia, value: experienceLevelLabel(experienceLevel as ExperienceLevel, locale), paso: 3 },
+    { id: "lugar", label: copy.filaLugar, value: [workplaceTypeLabel(workplaceType as WorkplaceType, locale), workplaceType === "remote" ? "" : lugarElegido || copy.sinIndicar].filter(Boolean).join(" · "), paso: 4 },
+    {
+      id: "salario",
+      label: copy.filaSalario,
+      value: hayMonto
+        ? `${formatJobSalary({ salary_min: resumen.salaryMin, salary_max: resumen.salaryMax, salary_period: salaryPeriod as SalaryPeriod, currency: currency as JobPost["currency"], show_salary: true }, locale)}${showSalary ? "" : ` (${copy.salarioOculto})`}`
+        : copy.sinSalario,
+      paso: 5,
+    },
+    { id: "vacantes", label: copy.filaVacantes, value: `${copy.vacantes(resumen.openings)} · ${fechaLimite ? copy.hasta(fechaLimite) : copy.sinFecha}`, paso: 5 },
+    { id: "descripcion", label: copy.filaDescripcion, value: resumen.description || copy.sinIndicar, paso: 6 },
+    {
+      id: "listas",
+      label: copy.filaListas,
+      value: copy.listas(responsibilities.filter((x) => x.trim()).length, requirements.filter((x) => x.trim()).length, benefits.filter((x) => x.trim()).length),
+      paso: 6,
+    },
+    { id: "preguntas", label: copy.filaPreguntas, value: copy.preguntasN(normalizarPreguntas(preguntas).length), paso: 7 },
+  ] : [];
+
   return (
     <main className={presentation === "modal" ? "bg-white text-[#162543]" : "min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8"}>
       <header ref={cabeceraRef} className={presentation === "modal" ? "hidden" : cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200 lg:hidden", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
@@ -549,12 +707,25 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
           const campos = new FormData(event.currentTarget);
           setHaySalario(Boolean(String(campos.get("salary_min") ?? "").trim() || String(campos.get("salary_max") ?? "").trim()));
         }} onChange={() => setConCambios(true)} noValidate className="max-sm:pb-2">
-          <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
+          <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "empleo" : undefined} data-form-paso={porPasos ? paso : undefined}>
+          {porPasos && (
+            <div className="flex flex-col gap-3">
+              <ProgresoDePasos paso={paso} total={PASO_REVISAR} en={locale === "en"} />
+              <div>
+                <p id="empleo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
+                {paso === 5 && <p className="mt-1 text-[13px] text-[#68778d]">{copy.optionalInformation}</p>}
+              </div>
+            </div>
+          )}
+          {porPasos && paso === PASO_REVISAR && (
+            <ResumenDePasos en={locale === "en"} onEditar={irA} filas={filasDelResumen} />
+          )}
           {/* Columna «minmax(0, 1fr)» en el teléfono: con la implícita (auto) un
               campo con ancho propio —un <select>, cuyo ancho sale de su
               opción más larga y del tipo de letra del sistema— ensanchaba la
               columna y la página entera (397 px en una pantalla de 390). */}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+          <div className={porPasos ? "contents" : "grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2"}>
+            <GrupoDePaso activo={porPasos} paso={1} actual={paso} className={GRUPO}>
             <JobTitleInput defaultValue={initialJob?.title ?? ""} error={fieldErrors.title} locale={locale} copy={copy} alCambiar={setPuesto} />
             {/* EL SERVICIO, ELEGIDO DE LA LISTA. De aquí sale a qué
                 profesionales se les avisa de la vacante: deducirlo del título
@@ -583,8 +754,34 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
                 <p className="mt-1 text-xs font-semibold text-[#0f7a4a]" data-destinatarios-vacante>{copy.avisaremos(destinatarios, getCategoryLabel(servicio, locale))}</p>
               )}
             </div>
-            <SelectMenu label={<RequiredLabel>{copy.employmentType}</RequiredLabel>} value={employmentType} onChange={setEmploymentType} options={(Object.keys(EMPLOYMENT_TYPES) as EmploymentType[]).map((value) => ({ value, label: employmentTypeLabel(value, locale) }))} />
-            <SelectMenu label={<RequiredLabel>{copy.workplaceType}</RequiredLabel>} value={workplaceType} onChange={setWorkplaceType} options={(Object.keys(WORKPLACE_TYPES) as WorkplaceType[]).map((value) => ({ value, label: workplaceTypeLabel(value, locale) }))} />
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={2} actual={paso} className={GRUPO}>
+            {porPasos ? (
+              <OptionRows
+                labelledBy="empleo-paso-titulo"
+                dataAttr="data-opcion-empleo"
+                selected={employmentType}
+                options={(Object.keys(EMPLOYMENT_TYPES) as EmploymentType[]).map((value) => ({ id: value, label: employmentTypeLabel(value, locale) }))}
+                // Contrato, temporal y práctica piden la duración aquí mismo: esos no avanzan solos.
+                onSelect={(id) => elegir(() => setEmploymentType(id), !(id === "contract" || id === "temporary" || id === "internship"))}
+              />
+            ) : (
+              <SelectMenu label={<RequiredLabel>{copy.employmentType}</RequiredLabel>} value={employmentType} onChange={setEmploymentType} options={(Object.keys(EMPLOYMENT_TYPES) as EmploymentType[]).map((value) => ({ value, label: employmentTypeLabel(value, locale) }))} />
+            )}
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={4} actual={paso} className={GRUPO}>
+            {porPasos ? (
+              <OptionRows
+                labelledBy="empleo-paso-titulo"
+                dataAttr="data-opcion-modalidad"
+                selected={workplaceType}
+                options={(Object.keys(WORKPLACE_TYPES) as WorkplaceType[]).map((value) => ({ id: value, label: workplaceTypeLabel(value, locale) }))}
+                // Remoto no pide lugar: avanza solo. Presencial e híbrido piden provincia y cantón debajo.
+                onSelect={(id) => elegir(() => setWorkplaceType(id), id === "remote")}
+              />
+            ) : (
+              <SelectMenu label={<RequiredLabel>{copy.workplaceType}</RequiredLabel>} value={workplaceType} onChange={setWorkplaceType} options={(Object.keys(WORKPLACE_TYPES) as WorkplaceType[]).map((value) => ({ value, label: workplaceTypeLabel(value, locale) }))} />
+            )}
             {workplaceType !== "remote" && (
               <div className="sm:col-span-2">
                 <span className="text-sm font-semibold"><RequiredLabel>{copy.location}</RequiredLabel></span>
@@ -606,6 +803,8 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
                 <FieldError>{fieldErrors.location}</FieldError>
               </div>
             )}
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={PASO_REVISAR} actual={paso} className={GRUPO}>
             <div className="sm:col-span-2">
               <PhoneInput
                 label={<RequiredLabel>{copy.whatsapp}</RequiredLabel>}
@@ -613,22 +812,45 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
                 onChange={setWhatsapp}
                 error={fieldErrors.whatsapp}
               />
+              {porPasos && <p className="mt-1.5 text-[13px] leading-relaxed text-[#52627a]">{copy.notaContacto}</p>}
             </div>
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={6} actual={paso} className={GRUPO}>
             <label className="text-sm font-medium text-[#374151] sm:col-span-2"><RequiredLabel>{copy.description}</RequiredLabel><textarea name="description" maxLength={5000} defaultValue={initialJob?.description ?? ""} placeholder={copy.descriptionPlaceholder} className={TEXTAREA_CLASS} /><FieldError>{fieldErrors.description}</FieldError></label>
+            </GrupoDePaso>
           </div>
 
-            <SelectMenu label={<RequiredLabel>{copy.experience}</RequiredLabel>} value={experienceLevel} onChange={setExperienceLevel} options={(Object.keys(EXPERIENCE_LEVELS) as ExperienceLevel[]).map((value) => ({ value, label: experienceLevelLabel(value, locale) }))} />
-            {showsDurationField && (
+            <GrupoDePaso activo={porPasos} paso={3} actual={paso} className={GRUPO}>
+            {porPasos ? (
+              <OptionRows
+                labelledBy="empleo-paso-titulo"
+                dataAttr="data-opcion-experiencia"
+                selected={experienceLevel}
+                options={(Object.keys(EXPERIENCE_LEVELS) as ExperienceLevel[]).map((value) => ({ id: value, label: experienceLevelLabel(value, locale) }))}
+                onSelect={(id) => elegir(() => setExperienceLevel(id), true)}
+              />
+            ) : (
+              <SelectMenu label={<RequiredLabel>{copy.experience}</RequiredLabel>} value={experienceLevel} onChange={setExperienceLevel} options={(Object.keys(EXPERIENCE_LEVELS) as ExperienceLevel[]).map((value) => ({ value, label: experienceLevelLabel(value, locale) }))} />
+            )}
+            </GrupoDePaso>
+            {showsDurationField && (<GrupoDePaso activo={porPasos} paso={2} actual={paso} className={GRUPO}>
+            {(
               <label className="text-sm font-medium text-[#374151] sm:col-span-2">
                 {copy.duration} <span className="font-normal text-[#68778d]">({copy.optional})</span>
                 <input name="duration_label" maxLength={80} defaultValue={initialJob?.duration_label ?? ""} placeholder={copy.durationPlaceholder} className={FIELD_CLASS} />
               </label>
             )}
+            </GrupoDePaso>)}
+            <GrupoDePaso activo={porPasos} paso={6} actual={paso} className={GRUPO}>
             <EditableList title={copy.responsibilities} optional values={responsibilities} onChange={setResponsibilities} placeholder={copy.responsibilityPlaceholder} addLabel={copy.addResponsibility} optionalLabel={copy.optional} removeLabel={copy.remove} error={fieldErrors.responsibilities} />
             <EditableList title={copy.requirements} optional values={requirements} onChange={setRequirements} placeholder={copy.requirementPlaceholder} addLabel={copy.addRequirement} optionalLabel={copy.optional} removeLabel={copy.remove} error={fieldErrors.requirements} />
             <EditableList title={copy.benefits} optional values={benefits} onChange={setBenefits} placeholder={copy.benefitPlaceholder} addLabel={copy.addBenefit} optionalLabel={copy.optional} removeLabel={copy.remove} />
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={7} actual={paso} className={GRUPO}>
             <PreguntasEditor value={preguntas} onChange={(v) => { setPreguntas(v); setConCambios(true); }} en={locale === "en"} />
-          <div className="my-6 pt-6"><h2 className="font-bold">{copy.salaryAndValidity}</h2><p className="mt-1 text-xs text-[#68778d]">{copy.optionalInformation}</p></div>
+            </GrupoDePaso>
+          <GrupoDePaso activo={porPasos} paso={5} actual={paso} className={GRUPO}>
+          {!porPasos && <div className="my-6 pt-6"><h2 className="font-bold">{copy.salaryAndValidity}</h2><p className="mt-1 text-xs text-[#68778d]">{copy.optionalInformation}</p></div>}
           <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <p className="text-sm font-medium text-[#374151]" id="salary-type-label">{copy.salaryType}</p>
@@ -653,14 +875,15 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
             </div>
           </div>
           <FilaInterruptor
-            className="mt-5"
+            className={porPasos ? undefined : "mt-5"}
             titulo={copy.showSalary}
             checked={showSalary}
             disabled={!haySalario}
             onChange={(valor) => setShowSalary(valor)}
           />
+          </GrupoDePaso>
           <AvisoSinVerificar professionalId={professionalId} que="empleo" />
-          {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+          {error && <p role="alert" className={cn("rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700", !porPasos && "mt-5")}>{error}</p>}
           </div>
           <div className={cn(
             // El pie es una barra: tiene que llegar a los bordes. Dentro de una
@@ -677,6 +900,19 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
             // la ventana lo recortaba y los botones se veían corridos.
             presentation === "modal" ? "sm:-mx-4" : "sm:-mx-6",
           )}>
+            {porPasos ? (
+              // Igual que «Publicar solicitud»: «Cancelar» en el primer paso, «Atrás» después; «Siguiente» hasta el
+              // resumen, donde aparece el botón que publica. Claves distintas: si React reusara el botón, el clic que
+              // llega al resumen lo vería ya como «enviar» y publicaría sin revisar.
+              <div className="flex w-full gap-2 sm:justify-end">
+                {paso > 1
+                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={() => irA(paso - 1)} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{copy.atras}</Button>
+                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={() => { if (presentation === "modal" && onCancel) onCancel(); else router.push(backHref); }} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{copy.cancel}</Button>}
+                {paso < PASO_REVISAR
+                  ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{copy.siguiente}</Button>
+                  : <Button key="publicar" type="submit" size="lg" loading={saving} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-publicar>{editing ? copy.saveChanges : copy.publishJob}</Button>}
+              </div>
+            ) : (<>
             {/* En una ventana, la salida acompaña a la acción; en la página
                 propia la vuelta atrás ya está arriba. */}
             {presentation === "modal" && onCancel && (
@@ -687,6 +923,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
             <div>
               <Button type="submit" size="lg" loading={saving} className="w-full sm:w-auto sm:px-8">{editing ? copy.saveChanges : copy.publishJob}</Button>
             </div>
+            </>)}
           </div>
         </form>
         <UnsavedChangesGuard dirty={conCambios && !saving} />

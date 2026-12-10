@@ -16,19 +16,18 @@ import { ProfilePhotoPreview } from "@/components/ui/profile-photo-preview";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 
 import { rutaProyecto } from "@/lib/marketplace-url";
-import { conFiltroDeFecha } from "@/lib/marketplace/filtros-por-volumen";
 import { formatPersonDisplayName } from "@/lib/display-name";
 import { useAppDialog } from "@/hooks/use-app-dialog";
 import { createElement, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
-import { ArrowLeft, ChevronRight, ClipboardList, Loader2, Menu, Phone, X } from "lucide-react";
+import { ArrowLeft, ClipboardList, Loader2, Menu, Phone, X } from "lucide-react";
 import { createPortal } from "react-dom";
 import { Link, useRouter } from "@/i18n/navigation";
 import { HeaderAccountLink } from "@/components/landing/landing-navbar";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { useNativeApp } from "@/hooks/use-native-app";
-import { MarketplaceFilterChip, MarketplaceNavbarPortal, MarketplaceSearch } from "@/components/marketplace/marketplace-controls";
+import { MarketplaceClearFilters, MarketplaceFilterChip, MarketplaceNavbarPortal, MarketplaceSearch } from "@/components/marketplace/marketplace-controls";
 import { ScrollRail } from "@/components/ui/scroll-rail";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { cn } from "@/lib/utils";
@@ -375,8 +374,12 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
         onElegir();
       }}
       aria-current={elegida ? "true" : undefined}
+      // 2026-12-10 (owner: «como Empleos»): the same row as JobRow in jobs-board.tsx, line for line. Same padding,
+      // height, gaps, title size and blue, the name as the second line (Empleos puts the employer there), then where
+      // and when, then the answers where Empleos puts the workplace. On computers, where and service share a line and
+      // the date goes right, in grey, like the salary line of a job.
       className={cn(
-        "relative block border-b border-[#e5e7eb] bg-white px-4 py-3.5 transition sm:max-lg:last:border-b-0 hover:bg-[#f8fafc] sm:px-5",
+        "relative min-h-[7.25rem] overflow-hidden border-b border-[#e5e7eb] bg-white px-3 py-3 transition sm:max-lg:last:border-b-0 hover:bg-[#f8fafc] sm:px-4 lg:min-h-0",
         elegida && "lg:bg-[#eef9fd] lg:shadow-[inset_4px_0_0_#162543]",
       )}
     >
@@ -385,29 +388,36 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
           nada invitaba a tocarla. */}
       {/* 2026-12-10: el ícono del servicio (el mismo de toda la app) en vez de la cara de quien publica: en una lista de
           solicitudes se busca primero QUÉ se pide. El nombre sigue abajo, con su verificación. */}
-      <div className="flex min-w-0 items-start gap-3">
-        <CategoryIcon id={proyecto.category_id ?? ""} size="lg" />
+      <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
+        <CategoryIcon id={proyecto.category_id ?? ""} size="lg" className="sm:h-12 sm:w-12" />
         <div className="min-w-0 flex-1">
-          {/* 2026-12-10: the title already says the service and the main answer («Plomería: una fuga»); the
-              service line only shows when the title does not. Then where and when, then who. */}
-          <h2 className="text-base font-extrabold leading-snug text-[#005eaa]"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
-          {!tituloDiceServicio(proyecto) && proyecto.category_name && (
-            <p className="mt-0.5 break-words text-sm font-semibold text-[#101d35]">{proyecto.category_name}</p>
-          )}
-          <p className="mt-0.5 break-words text-[13px] text-[#52627a]">
+          <h2 className="text-[15px] font-extrabold leading-tight text-[#005eaa] lg:text-base"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
+          <InlineIdentityName className="mt-0.5 text-sm font-semibold text-[#101d35]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
+          {/* TELÉFONO: dónde y cuándo, como la línea de un empleo. */}
+          <p className="mt-0.5 break-words text-sm text-[#52627a] lg:hidden">
             {proyecto.location_label || copy.todoElPais}
             <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
             {cuandoSePublico(proyecto.created_at, en, ahora)}
           </p>
-          {/* Lo que respondió al publicar («Casa», «Esta semana»), en texto gris pequeño: se ve de qué se trata sin abrir. */}
+          {/* COMPUTADORA: dónde y de qué servicio (si el título no lo dice ya) en una línea; la fecha va a la derecha. */}
+          <div className="mt-0.5 hidden items-baseline justify-between gap-3 lg:flex">
+            <span className="min-w-0 break-words text-[13px] text-[#52627a]">
+              {proyecto.location_label || copy.todoElPais}
+              {!tituloDiceServicio(proyecto) && proyecto.category_name && <>
+                <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
+                {proyecto.category_name}
+              </>}
+            </span>
+            <span className="shrink-0 text-xs text-[#8794a7]">{cuandoSePublico(proyecto.created_at, en, ahora)}</span>
+          </div>
+          {/* Lo que respondió al publicar («Casa», «Esta semana»): se ve de qué se trata sin abrir. */}
           {proyecto.answer_chips && proyecto.answer_chips.length > 0 && (
-            <ul data-solicitud-respuestas className="mt-1.5 flex flex-wrap gap-1.5">
+            <ul data-solicitud-respuestas className="mt-1 flex flex-wrap gap-1.5">
               {proyecto.answer_chips.map((valor) => (
-                <li key={valor} className="break-words rounded-full bg-[#f1f4f7] px-2.5 py-0.5 text-xs font-medium text-[#52627a]">{valor}</li>
+                <li key={valor} className="break-words rounded-full bg-[#f1f4f7] px-2.5 py-0.5 text-xs font-medium text-[#60708a]">{valor}</li>
               ))}
             </ul>
           )}
-          <InlineIdentityName className="mt-1.5 text-xs text-[#8794a7]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
         </div>
       </div>
     </article>
@@ -517,15 +527,6 @@ export function ProjectsBoard({
       return `${p.title} ${p.description} ${p.category_name ?? ""} ${p.location_label ?? ""}`.toLowerCase().includes(termino);
     });
   }, [ahora, lugar, proyectos, publicado, query,feed.enabled]);
-  const filtros = conFiltroDeFecha(feed.enabled?feed.catalogTotal:proyectos.length) ? (
-    <MarketplaceFilterChip
-      label={copy.fecha}
-      value={publicado}
-      onChange={setPublicado}
-      options={[["all", copy.cualquierFecha], ["1", copy.hoy], ["7", copy.semana], ["30", copy.mes]]}
-    />
-  ) : null;
-
   const lugaresSugeridos = useMemo(
     () => feed.enabled?feed.locations:[...new Set(proyectos.map((p) => p.location_label?.trim()).filter((v): v is string => Boolean(v)))],
     [proyectos,feed.enabled,feed.locations],
@@ -566,7 +567,8 @@ export function ProjectsBoard({
       {currentUserId && (
         <Link
           href="/dashboard/profesional?tab=sent_projects"
-          className="inline-flex h-9 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-3 text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] lg:h-11 lg:whitespace-nowrap lg:px-5 lg:text-sm"
+          data-solicitudes-mias
+          className="inline-flex min-h-9 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-3 text-center text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] lg:h-11 lg:whitespace-nowrap lg:px-5 lg:text-sm"
         >
           {copy.misProyectos}
         </Link>
@@ -575,92 +577,68 @@ export function ProjectsBoard({
         // `desde` viaja para que la flecha de atrás devuelva AQUÍ y no deje a
         // la persona dentro del panel, en una lista que no fue a buscar.
         href="/publicar-solicitud?desde=proyectos" prefetch={false}
-        className="inline-flex h-9 items-center justify-center whitespace-nowrap rounded-full bg-[#009fd9] px-3 text-[13px] font-bold text-white transition hover:bg-[#008fc3] lg:h-11 lg:px-6 lg:text-sm"
+        data-solicitudes-publicar
+        className="inline-flex min-h-9 items-center justify-center rounded-full bg-[#009fd9] px-3 text-center text-[13px] font-bold text-white transition hover:bg-[#008fc3] lg:h-11 lg:whitespace-nowrap lg:px-6 lg:text-sm"
       >
         {copy.publicar}
       </Link>
     </div>
   );
 
-  // TELÉFONO, AL PRINCIPIO DE LA LISTA (2026-12-10, decisión del dueño: /solicitudes abre la lista, no el hub). En
-  // orden: cuántas hay (el título «Solicitudes» ya está en la barra) y «Publicar solicitud» al lado, «Mis solicitudes» en una fila corta si la persona
-  // ya publicó, y una sola fila de filtros que se desliza (servicio, zona, nuevas). El conteo ahora va siempre: con
-  // filtros dice cuántas quedaron; sin ellos, cuántas hay abiertas, que es lo que anima a publicar la propia.
+  // 2026-12-10 (owner: «como Empleos»): the same header as Empleos on phones and computers. On phones, pinned at the top:
+  // the search, ONE sliding row of filter chips and the two buttons («Mis solicitudes» and «Publicar una solicitud»),
+  // in Empleos' order and with its classes (jobs-board.tsx, renderFilters / renderActions). The same chips sit next to
+  // the title on computers. The count only shows when something was searched or filtered, like Empleos.
   const hayFiltro = !!(query.trim() || lugar.trim() || publicado !== "all");
-  // Solo se esconde mientras un filtro nuevo vacía la lista; al cargar la página siguiente se queda quieto.
-  const conteo = feed.enabled && feed.replacing ? null : hayFiltro ? (resultTotal ?? filtrados.length) : catalogueSize;
   const servicioElegido = serviciosSugeridos.includes(query.trim()) ? query.trim() : "all";
   const zonas = useMemo(
     () => [...new Set(lugaresSugeridos.map((l) => l.split(",").at(-1)?.trim() ?? "").filter(Boolean))].sort((a, b) => a.localeCompare(b, "es")),
     [lugaresSugeridos],
   );
   const zonaElegida = zonas.includes(lugar.trim()) ? lugar.trim() : "all";
-  const tieneMias = !!currentUserId && misProyectos.length > 0;
-  const cabeceraMovil = detalle ? null : (
-    <div className="lg:hidden">
-      <div data-solicitudes-encabezado className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 pb-3 pt-1">
-        {/* «Solicitudes» ya es el título de la barra de arriba: aquí va cuántas hay, para no decirlo dos veces. */}
-        <div className="min-w-0">
-          {conteo !== null && conteo > 0 && (
-            <>
-              <p className="text-lg font-extrabold leading-tight text-[#162543]">{copy.cuenta(conteo)}</p>
-              {lugar.trim() && <p className="break-words text-[13px] text-[#52627a]">{lugar.trim()}</p>}
-            </>
-          )}
-        </div>
-        <Link
-          href="/publicar-solicitud?desde=proyectos" prefetch={false}
-          data-solicitudes-publicar
-          className="inline-flex min-h-10 items-center justify-center rounded-full bg-[#009fd9] px-4 text-sm font-bold text-white transition hover:bg-[#008fc3]"
-        >
-          {copy.publicarCorto}
-        </Link>
-      </div>
-      {tieneMias && (
-        <Link
-          href="/dashboard/profesional?tab=sent_projects"
-          data-solicitudes-mias
-          className="flex min-h-12 items-center gap-2 border-y border-[#eef2f6] px-4 py-2.5 text-[15px] font-semibold text-[#162543] active:bg-[#f3f8fb]"
-        >
-          <span className="min-w-0 flex-1 break-words">{copy.misProyectos}</span>
-          <span className="text-sm font-semibold text-[#52627a]">{misProyectos.length}</span>
-          <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#9aa8b8]" />
-        </Link>
+  const filtros = (
+    <>
+      {serviciosSugeridos.length > 0 && (
+        <MarketplaceFilterChip
+          label={copy.servicio}
+          value={servicioElegido}
+          onChange={(v) => setQuery(v === "all" ? "" : v)}
+          options={[["all", copy.todosLosServicios], ...serviciosSugeridos.map((v) => [v, v] as [string, string])]}
+        />
       )}
-      <div data-solicitudes-filtros>
-      <ScrollRail className="ccr-chip-row flex gap-1.5 px-4 py-3">
-        {serviciosSugeridos.length > 0 && (
-          <MarketplaceFilterChip
-            label={copy.servicio}
-            value={servicioElegido}
-            onChange={(v) => setQuery(v === "all" ? "" : v)}
-            options={[["all", copy.todosLosServicios], ...serviciosSugeridos.map((v) => [v, v] as [string, string])]}
-          />
+      {zonas.length > 0 && (
+        <MarketplaceFilterChip
+          label={copy.zona}
+          value={zonaElegida}
+          onChange={(v) => setLugar(v === "all" ? "" : v)}
+          options={[["all", copy.todoElPais], ...zonas.map((v) => [v, v] as [string, string])]}
+        />
+      )}
+      {/* A toggle, drawn with the exact trigger of MarketplaceFilterChip so it reads as one more chip. */}
+      <button
+        type="button"
+        data-solicitudes-nuevas
+        aria-pressed={publicado === "7"}
+        onClick={() => setPublicado((v) => (v === "7" ? "all" : "7"))}
+        className={cn(
+          "inline-flex h-9 shrink-0 items-center gap-1 rounded-full border px-2.5 text-[13px] font-bold sm:gap-1.5 sm:px-3.5",
+          publicado === "7" ? "border-[#009fd9] bg-[#eaf7fc] text-[#007fae]" : "border-[#cbd7e2] bg-white text-[#24344d]",
         )}
-        {zonas.length > 0 && (
-          <MarketplaceFilterChip
-            label={copy.zona}
-            value={zonaElegida}
-            onChange={(v) => setLugar(v === "all" ? "" : v)}
-            options={[["all", copy.todoElPais], ...zonas.map((v) => [v, v] as [string, string])]}
-          />
-        )}
-        <button
-          type="button"
-          data-solicitudes-nuevas
-          aria-pressed={publicado === "7"}
-          onClick={() => setPublicado((v) => (v === "7" ? "all" : "7"))}
-          className={cn(
-            "inline-flex h-9 shrink-0 items-center rounded-full border px-3 text-[13px] font-bold",
-            publicado === "7" ? "border-[#009fd9] bg-[#eaf7fc] text-[#007fae]" : "border-[#cbd7e2] bg-white text-[#24344d]",
-          )}
-        >
-          {copy.nuevas}
-        </button>
-      </ScrollRail>
-      </div>
-      <div className="border-t border-[#e5e7eb]" />
-    </div>
+      >
+        {copy.nuevas}
+      </button>
+    </>
+  );
+  const limpiarFiltros = (
+    <MarketplaceClearFilters
+      conSeparador
+      activos={[servicioElegido !== "all", zonaElegida !== "all", publicado !== "all"].filter(Boolean).length}
+      onClear={() => {
+        if (servicioElegido !== "all") setQuery("");
+        if (zonaElegida !== "all") setLugar("");
+        setPublicado("all");
+      }}
+    />
   );
   // Al final de la lista, solo para quien nunca publicó: cómo funciona, en tres renglones.
   const comoFunciona = detalle || misProyectos.length > 0 ? null : (
@@ -753,9 +731,12 @@ export function ProjectsBoard({
         )}
         {!detalle && (
           <>
-            {/* 2026-12-10: arriba, fijo, solo el buscador. El título con el conteo, «Publicar solicitud», «Mis
-                solicitudes» y los filtros van al principio de la lista (ver `cabeceraMovil`). */}
+            {/* 2026-12-10 (owner): pinned like Empleos: search, one sliding row of chips, then the two buttons. */}
             {!dirHeader && <div className="px-4 pb-3">{buscador}</div>}
+            <div data-solicitudes-filtros>
+              <ScrollRail className="ccr-chip-row flex gap-1 px-4 pb-3 sm:gap-1.5">{filtros}</ScrollRail>
+            </div>
+            <div data-solicitudes-encabezado className="px-4 pb-3">{acciones}</div>
           </>
         )}
       </section>
@@ -783,13 +764,14 @@ export function ProjectsBoard({
                 hacía así y en computadora no. Y la raya divisoria solo si hay
                 filtros al otro lado: sin ellos separaba el título de la nada. */}
             <div><h1 className={CABECERA_TITULO}>{copy.titulo}</h1></div>
-            {(query.trim() || lugar.trim()) && filtrados.length > 0 && (
+            {hayFiltro && filtrados.length > 0 && (
               <span className="text-[13px] font-semibold text-[#68778d]">
                 {copy.cuenta(resultTotal??filtrados.length)}{lugar.trim() ? ` · ${lugar.trim()}` : ""}
+                {limpiarFiltros}
               </span>
             )}
           </div>
-          {filtros && <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtros}</div>}
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 overflow-visible">{filtros}</div>
           <div className="flex shrink-0 gap-2">{acciones}</div>
         </div>
       </div>
@@ -838,11 +820,17 @@ export function ProjectsBoard({
               fichaEnMovil && "max-sm:overflow-visible max-sm:border-0 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none",
             )}>
               <section className={cn(
-                "ccr-lista-tablero min-w-0 bg-white lg:h-full lg:overflow-y-auto",
+                "ccr-marketplace-card-list ccr-lista-tablero min-w-0 bg-white lg:h-full lg:overflow-y-auto",
                 (filtrados.length > 0 || feed.loading) && "ccr-lista-tablero",
                 detalle && "hidden",
               )}>
-                {cabeceraMovil}
+                {/* Con cero, el vacío ya lo dice. Igual que Empleos: el conteo solo tras buscar o filtrar. */}
+                {hayFiltro && filtrados.length > 0 && (
+                  <div className="border-b border-[#e5e7eb] px-4 py-3 lg:hidden">
+                    <p className="font-bold">{copy.cuenta(resultTotal ?? filtrados.length)}{limpiarFiltros}</p>
+                    {lugar.trim() && <p className="text-xs text-[#68778d]">{lugar.trim()}</p>}
+                  </div>
+                )}
                 {filtrados.length === 0 && !feed.loading && !feed.error ? (
                   // El MISMO vacío que Empleos y Promociones: plano, mismo
                   // texto y una salida. Este decía «Probá otra búsqueda» —el

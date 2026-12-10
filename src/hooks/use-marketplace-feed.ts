@@ -81,7 +81,7 @@ export function useMarketplaceFeed<T extends {id:string}>(section:FeedSection,in
   },[initial,hasMore,state.loading,state.error,replacing,page?.items.length]);
   return {enabled:!!initial,items:page?.items,total:page?.total??0,catalogTotal:page?.catalogTotal??initial?.catalogTotal??0,
     contactFor:(id:string)=>state.contacts?.[id],
-    selected:page?.selected,suggestions:page?.suggestions??initial?.suggestions??[],locations:page?.locations??initial?.locations??[],
+    selected:page?.selected,suggestions:page?.suggestions??initial?.suggestions??[],locations:page?.locations??initial?.locations??[],categories:page?.categories??initial?.categories??[],
     replacing,loading:!!initial&&(state.loading||state.key!==key),showSkeleton:!!initial&&state.feedback,error:!!initial&&state.error,hasMore,sentinel:registerSentinel,
     retry:()=>void load.current(replacing||!page),};
 }

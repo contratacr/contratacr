@@ -17,7 +17,7 @@ import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { ArrowLeft, Check, ChevronDown, ImagePlus, Search, X } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
-import { OFFER_PRICE_UNITS, OFFER_TYPES, sanitizeOfferImages, type ProfessionalOffer } from "@/lib/offers";
+import { OFFER_PRICE_UNITS, OFFER_TYPES, formatOfferBeforePrice, formatOfferPrice, offerDiscountPercent, sanitizeOfferImages, type ProfessionalOffer } from "@/lib/offers";
 import { SelectMenu, type SelectMenuOption } from "@/components/ui/select-menu";
 import { FutureDatePicker } from "@/components/ui/future-date-picker";
 import { PROVINCES, getCantonById, getCantonsByProvince, getProvinceById } from "@/lib/data/cr-geography";
@@ -36,6 +36,9 @@ import { Button } from "@/components/ui/button";
 import { CABECERA_BOTON, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { borrarBorrador, guardarBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { useSiteFeatures } from "@/components/site-features";
+import { OptionRows } from "@/components/projects/guided-request-fields";
+import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 
 type OfferFormProps = {
   /** Sin perfil (sin sesión): al publicar se guarda el borrador y se pide entrar. */
@@ -54,6 +57,16 @@ type OfferFormProps = {
 type FieldErrors = Partial<Record<"title" | "service" | "description" | "images" | "price" | "priceBefore" | "quantity" | "whatsapp", string>>;
 
 const TODAY = crTodayISO();
+
+// Publicar promoción por pasos (2026-12-10, con el directorio encendido = test): una pantalla por paso, como
+// «Publicar solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso
+// vive: al publicar, la vista vuelve a ese paso. La fecha de vigencia avisa con el mensaje general (paso 4).
+const PASO_REVISAR = 7;
+const PASO_VIGENCIA = 4;
+const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, price: 3, priceBefore: 3, quantity: 3, images: 5, description: 5, whatsapp: 7 };
+/** Un paso visible: sus campos uno debajo del otro. */
+const GRUPO = "flex flex-col gap-5";
+type ResumenDeCampos = { title: string; description: string; currentPrice: number; beforePrice: number; quantityAvailable: number | null; locationLabel: string };
 const FIELD_CLASS = "mt-1.5 h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm outline-none transition-colors focus:border-[#009fd9]";
 const TEXTAREA_CLASS = "mt-1.5 min-h-28 w-full resize-y rounded-xl border border-[#d7e1ea] bg-white px-3 py-2.5 text-sm outline-none transition-colors focus:border-[#009fd9]";
 
@@ -124,6 +137,26 @@ const OFFER_FORM_COPY = {
     saveError: "No pudimos guardar la promoción. Revise la información e inténtelo nuevamente.",
     publishError: "No pudimos publicar la promoción.",
     whatsapp: "WhatsApp",
+    siguiente: "Siguiente",
+    atras: "Atrás",
+    pasos: ["Qué ofrece", "¿Qué tipo de promoción es?", "Precio y descuento", "Vigencia", "Fotos y descripción", "¿Dónde la ofrece?", "Revisar y publicar"],
+    revisarYGuardar: "Revisar y guardar",
+    filaQue: "Qué ofrece",
+    filaServicio: "Servicio",
+    filaTipo: "Tipo de promoción",
+    filaPrecio: "Precio",
+    filaVigencia: "Vigencia",
+    filaFotos: "Fotos",
+    filaDescripcion: "Descripción",
+    filaDonde: "Dónde",
+    sinIndicar: "Sin indicar",
+    sinUbicacion: "Sin ubicación indicada",
+    antes: (precio: string) => `antes ${precio}`,
+    descuento: (n: number) => `${n}% de descuento`,
+    cantidad: (n: number) => `${n} ${n === 1 ? "disponible" : "disponibles"}`,
+    hasta: (fecha: string) => `Hasta el ${fecha}`,
+    fotos: (n: number) => n ? `${n} ${n === 1 ? "foto" : "fotos"}` : "Ninguna",
+    notaContacto: "La gente le escribe a este WhatsApp. Si lo deja vacío, se usa el de su cuenta.",
   },
   en: {
     back: "Back",
@@ -191,6 +224,26 @@ const OFFER_FORM_COPY = {
     saveError: "We could not save the promotion. Review the information and try again.",
     publishError: "We could not publish the promotion.",
     whatsapp: "WhatsApp",
+    siguiente: "Next",
+    atras: "Back",
+    pasos: ["What you offer", "What type of promotion is it?", "Price and discount", "Availability", "Photos and description", "Where do you offer it?", "Review and post"],
+    revisarYGuardar: "Review and save",
+    filaQue: "What you offer",
+    filaServicio: "Service",
+    filaTipo: "Promotion type",
+    filaPrecio: "Price",
+    filaVigencia: "Availability",
+    filaFotos: "Photos",
+    filaDescripcion: "Description",
+    filaDonde: "Where",
+    sinIndicar: "Not specified",
+    sinUbicacion: "No location given",
+    antes: (precio: string) => `was ${precio}`,
+    descuento: (n: number) => `${n}% off`,
+    cantidad: (n: number) => `${n} available`,
+    hasta: (fecha: string) => `Until ${fecha}`,
+    fotos: (n: number) => n ? `${n} ${n === 1 ? "photo" : "photos"}` : "None",
+    notaContacto: "People message you on this WhatsApp. If you leave it empty, your account's number is used.",
   },
 } as const;
 
@@ -346,9 +399,22 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
     return sanitizeOfferImages(urls);
   }
 
-  async function submit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
+  // Pasos: con el directorio encendido (test), el mismo criterio de «Publicar solicitud». Editar una promoción, o volver
+  // con un borrador guardado antes de entrar, abre en el resumen: solo falta revisar y tocar el botón.
+  const porPasos = useSiteFeatures().directorySections.length > 0;
+  const [paso, setPaso] = useState(initialOffer ? PASO_REVISAR : 1);
+  const [resumen, setResumen] = useState<ResumenDeCampos>(() => ({
+    title: initialOffer?.title ?? "",
+    description: initialOffer?.description ?? "",
+    currentPrice: initialOffer?.price_now ?? 0,
+    beforePrice: initialOffer?.price_before ?? 0,
+    quantityAvailable: initialOffer?.quantity_available ?? null,
+    locationLabel: initialOffer?.location_label ?? "",
+  }));
+
+  // Las mismas reglas de siempre, en un solo lugar: «Siguiente» revisa las del paso que se ve y «Publicar» todas.
+  // La fecha de vigencia no marca un campo: devuelve el mensaje general, como antes.
+  function validar(form: FormData) {
     const title = String(form.get("title") || "").trim();
     const description = String(form.get("description") || "").trim();
     const currentPrice = parseOptionalWholeNumber(form.get("price_now")) ?? 0;
@@ -376,20 +442,64 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
       if (!isWholeNumberInRange(beforePrice || null, 1, MAX_MONEY_AMOUNT)) nextErrors.priceBefore = copy.previousPriceRangeError(formatNumberForMessage(MAX_MONEY_AMOUNT));
     }
     if (!isWholeNumberInRange(quantityAvailable, 1, MAX_OFFER_QUANTITY)) nextErrors.quantity = copy.quantityRangeError(formatNumberForMessage(MAX_OFFER_QUANTITY));
-    if (!hastaAgotar && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) {
-      setError(copy.dateRequired);
-      return;
+    const errorDeFecha = !hastaAgotar && !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)
+      ? copy.dateRequired
+      : !hastaAgotar && validUntil < TODAY ? copy.dateError : "";
+    return { title, description, currentPrice, beforePrice, quantityAvailable, locationLabel, selectedService, nextErrors, errorDeFecha };
+  }
+
+  function llevarAlError() {
+    // El primer error A LA VISTA: por pasos, el orden del documento no es el de los pasos y uno oculto no se desplaza.
+    requestAnimationFrame(() => {
+      const visibles = Array.from(formRef.current?.querySelectorAll<HTMLElement>("[data-campo-con-error]") ?? []);
+      visibles.find((el) => el.offsetParent !== null)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  function irA(n: number) {
+    const destino = Math.max(1, Math.min(n, PASO_REVISAR));
+    if (destino === PASO_REVISAR && formRef.current) {
+      const v = validar(new FormData(formRef.current));
+      setResumen({ title: v.title, description: v.description, currentPrice: v.currentPrice, beforePrice: v.beforePrice, quantityAvailable: v.quantityAvailable, locationLabel: v.locationLabel });
     }
-    if (!hastaAgotar && validUntil < TODAY) {
-      setError(copy.dateError);
+    setError("");
+    setPaso(destino);
+    // Cada paso empieza arriba, con «Paso N de M» a la vista (la cabecera fija del teléfono no lo tapa). En una
+    // ventana, el cuerpo de la ventana se desplaza solo hasta el formulario.
+    requestAnimationFrame(() => {
+      if (presentation === "page") { window.scrollTo({ top: 0 }); return; }
+      const caja = formRef.current?.getBoundingClientRect();
+      if (caja && caja.top < 0) formRef.current?.scrollIntoView({ block: "start" });
+    });
+  }
+
+  function siguiente() {
+    if (!formRef.current) return;
+    const { nextErrors, errorDeFecha } = validar(new FormData(formRef.current));
+    if (paso === PASO_VIGENCIA && errorDeFecha) { setError(errorDeFecha); return; }
+    const deEstePaso = Object.fromEntries(Object.entries(nextErrors).filter(([campo]) => PASO_DE_CAMPO[campo as keyof FieldErrors] === paso)) as FieldErrors;
+    setFieldErrors(deEstePaso);
+    if (Object.keys(deEstePaso).length) { llevarAlError(); return; }
+    irA(paso + 1);
+  }
+
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    // Enter en un paso anterior avanza; solo el resumen publica.
+    if (porPasos && paso !== PASO_REVISAR) { siguiente(); return; }
+    const form = new FormData(event.currentTarget);
+    const { title, description, currentPrice, beforePrice, quantityAvailable, locationLabel, selectedService, nextErrors, errorDeFecha } = validar(form);
+    if (errorDeFecha) {
+      if (porPasos) setPaso(PASO_VIGENCIA);
+      setError(errorDeFecha);
       return;
     }
     setFieldErrors(nextErrors);
     if (Object.keys(nextErrors).length) {
+      // Por pasos, primero al paso que tiene el problema.
+      if (porPasos) setPaso(Math.min(...Object.keys(nextErrors).map((campo) => PASO_DE_CAMPO[campo as keyof FieldErrors])));
       // Llevar la vista al primer campo señalado.
-      requestAnimationFrame(() => {
-        formRef.current?.querySelector("[data-campo-con-error]")?.scrollIntoView({ behavior: "smooth", block: "center" });
-      });
+      llevarAlError();
     }
     if (Object.keys(nextErrors).length > 0) {
       setError(copy.reviewError);
@@ -473,6 +583,33 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
     }
   }
 
+  // El resumen del último paso: lo que se va a publicar, con «Editar» en cada fila.
+  const precioDelResumen = (() => {
+    if (sinPrecio) return copy.negotiable;
+    if (resumen.currentPrice <= 0) return copy.sinIndicar;
+    const oferta = { price_now: resumen.currentPrice, price_before: resumen.beforePrice || null, currency: currency as ProfessionalOffer["currency"], price_unit: priceUnit as ProfessionalOffer["price_unit"] };
+    const descuento = offerDiscountPercent(oferta);
+    const antes = resumen.beforePrice > 0 ? formatOfferBeforePrice(oferta, locale) : "";
+    return [formatOfferPrice(oferta, locale), antes ? copy.antes(antes) : "", descuento ? copy.descuento(descuento) : "", resumen.quantityAvailable ? copy.cantidad(resumen.quantityAvailable) : ""].filter(Boolean).join(" · ");
+  })();
+  const filasDelResumen: FilaDeResumen[] = porPasos && paso === PASO_REVISAR ? [
+    { id: "que", label: copy.filaQue, value: resumen.title || copy.sinIndicar, paso: 1 },
+    { id: "servicio", label: copy.filaServicio, value: selectedServiceOption?.label ?? copy.sinIndicar, paso: 1 },
+    { id: "tipo", label: copy.filaTipo, value: offerTypeLabel(offerType as keyof typeof OFFER_TYPES, locale), paso: 2 },
+    { id: "precio", label: copy.filaPrecio, value: precioDelResumen, paso: 3 },
+    {
+      id: "vigencia",
+      label: copy.filaVigencia,
+      value: hastaAgotar || !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)
+        ? copy.untilSoldOut
+        : copy.hasta(new Date(`${validUntil}T12:00:00`).toLocaleDateString(localeCode, { day: "numeric", month: "long", year: "numeric" })),
+      paso: PASO_VIGENCIA,
+    },
+    { id: "fotos", label: copy.filaFotos, value: copy.fotos(existingImageUrls.length + files.length), paso: 5 },
+    { id: "descripcion", label: copy.filaDescripcion, value: resumen.description || copy.sinIndicar, paso: 5 },
+    { id: "donde", label: copy.filaDonde, value: resumen.locationLabel || copy.sinUbicacion, paso: 6 },
+  ] : [];
+
   return (
     <main className={presentation === "modal" ? "bg-white text-[#162543]" : "min-h-[calc(100vh-72px)] bg-white text-[#162543] lg:px-6 lg:py-8"}>
       <header ref={cabeceraRef} className={presentation === "modal" ? "hidden" : cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200 lg:hidden", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
@@ -499,18 +636,48 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
           noValidate
           className="max-sm:pb-2"
         >
-          <div className="rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
+          <div className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm", porPasos && "flex flex-col gap-5")} data-form-pasos={porPasos ? "promocion" : undefined} data-form-paso={porPasos ? paso : undefined}>
+          {porPasos && (
+            <div className="flex flex-col gap-3">
+              <ProgresoDePasos paso={paso} total={PASO_REVISAR} en={locale === "en"} />
+              <p id="promo-paso-titulo" className={TITULO_PASO}>{paso === PASO_REVISAR && editing ? copy.revisarYGuardar : copy.pasos[paso - 1]}</p>
+            </div>
+          )}
+          {porPasos && paso === PASO_REVISAR && (
+            <ResumenDePasos en={locale === "en"} onEditar={irA} filas={filasDelResumen} />
+          )}
           {/* Columna «minmax(0, 1fr)» en el teléfono: con la implícita (auto) un
               campo con ancho propio —un <select>, cuyo ancho sale de su
               opción más larga y del tipo de letra del sistema— ensanchaba la
               columna y la página entera (397 px en una pantalla de 390). */}
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
+          <div className={porPasos ? "contents" : "grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2"}>
+            <GrupoDePaso activo={porPasos} paso={1} actual={paso} className={GRUPO}>
             <label className="text-sm font-medium text-[#374151] sm:col-span-2">
               <RequiredLabel>{copy.title}</RequiredLabel>
               <input name="title" maxLength={120} defaultValue={initialOffer?.title ?? ""} placeholder={copy.titlePlaceholder} className={FIELD_CLASS} />
               <FieldError>{fieldErrors.title}</FieldError>
             </label>
-            <SelectMenu label={<RequiredLabel>{copy.type}</RequiredLabel>} value={offerType} onChange={setOfferType} options={Object.keys(OFFER_TYPES).map((value) => ({ value, label: offerTypeLabel(value as keyof typeof OFFER_TYPES, locale) }))} />
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={2} actual={paso} className={GRUPO}>
+            {porPasos ? (
+              <OptionRows
+                labelledBy="promo-paso-titulo"
+                dataAttr="data-opcion-promocion"
+                selected={offerType}
+                options={Object.keys(OFFER_TYPES).map((value) => ({ id: value, label: offerTypeLabel(value as keyof typeof OFFER_TYPES, locale) }))}
+                onSelect={(id) => {
+                  // Tocar una opción es responder: se ve marcada y pasa sola. Solo desde este paso: un segundo toque
+                  // rápido no se salta el siguiente.
+                  setOfferType(id);
+                  setConCambios(true);
+                  window.setTimeout(() => setPaso((p) => (p === 2 ? 3 : p)), 180);
+                }}
+              />
+            ) : (
+              <SelectMenu label={<RequiredLabel>{copy.type}</RequiredLabel>} value={offerType} onChange={setOfferType} options={Object.keys(OFFER_TYPES).map((value) => ({ value, label: offerTypeLabel(value as keyof typeof OFFER_TYPES, locale) }))} />
+            )}
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={1} actual={paso} className={GRUPO}>
             <div className="relative flex min-w-0 flex-col gap-1 text-xs font-medium text-[#6b7280]">
               <label htmlFor="offer-service"><RequiredLabel>{copy.service}</RequiredLabel></label>
               <div className="relative">
@@ -596,9 +763,14 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
               </div>
               <FieldError>{fieldErrors.service}</FieldError>
             </div>
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={PASO_REVISAR} actual={paso} className={GRUPO}>
             <div className="sm:col-span-2">
               <PhoneInput label={<RequiredLabel>{copy.whatsapp}</RequiredLabel>} value={whatsapp} onChange={setWhatsapp} error={fieldErrors.whatsapp} />
+              {porPasos && <p className="mt-1.5 text-[13px] leading-relaxed text-[#52627a]">{copy.notaContacto}</p>}
             </div>
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={5} actual={paso} className={GRUPO}>
             {/* El aviso con su botón va FUERA de la <label>: en Safari del iPhone un
                 toque dentro de una etiqueta se reenvía a su campo. */}
             <div className="text-sm font-medium text-[#374151] sm:col-span-2">
@@ -619,9 +791,11 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                 </div>
               )}
             </div>
+            </GrupoDePaso>
           </div>
 
-          <section className="mt-6">
+          <GrupoDePaso activo={porPasos} paso={5} actual={paso} className={GRUPO}>
+          <section className={porPasos ? undefined : "mt-6"}>
             <h2 className="font-bold"><RequiredLabel>{copy.images}</RequiredLabel></h2>
             <p className="text-xs text-[#68778d]">{copy.imageHelp}</p>
             <div className="mt-3 grid grid-cols-3 gap-3 sm:grid-cols-5">
@@ -641,9 +815,11 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             </div>
             <FieldError>{fieldErrors.images}</FieldError>
           </section>
+          </GrupoDePaso>
 
-          <div className="my-6 border-t border-[#e5e7eb] pt-6"><h2 className="font-bold">{copy.priceAndValidity}</h2></div>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">
+          {!porPasos && <div className="my-6 border-t border-[#e5e7eb] pt-6"><h2 className="font-bold">{copy.priceAndValidity}</h2></div>}
+          <div className={porPasos ? "contents" : "grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2"}>
+            <GrupoDePaso activo={porPasos} paso={3} actual={paso} className={GRUPO}>
             <FilaInterruptor
               className="sm:col-span-2"
               testId="promo-sin-precio"
@@ -666,6 +842,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                 <label className="text-sm font-medium text-[#374151]">{copy.quantity} <span className="font-normal text-[#68778d]">({copy.optional})</span><input name="quantity_available" inputMode="numeric" maxLength={7} defaultValue={initialOffer?.quantity_available ?? ""} placeholder="10" className={FIELD_CLASS} /><FieldError>{fieldErrors.quantity}</FieldError></label>
               </div>
             </details>
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={PASO_VIGENCIA} actual={paso} className={GRUPO}>
             <FilaInterruptor
               className="sm:col-span-2"
               testId="promo-hasta-agotar"
@@ -681,6 +859,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                 <p className="mt-1.5 text-xs font-normal text-[#68778d]">{copy.availabilityHelp}</p>
               </div>
             )}
+            </GrupoDePaso>
+            <GrupoDePaso activo={porPasos} paso={6} actual={paso} className={GRUPO}>
             <div className="sm:col-span-2">
               <span className="text-sm font-semibold">{copy.location} <span className="font-normal text-[#68778d]">({copy.optional})</span></span>
               <input type="hidden" name="location_label_fallback" value={initialOffer?.location_label ?? ""} />
@@ -700,9 +880,10 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
                 />
               </div>
             </div>
+            </GrupoDePaso>
           </div>
           <AvisoSinVerificar professionalId={professionalId} que="promocion" />
-          {error && <p role="alert" className="mt-5 rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error}</p>}
+          {error && <p role="alert" className={cn("rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700", !porPasos && "mt-5")}>{error}</p>}
           </div>
           <div className={cn(
             // El pie es una barra: tiene que llegar a los bordes. Dentro de una
@@ -719,6 +900,19 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             // la ventana lo recortaba y los botones se veían corridos.
             presentation === "modal" ? "sm:-mx-4" : "sm:-mx-6",
           )}>
+            {porPasos ? (
+              // Igual que «Publicar solicitud»: «Cancelar» en el primer paso, «Atrás» después; «Siguiente» hasta el
+              // resumen, donde aparece el botón que publica. Claves distintas: si React reusara el botón, el clic que
+              // llega al resumen lo vería ya como «enviar» y publicaría sin revisar.
+              <div className="flex w-full gap-2 sm:justify-end">
+                {paso > 1
+                  ? <Button key="atras" type="button" variant="outline" size="lg" onClick={() => irA(paso - 1)} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-atras>{copy.atras}</Button>
+                  : <Button key="cancelar" type="button" variant="outline" size="lg" onClick={() => { if (presentation === "modal" && onCancel) onCancel(); else router.push(backHref); }} className="h-12 flex-1 sm:flex-none sm:px-6" data-pasos-cancelar>{copy.cancel}</Button>}
+                {paso < PASO_REVISAR
+                  ? <Button key="siguiente" type="button" size="lg" onClick={siguiente} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-siguiente>{copy.siguiente}</Button>
+                  : <Button key="publicar" type="submit" size="lg" loading={saving} className="h-12 flex-1 sm:flex-none sm:px-8" data-pasos-publicar>{editing ? copy.save : copy.publish}</Button>}
+              </div>
+            ) : (<>
             {/* En una ventana, la salida acompaña a la acción: cerrar un
                 formulario largo sin querer cuesta caro. En la página propia no
                 hace falta —la vuelta atrás ya está arriba. */}
@@ -730,6 +924,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
             <div>
               <Button type="submit" size="lg" loading={saving} className="w-full sm:w-auto sm:px-8">{editing ? copy.save : copy.publish}</Button>
             </div>
+            </>)}
           </div>
         </form>
         <UnsavedChangesGuard dirty={conCambios && !saving} />

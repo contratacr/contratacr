@@ -11,8 +11,10 @@ export async function GET(request:Request){
   const section=params.get("section") as FeedSection;
   if(!["proyectos","promociones","empleos"].includes(section))return NextResponse.json({error:"Invalid section"},{status:400});
   const cursor=params.get("cursor");
-  if(cursor&&(!cursor.includes("|")||!Number.isFinite(Date.parse(cursor.split("|")[0]))||!cursor.split("|")[1]||cursor.length>200))return NextResponse.json({error:"Invalid cursor"},{status:400});
-  const filters:FeedFilters={};for(const key of ["q","location","published","tipo","workplace","experience","employment"] as const){const value=params.get(key);if(value)filters[key]=value.slice(0,300);}
+  // Two cursor shapes: «<date>|<id>» (newest first) and «<n>|pos» (promotions sorted by discount or end date).
+  const byPosition=!!cursor&&/^\d{1,6}\|pos$/.test(cursor);
+  if(cursor&&!byPosition&&(!cursor.includes("|")||!Number.isFinite(Date.parse(cursor.split("|")[0]))||!cursor.split("|")[1]||cursor.length>200))return NextResponse.json({error:"Invalid cursor"},{status:400});
+  const filters:FeedFilters={};for(const key of ["q","location","published","tipo","workplace","experience","employment","categoria","descuento","orden"] as const){const value=params.get(key);if(value)filters[key]=value.slice(0,300);}
   try{
     const user=await safeGetUser(await createClient());
     const page=await marketplacePage(section,filters,user?.id,params.get("locale")==="en"?"en":"es",{cursor:params.get("cursor"),asOf:params.get("asOf"),selectedId:params.get("selected")});

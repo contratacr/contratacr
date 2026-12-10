@@ -14,7 +14,7 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<Re
   if(hasSupabaseServerConfig())try{
     const db=await createClient();const user=await safeGetUser(db);
     const [feed,{data:professional}]=await Promise.all([
-      marketplacePage("promociones",{q:params.q,location:params.location},user?.id,locale,{selectedId:params.offer}),
+      marketplacePage("promociones",{q:params.q,location:params.location,categoria:params.categoria,descuento:params.descuento,orden:params.orden},user?.id,locale,{selectedId:params.offer}),
       user?db.from("professionals").select("id").eq("profile_id",user.id).maybeSingle():Promise.resolve({data:null}),
     ]);
     props={offers:feed.items as ProfessionalOffer[],initialFeed:feed as FeedPage<ProfessionalOffer>,canPost:!!professional,currentProfessionalId:professional?.id??null,currentUserId:user?.id??null};

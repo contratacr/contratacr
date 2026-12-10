@@ -1,16 +1,22 @@
 import type { InitialAvailability } from "@/hooks/use-profesional-con-app";
-import type { ProfessionalOffer } from "@/lib/offers";
+import { offerDiscountPercent, type ProfessionalOffer } from "@/lib/offers";
 import { jobMatchesSearch, type JobPost } from "@/lib/jobs";
 import type { ProyectoPublico } from "@/lib/proyectos";
 
 export const MARKETPLACE_PAGE_SIZE = 20;
 export type FeedSection = "proyectos" | "promociones" | "empleos";
 export type FeedItem = ProyectoPublico | ProfessionalOffer | JobPost;
-export type FeedFilters = { q?: string; location?: string; published?: string; tipo?: string; workplace?: string; experience?: string; employment?: string };
+export type FeedFilters = { q?: string; location?: string; published?: string; tipo?: string; workplace?: string; experience?: string; employment?: string;
+  /** Promociones (2026-12-10): servicio del catálogo, solo con descuento ("1") y orden ("descuento" | "vence"). */
+  categoria?: string; descuento?: string; orden?: string };
+/** Orders of the promotions board besides «most recent». They page by position («<n>|pos»), not by date. */
+export const OFFER_ORDERS = ["descuento", "vence"] as const;
 export type FeedPage<T> = {
   items: T[]; total: number; catalogTotal: number; nextCursor: string | null; asOf: string;
   contactAvailability?: InitialAvailability;
   filters: FeedFilters; suggestions: string[]; locations: string[]; selected?: T;
+  /** Promociones: the catalogue's service categories, for the «Categoría» filter. */
+  categories?: string[];
 };
 export function feedKey(filters: FeedFilters) {
   return JSON.stringify(Object.entries(filters).filter(([,v])=>v && v!=="all").map(([k,v])=>[k,v!.trim().toLocaleLowerCase('es-CR')]).filter(([,v])=>v).sort(([a],[b])=>a.localeCompare(b)));
@@ -25,7 +31,9 @@ export function feedMatches(section: FeedSection, item: FeedItem, filters: FeedF
   }
   if(section==="promociones") {
     const p=item as ProfessionalOffer;
-    return (!filters.tipo||filters.tipo==="all"||p.offer_type===filters.tipo) && (!q||[p.title,p.description,p.service_label,p.location_label,p.professional_name].some(v=>v?.toLocaleLowerCase("es-CR").includes(q.toLocaleLowerCase("es-CR"))));
+    return (!filters.tipo||filters.tipo==="all"||p.offer_type===filters.tipo)
+      && (!filters.categoria||filters.categoria==="all"||p.service_category_id===filters.categoria)
+      && (filters.descuento!=="1"||offerDiscountPercent(p)!=null) && (!q||[p.title,p.description,p.service_label,p.location_label,p.professional_name].some(v=>v?.toLocaleLowerCase("es-CR").includes(q.toLocaleLowerCase("es-CR"))));
   }
   const j=item as JobPost;
   return jobMatchesSearch(q,[j.title,j.employer_name,j.location_label,j.description,...(j.requirements??[]),...(j.responsibilities??[])])
@@ -37,6 +45,23 @@ export function paginateFeed<T extends FeedItem>(items:T[],section:FeedSection,f
   const now=Date.parse(asOf);
   const catalogue=items.filter(i=>Date.parse(i.created_at)<=now).sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)||(a.id<b.id?1:a.id>b.id?-1:0));
   const matching=catalogue.filter(i=>feedMatches(section,i,filters,now));
+  // Promotions sorted by discount or by closest end date page by position; the stable tie-break is the date order above.
+  const orden=section==="promociones"&&(OFFER_ORDERS as readonly string[]).includes(filters.orden??"")?filters.orden:null;
+  if(orden){
+    const discount=(i:FeedItem)=>offerDiscountPercent(i as ProfessionalOffer)??-1;
+    const ends=(i:FeedItem)=>(i as ProfessionalOffer).valid_until??"9999-12-31";
+    const rank=new Map(matching.map((item,index)=>[item.id,index]));
+    matching.sort((a,b)=>(orden==="descuento"?discount(b)-discount(a):ends(a).localeCompare(ends(b)))||rank.get(a.id)!-rank.get(b.id)!);
+    const [position,kind]=cursor?.split("|")??[];
+    if(cursor&&(kind!=="pos"||!/^\d{1,6}$/.test(position)))throw new Error("invalid-feed-cursor");
+    const start=cursor?Number(position):0;
+    const page=matching.slice(start,start+MARKETPLACE_PAGE_SIZE);
+    const selected=selectedId?matching.find(i=>i.id===selectedId):undefined;
+    return {items:page,total:matching.length,catalogTotal:catalogue.length,nextCursor:start+MARKETPLACE_PAGE_SIZE<matching.length?`${start+MARKETPLACE_PAGE_SIZE}|pos`:null,asOf,filters,
+      suggestions:[...new Set(catalogue.map(i=>i.title).filter((v):v is string=>!!v))].slice(0,50),
+      locations:[...new Set(catalogue.map(i=>i.location_label).filter((v):v is string=>!!v))].slice(0,50),
+      categories:offerCategories(catalogue),...(selected?{selected}:{})};
+  }
   const [afterDate,afterId]=cursor?.split("|")??[];
   if(cursor && (!afterId||!Number.isFinite(Date.parse(afterDate))))throw new Error("invalid-feed-cursor");
   const remaining=cursor?matching.filter(i=>Date.parse(i.created_at)<Date.parse(afterDate)||(Date.parse(i.created_at)===Date.parse(afterDate)&&i.id<afterId)):matching;
@@ -44,5 +69,9 @@ export function paginateFeed<T extends FeedItem>(items:T[],section:FeedSection,f
   const selected=selectedId?matching.find(i=>i.id===selectedId):undefined;
   return {items:page,total:matching.length,catalogTotal:catalogue.length,nextCursor:remaining.length>MARKETPLACE_PAGE_SIZE&&last?`${last.created_at}|${last.id}`:null,asOf,filters,
     suggestions:[...new Set(catalogue.map(i=>section==="proyectos"?(i as ProyectoPublico).category_name:i.title).filter((v):v is string=>!!v))].slice(0,50),
-    locations:[...new Set(catalogue.map(i=>i.location_label).filter((v):v is string=>!!v))].slice(0,50),...(selected?{selected}:{}),};
+    locations:[...new Set(catalogue.map(i=>i.location_label).filter((v):v is string=>!!v))].slice(0,50),
+    ...(section==="promociones"?{categories:offerCategories(catalogue)}:{}),...(selected?{selected}:{}),};
+}
+function offerCategories(catalogue:FeedItem[]){
+  return [...new Set(catalogue.map(i=>(i as ProfessionalOffer).service_category_id).filter((v):v is string=>!!v))].slice(0,60);
 }

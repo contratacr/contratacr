@@ -19,8 +19,7 @@ const TITLE_KEYS = { solicitudes: "requests", promociones: "promotions", empleos
  * marketplace skeleton (MarketplaceRowSkeleton). The rows only show after 180 ms (ccr-delayed-loading), so a fast
  * answer shows no skeleton at all.
  * Detail, publish and edit pages under these sections keep their own behaviour: nothing here.
- * 2026-12-10: the phone /solicitudes hub is gone (the list opens on phones too), so its frame paints here like the others:
- * title row with the publish button, the chip row and the rows.
+ * 2026-12-10: /solicitudes now has the same header as /empleos (search, chips, buttons), so it paints the same frame.
  */
 export function MarketplaceListLoading({ section }: { section: keyof typeof TITLE_KEYS }) {
   const pathname = usePathname();
@@ -39,14 +38,7 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
           <span className="ml-auto" />
         </div>
         <div className="px-4 pb-3"><Skeleton className="h-11 w-full rounded-full" /></div>
-        {section === "solicitudes" ? (
-          <>
-            <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-1"><Skeleton className="h-6 w-32 rounded-full" /><Skeleton className="h-9 w-36 rounded-full" /></div>
-            <div className="flex gap-1.5 px-4 pb-3"><Skeleton className="h-9 w-24 rounded-full" /><Skeleton className="h-9 w-20 rounded-full" /><Skeleton className="h-9 w-20 rounded-full" /></div>
-          </>
-        ) : (
-          <div className="px-4 pb-3"><Skeleton className="h-9 w-full rounded-full" /></div>
-        )}
+        <div className="px-4 pb-3"><Skeleton className="h-9 w-full rounded-full" /></div>
         <div className="border-t border-[#e5e7eb]">{rows}</div>
       </section>
       <div className="relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white lg:block">
