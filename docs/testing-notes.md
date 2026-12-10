@@ -1463,3 +1463,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Encabezado del negocio plano
 - En teléfono, el encabezado del negocio sin foto de portada ya no va dentro de una caja, igual que el perfil profesional.
+
+## 2026-12-10 · Servicios ofrecidos sin textos repetidos
+- Cada servicio muestra solo lo que tiene: nombre, precio si lo puso, descripción si la escribió y foto pequeña. Ya no se repite «Consultar precio» ni «Pregunte por los detalles».

@@ -1330,7 +1330,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                           <FichaVacio icono="servicios" titulo={t("noServices")} />
                         ) : (
                           <>
-                          <div className={directoryOn ? "divide-y divide-[#eef2f6]" : cn("grid grid-cols-1 gap-4 sm:grid-cols-2", unaPagina && "max-lg:block max-lg:divide-y max-lg:divide-[#eef2f6]")} data-profile-services>
+                          <div className={directoryOn || unaPagina ? "divide-y divide-[#eef2f6]" : "grid grid-cols-1 gap-4 sm:grid-cols-2"} data-profile-services>
                             {cats.map((cat) => {
                               const items = byCat.get(cat) ?? [];
                               // ONE clean summary per service: its description + price (the model is
@@ -1357,14 +1357,40 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               const credentialIssuer = credential?.professionalCredentialIssuer?.trim();
                               const hasFullDescription = description.length > 150;
                               const priceParts = splitPricingLabel(priceLabel);
-                              if (directoryOn) {
-                                // "Lo que ofrece" (Airbnb card, owner 2026-11-26): one short line per service, name and price.
+                              if (directoryOn || unaPagina) {
+                                // Only what this service really says (owner 2026-12-10): no «Consultar precio» or «pida los
+                                // detalles» repeated on every row; the quote button below already covers that.
+                                const hasPrice = !!priced && priced.priceType !== "a_convenir" && priceLabel !== t("priceConsult");
                                 return (
-                                  <div key={cat} className="flex items-baseline justify-between gap-3 py-3 first:pt-0" data-profile-service={cat}>
-                                    <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{title}</h3>
-                                    <p className="shrink-0 text-right text-[14px] font-bold text-[#162543]">
-                                      {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
-                                    </p>
+                                  <div key={cat} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0" data-profile-service={cat}>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+                                        <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{title}</h3>
+                                        {hasPrice && <p className="text-[14px] font-bold text-[#162543]">
+                                          {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
+                                          {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
+                                        </p>}
+                                      </div>
+                                      {description && <p className="mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{description}</p>}
+                                      {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
+                                        <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
+                                        <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
+                                      </p>}
+                                    </div>
+                                    {serviceImageUrl && (
+                                      <ImagePreviewDialog
+                                        src={serviceImageUrl}
+                                        alt={title}
+                                        openLabel={locale === "en" ? `View image for ${title}` : `Ver imagen de ${title}`}
+                                        closeLabel={locale === "en" ? "Close" : "Cerrar"}
+                                        className="block shrink-0"
+                                        imageClassName="sm:max-w-[900px]"
+                                      >
+                                        <span className="block h-16 w-16 overflow-hidden rounded-xl bg-[#eef2f6]">
+                                          <ProgressiveImage src={r2Large(serviceImageUrl, 320)} alt={title} fit="cover" wrapperClassName="h-full w-full" />
+                                        </span>
+                                      </ImagePreviewDialog>
+                                    )}
                                   </div>
                                 );
                               }
