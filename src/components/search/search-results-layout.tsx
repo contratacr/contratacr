@@ -760,12 +760,13 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
                 <p className="min-w-0 flex-1 break-words text-[17px] font-extrabold leading-6 text-[#162543]">{titleRow.title}{titleRow.subtitle && <span className="ml-2 text-[14px] font-semibold text-[#6b7280]">{titleRow.subtitle}</span>}</p>
               </div>
             )}
-            {quickFilters && (
-              <div className={`px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {quickFilters}
+            {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
+            {(quickFilters || countLabel) && (
+              <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
+                {countLabel && <p className="min-w-0 flex-1 text-[13px] font-semibold text-[#162543]">{countLabel}{limpiar && <> · <Link href={limpiar.href} className="text-[#007fae] hover:underline">{limpiar.label}</Link></>}</p>}
+                {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
-            {countLabel && <p className="px-4 pb-2 pt-0.5 text-[13px] font-semibold text-[#162543]">{countLabel}{limpiar && <> · <Link href={limpiar.href} className="text-[#007fae] hover:underline">{limpiar.label}</Link></>}</p>}
             <div data-sheet-drag-handle aria-hidden="true" className="ccr-search-results-divider" />
           </div>
 
