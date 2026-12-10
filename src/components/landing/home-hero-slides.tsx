@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
 /** `title` is the short name on the caption chip; `icon` is drawn by the server (section-visuals.ts). */
 export type HeroSlide = { key: string; title: string; href: string; icon?: ReactNode };
 
-export const HERO_SLIDE_MS = 5000;
+export const HERO_SLIDE_MS = 3000;
 // Two cuts of every photo: portrait 4:5 for phones (< 640 px), landscape 16:9 for tablets and computers.
 // The phone source comes first, so a computer never downloads a portrait cut and a phone never a landscape one.
 const PHONE = "(max-width: 639px)";
@@ -154,7 +154,7 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
         return mounted ? (
           <SlidePhoto key={s.key} photo={s.key} first={i === 0} onReady={() => onReady(i)}
             className={cn("ccr-hero-foto-capa absolute inset-0 h-full w-full object-cover",
-              i === current ? "z-10 opacity-100 transition-opacity duration-[900ms] ease-out" : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
+              i === current ? "z-10 opacity-100 transition-opacity duration-[450ms] ease-out" : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
         ) : null;
       })}
       {/* Legibility on any photo (owner 2026-12-09), even a white wall: a 20 % veil everywhere, darker at the top for the
@@ -203,7 +203,7 @@ export function HeroSlideChips({ slides, rotation, className }: { slides: readon
     <div className={cn("relative h-9", className)} data-hero-slide-chips="">
       {slides.map((s, i) => (
         <Link key={s.key} href={s.href} prefetch={false} data-hero-slide-chip={s.key} tabIndex={i === current ? undefined : -1} aria-hidden={i === current ? undefined : true}
-          className={cn("absolute bottom-0 left-0 inline-flex h-9 max-w-full items-center gap-2 rounded-full bg-black/55 px-3.5 text-[14px] font-semibold text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)] backdrop-blur-[2px] transition-opacity duration-[900ms] ease-out hover:bg-black/70",
+          className={cn("absolute bottom-0 left-0 inline-flex h-9 max-w-full items-center gap-2 rounded-full bg-black/55 px-3.5 text-[14px] font-semibold text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)] backdrop-blur-[2px] transition-opacity duration-[450ms] ease-out hover:bg-black/70",
             i === current ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")}>
           {s.icon}<span className="whitespace-nowrap">{s.title}</span>
         </Link>
