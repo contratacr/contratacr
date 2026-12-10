@@ -28,6 +28,10 @@ export async function POST(req: Request) {
   const en = String(form?.get("idioma") ?? "") === "en";
   const prefix = en ? "/en" : "";
   const store = await cookies();
+  // Where to land (2026-12-10): a tool tapped on /herramientas while signed out opens THAT tool in the demo.
+  // Only an internal panel path; anything else lands on the Pro dashboard.
+  const pedido = String(form?.get("destino") ?? "");
+  const destino = /^\/dashboard\/(pro|profesional)(\?[\w=&%.-]*)?$/.test(pedido) ? pedido : "/dashboard/pro";
 
   if (accion === "salir") {
     if (isDemoSession(store.getAll())) await (await createClient()).auth.signOut({ scope: "local" }).catch(() => {});
@@ -47,5 +51,5 @@ export async function POST(req: Request) {
   const verified = await supabase.auth.verifyOtp({ type: "magiclink", token_hash: tokenHash });
   if (verified.error) return back(req, `${prefix}/herramientas?demo=error`);
   store.delete(PRO_WS_COOKIE);
-  return back(req, `${prefix}/dashboard/pro`);
+  return back(req, `${prefix}${destino}`);
 }

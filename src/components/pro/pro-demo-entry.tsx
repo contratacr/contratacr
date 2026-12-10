@@ -23,3 +23,15 @@ export function ProDemoEntry({ en, error = false }: { en: boolean; error?: boole
     </section>
   );
 }
+
+/** A tool row that, signed out with the demo on, opens that tool straight in the demo (one tap, no login). */
+export function ProDemoToolButton({ en, href, className, children, toolKey }: { en: boolean; href: string; className: string; children: React.ReactNode; toolKey: string }) {
+  return (
+    <form method="post" action="/api/pro/demo">
+      <input type="hidden" name="accion" value="entrar" />
+      <input type="hidden" name="idioma" value={en ? "en" : "es"} />
+      <input type="hidden" name="destino" value={href} />
+      <button type="submit" data-tools-entry={toolKey} data-pro-demo-tool className={className}>{children}</button>
+    </form>
+  );
+}

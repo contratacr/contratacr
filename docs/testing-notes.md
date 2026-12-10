@@ -925,3 +925,9 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Solo gira la X, y las opciones aparecen con un fundido corto (antes caían con rebote y el logo bajaba 14 px).
 - Al cerrar, el menú se enrolla de vuelta hacia la cabecera.
 - Probar en iPhone (web y app): abrir y cerrar varias veces desde la portada y desde una ficha. El logo no debe moverse.
+
+## 2026-12-10 — Herramientas sin iniciar sesión: cada herramienta abre directo en la demostración
+- En /herramientas, sin sesión: al tocar un grupo y luego una herramienta (Presupuestos, Facturas, Clientes, etc.), se entra a la demostración Pro y se abre esa misma herramienta. Ya no pide iniciar sesión.
+- La API /api/pro/demo acepta «destino». Solo permite rutas /dashboard/pro o /dashboard/profesional; cualquier otra cae en /dashboard/pro.
+- Sigue apagado en producción (PRO_DEMO_ENABLED).
+- Probar en el iPhone con la sesión cerrada: Herramientas → Finanzas → Facturas. Debe abrirse Facturas con el aviso de demostración arriba.
