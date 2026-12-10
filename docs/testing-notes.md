@@ -1433,3 +1433,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Menú sin el aviso de sitio externo
 - Bajo «Ver menú en…» ya no sale «Se abre en otro sitio…».
+
+## 2026-12-10 · Reseña sin el texto bajo «Usar mi correo»
+- Ya no sale «Su reseña muestra su nombre… Al continuar acepta los Términos…».

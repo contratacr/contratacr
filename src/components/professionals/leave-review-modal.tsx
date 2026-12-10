@@ -640,7 +640,6 @@ export function LeaveReviewModal({
               <button type="button" onClick={() => { setConCorreo(true); setError(null); }} data-review-use-email className="min-h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-sm font-semibold text-[#162543] transition-colors hover:bg-[#f9fafb]">
                 {t("useEmail")}
               </button>
-              <p className="text-xs text-[#68778d]">{t("choiceHelp")}</p>
             </>
           )}
           {/* Como Yelp: quien ya tiene cuenta (con contraseña) entra y vuelve; lo escrito se publica solo. */}
