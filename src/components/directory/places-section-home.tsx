@@ -132,7 +132,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   options:[{value:'distance-all',label:t('Cualquier distancia','Any distance'),href:link({radiusKm:undefined}),current:!radius},
    ...RADIUS_KM_OPTIONS.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n),bbox:undefined}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
  // Sections whose places take no reviews (sectionRatingSort false) get no rating filter.
- if(rated){const r=values.ratingMin,stars=(v:string)=>t(`${v}+ estrellas`,`${v}+ stars`);
+ // Owner 2026-12-09: no «Calificación» chip, «Ordenar → Mejor calificados» covers it; shown only while it is on.
+ if(rated&&values.ratingMin){const r=values.ratingMin,stars=(v:string)=>t(`${v}+ estrellas`,`${v}+ stars`);
   yelpMenus.push({key:'rating',label:r?stars(r):t('Calificación','Rating'),active:!!r,
    options:[{value:'rating-all',label:t('Cualquier calificación','Any rating'),href:link({ratingMin:undefined}),current:!r},
     ...RATING_MIN_VALUES.map(v=>({value:`rating-${v}`,label:stars(v),href:link({ratingMin:v}),current:r===v}))]});}
@@ -197,7 +198,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // «Abierto 24 horas» only while it is on («Abierto ahora» covers it, owner 2026-11-26).
  const sheetMore={toggles:on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[],
   priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null};
- const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={variant==='sheet'?menus.map(m=>({...m,title:groupTitles[m.key]})):menus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} more={variant==='sheet'?sheetMore:undefined}/>;
+ // Owner 2026-12-09: no «Provincia» chip, the place goes in the search's location field; shown only while it is on.
+ const chipMenus=menus.filter(m=>m.key!=='province'||m.active);
+ const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={variant==='sheet'?chipMenus.map(m=>({...m,title:groupTitles[m.key]})):chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} more={variant==='sheet'?sheetMore:undefined}/>;
  // With a map area the map stays even without results, so the person can move it and search again.
  const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;

@@ -832,3 +832,5 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Secciones de negocios: «Promociones» y «Abierto 24 horas» ya no salen como filtro (solo si ya vienen activos en la URL). Ej.: Bancos y cajeros = Ordenar · Banco · Distancia · Calificación · Abierto ahora · Con cajero (según datos).
 - Teléfono: los filtros pasan a una segunda línea en vez de cortarse en el borde.
 - Sin resultados: el mensaje y debajo, en su propia franja, la tarjeta «¿Ofrece este servicio?».
+- Además: sin chip «Calificación» (Ordenar → Mejor calificados lo cubre) ni «Provincia» (la ubicación va en el buscador); ambos reaparecen solo si ya vienen activos en la URL.
+- PENDIENTE antes de prod: actualizar tests/e2e/pro-dir-filters-rating-price.spec.ts (espera los chips de calificación y promociones).
