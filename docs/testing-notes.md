@@ -940,3 +940,4 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Fichas de negocio y perfiles de profesional: en el teléfono, las secciones (Comodidades, Productos y precios, Fotos, Información, Reseñas…) se separan con una banda gris suave de 8 px a todo el ancho, como en Yelp. En computadora, con una línea fina.
 - «¿Sabe si este lugar acepta SINPE Móvil?» sin sesión: al tocar Sí, No o No sé se abre el inicio de sesión (con su X para salir). Al volver, la respuesta se envía sola y la página baja hasta esa pregunta. Antes se perdía y la página quedaba arriba.
 - Probar: con la sesión cerrada, tocar «Sí», iniciar sesión → debe volver a la ficha, sobre la pregunta, con «Gracias».
+- Cambio posterior: la pregunta «¿Sabe si este lugar…?» ya no se muestra sin sesión (Comodidades). Solo aparece con la sesión iniciada y después de dejar una reseña. La respuesta guardada al volver del inicio de sesión queda como respaldo.
