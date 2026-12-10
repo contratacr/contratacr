@@ -861,3 +861,6 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Ícono de «Cómo llegar»
 - Todos los botones «Cómo llegar» (tarjetas, tarjeta del mapa, ficha del negocio, sucursales) usan el ícono de ruta (dos puntos unidos por un camino) en vez de la flecha.
+
+## 2026-12-09 · «Cómo llegar» igual en la ficha
+- Ficha del negocio (barra de abajo y tarjeta lateral): «Cómo llegar» abre la MISMA hoja que en los resultados: nombre del negocio, Waze y Google Maps con sus íconos (sin «Ver en el mapa», la ficha no tiene mapa de resultados). Botón blanco a propósito: el azul queda solo para la acción principal (Llamar/Reservar), igual que en las tarjetas.

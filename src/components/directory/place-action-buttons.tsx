@@ -16,8 +16,8 @@ export const actionIcon=(id:PlaceActionId,className:string)=>createElement(ICONS
 const ext=(a:PlaceAction)=>a.external?{target:'_blank',rel:a.id==='website'||a.id==='order'?'nofollow ugc noopener noreferrer':'noopener noreferrer'}:{};
 
 /** One button. `children` is the visible content; `className` the look. */
-export function ActionButton({action,slug,locale,className,menuVariant='pill',children,ariaLabel}:{action:PlaceAction;slug:string;locale:string;className:string;menuVariant?:'pill'|'bar';children:ReactNode;ariaLabel?:string}){
- if(action.type==='directions'&&action.maps)return <PlaceDirectionsMenu maps={action.maps} locale={locale} label={action.label} className={className} variant={menuVariant}>{children}</PlaceDirectionsMenu>;
+export function ActionButton({action,slug,locale,className,menuVariant='pill',children,ariaLabel,placeName}:{action:PlaceAction;slug:string;locale:string;className:string;menuVariant?:'pill'|'bar';children:ReactNode;ariaLabel?:string;placeName?:string}){
+ if(action.type==='directions'&&action.maps)return <PlaceDirectionsMenu maps={action.maps} locale={locale} label={action.label} name={placeName} className={className} variant={menuVariant}>{children}</PlaceDirectionsMenu>;
  // «Cotizar» por WhatsApp: las preguntas guiadas prellenan el mensaje (2026-11-30). El enlace de siempre sigue en el HTML.
  if(action.id==='quote'&&action.contact==='whatsapp'&&/^https:\/\/wa\.me\//.test(action.href))return <PlaceGuidedQuote slug={slug} href={action.href} locale={locale} className={className}>{children}</PlaceGuidedQuote>;
  if(action.contact)return <PlaceContactLink slug={slug} channel={action.contact} className={className} href={action.href}>{children}</PlaceContactLink>;
