@@ -1349,3 +1349,5 @@ Pruebas por actualizar (no se editaron):
 ## 2026-12-10 — «Cómo llegar» en perfiles; negocios en «Ver todo en la zona»
 - Perfil de profesional: en vez de los íconos de Maps y Waze entre las redes, un botón «Cómo llegar» que abre la ventana para elegir Google Maps o Waze. Solo sale si el profesional tiene un lugar fijo en el mapa. Specs que usen [data-directions-provider] con el directorio encendido: usar [data-pro-directions].
 - «Ver todo en {provincia o cantón}»: los negocios ahora salen siempre junto a los profesionales (antes a veces no alcanzaba el tiempo).
+
+- Reseñas (perfiles y negocios): como en producción más el gráfico de estrellas. Se ocultaron ordenar, buscar en reseñas, filtro por estrellas, «Útil» y las reacciones (REVIEW_EXTRAS). Specs de «Útil», orden o reacciones: actualizar o saltar.

@@ -146,7 +146,7 @@ export function ReviewSection({
   // read with the «Útil» state), search inside the reviews and a stars filter.
   const [reactions, setReactions] = useState<ReviewReactionMap | null>(null);
   useEffect(() => {
-    if (!directory || !reviewIdsKey) return;
+    if (!REVIEW_EXTRAS || !directory || !reviewIdsKey) return;
     let active = true;
     fetch(`/api/review-reactions?kind=pro&ids=${encodeURIComponent(reviewIdsKey.split(",").slice(0, 50).join(","))}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -201,8 +201,8 @@ export function ReviewSection({
         />
       </div>
 
-      {directory && reviews.length > 1 && <ReviewSortControl value={sort} onChange={setSort} />}
-      {directory && reviews.length > 1 && <ReviewFinder en={locale === "en"} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={shownReviews.length} total={reviews.length} />}
+      {REVIEW_EXTRAS && directory && reviews.length > 1 && <ReviewSortControl value={sort} onChange={setSort} />}
+      {REVIEW_EXTRAS && directory && reviews.length > 1 && <ReviewFinder en={locale === "en"} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={shownReviews.length} total={reviews.length} />}
       <div className={directory ? "flex flex-col gap-3 max-lg:gap-0 max-lg:divide-y max-lg:divide-[#eef2f6]" : "flex flex-col gap-5"} data-review-list={directory ? sort : undefined}>
         {shownReviews.map((review) => {
           const rawName = review.clientName === "Cliente" && locale === "en" ? "Client" : review.clientName;
@@ -220,7 +220,7 @@ export function ReviewSection({
               subtitle={jobTitle ? t("reviewOf", { title: jobTitle }) : null}
               comment={locale === "en" ? translatedComments[review.id] ?? review.comment : review.comment}
               report={<button type="button" className="mt-2 min-h-10 text-xs text-slate-600 underline" onClick={()=>setReportedReview(review.id)}>{tModeration("reportReview")}</button>}
-              helpful={directory ? (
+              helpful={REVIEW_EXTRAS && directory ? (
                 <div className="flex flex-wrap items-start gap-2" data-review-actions>
                 <ReviewHelpfulButton
                   reviewId={review.id}
@@ -248,6 +248,12 @@ export function ReviewSection({
     </>
   );
 }
+
+/**
+ * Owner 2026-12-10 («demasiada cosa»): the reviews are as in production plus the star chart. Sort, search, the star
+ * filter, «Útil» and the reactions are off on profiles and business pages; their code stays for later.
+ */
+export const REVIEW_EXTRAS = false as boolean;
 
 /**
  * The pieces of the Reseñas tab, shared with the place page (/negocios, owner 2026-11-27: «la reseña debe de ser igual a la

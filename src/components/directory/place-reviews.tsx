@@ -6,7 +6,7 @@ import {PhotoPicker,PlacePhotoUpload,uploadPlacePhotos} from './place-photo-uplo
 import {PlaceAttributeQuestion} from './place-attribute-question';
 import type {PublicPlaceReview,PublicPlaceReviews,ReplyTarget} from '@/lib/directory/review-schemas';
 import {FlagReview,OwnerReplyEditor} from './place-review-actions';
-import {ReviewCard,ReviewHelpfulButton,ReviewSortControl,ReviewsEmpty,ReviewsSummary,type ReviewSortKey} from '@/components/professionals/review-section';
+import {ReviewCard,ReviewHelpfulButton,ReviewSortControl,ReviewsEmpty,ReviewsSummary,type ReviewSortKey,REVIEW_EXTRAS} from '@/components/professionals/review-section';
 import type {ReviewVoteResult} from '@/lib/directory/review-votes';
 import {LeaveReviewModal,RESENA_NECESITA_CODIGO} from '@/components/professionals/leave-review-modal';
 import {formatReviewerName} from '@/lib/display-name';
@@ -144,14 +144,14 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   </div>
   {/* Flat list with thin dividers (owner 2026-11-27, «en plano y con divisiones»): the production professional profile's
       review rows (ReviewCard classic), one under the other. */}
-  {initial.items.length>1&&<ReviewSortControl value={sort} onChange={changeSort} busy={sorting}/>}
-  {initial.items.length>1&&<ReviewFinder en={en} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={items.length} total={allItems.length}/>}
+  {REVIEW_EXTRAS&&initial.items.length>1&&<ReviewSortControl value={sort} onChange={changeSort} busy={sorting}/>}
+  {REVIEW_EXTRAS&&initial.items.length>1&&<ReviewFinder en={en} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={items.length} total={allItems.length}/>}
   <div className="flex flex-col" data-review-list={sort}>
    {items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
     <ReviewCard directory={false} wrap name={formatReviewerName(r.name)} rating={r.rating} createdAt={r.createdAt} comment={r.comment}
      subtitle={r.guest?t('Sin cuenta, contactó al negocio','No account, contacted the business'):null}
      report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
-     helpful={<div className="flex flex-wrap items-start gap-2" data-review-actions><ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}
+     helpful={!REVIEW_EXTRAS?undefined:<div className="flex flex-wrap items-start gap-2" data-review-actions><ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}
       blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onToggle={()=>toggleHelpful(r as VotedReview)}/>
       <ReviewReactions kind="place" reviewId={r.id} counts={reactions?.[r.id]??null} signedIn={signedIn} en={en}
        blocked={!!manage||!!r.mine||(!!voted&&signedIn&&!voted.canVote)} onChange={next=>setReactions(prev=>prev&&{...prev,[r.id]:next})}/></div>}>
