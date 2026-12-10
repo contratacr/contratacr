@@ -451,7 +451,8 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
     {published&&viewer&&<PlaceFichaMenu slug={place.slug} vertical={photoVertical} name={place.name} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager}/>}
 
     <SpyTabs tabs={spyTabs} label={t('Secciones del negocio','Business sections')}/>
-    <div className="space-y-12 pt-6" data-place-sections>
+    {/* Sections split by a soft grey band on phones (Yelp, owner 2026-12-10), a hairline on computers. */}
+    <div className="pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6" data-place-sections>
      {amenitiesSection}
      {offerSection}
      {offersSection}

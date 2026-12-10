@@ -935,3 +935,8 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 ## 2026-12-10 — Check-in solo donde sirve
 - La caja «Estoy aquí» / «Inicie sesión para hacer check-in» de la ficha de un negocio solo aparece si el negocio tiene una oferta «al hacer check-in». Sin esa oferta no se muestra, ni con sesión ni sin ella.
 - Probar: un negocio sin ofertas (no sale) y uno con una oferta marcada «al hacer check-in» (sí sale).
+
+## 2026-12-10 — Separación entre secciones y respuesta guardada al iniciar sesión
+- Fichas de negocio y perfiles de profesional: en el teléfono, las secciones (Comodidades, Productos y precios, Fotos, Información, Reseñas…) se separan con una banda gris suave de 8 px a todo el ancho, como en Yelp. En computadora, con una línea fina.
+- «¿Sabe si este lugar acepta SINPE Móvil?» sin sesión: al tocar Sí, No o No sé se abre el inicio de sesión (con su X para salir). Al volver, la respuesta se envía sola y la página baja hasta esa pregunta. Antes se perdía y la página quedaba arriba.
+- Probar: con la sesión cerrada, tocar «Sí», iniciar sesión → debe volver a la ficha, sobre la pregunta, con «Gracias».

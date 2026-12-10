@@ -1235,7 +1235,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 </>)}
 
                 {/* Tab content */}
-                <div className={unaPagina ? "flex flex-col divide-y divide-[#e5e9ee] pb-2 [&>[data-profile-section]]:py-7 [&>[data-profile-section]:first-child]:pt-5 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-[#162543]" : "p-6"}>
+                <div className={unaPagina ? "flex flex-col pb-2 pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-[#162543]" : "p-6"}>
 
                   {/* ── TAB: Servicios ── */}
                   {montada("servicios") && <div id="perfil-servicios" data-profile-section="servicios" hidden={!unaPagina && tabEfectiva !== "servicios"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
