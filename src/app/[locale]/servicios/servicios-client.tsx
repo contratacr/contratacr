@@ -201,9 +201,9 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   const mobileGroup = mobileGroupKey
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
-  const servicesTitle = en ? "Services" : "Servicios";
-  const serviceSearchPlaceholder = locale === "en" ? "What service are you looking for?" : "¿Qué servicio está buscando?";
-  const serviceResultsTitle = locale === "en" ? "Matching services" : "Servicios encontrados";
+  const servicesTitle = en ? "Categories" : "Categorías";
+  const serviceSearchPlaceholder = locale === "en" ? "What are you looking for?" : "¿Qué está buscando?";
+  const serviceResultsTitle = locale === "en" ? "Matching categories" : "Categorías encontradas";
   const allCategoriesTitle = en ? "All services" : "Todos los servicios";
 
   function submitSearch(e: React.FormEvent<HTMLFormElement>) {

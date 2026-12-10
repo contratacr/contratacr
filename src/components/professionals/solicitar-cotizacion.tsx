@@ -8,6 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
 import { RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
@@ -46,6 +47,7 @@ const COPY = {
     atras: "Atrás",
     paso: (i: number, n: number) => `Paso ${i} de ${n}`,
     detalles: "Detalles (opcional)",
+    directo: "Prefiero escribir directo por WhatsApp",
   },
   en: {
     boton: "Request a quote",
@@ -68,6 +70,7 @@ const COPY = {
     atras: "Back",
     paso: (i: number, n: number) => `Step ${i} of ${n}`,
     detalles: "Details (optional)",
+    directo: "I'd rather message directly on WhatsApp",
   },
 } as const;
 
@@ -268,6 +271,11 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
             </label>
             <p className="text-[13px] leading-relaxed text-[#52627a]">{user ? `${t.notaApp} ${t.notaWhatsapp}` : t.notaWhatsapp}</p>
           </>
+        )}
+        {/* A quick question does not need the form (owner 2026-12-10): one discreet way out, on the first screen only. */}
+        {paso === 0 && (
+          <DirectChatLauncher categoryId={categoryId} professionalId={professionalId} professionalName={professionalName} contextTitle={categoryName} analyticsSource="profile"
+            tone="outline" buttonLabel={t.directo} className="!h-auto !w-auto !min-h-0 self-start !border-0 !bg-transparent !p-0 !text-[14px] !font-semibold !text-[#0083b0] underline underline-offset-4 !shadow-none" />
         )}
         {error && <p role="alert" data-cotizacion-error className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error}</p>}
       </div>

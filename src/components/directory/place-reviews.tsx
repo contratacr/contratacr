@@ -8,14 +8,15 @@ import type {PublicPlaceReview,PublicPlaceReviews,ReplyTarget} from '@/lib/direc
 import {FlagReview,OwnerReplyEditor} from './place-review-actions';
 import {ReviewCard,ReviewHelpfulButton,ReviewSortControl,ReviewsEmpty,ReviewsSummary,type ReviewSortKey} from '@/components/professionals/review-section';
 import type {ReviewVoteResult} from '@/lib/directory/review-votes';
-import {LeaveReviewModal} from '@/components/professionals/leave-review-modal';
+import {LeaveReviewModal,RESENA_NECESITA_CODIGO} from '@/components/professionals/leave-review-modal';
+import {formatReviewerName} from '@/lib/display-name';
 import {HiredPrompt,ReviewFinder,ReviewReactions,filterReviews,type StarFilter} from '@/components/profile-page/review-extras';
 import type {ReviewReactionMap} from '@/lib/directory/review-reactions';
 
 /**
  * LOCAL PRO ONLY (multivertical F5): reviews of a place. Same rules as professional reviews (half stars, 300
- * characters, no links). With an account the profile name is used; without one, only after contacting the business
- * from ContrataCR on this device. After sending, the page refreshes so the new review shows in the list.
+ * characters, no links). With an account the profile name is used; without one, after contacting the business from
+ * ContrataCR on this device, or (2026-12-10) after confirming an e-mail code in the card itself. Names show as «María R.». After sending, the page refreshes so the new review shows in the list.
  * M1: the business (manage = dir_review_reply_targets, only for its managers) replies once per review and may edit the
  * reply («editada»); everyone else can report a review to the moderators.
  *
@@ -88,24 +89,28 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
    requestAnimationFrame(()=>{const box=sectionRef.current?.querySelector('[data-place-review-form]');box?.scrollIntoView({block:'center'});(box?.querySelector('button') as HTMLElement|null)?.focus({preventScroll:true});});};
   fromHash();window.addEventListener('hashchange',fromHash);return()=>window.removeEventListener('hashchange',fromHash);
  },[]);
- const enviar=async({rating,comment,nombre}:{rating:number;comment:string;nombre?:string}):Promise<string|null>=>{
+ const enviar=async({rating,comment,nombre,verificado}:{rating:number;comment:string;nombre?:string;verificado?:boolean}):Promise<string|null>=>{
+  // 2026-12-10: right after the e-mail code the person already has a session (the page still says signed out until the refresh).
+  const conSesion=signedIn||!!verificado;
   // Same rights rule as the place photo uploader: attached photos need the confirmation.
   if(signedIn&&photos.length&&!rights)return t('Confirme que tomó estas fotos o tiene permiso para publicarlas.','Please confirm you took these photos or have permission to publish them.');
   if(!action.current)action.current=crypto.randomUUID();
   try{
    const r=await fetch(`/api/lugar/${encodeURIComponent(slug)}/resenas`,{method:'POST',headers:{'content-type':'application/json','accept-language':en?'en':'es'},
-    body:JSON.stringify({actionId:action.current,rating,comment,...(signedIn?{}:{authorName:nombre??''})})});
+    body:JSON.stringify({actionId:action.current,rating,comment,...(conSesion?{}:{authorName:nombre??''})})});
    const data=await r.json().catch(()=>({})) as {reason?:string;error?:string};
    action.current=crypto.randomUUID();
    if(r.ok){
     // 547 (Google Maps model): a review posted without photos is followed by «¿Tiene fotos? Agréguelas».
-    if(signedIn&&!photos.length)setAskPhotos(true);
-    if(signedIn)setPosted(true);
+    if(conSesion&&!photos.length)setAskPhotos(true);
+    if(conSesion)setPosted(true);
     // Photos of the review (launch round 2026-11-18): uploaded after the review exists; they wait for staff approval.
     if(signedIn&&photos.length){const up=await uploadPlacePhotos(slug,photos,{review:true,en});setPhotos([]);setRights(false);
      if(up.pending>0)setPhotoNote(t(`${up.pending===1?'Su foto quedó pendiente':`Sus ${up.pending} fotos quedaron pendientes`} de revisión.`,`${up.pending===1?'Your photo is':`Your ${up.pending} photos are`} awaiting review.`));}
     return null;
    }
+   // 2026-12-10: without a session and without a prior contact, the card asks for the e-mail code instead of this error.
+   if(!conSesion&&data.reason==='review_contact_required')return RESENA_NECESITA_CODIGO;
    return data.reason==='invalid'&&data.error?data.error:(REASONS[data.reason??'']??REASONS.unavailable)![en?1:0];
   }catch{action.current=crypto.randomUUID();return REASONS.unavailable![en?1:0];}
  };
@@ -120,7 +125,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   <div className="mb-6">
    {manage?<p className="rounded-2xl bg-[#F7FAFC] p-4 text-sm text-slate-700" data-place-review-manager tabIndex={-1}>{t('Usted administra este negocio: puede responder las reseñas, pero no reseñarlo.','You manage this business: you can reply to reviews, but not review it.')}</p>
    :<div data-place-review-form data-ready={ready||undefined}>
-    <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} pedirNombre={!signedIn}
+    <LeaveReviewModal professionalId={`lugar:${slug}`} professionalName={placeName??''} embedded isAuthenticated={signedIn} verificarCorreo={!signedIn}
      pregunta={t('¿Ya visitó este lugar?','Have you been here?')} enviar={enviar} onClose={()=>undefined} onSuccess={()=>router.refresh()}
      // Owner 2026-11-27: the photo invitation right after the stars, before the text; optional, reviewed before publishing.
      extra={signedIn?<div className="space-y-2 rounded-xl bg-[#f3f9fc] p-3 text-sm" data-place-review-photos>
@@ -144,7 +149,7 @@ export function PlaceReviews({slug,locale,initial,signedIn,manage=null,note,dist
   {initial.items.length>1&&<ReviewFinder en={en} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={items.length} total={allItems.length}/>}
   <div className="flex flex-col" data-review-list={sort}>
    {items.map(r=><div key={r.id} data-place-review={r.id} className="border-b border-[#eef2f6] py-4 first:pt-0 last:border-b-0">
-    <ReviewCard directory={false} wrap name={r.name} rating={r.rating} createdAt={r.createdAt} comment={r.comment}
+    <ReviewCard directory={false} wrap name={formatReviewerName(r.name)} rating={r.rating} createdAt={r.createdAt} comment={r.comment}
      subtitle={r.guest?t('Sin cuenta, contactó al negocio','No account, contacted the business'):null}
      report={manage?null:<FlagReview slug={slug} reviewId={r.id} locale={locale}/>}
      helpful={<div className="flex flex-wrap items-start gap-2" data-review-actions><ReviewHelpfulButton reviewId={r.id} count={voted?r.helpful??0:null} voted={!!r.votedByMe} signedIn={signedIn}

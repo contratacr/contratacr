@@ -6,6 +6,7 @@ import {
   SmilePlus, Snowflake, Speaker, Spool, Sprout, Stethoscope, TrafficCone, Tractor, Trash2, TriangleAlert, Users,
   UtensilsCrossed, WashingMachine, Wheat, Zap, Briefcase, type LucideIcon,
 } from "lucide-react";
+import { CATEGORY_ICONS } from "@/lib/data/category-icons";
 import { treeLinkSection, treeServicePlace, type TreeCategory } from "@/lib/directory/group-tree";
 import { sectionIcon, treeGroupIcon } from "@/lib/visuals/section-visuals";
 
@@ -37,8 +38,11 @@ export function treeCategoryIcon(category: TreeCategory, groupId?: string): Luci
   return (category.icon && ICONS[category.icon]) || treeGroupIcon(groupId ?? "");
 }
 
-/** Icon of a service: its category's icon; a service outside the tree uses its group's icon. */
+/** Icon of a service: a place category's visual (so a business section looks the same everywhere), else the service's own icon
+ * (lib/data/category-icons.ts, owner 2026-12-10); a service with no icon of its own uses its category's, then its group's. */
 export function treeServiceIcon(serviceId: string, groupId?: string | null): LucideIcon {
   const placed = treeServicePlace(serviceId);
+  if (placed && (placed.category.section || placed.category.link)) return treeCategoryIcon(placed.category, placed.group.id);
+  if (CATEGORY_ICONS[serviceId]) return CATEGORY_ICONS[serviceId];
   return placed ? treeCategoryIcon(placed.category, placed.group.id) : treeGroupIcon(groupId ?? "");
 }

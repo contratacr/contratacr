@@ -20,8 +20,8 @@
     "file": "magic-link.html",
     "subjectKey": "mailer_subjects_magic_link",
     "contentKey": "mailer_templates_magic_link_content",
-    "subject": "Su enlace de acceso - ContrataCR",
-    "requiredTokens": ["{{ .ConfirmationURL }}"]
+    "subject": "Su codigo de acceso - ContrataCR",
+    "requiredTokens": ["{{ .Token }}", "{{ .ConfirmationURL }}"]
   },
   {
     "name": "change-email",

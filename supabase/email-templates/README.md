@@ -8,7 +8,7 @@ Manual fallback: paste each HTML file in **Supabase Dashboard -> Authentication 
 |------|-------------------|----------------------|
 | `confirm-signup.html` | **Confirm signup** | `{{ .Token }}` (codigo de 6 digitos) |
 | `invite-user.html` | **Invite user** | `{{ .ConfirmationURL }}` |
-| `magic-link.html` | **Magic Link** | `{{ .ConfirmationURL }}` |
+| `magic-link.html` | **Magic Link** | `{{ .Token }}` (codigo de 6 digitos de las reseñas sin cuenta) + `{{ .ConfirmationURL }}` |
 | `change-email.html` | **Change Email Address** | `{{ .SiteURL }}`, `{{ .TokenHash }}`, `{{ .Email }}`, `{{ .NewEmail }}` |
 | `reset-password.html` | **Reset Password** | `{{ .SiteURL }}`, `{{ .TokenHash }}` |
 | `reauthentication.html` | **Reauthentication** | `{{ .Token }}` (codigo de 6 digitos) |
@@ -55,7 +55,7 @@ Production should be applied through GitHub Actions with environment approval:
 - Suggested subjects:
   - Confirm signup: `Su codigo de confirmacion - ContrataCR`
   - Invite user: `Invitación a ContrataCR`
-  - Magic Link: `Su enlace de acceso - ContrataCR`
+  - Magic Link: `Su codigo de acceso - ContrataCR`
   - Change Email: `Confirme su nuevo correo - ContrataCR`
   - Reset Password: `Restablezca su contrasena - ContrataCR`
   - Reauthentication: `Su codigo de verificacion - ContrataCR`

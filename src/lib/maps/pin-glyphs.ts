@@ -1,6 +1,6 @@
 // The icon inside every map pin (owner 2026-12-09): what is being searched, the SAME icon every other screen shows for it
-// (section-visuals.ts) — paw for veterinarias, pill for farmacias, fork and knife for restaurantes, a service's group icon
-// for a trade. Drawn in currentColor, so the pin decides the colour (white on the brand pin, brand on the selected one).
+// (section-visuals.ts) — paw for veterinarias, pill for farmacias, fork and knife for restaurantes, and for a trade its own
+// service icon (lib/data/category-icons.ts). Drawn in currentColor, so the pin decides the colour (white on the brand pin, brand on the selected one).
 // Rendered once to static SVG, on demand.
 
 import { createElement, type ReactElement } from "react";

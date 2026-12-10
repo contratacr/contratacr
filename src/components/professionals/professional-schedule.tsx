@@ -525,7 +525,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     />
   ) : null;
   // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
-  // cotización» leads and WhatsApp stays as the second way; elsewhere WhatsApp and Llamar as before.
+  // cotización» (it ends in WhatsApp or the app) and Llamar; elsewhere WhatsApp and Llamar as before.
   const botonesDeTarjeta = servicioDeCotizacion ? (
     <div className="grid grid-cols-1 gap-2" data-pro-card-quote>
       <SolicitarCotizacion
@@ -539,7 +539,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
         onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
         className={`${messageButtonClass} !min-h-11 !text-[13px]`}
       />
-      {whatsappDeLaTarjeta}
+      {showCall && renderCall(undefined, t("call"))}
     </div>
   ) : contactButtons;
   const chatLauncher = (
@@ -572,13 +572,16 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
           aquí hay dos acciones y cada una se lleva media franja. */}
       {/* 2026-12-10 (owner): always ONE row, one action left and one right: «Cotizar» + WhatsApp where the service
           takes requests (Llamar stays in the chips at the top of the profile), else WhatsApp + Llamar. */}
-      {solicitarCotizacion || showCall ? (
+      {/* 2026-12-10 (owner, «¿no será mejor solo solicitar cotización?»): where the service takes requests, ONE way to write:
+          «Solicitar cotización» (its questions, then WhatsApp or the app with the answers), with Llamar next to it; the form
+          keeps a «Prefiero escribir directo por WhatsApp» link for a quick question. Elsewhere WhatsApp + Llamar. */}
+      {showCall ? (
         <div className="grid grid-cols-2 gap-2" data-profile-bar-pair>
           {solicitarCotizacion ?? chatLauncher}
-          {solicitarCotizacion ? chatLauncher : renderCall(secondaryContactBarClass)}
+          {renderCall(secondaryContactBarClass)}
         </div>
       ) : (
-        chatLauncher
+        solicitarCotizacion ?? chatLauncher
       )}
     </>
   );

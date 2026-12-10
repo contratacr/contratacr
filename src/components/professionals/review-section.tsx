@@ -12,6 +12,7 @@ import { LeaveReviewModal } from "@/components/professionals/leave-review-modal"
 import { ReportProfileModal } from "@/components/professionals/report-profile-modal";
 import { getInitials, formatRelativeTime } from "@/lib/utils";
 import { nombreCorto } from "@/lib/nombre-corto";
+import { formatReviewerName } from "@/lib/display-name";
 import { ALL_CATEGORIES, getCategoryLabel } from "@/lib/data/categories";
 import type { Review } from "@/lib/queries/professionals";
 import type { ProReviewVoteState, ReviewVoteResult } from "@/lib/directory/review-votes";
@@ -194,6 +195,8 @@ export function ReviewSection({
           embedded
           isAuthenticated={isAuthenticated}
           loginRedirectPath={reviewRedirectPath}
+          // Directory on (2026-12-10): signed out, the card confirms the e-mail with a code instead of sending to the login.
+          verificarCorreo={directory}
           onClose={() => undefined}
           onSuccess={() => { void onReviewSubmitted?.(); router.refresh(); }}
         />
@@ -203,7 +206,9 @@ export function ReviewSection({
       {directory && reviews.length > 1 && <ReviewFinder en={locale === "en"} query={query} onQuery={setQuery} stars={stars} onStars={setStars} shown={shownReviews.length} total={reviews.length} />}
       <div className={directory ? "flex flex-col gap-3" : "flex flex-col gap-5"} data-review-list={directory ? sort : undefined}>
         {shownReviews.map((review) => {
-          const clientName = nombreCorto(review.clientName === "Cliente" && locale === "en" ? "Client" : review.clientName);
+          const rawName = review.clientName === "Cliente" && locale === "en" ? "Client" : review.clientName;
+          // Directory on (owner 2026-12-10, Yelp style): «María R.», never the full surname.
+          const clientName = directory ? formatReviewerName(rawName) : nombreCorto(rawName);
           const jobTitle = localizedReviewJobTitle(review.jobTitle, locale);
           return (
             <ReviewCard

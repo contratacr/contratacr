@@ -1,14 +1,15 @@
 import {
-  Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer, Heart,
+  Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer,
   Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
   Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
-  ChefHat, CookingPot, Drumstick, EggFried, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Library, Pizza, Shirt,
-  ShoppingBasket, Smartphone, Sofa, Soup, Volleyball, Wine, type LucideIcon,
+  ChefHat, CookingPot, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Library, Pizza, Shirt,
+  ShoppingBasket, Smartphone, Sandwich, Sofa, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
 } from "lucide-react";
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
+import { CATEGORY_ICONS } from "@/lib/data/category-icons";
 import { placeSectionById } from "@/lib/directory/place-verticals";
 
 /**
@@ -42,7 +43,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "restaurantes:italiana": { photo: null, icon: Wine },
   "restaurantes:japonesa": { photo: null, icon: FishSymbol },
   "restaurantes:carnes": { photo: null, icon: Ham },
-  "restaurantes:sandwiches": { photo: null, icon: EggFried },
+  "restaurantes:sandwiches": { photo: null, icon: Sandwich },
   "restaurantes:asiatica": { photo: null, icon: CookingPot },
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
   pulperias: { photo: "1604719312566-8912e9227c6a", icon: Store },
@@ -55,7 +56,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "hospedaje:hoteles": { photo: "1566073771259-6a8506099945", icon: Hotel },
   "hospedaje:por-dias": { photo: null, icon: House },
   tours: { photo: "1519046904884-53103b34b206", icon: Compass },
-  salud: { photo: "1576765608535-5f04d1e3f289", icon: Heart }, // = service group Salud (production icon, Enfermería photo)
+  salud: { photo: "1576765608535-5f04d1e3f289", icon: Stethoscope }, // 2026-12-10: a heart read as «favorites» on a map pin; the group tile keeps its heart
   // Ópticas (group tree, owner 2026-12-09): opticians shown under Compras, served while Salud is off (?kind=optician).
   "salud:opticas": { photo: null, icon: Glasses },
   gimnasios: { photo: "1534438327276-14e5300c3a48", icon: Dumbbell },
@@ -126,9 +127,10 @@ export function categoryPhoto(categoryId: string, width = 1100): string | null {
   return url ? url.replace(/w=\d+/, `w=${width}`) : null;
 }
 
-/** Icon of a professional service: its group's icon, as production draws it (/servicios search rows). */
+/** Icon of a professional service: its own icon (lib/data/category-icons.ts, owner 2026-12-10: Electricidad is a bolt, not the
+ * sofa of Hogar); a service without one (a custom admin category) uses its group's icon. */
 export function categoryIcon(categoryId: string): LucideIcon {
-  return getCategoryGroupIcon(getCategoryGroupId(categoryId));
+  return CATEGORY_ICONS[categoryId] ?? getCategoryGroupIcon(getCategoryGroupId(categoryId));
 }
 
 /** Icon of a professional service group (production data: lib/data/category-group-visuals.ts). */

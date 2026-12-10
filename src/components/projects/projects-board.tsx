@@ -45,7 +45,7 @@ import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { SaveItemButton } from "@/components/saved/save-item-button";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
-import { getCategoryGroupId } from "@/lib/data/categories";
+import { categoryIcon } from "@/lib/visuals/section-visuals";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 import { SolicitudPropuestas, irAPropuesta } from "@/components/projects/solicitud-propuestas";
@@ -307,7 +307,7 @@ function FotoDeQuienPublica({ proyecto, grande = false }: { proyecto: ProyectoPu
       </span>
     );
   }
-  const Icono = getCategoryGroupIcon(proyecto.category_id ? getCategoryGroupId(proyecto.category_id) : null);
+  const Icono = proyecto.category_id ? categoryIcon(proyecto.category_id) : getCategoryGroupIcon(null);
   return (
     <span aria-hidden className={cn("ccr-caja-icono-plana grid shrink-0 place-items-center rounded-full", medida)}>
       {createElement(Icono,{className:grande?"h-6 w-6":"h-5 w-5",strokeWidth:1.8})}

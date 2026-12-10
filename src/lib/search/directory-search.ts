@@ -43,7 +43,7 @@ export function directorySectionLabel(section: string, locale: string): string {
   return label ? label[idiomaDe(locale)] : section;
 }
 
-const PLACEHOLDER_CLASSIC = { es: "¿Qué servicio está buscando?", en: "What service are you looking for?" };
+const PLACEHOLDER_CLASSIC = { es: "¿Qué está buscando?", en: "What are you looking for?" };
 /** Examples alternate business, service, business, service (static: first paint is final, no location or permission needed). */
 const PLACEHOLDER_SHORT = { es: "Restaurantes, electricista, farmacias", en: "Restaurants, electrician, pharmacies" };
 const PLACEHOLDER_FULL = {

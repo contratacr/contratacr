@@ -1031,3 +1031,41 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
   - Más espacio entre opciones, y un desvanecido a la derecha cuando hay más secciones para deslizar.
 - Fichas de negocio: «Información» (horario, ubicación, contacto) es ahora la primera sección y la primera pestaña. Le siguen Comodidades, Precios/Menú, Fotos y Reseñas.
 - Perfil de profesional (teléfono): el sitio web y las redes salen una sola vez, como botones con nombre en una fila que se desliza («Llamar · Sitio web · Instagram · TikTok…»). Los íconos sueltos de abajo se ocultan en el teléfono. En computadora no cambia nada.
+
+## 2026-12-10 — Reseñas sin crear cuenta (código por correo)
+
+Solo con el directorio encendido (test). En producción (directorio apagado) el perfil del profesional sigue mandando al login como hoy.
+
+Qué cambió:
+- Sin sesión, la caja de reseña pide «Su nombre», «Apellido (opcional)» y «Correo electrónico». El botón dice «Enviar código».
+- «Enviar código» manda un código de 6 números al correo (Supabase, sin contraseña). La caja pasa a «Escriba el código» con «Reenviar código» (después de 60 s) y «Cambiar correo».
+- Al escribir el sexto número se confirma el código y la MISMA reseña se publica sola, sin otro toque. La página se refresca y la reseña aparece como cualquier reseña con sesión.
+- En negocios, quien ya contactó al negocio desde ese teléfono sigue publicando sin código (camino de antes).
+- Las reseñas en fichas de negocio y en el perfil del profesional (directorio encendido) muestran «Nombre I.» (por ejemplo «María R.»), nunca el apellido completo. No se cambia lo guardado.
+- Si el correo es nuevo, el perfil queda con «Nombre Apellido» como nombre completo. Si el correo ya existía, el nombre del perfil no cambia.
+- La plantilla «Magic Link» (supabase/email-templates/magic-link.html) ahora trae el código de 6 números. Hay que sincronizarla en test con la acción «Supabase email templates» (desde test, no desde main).
+- «Pautas de las reseñas» › «Quién puede reseñar» explica el código por correo y el «María R.».
+
+Prueba manual en el teléfono (test, sin sesión, ventana privada):
+1. Ficha de un negocio sin contactarlo antes › Reseñas › tocar 4 estrellas › escribir el comentario › nombre «María», apellido «Rodríguez», un correo real › «Enviar código».
+   - Debe aparecer «Escriba el código» y «Le enviamos un código de 6 números a …».
+   - Revisar el correo: debe traer un código de 6 números (no solo un enlace).
+2. Escribir un código equivocado › «El código no es correcto. Revíselo e intente de nuevo.»
+3. Escribir el código correcto › «Publicando su reseña…» › «¡Gracias por su reseña!» › la lista muestra «María R.» con las estrellas y el comentario.
+4. Tocar «Cambiar correo» en el paso del código › vuelve a la caja con las estrellas, el comentario y el nombre ya escritos.
+5. Esperar 60 s › «Reenviar código» › llega otro código y sirve.
+6. Negocio contactado antes desde el mismo teléfono (botón «Llamar») › la reseña se publica al tocar «Enviar código» sin pedir código y sale «Sin cuenta, contactó al negocio».
+7. Perfil de un profesional › Reseñas › mismo recorrido del paso 1 al 3. Debe publicar sin pasar por el login.
+8. Con un correo que ya tiene cuenta: el código llega con la plantilla «Magic Link» (solo si ya se sincronizó) y la reseña sale con el nombre de ese perfil.
+9. Revisar que ningún texto se corte en el teléfono (correo largo en «Le enviamos un código…»).
+10. Inglés (/en): mismos pasos, textos «Send code», «Enter the code», «Resend code», «Change email».
+
+Specs que hay que actualizar:
+- tests/e2e/pro-dir-claims-reviews.spec.ts (bloque «Guest»): ya no existe `input[autocomplete="name"]` (ahora `[data-review-first-name]`, `[data-review-last-name]`, `[data-review-email]`), el botón sin sesión es «Enviar código» y sin contacto ya no sale «contacte primero al negocio»: pasa al paso del código (`[data-review-code-step]`). Después del contacto, «Enviar código» publica directo.
+- Cualquier spec que espere el nombre completo de quien reseñó en fichas de negocio o perfiles con el directorio encendido: ahora sale «Nombre I.».
+
+## 2026-12-10 — Íconos por servicio
+
+Qué cambió: cada servicio (280 ids del catálogo y del árbol de grupos) tiene ahora su propio ícono de lucide en `src/lib/data/category-icons.ts`. Antes mostraba el ícono de su grupo, por eso Electricidad, Plomería, Cerrajería, etc. tenían el sillón de Hogar. `categoryIcon(id)` usa ese mapa primero y cae al ícono del grupo solo para categorías personalizadas del admin. `treeServiceIcon` (lista de /servicios con directorio activo) usa el ícono propio del servicio, salvo que la categoría sea una sección de negocios (ahí manda el ícono de la sección). La tarjeta de proyectos usa el ícono del servicio del proyecto. Las fichas de grupo conservan su ícono. Secciones: Salud pasa de corazón a estetoscopio y la subcategoría Sándwiches de huevo frito a sándwich. Tabla completa en `docs/iconos-servicios.md`.
+
+Qué mirar: (1) /servicios y la búsqueda: Electricidad con rayo, Plomería con regadera, Pintura con rodillo, Cerrajería con llave, Mudanzas con camión, Veterinaria con huella; ningún servicio de Hogar con sillón salvo tapicería y muebles. (2) Chips de la portada, tarjetas de proyectos y pines del mapa de un servicio: mismo ícono que en la lista. (3) Mapa de salud: pin con estetoscopio. (4) Que los íconos nuevos se vean claros a 15 px en los pines (Gauge, Frame y Cog son los más abstractos). (5) Servicios con ícono repetido a propósito: Droplets (riego, lavado de vehículos), Hammer (carpintería, ferreterías), Languages (clases de idiomas).

@@ -12,7 +12,8 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 type Block={id:string;title:[string,string];body:[string,string][]};
 const BLOCKS:Block[]=[
  {id:'quien',title:['Quién puede reseñar','Who can write a review'],body:[
-  ['Cualquier persona que haya visitado o contratado al negocio. Con cuenta, la reseña lleva el nombre de su perfil. Sin cuenta, solo si antes contactó al negocio desde ContrataCR en ese mismo dispositivo.','Anyone who visited or hired the business. With an account, the review carries your profile name. Without one, only after contacting the business from ContrataCR on that same device.'],
+  ['Cualquier persona que haya sido cliente: que haya visitado o contratado al negocio o al profesional. No hace falta crear una cuenta: quien no tiene una confirma su correo con un código de 6 números que le enviamos, y la reseña se publica en ese momento.','Anyone who was a customer: who visited or hired the business or the professional. You do not need to create an account: without one, you confirm your email with a 6-digit code we send you, and the review is published right then.'],
+  ['La reseña muestra su nombre y la inicial de su primer apellido, por ejemplo «María R.». Nunca mostramos el apellido completo ni el correo.','The review shows your first name and the initial of your first last name, for example "María R.". We never show the full last name or the email.'],
   ['Una reseña por persona y negocio. Puede editarla cuando quiera; la ficha muestra que fue editada.','One review per person and business. You can edit it at any time; the page shows that it was edited.'],
   ['El dueño o los administradores de un negocio no pueden reseñar su propio negocio.','The owner or managers of a business cannot review their own business.'],
  ]},

@@ -6,6 +6,13 @@ import { UnsavedChangesGuard } from "@/components/dashboard/unsaved-changes-guar
 import { useTranslations } from "next-intl";
 import { AlertCircle, Star, X } from "lucide-react";
 import { SuccessIcon } from "@/components/ui/success-icon";
+import { ReviewEmailCode, enviarCodigoDeResena } from "@/components/reviews/review-email-code";
+
+/**
+ * Respuesta de `enviar` cuando la reseña sin sesión no tiene un contacto previo
+ * que la respalde: la caja pasa entonces a confirmar el correo con un código.
+ */
+export const RESENA_NECESITA_CODIGO = "__resena_necesita_codigo__";
 
 interface LeaveReviewModalProps {
   professionalId: string;
@@ -31,12 +38,21 @@ interface LeaveReviewModalProps {
    * profesionales»): la MISMA caja, pero envía con esta función (devuelve el mensaje de error, o null si se publicó) y
    * no consulta ni guarda nada de /api/reviews. Sin esta prop todo queda como estaba.
    */
-  enviar?: (datos: { rating: number; comment: string; nombre?: string }) => Promise<string | null>;
+  enviar?: (datos: { rating: number; comment: string; nombre?: string; /** La persona acaba de confirmar su correo: ya tiene sesión. */ verificado?: boolean }) => Promise<string | null>;
+  /**
+   * Reseña sin crear cuenta (directorio encendido, dueño 2026-12-10): sin sesión,
+   * la caja pide nombre, apellido opcional y correo; «Enviar código» manda un
+   * código de 6 números y, al confirmarlo, publica la MISMA reseña con la sesión
+   * nueva. Sin esta prop todo queda como estaba (sin sesión se va al login).
+   */
+  verificarCorreo?: boolean;
   /** Pregunta de la caja incrustada cuando no es un profesional («¿Ya visitó este lugar?»). */
   pregunta?: string;
   /** Campos extra justo después de las estrellas (fotos de la reseña de un lugar). */
   extra?: React.ReactNode;
 }
+
+const campo = "w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-3 text-sm text-[#162543] placeholder:text-[#68778d] transition focus:border-[#009FD9] focus:outline-none focus:ring-2 focus:ring-[#009FD9]/20";
 
 const PENDING_REVIEW_KEY_PREFIX = "contratacr:pending-profile-review:";
 
@@ -86,6 +102,7 @@ export function LeaveReviewModal({
   enviar,
   pregunta,
   extra,
+  verificarCorreo = false,
 }: LeaveReviewModalProps) {
   const t = useTranslations("reviewModal");
   const query = projectId
@@ -106,6 +123,13 @@ export function LeaveReviewModal({
   const [success, setSuccess] = useState(false);
   const [isEditing, setIsEditing] = useState(Boolean(initialReview) || Boolean(recordada));
   const [nombre, setNombre] = useState("");
+  const [apellido, setApellido] = useState("");
+  const [correo, setCorreo] = useState("");
+  const [pasoCodigo, setPasoCodigo] = useState(false);
+  const [verificado, setVerificado] = useState(false);
+  const [publicando, setPublicando] = useState(false);
+  const pideCodigo = verificarCorreo && !isAuthenticated && !verificado;
+  const nombreCompleto = [nombre.trim(), apellido.trim()].filter(Boolean).join(" ").replace(/\s+/gu, " ");
   // La reseña propia se consulta al montar. Sin esta espera el cuadro se pintaba
   // vacío ("Dejar tu reseña", 0 estrellas) y saltaba a la reseña existente
   // cuando llegaba la respuesta: eso era el parpadeo.
@@ -256,14 +280,57 @@ export function LeaveReviewModal({
     return () => window.removeEventListener("keydown", handleKey);
   }, [embedded, requestClose]);
 
-  const dirty = !success && (rating !== savedReview.rating || comment !== savedReview.comment || nombre !== "");
+  const dirty = !success && (rating !== savedReview.rating || comment !== savedReview.comment || nombre !== "" || apellido !== "" || correo !== "");
   const discardDraft = () => {
     touched.current = false;
     setRating(savedReview.rating);
     setComment(savedReview.comment);
     setNombre("");
+    setApellido("");
+    setCorreo("");
+    setPasoCodigo(false);
     setError(null);
   };
+
+  function publicada() {
+    setSavedReview({ rating, comment: comment.trim() });
+    setSuccess(true);
+    window.setTimeout(() => { onSuccess?.(); if (!embedded) onClose(); }, 1200);
+  }
+
+  /** La reseña con la sesión que acaba de abrir el código. Devuelve el error, o null si se publicó. */
+  async function publicarConSesion(): Promise<string | null> {
+    try {
+      if (enviar) return await enviar({ rating, comment: comment.trim(), verificado: true });
+      const response = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ professionalId, rating, comment: comment.trim(), projectId, contactId }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) return data.error ?? t("errSubmit");
+      guardarReseñaPropia(query, { rating, comment: comment.trim() });
+      return null;
+    } catch {
+      return t("errConnection");
+    }
+  }
+
+  async function alConfirmarCodigo() {
+    setVerificado(true);
+    setPublicando(true);
+    setError(null);
+    const fallo = await publicarConSesion();
+    setPublicando(false);
+    if (fallo) {
+      // La sesión ya quedó abierta: vuelve a la caja con lo escrito y el botón
+      // normal, para corregir y enviar de nuevo sin otro código.
+      setPasoCodigo(false);
+      setError(fallo);
+      return;
+    }
+    publicada();
+  }
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
@@ -275,6 +342,37 @@ export function LeaveReviewModal({
       setError(t("errComment"));
       return;
     }
+    if (pideCodigo) {
+      if (nombre.trim().length < 2) {
+        setError(t("errName"));
+        return;
+      }
+      const email = correo.trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/u.test(email)) {
+        setError(t("errEmail"));
+        return;
+      }
+      setError(null);
+      setLoading(true);
+      try {
+        if (enviar) {
+          // Quien ya contactó al negocio desde este dispositivo publica como
+          // antes, sin código; solo si no hay contacto se pide el código.
+          const fallo = await enviar({ rating, comment: comment.trim(), nombre: nombreCompleto });
+          if (fallo === null) { publicada(); return; }
+          if (fallo !== RESENA_NECESITA_CODIGO) { setError(fallo); return; }
+        }
+        const errorCodigo = await enviarCodigoDeResena(email, nombreCompleto);
+        if (errorCodigo) { setError(t(errorCodigo)); return; }
+        setCorreo(email);
+        setPasoCodigo(true);
+      } catch {
+        setError(t("errConnection"));
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
     if (enviar) {
       if (pedirNombre && nombre.trim().length < 2) {
         setError(t("errName"));
@@ -283,7 +381,7 @@ export function LeaveReviewModal({
       setError(null);
       setLoading(true);
       try {
-        const fallo = await enviar({ rating, comment: comment.trim(), ...(pedirNombre ? { nombre: nombre.trim() } : {}) });
+        const fallo = await enviar({ rating, comment: comment.trim(), ...(pedirNombre ? { nombre: nombre.trim() } : {}), ...(verificado ? { verificado: true } : {}) });
         if (fallo) { setError(fallo); return; }
         setSavedReview({ rating, comment: comment.trim() });
         setSuccess(true);
@@ -325,7 +423,7 @@ export function LeaveReviewModal({
       }
       return;
     }
-    if (!isAuthenticated) {
+    if (!isAuthenticated && !verificado) {
       try {
         window.sessionStorage.setItem(
           pendingReviewKey,
@@ -387,6 +485,16 @@ export function LeaveReviewModal({
       </div>
       <p className="text-center text-sm text-[#6b7280]">{t("thanksSub")}</p>
     </div>
+  ) : pasoCodigo ? (
+    <div className={embedded ? "rounded-2xl border border-[#dbe7ef] bg-white p-3.5 shadow-[0_10px_26px_-24px_rgba(15,23,42,0.55)] sm:p-4" : "px-6 py-5"}>
+      <ReviewEmailCode
+        email={correo}
+        fullName={nombreCompleto}
+        publishing={publicando}
+        onVerified={() => void alConfirmarCodigo()}
+        onChangeEmail={() => { setPasoCodigo(false); setError(null); }}
+      />
+    </div>
   ) : (
     <form onSubmit={handleSubmit} className={`flex flex-col ${embedded ? "gap-3 rounded-2xl border border-[#dbe7ef] bg-white p-3.5 shadow-[0_10px_26px_-24px_rgba(15,23,42,0.55)] sm:p-4" : "gap-4 px-6 py-5"}`}>
       {embedded && (
@@ -438,7 +546,26 @@ export function LeaveReviewModal({
       </div>}
       {/* Sin cuenta se pide el nombre y nada más: es lo único que hace falta
           para que la reseña se pueda leer. */}
-      {pedirNombre && (!embedded || rating > 0) && (
+      {/* Sin sesión y con el directorio encendido: nombre, apellido opcional y
+          correo, que se confirma con un código (nunca se habla de «cuenta»). */}
+      {pideCodigo && (!embedded || rating > 0) && (
+        <div className="flex flex-col gap-3" data-review-verify-fields>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-[#374151]"><EtiquetaObligatoria>{t("firstNameLabel")}</EtiquetaObligatoria></span>
+            <input type="text" value={nombre} onChange={(event) => { touched.current = true; setNombre(event.target.value); }} aria-required maxLength={60} autoComplete="given-name" data-review-first-name className={campo} />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-[#374151]">{t("lastNameLabel")}</span>
+            <input type="text" value={apellido} onChange={(event) => { touched.current = true; setApellido(event.target.value); }} maxLength={60} autoComplete="family-name" data-review-last-name className={campo} />
+          </label>
+          <label className="block">
+            <span className="mb-1.5 block text-sm font-medium text-[#374151]"><EtiquetaObligatoria>{t("emailLabel")}</EtiquetaObligatoria></span>
+            <input type="email" inputMode="email" value={correo} onChange={(event) => { touched.current = true; setCorreo(event.target.value); }} aria-required maxLength={254} autoComplete="email" autoCapitalize="none" spellCheck={false} placeholder={t("emailPlaceholder")} data-review-email className={campo} />
+          </label>
+          <p className="text-xs text-[#68778d]">{t("verifyHelp")}</p>
+        </div>
+      )}
+      {pedirNombre && !pideCodigo && (!embedded || rating > 0) && (
         <div>
           <p className="mb-1.5 text-sm font-medium text-[#374151]"><EtiquetaObligatoria>{t("nameLabel")}</EtiquetaObligatoria></p>
           <input
@@ -460,13 +587,14 @@ export function LeaveReviewModal({
           {error}
         </div>
       )}
+      {verificado && error && <p className="text-xs text-[#526277]">{t("verifiedRetry")}</p>}
       {(!embedded || rating > 0 || isEditing) && <button type="submit" disabled={loading} className={`bg-[#009FD9] text-sm font-semibold text-white transition hover:bg-[#0089bb] disabled:cursor-not-allowed disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-[#009FD9]/40 ${embedded ? "ml-auto min-w-[146px] rounded-xl px-5 py-2.5" : "w-full rounded-xl px-4 py-3"}`}>
         {loading ? (
           <span className="flex items-center justify-center gap-2">
             <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
             {t("sending")}
           </span>
-        ) : isEditing ? t("submitUpdate") : t("submitNew")}
+        ) : pideCodigo ? t("sendCode") : isEditing ? t("submitUpdate") : t("submitNew")}
       </button>}
       {!embedded && <button type="button" onClick={requestClose} className="text-sm font-medium text-[#6b7280] transition hover:text-[#162543]">{t("skip")}</button>}
     </form>

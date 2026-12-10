@@ -30,7 +30,6 @@ import {
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
-import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { Modal } from "@/components/ui/modal";
 import { VerificationInfo } from "@/components/ui/verification-info";
@@ -1152,11 +1151,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 {yelpOn && (() => {
                   // Chips del teléfono (2026-12-09): solo los canales que existen.
                   const chip = "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f1f4f8] px-4 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#e6ecf2]";
-                  const llamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
                   const nombre = getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop;
                   // 2026-12-10 (owner): no repeats. WhatsApp and «Cotizar» are in the bottom strip, «Más información» is a tab
                   // and Compartir is in «…»: only what is nowhere else stays — Llamar (when the strip shows Cotizar) and the website.
-                  const llamarAqui = llamar && !!servicioElegido && acceptsRequests(servicioElegido);
+                  // Llamar now lives in the bottom strip next to «Solicitar cotización» (2026-12-10): not repeated here.
+                  const llamarAqui = false as boolean;
                   // Owner 2026-12-10 («Sitio web sale dos veces»): the website and every social link live ONLY here, as labeled chips in
                   // one sideways row (clearer than bare icons); the icon row of the contact block is hidden on phones.
                   if (!llamarAqui && !redesDelProfesional.length) return null;
