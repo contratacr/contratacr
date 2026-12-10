@@ -158,9 +158,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   ...flag('reservations',t('Acepta reservas','Takes reservations'),stats?.reservations??0,1),
   ...flag('atm',t('Con cajero','With ATM'),stats?.atm??0),
   ...flag('public',section==='educacion'?t('Pública (MEP)','Public (MEP)'):t('CCSS','CCSS (public)'),stats?.public??0),
-  // 2026-11-29: places with an active promotion today (dir_place_offers, migration 603); every place section. Named
-  // «Promociones» like the rest of the app (verify-vocabulario: Ofertas → Promociones).
-  {key:'offers',label:t('Promociones','Promotions'),href:link({offers:on('offers')?undefined:'1'}),active:on('offers')},
+  // «Promociones» (603) only while it is on (owner 2026-12-09: almost no business publishes promotions, so the chip
+  // mostly led to an empty page, e.g. in Bancos). Bring it back per section once there are places with promotions.
+  ...(on('offers')?[{key:'offers',label:t('Promociones','Promotions'),href:link({offers:undefined}),active:true}]:[]),
  ];
  // The map's floating pill is «Abierto ahora» (not the first chip: «Cerca de mí» needs the position flow of the chip row).
  const openNowToggle=toggles.find(x=>x.key==='open-now');
@@ -194,8 +194,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   brand:section==='bancos'?t('Banco','Bank'):section==='supermercados'?t('Cadena','Chain'):t('Marca','Brand')};
  const panelMenus=menus.filter(m=>m.key!=='province').map(m=>({...m,title:groupTitles[m.key]??m.label}));
  // Phones (owner 2026-12-09): no combined panel; what only its form offered (24 horas, price range) is a chip of its own.
- // «Abierto 24 horas» only where hours are known (same rule as «Abierto ahora»), or when it is on.
- const sheetMore={toggles:openNowUseful(stats)||on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[],
+ // «Abierto 24 horas» only while it is on («Abierto ahora» covers it, owner 2026-11-26).
+ const sheetMore={toggles:on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[],
   priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null};
  const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={variant==='sheet'?menus.map(m=>({...m,title:groupTitles[m.key]})):menus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} more={variant==='sheet'?sheetMore:undefined}/>;
  // With a map area the map stays even without results, so the person can move it and search again.
@@ -235,18 +235,19 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
       {!page.ok
        ?<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>
        :items.length===0
-        ?<div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
+        ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
           <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>
           <p className="mt-1 text-sm text-[#526277]">{t('Pruebe con menos filtros u otra zona.','Try fewer filters or another area.')}</p>
           {area&&<a href={link({bbox:undefined})} data-empty-remove="area" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Buscar en todo el país','Search the whole country')}</a>}
           {on('openNow')&&activeFilters>1&&<a href={link({openNow:undefined})} data-empty-remove="open-now" className="mt-4 mr-2 inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-sm font-bold text-[#162543] hover:border-[#009FD9]">{t('Quitar "Abierto ahora"','Remove "Open now"')}</a>}
           {activeFilters>0&&<a href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</a>}
-          <AddListingCard kind="business" locale={locale} className="-mx-6 -mb-10 mt-8 rounded-b-2xl border-t border-[#e5e7eb] text-left lg:hidden"/>
          </div>
+         {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
+         <div className="-mx-4 border-t border-[#eef2f6] lg:hidden"><AddListingCard kind="business" locale={locale}/></div></>
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
           {places.map((item,n)=><Fragment key={item.key}>
            <li className="ccr-search-card-slot min-w-0"><PlaceCard item={item} locale={locale} rank={n+1} extra={extras[item.slug]??null}/></li>
-           {/* Phones (owner 2026-12-09): «¿No encuentra su negocio?» after the 5th result, or the last of a shorter list. */}
+           {/* Phones (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list. */}
            {n===Math.min(5,places.length)-1&&<li className="ccr-search-card-slot min-w-0 lg:hidden"><AddListingCard kind="business" locale={locale}/></li>}
           </Fragment>)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}

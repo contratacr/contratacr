@@ -86,7 +86,8 @@ export const ChipSheet=Sheet;
 /** Horizontally scrollable chip row of the phone results sheet. */
 export function ChipRow({label,kind,children}:{label:string;kind:string;children:ReactNode}){
  return <Carril className="scrollbar-none flex w-full min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5" role="group" ariaLabel={label}>
-  <div className="flex w-max min-w-full items-center justify-start gap-1.5" data-chip-row={kind}>{children}</div>
+  {/* Phones (owner 2026-12-09, «que no se corte el último»): the chips wrap to a second line instead of running off the edge. */}
+  <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-1.5 lg:w-max lg:min-w-full lg:flex-nowrap" data-chip-row={kind}>{children}</div>
  </Carril>;
 }
 

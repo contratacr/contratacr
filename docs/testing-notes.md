@@ -827,3 +827,8 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 ## 2026-12-09 · Mapa y portada más limpios
 - Mapa (teléfono): el botón de ubicación (ahora ícono de mira, no flecha) aparece solo junto a «Buscar en esta zona» y se oculta con él.
 - Portada (directorio): sin recuadro oscuro, sin subtítulo y sin enlace de solicitud; solo «Lo que necesita, cerca de usted» y el buscador sobre las fotos que pasan, con sombra suave abajo.
+
+## 2026-12-09 · Filtros útiles por categoría
+- Secciones de negocios: «Promociones» y «Abierto 24 horas» ya no salen como filtro (solo si ya vienen activos en la URL). Ej.: Bancos y cajeros = Ordenar · Banco · Distancia · Calificación · Abierto ahora · Con cajero (según datos).
+- Teléfono: los filtros pasan a una segunda línea en vez de cortarse en el borde.
+- Sin resultados: el mensaje y debajo, en su propia franja, la tarjeta «¿Ofrece este servicio?».

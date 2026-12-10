@@ -69,7 +69,7 @@ export function PlaceResultsMobile({results,locale,query,nearText,entries}:{resu
    {row.place
     ?<div className="ccr-search-card-slot min-w-0"><PlaceResultRow item={row.place} extra={extras[row.place.slug]??null} rank={i+1} locale={locale}/></div>
     :row.node}
-   {/* «¿No encuentra su negocio?» after the 5th result (or the last one of a shorter list), in its own band; numbering is unaffected. */}
+   {/* «¿Ofrece este servicio?» after the 5th result (or the last one of a shorter list), in its own band; numbering is unaffected. */}
    {i===Math.min(ADD_CARD_AFTER,rows.length)-1&&<div className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></div>}
   </Fragment>)}</div>
   {results.total>items.length&&<p className="pt-4 text-center"><Link href={results.sectionHref} className="text-[14px] font-extrabold text-[#007fae]">{t(`Ver los ${results.total.toLocaleString('es-CR')} resultados`,`See all ${results.total.toLocaleString('en-US')} results`)}</Link></p>}
