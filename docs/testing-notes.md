@@ -1351,3 +1351,5 @@ Pruebas por actualizar (no se editaron):
 - «Ver todo en {provincia o cantón}»: los negocios ahora salen siempre junto a los profesionales (antes a veces no alcanzaba el tiempo).
 
 - Reseñas (perfiles y negocios): como en producción más el gráfico de estrellas. Se ocultaron ordenar, buscar en reseñas, filtro por estrellas, «Útil» y las reacciones (REVIEW_EXTRAS). Specs de «Útil», orden o reacciones: actualizar o saltar.
+
+- Carril «Más … cerca» (negocios y perfiles), en teléfono: la tarjeta queda centrada, con la anterior y la siguiente asomadas a los lados.

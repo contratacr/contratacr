@@ -22,7 +22,7 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
  if(!places.length)return null;
  void sectionPath;void moreHref;
  return <section aria-labelledby="place-similar" data-similar-places={places.length} className="-mx-4 sm:-mx-4">
-  <ScrollRow title={<h2 id="place-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{title}</h2>} prevLabel={t('Anteriores','Previous')} nextLabel={t('Siguientes','Next')}>
+  <ScrollRow center title={<h2 id="place-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{title}</h2>} prevLabel={t('Anteriores','Previous')} nextLabel={t('Siguientes','Next')}>
    {places.map(({item,photo})=>{
     const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
     const area=item.address.adminArea2??item.address.adminArea1??null,distance=item.distanceKm!=null&&item.distanceKm<0.1?(en?'very close':'muy cerca'):formatDistance(item.distanceKm,en);

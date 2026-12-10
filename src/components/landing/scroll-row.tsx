@@ -6,7 +6,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
  * A horizontal row that slides. Owner 2026-11-26: the arrows sit on the title row, top right (not over the cards), on
  * phones and computers; each one dims at its end of the row.
  */
-export function ScrollRow({ children, title, prevLabel, nextLabel }: { children: ReactNode; title: ReactNode; prevLabel: string; nextLabel: string }) {
+export function ScrollRow({ children, title, prevLabel, nextLabel, center = false }: { children: ReactNode; title: ReactNode; prevLabel: string; nextLabel: string; /** Phones: one card at a time, centred, with the neighbours peeking on both sides. */ center?: boolean }) {
   const ref = useRef<HTMLUListElement>(null);
   const [edge, setEdge] = useState({ start: true, end: false });
   useEffect(() => {
@@ -50,7 +50,7 @@ export function ScrollRow({ children, title, prevLabel, nextLabel }: { children:
           </div>
         )}
       </div>
-      <ul ref={ref} className="relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">{children}</ul>
+      <ul ref={ref} className={`relative flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden${center ? " max-sm:scroll-px-0 max-sm:px-[11%] max-sm:[&>li]:w-full max-sm:[&>li]:max-w-none max-sm:[&>li]:snap-center" : ""}`}>{children}</ul>
     </div>
   );
 }
