@@ -844,3 +844,14 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 ## 2026-12-09 · Portada sin titular
 - Directorio: sobre las fotos solo queda la etiqueta de la foto y el buscador («¿Qué servicio está buscando?»); el titular queda solo para lectores de pantalla. Revisar que el buscador no quede pegado a la etiqueta.
 - PENDIENTE antes de prod: tests/e2e/instant-load.ts y carga-inmediata-cases.ts buscan un titular visible de portada; con directorio ya no hay (ajustar a medir el buscador).
+## 2026-12-09 · Demostración pública de Pro (solo test)
+- Bandera nueva `PRO_DEMO_ENABLED` (y `NEXT_PUBLIC_PRO_DEMO_ENABLED`), además de `PRO_ENABLED`: encendida solo en los Workers de test (`cloudflare-compatibility.yml`). En producción no aparece nada y `POST /api/pro/demo` da 404.
+- Sin sesión, `/herramientas` (lista y cada grupo) muestra el recuadro con el botón «Ver la versión Pro de demostración». Al tocarlo entra a `/dashboard/pro` como la empresa de ejemplo (`demo-pro@contratacr.test`, la misma del seed `scripts/pro/demo`), sin contraseña.
+- Sin sesión, abrir una herramienta Pro (por ejemplo `/dashboard/pro` o `/dashboard/profesional?tab=pro_agenda`) lleva al login; ahí aparece el mismo recuadro debajo del título. Con un `redirect` que no es de Pro, el login no lo muestra.
+- En la sesión de demostración, cada página de `/dashboard` muestra arriba la franja «Está viendo una demostración. Los cambios se borran cada noche.» con «Salir de la demostración». Revisar que no la tape la cabecera fija en teléfono y escritorio y que el texto se lea completo a 320 px. Salir cierra solo esa sesión y vuelve a `/herramientas`.
+- En la demostración se puede editar (clientes, proyectos, presupuestos, facturas, agenda), pero se bloquea con un aviso (403 `pro_demo_blocked`): enviar correos, invitaciones, enlaces públicos, marketing, firma electrónica, enlaces de pago, conectores, equipo y cualquier cambio de la cuenta (contraseña, correo, borrar cuenta). Comprobar que esas acciones muestran el error y no envían nada.
+- Dos personas a la vez en la demostración pueden ver «conflicto de versión» al guardar el mismo dato: es esperado.
+- Pendiente: el borrado nocturno todavía no existe; hasta entonces lo que agregue un visitante queda guardado.
+
+## 2026-12-09 · Filtros en una fila deslizable
+- Teléfono, todas las búsquedas (negocios, secciones y profesionales): los filtros van en UNA fila que se desliza de lado y llega al borde de la pantalla; el último se ve cortado a propósito para indicar que hay más. Al final queda margen de 16 px.

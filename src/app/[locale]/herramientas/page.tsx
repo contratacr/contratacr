@@ -7,6 +7,8 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
+import { PRO_DEMO_ENABLED } from "@/lib/pro/demo";
+import { ProDemoEntry } from "@/components/pro/pro-demo-entry";
 import { TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, isToolsGroupId, toolsCatalog } from "@/lib/pro/tools-catalog";
 
 // Herramientas (owner, 2026-11-26): five groups by what the person wants to do (not by how the panel is built); a group
@@ -22,9 +24,9 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: `${en ? TOOLS_TITLE.en : TOOLS_TITLE.es} | ContrataCR`, robots: { index: false, follow: false } };
 }
 
-export default async function ToolsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ grupo?: string }> }) {
+export default async function ToolsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ grupo?: string; demo?: string }> }) {
   if (!PRO_ENABLED) notFound();
-  const [{ locale }, { grupo }] = await Promise.all([params, searchParams]);
+  const [{ locale }, { grupo, demo }] = await Promise.all([params, searchParams]);
   const en = locale === "en";
   const prefix = en ? "/en" : "";
   const grupoValido = isToolsGroupId(grupo) ? grupo : null;
@@ -38,6 +40,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
       {open ? <SectionHeaderTitle title={open.label} fallbackHref="/herramientas" tambienEnLaWeb /> : <SectionHeaderTitle title={title} raiz tambienEnLaWeb />}
       <main id="contenido" className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4">
         <h1 className="sr-only">{open ? open.label : title}</h1>
+        {PRO_DEMO_ENABLED ? <ProDemoEntry en={en} error={demo === "error"} /> : null}
         {open ? (
           <section data-tools-group={open.id}>
             {/* Desktop only: on phones the bar is «← group» and already goes back. */}

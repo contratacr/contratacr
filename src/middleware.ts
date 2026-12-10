@@ -2,6 +2,7 @@ import { iosAppStoreFallback } from "@/lib/mobile/ios-app-entry";
 import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
 import { PRO_ENABLED, isProOnlyPath } from "@/lib/pro/enabled";
+import { PRO_DEMO_ENABLED, isDemoBlockedWrite, isDemoSession } from "@/lib/pro/demo";
 import { proJobCanonicalPath, proJobRoutePath } from "@/lib/pro/job-route";
 import { MIDDLEWARE_PRINT_ROUTES, PRINT_NONCE_HEADER, newPrintNonce, printContentPolicy } from "@/lib/pro/print-csp";
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
@@ -177,6 +178,9 @@ export async function middleware(request: NextRequest) {
 
   if (pathname.startsWith("/api/")) {
     if (isUnsafeLocalProductionWrite(request)) return unsafeLocalProductionWriteResponse();
+    // Public Pro demo (test only, src/lib/pro/demo.ts): the shared demo session cannot send anything out or change the account.
+    if (PRO_DEMO_ENABLED && isDemoBlockedWrite(request.method, pathname) && isDemoSession(request.cookies.getAll()))
+      return conCabecerasDeSeguridad(NextResponse.json({ error: "En la demostración no se envían mensajes, invitaciones ni enlaces y no se cambia la cuenta. Cree su propia cuenta para usar esta función." , code: "pro_demo_blocked" }, { status: 403, headers: { "Cache-Control": "no-store" } }));
     const mfaResponse = await enforceApiMfa(request);
     // Round 7C: company team roles. One gate for every /api/pro request (role → capability →
     // SQL helper); it also strips forged workspace headers. API requests forward the

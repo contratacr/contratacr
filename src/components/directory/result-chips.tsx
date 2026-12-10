@@ -85,9 +85,10 @@ export const chipClass=(active:boolean)=>active?`${pill} border-[#009FD9] bg-[#0
 export const ChipSheet=Sheet;
 /** Horizontally scrollable chip row of the phone results sheet. */
 export function ChipRow({label,kind,children}:{label:string;kind:string;children:ReactNode}){
- return <Carril className="scrollbar-none flex w-full min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5" role="group" ariaLabel={label}>
-  {/* Phones (owner 2026-12-09, «que no se corte el último»): the chips wrap to a second line instead of running off the edge. */}
-  <div className="flex w-full min-w-0 flex-wrap items-center justify-start gap-1.5 lg:w-max lg:min-w-full lg:flex-nowrap" data-chip-row={kind}>{children}</div>
+ return <Carril className="scrollbar-none flex min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:pl-4 max-lg:scroll-pl-4 lg:w-full" role="group" ariaLabel={label}>
+  {/* Owner 2026-12-09: one row that scrolls sideways; on phones it runs to the screen edge so the last chip shows cut,
+      which tells the person there is more to swipe (and the row ends with the same 16 px margin). */}
+  <div className="flex w-max min-w-full items-center justify-start gap-1.5 max-lg:pr-4" data-chip-row={kind}>{children}</div>
  </Carril>;
 }
 

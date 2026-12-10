@@ -1054,8 +1054,9 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       </button>
     );
     return (
-      <Carril className="scrollbar-none flex w-full min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5" role="group" ariaLabel={t("filters.title")}>
-        <div className="flex w-max min-w-full items-center justify-start gap-1.5" data-chip-row="professionals">
+      <Carril className="scrollbar-none flex min-w-0 items-center overflow-x-auto overflow-y-visible pb-0.5 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:pl-4 max-lg:scroll-pl-4 lg:w-full" role="group" ariaLabel={t("filters.title")}>
+        {/* Owner 2026-12-09: one sideways row to the screen edge; the last chip shows cut so the swipe is evident. */}
+        <div className="flex w-max min-w-full items-center justify-start gap-1.5 max-lg:pr-4" data-chip-row="professionals">
           <button type="button" data-chip="sort" aria-haspopup="dialog" onPointerDown={onPointerDownChip} onClick={alTocarChip(() => setOpenChip("sort"))} className={chip(sortOn)}>
             <span>{sortOn ? `${sortTitle}: ${sortLabel}` : sortTitle}</span>{caret}
           </button>
