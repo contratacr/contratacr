@@ -3,8 +3,8 @@
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Loader2, Navigation } from "lucide-react";
-import { LOCATE_ME_EVENT, MAP_USER_MOVED_EVENT } from "@/lib/maps/user-location";
+import { Loader2, LocateFixed } from "lucide-react";
+import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
@@ -259,7 +259,6 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
   const [areaSearching, setAreaSearching] = useState(false);
   const [searchAreaVisible, setSearchAreaVisible] = useState(false);
   // The person moved the map: the square «locate me» button shows beside «Buscar en esta zona» (Yelp).
-  const [mapMoved, setMapMoved] = useState(false);
   // The server and the first client render must use the exact same geometry.
   // Viewport-derived snap points are applied only after hydration, then kept in
   // sync when rotation or DevTools changes the available height.
@@ -311,15 +310,9 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
     if (typeof window === "undefined") return;
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     listRef.current?.scrollTo({ top: 0, left: 0, behavior: "instant" });
-    const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); setMapMoved(false); });
+    const frame = window.requestAnimationFrame(() => { setAreaSearching(false); setSearchAreaVisible(false); });
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
-
-  useEffect(() => {
-    const onMoved = () => setMapMoved(true);
-    window.addEventListener(MAP_USER_MOVED_EVENT, onMoved);
-    return () => window.removeEventListener(MAP_USER_MOVED_EVENT, onMoved);
-  }, []);
 
   // The single-line mobile header (in the navbar) hosts the "Filtros" icon button, which
   // dispatches `ccr:open-filters`; the drawer's in-card X dispatches `ccr:close-filters`.
@@ -773,11 +766,10 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
           </div>
         )}
         {/* Yelp (2.png): after the person pans or zooms, a white rectangular «Buscar en esta zona» under the search card
-            and, right beside it, a square button of the same height that recentres on the blue dot (it asks for the
-            location only when tapped). Hidden while dragging and when the sheet is full (the map is covered). */}
-        {(searchAreaVisible || mapMoved) && !dragging && snapIndex(heightFr, currentSnapPoints) < currentSnapPoints.length - 1 && (
+            and, right beside it, a square crosshair button of the same height that recentres on the blue dot (it asks for
+            the location only when tapped). Both appear and hide together (owner 2026-12-09: never the locate button alone). Hidden while dragging and when the sheet is full (the map is covered). */}
+        {searchAreaVisible && !dragging && snapIndex(heightFr, currentSnapPoints) < currentSnapPoints.length - 1 && (
         <div className={`ccr-search-area-pill pointer-events-none fixed inset-x-0 ${soloMapa ? "top-[calc(env(safe-area-inset-top)+138px)]" : "top-[calc(var(--ccr-native-header-height,124px)+0.75rem)]"} z-40 flex justify-center gap-2 px-4 lg:hidden`}>
-          {searchAreaVisible && (
           <button
             type="button"
             data-search-this-area
@@ -795,7 +787,6 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
                 : locale === "en" ? "Search this area" : "Buscar en esta zona"}
             </span>
           </button>
-          )}
           <button
             type="button"
             data-locate-me
@@ -803,7 +794,7 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             aria-label={locale === "en" ? "Center on my location" : "Centrar en mi ubicación"}
             className="pointer-events-auto grid min-h-9 w-9 shrink-0 place-items-center self-stretch rounded-[5px] bg-white text-[#0a7cff] shadow-[0_1px_6px_rgba(15,23,42,0.22)]"
           >
-            <Navigation className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
+            <LocateFixed className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
           </button>
         </div>
         )}

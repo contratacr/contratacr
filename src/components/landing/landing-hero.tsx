@@ -774,6 +774,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* Directory on: the slides replace the professional photos (FotoDeFondo is not rendered, so its photo is not preloaded). */}
       {conSlides ? <HeroSlidePhotos slides={slides!} rotation={rotacion} /> : <FotoDeFondo soloPc={soloPc} />}
       {/* Story-style progress bars along the top of the photo (under the navbar), in the first HTML. */}
+      {/* Directory on (owner 2026-12-09, «demasiado texto»): no box; a soft bottom shade keeps the headline and search readable. */}
+      {conSlides && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[62%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />}
       {conSlides && <HeroSlideBars slides={slides!} rotation={rotacion} className="absolute inset-x-3 top-1 z-20 sm:inset-x-6 lg:inset-x-[10%] lg:top-2" />}
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
       <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0", conSlides && "pointer-events-none")}>
@@ -781,13 +783,13 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {conSlides && <HeroSlideChips slides={slides!} rotation={rotacion} className="mb-3" />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
       {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
-      <div className={cn("ccr-hero-entra rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto bg-black/45" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
+      <div className={cn("ccr-hero-entra rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
       <div className="relative mx-auto max-w-3xl pb-3.5 text-center sm:pb-7 lg:mx-0 lg:text-left">
         <div>
         {conSlides ? (
-          // Directory on (owner 2026-12-09): ONE fixed headline that sells the company; the slides only change the photo
-          // and its caption chip, so there are not two changing texts competing.
+          // Directory on (owner 2026-12-09): only a short headline and the search over the moving photos (no subline,
+          // no request link, no box); the slides change the photo and its caption chip.
           <>
             <h1
               className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
@@ -796,7 +798,6 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
             >
               {t("titularDirectorio")}
             </h1>
-            <p className="mt-1.5 text-[14px] font-medium leading-snug text-white drop-shadow sm:mt-2 sm:text-[17px]" data-hero-subtitulo="">{t("subtituloDirectorio")}</p>
           </>
         ) : (
         <h1
@@ -911,13 +912,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
 
         </form>
         {/* La otra forma de conseguir quien te ayude, en una línea: pedirlo y que te escriban. */}
-        {conSlides ? (
-          // Directory on (owner 2026-12-09): requests are little used, so only a small secondary text link (it wraps, never cut).
-          <p className="mt-3 text-center text-[12.5px] font-medium text-white drop-shadow sm:text-[13.5px] lg:text-left" data-hero-solicitud="">
-            {t("prefiereEscriban")}{" "}
-            <Link href="/publicar-solicitud" className="font-semibold text-white underline decoration-white/60 underline-offset-4 hover:decoration-[#7fd3f7]">{t("publiqueSolicitud")}</Link>
-          </p>
-        ) : (
+        {!conSlides && (
         <p className={cn("mt-3 text-center whitespace-nowrap text-[12.5px] font-semibold sm:text-[14px] text-white/90 drop-shadow lg:text-left")}>
           {t("pidePrefijo")}{" "}
           <Link href="/publicar-solicitud" className="font-extrabold text-white underline decoration-[#7fd3f7] decoration-2 underline-offset-4">{t("pideEnlace")}</Link>

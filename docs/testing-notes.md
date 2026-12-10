@@ -823,3 +823,7 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Tarjeta única «¿Ofrece este servicio?»
 - En resultados de negocios y de profesionales (teléfono) la tarjeta dice siempre «¿Ofrece este servicio?» → «Crear mi perfil», que abre /registro?paso=profesional (elegir Profesional o Negocio). Ya no existe «¿No encuentra su negocio?».
+
+## 2026-12-09 · Mapa y portada más limpios
+- Mapa (teléfono): el botón de ubicación (ahora ícono de mira, no flecha) aparece solo junto a «Buscar en esta zona» y se oculta con él.
+- Portada (directorio): sin recuadro oscuro, sin subtítulo y sin enlace de solicitud; solo «Lo que necesita, cerca de usted» y el buscador sobre las fotos que pasan, con sombra suave abajo.
