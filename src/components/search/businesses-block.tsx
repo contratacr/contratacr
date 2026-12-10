@@ -46,3 +46,27 @@ export async function loadCategoryBusinessMix(categoryId:string,groupId:string|u
  })().catch(()=>null);
  return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),1800))]);
 }
+
+/**
+ * «Ver todo en {provincia}» (owner 2026-12-10): a province with no service picked lists professionals AND businesses.
+ * The best-rated places of a few everyday sections in that province, interleaved, like the service mix above.
+ */
+const ZONE_SECTIONS=['restaurantes','farmacias','supermercados','cafes','talleres','belleza'] as const;
+export async function loadZoneBusinessMix(sections:readonly string[],locale:string,location:DirectoryLocation):Promise<BusinessMix|null>{
+ const work=(async()=>{
+  const picked=ZONE_SECTIONS.filter(s=>sections.includes(s));
+  const pages=await Promise.all(picked.map(async section=>{
+   const base=directorySectionHref(section,'',location);
+   const params=Object.fromEntries(new URLSearchParams(base.split('?')[1]??'')) as Record<string,string>;
+   params.limit='3';
+   const page=await loadDirectorySearch(section as Parameters<typeof loadDirectorySearch>[0],params).catch(()=>null);
+   return page&&page.ok?page.result.items.filter((i):i is PlaceSearchItem=>i.kind==='place').slice(0,3):[];
+  }));
+  const items:PlaceSearchItem[]=[];
+  for(let r=0;r<3;r++)for(const list of pages){const it=list[r];if(it&&items.length<SHOWN*2)items.push(it);}
+  if(!items.length)return null;
+  const extras=await placeCardExtras(items.map(i=>i.slug));
+  return {section:'zona',label:locale==='en'?'Businesses':'Negocios',href:'',total:items.length,items,extras};
+ })().catch(()=>null);
+ return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),1800))]);
+}

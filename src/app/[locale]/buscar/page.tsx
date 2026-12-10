@@ -35,7 +35,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
-import { loadCategoryBusinessMix, matchedBusinessSections } from "@/components/search/businesses-block";
+import { loadCategoryBusinessMix, loadZoneBusinessMix, matchedBusinessSections } from "@/components/search/businesses-block";
 import { directorySectionHref, directorySectionQuery } from "@/lib/search/directory-search";
 import { mergeSectionEntries, withoutDuplicatePros } from "@/lib/directory/section-merge";
 import type { MapProfessional } from "@/components/maps/search-map-panel";
@@ -369,7 +369,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // A business section (a business category or a typed section) is one list instead (sectionEntries below).
   const businessMix = currentPage === 1 && serviceCategory && !businessSection
     ? await loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
-    : null;
+    // «Ver todo en {provincia}»: only a zone, no service and no text → professionals and everyday businesses together.
+    : currentPage === 1 && !serviceCategory && !businessSection && !params.q && selectedProvinceId && mixSections.length
+      ? await loadZoneBusinessMix(mixSections, locale, mixLocation)
+      : null;
   // App results on phones: a search that names a place section ("restaurantes", "farmacias en Heredia") shows the places
   // as the Yelp list (rows, place chips). Desktop keeps the mixed list below; services keep the professional cards.
   const appEnglish = locale === "en";

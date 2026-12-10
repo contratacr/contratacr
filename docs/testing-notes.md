@@ -1235,3 +1235,5 @@ Pruebas e2e a actualizar (no se editaron):
 - Computadora: «Abierto 24 horas» sale solo dentro de Filtros > Horario. Ya no aparece como chip en la fila del título.
 
 - Portada, sección por zona: el título dice «Busque por zona» (en una línea). El botón ahora es «Ver todo en {provincia}» y los textos hablan de negocios y profesionales.
+
+- «Ver todo en {provincia}» (búsqueda por provincia sin servicio): ahora mezcla los profesionales con los negocios mejor calificados de esa provincia (restaurantes, farmacias, supermercados, cafés, talleres y belleza; hasta 3 de cada uno).
