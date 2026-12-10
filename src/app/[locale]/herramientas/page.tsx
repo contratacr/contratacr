@@ -106,15 +106,18 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
                   </Link>
                 </li>
               ))}
+              {/* Same list, same spacing as the free tools (owner 2026-12-10: it looked set apart). */}
+              <li>
+              <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={TOOLS_ROW}>
+                <span className={TOOLS_ROW_ICON}><Briefcase aria-hidden /></span>
+                <span className="flex min-w-0 flex-1 flex-col">
+                  <span className="break-words">{proTitle}</span>
+                  <span className="break-words text-[13px] font-normal text-[#68778d]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
+              </Link>
+              </li>
             </ul>
-            <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={TOOLS_ROW}>
-              <span className={TOOLS_ROW_ICON}><Briefcase aria-hidden /></span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="break-words">{proTitle}</span>
-                <span className="break-words text-[13px] font-normal text-[#68778d]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-            </Link>
           </div>
         )}
       </main>

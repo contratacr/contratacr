@@ -1,4 +1,4 @@
-import { BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Mail, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { proHubGroups } from "@/lib/pro/hub-sections";
 
 // «Herramientas» (owner, 2026-11-26/27): ONE catalogue for the public page (/herramientas, logged out) and the section of
@@ -36,7 +36,7 @@ export function toolsCatalog(en: boolean): ToolsGroup[] {
     byKey.set(i.key, { key: i.key, label: i.label, icon: TOOL_ICONS[i.key] ?? Briefcase, href: `/dashboard/pro?${new URLSearchParams({ tab: i.tab, ...(i.extra ?? {}) }).toString()}` });
   }
   byKey.set("cv", { key: "cv", label: en ? "Resume" : "Currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" });
-  byKey.set("letter", { key: "letter", label: en ? "Cover letter" : "Carta de presentación", icon: FileText, href: "/dashboard/profesional?tab=carta", panelTab: "carta" });
+  byKey.set("letter", { key: "letter", label: en ? "Cover letter" : "Carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" });
   return GROUPS.map((g) => ({ id: g.id, icon: g.icon, label: en ? g.en : g.es, tools: g.keys.flatMap((k) => byKey.get(k) ?? []) })).filter((g) => g.tools.length);
 }
 
@@ -58,7 +58,7 @@ export function freeTools(en: boolean, professional: boolean): ToolsTool[] {
   return [
     ...(professional ? [{ key: "quotes-free", label: en ? "Quotes" : "Cotizaciones", icon: FileSignature, href: "/dashboard/profesional?mode=offer&tab=quotes", panelTab: "quotes" as const }] : []),
     { key: "cv", label: en ? "Create a resume" : "Crear currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
-    { key: "letter", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: FileText, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
+    { key: "letter", label: en ? "Create a cover letter" : "Crear carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
   ];
 }
 /** The Pro groups (everything but the free job-search group, whose tools are listed on their own above). */
