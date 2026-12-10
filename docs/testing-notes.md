@@ -840,3 +840,6 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Pista del buscador de la portada
 - Directorio: el campo vacío dice «Plomeros, farmacias, sodas» (antes «Busque un servicio o negocio»). Revisar a 320 px que se lea completo.
+
+## 2026-12-09 · Portada sin titular
+- Directorio: sobre las fotos solo queda la etiqueta de la foto y el buscador («¿Qué servicio está buscando?»); el titular queda solo para lectores de pantalla. Revisar que el buscador no quede pegado a la etiqueta.

@@ -785,19 +785,14 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
       <div className={cn("ccr-hero-entra rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
-      <div className="relative mx-auto max-w-3xl pb-3.5 text-center sm:pb-7 lg:mx-0 lg:text-left">
+      <div className={cn("relative mx-auto max-w-3xl text-center lg:mx-0 lg:text-left", !conSlides && "pb-3.5 sm:pb-7")}>
         <div>
         {conSlides ? (
           // Directory on (owner 2026-12-09): only a short headline and the search over the moving photos (no subline,
           // no request link, no box); the slides change the photo and its caption chip.
           <>
-            <h1
-              className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
-              style={{ fontSize: "clamp(1.3rem, 5.9vw, 2.6rem)", lineHeight: 1.14 }}
-              data-titular-portada=""
-            >
-              {t("titularDirectorio")}
-            </h1>
+            {/* Owner 2026-12-09: no visible headline, only the photos and the search (the H1 stays for screen readers). */}
+            <h1 className="sr-only" data-titular-portada="">{t("titularDirectorio")}</h1>
           </>
         ) : (
         <h1
