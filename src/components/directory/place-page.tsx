@@ -319,11 +319,12 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const offersSection=slots.offers?<div id="promociones" className="scroll-mt-32">{slots.offers}</div>:null;
  const photosSection=photosBlock?<div id="seccion-fotos" className="scroll-mt-32">{photosBlock}</div>:null;
  const reviewsSection=reviews?<div id="seccion-resenas" className="scroll-mt-32">{slots.reviews??<section id="resenas" className="space-y-3"><h2 className={H2}>{t('Reseñas','Reviews')}</h2><p className={BIZ.sub} data-place-reviews-empty>{t('Todavía no hay reseñas.','No reviews yet.')}</p></section>}</div>:null;
+ // Información first (owner 2026-12-10): hours, location and contact are what most people open a place for.
  const spyTabs:SpyTab[]=[
+  {id:'informacion',label:t('Información','Information')},
   ...(amenitiesSection?[{id:'comodidades',label:t('Comodidades','Amenities')}]:[]),
   ...(offerSection?[{id:'precios',label:offerLabel}]:[]),
   ...(photosSection?[{id:'seccion-fotos',label:t('Fotos','Photos')}]:[]),
-  {id:'informacion',label:t('Información','Information')},
   ...(reviewsSection?[{id:'seccion-resenas',label:t('Reseñas','Reviews')}]:[]),
  ];
 
@@ -455,15 +456,15 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
     <SpyTabs tabs={spyTabs} label={t('Secciones del negocio','Business sections')}/>
     {/* Sections split by a soft grey band on phones (Yelp, owner 2026-12-10), a hairline on computers. */}
     <div className="pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6" data-place-sections>
-     {amenitiesSection}
-     {offerSection}
-     {offersSection}
-     {photosSection}
      <div id="informacion" className="scroll-mt-32 space-y-8" data-place-info>
       <h2 className={cn(H2,'sr-only')}>{t('Información','Information')}</h2>
       {locationTab}
       {infoTab}
      </div>
+     {amenitiesSection}
+     {offerSection}
+     {offersSection}
+     {photosSection}
      {reviewsSection}
     </div>
    </div>

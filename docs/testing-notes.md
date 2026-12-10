@@ -1023,3 +1023,11 @@ Verificar: nada cortado, espaciado correcto entre secciones, la zona de toque de
   - Con cuenta, o como invitado si antes contactó al negocio desde ContrataCR en ese mismo dispositivo.
   - Filtro automático que rechaza insultos, amenazas, enlaces y usuarios de redes.
   - Los reportes van a la cola de revisión del equipo. El negocio no puede borrar reseñas.
+
+## 2026-12-10 — Barra de secciones unida a la cabecera, Información primero, redes en una fila
+- Fichas y perfiles: cuando la barra de secciones queda pegada arriba al hacer scroll, la cabecera pierde su línea y su sombra. Se ve como un solo bloque, con una sola línea debajo de las secciones.
+- Estética de la barra:
+  - Letra un poco más pequeña y en gris. La sección activa va en azul oscuro, más gruesa y subrayada solo bajo la palabra.
+  - Más espacio entre opciones, y un desvanecido a la derecha cuando hay más secciones para deslizar.
+- Fichas de negocio: «Información» (horario, ubicación, contacto) es ahora la primera sección y la primera pestaña. Le siguen Comodidades, Precios/Menú, Fotos y Reseñas.
+- Perfil de profesional (teléfono): el sitio web y las redes salen una sola vez, como botones con nombre en una fila que se desliza («Llamar · Sitio web · Instagram · TikTok…»). Los íconos sueltos de abajo se ocultan en el teléfono. En computadora no cambia nada.

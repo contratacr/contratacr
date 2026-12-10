@@ -10,7 +10,7 @@ import {cn} from '@/lib/utils';
  * `phoneOnly` tabs (and their sections) exist below lg only, e.g. «Contactar» while computers keep the side card.
  */
 export type SpyTab={id:string;label:string;phoneOnly?:boolean};
-const OFFSET=64+52+8;
+const OFFSET=64+48+8;
 export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;className?:string}){
  const [active,setActive]=useState(tabs[0]?.id??'');
  const rail=useRef<HTMLDivElement>(null);
@@ -42,6 +42,19 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
   };
   document.addEventListener('click',onClick);return()=>document.removeEventListener('click',onClick);
  },[]);
+ // Pinned under the app bar (owner 2026-12-10): the bar and the header read as ONE block, so the header's bottom line and
+ // shadow are dropped while this bar is stuck (html[data-ccr-tabs-pegadas], globals.css).
+ const nav=useRef<HTMLElement>(null);
+ useEffect(()=>{
+  const el=nav.current;if(!el)return;
+  const root=document.documentElement;
+  let raf=0;
+  const check=()=>{raf=0;const top=el.getBoundingClientRect().top,stick=parseFloat(getComputedStyle(el).top)||0;
+   if(Math.abs(top-stick)<1.5&&window.scrollY>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');};
+  const on=()=>{if(!raf)raf=requestAnimationFrame(check);};
+  check();window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);
+  return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf);root.removeAttribute('data-ccr-tabs-pegadas');};
+ },[]);
  // Keep the active tab in view inside the horizontal rail.
  useEffect(()=>{
   const btn=rail.current?.querySelector<HTMLElement>(`[data-spy-tab="${CSS.escape(active)}"]`);
@@ -55,12 +68,14 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
   window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-OFFSET+8,behavior:'smooth'});
  };
  if(tabs.length<2)return null;
- return <nav aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
-  <div ref={rail} className="scrollbar-none flex overflow-x-auto px-2 sm:px-4 lg:px-0">
+ // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline
+ // under the word only, more air between tabs; the rail fades at the right edge when more tabs are hidden.
+ return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
+  <div ref={rail} className="scrollbar-none flex gap-1 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_88%,transparent)] sm:px-4 lg:px-0 lg:[mask-image:none]">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
-    className={cn('relative h-[52px] shrink-0 whitespace-nowrap px-3.5 text-[15px] font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
-     active===tab.id?'text-[#162543]':'text-[#6b7280] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {tab.label}<span aria-hidden="true" className={cn('absolute inset-x-2 bottom-0 h-[3px] rounded-t-full bg-[#009FD9] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+    className={cn('relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
+     active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
+    {tab.label}<span aria-hidden="true" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
  </nav>;

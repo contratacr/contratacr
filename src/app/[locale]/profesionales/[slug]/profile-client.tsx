@@ -238,7 +238,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     // One page (directory on): «Más información», the rating, etc. scroll to that section instead of switching.
     if (unaPagina) {
       const el = document.getElementById(`perfil-${next}`);
-      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (64 + 52), behavior: "smooth" });
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - (64 + 48), behavior: "smooth" });
       return;
     }
     if (next === activeTab) return;
@@ -864,6 +864,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
           {redesDelProfesional.map(({ k, href, Icon }) => (
             <a
               key={k}
+              data-pro-social-icon={k}
               href={href as string}
               target="_blank"
               rel="noopener noreferrer"
@@ -876,7 +877,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 locale,
                 metadata: { channel: k },
               })}
-              className="grid h-9 w-9 place-items-center rounded-full border border-[#e5e7eb] text-[#52627a] transition-colors hover:border-[#009FD9] hover:text-[#009FD9]"
+              className={cn("grid h-9 w-9 place-items-center rounded-full border border-[#e5e7eb] text-[#52627a] transition-colors hover:border-[#009FD9] hover:text-[#009FD9]", yelpOn && "max-lg:hidden")}
             >
               <Icon className="h-4 w-4" />
             </a>
@@ -1152,16 +1153,23 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   // Chips del teléfono (2026-12-09): solo los canales que existen.
                   const chip = "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f1f4f8] px-4 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#e6ecf2]";
                   const llamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
-                  const web = redesDelProfesional.find((r) => r.k === "website")?.href;
                   const nombre = getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop;
                   // 2026-12-10 (owner): no repeats. WhatsApp and «Cotizar» are in the bottom strip, «Más información» is a tab
                   // and Compartir is in «…»: only what is nowhere else stays — Llamar (when the strip shows Cotizar) and the website.
                   const llamarAqui = llamar && !!servicioElegido && acceptsRequests(servicioElegido);
-                  if (!llamarAqui && !web) return null;
+                  // Owner 2026-12-10 («Sitio web sale dos veces»): the website and every social link live ONLY here, as labeled chips in
+                  // one sideways row (clearer than bare icons); the icon row of the contact block is hidden on phones.
+                  if (!llamarAqui && !redesDelProfesional.length) return null;
+                  const etiquetaRed: Record<string, string> = { website: enLocale ? "Website" : "Sitio web", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" };
                   return (
                     <div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-0.5 [touch-action:pan-x_pan-y] lg:hidden" data-pro-phone-chips>
                       {llamarAqui && <ContactButton method="phone" professionalId={professional.id} professionalName={nombre} contextTitle={catLabel(servicioElegido)} categoryId={servicioElegido ?? null} source="profile" isOwn={isOwn} onSelfAction={() => undefined} className={`!w-auto !border-0 ${chip}`} label={enLocale ? "Call" : "Llamar"} />}
-                      {web && <a href={web} target="_blank" rel="noopener noreferrer" className={chip} data-pro-chip="website"><Globe className="h-4 w-4 shrink-0" aria-hidden />{enLocale ? "Website" : "Sitio web"}</a>}
+                      {redesDelProfesional.map(({ k, href, Icon }) => (
+                        <a key={k} href={href as string} target="_blank" rel="noopener noreferrer" className={chip} data-pro-chip={k}
+                          onClick={() => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } })}>
+                          <Icon className="h-4 w-4 shrink-0" aria-hidden />{etiquetaRed[k] ?? k}
+                        </a>
+                      ))}
                     </div>
                   );
                 })()}

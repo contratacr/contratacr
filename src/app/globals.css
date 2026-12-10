@@ -2719,3 +2719,7 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
   .best-rated-track { animation: none; }
   .best-rated-card-wrap[aria-hidden="true"] { display: none; }
 }
+
+/* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header
+   drops its own bottom line and scroll shadow while the bar is stuck. */
+html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !important; box-shadow: none !important; }
