@@ -8,11 +8,11 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 
 import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
-import { normalizeText } from "@/lib/data/categories";
+import { getCategoryLabel, normalizeText } from "@/lib/data/categories";
 import { PROVINCES, getCantonById } from "@/lib/data/cr-geography";
 import { rotuloDeCobertura } from "@/lib/search/rotulo-de-cobertura";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { MapPin, Video } from "lucide-react";
 import { SelfActionModal, SELF_MSG } from "./self-action-modal";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
@@ -504,6 +504,12 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // service keeps WhatsApp/Llamar as its contact.
   const servicioCandidato = siteFeatures.directorySections.length > 0 ? (activeCategory || professional.categoryId || "") : "";
   const servicioDeCotizacion = servicioCandidato && acceptsRequests(servicioCandidato) ? servicioCandidato : "";
+  // The profile's services that take requests: with 2+, the form asks which one first (the profile's
+  // «Pida precio y disponibilidad» card, which did that, was removed on 2026-12-10).
+  const uiLocale = useLocale();
+  const serviciosDeCotizacion = (professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [])
+    .filter((id, i, all): id is string => !!id && all.indexOf(id) === i && acceptsRequests(id))
+    .map((id) => ({ id, label: getCategoryLabel(id, uiLocale) || id }));
   const solicitarCotizacion = servicioDeCotizacion ? (
     <SolicitarCotizacion
       professionalId={professional.id}
@@ -511,6 +517,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       saludo={nombreDeSaludo(professional.businessName || professional.fullName, Boolean(professional.businessName))}
       categoryId={servicioDeCotizacion}
       categoryName={categoryName || getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
+      services={serviciosDeCotizacion}
       isOwn={isOwn}
       onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
       className={messageButtonBarClass}

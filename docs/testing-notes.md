@@ -896,3 +896,12 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Al abrirlo en el teléfono: página blanca completa, con una barra arriba que tiene X, el servicio y «1 / N»; debajo, las fotos a todo el ancho, que se pasan deslizando el dedo; miniaturas; y luego el título, el cliente, la fecha y la descripción. Todo baja junto. Ya no hay fondo oscuro difuminado ni la hoja blanca con la rayita.
 - En computadora sigue la ventana de antes.
 - Probar: un caso con 1 foto y otro con 4 o más (deslizar, tocar miniaturas, cerrar con X), y en el app de iPhone revisar que la barra de estado se lea.
+
+## 2026-12-10 — Sin tarjeta «Pida precio y disponibilidad»; formulario de cotización por pasos
+- Perfil (teléfono): se quitó la tarjeta «Pida precio y disponibilidad», porque «Cotizar» ya está fijo abajo.
+- Formulario «Solicitar cotización»: una pregunta por pantalla, con «Paso N de M» y una barra de avance.
+  - Las opciones son filas a todo el ancho con un círculo de marcado. Al tocar una, pasa sola a la siguiente pregunta.
+  - Abajo están «Atrás» y «Siguiente».
+  - Si el perfil tiene 2 o más servicios que reciben solicitudes, el primer paso pregunta «¿Qué servicio necesita?».
+  - El último paso es Detalles: fotos y «¿Algo más?», con «Enviar solicitud».
+- Spec a revisar antes de prod: tests/e2e/pro-solicitudes-propuestas.spec.ts (línea 245; las preguntas ahora salen una por una).

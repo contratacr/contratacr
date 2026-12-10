@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { useLocale } from "next-intl";
-import { FileText } from "lucide-react";
+import { Check, FileText } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/use-auth";
-import { GuidedQuestionsField, RequestPhotosField } from "@/components/projects/guided-request-fields";
-import { missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
+import { RequestPhotosField } from "@/components/projects/guided-request-fields";
+import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
 
@@ -41,6 +41,11 @@ const COPY = {
     notaApp: "Le llega a sus mensajes en ContrataCR. Su teléfono queda privado.",
     notaWhatsapp: "Si este profesional atiende por WhatsApp, abrimos WhatsApp con el mensaje listo. Usted decide si lo envía.",
     cancelar: "Cancelar",
+    servicio: "¿Qué servicio necesita?",
+    siguiente: "Siguiente",
+    atras: "Atrás",
+    paso: (i: number, n: number) => `Paso ${i} de ${n}`,
+    detalles: "Detalles (opcional)",
   },
   en: {
     boton: "Request a quote",
@@ -58,18 +63,25 @@ const COPY = {
     notaApp: "It arrives in their ContrataCR messages. Your phone stays private.",
     notaWhatsapp: "If this professional works through WhatsApp, we open WhatsApp with the message ready. You decide whether to send it.",
     cancelar: "Cancel",
+    servicio: "Which service do you need?",
+    siguiente: "Next",
+    atras: "Back",
+    paso: (i: number, n: number) => `Step ${i} of ${n}`,
+    detalles: "Details (optional)",
   },
 } as const;
 
 const EXTRA_MAX = 300;
 
-export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, isOwn = false, onSelfAction, className, corto = false }: {
+export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
   professionalName: string;
   /** Nombre para saludar en WhatsApp (de pila, o el del negocio). */
   saludo?: string | null;
   categoryId: string;
   categoryName: string;
+  /** The profile's services that take requests (2+ → the form asks which one first). */
+  services?: { id: string; label: string }[];
   isOwn?: boolean;
   onSelfAction?: () => void;
   className?: string;
@@ -98,30 +110,46 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
           saludo={saludo}
           categoryId={categoryId}
           categoryName={categoryName}
+          services={services}
         />
       )}
     </>
   );
 }
 
-function Formulario({ onClose, professionalId, professionalName, saludo, categoryId, categoryName }: {
+function Formulario({ onClose, professionalId, professionalName, saludo, categoryId: categoriaInicial, categoryName: nombreInicial, services = [] }: {
   onClose: () => void;
   professionalId: string;
   professionalName: string;
   saludo?: string | null;
   categoryId: string;
   categoryName: string;
+  services?: { id: string; label: string }[];
 }) {
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const router = useRouter();
   const { user } = useAuth();
+  // 2026-12-10 (owner: «ordenarse mejor»): one question per screen (Thumbtack/Houzz), options as full-width rows,
+  // «Paso N de M» and a progress bar; the service first when the profile has several, the details last.
+  const elegirServicio = services.length > 1;
+  const [categoryId, setCategoryId] = useState(categoriaInicial);
+  const categoryName = services.find((x) => x.id === categoryId)?.label ?? nombreInicial;
+  const preguntas = guidedSetFor(categoryId).questions;
+  const total = (elegirServicio ? 1 : 0) + preguntas.length + 1;
+  const [paso, setPaso] = useState(0);
   const [respuestas, setRespuestas] = useState<GuidedAnswers>({});
-  const [faltan, setFaltan] = useState<string[]>([]);
   const [fotos, setFotos] = useState<string[]>([]);
   const [extra, setExtra] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const esServicio = elegirServicio && paso === 0;
+  const pregunta = esServicio ? null : preguntas[paso - (elegirServicio ? 1 : 0)] ?? null;
+  const esFinal = paso === total - 1;
+  const respondido = esServicio ? !!categoryId : pregunta ? !!respuestas[pregunta.id] : true;
+  const avanzar = () => { setError(null); setPaso((p) => Math.min(p + 1, total - 1)); };
+  // Tapping an option is the answer: a short pause to see it marked, then the next screen.
+  const elegir = (aplicar: () => void) => { aplicar(); setTimeout(avanzar, 180); };
 
   /** ¿Este profesional recibe en el app? Solo con sesión; sin ella, WhatsApp (como el botón de contacto). */
   async function usaChat(): Promise<boolean> {
@@ -136,7 +164,6 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
   async function enviar() {
     setError(null);
     const sin = missingGuidedAnswers(categoryId, respuestas);
-    setFaltan(sin);
     if (sin.length > 0) { setError(t.faltan); return; }
     setEnviando(true);
     try {
@@ -172,6 +199,21 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
     }
   }
 
+  const opciones = (lista: { id: string; label: string }[], marcado: string | undefined, alElegir: (id: string) => void, grupo: string, dato: string) => (
+    <div role="radiogroup" aria-labelledby={grupo} className="flex flex-col gap-2">
+      {lista.map((o) => {
+        const sel = marcado === o.id;
+        return (
+          <button key={o.id} type="button" role="radio" aria-checked={sel} {...{ [dato]: o.id }} onClick={() => alElegir(o.id)}
+            className={cn(FILA, sel ? "border-[#009FD9] bg-[#f2f9fd] text-[#162543]" : "border-[#d7e1ea] bg-white text-[#162543] hover:border-[#9fd4ea]")}>
+            <span className="min-w-0 break-words">{o.label}</span>
+            <span aria-hidden className={cn("grid h-6 w-6 shrink-0 place-items-center rounded-full border-2", sel ? "border-[#009FD9] bg-[#009FD9] text-white" : "border-[#c3cfdb]")}>{sel && <Check className="h-3.5 w-3.5" strokeWidth={3} />}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+
   return (
     <Modal
       open
@@ -181,30 +223,56 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
       size="lg"
       mobilePresentation="fullscreen"
       footer={(
-        <div className="flex w-full flex-col gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="outline" size="lg" onClick={onClose} className="hidden sm:inline-flex sm:px-6">{t.cancelar}</Button>
-          <Button type="button" size="lg" className="h-12 w-full sm:w-auto sm:px-8" loading={enviando} disabled={enviando} onClick={() => void enviar()} data-cotizacion-enviar>
-            {enviando ? t.enviando : t.enviar}
-          </Button>
+        <div className="flex w-full gap-2 sm:justify-end">
+          {paso > 0
+            ? <Button type="button" variant="outline" size="lg" onClick={() => { setError(null); setPaso((p) => p - 1); }} className="h-12 flex-1 sm:flex-none sm:px-6" data-cotizacion-atras>{t.atras}</Button>
+            : <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-12 flex-1 sm:flex-none sm:px-6">{t.cancelar}</Button>}
+          {esFinal
+            ? <Button type="button" size="lg" className="h-12 flex-1 sm:flex-none sm:px-8" loading={enviando} disabled={enviando} onClick={() => void enviar()} data-cotizacion-enviar>{enviando ? t.enviando : t.enviar}</Button>
+            : <Button type="button" size="lg" className="h-12 flex-1 sm:flex-none sm:px-8" disabled={!respondido} onClick={avanzar} data-cotizacion-siguiente>{t.siguiente}</Button>}
         </div>
       )}
     >
-      <div className="flex flex-col gap-6" data-cotizacion-form>
-        <GuidedQuestionsField categoryId={categoryId} value={respuestas} onChange={(next) => { setRespuestas(next); setFaltan((f) => f.filter((id) => !next[id])); }} missing={faltan} />
-        {user && <RequestPhotosField value={fotos} onChange={setFotos} />}
-        <label className="block">
-          <span className="mb-1.5 block text-[15px] font-semibold text-[#162543]">{t.algoMas} <span className="font-normal text-[#68778d]">{t.opcional}</span></span>
-          <textarea
-            value={extra}
-            onChange={(e) => setExtra(e.target.value.slice(0, EXTRA_MAX))}
-            maxLength={EXTRA_MAX}
-            placeholder={t.placeholder}
-            className="min-h-[96px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
-          />
-        </label>
-        <p className="text-[13px] leading-relaxed text-[#52627a]">{user ? `${t.notaApp} ${t.notaWhatsapp}` : t.notaWhatsapp}</p>
+      <div className="flex flex-col gap-5" data-cotizacion-form data-cotizacion-paso={paso + 1}>
+        <div>
+          <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{t.paso(paso + 1, total)}</p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
+            <div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: `${((paso + 1) / total) * 100}%` }} />
+          </div>
+        </div>
+        {esServicio && (
+          <div data-cotizacion-servicios>
+            <p id="cotizacion-servicio" className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{t.servicio}</p>
+            {opciones(services, categoryId, (id) => elegir(() => { if (id !== categoryId) { setCategoryId(id); setRespuestas({}); } }), "cotizacion-servicio", "data-cotizacion-servicio")}
+          </div>
+        )}
+        {pregunta && (
+          <div data-guided-questions={guidedSetFor(categoryId).id} data-guided-question={pregunta.id}>
+            <p id={`guided-${pregunta.id}`} className="mb-3 text-[19px] font-extrabold leading-snug text-[#162543]">{pregunta.label[locale]}</p>
+            {opciones(pregunta.options.map((o) => ({ id: o.id, label: o[locale] })), respuestas[pregunta.id], (id) => elegir(() => setRespuestas((r) => ({ ...r, [pregunta.id]: id }))), `guided-${pregunta.id}`, "data-guided-option")}
+          </div>
+        )}
+        {esFinal && (
+          <>
+            <p className="text-[19px] font-extrabold leading-snug text-[#162543]">{t.detalles}</p>
+            {user && <RequestPhotosField value={fotos} onChange={setFotos} />}
+            <label className="block">
+              <span className="mb-1.5 block text-[15px] font-semibold text-[#162543]">{t.algoMas} <span className="font-normal text-[#68778d]">{t.opcional}</span></span>
+              <textarea
+                value={extra}
+                onChange={(e) => setExtra(e.target.value.slice(0, EXTRA_MAX))}
+                maxLength={EXTRA_MAX}
+                placeholder={t.placeholder}
+                className="min-h-[96px] w-full resize-none break-words rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-[15px] text-[#162543] placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+              />
+            </label>
+            <p className="text-[13px] leading-relaxed text-[#52627a]">{user ? `${t.notaApp} ${t.notaWhatsapp}` : t.notaWhatsapp}</p>
+          </>
+        )}
         {error && <p role="alert" data-cotizacion-error className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5 text-sm font-semibold text-red-700">{error}</p>}
       </div>
     </Modal>
   );
 }
+
+const FILA = "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left text-[15px] font-semibold leading-snug transition-colors";

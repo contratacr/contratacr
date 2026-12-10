@@ -31,8 +31,6 @@ import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cov
 import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
 import { HighlightsGrid, type Highlight } from "@/components/profile-page/highlights-grid";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
-import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
-import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
 import { Modal } from "@/components/ui/modal";
@@ -349,7 +347,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // The profession the client searched/filtered by (?categoria=): the contact
   // buttons carry it as context.
   // The service of interest: from the search (?categoria=) or, directory on, the one chosen in the «Contactar» card.
-  const [activeCategory, setActiveCategory] = useState<string | undefined>(() => searchParamFromUrl("categoria") ?? undefined);
+  const [activeCategory] = useState<string | undefined>(() => searchParamFromUrl("categoria") ?? undefined);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [viewerId, setViewerId] = useState<string | null>(null);
   // Quién visita se pregunta de una vez, sin esperar a la ficha: de eso depende que las acciones de la ficha propia queden
@@ -1203,42 +1201,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 <MenuFicha className="hidden sm:col-start-3 sm:row-start-1 sm:-mt-1.5 sm:block sm:self-start lg:hidden" opciones={opcionesDeLaFicha} />
             </div>
             )}
-            {/* «Contactar» (directorio encendido, teléfono, 2026-12-09): sus servicios para elegir y la acción principal
-                —«Solicitar cotización» solo donde el servicio acepta solicitudes (accepts-requests.ts); si no, WhatsApp—.
-                La franja de abajo queda siempre a la vista (2026-12-10). Sin tiempos de respuesta ni conteos: hoy no hay
-                ese dato, y no se inventa. */}
-            {yelpOn && !isOwn && servicioElegido && (() => {
-              const nombre = getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop;
-              const cotiza = acceptsRequests(servicioElegido);
-              const boton = "h-12 w-full rounded-full text-base font-semibold";
-              return (
-                <section id="perfil-contactar" data-contact-card aria-labelledby="perfil-contactar-titulo" className="mb-6 rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm lg:hidden">
-                  <h2 id="perfil-contactar-titulo" className="text-[17px] font-extrabold leading-snug text-[#162543]">
-                    {cotiza ? (enLocale ? "Get pricing and availability" : "Pida precio y disponibilidad") : (enLocale ? `Contact ${nombre}` : `Contacte a ${nombre}`)}
-                  </h2>
-                  {serviciosDelPerfil.length > 1 && (
-                    <fieldset className="mt-3" data-contact-services>
-                      <legend className="sr-only">{enLocale ? "Service" : "Servicio"}</legend>
-                      <ul className="divide-y divide-[#eef2f6]">
-                        {serviciosDelPerfil.map((id) => (
-                          <li key={id}>
-                            <label className="flex min-h-12 cursor-pointer items-center justify-between gap-3 py-2 text-[15px] text-[#162543]">
-                              <span className="min-w-0 break-words">{catLabel(id)}</span>
-                              <input type="radio" name="perfil-servicio" value={id} checked={servicioElegido === id} onChange={() => setActiveCategory(id)} className="h-5 w-5 shrink-0 accent-[#009FD9]" />
-                            </label>
-                          </li>
-                        ))}
-                      </ul>
-                    </fieldset>
-                  )}
-                  <div className="mt-3">
-                    {cotiza
-                      ? <SolicitarCotizacion professionalId={professional.id} professionalName={nombre} saludo={nombreDeSaludo(professional.businessName || professional.fullName, Boolean(professional.businessName))} categoryId={servicioElegido} categoryName={catLabel(servicioElegido) || nombre} isOwn={false} onSelfAction={() => undefined} className={boton} />
-                      : <DirectChatLauncher categoryId={servicioElegido} professionalId={professional.id} professionalName={nombre} contextTitle={catLabel(servicioElegido)} isOwn={false} analyticsSource="profile" className={boton} buttonLabel="WhatsApp" />}
-                  </div>
-                </section>
-              );
-            })()}
+            {/* The «Pida precio y disponibilidad» card was removed (owner 2026-12-10): «Cotizar» is always in the bottom strip and
+                its form asks for the service first when the profile has several. */}
             <div id="resenas" className="scroll-mt-24 [.ccr-native-app_&]:scroll-mt-0">
               <div className={directoryOn ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
