@@ -521,7 +521,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
       isOwn={isOwn}
       onSelfAction={() => setSelfMsg(SELF_MSG.whatsapp)}
       className={messageButtonBarClass}
-      corto
+      corto={showCall}
     />
   ) : null;
   // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
