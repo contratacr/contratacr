@@ -1233,3 +1233,5 @@ Pruebas e2e a actualizar (no se editaron):
 - pro-work-hours.spec.ts 137-161: en el teléfono «Atiende hoy/ahora» ya no son pastillas de la fila; abrir `[data-chip-row="professionals"] [data-chip="filters"]` y usar los de `[data-panel-extras]` del panel.
 - search-results.spec.ts 309 (`mobile-language-filter`): en el teléfono abrir «Filtros» y usar el selector «Idioma» del panel; en computadora sigue la pastilla.
 - Computadora: «Abierto 24 horas» sale solo dentro de Filtros > Horario. Ya no aparece como chip en la fila del título.
+
+- Portada, sección por zona: el título dice «Busque por zona» (en una línea). El botón ahora es «Ver todo en {provincia}» y los textos hablan de negocios y profesionales.

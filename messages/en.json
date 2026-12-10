@@ -3062,7 +3062,7 @@
     },
     "zones": {
       "eyebrow": "Local coverage",
-      "heading": "Businesses and professionals in your area",
+      "heading": "Search by area",
       "mapAria": "Map of Costa Rica by province",
       "coverageCount": "{count, plural, one {# canton covered} other {# cantons covered}}",
       "noPros": "No services yet",

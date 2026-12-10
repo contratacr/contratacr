@@ -143,7 +143,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                 onClick={goToProvince}
                 className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#009FD9] hover:bg-[#0089bb] px-4 py-2.5 text-sm font-bold text-white transition-colors shadow-[0_8px_22px_rgba(0,159,217,0.3)]"
               >
-                {t("viewPros")} <ArrowRight className="h-4 w-4" />
+                {t("viewPros", { province: province.name })} <ArrowRight className="h-4 w-4" />
               </button>
             </div>
 
