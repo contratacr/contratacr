@@ -658,6 +658,13 @@ export function LeaveReviewModal({
               {t("logIn")}
             </button>
           </p>
+          {/* Como Yelp: una sola línea pequeña. Se abren aparte para no perder lo escrito. */}
+          <p className="text-center text-xs text-[#68778d]" data-review-terms>
+            {t.rich("termsLine", {
+              terms: (texto) => <a href="/terminos" target="_blank" rel="noopener" className="underline">{texto}</a>,
+              privacy: (texto) => <a href="/privacidad" target="_blank" rel="noopener" className="underline">{texto}</a>,
+            })}
+          </p>
         </div>
       )}
       {/* «Usar mi correo»: nombre, apellido opcional y correo, que se confirma con un código. */}

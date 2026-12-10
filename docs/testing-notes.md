@@ -1442,3 +1442,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Portada más rápida
 - Cada foto y su categoría cambian cada 3 s (antes 5) y el fundido es más corto.
+
+## 2026-12-10 · Reseña: línea corta de términos
+- Bajo las opciones para publicar sale «Al continuar acepta los Términos y la Privacidad», con enlaces que abren aparte.

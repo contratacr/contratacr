@@ -487,6 +487,7 @@
     "useEmail": "Use my e-mail",
     "haveAccount": "Already have an account?",
     "logIn": "Log in",
+    "termsLine": "By continuing you accept the <terms>Terms</terms> and <privacy>Privacy Policy</privacy>.",
     "verifiedRetry": "Your email is confirmed. Tap \"Submit review\" to try again."
   },
   "schedule": {

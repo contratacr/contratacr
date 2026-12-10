@@ -487,6 +487,7 @@
     "useEmail": "Usar mi correo",
     "haveAccount": "¿Ya tiene cuenta?",
     "logIn": "Iniciar sesión",
+    "termsLine": "Al continuar acepta los <terms>Términos</terms> y la <privacy>Privacidad</privacy>.",
     "verifiedRetry": "Su correo quedó confirmado. Toque «Enviar reseña» para intentarlo de nuevo."
   },
   "schedule": {
