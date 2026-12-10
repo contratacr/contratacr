@@ -157,12 +157,12 @@ function WriteForm({title,initial,children,onClose,onSaved,prepare,prepareSuppli
  useEffect(()=>{
   if(!dirty&&!blocked)return;const path=currentProPath(),state={...window.history.state};let asking=false;
   function unload(event:BeforeUnloadEvent){if(!allowExit.current){event.preventDefault();event.returnValue='';}}
-  function back(event:PopStateEvent){if(allowExit.current)return false;event.stopImmediatePropagation();window.history.pushState(state,'',path);window.dispatchEvent(new Event(PRO_PATH_CHANGED));if(blocked||asking){scope.warn();return true;}asking=true;void confirm({title:t('¿Descartar cambios?','Discard changes?'),description:t('Los cambios sin guardar se perderán.','Unsaved changes will be lost.'),confirmLabel:t('Descartar','Discard'),cancelLabel:t('Cancelar','Cancel')}).then(answer=>{asking=false;if(answer.confirmed){allowExit.current=true;window.history.back();}});return true;}
+  function back(event:PopStateEvent){if(allowExit.current)return false;event.stopImmediatePropagation();window.history.pushState(state,'',path);window.dispatchEvent(new Event(PRO_PATH_CHANGED));if(blocked||asking){scope.warn();return true;}asking=true;void confirm({tone:'discard',title:t('¿Descartar cambios?','Discard changes?'),description:t('Los cambios sin guardar se perderán.','Unsaved changes will be lost.'),confirmLabel:t('Descartar','Discard')}).then(answer=>{asking=false;if(answer.confirmed){allowExit.current=true;window.history.back();}});return true;}
   const unregister=registerProTraversalGuard(back);window.addEventListener('beforeunload',unload);return()=>{unregister();window.removeEventListener('beforeunload',unload);};
  },[dirty,blocked,confirm,scope,t]);
  async function close(){
   if(blocked){scope.warn();return;}
-  if(dirty||rejected){const answer=await confirm({cancelLabel:t('Cancelar','Cancel'),title:t('¿Descartar cambios?','Discard changes?'),description:t('Los cambios sin guardar se perderán.','Unsaved changes will be lost.'),confirmLabel:t('Descartar','Discard')});if(!answer.confirmed)return;}
+  if(dirty||rejected){const answer=await confirm({tone:'discard',title:t('¿Descartar cambios?','Discard changes?'),description:t('Los cambios sin guardar se perderán.','Unsaved changes will be lost.'),confirmLabel:t('Descartar','Discard')});if(!answer.confirmed)return;}
   if(rejected&&scope.attempt){try{clearExpenseWrite(window.localStorage,scope.attempt);scope.publish(null);}catch{scope.failStorage();return;}}
   allowExit.current=true;onClose();
  }

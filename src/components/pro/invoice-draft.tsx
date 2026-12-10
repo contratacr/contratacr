@@ -84,7 +84,7 @@ function InvoiceDraftForm({kind='work',sourceId='',onSaved,onCreated}:DraftEdito
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
  async function close(){
   if(saving)return;
-  if(dirty){const answer=await confirm({title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este formulario todavía no se han guardado.','Changes in this form have not been saved yet.'),confirmLabel:t('Salir sin guardar','Leave without saving')});if(!answer.confirmed)return;}
+  if(dirty){const answer=await confirm({tone:'discard',title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este formulario todavía no se han guardado.','Changes in this form have not been saved yet.'),confirmLabel:t('Salir sin guardar','Leave without saving')});if(!answer.confirmed)return;}
   closeProStep('factura','facturaOrigen');
  }
  async function save(event:FormEvent<HTMLFormElement>){

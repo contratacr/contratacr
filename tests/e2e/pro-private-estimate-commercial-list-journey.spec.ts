@@ -58,7 +58,7 @@ for(const language of ['es','en'] as const){
    const documentsBeforeDiscard=await estimateRows(f),publicationsBeforeDiscard=await publicationRows(f);
    const journalsBeforeDiscard=await page.evaluate(()=>Object.fromEntries(Object.keys(localStorage).filter(key=>key.startsWith('ccr:pro:')).toSorted().map(key=>[key,localStorage.getItem(key)])));
    await discard.click();
-   await page.getByRole('dialog').last().getByRole('button',{name:en?'Cancel':'Cancelar',exact:true}).click();
+   await page.getByRole('dialog').last().getByRole('button',{name:en?'Keep editing':'Seguir editando',exact:true}).click();
    expect(await page.evaluate(key=>sessionStorage.getItem(key),publicationDraftKey)).toBe(betaRaw);expect(ownerWrites).toEqual([]);
    await discard.click();await page.getByRole('dialog').last().getByRole('button',{name:en?'Discard':'Descartar',exact:true}).click();
    await expect.poll(()=>page.evaluate(key=>sessionStorage.getItem(key),publicationDraftKey)).toBeNull();

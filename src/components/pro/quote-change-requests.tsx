@@ -28,7 +28,7 @@ export function QuoteChangeRequests({quoteId}:{quoteId:string}){
  }catch{if(n===sequence.current)setError(t('No se pudieron consultar las solicitudes. Reintente.','Change requests could not be loaded. Try again.'));return false;}finally{if(n===sequence.current)setLoading(false);}},[quoteId,t]);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);invalidate();};},[load,invalidate]);
- async function close(){if(saving||uncertain)return;if(dirty&&!(await confirm({title:t('¿Descartar este texto?','Discard this text?'),description:t('La solicitud todavía no se ha guardado.','The request has not been saved yet.'),confirmLabel:t('Descartar','Discard'),cancelLabel:t('Seguir escribiendo','Keep writing')})).confirmed)return;setForm(null);setNote('');setError('');}
+ async function close(){if(saving||uncertain)return;if(dirty&&!(await confirm({tone:'discard',title:t('¿Descartar este texto?','Discard this text?'),description:t('La solicitud todavía no se ha guardado.','The request has not been saved yet.'),confirmLabel:t('Descartar','Discard'),cancelLabel:t('Seguir escribiendo','Keep writing')})).confirmed)return;setForm(null);setNote('');setError('');}
  async function save(input:QuoteChangeInput){if(lock.current)return;lock.current=true;pending.current=input;setSaving(true);setError('');try{
   const response=await fetch(api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});let body;try{body=await response.json();}catch{throw Error();}
   if(response.status>=500)throw Error();

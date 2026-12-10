@@ -467,7 +467,7 @@ export function BusinessPanel({
     if(dirty){
       discardPrompt.current=true;
       try{
-        const answer=await confirmJourney({title:tr("¿Descartar cambios?","Discard changes?"),description:tr("Los cambios sin guardar se perderán.","Unsaved changes will be lost."),confirmLabel:tr("Descartar cambios","Discard changes"),cancelLabel:tr("Seguir editando","Keep editing")});
+        const answer=await confirmJourney({tone:'discard',title:tr("¿Descartar cambios?","Discard changes?"),description:tr("Los cambios sin guardar se perderán.","Unsaved changes will be lost."),confirmLabel:tr("Descartar cambios","Discard changes"),cancelLabel:tr("Seguir editando","Keep editing")});
         if(!answer.confirmed)return;
       }finally{discardPrompt.current=false;}
     }

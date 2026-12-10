@@ -221,7 +221,7 @@ test('V3/V5: inventory photo upload, public gallery and buyer requests',async({p
   const requestId=(await db.from('dir_listing_requests').select('id').eq('listing_id',listingId).limit(1).single()).data!.id;
   expect((await buyerContext.request.post(`${origin}/api/pro/dir-listing-requests`,{headers:{Origin:origin},data:{requestId,status:'seen'}})).status()).not.toBe(200);
   // Archived → photos stop being public and the request page is gone.
-  await row.locator('[data-inventory-action="archived"]').click();await page.getByRole('button',{name:'Confirmar'}).click();
+  await row.locator('[data-inventory-action="archived"]').click();await page.getByRole('dialog').getByRole('button',{name:'Archivar',exact:true}).click();
   await expect(page.locator('[data-inventory-item]').filter({hasText:title})).toHaveCount(0,{timeout:45000});
   expect((await anon.request.get(`/api/anuncios/foto/${media[0].id}?s=800`)).status()).toBe(404);
   expect((await buyerContext.request.get(`${origin}${reqPath}`)).status()).toBe(404);

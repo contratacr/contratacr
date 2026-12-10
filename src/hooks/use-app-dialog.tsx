@@ -1,13 +1,18 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useLocale } from "next-intl";
 import { AlertTriangle, CheckCircle2, Info } from "lucide-react";
 import { Modal } from "@/components/ui/modal";
 import { Button } from "@/components/ui/button";
 import { SuccessIcon } from "@/components/ui/success-icon";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 
-type DialogTone = "default" | "danger" | "success";
+// "discard": salir o descartar cambios sin guardar. Se acomoda como
+// <UnsavedChangesGuard>: la acción que descarta (`confirmLabel`) va a la
+// izquierda en blanco con rojo y quedarse (`cancelLabel`) a la derecha en azul.
+// El resultado no cambia: `confirmed: true` sigue siendo «descartar».
+type DialogTone = "default" | "danger" | "success" | "discard";
 
 type DialogInput = {
   label: string;
@@ -37,6 +42,12 @@ type DialogResult = {
 // En media columna el rótulo largo («Descartar cambios de la etapa») se parte
 // en dos renglones; la cuadrícula deja los dos botones del mismo alto.
 const BOTON_DE_PAR = "h-auto min-h-11 w-full min-w-0 whitespace-normal py-2 text-center leading-tight";
+const BOTON_QUE_DESCARTA = "border-[#fecaca] text-[#b91c1c] hover:border-[#fecaca] hover:bg-[#fef2f2]";
+
+const ROTULOS = {
+  es: { confirm: "Confirmar", cancel: "Cancelar", ok: "Entendido", close: "Cerrar", discard: "Descartar cambios", keep: "Seguir editando" },
+  en: { confirm: "Confirm", cancel: "Cancel", ok: "Got it", close: "Close", discard: "Discard changes", keep: "Keep editing" },
+};
 
 function toneClasses(tone: DialogTone = "default") {
   if (tone === "danger") {
@@ -61,6 +72,7 @@ function toneClasses(tone: DialogTone = "default") {
 }
 
 export function useAppDialog() {
+  const rotulos = ROTULOS[useLocale() === "en" ? "en" : "es"];
   const [dialog, setDialog] = useState<DialogState | null>(null);
   const [inputValue, setInputValue] = useState("");
   const resolverRef = useRef<((result: DialogResult) => void) | null>(null);
@@ -92,6 +104,9 @@ export function useAppDialog() {
   const dialogNode = dialog ? (() => {
     const classes = toneClasses(dialog.tone);
     const Icon = classes.icon;
+    const descarta = dialog.mode === "confirm" && dialog.tone === "discard";
+    const accept = () => close({ confirmed: true, value: inputValue.trim() });
+    const dismiss = () => close({ confirmed: false });
     return (
       <Modal
         open
@@ -106,20 +121,30 @@ export function useAppDialog() {
         // Regla de botones (10-dic-2026): dos, lado a lado y del mismo tamaño
         // (cancelar a la izquierda); uno solo, a todo el ancho en el teléfono.
         footerClassName={dialog.mode === "confirm" ? "grid grid-cols-2 gap-3" : "justify-center"}
-        footer={(
+        closeLabel={rotulos.close}
+        footer={descarta ? (
+          <>
+            <Button type="button" variant="secondary" className={`${BOTON_DE_PAR} ${BOTON_QUE_DESCARTA}`} onClick={accept}>
+              {dialog.confirmLabel ?? rotulos.discard}
+            </Button>
+            <Button type="button" className={BOTON_DE_PAR} onClick={dismiss}>
+              {dialog.cancelLabel ?? rotulos.keep}
+            </Button>
+          </>
+        ) : (
           <>
             {dialog.mode === "confirm" && (
-              <Button type="button" variant="secondary" className={BOTON_DE_PAR} onClick={() => close({ confirmed: false })}>
-                {dialog.cancelLabel ?? "Cancelar"}
+              <Button type="button" variant="secondary" className={BOTON_DE_PAR} onClick={dismiss}>
+                {dialog.cancelLabel ?? rotulos.cancel}
               </Button>
             )}
             <Button
               type="button"
               variant={classes.button}
               className={dialog.mode === "confirm" ? BOTON_DE_PAR : "w-full sm:w-auto sm:min-w-[9rem]"}
-              onClick={() => close({ confirmed: true, value: inputValue.trim() })}
+              onClick={accept}
             >
-              {dialog.confirmLabel ?? (dialog.mode === "confirm" ? "Confirmar" : "Entendido")}
+              {dialog.confirmLabel ?? (dialog.mode === "confirm" ? rotulos.confirm : rotulos.ok)}
             </Button>
           </>
         )}
@@ -128,7 +153,11 @@ export function useAppDialog() {
             resto de las confirmaciones del app. Antes el título vivía en una
             barra aparte y el texto quedaba pegado a la izquierda del ícono. */}
         <div className="flex flex-col items-center px-1 pt-1 text-center">
-          {dialog.tone === "success" ? (
+          {descarta ? (
+            <div className="ccr-caja-icono flex h-12 w-12 items-center justify-center rounded-2xl">
+              <AlertTriangle className="h-5 w-5 text-[#d97706]" />
+            </div>
+          ) : dialog.tone === "success" ? (
             <SuccessIcon size={68} />
           ) : (
             // La caja de icono de la marca, como los estados vacíos y el resto

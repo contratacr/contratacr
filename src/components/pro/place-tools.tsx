@@ -1,4 +1,5 @@
 'use client';
+import {useAppDialog} from '@/hooks/use-app-dialog';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {featureReasonText,ORDER_SECTIONS,type OwnerEvent} from '@/lib/directory/place-features';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
@@ -25,6 +26,7 @@ const fromCR=(local:string)=>local?new Date(local+':00-06:00').toISOString():'';
 // endpoint/brandEndpoint (2026-11-18): «Mi negocio» without Pro uses /api/negocio/lugar and no brand tools (brandEndpoint null).
 export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events',brandEndpoint='/api/pro/brand-info'}:{locale:string;expectedActor:string;endpoint?:string;brandEndpoint?:string|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
+ const {confirm,dialogNode}=useAppDialog();
  const [places,setPlaces]=useState<Place[]|null>(null),[placeId,setPlaceId]=useState(''),[events,setEvents]=useState<OwnerEvent[]>([]),[order,setOrder]=useState<Order|null>(null);
  const [brands,setBrands]=useState<Brand[]>([]),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState(false),[nonce,setNonce]=useState(0),[editing,setEditing]=useState<OwnerEvent|'new'|null>(null);
  const [off,setOff]=useState<string|null>(null);
@@ -70,13 +72,14 @@ export function PlaceTools({locale,expectedActor,endpoint='/api/pro/place-events
        {e.status==='cancelled'&&<span className="text-xs font-semibold text-slate-700">{t('Cancelado','Cancelled')}</span>}
        {e.moderationStatus==='hidden'&&<p className="text-sm text-red-800">{t('Oculto por ContrataCR','Hidden by ContrataCR')}{e.moderationReason?`: ${e.moderationReason}`:''}</p>}</div>
       {e.status==='published'&&<div className="flex gap-2"><button type="button" className={`${btn} border border-slate-300`} onClick={()=>setEditing(e)}>{t('Editar','Edit')}</button>
-       <button type="button" data-event-cancel disabled={busy} className={`${btn} border border-red-300 text-red-800`} onClick={()=>{if(window.confirm(t('¿Cancelar este evento?','Cancel this event?')))void post(endpoint,'cancel:'+e.id,{op:'event',input:{action:'cancel',eventId:e.id,revision:e.revision}},t('Evento cancelado.','Event cancelled.'));}}>{t('Cancelar evento','Cancel event')}</button></div>}
+       <button type="button" data-event-cancel disabled={busy} className={`${btn} border border-red-300 text-red-800`} onClick={async()=>{if((await confirm({title:t('¿Cancelar este evento?','Cancel this event?'),confirmLabel:t('Cancelar evento','Cancel event'),cancelLabel:t('Volver','Back'),tone:'danger'})).confirmed)void post(endpoint,'cancel:'+e.id,{op:'event',input:{action:'cancel',eventId:e.id,revision:e.revision}},t('Evento cancelado.','Event cancelled.'));}}>{t('Cancelar evento','Cancel event')}</button></div>}
      </li>)}</ul>}
    </section>
    {order&&place&&(ORDER_SECTIONS as readonly string[]).includes(place.vertical)&&<OrderForm key={placeId+':'+order.revision} order={order} en={en} busy={busy}
     onSave={(channel,value)=>post(endpoint,'order:'+placeId,{op:'order',input:{placeId,revision:order.revision,channel,value}},channel?t('Botón "Pedir" guardado.','"Order" button saved.'):t('Botón "Pedir" quitado.','"Order" button removed.'))}/>}
   </>}
   {brands.map(b=><BrandForm key={b.id+':'+b.revision} brand={b} en={en} busy={busy} onSave={v=>post(brandEndpoint??'','brand:'+b.id,{brandId:b.id,revision:b.revision,...v},t('Información de la marca guardada.','Brand information saved.'),false)}/>)}
+  {dialogNode}
  </div>;
 }
 function EventForm({event,en,busy,onSave,onCancel}:{event:OwnerEvent|null;en:boolean;busy:boolean;onSave:(e:Record<string,string>)=>void;onCancel:()=>void}){

@@ -625,11 +625,11 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
           title={t("deleteTitle")}
           size="sm"
           mobilePresentation="center"
-          footerClassName="justify-center sm:justify-end"
+          footerClassName="grid grid-cols-2 gap-3"
           footer={(
             <>
-              <Button variant="outline" size="sm" className="flex-1 rounded-lg sm:flex-none" onClick={() => setDeleteTarget(null)} disabled={deleting}>{t("cancelBack")}</Button>
-              <Button size="sm" className="flex-1 rounded-lg bg-red-600 hover:bg-red-700 sm:flex-none" onClick={confirmDeleteProject} disabled={deleting} loading={deleting}>{t("delete")}</Button>
+              <Button variant="secondary" className="h-auto min-h-11 w-full min-w-0 whitespace-normal py-2 leading-tight" onClick={() => setDeleteTarget(null)} disabled={deleting}>{t("cancelBack")}</Button>
+              <Button variant="destructive" className="h-auto min-h-11 w-full min-w-0 whitespace-normal py-2 leading-tight" onClick={confirmDeleteProject} disabled={deleting} loading={deleting}>{t("delete")}</Button>
             </>
           )}
         >

@@ -18,6 +18,7 @@ import { formatPersonDisplayName, getProfessionalDisplayName } from "@/lib/displ
 import { downloadChatAttachment } from "@/lib/chat-download";
 import { Archive, ArchiveRestore, ArrowLeft, Ban, Check, ChevronRight, Copy, Download, FileText, Flag, Loader2, MessageSquareMore, MessageSquareText, MoreHorizontal, Paperclip, Pencil, Reply, Search, SendHorizontal, Trash2, X } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
+import { useAppDialog } from "@/hooks/use-app-dialog";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -264,6 +265,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const locale = useLocale();
   const tChat = useTranslations("directChat");
   const tModeration=useTranslations("moderation");
+  const { confirm, dialogNode } = useAppDialog();
   const isEn = locale === "en";
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -1349,6 +1351,18 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // Eliminar vive solo en la hoja de «Más» y pide un segundo toque de confirmación.
   async function eliminarFila(id: string) {
     if (confirmaEliminar !== id) { setConfirmaEliminar(id); return; }
+    await borrarFila(id);
+  }
+
+  // En computadora el «···» de la fila pregunta con la ventana del app (antes era
+  // el cuadro del navegador, y como además pasaba por el segundo toque de la
+  // hoja, el primer «Aceptar» no borraba nada).
+  async function preguntarYBorrarFila(id: string) {
+    const respuesta = await confirm({ title: isEn ? "Delete this conversation?" : "¿Eliminar esta conversación?", confirmLabel: tChat("delete"), cancelLabel: tChat("cancel"), tone: "danger" });
+    if (respuesta.confirmed) await borrarFila(id);
+  }
+
+  async function borrarFila(id: string) {
     setConfirmaEliminar(null);
     setFilaAbierta(null);
     const res = await fetchWithSessionRetry("/api/direct-chat", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: id }) });
@@ -1619,7 +1633,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               { label: !!unread ? (isEn ? "Mark as read" : "Marcar como leído") : (isEn ? "Mark as unread" : "Marcar como no leído"), icon: <MessageSquareText className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void marcarLeida(item.id, !!unread); } },
               { label: showArchived ? tChat("unarchive") : tChat("archive"), icon: showArchived ? <ArchiveRestore className="h-4 w-4 text-[#009FD9]" /> : <Archive className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void archivarFila(item.id, !showArchived); } },
               ...(!showArchived ? [{ label: tChat("reportAndBlock"), icon: <Flag className="h-4 w-4" />, destructive: true, onClick: () => { setActiveId(item.id);setReportMessageId(null); setReportOpen(true); } }] : []),
-              { label: tChat("delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, onClick: () => { if (window.confirm(tChat("confirmDelete"))) void eliminarFila(item.id); } },
+              { label: tChat("delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, onClick: () => void preguntarYBorrarFila(item.id) },
             ];
             return (
               <div key={item.id}>
@@ -2075,7 +2089,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               <button type="button" onClick={() => {setReportOpen(false);setReportMessageId(null);}} aria-label={isEn ? "Close" : "Cerrar"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#64748b] hover:bg-[#f1f5f9]"><X className="h-5 w-5" /></button>
             </div>
             <label className="mt-5 block text-sm font-bold text-[#334155]" htmlFor="chat-report-reason">{isEn ? "What happened?" : "¿Qué ocurrió?"}</label>
-            <textarea id="chat-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value.slice(0, 1000))} rows={4} autoFocus className="mt-2 w-full resize-none rounded-2xl border border-[#d8e5ee] p-3 text-sm outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10" placeholder={isEn ? "Describe the abusive content or conduct" : "Describe el contenido o la conducta abusiva"} />
+            <textarea id="chat-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value.slice(0, 1000))} rows={4} autoFocus className="mt-2 w-full resize-none rounded-2xl border border-[#d8e5ee] p-3 text-sm outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10" placeholder={isEn ? "Describe the abusive content or conduct" : "Describa el contenido o la conducta abusiva"} />
             <div className="mt-5 flex gap-3"><button type="button" onClick={() => {setReportOpen(false);setReportMessageId(null);}} className="flex-1 rounded-xl border border-[#d8e5ee] px-4 py-3 text-sm font-bold text-[#526277]">{isEn ? "Cancel" : "Cancelar"}</button><button type="button" disabled={reportBusy || reportReason.trim().length < 3} onClick={() => void reportAndBlockActive()} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{reportBusy ? (isEn ? "Sending..." : "Enviando...") : (isEn ? "Report and block" : "Reportar y bloquear")}</button></div>
           </div>
         </div>,
@@ -2215,6 +2229,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       )}
 
       {hojaDeAcciones && createPortal(hojaDeAcciones, document.body)}
+      {dialogNode}
     </div>
   );
 }

@@ -296,7 +296,7 @@ function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo
     if (!r.confirmed) return;
     setRetirando(true);
     const response = await fetch("/api/jobs/applications", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: enviada.id, status: "withdrawn" }) }).catch(() => null);
-    if (!response?.ok) { setRetirando(false); await showMessage({ title: en ? "Withdraw" : "Retirar", description: en ? "It could not be withdrawn. Try again." : "No se pudo retirar. Inténtelo nuevamente." }); return; }
+    if (!response?.ok) { setRetirando(false); await showMessage({ title: en ? "Could not withdraw" : "No se pudo retirar", description: en ? "Try again." : "Inténtelo nuevamente." }); return; }
     alCambiar();
   }
   return (

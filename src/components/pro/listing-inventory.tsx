@@ -108,7 +108,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
  }
  async function close(){
   if(saving)return;
-  if(dirty&&!(await confirm({title:t('¿Descartar cambios?','Discard changes?'),description:t('Los datos del anuncio que no guardó se perderán.','Listing details you have not saved will be lost.'),confirmLabel:t('Descartar cambios','Discard changes')})).confirmed)return;
+  if(dirty&&!(await confirm({tone:'discard',title:t('¿Descartar cambios?','Discard changes?'),description:t('Los datos del anuncio que no guardó se perderán.','Listing details you have not saved will be lost.'),confirmLabel:t('Descartar cambios','Discard changes')})).confirmed)return;
   setEditor(null);pending.current=null;
  }
  const set=<K extends keyof Draft>(key:K,value:Draft[K])=>setDraft(d=>({...d,[key]:value}));
@@ -166,7 +166,7 @@ function InventorySession({actor,vertical}:{actor:string;vertical:ListingVertica
   setActionError('');setNotice('');
   if(to==='published'&&item.status==='draft'&&item.photoCount<MIN_PHOTOS_TO_PUBLISH){setActionError(inventoryErrorText('photos_missing',locale));return;}
   if((to==='sold'||to==='rented'||to==='archived')&&!(await confirm({title:to==='archived'?t('¿Archivar el anuncio?','Archive the listing?'):to==='sold'?t('¿Marcar como vendido?','Mark as sold?'):t('¿Marcar como alquilado?','Mark as rented?'),
-   description:to==='archived'?t('Dejará de verse en público. Podrá recuperarlo como borrador.','It will no longer be public. You can restore it as a draft.'):t('Dejará de verse en público y ya no podrá editarse.','It will no longer be public and can no longer be edited.'),confirmLabel:t('Confirmar','Confirm')})).confirmed)return;
+   description:to==='archived'?t('Dejará de verse en público. Podrá recuperarlo como borrador.','It will no longer be public. You can restore it as a draft.'):t('Dejará de verse en público y ya no podrá editarse.','It will no longer be public and can no longer be edited.'),confirmLabel:to==='archived'?t('Archivar','Archive'):to==='sold'?t('Marcar como vendido','Mark as sold'):t('Marcar como alquilado','Mark as rented')})).confirmed)return;
   const key=`${item.id}:${item.revision}:${to}`;let actionId=statusIds.current.get(key);if(!actionId){actionId=crypto.randomUUID();statusIds.current.set(key,actionId);}
   const body=to==='renew'?{action:'renew',actionId,listingId:item.id,revision:item.revision}:{action:'status',actionId,listingId:item.id,revision:item.revision,status:to};
   const parsed=listingMutationSchema.safeParse(body);if(!parsed.success){setActionError(inventoryErrorText('invalid',locale));return;}

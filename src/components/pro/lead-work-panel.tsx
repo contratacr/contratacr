@@ -1,4 +1,5 @@
 'use client';
+import {useAppDialog} from '@/hooks/use-app-dialog';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -18,6 +19,7 @@ const card='min-w-0 space-y-3 rounded-xl border border-[#d7e1ea] bg-white p-3';
 const accept='.pdf,.jpg,.jpeg,.png,.webp,.heic,.docx,.xlsx,.pptx,.csv,.txt,.dwg,.dxf';
 export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelete=false}:{actor:string;kind:'manual'|'request';leadId:string;service:string;disabled?:boolean;canDelete?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,headers={'X-Pro-Expected-Actor':actor};
+ const {confirm,dialogNode}=useAppDialog();
  const [tasks,setTasks]=useState<LeadTask[]|null>(null),[files,setFiles]=useState<LeadFile[]|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[title,setTitle]=useState(''),[due,setDue]=useState(''),[menu,setMenu]=useState(false),[aiNote,setAiNote]=useState(''),[tasksFilter,setTasksFilter]=useState<'all'|'open'|'done'>('all');
  const pendingTask=useRef<{key:string;id:string}|null>(null),pendingFile=useRef<Map<string,string>>(new Map()),mutex=useRef(false),root=useRef<HTMLElement|null>(null);
  const q=new URLSearchParams({kind,leadId}).toString();
@@ -56,13 +58,13 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
   finally{mutex.current=false;setBusy(false);}
  }
  async function removeFile(id:string){
-  if(mutex.current||disabled||!window.confirm(t('¿Eliminar este archivo? No se puede deshacer.','Delete this file? This cannot be undone.')))return;mutex.current=true;setBusy(true);setError('');
+  if(mutex.current||disabled||!(await confirm({title:t('¿Eliminar este archivo?','Delete this file?'),description:t('No se puede deshacer.','This cannot be undone.'),confirmLabel:t('Eliminar','Delete'),tone:'danger'})).confirmed)return;mutex.current=true;setBusy(true);setError('');
   try{const r=await fetch('/api/pro/lead-files',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'remove',kind,leadId,id})});if(!r.ok)throw Error();setFiles(leadFilesSchema.parse(await r.json()).items);}
   catch{setError(t('No se pudo eliminar el archivo. Reintente.','Could not delete the file. Retry.'));}
   finally{mutex.current=false;setBusy(false);}
  }
  async function deleteLead(){
-  setMenu(false);if(mutex.current||disabled||!window.confirm(t('¿Eliminar esta oportunidad? Se borran sus notas, tareas y archivos. No se puede deshacer.','Delete this opportunity? Its notes, tasks and files are removed. This cannot be undone.')))return;
+  setMenu(false);if(mutex.current||disabled||!(await confirm({title:t('¿Eliminar esta oportunidad?','Delete this opportunity?'),description:t('Se borran sus notas, tareas y archivos. No se puede deshacer.','Its notes, tasks and files are removed. This cannot be undone.'),confirmLabel:t('Eliminar','Delete'),tone:'danger'})).confirmed)return;
   mutex.current=true;setBusy(true);setError('');
   try{
    const r=await fetch('/api/pro/lead-delete',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({kind:'manual',leadId})});
@@ -126,5 +128,6 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
    {files&&byPurpose('plan').length===0&&<p className="text-sm text-[#52627a]">{t('Todavía no hay planos. Suba un PDF, una imagen o un DWG para medir y cotizar.','No plans yet. Upload a PDF, image or DWG to measure and quote.')}</p>}
    {byPurpose('plan').length>0&&<div className="overflow-x-auto"><table className="w-full min-w-[28rem] text-left text-sm"><thead><tr className="text-xs text-[#52627a]"><th className="py-1 pr-2">{t('Título','Title')}</th><th className="py-1 pr-2">{t('Subido','Uploaded')}</th><th className="py-1 pr-2">{t('Tipo','File type')}</th><th className="py-1 pr-2">{t('Tamaño','File size')}</th><th className="py-1 pr-2">{t('Adjunto a','Attached to')}</th><th/></tr></thead><tbody>{byPurpose('plan').map(f=><tr key={f.id} data-lead-plan={f.id} className="border-t border-[#d7e1ea]"><td className="py-2 pr-2"><a href={'/api/pro/lead-files?fileId='+f.id} className="break-words font-semibold text-[#006f90] underline">{f.name}</a></td><td className="py-2 pr-2">{when(f.createdAt)}</td><td className="py-2 pr-2">{leadFileKindLabel(f.mimeType)}</td><td className="py-2 pr-2">{leadFileSizeLabel(f.sizeBytes)}</td><td className="py-2 pr-2">{t('Esta solicitud','This lead')}</td><td><Button type="button" variant="outline" disabled={busy||disabled} onClick={()=>void removeFile(f.id)}>{t('Eliminar','Delete')}</Button></td></tr>)}</tbody></table></div>}
   </div>
+  {dialogNode}
  </section>;
 }

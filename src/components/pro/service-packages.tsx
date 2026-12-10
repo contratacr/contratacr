@@ -88,7 +88,7 @@ function AccountServicePackageManager({accountId}:{accountId:string}){
   finally{if(request===sequence.current){setLoading(false);pageBusy.current=false;}}
  },[filter,search,t,recoveryBlocked]);
  useEffect(()=>{if(!open)return;const timer=setTimeout(()=>void load(),150);return()=>{clearTimeout(timer);invalidate();};},[open,load,invalidate]);
- const discard=useCallback(async()=>!dirty||(await confirm({title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este servicio frecuente no se han guardado.','Changes to this frequent service have not been saved.'),confirmLabel:t('Descartar cambios','Discard changes'),cancelLabel:t('Seguir editando','Keep editing')})).confirmed,[dirty,confirm,t]);
+ const discard=useCallback(async()=>!dirty||(await confirm({tone:'discard',title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este servicio frecuente no se han guardado.','Changes to this frequent service have not been saved.'),confirmLabel:t('Descartar cambios','Discard changes'),cancelLabel:t('Seguir editando','Keep editing')})).confirmed,[dirty,confirm,t]);
  useEffect(()=>{
   if(!open||(!dirty&&!saving&&!uncertain))return;
   const path=currentProPath(),state={...window.history.state};let asking=false;

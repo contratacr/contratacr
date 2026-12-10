@@ -33,10 +33,10 @@ export function CatalogOrganizations({kind,onChanged,renderTrigger}:{kind:Organi
  useEffect(()=>{if(open)allowExit.current=false;},[open]);
  useEffect(()=>{if(!open||(!dirty&&!saving))return;const path=currentProPath(),state={...window.history.state};let asking=false;
   function unload(event:BeforeUnloadEvent){if(!allowExit.current){event.preventDefault();event.returnValue='';}}
-  function back(event:PopStateEvent){if(allowExit.current)return false;event.stopImmediatePropagation();window.history.pushState(state,'',path);window.dispatchEvent(new Event(PRO_PATH_CHANGED));if(saving||mutationBusy.current||asking)return true;asking=true;void confirm({title:copy.discardTitle,description:copy.discardDescription,confirmLabel:copy.discardLabel}).then(answer=>{asking=false;if(answer.confirmed){allowExit.current=true;setDraft('');setEditing(null);window.history.back();}});return true;}
+  function back(event:PopStateEvent){if(allowExit.current)return false;event.stopImmediatePropagation();window.history.pushState(state,'',path);window.dispatchEvent(new Event(PRO_PATH_CHANGED));if(saving||mutationBusy.current||asking)return true;asking=true;void confirm({tone:'discard',title:copy.discardTitle,description:copy.discardDescription,confirmLabel:copy.discardLabel}).then(answer=>{asking=false;if(answer.confirmed){allowExit.current=true;setDraft('');setEditing(null);window.history.back();}});return true;}
   const unregister=registerProTraversalGuard(back);window.addEventListener('beforeunload',unload);return()=>{unregister();window.removeEventListener('beforeunload',unload);};
  },[open,dirty,saving,confirm,copy]);
- async function close(){if(saving||mutationBusy.current)return;if(dirty&&!(await confirm({title:copy.discardTitle,description:copy.discardDescription,confirmLabel:copy.discardLabel})).confirmed)return;allowExit.current=true;setDraft('');setEditing(null);closeProStep('organizar');}
+ async function close(){if(saving||mutationBusy.current)return;if(dirty&&!(await confirm({tone:'discard',title:copy.discardTitle,description:copy.discardDescription,confirmLabel:copy.discardLabel})).confirmed)return;allowExit.current=true;setDraft('');setEditing(null);closeProStep('organizar');}
  const load=useCallback(async(after='')=>{
   if(after&&pageBusy.current)return;pageBusy.current=true;const request=++sequence.current;setLoading(true);setError('');
   try{const response=await fetch('/api/pro/catalog-organizations?'+new URLSearchParams({kind,q:search,after,...(filter==='existing'?{source:'existing'}:{filter})}),{cache:'no-store'});const body=await response.json();if(!response.ok)throw Error(body.error||copy.error);if(request!==sequence.current)return;
@@ -54,7 +54,7 @@ export function CatalogOrganizations({kind,onChanged,renderTrigger}:{kind:Organi
   catch(e){if(alive.current)setError(e instanceof Error?e.message:copy.error);}
   finally{mutationBusy.current=false;if(alive.current)setSaving(false);}
  }
- async function beginRename(row:CatalogOrganization){if(dirty&&!(await confirm({title:copy.discardTitle,description:copy.discardDescription,confirmLabel:copy.discardLabel})).confirmed)return;setEditing(row.id);setDraft(row.name);}
+ async function beginRename(row:CatalogOrganization){if(dirty&&!(await confirm({tone:'discard',title:copy.discardTitle,description:copy.discardDescription,confirmLabel:copy.discardLabel})).confirmed)return;setEditing(row.id);setDraft(row.name);}
  const title=copy[kind==='client_group'?'groups':'categories'];
  function show(){pushProParams({organizar:kind});}
  return <>{renderTrigger?renderTrigger(show):<Button type="button" variant="secondary" onClick={show}>{title}</Button>}<Modal open={open} onClose={()=>void close()} title={title} ariaLabel={title} size="lg" mobilePresentation="fullscreen" closeLabel={copy.close}>

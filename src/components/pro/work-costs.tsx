@@ -82,7 +82,7 @@ function WorkCostsSession({clientId,workId,archived,sourceRevision,onSetAgreemen
   setValues(form);setMeta(emptyCostMeta());setSupplier(undefined);setExpense(undefined);setDirty(false);setFormError('');setNotice('');pending.current=null;allowExit.current=false;
   pushProParams({costosTrabajo:next,costoRegistro:row?.id??null});
  }
- const discard=useCallback(async()=>!dirty||(await confirm({title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este registro de costos no se han guardado.','Changes to this cost entry have not been saved.'),confirmLabel:t('Descartar cambios','Discard changes'),cancelLabel:t('Seguir editando','Keep editing')})).confirmed,[dirty,confirm,t]);
+ const discard=useCallback(async()=>!dirty||(await confirm({tone:'discard',title:t('¿Salir sin guardar?','Leave without saving?'),description:t('Los cambios de este registro de costos no se han guardado.','Changes to this cost entry have not been saved.'),confirmLabel:t('Descartar cambios','Discard changes'),cancelLabel:t('Seguir editando','Keep editing')})).confirmed,[dirty,confirm,t]);
  async function close(){if(saving||uncertain||lock.current||!await discard())return;allowExit.current=true;setDirty(false);setHydratedEditKey('');setFormError('');pending.current=null;closeProStep('costosTrabajo','costoRegistro');}
  useEffect(()=>{
   if(!mode||(!dirty&&!saving&&!uncertain))return;

@@ -65,7 +65,7 @@ function VendorSession({actor}:{actor:string}){
  }
  async function close(){
   if(saving)return;
-  if((dirty||uncertain)&&!(await confirm({title:t('¿Descartar cambios?','Discard changes?'),description:t('Los datos del proveedor que no guardó se perderán.','Supplier details you have not saved will be lost.'),confirmLabel:t('Descartar cambios','Discard changes')})).confirmed)return;
+  if((dirty||uncertain)&&!(await confirm({tone:'discard',title:t('¿Descartar cambios?','Discard changes?'),description:t('Los datos del proveedor que no guardó se perderán.','Supplier details you have not saved will be lost.'),confirmLabel:t('Descartar cambios','Discard changes')})).confirmed)return;
   setEditor(null);pending.current=null;
  }
  async function post(body:CompanyVendorMutation){

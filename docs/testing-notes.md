@@ -1454,3 +1454,9 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - Servicios, precios, contacto, horario y comodidades: filas con más aire y una línea fina entre ellas, sin cuadros.
 - Solo llevan cuadro: promociones, empleos, fotos, sucursales y el formulario de reserva o de mensaje.
 - Revisar en un teléfono (390 px) un profesional con varios servicios y un negocio con horario, comodidades y promoción. En computadora debe verse casi igual que antes.
+## 2026-12-10 · Revisión de todas las ventanas de confirmación
+- Pro, «¿Salir sin guardar?» / «¿Descartar cambios?»: a la izquierda, en blanco con rojo, descartar; a la derecha, en azul, «Seguir editando» (antes «Cancelar», «Continuar» o «Seguir aquí» en varias). Probar p. ej. en factura, gastos, tareas y datos para facturas: «Seguir editando», la tecla Escape y tocar fuera conservan lo escrito.
+- Ya no sale el cuadro del navegador en: cancelar evento, eliminar archivo u oportunidad, secciones y platos del menú, comentario de tarea, eliminar lista guardada, eliminar conversación (computadora) y «pedir revisión» de moderación (menos de 15 caracteres vuelve a preguntar sin borrar lo escrito).
+- Eliminar conversación en computadora: ahora borra al confirmar una sola vez (antes había que hacerlo dos veces).
+- Eliminar proyecto: dos botones del mismo tamaño. Anuncios: el botón dice «Archivar» / «Marcar como vendido» / «Marcar como alquilado» en vez de «Confirmar». Errores al eliminar o retirar un empleo o promoción dicen «No se pudo…».
+- Equipo: las ventanas dicen «negocio». En inglés, los botones por defecto ya salen en inglés.

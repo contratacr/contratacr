@@ -1470,7 +1470,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
       >
         {confirmarRecarga && (
           <div role="alert" className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#fffaeb] px-3 py-2.5 text-[13px] text-[#93370d]">
-            <span>{en ? "This replaces what you edited here." : "Esto reemplaza lo que editaste aquí."}</span>
+            <span>{en ? "This replaces what you edited here." : "Esto reemplaza lo que editó aquí."}</span>
             <span className="flex gap-2">
               <button type="button" onClick={() => setConfirmarRecarga(false)} className="h-9 rounded-full px-3 font-semibold text-[#52627a] hover:bg-white">{en ? "Cancel" : "Cancelar"}</button>
               <button type="button" onClick={recargar} className="h-9 rounded-full bg-[#162543] px-4 font-bold text-white">{en ? "Reload" : "Cargar"}</button>

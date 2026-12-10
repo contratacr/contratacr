@@ -6,6 +6,7 @@ import {MENU_AVAILABILITY,MENU_AVAILABILITY_LABELS,MENU_DIETARY_LABELS,MENU_DIET
 import {MENU_IMPORT_LABEL,MENU_IMPORT_MAX_BYTES,extractionToReview,menuImportImageTypes,reviewToApply,type MenuReviewSection} from '@/lib/directory/menu-import';
 import {idiomaDe} from '@/lib/prefijo-de-idioma';
 import {AlertTriangle} from 'lucide-react';
+import {useAppDialog} from '@/hooks/use-app-dialog';
 
 /**
  * LOCAL PRO ONLY (multivertical P2). Menu editor of a claimed restaurant (Pro «Menú» module). Not imported yet.
@@ -33,6 +34,7 @@ const majorText=(minor:number)=>minor%100===0?String(minor/100):(minor/100).toFi
 export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActor,canPublish=true,photoImport=true}:{initial:EditorMenu;locale:string;endpoint?:string;expectedActor?:string;canPublish?:boolean;photoImport?:boolean}){
  const lang:Lang=idiomaDe(locale),en=lang==='en',t=(es:string,english:string)=>en?english:es;
  const [menu,setMenu]=useState(initial);
+ const {confirm,dialogNode}=useAppDialog();
  const [busy,setBusy]=useState(false);
  const [message,setMessage]=useState<{kind:'error'|'ok';text:string}|null>(null);
  const [form,setForm]=useState<ItemForm|null>(null);
@@ -173,7 +175,7 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
   </Card>}
 
   <div className="flex flex-wrap gap-2">
-   <button type="button" className={secondary} disabled={busy} onClick={()=>{const nameEs=window.prompt(t('Nombre de la nueva sección','New section name'))?.trim();if(nameEs)void mutate({action:'section_create',sectionId:newId(),section:{nameEs}},t('Sección agregada.','Section added.'));}}>{t('Agregar sección','Add section')}</button>
+   <button type="button" className={secondary} disabled={busy} onClick={async()=>{const nameEs=(await confirm({title:t('Nueva sección','New section'),input:{label:t('Nombre de la sección','Section name')},confirmLabel:t('Agregar sección','Add section')})).value?.slice(0,80);if(nameEs)void mutate({action:'section_create',sectionId:newId(),section:{nameEs}},t('Sección agregada.','Section added.'));}}>{t('Agregar sección','Add section')}</button>
    {canPublish&&drafts.length>0&&<button type="button" className={primary} disabled={busy} data-menu-publish-drafts onClick={()=>void mutate({action:'items_publish',itemIds:drafts},t('Platos publicados.','Dishes published.'))}>
     {t(`Publicar ${drafts.length} ${drafts.length===1?'borrador':'borradores'}`,`Publish ${drafts.length} ${drafts.length===1?'draft':'drafts'}`)}</button>}
   </div>
@@ -182,11 +184,11 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
   {menu.sections.map((sec,si)=><SectionCard key={sec.id} sec={sec} lang={lang} busy={busy} money={money} final={final}
    first={si===0} last={si===menu.sections.length-1}
    onMove={dir=>void mutate({action:'sections_reorder',sectionIds:move(menu.sections.map(x=>x.id),si,si+dir)},t('Orden guardado.','Order saved.'))}
-   onRename={()=>{const nameEs=window.prompt(t('Nuevo nombre de la sección','New section name'),sec.nameEs)?.trim();if(nameEs)void mutate({action:'section_update',sectionId:sec.id,revision:sec.revision,section:{nameEs,nameEn:sec.nameEn,descriptionEs:sec.descriptionEs,descriptionEn:sec.descriptionEn}},t('Sección guardada.','Section saved.'));}}
-   onArchive={()=>{if(window.confirm(t('¿Archivar esta sección? Debe estar vacía.','Archive this section? It must be empty.')))void mutate({action:'section_archive',sectionId:sec.id,revision:sec.revision},t('Sección archivada.','Section archived.'));}}
+   onRename={async()=>{const nameEs=(await confirm({title:t('Cambiar nombre de la sección','Rename section'),input:{label:t('Nombre de la sección','Section name'),defaultValue:sec.nameEs},confirmLabel:t('Guardar','Save')})).value?.slice(0,80);if(nameEs)void mutate({action:'section_update',sectionId:sec.id,revision:sec.revision,section:{nameEs,nameEn:sec.nameEn,descriptionEs:sec.descriptionEs,descriptionEn:sec.descriptionEn}},t('Sección guardada.','Section saved.'));}}
+   onArchive={async()=>{if((await confirm({title:t('¿Archivar esta sección?','Archive this section?'),description:t('Debe estar vacía.','It must be empty.'),confirmLabel:t('Archivar','Archive')})).confirmed)void mutate({action:'section_archive',sectionId:sec.id,revision:sec.revision},t('Sección archivada.','Section archived.'));}}
    onAdd={()=>setForm(emptyForm(sec.id))} onEdit={i=>setForm(editForm(sec.id,i))}
    onMoveItem={(ii,dir)=>void mutate({action:'items_reorder',sectionId:sec.id,itemIds:move(sec.items.map(x=>x.id),ii,ii+dir)},t('Orden guardado.','Order saved.'))}
-   onArchiveItem={i=>{if(window.confirm(t('¿Quitar este plato del menú?','Remove this dish from the menu?')))void mutate({action:'item_archive',itemId:i.id,revision:i.revision},t('Plato quitado.','Dish removed.'));}}/>)}
+   onArchiveItem={async i=>{if((await confirm({title:t('¿Quitar este plato del menú?','Remove this dish from the menu?'),confirmLabel:t('Quitar','Remove'),tone:'danger'})).confirmed)void mutate({action:'item_archive',itemId:i.id,revision:i.revision},t('Plato quitado.','Dish removed.'));}}/>)}
 
   {form&&<form onSubmit={saveItem} aria-labelledby="menu-item-form-title" data-menu-item-form className="space-y-3 rounded-2xl border-2 border-[#162543] p-4">
    <h2 id="menu-item-form-title" className="text-lg font-bold">{form.id?t('Editar plato','Edit dish'):t('Nuevo plato','New dish')}</h2>
@@ -211,6 +213,7 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
    <div className="flex flex-wrap gap-2"><button className={primary} disabled={busy}>{t('Guardar plato','Save dish')}</button>
     <button type="button" className={secondary} onClick={()=>setForm(null)}>{t('Cancelar','Cancel')}</button></div>
   </form>}
+  {dialogNode}
  </section>;
 }
 

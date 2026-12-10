@@ -1,4 +1,5 @@
 'use client';
+import {useAppDialog} from '@/hooks/use-app-dialog';
 import {useRef,useState,useSyncExternalStore} from 'react';
 import {featureReasonText,type SavedList} from '@/lib/directory/place-features';
 import {isSystemList,announceListsChanged} from '@/components/saved/lists-client';
@@ -15,6 +16,7 @@ const field='min-h-11 w-full min-w-0 rounded-xl border border-slate-300 bg-white
 export function SavedListsManager({locale,initial,origin}:{locale:string;initial:SavedList[];origin:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const [lists,setLists]=useState(()=>initial.filter(l=>!isSystemList(l.name))),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState(false),[editing,setEditing]=useState<string|null>(null);
+ const {confirm,dialogNode}=useAppDialog();
  const actions=useRef(new Map<string,{id:string;body:string}>());
  const ready=useSyncExternalStore(noSubscribe,()=>true,()=>false);
  const load=async()=>{const r=await fetch('/api/listas',{cache:'no-store'});const j=await r.json().catch(()=>({}));if(r.ok){setLists((j.items as SavedList[]).filter(l=>!isSystemList(l.name)));announceListsChanged();}};
@@ -57,8 +59,9 @@ export function SavedListsManager({locale,initial,origin}:{locale:string;initial
        {share?t('Dejar de compartir','Stop sharing'):t('Crear enlace para compartir','Create share link')}</button>
       {share&&<button type="button" className={`${btn} border border-slate-300 bg-white`} onClick={()=>navigator.clipboard?.writeText(share).then(()=>setMsg({ok:true,text:t('Enlace copiado.','Link copied.')})).catch(()=>{})}>{t('Copiar enlace','Copy link')}</button>}
       <button type="button" className={`${btn} border border-slate-300 bg-white`} onClick={()=>setEditing(l.listId)}>{t('Renombrar','Rename')}</button>
-      <button type="button" disabled={busy} data-list-delete className={`${btn} border border-red-300 bg-white text-red-800`} onClick={()=>{if(window.confirm(t(`¿Eliminar la lista "${l.name}"?`,`Delete the list "${l.name}"?`)))void mutate('del:'+l.listId,{action:'delete',listId:l.listId,revision:l.revision},t('Lista eliminada.','List deleted.'));}}>{t('Eliminar','Delete')}</button>
+      <button type="button" disabled={busy} data-list-delete className={`${btn} border border-red-300 bg-white text-red-800`} onClick={async()=>{if((await confirm({title:t(`¿Eliminar la lista "${l.name}"?`,`Delete the list "${l.name}"?`),confirmLabel:t('Eliminar','Delete'),tone:'danger'})).confirmed)void mutate('del:'+l.listId,{action:'delete',listId:l.listId,revision:l.revision},t('Lista eliminada.','List deleted.'));}}>{t('Eliminar','Delete')}</button>
      </div></div>
    </li>;})}</ul>}
+  {dialogNode}
  </div>;
 }

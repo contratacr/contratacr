@@ -121,8 +121,8 @@ for(const language of ['es','en'] as const){
    await page.evaluate(()=>{(window as unknown as {__printed:number}).__printed=0;window.print=()=>{(window as unknown as {__printed:number}).__printed++;};});
    await panel.locator('[data-lead-more]').click();await page.locator('[data-lead-print]').click();
    await expect.poll(()=>page.evaluate(()=>(window as unknown as {__printed:number}).__printed)).toBe(1);
-   page.once('dialog',d=>void d.accept());
    await panel.locator('[data-lead-more]').click();await page.locator('[data-lead-delete]').click();
+   await page.getByRole('dialog').last().getByRole('button',{name:en?'Delete':'Eliminar',exact:true}).click();
    await expect.poll(async()=>(await f.db.from('pro_lead_center_records').select('id').eq('id',f.paint)).data?.length,{timeout:45000}).toBe(0);
    expect(errors).toEqual([]);
   }finally{await page.goto('about:blank').catch(()=>{});await cleanup(f);}

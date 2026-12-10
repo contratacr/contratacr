@@ -37,7 +37,7 @@ const OFFERS_MANAGER_COPY = {
     view: "Ver promoción",
     edit: "Editar",
     more: "Más opciones",
-    close: "Cerrar promoción", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar esta promoción?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar",
+    close: "Cerrar promoción", republish: "Volver a publicar", remove: "Eliminar", removeTitle: "¿Eliminar esta promoción?", removeBody: "Se borra del todo y no se puede recuperar.", removeCancel: "Cancelar", removeError: "No se pudo eliminar",
     emptyTitle: "Todavía no ha publicado promociones",
     emptyBody: "Cree una promoción para impulsar sus ventas.",
     publishTitle: "Publicar promoción",
@@ -53,7 +53,7 @@ const OFFERS_MANAGER_COPY = {
     view: "View promotion",
     edit: "Edit",
     more: "More options",
-    close: "Close promotion", republish: "Publish again", remove: "Delete", removeTitle: "Delete this promotion?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel",
+    close: "Close promotion", republish: "Publish again", remove: "Delete", removeTitle: "Delete this promotion?", removeBody: "It is removed for good and cannot be recovered.", removeCancel: "Cancel", removeError: "Could not delete",
     emptyTitle: "You have not published any promotions yet",
     emptyBody: "Create a promotion to help grow your sales.",
     publishTitle: "Publish promotion",
@@ -128,7 +128,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
     await aviso.correr(async () => { response = await fetch(`/api/offers?id=${encodeURIComponent(id)}`, { method: "DELETE" }); return response.ok; });
     if (!response.ok) {
       const data = await response.json().catch(() => null) as { error?: string } | null;
-      await showMessage({ title: copy.remove, description: data?.error ?? "" });
+      await showMessage({ title: copy.removeError, description: data?.error ?? "" });
       return;
     }
     setOffers((current) => current.filter((fila) => fila.id !== id));

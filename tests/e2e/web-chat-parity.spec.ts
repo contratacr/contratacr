@@ -91,8 +91,8 @@ test("web and native resume the same conversation for the same account", async (
       await header.click();
       await expect(menu).toHaveCount(0);
       await trigger.click();
-      page.once("dialog", dialog => { void dialog.dismiss(); });
       await menu.getByRole("menuitem", { name: "Eliminar", exact: true }).click();
+      await page.getByRole("dialog", { name: "¿Eliminar esta conversación?" }).getByRole("button", { name: "Cancelar", exact: true }).click();
       await expect(row).toBeVisible();
       await trigger.click();
       await menu.getByRole("menuitem", { name: "Archivar", exact: true }).click();

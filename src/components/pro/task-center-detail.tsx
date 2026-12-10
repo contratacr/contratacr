@@ -1,4 +1,5 @@
 'use client';
+import {useAppDialog} from '@/hooks/use-app-dialog';
 import {useCallback,useEffect,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -15,6 +16,7 @@ export function TaskDetailButton({onOpen,title}:{onOpen:()=>void;title:string}){
 export function TaskDetailPanel({accountId,workId,taskId,title,onClose}:{accountId:string;workId:string;taskId:string;title:string;onClose:()=>void}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [editing,setEditing]=useState<{id:string;text:string}|null>(null);
+ const {confirm,dialogNode}=useAppDialog();
  const [detail,setDetail]=useState<TaskDetail|null>(null),[failed,setFailed]=useState(false),[text,setText]=useState(''),[mentions,setMentions]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const headers={'Content-Type':'application/json','X-Pro-Expected-Actor':accountId};
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch('/api/pro/task-center-detail?'+new URLSearchParams({workId,taskId}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!r.ok)throw Error();setDetail(taskDetailSchema.parse(await r.json()));}catch{setFailed(true);}},[accountId,workId,taskId]);
@@ -27,7 +29,7 @@ export function TaskDetailPanel({accountId,workId,taskId,title,onClose}:{account
  }
  async function send(){if(busy||!text.trim())return;if(await post({kind:'comment',actionId:crypto.randomUUID(),text:text.trim(),mentions})){setText('');setMentions([]);}}
  async function saveEdit(){if(!editing||busy||!editing.text.trim())return;if(await post({kind:'comment-change',action:'edit',actionId:crypto.randomUUID(),commentId:editing.id,text:editing.text.trim()}))setEditing(null);}
- async function remove(id:string){if(busy||!window.confirm(t('¿Eliminar este comentario? El texto anterior queda en el historial interno.','Delete this comment? The previous text stays in the internal history.')))return;await post({kind:'comment-change',action:'delete',actionId:crypto.randomUUID(),commentId:id});}
+ async function remove(id:string){if(busy||!(await confirm({title:t('¿Eliminar este comentario?','Delete this comment?'),description:t('El texto anterior queda en el historial interno.','The previous text stays in the internal history.'),confirmLabel:t('Eliminar','Delete'),tone:'danger'})).confirmed)return;await post({kind:'comment-change',action:'delete',actionId:crypto.randomUUID(),commentId:id});}
  const toggle=(id:string)=>setMentions(old=>old.includes(id)?old.filter(x=>x!==id):old.length>=5?old:[...old,id]);
  const date=(v:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(v));
  return <section data-task-detail className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4" aria-label={t('Comentarios y archivos de la tarea','Task comments and files')}>
@@ -48,5 +50,6 @@ export function TaskDetailPanel({accountId,workId,taskId,title,onClose}:{account
     <p className="text-xs text-[#52627a]">{t('El archivo no se copia: sigue siendo el archivo del proyecto.','The file is not copied: it remains the job file.')}</p>
    </div>
   </>}
+  {dialogNode}
  </section>;
 }
