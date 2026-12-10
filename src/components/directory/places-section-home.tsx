@@ -206,7 +206,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
  // /restaurantes (owner 2026-12-10): the same row with the restaurant types, «Sodas y comida típica» first; hidden types are
  // those with fewer than MIN_VALUE_PLACES places in the section stats (soda / cuisine counts); without stats all show.
- const subOptions=section==='tiendas'||section==='restaurantes'?subcategoriesOf(section):[];
+ // Restaurantes has no row of types above the list (owner 2026-12-10): «Sodas» and the rest live in Filtros › Tipo de comida.
+ const subOptions=section==='tiendas'?subcategoriesOf(section):[];
  const subCounts=section==='restaurantes'?(stats?subcategoryCounts({cuisines:stats.cuisines,soda:stats.soda}):null)
   :facets?.facets?.kind?subcategoryCounts({kinds:{tiendas:facets.facets.kind}}):null;
  const [pickerLabel,pickerAll]=section==='restaurantes'?[t('Tipos de restaurante','Restaurant types'),t('Todos los restaurantes','All restaurants')]:[t('Categorías de tiendas','Store categories'),t('Todas las tiendas','All stores')];

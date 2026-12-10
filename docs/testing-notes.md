@@ -1353,3 +1353,8 @@ Pruebas por actualizar (no se editaron):
 - Reseñas (perfiles y negocios): como en producción más el gráfico de estrellas. Se ocultaron ordenar, buscar en reseñas, filtro por estrellas, «Útil» y las reacciones (REVIEW_EXTRAS). Specs de «Útil», orden o reacciones: actualizar o saltar.
 
 - Carril «Más … cerca» (negocios y perfiles), en teléfono: la tarjeta queda centrada, con la anterior y la siguiente asomadas a los lados.
+
+## 2026-12-10 — Toque inmediato, «Cómo llegar» celeste, Restaurantes sin fila de tipos
+- Al tocar cualquier enlace, el botón se marca al instante y corre una barra azul arriba hasta que abre la pantalla (solo con el directorio encendido).
+- Tarjetas de búsqueda: si «Cómo llegar» es el único botón, va en celeste.
+- Restaurantes: se quitó la fila «Todos los restaurantes / Sodas…»; los tipos están en Filtros > Tipo de comida.

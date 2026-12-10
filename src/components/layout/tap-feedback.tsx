@@ -1,0 +1,45 @@
+"use client";
+import { useEffect, useState } from "react";
+import { useSiteFeatures } from "@/components/site-features";
+
+/**
+ * Instant answer to a tap on any internal link (owner 2026-12-10: «muy lento clickear la categoría y que reaccione»).
+ * Some pages wait for their data before the first byte, so nothing changed for a couple of seconds. The tapped link is
+ * marked at once (data-ccr-tapped, globals.css) and a thin bar runs at the top until the address changes. Directory on
+ * only. It never blocks or replaces the navigation.
+ */
+export function TapFeedback() {
+  const on = useSiteFeatures().directorySections.length > 0;
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!on) return;
+    let tapped: HTMLElement | null = null;
+    let timer = 0;
+    const stop = () => {
+      window.clearInterval(timer);
+      tapped?.removeAttribute("data-ccr-tapped");
+      tapped = null;
+      setBusy(false);
+    };
+    const onClick = (e: MouseEvent) => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      const to = new URL(a.href, window.location.href);
+      // Only another screen of this site: not a phone/WhatsApp link, not an anchor or the same page.
+      if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) return;
+      if (to.pathname + to.search === window.location.pathname + window.location.search) return;
+      stop();
+      const from = window.location.href;
+      const started = Date.now();
+      tapped = a;
+      a.setAttribute("data-ccr-tapped", "");
+      setBusy(true);
+      timer = window.setInterval(() => { if (window.location.href !== from || Date.now() - started > 8000) stop(); }, 100);
+    };
+    document.addEventListener("click", onClick, true);
+    window.addEventListener("pageshow", stop);
+    return () => { document.removeEventListener("click", onClick, true); window.removeEventListener("pageshow", stop); stop(); };
+  }, [on]);
+  return busy ? <div className="ccr-tap-bar" aria-hidden="true" /> : null;
+}

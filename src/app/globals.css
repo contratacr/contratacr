@@ -2721,3 +2721,9 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 /* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header
    drops its own bottom line and scroll shadow while the bar is stuck. */
 html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !important; box-shadow: none !important; }
+
+/* Tap feedback (tap-feedback.tsx): the link answers at once while the next screen loads. */
+[data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms ease-out, opacity 80ms ease-out; }
+.ccr-tap-bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 3px; z-index: 10090; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #009FD9, transparent) 0 0 / 45% 100% no-repeat; animation: ccrTapBar 900ms linear infinite; }
+@keyframes ccrTapBar { from { background-position: -80% 0; } to { background-position: 180% 0; } }

@@ -17,6 +17,8 @@ import {CardDirections} from './card-directions';
  */
 const BASE='relative z-10 inline-flex min-h-11 w-full min-w-0 items-center justify-center gap-1.5 rounded-full px-2 py-1.5 text-center text-[13px] font-bold leading-tight transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 const SECONDARY=`${BASE} border border-[#d7e1ea] bg-white text-[#162543] hover:border-[#b9c8d6] hover:bg-[#f6f9fb]`;
+// Alone on the card (no WhatsApp or phone), «Cómo llegar» is the card's action: light ContrataCR blue (owner 2026-12-10).
+const SOFT=`${BASE} bg-[#eaf7fd] text-[#0083b0] hover:bg-[#d9f0fb]`;
 const CLAIMED=new Set(['claimed','verified','license_verified']);
 
 export function PlaceCardButtons({item,extra,locale,withReserve=false,className='',fallback=null}:{item:PlaceSearchItem;extra:CardExtra|null|undefined;locale:string;withReserve?:boolean;className?:string;fallback?:ReactNode}){
@@ -39,6 +41,6 @@ export function PlaceCardButtons({item,extra,locale,withReserve=false,className=
   </ActionButton>}
   {reserve
    ?<a href={`${href}#place-reservations`} data-place-action="reserve" className={SECONDARY}><CalendarCheck className="h-4 w-4 shrink-0" aria-hidden="true"/><span className="min-w-0 break-words">{t('Reservar','Reserve')}</span></a>
-   :maps&&<CardDirections id={item.slug} name={item.name} maps={maps} en={en} className={SECONDARY}/>}
+   :maps&&<CardDirections id={item.slug} name={item.name} maps={maps} en={en} className={primary?SECONDARY:SOFT}/>}
  </div>;
 }
