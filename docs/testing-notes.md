@@ -953,3 +953,6 @@ En teléfono, la barra superior muestra «← Título» (vuelve a la pantalla an
 - /eliminar-cuenta → /dashboard/profesional?tab=cuenta; /verificacion-de-identidad, /mejorar-mi-perfil, /contratacr-pro → /dashboard/profesional.
 - /como-funciona, /como-ordenamos, /pautas-de-resenas, /privacidad, /terminos → /.
 - En computadora no cambia nada.
+
+## 2026-12-10 — Menú: «Herramientas» abre la lista Pro
+- Con Pro encendido (test), «Herramientas» del menú ☰ ya no despliega Cotizaciones/Currículum/Carta: abre /herramientas, con los cinco grupos y la demostración. Con sesión iniciada lleva a Mi panel → Herramientas. En producción no cambia nada.

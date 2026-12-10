@@ -2843,8 +2843,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
                   </Link>
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
-                {/* Herramientas se despliega como «Ayuda y soporte»: cada opción
-                    abre su herramienta directo, sin pasar por la lista del panel. */}
+                {/* Pro on (test, owner 2026-12-10): «Herramientas» opens the five groups (/herramientas; signed in it redirects
+                    to «Mi panel» → Herramientas), where every Pro tool and the demo live. Production keeps the old submenu. */}
+                {PRO_UI_ENABLED ? (
+                  <Link href="/herramientas" prefetch={false} onClick={cerrarCajon} className={claseCajon("/herramientas")} data-testid="menu-herramientas">
+                    <DrawerIcon><Wrench /></DrawerIcon>
+                    <span className={mobileDrawerTextClass}>{t("tools")}</span>
+                  </Link>
+                ) : (
                 <div>
                   <button
                     type="button"
@@ -2872,6 +2878,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     </div>
                   )}
                 </div>
+                )}
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
                   <DrawerIcon><Compass /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{t("categories")}</span>
