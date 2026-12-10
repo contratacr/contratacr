@@ -837,3 +837,6 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 
 ## 2026-12-09 · Tarjetas del mapa: pin al instante
 - Teléfono, mapa de resultados (negocios y profesionales): al deslizar las tarjetas, el pin de la tarjeta del centro se marca durante el deslizamiento (antes esperaba a que el carrusel se detuviera). El mapa se mueve al pin solo cuando la tarjeta se detiene. Tocar un pin sigue llevando el carrusel a su tarjeta sin marcar los pines intermedios.
+
+## 2026-12-09 · Pista del buscador de la portada
+- Directorio: el campo vacío dice «Plomeros, farmacias, sodas» (antes «Busque un servicio o negocio»). Revisar a 320 px que se lea completo.
