@@ -20,7 +20,6 @@ import { DirectChatLauncher } from "@/components/professionals/direct-chat-launc
 import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
-import { ShowAfterContactCard } from "@/components/profile-page/show-after";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { useSiteFeatures } from "@/components/site-features";
 import { nombreDeSaludo } from "@/lib/nombres";
@@ -73,9 +72,6 @@ interface ProfessionalScheduleProps {
   stacked?: boolean;
   /** Stacked only: false for the desktop side card, so the page mounts ONE strip fixed to the bottom of the phone. */
   pinBar?: boolean;
-  /** Profile with its own «Contactar» card (directory on, 2026-12-09): the phone strip appears only after that card has
-   *  scrolled away (ShowAfterContactCard). */
-  barAfterCard?: boolean;
   /** Explicit video-consultation search result: show that place only. */
   forceContactOnly?: boolean;
   /** Preferred place when search context should show a specific location/modality. */
@@ -99,7 +95,7 @@ function cubrePaisEntero(w: { level?: string; id?: string }, nombre: string) {
   return w.level === "country" || w.id === "wp_todo_costa_rica" || /^Todo Costa Rica$/i.test(nombre) || /^All of Costa Rica$/i.test(nombre);
 }
 
-export function ProfessionalSchedule({ professional, categoryName, searchedPlace, videoConsultApplies = true, activeCategory, isOwn = false, info, placeFallback = "", placeAddress = "", businessName = "", onVerZonas, alLadoDeLaZona, stacked = false, pinBar = true, barAfterCard = false, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, hayContenidoDespues = false, onResenar }: ProfessionalScheduleProps) {
+export function ProfessionalSchedule({ professional, categoryName, searchedPlace, videoConsultApplies = true, activeCategory, isOwn = false, info, placeFallback = "", placeAddress = "", businessName = "", onVerZonas, alLadoDeLaZona, stacked = false, pinBar = true, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, hayContenidoDespues = false, onResenar }: ProfessionalScheduleProps) {
   // ¿Se buscó una zona? Con una zona en la búsqueda, todo lo que sale la cubre.
   const zonaBuscada = Boolean(searchedPlace?.cantonName?.trim() || searchedPlace?.provinceName?.trim());
   const t = useTranslations("schedule");
@@ -605,7 +601,8 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
               Llamar, en la misma franja: no salta. En la tarjeta de computadora «Agendar» va debajo. */}
           {(() => {
             const strip = PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} pinned={pinBar} fallback={profileContactButtons} companion={chatLauncher} bookClass={messageButtonBarClass}/> : <AccionesAlPie className="flex flex-col gap-2">{profileContactButtons}</AccionesAlPie>;
-            return barAfterCard && pinBar ? <ShowAfterContactCard>{strip}</ShowAfterContactCard> : strip;
+            // Always on screen (owner 2026-12-10): the strip no longer hides while the contact card is visible.
+            return strip;
           })()}
         </div>
         {selfModal}

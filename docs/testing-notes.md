@@ -882,3 +882,4 @@ Servicios: profesionales y empresas juntos (2026-12-03):
 - Fichas de negocio: la franja de abajo tiene como máximo dos botones. Reservar, WhatsApp, Llamar y Cómo llegar salen en ese orden; «Cómo llegar» también está en la sección de ubicación.
 - Encabezado de cada ficha: el nombre va en una sola línea. Si es largo, la letra se achica hasta 14 px; solo si aun así no cabe, pasa a dos líneas (nunca se corta con «…»).
 - Probar: un perfil con nombre largo (JVR TECHNICAL SOLUTIONS), un perfil con teléfono y la ficha de un restaurante con WhatsApp, teléfono y ubicación.
+- La franja de abajo del perfil ya no se esconde al hacer scroll: queda siempre visible en el teléfono (antes aparecía solo después de pasar la tarjeta «Pida precio y disponibilidad»).

@@ -854,7 +854,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         // Las redes van después de esta tarjeta: si no hay, la raya que cierra
         // la ubicación no separa nada y queda suelta contra el borde.
         hayContenidoDespues={redesDelProfesional.length > 0}
-        barAfterCard={yelpOn && !isOwn && !!servicioElegido}
         onResenar={() => {
           setActiveTab("resenas");
           requestAnimationFrame(() => document.getElementById("resenas")?.scrollIntoView({ behavior: "smooth", block: "start" }));
@@ -1216,7 +1215,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             )}
             {/* «Contactar» (directorio encendido, teléfono, 2026-12-09): sus servicios para elegir y la acción principal
                 —«Solicitar cotización» solo donde el servicio acepta solicitudes (accepts-requests.ts); si no, WhatsApp—.
-                La franja de abajo aparece cuando esta tarjeta ya pasó. Sin tiempos de respuesta ni conteos: hoy no hay
+                La franja de abajo queda siempre a la vista (2026-12-10). Sin tiempos de respuesta ni conteos: hoy no hay
                 ese dato, y no se inventa. */}
             {yelpOn && !isOwn && servicioElegido && (() => {
               const nombre = getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop;
