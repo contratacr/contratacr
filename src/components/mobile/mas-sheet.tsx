@@ -1,5 +1,5 @@
 "use client";
-import { Briefcase, ChevronRight, ClipboardList, MessageSquareText, Tag, Users, type LucideIcon } from "lucide-react";
+import { Briefcase, ChevronRight, ClipboardList, LayoutGrid, MessageSquareText, Tag, type LucideIcon } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
@@ -11,7 +11,7 @@ import { ROW_ICON } from "@/lib/visuals/row-icon";
 export type MasLink = { id: string; href: string; icon: LucideIcon; es: string; en: string; descEs: string; descEn: string };
 
 export const MAS_LINKS: readonly MasLink[] = [
-  { id: "profesionales", href: "/servicios", icon: Users, es: "Categorías", en: "Categories", descEs: "Busque servicios y negocios por zona", descEn: "Find services and businesses by area" },
+  { id: "profesionales", href: "/servicios", icon: LayoutGrid, es: "Categorías", en: "Categories", descEs: "Profesionales y negocios por categoría", descEn: "Professionals and businesses by category" },
   ...(EMPLEOS_VISIBLE ? [{ id: "empleos", href: "/empleos", icon: Briefcase, es: "Empleos", en: "Jobs", descEs: "Ofertas de trabajo en Costa Rica", descEn: "Job openings in Costa Rica" }] : []),
   { id: "promociones", href: "/promociones", icon: Tag, es: "Promociones", en: "Promotions", descEs: "Ofertas de negocios y profesionales", descEn: "Offers from businesses and professionals" },
   { id: "solicitudes", href: "/solicitudes", icon: ClipboardList, es: "Solicitudes", en: "Requests", descEs: "Sus solicitudes y cotizaciones", descEn: "Your requests and quotes" },
