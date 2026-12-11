@@ -1,5 +1,6 @@
 'use client';
 
+import {ProMoreOptions} from './pro-phone-kit';
 import {useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -92,18 +93,18 @@ export function ProjectCreateDialog({accountId}:{accountId:string}){
  }
  return <Modal title={c.title} onClose={close} closeLabel={c.close} size="md" mobilePresentation="fullscreen" footer={<div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={close}>{c.cancel}</Button><Button type="button" data-project-create-submit disabled={busy} onClick={()=>form.current?.requestSubmit()}>{busy?c.saving:c.submit}</Button></div>}>
   <form ref={form} data-project-create noValidate className="space-y-4" onSubmit={event=>{event.preventDefault();void create();}}>
-   <p className="text-sm text-[#52627a]">{c.intro}</p>
+   <p className="text-sm text-[#52627a] max-sm:hidden">{c.intro}</p>
    <div className="space-y-2">
     <CatalogSelect kind="clients" label={c.customer} name="clientId" required disabled={busy} value={draft.client?.id??''} selected={draft.client??undefined} onChange={row=>update({client:row??null})}/>
     <Button type="button" variant="secondary" disabled={busy} onClick={()=>navigatePro('pro_clients',{editar:'new'})}>{c.newCustomer}</Button>
     <p className="text-xs text-[#52627a]">{c.newCustomerHint}</p>
    </div>
    <label className="block text-[13px] font-bold">{c.service}<input name="service" required maxLength={160} disabled={busy} value={draft.service} onChange={event=>update({service:event.target.value})} className={field}/></label>
-   <div className="grid gap-4 sm:grid-cols-2">
+   <ProMoreOptions defaultOpen={!!draft.start||!!draft.end}><div className="grid gap-4 sm:grid-cols-2">
     <label className="block min-w-0 text-[13px] font-bold">{c.start}<input name="start" type="datetime-local" disabled={busy} value={draft.start} onChange={event=>update({start:event.target.value})} className={field}/></label>
     <label className="block min-w-0 text-[13px] font-bold">{c.end}<input name="end" type="datetime-local" disabled={busy} value={draft.end} onChange={event=>update({end:event.target.value})} className={field}/></label>
    </div>
-   <p className="text-sm text-[#68778d]">{c.datesHint}</p>
+   <p className="text-sm text-[#68778d]">{c.datesHint}</p></ProMoreOptions>
    {error&&<div role="alert" data-project-create-error className="space-y-2 rounded-xl border border-[#f3c2c2] bg-[#fff5f5] p-3"><p className="text-sm text-red-700">{error}</p>{retryable&&<Button type="button" variant="secondary" disabled={busy} onClick={()=>void create()}>{c.retry}</Button>}</div>}
   </form>
  </Modal>;

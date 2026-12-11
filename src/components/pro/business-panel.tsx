@@ -10,6 +10,7 @@ import {inventoryWriteInputSchema} from "@/lib/pro/inventory-write-recovery";
 import {proPhone} from '@/lib/pro/phone';
 import {clientWriteInputSchema} from "@/lib/pro/client-write-recovery";
 import {ProRecordCard} from "./record-card";
+import {ProAddLabel,PRO_ADD_BUTTON,ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
 import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath} from "@/lib/pro/navigation";
 import {AppointmentReschedule} from "./appointment-reschedule";
@@ -145,6 +146,7 @@ export function BusinessPanel({
 }) {
   const journey=useTranslations('ProJourney'),{confirm:confirmJourney,dialogNode:journeyDialog}=useAppDialog();
   const [finishError,setFinishError]=useState(''),[finishing,setFinishing]=useState(false);
+  const smallPhone = useIsSmallPhone();
   const locale = useLocale(),
     en = locale === "en";
   const tr = (es: string, english: string) => (en ? english : es);
@@ -810,6 +812,7 @@ export function BusinessPanel({
                   }
   }
   if (section === "Redes") return <SocialPanel server />;
+  const clientIdentificationField = <ClientIdentification initialValue={value("identification")} autoLookup={editing==="new"&&!clientBlocked} disabled={saving||writeBlocked} className={field} onPrefill={prefillClient} onIdentificationChange={clearClientAutofill} onExisting={id=>openEdit(id,true)}/>;
   return (
     <div data-business-panel="" className="space-y-4">
       {journeyDialog}
@@ -833,7 +836,7 @@ export function BusinessPanel({
         }
       >
         <div data-pro-actions="" className="w-full">
-        <Button
+        {!(smallPhone&&section==="Clientes")&&<Button
           size="crear"
           disabled={!ready || saving}
           className="w-full"
@@ -841,7 +844,7 @@ export function BusinessPanel({
         >
           <Plus className="h-4 w-4" />
           {createLabel}
-        </Button>
+        </Button>}
         {ready && (section==="Agenda" ?
           <ProSectionActions><CardActionsMenu label={ux("sectionActions")} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={!saving&&list.length?[{label:tr("Exportar vista · CSV para Excel","Export view · CSV for Excel"),onClick:()=>void exportView()}]:[]}/></ProSectionActions>
           : <CatalogImport key={section} kind={section==="Clientes"?"clients":"products"} data={data} commit={catalog?.importCommit??commit} saving={saving}
@@ -900,7 +903,7 @@ export function BusinessPanel({
             variant="pills"
             limpiable={false}
           />}
-          <ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Producto, servicio o código","Product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/>
+          {smallPhone&&section==="Clientes"?<div className="flex items-center gap-2"><div className="min-w-0 flex-1"><ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Producto, servicio o código","Product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/></div><Button disabled={!ready||saving} className={PRO_ADD_BUTTON} onClick={()=>openEdit("new")}><ProAddLabel>{createLabel}</ProAddLabel></Button></div>:<ProSearchField label={tr("Buscar registros", "Search records")} placeholder={section==="Clientes"?tr("Buscar cliente","Search customers"):tr("Producto, servicio o código","Product, service or code")} value={search} onChange={value=>{setSearch(value);setVisible(20);}}/>}
           </>}
           {(search.trim()||(filter!=="all"&&filter!=="archived"))&&section!=="Agenda"&&<div><Button variant="ghost" onClick={()=>{setSearch("");setFilter(filter==="archived"?"archived":"all");setVisible(20);}}>{ux("clearFilters")}</Button></div>}
           {(catalog?.loading||agenda?.loading)&&!list.length ? <PanelListSkeleton rows={3} compacto/> : !list.length ? (
@@ -1028,7 +1031,8 @@ export function BusinessPanel({
           mobilePresentation="fullscreen"
           closeLabel={tr("Cerrar", "Close")}
           footer={
-            <ProFormFooterSlot fallback={<Button
+            <ProFormFooterSlot fallback={<>{smallPhone&&customer&&!customer.archived&&<Button className="order-last ml-2 min-w-0 flex-1" disabled={nestedBlocked||detailBusy||detailFailed} onClick={()=>navigate("quotes",{nueva:"1",cliente:customer.id})}>{tr("Crear cotización","Create quote")}</Button>}<Button
+              variant={smallPhone&&customer&&!customer.archived?"secondary":undefined}
               disabled={nestedBlocked||finishing||detailBusy||detailFailed||!(customer||product||appointment)}
               onClick={() => {
                 setDetail(null);
@@ -1037,13 +1041,14 @@ export function BusinessPanel({
             >
               {/* En el trabajo el pie sigue visible en todas sus vistas (Cotizaciones, Vista del cliente…): el nombre dice qué se edita. */}
               {appointment ? tr("Editar proyecto", "Edit job") : tr("Editar", "Edit")}
-            </Button>}/>
+            </Button></>}/>
           }
         >
           {/* Carga inmediata (2026-11-29): the record waits with the prod skeleton. */}{detailBusy&&<PanelListSkeleton compacto rows={2} className="pt-1" />}
           {!detailBusy&&(detailFailed||!(customer||product||appointment))&&<div className="space-y-3"><p role="alert">{ux("recordUnavailable")}</p><Button variant="secondary" onClick={()=>void openDetail(detail)}>{ux("retry")}</Button></div>}
           {customer && !detailFailed && (
             <div className="space-y-5">
+              <ProQuickContact phone={customer.phone} email={customer.email}/>
               <p className="break-words text-sm text-[#52627a]">
                 {[proPhone(customer.phone), customer.email].filter(Boolean).join(" · ")}
               </p>
@@ -1057,6 +1062,7 @@ export function BusinessPanel({
               {!customer.archived && (
                 <div className="flex flex-wrap gap-2">
                   <Button
+                    className="max-sm:hidden"
                     onClick={() =>
                       navigate("quotes", { nueva: "1", cliente: customer.id })
                     }
@@ -1273,7 +1279,7 @@ export function BusinessPanel({
             <fieldset disabled={saving||writeBlocked} className="min-w-0 space-y-4">
             {section === "Clientes" && (
               <>
-                <ClientIdentification initialValue={value("identification")} autoLookup={editing==="new"&&!clientBlocked} disabled={saving||writeBlocked} className={field} onPrefill={prefillClient} onIdentificationChange={clearClientAutofill} onExisting={id=>openEdit(id,true)}/>
+                {!smallPhone&&clientIdentificationField}
                 {input("name", tr("Nombre", "Name"))}
                 {input("email", tr("Correo", "Email"), "email", false)}
                 <PhoneInput
@@ -1284,6 +1290,8 @@ export function BusinessPanel({
                   value={phone}
                   onChange={setPhone}
                 />
+                <ProMoreOptions>
+                {smallPhone&&clientIdentificationField}
                 <details className="rounded-2xl border border-[#e5e7eb] p-4"><summary className="cursor-pointer font-bold text-[#162543]">{tr("Datos del negocio (opcionales)","Business details (optional)")}</summary><div className="mt-4 grid gap-4">{input("tradeName",tr("Nombre comercial","Trading name"),"text",false)}<OrganizationSelect kind="client_group" name="group" value={value("group")} label={tr("Grupo de clientes","Customer group")} disabled={saving} onChange={next=>changeOrganization("group",next)}/>{input("address",tr("Dirección","Address"),"text",false)}</div></details>
                 <label className="block text-[13px] font-bold">
                   {tr("Notas", "Notes")}
@@ -1295,6 +1303,7 @@ export function BusinessPanel({
                     className={field}
                   />
                 </label>
+                </ProMoreOptions>
               </>
             )}
             {section === "Inventario" && (
@@ -1369,6 +1378,7 @@ export function BusinessPanel({
                   "datetime-local",!allowEmptyWorkDates,
                 )}
                 {allowEmptyWorkDates&&<p className="text-sm text-[#68778d]">{row?.stage==='new'||row?.stage==='quoting'?tr("Puede dejar ambas fechas vacías para programarlo después. Si define un nuevo horario, el proyecto quedará agendado.","Leave both dates blank to schedule later. Setting a new time schedules the job."):tr("Puede conservar el proyecto sin fechas registradas.","You can keep this job without recorded dates.")}</p>}
+                <ProMoreOptions>
                 <div role="group" aria-label={forms("duration")} className="space-y-2"><p className="text-sm text-[#68778d]">{forms("duration")}</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map(minutes=><Button key={minutes} type="button" variant="secondary" onClick={event=>{const form=event.currentTarget.closest('form');if(!form)return;const start=form.elements.namedItem('start') as HTMLInputElement,end=form.elements.namedItem('end') as HTMLInputElement;const at=Date.parse(start.value+'-06:00');if(!Number.isFinite(at)){start.focus();start.reportValidity();return;}end.value=agendaWallTime(new Date(at+minutes*60000).toISOString());persist(form);}}>{forms("minutes",{count:minutes})}</Button>)}</div></div>
                 <input type="hidden" name="quoteId" value={legacyQuote} />
                 <input
@@ -1417,6 +1427,7 @@ export function BusinessPanel({
                       ))}
                   </select>
                 </label>                </>}
+                </ProMoreOptions>
 
               </>
             )}

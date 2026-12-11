@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Plus,CalendarDays} from 'lucide-react';
 import {ProRecordCard} from './record-card';
+import {ProAddLabel,PRO_ADD_BUTTON} from './pro-phone-kit';
 import {Button} from '@/components/ui/button';
 import {replaceProParams,pushProParams,closeProStep} from '@/lib/pro/navigation';
 import {useProSearchParams} from './use-pro-search-params';
@@ -25,8 +26,10 @@ export function AppointmentInbox({ready}:{ready:boolean}){
  useEffect(()=>{const refresh=()=>void load();window.addEventListener('contratacr:appointments-changed',refresh);return()=>window.removeEventListener('contratacr:appointments-changed',refresh);},[load]);
  const id=params.get('citaSolicitud'),current=page?.status===status?page:null;
  return <section data-appointment-inbox className="space-y-4">
- <Button size="crear" className="w-full" disabled={!ready} onClick={()=>pushProParams({nueva:'1',cita:null,citaSolicitud:null})}><Plus aria-hidden="true" className="h-4 w-4"/>{tr('Nueva cita','New appointment')}</Button>
- <label className="block text-[13px] font-bold text-[#162543]">{tr('Mostrar citas','Show appointments')}<select aria-label={tr('Mostrar citas','Show appointments')} value={status} onChange={event=>replaceProParams({estadoCitas:event.target.value,estadoCitaSolicitud:null})} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px]">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+ <div className="flex flex-col gap-4 max-sm:flex-row-reverse max-sm:items-center max-sm:gap-2">
+ <Button size="crear" className={'w-full '+PRO_ADD_BUTTON} disabled={!ready} onClick={()=>pushProParams({nueva:'1',cita:null,citaSolicitud:null})}><Plus aria-hidden="true" className="h-4 w-4 max-sm:hidden"/><ProAddLabel>{tr('Nueva cita','New appointment')}</ProAddLabel></Button>
+ <div className="min-w-0 flex-1"><label className="block text-[13px] font-bold text-[#162543]"><span className="max-sm:sr-only">{tr('Mostrar citas','Show appointments')}</span><select aria-label={tr('Mostrar citas','Show appointments')} value={status} onChange={event=>replaceProParams({estadoCitas:event.target.value,estadoCitaSolicitud:null})} className="block sm:mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px]">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
+ </div>
  {error&&<div role="alert"><p>{tr('No se pudieron cargar las citas.','Could not load appointments.')}</p><Button variant="secondary" onClick={()=>void load()}>{tr('Reintentar','Retry')}</Button></div>}
  {!current&&!error?<PanelListSkeleton compacto rows={3} />:current&&<><div className="space-y-3">{current.items.map(row=><ProRecordCard key={row.source+row.id} icon={CalendarDays} title={row.service} subtitle={row.client}
  meta={<>{appointmentDate(row.start,locale)||tr('Horario por acordar','Time to be agreed')} · {row.detail_status==='proposed'?tr('Horario propuesto','Time proposed'):labels[row.status]}<span className="mt-1 block">{row.source==='manual'?tr('Agregada por usted','Added by you'):tr('Solicitud del cliente','Customer request')}</span></>}

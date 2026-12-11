@@ -164,9 +164,15 @@ export function retryInterruptedNavigation(page: Page) {
  * about what is inside them gets them opened before its next step, the way a person would.
  */
 function openProPhonePanels(page: Page) {
-  for (const selector of ["[data-pro-filters-toggle]", "[data-job-sections-toggle]"]) {
-    const closed = page.locator(`${selector}[aria-expanded="false"]`);
-    void page.addLocatorHandler(closed, async (toggle) => { await toggle.click(); }, { noWaitAfter: true }).catch(() => undefined);
+  for (const selector of ["[data-pro-filters-toggle]", "[data-job-sections-toggle]", "[data-pro-more-toggle]", "[data-pro-row-more]"]) {
+    const closed = page.locator(`${selector}[aria-expanded="false"]:visible`).first();
+    // The row «…» and «Más opciones» are pressed from the DOM, all at once: a list has many, and a dialog opened over
+    // it must not block them.
+    const many = selector === "[data-pro-more-toggle]" || selector === "[data-pro-row-more]";
+    void page.addLocatorHandler(closed, async (toggle) => {
+      if (!many) return toggle.click();
+      await page.locator(`${selector}[aria-expanded="false"]`).evaluateAll((elements) => elements.forEach((el) => (el as HTMLElement).click()));
+    }, { noWaitAfter: true }).catch(() => undefined);
   }
 }
 

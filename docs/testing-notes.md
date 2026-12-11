@@ -1694,3 +1694,17 @@ Cuando la base falla o tarda demasiado, sale «No pudimos cargar esta informaci�
 - Listas de Solicitudes, Empleos y Promociones, y sus fichas (un empleo vivo podía salir como cerrado o no encontrado).
 - Secciones de negocios (restaurantes, farmacias, etc.). El menú de un negocio va a la pantalla de error en vez de «Menú no disponible».
 - Lo que de verdad no existe o está vacío se ve igual que antes: probar un perfil inventado y una búsqueda sin resultados.
+## 2026-12-11 · Pro en teléfono: listas, filas, detalles y formularios
+
+Revisar en celular (390 y 360); en computadora no debe cambiar nada.
+
+- Listas (Solicitudes, Clientes, Proyectos, Cotizaciones, Citas, Facturación, Gastos, Tareas): arriba una sola fila con el buscador, el botón de filtros (donde hay) y «+». En Facturación y Gastos los avisos y totales quedan debajo de la lista.
+- Filas de Solicitudes, Tareas y Cotizaciones: cortas. Tocar la fila abre el registro; «…» muestra los botones de antes (etapa, responsable, completar, editar, etc.).
+- En Tareas, «Plantillas» y «Cronograma» están dentro de filtros. En Cotizaciones, «Crear» e «Importar de archivo» van al final de la lista.
+- Detalle de cliente: botones Llamar, WhatsApp y Correo; abajo fijo «Editar» y «Crear cotización».
+- Vista de cotización: pantalla completa con cliente, total y contacto; abajo fijo «Enviar al cliente» (baja a la sección para compartir).
+- Detalle de gasto: estado arriba; abajo fijo «Editar gasto» y «Registrar pago interno».
+- Formularios (cliente, cita, proyecto, cotización, gasto): lo opcional está en «Más opciones». Comprobar que se guarda igual con y sin abrirlo. Solicitud abre a pantalla completa.
+- Pruebas e2e: `tests/e2e/helpers.ts` abre solo «…» y «Más opciones». Sin correr las e2e todavía; en móvil mirar primero pro-leads-inboxes, pro-request-pipeline, pro-round7c-suite, pro-lead-log, pro-task-center*, pro-round9-features y las de cotizaciones.
+- Visto en navegador (demo, 390 y parte a 360): listas, filas, detalle de cliente, gasto y cotización, formularios; computadora en Tareas, Solicitudes y Cotizaciones.
+- Pendiente: detalle con el nuevo formato de solicitud, proyecto, cita, factura y tarea; formularios de factura y tarea; filas de Proyectos todavía altas.

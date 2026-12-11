@@ -34,7 +34,7 @@ export function LeadInboxNav({counts,catalog,value,blocked,onSelect}:{counts:Lea
   {label:en?'Imported leads':'Importadas',items:[{value:'imports',label:en?'Import history':'Historial de importación',count:counts?.imports}]},
  ];
  return <>
-  <label className="block text-sm font-semibold lg:hidden">{en?'Lead inbox':'Bandeja de solicitudes'}
+  <label className="block text-sm font-semibold lg:hidden"><span className="max-sm:sr-only">{en?'Lead inbox':'Bandeja de solicitudes'}</span>
    <select data-lead-inbox-select aria-label={en?'Lead inbox':'Bandeja de solicitudes'} value={value} disabled={blocked} onChange={event=>onSelect(event.target.value as LeadInboxValue)} className={field}>
     {groups.map(group=><optgroup key={group.label} label={group.label}>{group.items.map(item=><option key={item.value} value={item.value}>{item.label} ({count(item.count)})</option>)}</optgroup>)}
    </select>

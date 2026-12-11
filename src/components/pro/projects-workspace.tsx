@@ -1,4 +1,5 @@
 'use client';
+import {ProAddLabel,PRO_ADD_BUTTON,useIsSmallPhone} from './pro-phone-kit';
 import {ProPhoneFilters} from './pro-phone-filters';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -61,6 +62,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
  const [statuses,setStatuses]=useState<ProjectStatus[]>(defaultStatuses),[draftStatuses,setDraftStatuses]=useState<ProjectStatus[]>(defaultStatuses),[statusOpen,setStatusOpen]=useState(false);
  const [typeFilter,setTypeFilter]=useState(''),[tagFilter,setTagFilter]=useState(''),[managerFilter,setManagerFilter]=useState(''),[sort,setSort]=useState<HubSortKey>('default'),[dir,setDir]=useState<'asc'|'desc'>('desc'),[search,setSearch]=useState(''),[query,setQuery]=useState('');
  const [mode,setMode]=useState<'list'|'board'>('list'),[page,setPage]=useState<HubPage|null>(null),[loading,setLoading]=useState<false|'page'|'more'>('page'),[error,setError]=useState<false|{after?:number}>(false),active=useRef(true),sequence=useRef(0);
+ const small=useIsSmallPhone();
  const [selected,setSelected]=useState<string[]>([]),[managing,setManaging]=useState(false),[actionError,setActionError]=useState(false);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  const load=useCallback(async(after?:number)=>{
@@ -91,20 +93,24 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
  const stamp=(value:string|null,empty:string)=>value?day(value,en):empty;
  const boardColumns=customStatuses.length?[{key:'none',label:c.noStatus,badgeClass:'bg-[#f1f3f6] text-[#52627a]',match:(project:HubRow)=>!project.customStatusId||!customStatuses.some(status=>status.id===project.customStatusId),color:null as string|null},...customStatuses.map(status=>({key:status.id,label:status.name,badgeClass:'bg-[#eaf7fb] text-[#162543]',match:(project:HubRow)=>project.customStatusId===status.id,color:projectColorHex[status.color]}))]
   :projectStatuses.map(state=>({key:state,label:c.states[state],badgeClass:badge[state],match:(project:HubRow)=>project.status===state,color:null as string|null}));
- return <section data-projects-workspace className="space-y-4">
-  {creating&&!disabled&&<ProjectCreateDialog accountId={accountId}/>}
-  <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] sm:items-end">
-   <label className="block text-sm font-semibold">{c.search}<input type="search" data-projects-search disabled={disabled} placeholder={c.searchHint} value={search} onChange={event=>setSearch(event.target.value)} className={field}/></label>
-   <div className="relative text-sm font-semibold"><span id="projects-status-label">{c.status}</span>
+ const searchField=<label className="block text-sm font-semibold"><span className="max-sm:sr-only">{c.search}</span><input type="search" data-projects-search disabled={disabled} placeholder={small?c.search:c.searchHint} value={search} onChange={event=>setSearch(event.target.value)} className={field}/></label>;
+ const statusField=<div className="relative text-sm font-semibold"><span id="projects-status-label">{c.status}</span>
     <button type="button" data-projects-status-toggle aria-labelledby="projects-status-label" aria-expanded={statusOpen} disabled={disabled} onClick={()=>{setDraftStatuses(statuses);setStatusOpen(value=>!value);}} className={field+' break-words text-left'}>{statusSummary}</button>
     {statusOpen&&<fieldset data-projects-status-panel className="absolute left-0 right-0 z-20 mt-1 min-w-0 space-y-1 rounded-xl border border-[#d7e1ea] bg-white p-3 shadow-lg sm:min-w-[16rem]"><legend className="sr-only">{c.status}</legend>
      {projectStatuses.map(state=><label key={state} className="flex min-h-11 items-center gap-2 font-normal"><input type="checkbox" data-projects-status-option={state} className="h-5 w-5" checked={draftStatuses.includes(state)} onChange={event=>setDraftStatuses(old=>event.target.checked?[...old,state]:old.filter(value=>value!==state))}/><span className="min-w-0 flex-1">{c.states[state]}</span>{counts&&<span className="text-xs text-[#52627a]">{counts[state]}</span>}</label>)}
      <div className="flex gap-2 pt-1"><Button type="button" data-projects-status-apply onClick={()=>{const next=projectStatuses.filter(state=>draftStatuses.includes(state));setStatuses(next);setSelected([]);setStatusOpen(false);}}>{c.applyFilter}</Button><Button type="button" variant="secondary" data-projects-status-clear onClick={()=>setDraftStatuses([])}>{c.clearFilter}</Button></div>
     </fieldset>}
-   </div>
-   <Button type="button" data-project-create-open className="max-sm:order-first" disabled={disabled} onClick={()=>pushProParams({crearProyecto:'1'})}>{c.newJob}</Button>
-  </div>
-  <ProPhoneFilters active={[typeFilter,tagFilter,managerFilter].filter(Boolean).length}>
+   </div>;
+ const addProject=<Button type="button" data-project-create-open className={PRO_ADD_BUTTON} disabled={disabled} onClick={()=>pushProParams({crearProyecto:'1'})}><ProAddLabel>{c.newJob}</ProAddLabel></Button>;
+ return <section data-projects-workspace className="space-y-4">
+  {creating&&!disabled&&<ProjectCreateDialog accountId={accountId}/>}
+  {!small&&<div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,16rem)_auto] sm:items-end">
+   {searchField}
+   {statusField}
+   {addProject}
+  </div>}
+  <ProPhoneFilters active={[typeFilter,tagFilter,managerFilter].filter(Boolean).length} leading={small?searchField:undefined} trailing={small?addProject:undefined}>
+  {small&&statusField}
   {page&&(page.filters.types.length>0||page.filters.managers.length>0)&&<div data-projects-extra-filters className="grid gap-3 sm:grid-cols-3">
    {page.filters.types.length>0&&<label className="block text-sm font-semibold">{c.typeFilter}<select data-projects-type disabled={disabled} value={typeFilter} onChange={event=>setTypeFilter(event.target.value)} className={field}><option value="">{c.anyType}</option>{page.filters.types.filter(type=>!type.archived||type.id===typeFilter).map(type=><option key={type.id} value={type.id}>{projectTypeLabel(type,en)}</option>)}</select></label>}
    {(page.filters.tags.length>0||tagFilter)&&<label className="block text-sm font-semibold">{c.tagFilter}<select data-projects-tag disabled={disabled} value={tagFilter} onChange={event=>setTagFilter(event.target.value)} className={field}><option value="">{c.anyTag}</option>{page.filters.tags.map(tag=><option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>}
