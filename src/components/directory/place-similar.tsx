@@ -1,4 +1,6 @@
+import {createElement} from 'react';
 import {MapPin,Star} from 'lucide-react';
+import {sectionIconForVertical} from '@/lib/visuals/section-visuals';
 import {ScrollRow} from '@/components/landing/scroll-row';
 import type {PlaceSearchItem} from '@/lib/directory/search-schemas';
 import {kindLabel,reviewsOn} from '@/lib/directory/place-verticals';
@@ -6,7 +8,6 @@ import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {formatDistance} from './place-card';
 import {ratingNumber,reviewsLabel} from './biz-ui';
 import type {StreetView} from '@/lib/directory/street-view';
-import {BusinessAvatar} from './business-avatar';
 
 /**
  * «Lugares similares cerca» (2026-11-26 redesign, Yelp «People also viewed» model): other published places of the same
@@ -30,13 +31,20 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
     return <li key={item.slug} className="w-[72%] max-w-[260px] shrink-0 snap-start">
      <a href={`${en?'/en':''}/negocios/${item.slug}`} data-similar-place={item.slug} className="group block h-full overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
       {/* Owner 2026-11-27: only real photos of the business; without one the card is text only (no gradient/initial). */}
-      {/* Without a real photo (owner 2026-12-10): the logo, else the monogram, on a tint at the height of a photo, so the
-          rail reads even (never a stock or invented picture: same avatar as the business's header). */}
+      {/* Without a real photo (owner 2026-12-10, «en grande»): the logo fills a white tile over a soft blur of its own
+          colours; without a logo, the section's icon large on the app's light blue. Never a stock or invented picture. */}
       {photo?<span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
        {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route */}
        <img src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"/>
-      </span>:<span className="grid aspect-[16/10] place-items-center bg-[#f1f7fb]" data-similar-icon aria-hidden="true">
-       <BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={logo} className="h-20 w-20"/>
+      </span>:logo?<span className="relative grid aspect-[16/10] place-items-center overflow-hidden bg-[#f4f7fa]" data-similar-logo aria-hidden="true">
+       {/* eslint-disable-next-line @next/next/no-img-element -- the same stored logo, blurred as its backdrop */}
+       <img src={logo} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-2xl"/>
+       <span className="relative block h-[82%] w-[72%] rounded-2xl bg-white p-3 shadow-[0_6px_18px_rgba(22,37,67,0.12)] transition duration-500 group-hover:scale-[1.03]">
+        {/* eslint-disable-next-line @next/next/no-img-element -- small stored logo */}
+        <img src={logo} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain"/>
+       </span>
+      </span>:<span className="relative grid aspect-[16/10] place-items-center overflow-hidden bg-gradient-to-br from-[#eef8fe] to-[#cfe8f7] text-[#162543]" data-similar-icon aria-hidden="true">
+       {createElement(sectionIconForVertical(item.vertical.id),{className:'h-16 w-16 transition duration-500 group-hover:scale-[1.06]',strokeWidth:1.4})}
       </span>}
       <span className="flex flex-col gap-1 p-3.5">
        <span className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{item.name}</span>
