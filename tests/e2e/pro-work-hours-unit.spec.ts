@@ -18,8 +18,8 @@ test('status lines follow the Costa Rica clock (ES and EN)',()=>{
  expect(workStatusLine(workStatus(weekdays,cr('2026-12-05T10:00'))!,true)).toBe('Not available today · back Monday at 8 am');
  // Split shift: at 13:00 only the afternoon range is left; contiguous ranges close at the later end.
  const split:WorkHours={weekly:[{weekday:1,start:'08:00',end:'12:00'},{weekday:1,start:'14:00',end:'18:00'}],closedDates:[]};
- expect(workStatusLine(workStatus(split,cr('2026-11-30T13:00'))!,false)).toBe('Atiende hoy de 14:00 a 18:00');
- expect(workStatusLine(workStatus(split,cr('2026-11-30T07:00'))!,false)).toBe('Atiende hoy de 8:00 a 12:00 y de 14:00 a 18:00');
+ expect(workStatusLine(workStatus(split,cr('2026-11-30T13:00'))!,false)).toBe('Atiende hoy de 2 pm a 6 pm');
+ expect(workStatusLine(workStatus(split,cr('2026-11-30T07:00'))!,false)).toBe('Atiende hoy de 8 am a 12 pm y de 2 pm a 6 pm');
  const joined:WorkHours={weekly:[{weekday:1,start:'08:00',end:'12:00'},{weekday:1,start:'12:00',end:'16:00'}],closedDates:[]};
  expect(workStatus(joined,cr('2026-11-30T09:00'))).toEqual({state:'now',closes:'16:00'});
  // Day off (holiday) on Monday: not today, back Tuesday.
