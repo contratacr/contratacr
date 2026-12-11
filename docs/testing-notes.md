@@ -1546,3 +1546,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 - Sin logo: aparece un monograma con las iniciales sobre el color de la categoría (ya no el ícono de la sección). Si el negocio tiene fotos y no tiene logo, la ficha sigue mostrando su primera foto.
 - El logo no cuenta como foto: no aparece en la galería, en la portada ni en el número de fotos. Los pines del mapa siguen con el ícono de la categoría.
 - Retirar un logo: `node scripts/directory/logos.mjs --env-file <.env.test> --remote-ok --remove --slug <slug>`.
+
+## 2026-12-10 · Iniciales con el estilo de los iconos
+- Los negocios sin logo muestran sus iniciales en el mismo círculo celeste y azul oscuro de los iconos de la app.
