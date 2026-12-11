@@ -1905,3 +1905,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - [ ] Textos: «Describa la oportunidad…» en Publicar empleo; «Nombre comercial o de su negocio» al registrarse como profesional.
 - [ ] Primer ingreso (/onboarding) y /registro: tarjetas sin la flecha que solo salía en computadora; en el paso «¿Cómo ofrece sus servicios?» la computadora muestra «← Ofrezco servicios» como la barra del teléfono.
 - [ ] /registro/cliente con sesión, en computadora: se ve el título «Crear cuenta de cliente» (antes no salía).
+- [ ] Mi panel en computadora, cuenta con Pro: el menú de la izquierda ya no tiene «Inicio» (abría un área vacía) y /dashboard/profesional abre en Citas; ?tab=home también lleva a Citas. En el teléfono, la lista sigue igual.
+- [ ] «Mis reservas»: una cuenta sin reservas ni listas de espera no ve la fila (teléfono y computadora). Con una reserva hecha en un restaurante, la fila aparece (desde la visita siguiente sin parpadeo). El enlace viejo ?tab=mis_reservas sin reservas muestra el vacío «Todavía no tiene reservas» con la frase «Reservas de mesa y listas de espera que hizo en restaurantes de ContrataCR».
+- [ ] Mi perfil de una cuenta cliente: mismas filas que el profesional (Datos básicos, Privacidad, Cuenta y seguridad) en teléfono y computadora.
