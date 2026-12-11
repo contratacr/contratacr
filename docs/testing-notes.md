@@ -1862,3 +1862,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Cabecera en computadora de 1024 px (2026-12-11)
 - «Descargar app» queda solo con el icono entre 1024 y 1279 px para que la búsqueda muestre «¿Qué necesita hoy?» completo.
+
+## Menú: filas como antes (2026-12-11)
+- Las filas del menú vuelven a su altura anterior; solo se mantiene English, redes y Salir en una línea.
