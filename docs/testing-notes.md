@@ -1843,3 +1843,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - Nombres como en el teléfono (hoja «Más»): la pestaña de la fila de secciones, Explorar y «Más categorías › Más en ContrataCR» dicen «Categorías» (antes «Servicios» / «Buscar servicios»). El título de /profesionales sin búsqueda dice «Profesionales» (también en el teléfono, antes «Todos los servicios»). Pie: columna «Buscar» con «Profesionales» y «Categorías» (antes «Buscar servicios» / «Categorías de servicios»).
 - El grupo «Servicios para empresas» / «Servicios empresariales» ahora es «Servicios para negocios» (mismo id `profesional`, mismas URL).
 - Todo enlace que dice «Categorías» lleva a /servicios (la página de categorías), en teléfono y computadora: pestaña de la fila de secciones, Explorar, hoja «Más» y «Más en ContrataCR». La pestaña sigue marcada también en la búsqueda de profesionales. «Profesionales» del pie sigue yendo a /profesionales.
+
+## Menú: Categorías primero (2026-12-11)
+- Se quitó «Buscar servicios» del menú (la búsqueda ya está arriba); «Categorías» pasa a ser la primera fila.

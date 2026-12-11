@@ -19,7 +19,7 @@ import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useC
 import { soltarFoco } from "@/lib/soltar-foco";
 import { Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, Compass, Wrench,
+  Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, ClipboardList, Clock, Bookmark, FileUser } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -2832,14 +2832,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     ContrataCR y el menú es donde alguien nuevo mira qué puede hacer. */}
                 {/* Directory on (owner decision 2026-11-21): Servicios and Lugares are the first two rows, as accordions
                     with the same weight; then Promociones, Solicitudes, Empleos and the business entry. */}
-                <button
-                  type="button"
-                  onClick={() => { if (onWelcomeNavigate) { onWelcomeNavigate("/profesionales"); return; } cerrarCajon(); openNativeSearch(); }}
-                  className={mobileDrawerItemClass}
-                >
-                  <DrawerIcon><Search /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{t("searchProfessionals")}</span>
-                </button>
+                {/* Categorías first (owner 2026-12-11): «Buscar servicios» repeated the search bar of the header and the
+                    app no longer speaks of «servicios». */}
+                <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
+                  <DrawerIcon><LayoutGrid /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{t("categories")}</span>
+                </Link>
                 {/* Desde el menú flotante (30-sep-2026) Proyectos, Promociones y
                     Empleos viven aquí también en la app: abajo quedan buscar,
                     el asistente, crear, notificaciones y el panel. */}
@@ -2894,10 +2892,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   )}
                 </div>
                 )}
-                <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
-                  <DrawerIcon><Compass /></DrawerIcon>
-                  <span className={mobileDrawerTextClass}>{t("categories")}</span>
-                </Link>
                 {/* El asistente pasó del menú de abajo a este menú (1-oct-2026). Solo en la
                     app: en la web el asistente no responde. */}
                 {nativeHeaderShell && (
