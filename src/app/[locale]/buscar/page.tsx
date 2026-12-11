@@ -16,6 +16,8 @@ import { Link } from "@/i18n/navigation";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { SearchEmptyState } from "@/components/search/search-empty-state";
+import { LoadFailed } from "@/components/error/load-failed";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { TarjetaPublicarProyecto } from "@/components/projects/tarjeta-publicar-proyecto";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { SearchFilters } from "@/components/search/search-filters";
@@ -230,7 +232,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   // The same resolver the "load more" endpoint uses, so the first screen and
   // every later slice come from one ordered list (kept for a minute).
-  const [viewer, resolvedSearch] = await Promise.all([viewerPromise, resolveSearchResults(params)]);
+  const [viewer, resolvedSearch] = await Promise.all([viewerPromise, resolveSearchResults(params).catch((error) => {
+    console.error("[buscar] the search could not be loaded", error);
+    return null;
+  })]);
+  // A failed search is not «0 results».
+  if (!resolvedSearch) return <LoadFailedScreen />;
   const allResults = resolvedSearch.ordered;
   // Horario de atención (630): the chips exist only when enough of the unfiltered results published hours.
   const workHours = resolvedSearch.workHours;
@@ -413,6 +420,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const entryReviews = (e: (typeof sectionEntriesRanked)[number]) => e.kind === "place" ? e.item.rating.count : e.pro.reviewCount ?? 0;
   const sectionEntries = placeFilters.orden === "reviews" ? [...sectionEntriesRanked].sort((a, b) => entryReviews(b) - entryReviews(a)) : sectionEntriesRanked;
   const hasSectionList = sectionEntries.length > 0;
+  // The section's places could not be read (error, or not within the 1.8 s above): with nothing else to list, say that.
+  const placesFailed = directoryOn && !!businessSection && currentPage === 1 && (!placeResults || placeResults.failed);
+  const nothingLoaded = placesFailed && allResults.length === 0 && !businessMix && !hasSectionList;
   // Sin resultados ni empresas cargadas (falló o tardó la consulta) pero la búsqueda nombra una sección: el camino sigue abierto.
   const fallbackMatch = !businessMix && !hasSectionList ? matchedBusinessSections(params.q, sitemapSections().map((s) => s.section), locale)[0] : undefined;
   const sectionFallback = fallbackMatch
@@ -725,7 +735,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               {/* On mobile the count is shown in the results panel (above the list); avoid
                   duplicating it here. Desktop keeps it in the header. */}
               <p className="hidden shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280] lg:block">
-                · {subtitle}
+                {!nothingLoaded && <>· {subtitle}</>}
                 {/* La salida de los filtros, al lado del conteo (ver MarketplaceClearFilters). */}
                 {hayFiltrosDePastilla && <> · <Link href={sinFiltrosHref} className="font-semibold text-[#007fae] hover:underline">{t("filters.clearAll")}</Link></>}
               </p>
@@ -751,9 +761,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             apiKey={MAPS_API_KEY}
             locale={locale}
             numbering={numbering}
-            countLabel={placeResults && sectionEntries.length === 0 ? undefined : phoneCountLabel}
+            countLabel={nothingLoaded || (placeResults && sectionEntries.length === 0) ? undefined : phoneCountLabel}
             limpiar={hayFiltrosDePastilla ? { href: sinFiltrosHref, label: t("filters.clearAll") } : undefined}
-            resultsTotal={placeResults ? undefined : listTotal}
+            resultsTotal={placeResults || nothingLoaded ? undefined : listTotal}
             hasActiveFilters={hasActiveFilters}
             mapFocusTarget={mapFocusTarget}
             mapPinIcon={mapPinIcon}
@@ -795,6 +805,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     </Link>
                   </p>
                 )}
+                {nothingLoaded ? <LoadFailed /> : <>
                 <SearchEmptyState
                   title={t("noResults.title")}
                   description={sinSolicitudes ? t("noResults.descSinSolicitud") : t("noResults.desc")}
@@ -802,6 +813,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />
                 {!placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:hidden" />}
+                </>}
                 </>
               ) : (
                 <>

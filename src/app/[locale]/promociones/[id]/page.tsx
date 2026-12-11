@@ -13,6 +13,7 @@ import { Link } from "@/i18n/navigation";
 import { metadatosDePantalla } from "@/lib/seo/alternates";
 import { tramoFicha } from "@/lib/marketplace-url";
 import { OfferImageGallery } from "@/components/offers/offer-image-gallery";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { OfferDetailNavbarSearch } from "@/components/offers/offer-detail-navbar-search";
 import { OfferContactActions } from "@/components/offers/offers-board";
 import { offerSaveSnapshot } from "@/lib/offer-snapshot";
@@ -105,12 +106,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const base = supabase
     .from("professional_offers")
     .select("id, status, valid_until, title, description");
-  const { data } = porPrefijo
+  const { data, error } = porPrefijo
     ? await (() => {
         const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
         return base.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
       })()
     : await base.eq("id", clave.id!).maybeSingle();
+  if (error) return {}; // could not read it: no noindex for a passing failure
   const viva = data && data.status === "published" && !isOfferExpired({ valid_until: (data as { valid_until?: string | null }).valid_until ?? null }, crTodayISO());
   if (!viva) return { robots: { index: false, follow: true } };
   // Cada promoción con su propio título y descripción, no los del tablero.
@@ -155,7 +157,7 @@ export default async function OfferDetailPage({ params, searchParams }: { params
         const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
         return consulta.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
       })();
-  if (offerError) throw offerError;
+  if (offerError) return <LoadFailedScreen />;
   // UNA PROMOCIÓN CERRADA NO DESAPARECE: DICE QUE SE CERRÓ.
   // Los permisos de la base solo dejan leer las publicadas, así que a un
   // visitante cualquiera una promoción pausada, agotada o vencida le daba
@@ -169,15 +171,20 @@ export default async function OfferDetailPage({ params, searchParams }: { params
     const consultaAdmin = admin
       .from("professional_offers")
       .select(`*, professionals!professional_offers_professional_id_fkey(${professionalColumns})`);
-    const { data: cerrada } = clave.id
+    const { data: cerrada, error: errorDeCerrada } = clave.id
       ? await consultaAdmin.eq("id", clave.id).maybeSingle()
       : await (() => {
           const { desde, hasta } = rangoDePrefijo(clave.prefijo!);
           return consultaAdmin.gte("id", desde).lte("id", hasta).limit(1).maybeSingle();
         })();
-    return cerrada;
+    return errorDeCerrada ? undefined : cerrada;
   })();
-  if (!ofertaVisible || await contentIsHeld("offer",ofertaVisible.id)) notFound();
+  // undefined = could not read it (null = there is no such promotion).
+  if (ofertaVisible === undefined) return <LoadFailedScreen />;
+  if (!ofertaVisible) notFound();
+  const retenida = await contentIsHeld("offer",ofertaVisible.id).catch(() => undefined);
+  if (retenida === undefined) return <LoadFailedScreen />;
+  if (retenida) notFound();
   const offerOwnerProfileId = (ofertaVisible.professionals as { profile_id?: string | null } | null)?.profile_id ?? null;
   if (!user || offerOwnerProfileId !== user.id) {
     void recordServerInteraction({ type: "offer_view", source: "offers", locale, professionalId: ofertaVisible.professional_id ?? null, categoryId: ofertaVisible.service_category_id ?? null, viewerUserId: user?.id ?? null, metadata: { offerId: ofertaVisible.id } });

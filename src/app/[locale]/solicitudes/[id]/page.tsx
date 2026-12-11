@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { ProjectsBoard } from "@/components/projects/projects-board";
 import { cargarProyectoDelDueno, cargarProyectoParaProfesional, cargarProyectoPublico } from "@/lib/queries/proyectos-publicos";
 import { guidedRows, loadOwnProposal, loadProjectExtras, loadProposalsForOwner } from "@/lib/projects/proposals-server";
@@ -52,7 +53,9 @@ export async function generateMetadata({ params }: { params: Tramo }): Promise<M
   if (!hasSupabaseServerConfig()) return {};
   const supabase = await createClient();
   const user = await safeGetUser(supabase);
-  const { detalle, proyectos } = await resolverProyecto(id, user?.id);
+  const resuelto = await resolverProyecto(id, user?.id).catch(() => null);
+  if (!resuelto) return {}; // could not read it: no noindex for a passing failure
+  const { detalle, proyectos } = resuelto;
   // Un proyecto que ya no está en el tablero no se indexa: manda gente a una
   // puerta cerrada.
   if (!detalle) return { robots: { index: false, follow: true } };
@@ -78,7 +81,9 @@ export default async function ProyectoDetallePage({ params, searchParams }: { pa
   // El tablero solo trae los abiertos. Si el proyecto ya se finalizó o se
   // canceló, su DUEÑO tiene que poder abrirlo igual —es suyo, y desde el panel
   // hay un enlace directo—: antes eso daba «página no encontrada».
-  const [{ proyectos, detalle }, mios] = await Promise.all([resolverProyecto(id, user?.id), idsDeMisProyectos(supabase, user?.id)]);
+  const [resuelto, mios] = await Promise.all([resolverProyecto(id, user?.id).catch((error) => { console.error("Could not load the request", error); return null; }), idsDeMisProyectos(supabase, user?.id)]);
+  if (!resuelto) return <LoadFailedScreen />;
+  const { proyectos, detalle } = resuelto;
   if (!detalle) notFound();
   const solicitud = await vistaDeSolicitud(detalle.id, detalle.title, user?.id ?? null, mios.includes(detalle.id), (await searchParams)?.propuesta === "1");
   if (!mios.includes(detalle.id)) {

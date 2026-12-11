@@ -15,9 +15,11 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
  const result=await createAdminClient().rpc('dir_place_menu_public',{p_slug:slug});
+ // A failed read is not «Menú no disponible»: it throws to the error page, like the place page (no 404, no noindex).
+ if(result.error)throw new Error('dir_place_menu_public failed');
  // The page cache drops this menu's copies (an RSC navigation to a missing page is a 200, gone-marks.ts).
- if(!result.error&&!result.data)await notePlaceGone(slug,'/menu');
- return result.error||!result.data?null:result.data as PublicMenu;
+ if(!result.data)await notePlaceGone(slug,'/menu');
+ return result.data?result.data as PublicMenu:null;
 }
 export const dynamic='force-dynamic';
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{

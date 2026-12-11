@@ -1,5 +1,6 @@
 import type {SearchVertical} from '@/lib/directory/search-schemas';
 import {searchProblemText,type DirectorySearchPage} from '@/lib/directory/search-server';
+import {LoadFailed} from '@/components/error/load-failed';
 import {SearchFilters} from './search-filters';
 import {SearchResults} from './search-results';
 
@@ -12,6 +13,6 @@ export function searchSlots({vertical,locale,page,basePath,title}:{vertical:Sear
  const filters=<SearchFilters vertical={vertical} values={page.values} facets={page.ok?page.facets?.facets??null:null} locale={locale} action={basePath}/>;
  const results=page.ok
   ?<SearchResults result={page.result} locale={locale} basePath={basePath} params={page.values} title={title}/>
-  :<p role="alert" data-search-problem={page.reason} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-[#162543]">{searchProblemText(page.reason,en)}</p>;
+  :(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed/></div>:<p role="alert" data-search-problem={page.reason} className="rounded-2xl border border-amber-300 bg-amber-50 p-4 text-[#162543]">{searchProblemText(page.reason,en)}</p>);
  return {filters,results};
 }

@@ -37,16 +37,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   // pestañas nace con cinco y salta a siete al llegar el navegador. Se piden A
   // LA VEZ que las comprobaciones en vivo de la ficha (el id sale de la caché):
   // en serie eran tres viajes a la base y casi un segundo de esqueleto.
-  const base = await fichaEnCache(slug);
+  // undefined = the read failed (null = there is no such profile): the browser asks again and, if it fails too, says
+  // it could not load.
+  const base = await fichaEnCache(slug).catch(() => undefined);
+  if (base === undefined) return <ProfileClient />;
   const negocio = !!base && [base.categoryId, ...(base.professions ?? [])].some((id) => !!legacyBusinessCategory(id));
   const [movedTo, ficha, publicaciones, horarios] = await Promise.all([
     negocio ? movedLegacyProfile(slug) : Promise.resolve(null),
-    getProfessionalBySlug(slug),
+    getProfessionalBySlug(slug).catch(() => undefined),
     base ? publicacionesDelProfesional(base.id) : Promise.resolve({ ofertas: [], empleos: [] }),
     // Horario de atención (630): the same cached list the search reads; no query of its own.
     base ? profileWorkHours(base.id) : Promise.resolve(null),
   ]);
   if (movedTo) permanentRedirect(`${prefijoDeIdioma(locale)}/negocios/${movedTo}`);
+  if (ficha === undefined) return <ProfileClient />;
   const horario = ficha && horarios && ficha.id === base?.id ? horarios : null;
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;

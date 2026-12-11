@@ -90,7 +90,7 @@ async function imageDataUrl(url?: string | null) {
 export default async function Image({ params }: { params: Promise<{ locale: string; slug: string }> }) {
   const { locale, slug } = await params;
   const isEn = locale === "en";
-  const pro = await getProfessionalBySlug(slug);
+  const pro = await getProfessionalBySlug(slug).catch(() => null);
   const displayName = pro ? pro.businessName?.trim() || proDisplayName(pro.fullName) : "ContrataCR";
   const serviceIds = pro?.professions?.length ? pro.professions : pro?.categoryId ? [pro.categoryId] : [];
   const serviceNames = (pro?.services ?? [])

@@ -347,6 +347,7 @@ async function resolveSearchResultsUncached(params: SearchPageParams) {
     bounds: filters.mapBounds,
   }, {
     fresh: process.env.E2E_FIXTURES_READY === "1" && Boolean(params.regression),
+    throwOnError: true,
   });
   const all = ordenFinal(sortResults(results, filters.sortBy), filters);
   // One list per business section (owner 2026-12-07): providers that ARE that kind of business leave the

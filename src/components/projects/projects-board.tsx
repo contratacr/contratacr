@@ -1,4 +1,5 @@
 "use client";
+import { LoadFailed } from "@/components/error/load-failed";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { ProjectQuoteAction } from "./project-quote-action";
 import { PromotionHistory } from "@/components/pro/promotion-history";
@@ -431,6 +432,7 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
 export function ProjectsBoard({
   proyectos: initialProjects,
   initialFeed,
+  loadFailed = false,
   currentUserId,
   detalle = null,
   volverA = null,
@@ -439,6 +441,8 @@ export function ProjectsBoard({
 }: {
   proyectos: ProyectoPublico[];
   initialFeed?: FeedPage<ProyectoPublico>;
+  /** The server could not read the list: say so instead of «Todavía no hay solicitudes». */
+  loadFailed?: boolean;
   currentUserId: string | null;
   detalle?: ProyectoPublico | null;
   /** Dirección de regreso que trajo la ficha (`?from=`), validada antes de usarse. */
@@ -858,7 +862,9 @@ export function ProjectsBoard({
                     {lugar.trim() && <p className="text-xs text-[#68778d]">{lugar.trim()}</p>}
                   </div>
                 )}
-                {filtrados.length === 0 && !feed.loading && !feed.error ? (
+                {loadFailed ? (
+                  <LoadFailed className="lg:min-h-full" />
+                ) : filtrados.length === 0 && !feed.loading && !feed.error ? (
                   // El MISMO vacío que Empleos y Promociones: plano, mismo
                   // texto y una salida. Este decía «Probá otra búsqueda» —el
                   // único en voseo del app— y no ofrecía cómo volver.

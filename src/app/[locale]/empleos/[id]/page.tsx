@@ -1,5 +1,6 @@
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { notFound } from "next/navigation";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { contentIsHeld } from "@/lib/moderation/visibility";
 import { claveDeTramo, rangoDePrefijo } from "@/lib/marketplace-url";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -50,33 +51,38 @@ async function idDelTramo(tramo: string): Promise<string | null> {
   if (clave.id) return clave.id;
   if (!clave.prefijo) return null;
   const { desde, hasta } = rangoDePrefijo(clave.prefijo);
-  const { data } = await createAdminClient()
+  const { data, error } = await createAdminClient()
     .from("job_posts")
     .select("id")
     .gte("id", desde)
     .lte("id", hasta)
     .limit(1)
     .maybeSingle();
+  if (error) throw error;
   return (data as { id?: string } | null)?.id ?? null;
 }
 
 /** Lo mínimo para la lápida. Nada de contacto: ya no hay a quién escribirle. */
 async function empleoCerrado(id: string) {
-  const { data } = await createAdminClient()
+  const { data, error } = await createAdminClient()
     .from("job_posts")
     .select("id, title, status, location_label, description, professionals!job_posts_employer_id_fkey(business_name,profile_id,profiles(full_name))")
     .eq("id", id)
     .maybeSingle();
+  if (error) throw error;
   return data;
 }
 
 export async function generateMetadata({ params }: Props) {
   const { id: tramo } = await params;
   if (!hasSupabaseServerConfig()) return {};
-  const id = await idDelTramo(tramo);
+  const id = await idDelTramo(tramo).catch(() => undefined);
+  // undefined = could not read it: no noindex for a passing failure.
+  if (id === undefined) return {};
   if (!id) return { robots: { index: false, follow: true } };
   const supabase = await createClient();
-  const { data } = await supabase.from("job_posts").select("id, title, location_label, description").eq("id", id).eq("status", "published").maybeSingle();
+  const { data, error } = await supabase.from("job_posts").select("id, title, location_label, description").eq("id", id).eq("status", "published").maybeSingle();
+  if (error) return {};
   // Solo la vacante viva se indexa. La cerrada se marca para que salga del
   // buscador: dejarla indexada manda gente a una puerta que ya está cerrada.
   if (!data) return { robots: { index: false, follow: true } };
@@ -96,15 +102,21 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const { id: tramo } = await params;
   const from = (await searchParams)?.from;
   if (!hasSupabaseServerConfig()) notFound();
-  const id = await idDelTramo(tramo);
-  if (!id || await contentIsHeld("job",id)) notFound();
+  const id = await idDelTramo(tramo).catch(() => undefined);
+  if (id === undefined) return <LoadFailedScreen />;
+  if (!id) notFound();
+  const retenido = await contentIsHeld("job",id).catch(() => undefined);
+  if (retenido === undefined) return <LoadFailedScreen />;
+  if (retenido) notFound();
   const supabase = await createClient();
-  const { data: publicado } = await supabase
+  const { data: publicado, error: errorDePublicado } = await supabase
     .from("job_posts")
     .select("id")
     .eq("id", id)
     .eq("status", "published")
     .maybeSingle();
+  // Without this answer a live job would be shown as closed, or as not found.
+  if (errorDePublicado) return <LoadFailedScreen />;
   if (publicado) {
     // JobPosting: el esquema que Google for Jobs necesita para listar la vacante.
     const { data: vacante } = await createAdminClient()
@@ -132,7 +144,8 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
     );
   }
 
-  const cerrado = await empleoCerrado(id);
+  const cerrado = await empleoCerrado(id).catch(() => undefined);
+  if (cerrado === undefined) return <LoadFailedScreen />;
   if (!cerrado) notFound();
 
   const t = await getTranslations("empleoCerrado");

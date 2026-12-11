@@ -340,9 +340,23 @@ function normalizeSearchFilters(filters: SearchFilters): SearchFilters {
   return normalized;
 }
 
+/** `throwOnError`: for screens that must tell «could not load» from «there is nobody»; the rest get an empty list. */
 export async function searchProfessionals(
   filters: SearchFilters,
-  options: { fresh?: boolean } = {},
+  options: { fresh?: boolean; throwOnError?: boolean } = {},
+): Promise<ProfessionalCardData[]> {
+  try {
+    return await searchProfessionalsOrThrow(filters, options);
+  } catch (error) {
+    if (options.throwOnError) throw error;
+    markDegradedRender("search-professionals");
+    return [];
+  }
+}
+
+async function searchProfessionalsOrThrow(
+  filters: SearchFilters,
+  options: { fresh?: boolean },
 ): Promise<ProfessionalCardData[]> {
   // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts).
   await ensureCantonBoundaries();
@@ -764,8 +778,9 @@ async function searchProfessionalsUncached(
       return mapped;
     } catch (err) {
       console.error("[searchProfessionals] Supabase error:", err);
-      // Also an error that is not a fetch failure (a 4xx, a bad answer): the empty list is never kept (clean-cache-core.ts).
+      // Thrown, so no cache keeps it as an empty result (unstable_cache never stores a rejection).
       markDegradedRender("search-professionals");
+      throw err;
     }
   }
 
@@ -786,7 +801,10 @@ export type ZoneCoverage = {
   byProvince: Record<string, string[]>;
   /** True if ANY professional covers the whole country (every zone then matches). */
   countryWide: boolean;
+  /** The query failed or timed out: nothing is known, which is not the same as no coverage. */
+  failed?: boolean;
 };
+const NO_COVERAGE = "cobertura vacía";
 
 // La cobertura por zona recorre a TODOS los profesionales, y la portada la pedía
 // entera en cada visita: era lo que más alargaba la espera (y la pantalla de
@@ -797,7 +815,7 @@ const COBERTURA_CACHE_SECONDS = 600;
 const getZoneCoverageCached = cleanCache(
   async () => {
     const cobertura = await getZoneCoverageUncached();
-    if (!cobertura.countryWide && Object.keys(cobertura.byProvince).length === 0) throw new Error("cobertura vacía");
+    if (!cobertura.countryWide && Object.keys(cobertura.byProvince).length === 0) throw new Error(NO_COVERAGE);
     return cobertura;
   },
   ["home-zone-coverage-v1"],
@@ -807,8 +825,11 @@ const getZoneCoverageCached = cleanCache(
 export async function getZoneCoverage(): Promise<ZoneCoverage> {
   try {
     return await getZoneCoverageCached();
-  } catch {
-    return { byProvince: {}, countryWide: false };
+  } catch (error) {
+    if (error instanceof Error && error.message === NO_COVERAGE) return { byProvince: {}, countryWide: false };
+    // Includes the 4 s limit below, which fires before any fetch fails: this home is not one for the page cache to keep.
+    markDegradedRender("zone-coverage");
+    return { byProvince: {}, countryWide: false, failed: true };
   }
 }
 
@@ -837,7 +858,7 @@ async function getZoneCoverageUncached(): Promise<ZoneCoverage> {
         "home-zone-coverage-fallback-timeout",
       );
     }
-    if (res.error || !res.data) return empty;
+    if (res.error || !res.data) throw new Error(res.error?.message ?? "zone-coverage-no-data");
 
     const byProvince: Record<string, Set<string>> = {};
     let countryWide = false;
@@ -876,7 +897,7 @@ async function getZoneCoverageUncached(): Promise<ZoneCoverage> {
     };
   } catch (err) {
     console.error("[getZoneCoverage] Supabase error:", err);
-    return empty;
+    throw err;
   }
 }
 
@@ -1221,6 +1242,8 @@ async function getProfessionalBySlugUncached(
       /* eslint-enable @typescript-eslint/no-explicit-any */
     } catch (err) {
       console.error("[getProfessionalBySlug] Supabase error:", err);
+      // null means «there is no such profile»; a failed read throws, so nothing says «not found» and nothing is cached.
+      throw err;
     }
   }
 

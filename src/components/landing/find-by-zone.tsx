@@ -8,6 +8,7 @@ import { MapPin, ArrowRight, Loader2, Navigation } from "lucide-react";
 import { PROVINCES, getProvinceById } from "@/lib/data/cr-geography";
 import { CR_PROVINCE_PATHS, CR_MAP_VIEWBOX } from "@/lib/data/cr-map-paths";
 import type { ZoneCoverage } from "@/lib/queries/professionals";
+import { LoadFailed } from "@/components/error/load-failed";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 
 const leadIconClass = "grid shrink-0 place-items-center rounded-xl border border-[#ccecf8] bg-[#EAF7FD] text-[#0089bb] shadow-[0_8px_20px_-18px_rgba(0,159,217,0.9)]";
@@ -130,7 +131,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                 <div>
                   {/* Province name has priority — never truncate it. */}
                   <span className="block text-xl font-extrabold text-[#1a2744] leading-tight">{province.name}</span>
-                  {count > 0 ? (
+                  {coverage.failed ? null : count > 0 ? (
                     <span className="block text-[12px] font-semibold text-[#0089bb]">
                       {t("coverageCount", { count })}
                     </span>
@@ -149,7 +150,9 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
             </div>
 
 
-            {count > 0 ? (
+            {coverage.failed ? (
+              <LoadFailed className="mb-6 rounded-2xl border border-[#e5e7eb] py-6" />
+            ) : count > 0 ? (
               <>
                 <p className="text-[11px] font-bold uppercase tracking-wide text-[#68778d] mb-3">{t("cantonsWithPros")}</p>
                 {/* Todos los cantones, en cuadrícula pareja y por orden alfabético. */}

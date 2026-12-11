@@ -11,7 +11,7 @@ export const dynamic="force-dynamic";
 export default async function OffersPage({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   const locale=await getLocale();const params=await searchParams;
   const serviceOptions=getAllCategories().map(category=>({value:category.id,label:getCategoryLabel(category.id,locale)}));
-  let props:{offers:ProfessionalOffer[];initialFeed?:FeedPage<ProfessionalOffer>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null}={offers:[],canPost:false,currentProfessionalId:null,currentUserId:null};
+  let props:{offers:ProfessionalOffer[];initialFeed?:FeedPage<ProfessionalOffer>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null;loadFailed?:boolean}={offers:[],canPost:false,currentProfessionalId:null,currentUserId:null};
   if(hasSupabaseServerConfig())try{
     const db=await createClient();const user=await safeGetUser(db);
     const [feed,{data:professional}]=await Promise.all([
@@ -19,6 +19,6 @@ export default async function OffersPage({searchParams}:{searchParams:Promise<Re
       user?db.from("professionals").select("id").eq("profile_id",user.id).maybeSingle():Promise.resolve({data:null}),
     ]);
     props={offers:feed.items as ProfessionalOffer[],initialFeed:feed as FeedPage<ProfessionalOffer>,canPost:!!professional,currentProfessionalId:professional?.id??null,currentUserId:user?.id??null};
-  }catch(error){console.error("Could not initialize offers page",error);}
+  }catch(error){console.error("Could not initialize offers page",error);props.loadFailed=true;}
   return <OffersBoard {...props} serviceOptions={serviceOptions}/>;
 }

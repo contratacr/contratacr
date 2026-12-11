@@ -19,7 +19,8 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string; locale?: string }> }) {
   const { slug, locale } = await params;
   if (!/^[a-z0-9][a-z0-9-]{2,80}$/i.test(slug)) return fail('CV no disponible.', 404);
-  const pro = await getProfessionalBySlug(slug.toLowerCase()).catch(() => null);
+  const pro = await getProfessionalBySlug(slug.toLowerCase()).catch(() => undefined);
+  if (pro === undefined) return fail('No se pudo abrir el CV.', 503);
   if (!pro?.id) return fail('CV no disponible.', 404);
   const corto = String(pro.slug ?? slug).replace(/-[a-z0-9]{8}$/, '');
   const descargar = new URL(req.url).searchParams.has('descargar');

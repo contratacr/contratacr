@@ -5,6 +5,7 @@ import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {placeSection,sectionRatingSort} from '@/lib/directory/place-verticals';
 import {encodeCursor,parseBbox,placePriceMode,RADIUS_KM_OPTIONS,RATING_MIN_VALUES,type SearchSort} from '@/lib/directory/search-schemas';
 import {searchProblemText,type DirectorySearchPage} from '@/lib/directory/search-server';
+import {LoadFailed} from '@/components/error/load-failed';
 import {LandingNavbar} from '@/components/landing/landing-navbar';
 import {LandingFooter} from '@/components/landing/landing-footer';
 import {SearchResultsLayout} from '@/components/search/search-results-layout';
@@ -279,7 +280,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
       {page.ok&&!page.result.priceProduct&&values.product&&priceMode==='product'&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product-missing>
        {t(`No encontramos "${values.product}" en el catálogo de precios. Pruebe con otro nombre o con el código de barras.`,`We did not find "${values.product}" in the price catalog. Try another name or the barcode.`)}</p>}
       {!page.ok
-       ?<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>
+       ?(page.reason==='unavailable'?<div data-search-problem={page.reason}><LoadFailed/></div>:<p role="alert" data-search-problem={page.reason} className="my-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-[#162543]">{searchProblemText(page.reason,en)}</p>)
        :items.length===0
         ?<><div role="status" className="my-3 rounded-2xl border border-[#e5e7eb] bg-white px-6 py-10 text-center text-[#162543] lg:my-0">
           <p className="text-base font-bold">{t('No encontramos resultados con estos filtros.','No results with these filters.')}</p>

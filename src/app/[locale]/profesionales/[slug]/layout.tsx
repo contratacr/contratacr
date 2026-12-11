@@ -24,7 +24,7 @@ function cleanDescription(text?: string | null) {
 export async function generateMetadata({ params }: ProfileLayoutProps): Promise<Metadata> {
   const { locale, slug } = await params;
   const isEn = locale === "en";
-  const pro = await getProfessionalBySlug(slug);
+  const pro = await getProfessionalBySlug(slug).catch(() => undefined);
 
   if (!pro) {
     const title = isEn ? "Professional profile | ContrataCR" : "Perfil profesional | ContrataCR";
@@ -37,6 +37,8 @@ export async function generateMetadata({ params }: ProfileLayoutProps): Promise<
     // profesional de verdad respondiendo 404 durante cinco minutos, y eso a
     // Google le cuesta mucho más que un falso 404 (el 19-sep un nodo se cayó
     // así). Lo que sí se puede decir sin riesgo es que esto no se indexa.
+    // A failed read (undefined) never asks to be left out of the index.
+    if (pro === undefined) return { title, description };
     return { title, description, robots: { index: false, follow: true } };
   }
 

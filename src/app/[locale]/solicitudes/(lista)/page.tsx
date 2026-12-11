@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function ProyectosPage({searchParams}:{searchParams:Promise<Record<string,string|undefined>>}) {
   const params=await searchParams;const locale=await getLocale();
   if (!hasSupabaseServerConfig()) return <ProjectsBoard proyectos={[]} currentUserId={null} />;
-  let props:{proyectos:ProyectoPublico[];initialFeed?:FeedPage<ProyectoPublico>;currentUserId:string|null;misProyectos:string[]}={proyectos:[],currentUserId:null,misProyectos:[]};
+  let props:{proyectos:ProyectoPublico[];initialFeed?:FeedPage<ProyectoPublico>;currentUserId:string|null;misProyectos:string[];loadFailed?:boolean}={proyectos:[],currentUserId:null,misProyectos:[]};
   try {
     const supabase = await createClient();
     const user = await safeGetUser(supabase);
@@ -25,6 +25,7 @@ export default async function ProyectosPage({searchParams}:{searchParams:Promise
     props={proyectos:feed.items as ProyectoPublico[],initialFeed:feed as FeedPage<ProyectoPublico>,currentUserId:user?.id??null,misProyectos:mios};
   } catch (error) {
     console.error("Could not initialize projects board", error);
+    props.loadFailed=true;
   }
   return <ProjectsBoard {...props}/>;
 }

@@ -1687,3 +1687,10 @@ Probar en celular, con conexión lenta:
 - Textos en usted: «invite al cliente» y «escriba un comentario».
 - A 360 px, el buscador de Promociones ya no corta «¿Qué promoción busca?».
 - Profesionales: error de consola al cargar la barra de secciones, corregido.
+
+## 2026-12-11 · «No pudimos cargar» en vez de decir que no hay nada
+Cuando la base falla o tarda demasiado, sale «No pudimos cargar esta información.» con «Reintentar», sin 404 ni noindex.
+- Perfil profesional (antes «Perfil no encontrado»), /profesionales (antes 0 resultados), mapa de zonas de la portada (antes «Todavía no hay negocios ni profesionales en San José»).
+- Listas de Solicitudes, Empleos y Promociones, y sus fichas (un empleo vivo podía salir como cerrado o no encontrado).
+- Secciones de negocios (restaurantes, farmacias, etc.). El menú de un negocio va a la pantalla de error en vez de «Menú no disponible».
+- Lo que de verdad no existe o está vacío se ve igual que antes: probar un perfil inventado y una búsqueda sin resultados.

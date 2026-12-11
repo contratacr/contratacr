@@ -1,5 +1,6 @@
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { JobsBoard } from "@/components/jobs/jobs-board";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { recordServerInteraction } from "@/lib/analytics/server-events";
 import { type JobPost } from "@/lib/jobs";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -37,7 +38,10 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   const { data, error: jobsError } = jobsResult;
   const { data: professional, error: professionalError } = professionalResult;
 
-  if (jobsError) console.error("Could not load published jobs", jobsError.message);
+  if (jobsError) {
+    console.error("Could not load published jobs", jobsError.message);
+    return <LoadFailedScreen />;
+  }
   if (professionalError) console.error("Could not load current professional for jobs", professionalError.message);
 
   const idsEmpleadores = ((data ?? []) as Array<Record<string, unknown>>).map((row) => String(row.employer_id ?? ""));

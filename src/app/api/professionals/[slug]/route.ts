@@ -12,7 +12,13 @@ export async function GET(
   { params }: { params: Promise<{ slug: string }> }
 ) {
   const { slug } = await params;
-  const pro = await getProfessionalBySlug(slug);
+  const pro = await getProfessionalBySlug(slug).catch(() => undefined);
+  if (pro === undefined) {
+    return NextResponse.json(
+      { error: "Unavailable" },
+      { status: 503, headers: { "Cache-Control": "no-store" } }
+    );
+  }
   if (!pro) {
     return NextResponse.json(
       { error: "Not found" },

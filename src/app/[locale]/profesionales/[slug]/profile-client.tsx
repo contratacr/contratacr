@@ -42,6 +42,7 @@ import { buildSocialUrl, buildWebsiteUrl } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
 import { hayPantallaAnterior, renombrarPantallaActual, rutaAnterior, volverHastaSalir } from "@/lib/volver-por-historial";
 import { Navbar } from "@/components/layout/navbar";
+import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog";
 import { getInitials, proDisplayName, cn } from "@/lib/utils";
@@ -215,6 +216,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // de fondo solo confirma.
   const [loading, setLoading] = useState(!fichaInicial);
   const [proNotFound, setProNotFound] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
   // The logged-in viewer's role-aware panel route — drives the "Volver a mi panel"
   // button on the "Profesional no encontrado" screen so a signed-in visitor is never
   // stranded. `null` = logged out (that screen then shows only "Buscar profesionales").
@@ -523,10 +525,18 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         setLoading(true);
       }
       setProNotFound(false);
+      setLoadFailed(false);
       setSlug(routeSlug);
-      const res = await fetch(`/api/professionals/${routeSlug}`);
-      if (!res.ok) { setProNotFound(true); setLoading(false); return; }
-      const pro: ProfessionalDetail | null = await res.json();
+      let pro: ProfessionalDetail | null;
+      try {
+        const res = await fetch(`/api/professionals/${routeSlug}`);
+        if (res.status === 404) { setProNotFound(true); setLoading(false); return; }
+        if (!res.ok) throw new Error(`profile-${res.status}`);
+        pro = await res.json();
+      } catch {
+        // Not «not found»: a profile already on screen stays; without one, the screen says it could not load.
+        setLoadFailed(true); setLoading(false); return;
+      }
       if (!pro) { setProNotFound(true); setLoading(false); return; }
       const supabase = createClient();
       const today = new Date().toISOString().slice(0, 10);
@@ -654,6 +664,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         </main>
       </div>
     );
+  }
+
+  if (loadFailed && !professional) {
+    return <LoadFailedScreen />;
   }
 
   if (proNotFound || !professional) {

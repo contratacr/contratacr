@@ -1,4 +1,5 @@
 import {Link} from '@/i18n/navigation';
+import { LoadFailed } from '@/components/error/load-failed';
 import {Fragment,type ReactNode} from 'react';
 import {directorySectionHref,directorySectionLabel,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch} from '@/lib/directory/search-server';
@@ -54,6 +55,8 @@ export function PlaceResultsMobile({results,locale,query,nearText,entries}:{resu
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const {items,extras}=results;
  const rows=entries??items.map(item=>({key:item.key,place:item,node:undefined as ReactNode}));
+ // A failed read is not «Sin resultados».
+ if(rows.length===0&&results.failed)return <div data-place-empty><LoadFailed/></div>;
  if(rows.length===0)return <div data-place-empty className="px-1 py-5">
   <p className="text-[16px] font-extrabold text-[#162543]">{t('Sin resultados para: ','No results for: ')}{query}</p>
   {nearText&&<p className="mt-0.5 text-[14px] font-semibold text-[#6b7280]">{t('Cerca de: ','Near: ')}{nearText}</p>}

@@ -1,4 +1,5 @@
 "use client";
+import { LoadFailed } from "@/components/error/load-failed";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { useSiteFeatures } from "@/components/site-features";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
@@ -63,6 +64,8 @@ import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 type Props = {
   offers: ProfessionalOffer[];
   initialFeed?: FeedPage<ProfessionalOffer>;
+  /** The server could not read the list: say so instead of «Todavía no hay promociones». */
+  loadFailed?: boolean;
   canPost: boolean;
   currentProfessionalId?: string | null;
   currentUserId?: string | null;
@@ -173,6 +176,7 @@ const OFFERS_COPY = {
 export function OffersBoard({
   offers: initialOffers,
   initialFeed,
+  loadFailed = false,
   canPost,
   currentProfessionalId = null,
   currentUserId = null,
@@ -547,7 +551,8 @@ export function OffersBoard({
                 />
               ))}
               <MarketplaceFeedFeedback feed={feed}/>
-              {filtered.length === 0 && !feed.loading && !feed.error && (
+              {loadFailed && <LoadFailed className="lg:min-h-full" />}
+              {!loadFailed && filtered.length === 0 && !feed.loading && !feed.error && (
                 // El MISMO vacío del resto del app: este tenía el mosaico
                 // copiado a mano y se salía de la tarjeta compartida.
                 // En computadora la lista ocupa el alto entero de la pantalla:

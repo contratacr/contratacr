@@ -1,4 +1,5 @@
 "use client";
+import { LoadFailed } from "@/components/error/load-failed";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { PromotionHistory } from "@/components/pro/promotion-history";
 import { useSiteFeatures } from "@/components/site-features";
@@ -52,6 +53,8 @@ import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 type Props = {
   jobs: JobPost[];
   initialFeed?: FeedPage<JobPost>;
+  /** The server could not read the list: say so instead of «Todavía no hay empleos». */
+  loadFailed?: boolean;
   canPost: boolean;
   initialSelectedJobId?: string | null;
   returnTo?: string | null;
@@ -129,7 +132,7 @@ function JobMetaLine({ job, className = "", showApplicants = false }: { job: Job
   </p>;
 }
 
-export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentUserId = null, detailOnly = false, candidato = null }: Props) {
+export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentUserId = null, detailOnly = false, candidato = null, loadFailed = false }: Props) {
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
   const dirHeader = PHONE_DIRECTORY_HEADER && siteFeatures.directorySections.length > 0;
@@ -556,7 +559,8 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           <div>
             {filtered.map((job) => <JobRow key={job.id} job={job} selected={selected?.id === job.id} onSelect={() => setSelectedId(job.id)} />)}
             <MarketplaceFeedFeedback feed={feed}/>
-            {filtered.length === 0 && !feed.loading && !feed.error && (
+            {loadFailed && <LoadFailed className="lg:min-h-full" />}
+            {!loadFailed && filtered.length === 0 && !feed.loading && !feed.error && (
               // El MISMO vacío del resto del app: mosaico azul con el icono a
               // línea, título, apoyo y una salida. Estaba dibujado a mano con
               // un círculo distinto al de todas las demás pantallas.

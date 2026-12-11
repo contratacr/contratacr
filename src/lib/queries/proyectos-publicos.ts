@@ -170,7 +170,8 @@ export async function cargarProyectoDelDueno(tramo: string, userId: string | nul
   let { data, error } = await consulta(", allow_direct_contact, contact_mode");
   if (error?.code === "42703") ({ data, error } = await consulta(", allow_direct_contact"));
   if (error?.code === "42703") ({ data, error } = await consulta(""));
-  if (error || !data) return null;
+  if (error) throw new Error(`own-project-unavailable: ${error.code}`);
+  if (!data) return null;
   const fila = data as unknown as Record<string, unknown>;
   if (String(fila.client_id ?? "") !== userId) return null;
   const { data: perfil } = await db.from("profiles").select("full_name, avatar_url, client_identity_status").eq("id", userId).maybeSingle();
@@ -212,7 +213,8 @@ export async function cargarProyectoParaProfesional(tramo: string, userId: strin
   const clave = claveDeTramo(tramo);
   if ((!clave.id && !clave.prefijo) || !userId) return null;
   const db = createAdminClient();
-  const { data: pro } = await db.from("professionals").select("id").eq("profile_id", userId).maybeSingle();
+  const { data: pro, error: proError } = await db.from("professionals").select("id").eq("profile_id", userId).maybeSingle();
+  if (proError) throw new Error(`pro-project-unavailable: ${proError.code}`);
   const proId = (pro as { id?: string } | null)?.id;
   if (!proId) return null;
   const columnas = "id, title, description, category_id, provincia_id, canton_id, created_at, client_name_snapshot, client_id, status, allow_direct_contact, contact_mode, target_professional_id";
@@ -220,7 +222,8 @@ export async function cargarProyectoParaProfesional(tramo: string, userId: strin
   const { data, error } = clave.id
     ? await base.eq("id", clave.id).maybeSingle()
     : await base.gte("id", rangoDePrefijo(clave.prefijo!).desde).lte("id", rangoDePrefijo(clave.prefijo!).hasta).limit(1).maybeSingle();
-  if (error || !data) return null;
+  if (error) throw new Error(`pro-project-unavailable: ${error.code}`);
+  if (!data) return null;
   const fila = data as unknown as Record<string, unknown>;
   if (String(fila.client_id ?? "") === userId) return null;
   let relacionado = fila.target_professional_id === proId;

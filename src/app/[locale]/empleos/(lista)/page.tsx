@@ -26,15 +26,15 @@ export default async function JobsPage({searchParams}:{searchParams:Promise<Reco
     );
   }
 
-  let props:{jobs:JobPost[];initialFeed?:FeedPage<JobPost>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null;candidato?:Candidato|null}={jobs:[],canPost:false,currentProfessionalId:null,currentUserId:null};
+  let props:{jobs:JobPost[];initialFeed?:FeedPage<JobPost>;canPost:boolean;currentProfessionalId:string|null;currentUserId:string|null;candidato?:Candidato|null;loadFailed?:boolean}={jobs:[],canPost:false,currentProfessionalId:null,currentUserId:null};
   try {
     const params=await searchParams;const locale=await getLocale();const db=await createClient();const user=await safeGetUser(db);
     const [feed,{data:professional},candidato]=await Promise.all([
       marketplacePage("empleos",{q:params.q,location:params.location,published:params.published,workplace:params.workplace,experience:params.experience,employment:params.employment,categoria:sitemapSections().length?params.categoria:undefined},user?.id,locale,{selectedId:params.job??params.apply}),
       user?db.from("professionals").select("id").eq("profile_id",user.id).maybeSingle():Promise.resolve({data:null}),
-      cargarCandidato(db,user?.id),
+      cargarCandidato(db,user?.id).catch(()=>null),
     ]);
     props={jobs:feed.items as JobPost[],initialFeed:feed as FeedPage<JobPost>,canPost:!!professional,currentProfessionalId:professional?.id??null,currentUserId:user?.id??null,candidato};
-  } catch(error){console.error("Could not initialize jobs page",error);}
+  } catch(error){console.error("Could not initialize jobs page",error);props.loadFailed=true;}
   return <JobsBoard {...props}/>;
 }
