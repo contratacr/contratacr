@@ -2,7 +2,7 @@
 import { ArrowLeft, BriefcaseBusiness, ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { PRO_ROW_SUB, PRO_ROW_TITLE, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { PRO_ROW_TITLE, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 
 /**
  * «Herramientas» inside «Mi panel» while Pro is on (owner, 2026-11-27): the five groups of the public page, with the
@@ -64,22 +64,13 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
             <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label)}</button>
           </li>
         ))}
-      </ul>
-      {/* ContrataCR Pro is ONE row here (owner 2026-12-11); its sections live inside Pro. */}
-      {esProfesional && (
-        <ul className="space-y-2" data-tools-pro>
+        {/* ContrataCR Pro: one more row of the same list, one line (owner 2026-12-11); its sections live inside Pro. */}
+        {esProfesional && (
           <li>
-            <Link href="/dashboard/pro" prefetch={false} data-pro-open data-tools-pro-row className={TOOLS_ROW}>
-              <span className={TOOLS_ROW_ICON}><BriefcaseBusiness aria-hidden /></span>
-              <span className="flex min-w-0 flex-1 flex-col">
-                <span className="break-words">{en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es}</span>
-                <span className="break-words text-[13px] font-normal text-[#68778d]">{en ? PRO_ROW_SUB.en : PRO_ROW_SUB.es}</span>
-              </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-            </Link>
+            <Link href="/dashboard/pro" prefetch={false} data-pro-open data-tools-pro-row className={TOOLS_ROW}>{fila(BriefcaseBusiness, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es)}</Link>
           </li>
-        </ul>
-      )}
+        )}
+      </ul>
     </div>
   );
 }

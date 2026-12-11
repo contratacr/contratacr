@@ -1849,3 +1849,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Menú en una sola pantalla (2026-12-11)
 - Abajo del menú: English, redes sociales y «Salir» en una sola línea. «Salir» se llama igual en el menú y en Mi panel.
+
+## Herramientas: «Administrar mi negocio» como las demás (2026-12-11)
+- Una sola línea, en la misma lista y con el mismo espacio que Cotizaciones, Currículum y Carta. Adentro está ContrataCR Pro.

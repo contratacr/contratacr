@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
 import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
-import { PRO_ROW_SUB, PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
+import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
 
 // Herramientas (owner, 2026-11-26): five groups by what the person wants to do (not by how the panel is built); a group
 // opens its list of tools with the Pro panel's names. Pro-only page: 404 while PRO_ENABLED is off (production).
@@ -104,10 +104,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               <li>
               <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={TOOLS_ROW}>
                 <span className={TOOLS_ROW_ICON}><Briefcase aria-hidden /></span>
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="break-words">{en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es}</span>
-                  <span className="break-words text-[13px] font-normal text-[#68778d]">{en ? PRO_ROW_SUB.en : PRO_ROW_SUB.es}</span>
-                </span>
+                <span className="min-w-0 flex-1 break-words">{en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
               </Link>
               </li>
