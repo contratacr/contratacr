@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { Plus, X } from "lucide-react";
+import { CalendarDays, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/content-loading";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
@@ -179,7 +179,17 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
           <h3 className="text-[15px] font-bold text-[#162543]">{t("Días libres y feriados", "Days off and holidays")}</h3>
           <p className="text-sm text-[#52627a]">{t("Esos días no aparece como disponible ni se pueden reservar citas.", "On those days you do not show as available and appointments cannot be booked.")}</p>
           <div className="flex flex-wrap items-center gap-2">
-            <input type="date" aria-label={t("Día libre", "Day off")} min={today} value={newDay} onChange={(e) => setNewDay(e.target.value)} className={field} />
+            {/* An empty date field on iPhone is a blank box with an arrow (owner 2026-12-11): it says what to do. */}
+            <span className="relative inline-flex">
+              <input type="date" aria-label={t("Día libre", "Day off")} min={today} value={newDay} onChange={(e) => setNewDay(e.target.value)}
+                onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field still works without it */ } }}
+                className={`${field} w-48 appearance-none ${newDay ? "" : "!text-transparent [&::-webkit-datetime-edit]:opacity-0"}`} />
+              {!newDay && (
+                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-2 text-[15px] font-semibold text-[#6b7280]">
+                  <CalendarDays className="h-4 w-4" />{t("Elegir fecha", "Pick a date")}
+                </span>
+              )}
+            </span>
             <Button type="button" variant="secondary" disabled={!newDay || newDay < today || futureClosed.includes(newDay) || futureClosed.length >= 90}
               onClick={() => { change({ closedDates: [...state.closedDates.filter((d) => d >= today), newDay].sort() }); setNewDay(""); }}>
               {t("Agregar día libre", "Add day off")}

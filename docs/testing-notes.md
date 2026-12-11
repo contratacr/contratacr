@@ -1742,3 +1742,6 @@ Revisar en celular; en computadora no debe cambiar nada.
 
 ## Menú: efecto de la X (2026-12-11)
 - Al abrir el menú la X entra girando; al cerrarlo sale girando.
+
+## Horario de atención: días libres (2026-12-11)
+- El campo de fecha vacío ahora dice «Elegir fecha» (en iPhone salía en blanco). Al elegir, muestra la fecha y se habilita «Agregar día libre».
