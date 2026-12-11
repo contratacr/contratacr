@@ -61,7 +61,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
         ref={fila}
         role="tablist"
         aria-label={seccion.label}
-        className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#e3e9ef] px-4 sm:mx-0 sm:px-0 lg:grid lg:grid-flow-col lg:auto-cols-fr lg:gap-0"
+        className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#e3e9ef] px-4 sm:mx-0 sm:px-0 lg:gap-2"
       >
         {secciones.map((s, indice) => {
           const Icon = s.iconoArbol ? treeGroupIcon(s.iconoArbol) : getCategoryGroupVisual(s.id).Icon;

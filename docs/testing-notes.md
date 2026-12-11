@@ -1831,3 +1831,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - Inicio: el enlace bajo «Explore nuestras categorías» dice «Ver todas las categorías». Título de la pestaña: «Categorías | ContrataCR».
 - Iconos: cada servicio usa su propio icono antes que el de su sección (Vehículos ya no muestra nueve llaves seguidas). También se cambiaron iconos repetidos en Salud, Educación (idiomas), Hogar, Compras, Construcción, Turismo y Comida. Se dejan iguales solo los pares que significan lo mismo: Belleza / Peluquería (tijeras).
 - Revisar: chips, tarjetas y pines del mapa ahora muestran el nuevo icono de esos servicios (por ejemplo, Mecánica automotriz = carro).
+
+## Inicio en computadora: pestañas de categorías (2026-12-11)
+- Las pestañas ya no se montan una sobre otra: cada una mide lo que su nombre, y la fila se desliza con la flecha.
