@@ -201,6 +201,12 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
     if (matchedIds && a.bestScore !== b.bestScore) return b.bestScore - a.bestScore;
     return a.label.localeCompare(b.label, locale);
   }), [locale, matchedIds, visibleGroups]);
+  const orderedGroups = useMemo(() => [...groups].sort((a, b) => {
+    const aOther = isOtherCategoryGroup(a.key, a.label);
+    const bOther = isOtherCategoryGroup(b.key, b.label);
+    if (aOther !== bOther) return aOther ? 1 : -1;
+    return a.label.localeCompare(b.label, locale);
+  }), [groups, locale]);
   const mobileGroup = mobileGroupKey
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
@@ -434,14 +440,17 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
             en los metadatos, que es donde hace falta para Google. */}
         <section className="px-4 pb-16 pt-6 lg:pt-8">
           <div className="mx-auto max-w-6xl">
-          <div className="overflow-hidden rounded-[28px] border border-[#e5e7eb] bg-white shadow-[0_18px_44px_rgba(15,23,42,0.06)]">
-            <div className="border-b border-[#eef2f6] bg-white p-3 sm:p-4">
+          {/* Parity audit 2026-12-11: the phone header says «Categorías» over its search; the computer showed neither title nor
+              a search of its own outside the card (the search sat as a box inside the box). Same title and search, one row. */}
+          <div className="mb-5 flex items-center gap-6">
+            <h1 className="shrink-0 text-[28px] font-extrabold leading-tight text-[#162543]">{servicesTitle}</h1>
+            <div className="min-w-0 max-w-xl flex-1">
               <form
                 onSubmit={submitSearch}
                 data-testid="services-page-search"
                 className="flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 text-left transition-colors focus-within:ring-2 focus-within:ring-[#009FD9]/20"
               >
-                <Search className="h-5 w-5 shrink-0 text-[#8a94a6]" />
+                <Search className="h-5 w-5 shrink-0 text-[#162543]" />
                 <input
                   type="text"
                   value={query}
@@ -457,6 +466,8 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                 )}
               </form>
             </div>
+          </div>
+          <div className="overflow-hidden rounded-[28px] border border-[#e5e7eb] bg-white shadow-[0_18px_44px_rgba(15,23,42,0.06)]">
 
             {query.trim() && resultCount === 0 ? (
               <section className="text-center">
@@ -519,7 +530,8 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                       cortada, que es lo que dice «hay más». */}
                   <aside ref={listaDeGruposRef} style={{ maskImage: mascaraDeGrupos, WebkitMaskImage: mascaraDeGrupos }} className="min-w-0 overflow-hidden border-b border-[#eef2f6] bg-white p-2 lg:overflow-y-auto lg:border-b-0 lg:border-r">
                     <Carril className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
-                      {groups.map((group) => {
+                      {/* Same order as the phone list (alphabetical, «Otros» last): parity audit 2026-12-11. */}
+                      {orderedGroups.map((group) => {
                         const Icon = group.Icon;
                         const active = group.key === activeGroup.key;
                         return (

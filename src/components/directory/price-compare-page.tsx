@@ -9,6 +9,7 @@ import {hrefWith} from './listing-home-parts';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu} from './places-search-controls';
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
 import {IconBadge,IconCircle} from '@/lib/visuals/icon-badge';
+import {ROW_ICON} from '@/lib/visuals/row-icon';
 
 /**
  * LOCAL PRO ONLY (multivertical P3): public price comparison /precios (/en/precios). Server component, plain GET
@@ -67,7 +68,8 @@ export function PriceComparePage({locale,query,data}:Props){
  const reportHref=`${prefix}/${kindOfItem==='medicine'||query.verticalParam==='farmacias'?'farmacias':'supermercados'}`;
  return <main id="contenido" data-price-compare className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-10 pt-3 text-[#162543] sm:px-6 sm:pt-4">
   {/* Title row: the same strip as the places sections (accent bar · H1 · chips). */}
-  <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
+  {/* With only the fuel card (no catalogue yet) the title lines up with that centred card (parity audit 2026-12-11). */}
+  <div className={`flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4 ${noProducts?'mx-auto w-full max-w-2xl':''}`}>
    <div className="flex items-center gap-2.5">
     <span className={`h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9] ${childScreen?'max-lg:hidden':''}`} aria-hidden/>
     <h1 className={`text-lg font-bold leading-tight ${childScreen?'max-lg:sr-only':''}`}>{t('Comparar precios','Compare prices')}</h1>
@@ -279,7 +281,7 @@ function FuelCard({fuel,t,en,prefix}:{fuel:PublicPriceCurrent;t:T;en:boolean;pre
  items.sort((a,b)=>a.current!.price-b.current!.price);
  return <section aria-labelledby="price-fuel" className={`${card} flex flex-col overflow-hidden`} data-price-fuel>
   <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5">
-   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162543] text-white">{createElement(sectionIcon('gasolineras'),{className:'h-5 w-5','aria-hidden':true})}</span>
+   <span className={ROW_ICON}>{createElement(sectionIcon('gasolineras'),{'aria-hidden':true})}</span>
    <div className="min-w-0"><h2 id="price-fuel" className="text-[15px] font-bold leading-tight">{t('Combustibles','Fuel')}</h2>
     <p className="text-[12px] text-[#6b7280]">{t('Precio oficial de hoy','Official price today')}</p></div>
    <span className="ml-auto rounded-full bg-[#EBF5FB] px-2 py-0.5 text-[11px] font-bold text-[#007fae]">ARESEP</span>

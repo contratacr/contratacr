@@ -665,17 +665,16 @@ function JobRow({ job, selected, onSelect }: { job: JobPost; selected: boolean; 
           <div className="mt-1 flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#60708a] lg:hidden"><span className="break-words">{workplaceTypeLabel(job.workplace_type, locale)}</span></div>
           <div className="mt-0.5 break-words text-xs font-bold text-[#008fc3] lg:hidden">{formatJobSalary(job, locale)}</div>
           {/* COMPUTADORA: cuatro renglones en vez de cinco, y un solo azul por
-              fila. Dónde, modalidad y experiencia comparten línea; el salario
-              va en azul marino —el azul de enlace queda solo para el título,
-              que es lo único que se abre— y la fecha, que es lo menos
-              importante, se va a la derecha en gris. */}
+              fila. Dónde, modalidad y experiencia comparten línea y la fecha,
+              que es lo menos importante, se va a la derecha en gris. El salario
+              va en el mismo azul del teléfono (auditoría de paridad 2026-12-11). */}
           <p className="mt-0.5 hidden break-words text-[13px] text-[#52627a] lg:block">
             {jobLocationText(job, locale)}
             <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
             {workplaceTypeLabel(job.workplace_type, locale)}
           </p>
           <div className="mt-1 hidden items-baseline justify-between gap-3 lg:flex">
-            <span className="min-w-0 break-words text-[13px] font-extrabold text-[#162543]">{formatJobSalary(job, locale)}</span>
+            <span className="min-w-0 break-words text-[13px] font-extrabold text-[#008fc3]">{formatJobSalary(job, locale)}</span>
             <span className="shrink-0 text-xs text-[#8794a7]">{relativeDate(job.created_at, locale)}</span>
           </div>
         </div>

@@ -200,6 +200,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const widenedKm=page.ok?page.widenedKm:undefined;
  const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
   :`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${area?t('en esta zona','in this area'):where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
+ // Desktop title row: the H1 already says «… en Costa Rica», so the count drops that repeat (parity audit 2026-12-11).
+ const titleCount=count&&total!=null&&!widenedKm&&!area&&!where?`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')}`:count;
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
@@ -260,7 +262,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
      <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden/>
      <div className="flex min-w-0 shrink items-baseline gap-x-2">
       <h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
-      {count&&<p className="shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {count}</p>}
+      {count&&<p className="shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {titleCount}</p>}
      </div>
      <div className="ml-4 min-w-0 flex-1">{chips('bar')}</div>
     </div>

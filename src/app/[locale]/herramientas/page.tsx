@@ -90,6 +90,8 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
           // Owner 2026-12-10: the free tools first (signed out they go to the login and come back), then
           // «ContrataCR Pro · Herramientas para su negocio» with the entry button and the Pro groups.
           <div className="space-y-6">
+            {/* Desktop title (parity audit 2026-12-11): the phone bar says «Herramientas»; the computer showed the rows alone. */}
+            <h2 data-tools-heading className="!mb-3 hidden items-center gap-2.5 text-lg font-bold leading-tight text-[#162543] lg:flex"><span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />{title}</h2>
             <ul className="space-y-2" data-tools-free>
               {freeTools(en, true).map(({ key, label, href, icon: Icon }) => (
                 <li key={key}>

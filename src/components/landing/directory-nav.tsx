@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, Compass, Users, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
+import { ChevronDown, ChevronRight, Compass, LayoutGrid, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { useSiteFeatures } from "@/components/site-features";
@@ -229,7 +229,7 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
   if (!sections.length) return null;
   const place = (s: string) => ({ key: s, href: `/${s}`, label: pick(SECTIONS[s], locale), icon: SECTIONS[s].icon, active: pathname === `/${s}` });
   // «Categorías» goes to the categories page (owner 2026-12-11); it stays lit on the professionals search it leads to.
-  const pros = { key: "pros", href: "/servicios", label: t("professionals"), icon: Users, active: pathname === "/servicios" || /^\/(buscar|profesionales)(\/|$)/.test(pathname) }; // /profesionales/* is rewritten to /buscar on the server: both must match
+  const pros = { key: "pros", href: "/servicios", label: t("professionals"), icon: LayoutGrid, active: pathname === "/servicios" || /^\/(buscar|profesionales)(\/|$)/.test(pathname) }; // /profesionales/* is rewritten to /buscar on the server: both must match
   const items: { key: string; href: string; label: string; icon: LucideIcon; active: boolean }[] = [
     pros, ...sections.map(place),
     { key: "more", href: "/categorias", label: t("more"), icon: MoreHorizontal, active: pathname === "/categorias" || pathname === "/lugares" },

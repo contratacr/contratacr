@@ -1908,3 +1908,12 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - [ ] Mi panel en computadora, cuenta con Pro: el menú de la izquierda ya no tiene «Inicio» (abría un área vacía) y /dashboard/profesional abre en Citas; ?tab=home también lleva a Citas. En el teléfono, la lista sigue igual.
 - [ ] «Mis reservas»: una cuenta sin reservas ni listas de espera no ve la fila (teléfono y computadora). Con una reserva hecha en un restaurante, la fila aparece (desde la visita siguiente sin parpadeo). El enlace viejo ?tab=mis_reservas sin reservas muestra el vacío «Todavía no tiene reservas» con la frase «Reservas de mesa y listas de espera que hizo en restaurantes de ContrataCR».
 - [ ] Mi perfil de una cuenta cliente: mismas filas que el profesional (Datos básicos, Privacidad, Cuenta y seguridad) en teléfono y computadora.
+## Pantallas públicas en computadora iguales al teléfono (2026-12-11, `paridad-publica`)
+- Cabecera a 1280 px: «¿Qué necesita hoy?», «¿Qué promoción busca?» y los demás textos del buscador se leen completos (antes se cortaban). Revisar 1024, 1280 y 1440.
+- Explorar: Categorías con el icono de cuadrícula del menú del teléfono; con Pro encendido, una sola fila «Herramientas» que abre /herramientas (antes: Cotizaciones, Crear currículum y Carta sueltas, sin «Administrar mi negocio»).
+- Sobre ContrataCR: mismos nombres que «Ayuda y soporte» del teléfono (Cómo funciona, Preguntas frecuentes, Consejos para profesionales, Escribir a soporte), iconos en círculo; ContrataCR Pro ya no repite el icono de soporte.
+- Fila de secciones bajo la cabecera y «Más en ContrataCR»: «Categorías» con cuadrícula (antes, dos personitas).
+- /servicios en computadora: título «Categorías» con su buscador en una fila (el buscador ya no va dentro de la caja) y los grupos en el mismo orden alfabético del teléfono; Hogar y jardín sigue elegido al entrar.
+- Restaurantes, Farmacias, Gasolineras…: el conteo junto al título dice «· 6.646 negocios» (ya no repite «en Costa Rica»).
+- Empleos y Promociones en computadora: salario, precio y servicio en el mismo azul del teléfono.
+- /herramientas en computadora: título «Herramientas». /precios: el título queda alineado con la tarjeta de combustibles y el icono va en círculo (también en el teléfono).

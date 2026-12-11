@@ -829,10 +829,9 @@ function OfferRow({
               )}
             </div>
             <InlineIdentityName className="text-[13px] font-semibold leading-5 text-[#101d35] sm:text-sm" name={formatPersonDisplayName(offer.professional_name || "", "mobile")} badge={offer.professional_verified ? <VerificationInfo /> : null} />
-            {/* En computadora, un solo azul por fila: el del título, que es lo
-                que se abre. El precio va en azul marino y fuerte —es dinero—, y
-                tipo, servicio y lugar comparten un renglón gris. */}
-            <p className="break-words text-[13px] font-extrabold leading-5 text-[#007fae] sm:text-sm lg:text-[#162543]">
+            {/* El precio y el servicio, en los mismos azules del teléfono (auditoría de paridad 2026-12-11); en computadora
+                tipo, servicio y lugar comparten un renglón. */}
+            <p className="break-words text-[13px] font-extrabold leading-5 text-[#007fae] sm:text-sm">
                {formatOfferPrice(offer, locale)}
             </p>
             {/* CUÁNDO SE PUBLICÓ, como en Proyectos y Empleos. Sin esto se podía
@@ -841,7 +840,7 @@ function OfferRow({
                 vigente que la de ayer. */}
             <p className="hidden break-words text-xs leading-4 text-[#68778d] lg:block" data-offer-meta-desktop>
               {offerTypeLabel(offer.offer_type, locale)}
-              {offer.service_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{offer.service_label}</>}
+              {offer.service_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span><span className="font-semibold text-[#008fc3]">{offer.service_label}</span></>}
               {offer.location_label && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{offer.location_label}</>}
               {cuandoSePublico(offer.created_at, locale === "en") && <><span aria-hidden="true" className="mx-1.5 text-[#c0cad5]">·</span>{cuandoSePublico(offer.created_at, locale === "en")}</>}
             </p>

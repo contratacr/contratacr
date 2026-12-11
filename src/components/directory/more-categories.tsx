@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, Briefcase, ChevronRight, FileText, Megaphone, Users, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Briefcase, ChevronRight, FileText, LayoutGrid, Megaphone, type LucideIcon } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
 import { pick, type Bilingual } from "@/lib/directory/directory-groups";
@@ -38,7 +38,7 @@ function treeGroups(enabled: readonly string[], visible: ReadonlySet<string>): G
 }
 
 const MORE_IN_APP: Group = { id: "mas", label: { es: "Más en ContrataCR", en: "More on ContrataCR" }, rows: [
-  { key: "profesionales", label: { es: "Categorías", en: "Categories" }, icon: Users, href: "/servicios" },
+  { key: "profesionales", label: { es: "Categorías", en: "Categories" }, icon: LayoutGrid, href: "/servicios" },
   { key: "empleos", label: { es: "Empleos", en: "Jobs" }, icon: Briefcase, href: "/empleos" },
   { key: "promociones", label: { es: "Promociones", en: "Promotions" }, icon: Megaphone, href: "/promociones" },
   { key: "solicitudes", label: { es: "Solicitudes", en: "Requests" }, icon: FileText, href: "/solicitudes" },
