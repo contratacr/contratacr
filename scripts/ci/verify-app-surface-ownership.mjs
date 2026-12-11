@@ -17,6 +17,8 @@ const pageRules = [
   // Multivertical directory (local Pro): Pro inventory of vehicle/property listings and the restaurant menu editor.
   [/^\/\[locale\]\/dashboard\/pro\/inventario(?:\/|$)/, "pro-dir-listings.spec.ts"],
   [/^\/\[locale\]\/dashboard\/pro\/menu$/, "pro-dir-menu.spec.ts"],
+  // Asistente de Pro (2026-12-11): page and API, unit-tested without network or database.
+  [/^\/\[locale\]\/dashboard\/pro\/asistente$/, "pro-assistant-unit.spec.ts"],
   // Place features round (2026-11-17): owner bookings screen and the place tools (events, «Pedir», brand info).
   [/^\/\[locale\]\/dashboard\/pro\/reservas-mesa$/, "pro-dir-reservations.spec.ts"],
   [/^\/\[locale\]\/dashboard\/pro\/lugar$/, "pro-dir-events.spec.ts"],
@@ -108,6 +110,7 @@ const handlerRules = [
   [/^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, "pro-dir-listings.spec.ts"],
   [/^\/api\/pro\/menu$/, "pro-dir-menu.spec.ts"],
+  [/^\/api\/pro\/assistant$/, "pro-assistant-unit.spec.ts"],
   // Place features round (2026-11-17): reservations/waitlist, Q&A, saved lists, events + «Pedir», brands.
   [/^\/api\/lugar\/\[slug\]\/reservas$/, "pro-dir-reservations.spec.ts"],
   [/^\/api\/pro\/table-reservations$/, "pro-dir-reservations.spec.ts"],

@@ -31,7 +31,9 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
   {key:'work',label:l('Proyectos y trabajo','Projects and work'),items:[
    ...(taskCenter?[{key:'projects',label:l('Proyectos','Projects'),tab:'pro_projects'},{key:'tasks',label:l('Tareas','Tasks'),tab:'pro_tasks'},
     // Round 9: «Horas» (hours of every job) next to Tasks in the independent Pro space.
-    {key:'hours',label:l('Horas','Timesheets'),tab:'pro_hours'}]:[]),
+    {key:'hours',label:l('Horas','Timesheets'),tab:'pro_hours'},
+    // Asistente (2026-12-11): own page /dashboard/pro/asistente (components/pro/assistant, api/pro/assistant).
+    {key:'assistant',label:l('Asistente','Assistant'),tab:'',href:(en?'/en':'')+'/dashboard/pro/asistente'}]:[]),
    {key:'preparation',label:l('Preparar visitas','Visit preparation'),tab:'pro_tools',extra:{prepararVisita:'1'},preparation:true},
   ]},
   {key:'money',label:l('Finanzas','Finances'),items:[

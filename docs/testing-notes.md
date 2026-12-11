@@ -1932,3 +1932,15 @@ Un solo menú de Pro (`src/lib/pro/pro-menu.ts`) para el Inicio del teléfono, l
 - [ ] Las vistas del antiguo «Centro de empresa» ya no tienen menú propio ni selector «Sección de Empresa»: se abren desde el menú y el título es el nombre de la vista (p. ej. «Proveedores», «Sitio web»).
 - [ ] Nada dice «Empresa»: «Archivos de la empresa» → «Archivos»; «Centro de empresa» → «Negocio» en Herramientas de Mi panel.
 - Quitado: fila de pestañas de Pro en la web del teléfono; bloques «Proyectos (n)» y «Tareas pendientes (n)» del Inicio; botones «Ayuda» y «Ajustes» del encabezado (ahora son grupos del menú); el menú de botones y el selector del Centro de empresa.
+## Pro: Asistente que actualiza el panel (2026-12-11)
+- Entrada: menú de Pro › Proyectos y trabajo › «Asistente» (página /dashboard/pro/asistente). Para cuentas reales dice «Próximamente»; solo las cuentas internas de prueba lo usan. Necesita la autorización de IA de Empresa › Integraciones (sin ella muestra el aviso con el enlace).
+- [ ] Escribir «Terminé la instalación eléctrica donde Juan Pérez, cobrar ₡50.000, la próxima visita es el jueves a las 9» (con un proyecto de Juan Pérez): salen tres tarjetas, una nota privada en el proyecto, la tarea «Cobrar ₡50.000» y la tarea «Visita (09:00)» para el próximo jueves. No se guarda nada hasta tocar «Confirmar». Al confirmar, cada cambio queda con «Ver», que abre las notas o las tareas del proyecto.
+- [ ] «Agregue a María Rojas como cliente, 8888-8888»: tarjeta para crear el cliente con nombre y teléfono, ambos editables. Si ya existe un cliente con ese nombre, la tarjeta lo avisa.
+- [ ] Si el nombre coincide con dos proyectos (por ejemplo, un cliente con dos proyectos), la tarjeta pregunta «¿En cuál proyecto?» y da las opciones. Si no coincide con ninguno, lo dice. «Confirmar» queda bloqueado hasta elegir un proyecto o quitar la tarjeta.
+- [ ] Cada tarjeta se puede editar y quitar. «Cancelar» no guarda nada. Repetir «Confirmar» después de un error no duplica nada.
+- [ ] Nada se envía a los clientes: las notas son privadas del proyecto y las tareas no notifican.
+- [ ] El historial de las últimas 10 confirmaciones queda en este dispositivo, con enlaces.
+- [ ] A 360 px no hay desplazamiento horizontal y ningún texto se corta.
+- Sin la clave de Anthropic en el servidor se usa el «Modo simulado», que lo avisa y entiende frases sencillas. Con la integración de IA en modo prueba y PRO_ANTHROPIC_API_KEY se usa Claude Haiku 5.5 (se puede cambiar con PRO_ASSISTANT_MODEL). Límite: 10 solicitudes por minuto y 150 por día por cuenta.
+- Las citas en la agenda y los pagos todavía no se hacen desde el asistente: «cobrar» y «la próxima visita» se guardan como tareas.
+- Prueba automática: `tests/e2e/pro-assistant-unit.spec.ts` (sin red ni base de datos; revisa que una cuenta no pueda tocar proyectos de otra).

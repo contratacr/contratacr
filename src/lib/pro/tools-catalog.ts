@@ -1,4 +1,4 @@
-import { Mail, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
+import { Mail, MessageSquareText, BarChart3, Boxes, Briefcase, Building2, CalendarDays, ClipboardList, Clock, FileSignature, FileText, FolderOpen, HandCoins, Inbox, Layers, ListChecks, MapPinned, Receipt, ReceiptText, Repeat, Truck, UserRound, Users, Wallet, type LucideIcon } from "lucide-react";
 import { proHubGroups } from "@/lib/pro/hub-sections";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
@@ -13,7 +13,7 @@ export const PRO_TOOL_ICONS: Record<string, LucideIcon> = {
   leads: Inbox, customers: UserRound, agenda: CalendarDays, quotes: FileSignature, projects: ClipboardList, tasks: ListChecks,
   hours: Clock, preparation: MapPinned, payments: Wallet, expenses: Receipt, billing: ReceiptText, statistics: BarChart3,
   company: Building2, team: Users, suppliers: Truck, files: FolderOpen, catalog: Boxes, services: Repeat, editions: Layers,
-  cv: FileText, letter: FileText,
+  cv: FileText, letter: FileText, assistant: MessageSquareText,
 };
 // The four Pro groups come from the one map of Pro (hub-sections); this file only adds their icon.
 const GROUP_ICONS: Record<string, LucideIcon> = { sales: Users, work: Briefcase, money: HandCoins, company: Building2 };
