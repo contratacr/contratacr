@@ -1580,3 +1580,8 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Línea de carga al abrir un perfil
 - Al tocar un profesional en la búsqueda (o su tarjeta en el mapa), la línea azul de arriba se mueve hasta que el perfil carga.
+
+## 2026-12-10 · Fotos en grande
+- La portada del perfil es más alta y, si hay varias fotos, dice «Ver N fotos».
+- Al tocar una foto se abre a pantalla completa, fondo negro, con flechas o deslizando, sin recortar.
+- En los trabajos del profesional, la foto se ve completa y tiene flechas.

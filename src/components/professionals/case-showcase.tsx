@@ -253,15 +253,25 @@ export function CaseShowcase({
             </div>
             <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[max(env(safe-area-inset-bottom),1.25rem)]">
               {photos.length > 0 && (
+                <div className="relative">
                 <div
                   onScroll={(e) => { const el = e.currentTarget; const i = Math.round(el.scrollLeft / Math.max(1, el.clientWidth)); if (i !== pi) setPi(i); }}
-                  className="flex aspect-[4/3] w-full snap-x snap-mandatory overflow-x-auto bg-[#0f172a] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                  className="flex h-[62dvh] w-full snap-x snap-mandatory overflow-x-auto bg-black [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
                   data-case-photos
                 >
                   {photos.map((p, idx) => (
                     <div key={p + idx} className="relative h-full w-full shrink-0 snap-center">
-                      <ProgressiveImage src={r2Large(p, 1280)} alt={tg("workAlt", { n: idx + 1 })} fit="contain" priority={idx === 0} wrapperClassName="h-full w-full bg-transparent" />
+                      {/* eslint-disable-next-line @next/next/no-img-element -- the whole photo, never cropped */}
+                      <img src={r2Large(p, 1280)} alt={tg("workAlt", { n: idx + 1 })} loading={idx === 0 ? "eager" : "lazy"} className="absolute inset-0 h-full w-full object-contain" />
                     </div>
+                  ))}
+                </div>
+                  {/* Arrows too, not only the swipe (owner 2026-12-10). */}
+                  {photos.length > 1 && ([[-1, ChevronLeft, "left-2"], [1, ChevronRight, "right-2"]] as const).map(([paso, Flecha, lado]) => (
+                    <button key={paso} type="button" onClick={() => irAFoto((pi + paso + photos.length) % photos.length)} aria-label={tg("workAlt", { n: ((pi + paso + photos.length) % photos.length) + 1 })}
+                      className={cn("absolute top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white", lado)}>
+                      <Flecha className="h-6 w-6" />
+                    </button>
                   ))}
                 </div>
               )}

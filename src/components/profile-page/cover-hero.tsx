@@ -27,7 +27,7 @@ export function CoverHero({src,srcSet,alt,name,rating,photos,en}:{
 }){
  const sizes='100vw';
  preload(src,{as:'image',fetchPriority:'high',media:'(max-width: 1023px)',...(srcSet?{imageSrcSet:srcSet,imageSizes:sizes}:{})});
- return <div data-cover-hero className="relative -mx-4 -mt-4 mb-0 h-[300px] overflow-hidden bg-[#162543] sm:-mx-6 lg:hidden">
+ return <div data-cover-hero className="relative -mx-4 -mt-4 mb-0 h-[360px] overflow-hidden bg-[#162543] sm:-mx-6 lg:hidden">
   <picture>
    <source media="(min-width: 1024px)" srcSet={BLANK}/>
    <img src={src} srcSet={srcSet} sizes={srcSet?sizes:undefined} alt={alt} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>

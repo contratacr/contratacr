@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -45,6 +45,7 @@ export function ImagePreviewDialog({
   nextLabel = "Ver siguiente imagen",
 }: ImagePreviewDialogProps) {
   const galeria = Boolean(onPrev && onNext);
+  const inicio = useRef<number | null>(null);
   if (!src) return <>{children}</>;
 
   return (
@@ -68,9 +69,11 @@ export function ImagePreviewDialog({
       </Dialog.Trigger> : null}
       <Dialog.Portal>
         <DarkStatusBar />
-        <Dialog.Overlay className="fixed inset-0 z-[220] bg-[#111827]/85 backdrop-blur-sm data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        {/* Full screen, as large as the photo allows (owner 2026-12-10, like the social networks): black, edge to edge on
+            phones, swipe or arrows to move, a tap beside the photo closes it. */}
+        <Dialog.Overlay className="fixed inset-0 z-[220] bg-black/95 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
-          className="fixed left-1/2 top-1/2 z-[221] max-h-[90vh] max-w-[94vw] -translate-x-1/2 -translate-y-1/2 outline-none"
+          className="fixed inset-0 z-[221] flex items-center justify-center outline-none"
           // Con la foto en grande, las flechas del teclado son lo primero que
           // uno intenta. Radix ya se queda con Escape.
           onKeyDown={(event) => {
@@ -78,30 +81,40 @@ export function ImagePreviewDialog({
             if (event.key === "ArrowLeft") { event.preventDefault(); onPrev?.(); }
             if (event.key === "ArrowRight") { event.preventDefault(); onNext?.(); }
           }}
+          onTouchStart={(event) => { inicio.current = event.touches.length === 1 ? event.touches[0]!.clientX : null; }}
+          onTouchEnd={(event) => {
+            const x = inicio.current;
+            inicio.current = null;
+            if (!galeria || x == null) return;
+            const movido = (event.changedTouches[0]?.clientX ?? x) - x;
+            if (movido > 50) onPrev?.();
+            else if (movido < -50) onNext?.();
+          }}
         >
           <Dialog.Title className="sr-only">{alt}</Dialog.Title>
-          <Dialog.Close
-            aria-label={closeLabel}
-            className="absolute -right-2 -top-12 grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-[#111827]/80 text-white shadow-lg transition-colors hover:bg-[#111827] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:-right-12 sm:top-0"
-          >
-            <X className="h-5 w-5" />
-          </Dialog.Close>
+          <Dialog.Close aria-hidden tabIndex={-1} className="absolute inset-0 cursor-default" />
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={src}
             alt={alt}
             className={cn(
-              "max-h-[82vh] max-w-[92vw] rounded-2xl object-contain shadow-2xl sm:max-h-[86vh] sm:max-w-[720px]",
+              "relative h-auto max-h-[86dvh] w-full object-contain sm:w-auto sm:max-h-[90vh] sm:max-w-[92vw]",
               imageClassName
             )}
           />
+          <Dialog.Close
+            aria-label={closeLabel}
+            className="absolute right-3 top-[calc(env(safe-area-inset-top)+12px)] grid h-11 w-11 place-items-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+          >
+            <X className="h-6 w-6" />
+          </Dialog.Close>
           {galeria && (
             <>
               <button
                 type="button"
                 aria-label={prevLabel}
                 onClick={onPrev}
-                className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-[#111827]/70 text-white transition hover:bg-[#111827] sm:-left-14"
+                className="absolute left-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
               >
                 <ChevronLeft className="h-6 w-6" />
               </button>
@@ -109,12 +122,12 @@ export function ImagePreviewDialog({
                 type="button"
                 aria-label={nextLabel}
                 onClick={onNext}
-                className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full border border-white/15 bg-[#111827]/70 text-white transition hover:bg-[#111827] sm:-right-14"
+                className="absolute right-2 top-1/2 grid h-11 w-11 -translate-y-1/2 place-items-center rounded-full bg-black/55 text-white transition hover:bg-black/75"
               >
                 <ChevronRight className="h-6 w-6" />
               </button>
               {counter && (
-                <span className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-[#111827]/80 px-3 py-1 text-xs font-extrabold text-white">
+                <span className="absolute bottom-[calc(env(safe-area-inset-bottom)+16px)] left-1/2 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-extrabold text-white">
                   {counter}
                 </span>
               )}
