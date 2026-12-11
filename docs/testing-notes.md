@@ -1891,3 +1891,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Cotizaciones del panel (2026-12-11)
 - «Cotizaciones» (Herramientas, Explorar, menú) abre siempre las cotizaciones de siempre del panel, también para quien ya entró a Pro. Las de Pro están dentro de Pro.
+
+## Pantalla de logo con círculo girando (2026-12-11)
+- Ya no tapa la página al volver a revisar la sesión: la página se queda visible. Solo el área de administración espera detrás de esa pantalla.

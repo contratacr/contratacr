@@ -9,6 +9,7 @@ import { Loader2, WifiOff } from "lucide-react";
 import { ContrataCRLogo } from "@/components/landing/landing-navbar";
 import { useRouter, usePathname } from "@/i18n/navigation";
 
+const CLEARED_KEY = "ccr:session-cleared";
 type State = { userId: string | null; authenticated: boolean; isAdmin: boolean; enrolled: boolean; required: boolean };
 export function SessionMfaGate({ children, initialState }: { children: ReactNode; initialState: State }) {
   const { user } = useAuth();
@@ -27,6 +28,7 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
     {blocked}
   </> : blocked ?? children;
   const [state, setState] = useState(initialState);
+  useEffect(() => { try { if (initialState.authenticated && !initialState.required && initialState.userId) sessionStorage.setItem(CLEARED_KEY, initialState.userId); } catch { /* ignore */ } }, [initialState]);
   const [error, setError] = useState(false);
   const [offline, setOffline] = useState(false);
   const [checking, setChecking] = useState(false);
@@ -44,6 +46,7 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
       const next: State = await response.json();
       if (!next.authenticated && user) throw new Error("Session unavailable");
       if (request === sequence.current.value) { setState(next); setError(false); if (error) router.refresh(); }
+      try { if (next.authenticated && !next.required && next.userId) sessionStorage.setItem(CLEARED_KEY, next.userId); else sessionStorage.removeItem(CLEARED_KEY); } catch { /* storage off: the loader shows as before */ }
       return next;
     } catch (failure) {
       if (request === sequence.current.value) {
@@ -78,7 +81,11 @@ export function SessionMfaGate({ children, initialState }: { children: ReactNode
     if (user.id !== initialState.userId) update();
     return () => { active = false; lifecycle.value++; data.subscription.unsubscribe(); };
   }, [user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pendingContent = () => authenticationForm ? content(null, true) : <AuthenticationLoading />;
+  // While the session is re-checked, a user this tab already cleared (no MFA pending) keeps the page on screen
+  // (owner 2026-12-11: a full-screen logo with a spinner showed up now and then). Only a first check in the tab, or
+  // an account that needs MFA, waits behind the loader.
+  const yaVerificado = () => { try { return !!user && sessionStorage.getItem(CLEARED_KEY) === user.id; } catch { return false; } };
+  const pendingContent = () => authenticationForm ? content(null, true) : yaVerificado() ? content() : <AuthenticationLoading />;
   if (!user) return content();
   if (error) return content(<main data-session-recovery className="flex min-h-dvh items-center justify-center bg-white px-6 py-[max(2rem,env(safe-area-inset-top))]">
     <div className="w-full max-w-sm text-center">
