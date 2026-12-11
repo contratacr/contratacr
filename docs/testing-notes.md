@@ -1470,3 +1470,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 ## 2026-12-10 · Precio en filtros como Yelp
 - En teléfono, «Nivel de precio» es una fila ₡ · ₡₡ · ₡₡₡ · ₡₡₡₡ (se pueden marcar varios). En restaurantes, cafés y hospedaje sale el monto debajo.
 - Se quitó «Rango de precio» con mínimo y máximo; queda solo «Precio de un producto».
+
+## 2026-12-10 · Sin filtro «Precio de un producto» en teléfono
+- Casi ningún negocio tiene precios cargados y dejaba la lista vacía. Volver a ponerlo cuando haya precios.
