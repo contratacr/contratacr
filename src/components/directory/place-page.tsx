@@ -1,4 +1,5 @@
 import {createElement,type ReactNode} from 'react';
+import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
 import {cn} from '@/lib/utils';
 import {RecordRecentVisit} from '@/components/mobile/record-recent-visit';
 import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
@@ -297,7 +298,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   ...(trusted?[{key:'verified',icon:<BadgeCheck/>,label:verification}]:[]),
   ...amenities.map(a=>({key:a.key,icon:createElement(iconOf(a.icon)),label:en?a.en:a.es,...(a.community?{note:t('Según clientes','According to customers')}:{})})),
  ];
- const photosBlock=published&&viewer?<PlacePhotosTab photos={photos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>
+ const photosBlock=published&&viewer?<PlacePhotosTab mapsHref={mapsSearchUrl(place.name,place.address.adminArea2??place.address.adminArea1??null)} photos={photos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>
   :photos.length>0?<section id="fotos" aria-labelledby="place-photos" data-place-photos className="scroll-mt-32 space-y-4">
    <h2 id="place-photos" className={H2}>{t('Fotos','Photos')} <span className="font-semibold text-[#94a3b8]">{photos.length}</span></h2>
    {/* 2+ photos: shown like the production professional's «Casos de éxito» (owner 2026-11-27); one photo keeps the grid. */}

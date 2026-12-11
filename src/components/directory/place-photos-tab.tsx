@@ -14,7 +14,7 @@ import {BIZ,ring} from './biz-ui';
  * to add photos (one «Agregar fotos» button; the menu has its own in the «Menú» section). The upload panel opens inline here (the «…» sheet's panel is phones-only), so it works on every width.
  */
 type Viewer={signedIn:boolean;loginHref:string|null;isManager:boolean};
-export function PlacePhotosTab({photos,placeName,slug,vertical,locale,viewer}:{photos:GalleryPhoto[];placeName:string;slug:string;vertical:string;locale:string;viewer:Viewer}){
+export function PlacePhotosTab({photos,placeName,slug,vertical,locale,viewer,mapsHref}:{/** Link only: their photos are never shown or copied here. */mapsHref:string;photos:GalleryPhoto[];placeName:string;slug:string;vertical:string;locale:string;viewer:Viewer}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const [filter,setFilter]=useState<PhotoCategory|'all'>('all');
  const present=PHOTO_CATEGORIES.filter(c=>photos.some(p=>p.category===c)&&(c!=='menu'||menuPhotosFor(vertical)));
@@ -27,7 +27,9 @@ export function PlacePhotosTab({photos,placeName,slug,vertical,locale,viewer}:{p
   <h2 id="place-photos" className={BIZ.h2}>{t('Fotos','Photos')} {photos.length>0&&<span className="font-semibold text-[#94a3b8]">{photos.length}</span>}</h2>
   {photos.length===0?<div className="space-y-3" data-place-photos-empty>
    <p className="text-sm text-[#526277]">{t('Todavía no hay fotos. La primera ayuda a otras personas a decidir.','No photos yet. The first one helps other people decide.')}</p>
-   <div className="ccr-actions flex flex-wrap gap-2" data-place-photos-cta>{upload(undefined,t('Agregar fotos','Add photos'),true)}</div>
+   <div className="ccr-actions flex flex-wrap gap-2" data-place-photos-cta>{upload(undefined,t('Agregar fotos','Add photos'),true)}
+    <a href={mapsHref} target="_blank" rel="noopener noreferrer nofollow" data-place-photos-maps className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[#162543] bg-white px-5 text-sm font-semibold text-[#162543] hover:bg-[#F7FAFC] ${ring}`}>
+     <MapPin className="h-4 w-4 shrink-0" aria-hidden="true"/>{t('Ver fotos en Google Maps','See photos on Google Maps')}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-80"/></a></div>
   </div>:<>
    {present.length>1&&<div role="group" aria-label={t('Filtrar fotos','Filter photos')} className="flex flex-wrap gap-2" data-place-photo-filters>
     <button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')} className={chip(filter==='all')} data-place-photo-filter="all">{t('Todas','All')} ({photos.length})</button>

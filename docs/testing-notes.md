@@ -1473,3 +1473,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Sin filtro «Precio de un producto» en teléfono
 - Casi ningún negocio tiene precios cargados y dejaba la lista vacía. Volver a ponerlo cuando haya precios.
+
+## 2026-12-10 · «Ver fotos en Google Maps»
+- En un negocio sin fotos, la sección Fotos tiene «Agregar fotos» y «Ver fotos en Google Maps» (solo enlace, se abre aparte).
