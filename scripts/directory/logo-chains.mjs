@@ -1,5 +1,6 @@
-// National chains whose branches get ONE logo (scripts/directory/logos.mjs). A place joins a chain only when its
-// normalized name is EXACTLY one of `names` and its section is one of `v` (or its OSM brand:wikidata is `qid`).
+// National chains whose branches get ONE logo (scripts/directory/logos.mjs). A place joins a chain when its
+// normalized name is EXACTLY one of `names` (chains in PREFIX below also take names that START with one) and its
+// section is one of `v` (or its OSM brand:wikidata is `qid`).
 // `qid`: the logo is Wikidata P154 (Wikimedia Commons). `site`: the chain's own website, used when there is no P154
 // (always, with `ownSiteOnly`). `file`: a Commons file picked by hand. `image`: an exact logo URL on the chain's own
 // website (SVG/GIF accepted), with `bg` when it is a white logo.
