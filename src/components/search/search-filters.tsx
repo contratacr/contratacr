@@ -1119,7 +1119,6 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // The drawer on phones (`closable`, owner 2026-12-10, Yelp): everything stacked top to bottom, a large heading per
   // group and one full-width row per option. The dropdowns stay for computers.
   const fieldLabel = cn("mb-1.5 block text-[12px] font-bold text-[#52627a]", closable && "max-lg:mb-3 max-lg:text-[22px] max-lg:font-extrabold max-lg:leading-tight max-lg:text-[#162543]");
-  const phoneField = closable ? "max-lg:border-b max-lg:border-[#d5dde5] max-lg:pb-6 max-lg:pt-7 max-lg:[&_input]:h-[52px]" : "";
   const desktopOnly = closable ? "max-lg:hidden" : "";
   function chooseSort(value: string) {
     setSortBy(value);
@@ -1218,7 +1217,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
             label + h-10 w-full px-4 (NO left search icon, so its text starts at the same
             x as Provincia/Canton/Ordenar/Aseguradora). */}
         {!hideSearch && (
-          <div className={phoneField}>
+          <div className={desktopOnly}>
             <label className={fieldLabel}>{t("filters.service")}</label>
             <div ref={searchFieldRef} className="relative">
               <input
@@ -1299,7 +1298,8 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
             (Categoria / Ordenar / Aseguradora). The old 2-column row made each box too
             narrow for "Todas las provincias"/"Todos los cantones" (overflow) and put the
             disabled-Canton faded border right next to Provincia - visually inconsistent. */}
-        <div className={phoneField}>
+        {/* Phones: service and place are changed in the search bar above, not twice (owner 2026-12-10, like Yelp). */}
+        <div className={desktopOnly}>
           <label className={fieldLabel}>{t("filters.location")}</label>
           <div ref={locationFieldRef} className="relative">
             <input

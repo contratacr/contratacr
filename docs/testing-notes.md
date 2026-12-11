@@ -1607,3 +1607,6 @@ Revisar:
 - Al salir de Pro hacia ContrataCR, la sesión de la demo se cierra sola.
 - En «Mi panel» (cuenta Pro), «ContrataCR Pro» sale de primero y con icono de maletín.
 - Dice «Demo» en lugar de «Demostración».
+
+## 2026-12-10 · Filtros de profesionales sin servicio ni ubicación (teléfono)
+- Se cambian en el buscador de arriba; en «Filtros» quedan orden, horario, idioma y demás.
