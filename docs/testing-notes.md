@@ -1599,3 +1599,6 @@ Revisar:
 - /servicios (grupos y servicios; el grupo elegido se ve en azul lleno), comparador de precios, «Guardar en lista», horario de un negocio (computadora), destacados de un perfil (en teléfono siguen sin círculo), buscar negocio para reclamar.
 - Iniciales de quien no tiene foto (tarjetas de búsqueda, chat, perfil, reseñas): círculo celeste con letras marino.
 - Cómo funciona, Ayuda, Mejorar mi perfil, Verificación de identidad, Soporte.
+
+## 2026-12-10 · Sin sombra cortada bajo la foto de perfil
+- Las iniciales (negocios y profesionales sin foto) ya no tienen la sombra que se veía como una línea debajo.

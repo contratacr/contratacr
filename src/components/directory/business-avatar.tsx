@@ -15,7 +15,7 @@ export function BusinessAvatar({name,verticalId,logo,className,eager=false}:{nam
  </span>;
  const initials=monogramInitials(name);
  // Same look as the app's icons (owner 2026-12-10): the soft light-blue circle with navy.
- return <span aria-hidden="true" data-business-avatar="monogram" data-vertical={verticalId} className={cn(base,'ccr-caja-icono rounded-full',className)}>
+ return <span aria-hidden="true" data-business-avatar="monogram" data-vertical={verticalId} className={cn(base,'ccr-caja-icono rounded-full !shadow-none',className)}>
   <svg viewBox="0 0 100 100" className="h-full w-full" focusable="false">
    <text x="50" y="51" textAnchor="middle" dominantBaseline="central" fill="#162543" fontSize={initials.length>1?36:44} fontWeight={700}>{initials}</text>
   </svg>
