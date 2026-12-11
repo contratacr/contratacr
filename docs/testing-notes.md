@@ -1795,3 +1795,6 @@ Probar en iPhone (Safari), en test:
 
 ## Notificaciones: «···» en el encabezado (2026-12-11)
 - En el teléfono, las opciones (marcar todas como leídas, borrar todas) se abren con el «···» de arriba a la derecha, como en los perfiles.
+
+## Herramientas en el panel (2026-12-11)
+- ContrataCR Pro es una sola fila que entra directo a Pro; sus secciones están adentro de Pro.
