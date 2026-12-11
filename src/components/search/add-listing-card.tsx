@@ -1,16 +1,17 @@
-import {Plus} from 'lucide-react';
+import {Plus,UserPlus} from 'lucide-react';
+import {IconBadge} from '@/lib/visuals/section-icon';
 import {Link} from '@/i18n/navigation';
 
 /**
  * «¿Ofrece este servicio?» card — one wording everywhere (owner 2026-12-09); opens the Profesional / Negocio question.
  * Same shape and band as a result card (production's TarjetaPublicarProyecto). `kind` only tags the markup for specs.
- * Inline SVG in the brand colours, no image request. Server-safe.
+ * Its icon is the app's own icon circle (owner 2026-12-10). Server-safe.
  */
 export function AddListingCard({kind,locale,className=''}:{kind:'business'|'professional';locale:string;className?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  return <article data-missing-card={kind} className={`flex min-w-0 flex-col gap-3 bg-white px-4 py-3 text-[#162543] ${className}`}>
   <div className="flex min-w-0 items-start gap-2.5">
-   <AddListingArt/>
+   <IconBadge icon={UserPlus} className="!h-[52px] !w-[52px]" glyphClassName="!h-6 !w-6"/>
    <div className="min-w-0 flex-1">
     <p className="text-[15px] font-bold leading-[1.2] text-[#111827]">{t('¿Ofrece este servicio?','Do you offer this service?')}</p>
     <p className="mt-1 text-[13px] leading-snug text-[#526277]">{t('Cree su perfil gratis y empiece a recibir clientes.','Create your free profile and start getting customers.')}</p>
@@ -24,15 +25,3 @@ export function AddListingCard({kind,locale,className=''}:{kind:'business'|'prof
  </article>;
 }
 
-/** 52 px round art: a person plus a cyan «+». */
-function AddListingArt(){
- return <svg viewBox="0 0 52 52" width="52" height="52" aria-hidden="true" className="shrink-0">
-  <circle cx="26" cy="26" r="26" fill="#EBF5FB"/>
-  <g>
-   <circle cx="24" cy="19" r="6" fill="#fff" stroke="#162543" strokeWidth="2"/>
-   <path d="M13 38c0-6.5 5-10.5 11-10.5S35 31.5 35 38" fill="#009FD9" stroke="#162543" strokeWidth="2" strokeLinecap="round"/>
-  </g>
-  <circle cx="39" cy="38" r="7.5" fill="#009FD9" stroke="#fff" strokeWidth="2"/>
-  <path d="M39 34.5v7M35.5 38h7" stroke="#fff" strokeWidth="2.2" strokeLinecap="round"/>
- </svg>;
-}

@@ -1,6 +1,7 @@
 import { ClipboardList, Plus } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { IconBadge } from "@/lib/visuals/section-icon";
 
 /**
  * LA INVITACIÓN A PUBLICAR UN PROYECTO, al final de los resultados (4-oct-2026).
@@ -36,9 +37,7 @@ export function TarjetaPublicarProyecto({
       )}
     >
       <div className="flex min-w-0 items-start gap-2.5 lg:gap-3">
-        <span className="grid h-[52px] w-[52px] shrink-0 place-items-center rounded-full bg-[#EBF5FB] text-[#009FD9] lg:h-16 lg:w-16">
-          <ClipboardList className="h-6 w-6 lg:h-7 lg:w-7" strokeWidth={1.8} />
-        </span>
+        <IconBadge icon={ClipboardList} className="!h-[52px] !w-[52px] lg:!h-16 lg:!w-16" glyphClassName="!h-6 !w-6 lg:!h-7 lg:!w-7" />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-bold leading-[1.1] text-[#111827]">{titulo}</p>
           <p className="mt-1.5 text-[13px] leading-snug text-[#526277]">{texto}</p>
