@@ -3,7 +3,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {Check,ChevronDown,Navigation,SlidersHorizontal,X} from 'lucide-react';
 import {CAPA_HOJA} from '@/lib/capas';
-import {ChipSheet,FiltersButton,OptionContent,SheetFooter,SheetGroup,sheetOption} from './result-chips';
+import {ChipSheet,FiltersButton,OptionContent,PriceCellContent,SheetFooter,SheetGroup,priceCell,priceRow,sheetOption} from './result-chips';
 
 /**
  * Filter chips + filters drawer of the places sections (/restaurantes, /farmacias…), 2026-11-19: the same row of pills
@@ -17,6 +17,7 @@ import {ChipSheet,FiltersButton,OptionContent,SheetFooter,SheetGroup,sheetOption
  */
 export const OPEN_DIR_FILTERS='ccr:dir-open-filters';
 export type ChipOption={value:string;label:string;href:string;current:boolean;
+ /** Price levels only: the short amount under the ₡ signs. */hint?:string;
  /** «Más cercanos» without a position: ask for it, then open the href with lat/lng (2 decimals, like the professionals search). */needsLocation?:boolean};
 export type ChipMenu={key:string;label:string;active:boolean;options:ChipOption[];
  /** Group heading in the filters panel (the chip shows the current value instead). */title?:string;
@@ -137,15 +138,19 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick}:{panel:PhonePanel;
    <div onClick={onClick} data-filter-groups>
     {panel.groups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
      {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
-     {g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined}
+     {g.key==='price-level'&&g.menu?<div className={priceRow}>
+      {g.menu.options.filter(o=>o.value!=='price-level-all').map((o,i)=><a key={o.value} href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined} aria-label={o.label} className={priceCell(o.current)}><PriceCellContent level={i+1} hint={o.hint}/></a>)}
+     </div>
+     :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined}
       onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:undefined}
-      className={sheetOption(o.current)}><OptionContent multi={g.key==='price-level'&&o.value!=='price-level-all'} checked={o.current}>{o.label}</OptionContent></a>)}
+      className={sheetOption(o.current)}><OptionContent checked={o.current}>{o.label}</OptionContent></a>)}
      {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active}
       onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:undefined}
       className={sheetOption(x.active)}><OptionContent multi checked={x.active}>{x.label}</OptionContent></a>)}
      {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
     </SheetGroup>)}
-    {panel.priceRange&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
+    {/* Menu prices are covered by the ₡ levels; only «precio de un producto» keeps its own fields. */}
+    {panel.priceRange?.mode==='product'&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
    </div>
   </ChipSheet>}
  </>;

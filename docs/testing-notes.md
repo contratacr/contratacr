@@ -1466,3 +1466,7 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Servicios ofrecidos sin textos repetidos
 - Cada servicio muestra solo lo que tiene: nombre, precio si lo puso, descripción si la escribió y foto pequeña. Ya no se repite «Consultar precio» ni «Pregunte por los detalles».
+
+## 2026-12-10 · Precio en filtros como Yelp
+- En teléfono, «Nivel de precio» es una fila ₡ · ₡₡ · ₡₡₡ · ₡₡₡₡ (se pueden marcar varios). En restaurantes, cafés y hospedaje sale el monto debajo.
+- Se quitó «Rango de precio» con mínimo y máximo; queda solo «Precio de un producto».

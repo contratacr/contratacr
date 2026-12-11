@@ -160,10 +160,12 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   const food=section==='restaurantes'||section==='cafes',stay=section==='hospedaje';
   const ranges=food?[t('menos de ₡5 000 por persona','under ₡5,000 per person'),t('₡5 000 a ₡10 000','₡5,000 to ₡10,000'),t('₡10 000 a ₡20 000','₡10,000 to ₡20,000'),t('más de ₡20 000','over ₡20,000')]
    :stay?[t('menos de ₡30 000 la noche','under ₡30,000 a night'),t('₡30 000 a ₡60 000','₡30,000 to ₡60,000'),t('₡60 000 a ₡120 000','₡60,000 to ₡120,000'),t('más de ₡120 000','over ₡120,000')]:null;
+  const hints=food?[t('menos de 5 mil','under 5k'),t('5 a 10 mil','5k–10k'),t('10 a 20 mil','10k–20k'),t('más de 20 mil','over 20k')]
+   :stay?[t('menos de 30 mil','under 30k'),t('30 a 60 mil','30k–60k'),t('60 a 120 mil','60k–120k'),t('más de 120 mil','over 120k')]:null;
   yelpMenus.push({key:'price-level',label:levels.length?levels.map(Number).sort().map(sign).join(' · '):t('Nivel de precio','Price level'),active:levels.length>0,
    options:[{value:'price-level-all',label:t('Cualquier precio','Any price'),href:link({priceLevel:undefined}),current:!levels.length},
     ...[1,2,3,4].map(n=>{const has=levels.includes(String(n)),next=has?levels.filter(x=>x!==String(n)):[...levels,String(n)];
-     return {value:`price-level-${n}`,label:`${sign(n)} ${names[n-1]}${ranges?` · ${ranges[n-1]}`:''}`,href:link({priceLevel:next.map(Number).sort().join(',')||undefined}),current:has};})]});
+     return {value:`price-level-${n}`,hint:hints?.[n-1],label:`${sign(n)} ${names[n-1]}${ranges?` · ${ranges[n-1]}`:''}`,href:link({priceLevel:next.map(Number).sort().join(',')||undefined}),current:has};})]});
  }
  menus.splice(2+extraMenus.length,0,...yelpMenus);
  const flag=(key:'soda'|'reservations'|'atm'|'public',label:string,count:number,min=MIN_VALUE_PLACES):ChipToggle[]=>

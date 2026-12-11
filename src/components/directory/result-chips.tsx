@@ -125,6 +125,14 @@ export function SheetGroup({id,title,children,className=''}:{id:string;title:str
   </div>
  </section>;
 }
+/** Price like Yelp (owner 2026-12-10): one row of four joined buttons, ₡ to ₡₡₡₡, any number of them on. `hint` is the
+ *  short amount under the signs, only where it means something (per person to eat, per night to sleep). */
+export const priceRow='grid w-full grid-cols-4 overflow-hidden rounded-xl border border-[#c3ced9] lg:max-w-sm';
+export const priceCell=(active:boolean)=>`flex min-h-[52px] flex-col items-center justify-center border-l border-[#c3ced9] px-1 py-2 text-center first:border-l-0 ${active?'bg-[#EBF5FB] text-[#00688f]':'bg-white text-[#162543]'}`;
+export function PriceCellContent({level,hint}:{level:number;hint?:string}){
+ return <><span className="text-[16px] font-extrabold leading-tight">{'₡'.repeat(level)}</span>
+  {hint&&<span className="mt-0.5 text-[11px] font-semibold leading-tight text-[#68778d]">{hint}</span>}</>;
+}
 /** Option of the filters sheet. Phones: a full-width row of at least 52 px, label left, mark right (OptionContent).
  *  Computers: a 44 px pill. A long label wraps, never cut. */
 export const sheetOption=(active:boolean)=>`flex min-h-[52px] w-full items-center gap-4 border-b border-[#e8edf2] py-3 text-left text-[16px] font-medium leading-snug text-[#162543] transition-colors max-lg:last:border-b-0 lg:inline-flex lg:min-h-11 lg:w-auto lg:max-w-full lg:gap-1.5 lg:rounded-full lg:border lg:px-4 lg:py-2 lg:text-[14px] lg:font-bold ${active?'lg:border-[#009FD9] lg:bg-[#009FD9] lg:text-white':'lg:border-[#d7e1ea] lg:bg-white lg:text-[#162543]'}`;
@@ -197,7 +205,7 @@ export function ResultChips({section,total}:{section?:string;
     <button type="button" data-chip="open-now" aria-pressed={abierto} onClick={()=>toggle('abierto',abierto)} className={sheetOption(abierto)}><OptionContent multi checked={abierto}>{t('Abierto ahora','Open now')}</OptionContent></button>
    </SheetGroup>
    <SheetGroup id="price" title={t('Nivel de precio','Price level')}>
-    {[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={`${sheetOption(niveles.includes(String(n)))} lg:min-w-14 lg:justify-center`}><span className="min-w-0 break-words max-lg:flex-1">{'₡'.repeat(n)}</span><span className="lg:hidden"><OptionMark multi checked={niveles.includes(String(n))}/></span></button>)}
+    <div className={priceRow}>{[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={priceCell(niveles.includes(String(n)))}><PriceCellContent level={n}/></button>)}</div>
    </SheetGroup>
    {food&&<SheetGroup id="options" title={t('Opciones','Options')}>
     <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}><OptionContent multi checked={llevar}>{t('Para llevar','Takeout')}</OptionContent></button>
