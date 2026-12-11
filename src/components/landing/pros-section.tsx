@@ -70,7 +70,7 @@ export async function ProsSection() {
       ...negocios.flatMap((n, i) => (oficios[i] ? [n, oficios[i]] : [n])),
       ...oficios.slice(negocios.length),
     ];
-    return <ServiciosLayout titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]} pestanas={pestanas} verTodos={t("viewAll")} masSecciones={t("moreSections")} />;
+    return <ServiciosLayout titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]} pestanas={pestanas} verTodos={t("viewAllCategories")} masSecciones={t("moreSections")} />;
   }
 
   // Production: each section tab is four services with professionals (nine tabs).

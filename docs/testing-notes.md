@@ -1816,3 +1816,11 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Fechas especiales, más ordenadas (2026-12-11)
 - Primero la lista de fechas guardadas (cuadrito de calendario, día y «No atiende» o el horario). Abajo «+ Agregar fecha especial» abre una tarjeta con fecha, «Ese día» (No atiendo / Horario distinto), horas y Cancelar / Agregar.
+
+## Categorías: sin «Todos los servicios», barra y iconos (2026-12-11)
+- /servicios en el teléfono: ya no sale el título «Todos los servicios» arriba de la lista; la barra ya dice «Categorías».
+- Dentro de un grupo ya no está la fila «Todos los servicios de X». El grupo entero se abre con «Ver todo» a la derecha de la barra (solo en grupos con oficios). Títulos largos como «Arreglos de ropa, calzado y joyas» pasan a dos renglones, sin cortarse.
+- La barra se lee como barra: sigue blanca (igual que la barra del iPhone) con su línea fina, y la lista va en tarjetas blancas sobre fondo gris claro. Sin sombra.
+- Inicio: el enlace bajo «Explore nuestras categorías» dice «Ver todas las categorías». Título de la pestaña: «Categorías | ContrataCR».
+- Iconos: cada servicio usa su propio icono antes que el de su sección (Vehículos ya no muestra nueve llaves seguidas). También se cambiaron iconos repetidos en Salud, Educación (idiomas), Hogar, Compras, Construcción, Turismo y Comida. Se dejan iguales solo los pares que significan lo mismo: Belleza / Peluquería (tijeras).
+- Revisar: chips, tarjetas y pines del mapa ahora muestran el nuevo icono de esos servicios (por ejemplo, Mecánica automotriz = carro).

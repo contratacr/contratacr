@@ -103,7 +103,9 @@ test.describe("@smoke services catalog", () => {
       await target.click();
       await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(10);
       const title = page.getByRole("heading", { name: /Eventos|Seguridad|Technology|Events/i }).first();
-      const firstService = page.getByRole("link", { name: /Todos los servicios de|All .* services/i }).first();
+      // 2026-12-11: no «Todos los servicios de X» row; the whole group is the «Ver todo» link on the bar.
+      await expect(page.locator("[data-group-see-all]")).toBeVisible();
+      const firstService = page.locator("[data-group-service-rows] a").first();
       await expect(title).toBeVisible();
       await expect(firstService).toBeVisible();
 

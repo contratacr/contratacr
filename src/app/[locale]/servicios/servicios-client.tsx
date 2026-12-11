@@ -207,7 +207,6 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   const servicesTitle = en ? "Categories" : "Categorías";
   const serviceSearchPlaceholder = locale === "en" ? "What do you need today?" : "¿Qué necesita hoy?";
   const serviceResultsTitle = locale === "en" ? "Matching categories" : "Categorías encontradas";
-  const allCategoriesTitle = en ? "All services" : "Todos los servicios";
 
   function submitSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -267,7 +266,10 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
       </div>
 
       <main className="flex-1 bg-white lg:bg-white">
-        <section data-services-mobile="" className="mx-auto w-full bg-white pb-[calc(2rem+env(safe-area-inset-bottom))] [.ccr-native-app_&]:pb-3 lg:hidden">
+        {/* Gray canvas under the white bar (owner 2026-12-11: «el navbar se siente como una sección más»): with page and bar
+            the same white, the bar read as one more block of the page. The bar stays white (it matches the iPhone status bar),
+            the rows are white cards on the gray, like «Mi panel». */}
+        <section data-services-mobile="" className="mx-auto min-h-[100dvh] w-full bg-[#f4f7fa] pb-[calc(2rem+env(safe-area-inset-bottom))] [.ccr-native-app_&]:pb-3 lg:hidden">
           <header ref={cabeceraRef} className={cn("ccr-cabecera-pegada ccr-tope-seguro sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
             {mobileGroup ? (
               <div className={CABECERA_FILA_CENTRADA}>
@@ -280,7 +282,19 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                 >
                   <ArrowLeft className={cn(CABECERA_GLIFO, "stroke-[2.4]")} />
                 </button>
-                <h1 className={cn(CABECERA_TITULO, "text-center")}>{mobileGroup.label}</h1>
+                <h1 className={cn(CABECERA_TITULO, "px-10 text-center")}>{mobileGroup.label}</h1>
+                {/* The whole group, as a short link on the bar (owner 2026-12-11): no «Todos los servicios de X» row repeating
+                    the group name. Only for a group with trades: a group made only of places has no professional search. */}
+                {mobileGroup.ids.some((id) => !esLugar(id)) && (
+                  <Link
+                    href={`/profesionales?grupo=${mobileGroup.key}`}
+                    data-group-see-all=""
+                    aria-label={en ? `See all of ${mobileGroup.label}` : `Ver todo en ${mobileGroup.label}`}
+                    className="absolute right-3 top-1/2 inline-flex min-h-10 -translate-y-1/2 items-center rounded-xl px-2 text-[15px] font-bold text-[#009FD9] hover:bg-[#eef5f9]"
+                  >
+                    {en ? "See all" : "Ver todo"}
+                  </Link>
+                )}
               </div>
             ) : (
               <div className={CABECERA_FILA}>
@@ -369,18 +383,6 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
             // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
             // pharmacies...) is one more row and opens its own page.
             <section data-group-service-rows className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-              {/* "Todos los servicios de X" only for a group with trades: a group made only of places has no professional search. */}
-              {mobileGroup.ids.some((id) => !esLugar(id)) && (
-                <Link
-                  href={`/profesionales?grupo=${mobileGroup.key}`}
-                  className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 text-[16px] font-extrabold leading-tight text-[#009FD9]"
-                >
-                  <span className={ROW_ICON_SM}>
-                    <mobileGroup.Icon className="h-[18px] w-[18px]" />
-                  </span>
-                  {tp("allGroupServices", { group: mobileGroup.label })}
-                </Link>
-              )}
               {mobileGroup.visibleIds.map((id) => {
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
@@ -399,8 +401,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
             </section>
           ) : (
             <>
-              <p className="mx-4 mt-4 text-[15px] font-bold text-[#526277]">{allCategoriesTitle}</p>
-              <section data-services-groups className="mx-4 mt-2 overflow-hidden rounded border border-[#d7e1ea] bg-white">
+              <section data-services-groups className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
                 {mobileGroups.map((group) => {
                   const IconoGrupo = group.Icon;
                   return (

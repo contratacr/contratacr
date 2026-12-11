@@ -3,8 +3,8 @@ import {
   Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
   Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
-  ChefHat, CookingPot, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Library, Pizza, Shirt,
-  ShoppingBasket, Smartphone, Sandwich, Sofa, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
+  ChefHat, CookingPot, Croissant, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Lamp, Library, Pizza, Shirt,
+  ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
 } from "lucide-react";
 import { categoryImageUrl } from "@/lib/data/category-images";
 import { getCategoryGroupId } from "@/lib/data/categories";
@@ -29,7 +29,7 @@ const U = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=
 const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }> = {
   restaurantes: { photo: "1517248135467-4c7edcad34c4", icon: Utensils },
   cafes: { photo: "1495474472287-4d71bcdd2085", icon: Coffee },
-  "cafes:cafeterias": { photo: "1495474472287-4d71bcdd2085", icon: Coffee },
+  "cafes:cafeterias": { photo: "1495474472287-4d71bcdd2085", icon: Croissant }, // 2026-12-11: not the same cup as «Cafés y bares» right above it
   "cafes:bares": { photo: "1514362545857-3bc16c4c7d1b", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: IceCream },
   // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
@@ -69,7 +69,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   // Store categories (?kind=, existing attributes.kind values). Icon only.
   "tiendas:moda": { photo: null, icon: Shirt }, // same label as the service group «Moda» → its icon
   "tiendas:tecnologia": { photo: null, icon: Smartphone },
-  "tiendas:hogar": { photo: null, icon: Sofa },
+  "tiendas:hogar": { photo: null, icon: Lamp }, // 2026-12-11: the sofa is the service «Muebles», the next row
   "tiendas:deportes": { photo: null, icon: Volleyball },
   "tiendas:libros": { photo: null, icon: Library },
   "tiendas:regalos": { photo: null, icon: Gift },

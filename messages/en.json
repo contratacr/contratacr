@@ -2615,8 +2615,7 @@
     "servicesCount": "{count, plural, =1 {# service} other {# services}}",
     "backToCategories": "Categories",
     "pageTitleDirectory": "Categories",
-    "tabsAria": "What are you looking for?",
-    "allGroupServices": "All {group} services"
+    "tabsAria": "What are you looking for?"
   },
   "installGuide": {
     "eyebrow": "Quick access",

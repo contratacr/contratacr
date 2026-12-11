@@ -38,11 +38,11 @@ export function treeCategoryIcon(category: TreeCategory, groupId?: string): Luci
   return (category.icon && ICONS[category.icon]) || treeGroupIcon(groupId ?? "");
 }
 
-/** Icon of a service: a place category's visual (so a business section looks the same everywhere), else the service's own icon
- * (lib/data/category-icons.ts, owner 2026-12-10); a service with no icon of its own uses its category's, then its group's. */
+/** Icon of a service: its own icon first (lib/data/category-icons.ts, owner 2026-12-10), the same one chips, cards and pins show;
+ * a service with no icon of its own uses its category's visual, then its group's. Before 2026-12-11 a service under a place
+ * category took the category's icon first, so Vehículos showed nine wrenches in a row («mucho icono se repite»). */
 export function treeServiceIcon(serviceId: string, groupId?: string | null): LucideIcon {
-  const placed = treeServicePlace(serviceId);
-  if (placed && (placed.category.section || placed.category.link)) return treeCategoryIcon(placed.category, placed.group.id);
   if (CATEGORY_ICONS[serviceId]) return CATEGORY_ICONS[serviceId];
+  const placed = treeServicePlace(serviceId);
   return placed ? treeCategoryIcon(placed.category, placed.group.id) : treeGroupIcon(groupId ?? "");
 }
