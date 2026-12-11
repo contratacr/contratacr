@@ -2018,7 +2018,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
                         <Link href="/profesionales" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                           <span className={ROW_ICON_SM} aria-hidden="true"><Search /></span>
-                          {t("findProfessionals")}
+                          {/* Same name as the phone's «Más» sheet (mas-sheet.tsx) and the sections row (owner 2026-12-11: no «servicios» labels). */}
+                          {locale === "en" ? "Categories" : "Categorías"}
                         </Link>
                         {EMPLEOS_VISIBLE && (
                           <Link href="/empleos" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">

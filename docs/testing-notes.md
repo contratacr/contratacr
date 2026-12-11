@@ -1834,3 +1834,11 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Inicio en computadora: pestañas de categorías (2026-12-11)
 - Las pestañas ya no se montan una sobre otra: cada una mide lo que su nombre, y la fila se desliza con la flecha.
+
+## Computadora igual que el teléfono: filtros y nombres (2026-12-11)
+- Filtros en computadora (1280 y 1440): /profesionales y /buscar tienen ahora un botón «Filtros» al final de la fila de pastillas, con el número de filtros puestos. Abre una ventana centrada con los mismos grupos, nombres y orden que el panel del teléfono (Ordenar por, Horario si aplica, Atención, Idioma de atención, Aseguradora), en pastillas, con «Limpiar» y «Ver N resultados». Un toque aplica al instante y la lista sigue visible detrás.
+- /restaurantes y demás secciones de negocios: el «Filtros» de computadora abre el mismo panel del teléfono (Ordenar, Horario con Abierto ahora / Abierto 24/7, Distancia, Tipo de comida, Nivel de precio ₡, Comodidades…). Quitado: el panel lateral viejo con «¿Qué busca?», Provincia/Cantón, Precio mínimo/máximo, «Abierto 24 horas (N)» y «Más relevantes». (/precios conserva el suyo.)
+- /buscar con una búsqueda de negocios (por ejemplo «pizza»): en computadora la fila muestra solo «Filtros» con el panel de negocios del teléfono (Ordenar, Horario, Nivel de precio, Comodidades), ya no los filtros de profesionales.
+- Revisar en 390: los paneles del teléfono no cambian (captura idéntica pixel a pixel).
+- Nombres como en el teléfono (hoja «Más»): la pestaña de la fila de secciones, Explorar y «Más categorías › Más en ContrataCR» dicen «Categorías» (antes «Servicios» / «Buscar servicios»). El título de /profesionales sin búsqueda dice «Profesionales» (también en el teléfono, antes «Todos los servicios»). Pie: columna «Buscar» con «Profesionales» y «Categorías» (antes «Buscar servicios» / «Categorías de servicios»).
+- El grupo «Servicios para empresas» / «Servicios empresariales» ahora es «Servicios para negocios» (mismo id `profesional`, mismas URL).

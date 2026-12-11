@@ -938,10 +938,13 @@ body.ccr-native-search-overlay-open .ccr-app-header {
   display: none !important;
 }
 
-body.ccr-search-filters-open .ccr-search-bottom-sheet,
-html body.ccr-search-filters-open .ccr-search-bottom-sheet {
-  visibility: hidden !important;
-  pointer-events: none !important;
+/* Phones only: on computers the filters open as a centred window over the list, which stays visible behind it. */
+@media (max-width: 1023px) {
+  body.ccr-search-filters-open .ccr-search-bottom-sheet,
+  html body.ccr-search-filters-open .ccr-search-bottom-sheet {
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
 }
 
 @media (min-width: 1024px) {

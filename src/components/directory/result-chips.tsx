@@ -167,8 +167,9 @@ export function SheetFooter({clear,onClear,seeLabel,onSee}:{clear:string;onClear
 /** Place results of the app search (owner 2026-12-10, Yelp/Airbnb): on phones ONE «Filtros» button with the active count;
  *  its sheet holds every group (Ordenar, Horario, Precio, Opciones). This search has no 24-hours, rating or delivery
  *  parameter, so those groups are not offered. Every tap writes the URL in place; «Ver resultados» closes the sheet. */
-export function ResultChips({section,total}:{section?:string;
- /** Places of this search, for «Ver N resultados» (re-rendered by the server page after each change). */total?:number}={}){
+export function ResultChips({section,total,bar=false}:{section?:string;
+ /** Places of this search, for «Ver N resultados» (re-rendered by the server page after each change). */total?:number;
+ /** Computers (owner 2026-12-11): a «Filtros» pill of the title row that opens this same panel. */bar?:boolean}={}){
  const locale=useLocale(),en=locale==='en',t=(es:string,e:string)=>en?e:es;
  const {get,write}=useParamWriter();
  const [open,setOpen]=useState(false);
@@ -194,7 +195,10 @@ export function ResultChips({section,total}:{section?:string;
  const anything=count>0||placeSort!=='relevance';
  const title=t('Filtros','Filters');
  return <>
-  <FiltersButton kind="place" count={count} label={title} onOpen={()=>setOpen(true)}/>
+  {bar
+   ?<button type="button" data-chip="filters" aria-haspopup="dialog" onClick={()=>setOpen(true)} className={`${count>0?on:idle} gap-1.5 !text-[12px] shadow-sm`}>
+    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span>{title}{count>0?` (${count})`:''}</span></button>
+   :<FiltersButton kind="place" count={count} label={title} onOpen={()=>setOpen(true)}/>}
   {open&&<Sheet title={title} onClose={()=>setOpen(false)}
    footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={anything?()=>write({orden:null,abierto:null,llevar:null,nivel:null,mod:null}):undefined}
     seeLabel={total==null?t('Ver resultados','Show results'):t(`Ver ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} ${total===1?'resultado':'resultados'}`,`Show ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,',')} ${total===1?'result':'results'}`)} onSee={()=>setOpen(false)}/>}>

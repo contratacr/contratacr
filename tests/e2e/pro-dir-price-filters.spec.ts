@@ -6,21 +6,12 @@ import {local} from './pro-round2-fixture';
 import {dirDb,hideSeededPlaces,label,seedPlace,seedSyntheticFuel,uid,type Db,openPlaceTab} from './pro-dir-fixture';
 import {seedPriceComparison} from './pro-dir-prices-fixture';
 
-// 2026-11-19: the places sections use the /profesionales layout; the complete GET form lives in the «Filtros» drawer
-// (chip next to the title on desktop, in the results sheet on phones). Open it before using a field.
-async function openFilters(page:import('playwright/test').Page){const form=page.locator('form[role="search"]');if(await form.isVisible())return;
- const b=page.locator('[data-dir-filters-button]').filter({visible:true}).first();
- await expect(async()=>{if(!(await form.isVisible()))await b.click();await expect(form).toBeVisible({timeout:1500});}).toPass({timeout:30000});}
 
 
-// 0bc09b683 (owner 2026-11-26): phones have no «Filtros» drawer (only Ordenar, toggles and the type menu); the price range
-// still works as a plain GET parameter, so on phones the same filter is applied through the address.
-const isPhone=(page:import('playwright/test').Page)=>(page.viewportSize()?.width??1280)<1024;
-async function applyPriceMax(page:import('playwright/test').Page,max:string,submit:string){
- if(isPhone(page)){const u=new URL(page.url());u.searchParams.set('priceMax',max);await gotoOK(page,u.pathname+u.search);return;}
- await openFilters(page);const form=page.locator('form[role="search"]');
- await form.getByLabel(/Precio máximo \(₡\)|Maximum price \(₡\)/).fill(max);
- await Promise.all([page.waitForURL(new RegExp('priceMax='+max)),form.getByRole('button',{name:submit}).click()]);
+// 2026-12-11 (owner): phones and computers share one «Filtros» panel, where menu prices are the ₡ levels; the price range
+// is still a plain GET parameter, so the same filter is applied through the address on every size.
+async function applyPriceMax(page:import('playwright/test').Page,max:string,_submit:string){
+ const u=new URL(page.url());u.searchParams.set('priceMax',max);await gotoOK(page,u.pathname+u.search);
 }
 
 // Owner decision 2026-11-17 (LOCAL Pro): «farmacias quiero mostrar todo y en todo donde aplique filtrar precios, solo
@@ -73,7 +64,6 @@ for(const language of ['es','en'] as const)test(`2026-11-17: restaurant price fi
  await gotoOK(page,`${prefix}/restaurantes?q=${q}&sort=price_desc`);
  expect(await keys(page)).toEqual([`p:soda-precio-b-${tag}`,`p:soda-precio-a-${tag}`,`p:soda-precio-c-${tag}`]);
  // The range from the plain GET form drops the places outside it, including the one without a menu.
- if(!isPhone(page)){await openFilters(page);await expect(page.locator('form[role="search"] [data-price-filters="menu"]')).toBeVisible();}
  await applyPriceMax(page,'8000',t('Aplicar filtros','Apply filters'));
  expect(await keys(page)).toEqual([`p:soda-precio-a-${tag}`]);
  await expectNoHorizontalOverflow(page);
@@ -106,7 +96,6 @@ for(const language of ['es','en'] as const)test(`2026-11-17: product price filte
   await gotoOK(page,`${prefix}/farmacias`);
   // 2026-11-19: no hint paragraph on the screen; the drawer offers the product field instead of the range inputs.
   await expect(page.locator('[data-price-filters-hint]')).toHaveCount(0);
-  if(!isPhone(page)){await openFilters(page);await expect(page.locator('form[role="search"] input[name="product"]')).toBeVisible();}
   await expect(page.locator('form[role="search"] input[name="priceMin"]')).toHaveCount(0);
   await expect(page.locator('select[name="sort"] option[value="price_asc"]')).toHaveCount(0);
   await gotoOK(page,`${prefix}/farmacias?priceMax=900`);

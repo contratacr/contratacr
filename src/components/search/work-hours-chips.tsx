@@ -15,7 +15,7 @@ const pill = "ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center
 const idle = `${pill} border-[#d7e1ea] bg-white text-[#162543]`;
 const on = `${pill} border-[#009FD9] bg-[#EBF5FB] text-[#00688f]`;
 
-export function WorkHoursChips({ panel = false }: { /** In the filters drawer: on phones a «Horario» group with one row per option. */ panel?: boolean } = {}) {
+export function WorkHoursChips({ panel = false }: { /** In the filters panel: a «Horario» group (phones: one row per option; computers: pills, like the other groups). */ panel?: boolean } = {}) {
   const en = useLocale() === "en";
   const params = useSearchParams();
   const router = useRouter();
@@ -36,9 +36,9 @@ export function WorkHoursChips({ panel = false }: { /** In the filters drawer: o
   if (panel) {
     const title = en ? "Opening hours" : "Horario";
     return (
-      <div data-filter-group="work-hours" role="group" aria-label={title} className="max-lg:border-b max-lg:border-[#d5dde5] max-lg:pb-5 max-lg:pt-7 lg:contents">
-        <h3 className="mb-2 text-[22px] font-extrabold leading-tight text-[#162543] lg:hidden">{title}</h3>
-        <button type="button" aria-pressed={!active} onClick={() => { if (active) toggle(active); }} className={`${sheetOption(!active)} lg:!hidden`}>
+      <div data-filter-group="work-hours" role="group" aria-label={title} className="max-lg:border-b max-lg:border-[#d5dde5] max-lg:pb-5 max-lg:pt-7 lg:flex lg:flex-wrap lg:gap-2 lg:border-b lg:border-[#eef2f6] lg:py-4">
+        <h3 className="mb-2 text-[22px] font-extrabold leading-tight text-[#162543] lg:mb-0.5 lg:w-full lg:text-[15px]">{title}</h3>
+        <button type="button" aria-pressed={!active} onClick={() => { if (active) toggle(active); }} className={sheetOption(!active)}>
           <OptionContent checked={!active}>{en ? "Any time" : "Cualquier horario"}</OptionContent>
         </button>
         {options.map((option) => (

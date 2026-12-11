@@ -17,9 +17,9 @@ import {placeMapPoints} from '@/lib/directory/place-map-points';
 import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
-import {SearchFilters,sortLabel} from './search-filters';
+import {sortLabel} from './search-filters';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
-import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
+import {PlacesFilterChips,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
 import {sectionHasProductPrices} from '@/lib/directory/price-availability-server';
@@ -244,7 +244,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   seeLabel:total==null?t('Ver resultados','Show results'):t(`Ver ${fmt(total,en)} ${total===1?'resultado':'resultados'}`,`Show ${fmt(total,en)} ${total===1?'result':'results'}`)};
  // Owner 2026-12-09: no «Provincia» chip, the place goes in the search's location field; shown only while it is on.
  const chipMenus=menus.filter(m=>m.key!=='province'||m.active);
- const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} phone={variant==='sheet'?phone:undefined}/>;
+ // Computers (owner 2026-12-11): the title row's «Filtros» opens this same panel, so both sizes offer the same filters.
+ const chips=(variant:'bar'|'sheet')=><PlacesFilterChips variant={variant} menus={chipMenus} toggles={toggles} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en} phone={phone}/>;
  // With a map area the map stays even without results, so the person can move it and search again.
  const map=points.length||area?<PlacesMap cluster bare cooperative={false} searchArea area={area} points={points} locale={locale} zoom={14} className="h-full w-full"
   label={t(`Mapa de ${points.length} resultados`,`Map of ${points.length} results`)}/>:null;
@@ -304,10 +305,6 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
     </SearchResultsLayout>
    </div>
   </main>
-  <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}>
-   {/* key: a filter applied in place re-renders the page; the form starts again from the new values. */}
-   <SearchFilters key={JSON.stringify(values)} panel vertical={section} values={values} facets={facets?.facets??null} locale={locale} action={basePath}/>
-  </PlacesFiltersDrawer>
   <LandingFooter/>
  </div>;
 }

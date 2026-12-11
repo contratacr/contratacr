@@ -8,7 +8,7 @@ import { FiltersButton, OptionContent, SheetGroup, sheetOption } from "@/compone
 import { useToquePropio } from "@/hooks/use-toque-propio";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Search, X, Loader2, MapPin, ChevronDown, Check } from "lucide-react";
+import { Search, X, Loader2, MapPin, ChevronDown, Check, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { matchProvinceCanton, PROVINCES } from "@/lib/data/cr-geography";
@@ -388,6 +388,9 @@ type SearchFiltersProps = {
   workNow?: boolean;
   /** Sidebar variant: extra controls shown at the top of the panel (the work-hours chips in the phone drawer). */
   panelExtras?: React.ReactNode;
+  /** Chips variant, computers (owner 2026-12-11): a «Filtros» pill at the end of the row that opens the same panel as
+   *  the phones' «Filtros» button (every group, same labels and order). */
+  panelButton?: boolean;
 };
 
 // «Cerca de mí» sin preguntar, solo si la persona YA dio permiso de ubicación
@@ -405,7 +408,7 @@ function cercaAutomaticaYaIntentada() {
   try { return sessionStorage.getItem(CERCA_AUTOMATICA) === "1"; } catch { return false; }
 }
 
-export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras }: SearchFiltersProps = {}) {
+export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras, panelButton = false }: SearchFiltersProps = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const params = useParametrosDeBusqueda();
@@ -1017,6 +1020,14 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     (showInsurerFilter && insurers.length ? 1 : 0) +
     (languages.length > 0 ? 1 : 0);
 
+  // What the «Filtros» panel sets (phones' button and the computers' pill): the service and the place come from the
+  // search field above, so they are not counted.
+  const panelCount =
+    (showVideoFilter && modalities.length ? 1 : 0) +
+    (showInsurerFilter && insurers.length ? 1 : 0) +
+    (languages.length > 0 ? 1 : 0) +
+    (workNow && params.get("atiende") ? 1 : 0);
+
   // -- MOBILE chips variant --------------------------------------------------
   // A single horizontally-scrollable row of pill controls (NO vertical sidebar, NO
   // search input - that lives in the header search bar). Reuses every handler above,
@@ -1026,12 +1037,6 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     // layout's filters panel, which holds everything (Ordenar, Atiende ahora/hoy, Atención, Idioma, Aseguradora) with
     // «Limpiar» and «Ver N resultados». No quick chips beside it. The badge counts only what that panel sets: the service
     // and the place come from the search field above.
-    const atiende = params.get("atiende");
-    const panelCount =
-      (showVideoFilter && modalities.length ? 1 : 0) +
-      (showInsurerFilter && insurers.length ? 1 : 0) +
-      (languages.length > 0 ? 1 : 0) +
-      (workNow && atiende ? 1 : 0);
     return <FiltersButton kind="professionals" count={panelCount} label={t("filters.title")} onOpen={() => window.dispatchEvent(new Event("ccr:open-filters"))} />;
   }
 
@@ -1076,6 +1081,13 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
             <span className="min-w-0 whitespace-nowrap">{languageText}</span><ChevronDown className="h-3 w-3 shrink-0 min-[390px]:h-3.5 min-[390px]:w-3.5" />
           </button>}
           {trailingChips}
+          {panelButton && (
+            <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={() => window.dispatchEvent(new Event("ccr:open-filters"))}
+              className={cn(pill, "gap-1.5", panelCount > 0 && "border-[#009FD9] bg-[#EBF5FB] text-[#00688f]")}>
+              <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span className="whitespace-nowrap">{t("filters.title")}{panelCount > 0 ? ` (${panelCount})` : ""}</span>
+            </button>
+          )}
           {/* UNA FILA DE FILTROS NECESITA SALIDA. Con el orden, el precio, el
               idioma y la modalidad puestos, volver al principio pedía abrir
               cuatro paneles y desmarcarlos uno por uno. Sale SOLO cuando hay
@@ -1114,10 +1126,11 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     );
   }
 
-  // The drawer on phones (`closable`, owner 2026-12-10, Yelp): everything stacked top to bottom, a large heading per
-  // group and one full-width row per option. The dropdowns stay for computers.
+  // The filters panel (`closable`, owner 2026-12-10, Yelp): everything stacked top to bottom, a heading per group. Phones:
+  // one full-width row per option. Computers (owner 2026-12-11): the same groups, labels and order, as pills; the old
+  // dropdowns and the service/place fields stay only in the non-panel sidebar (the search bar above already has both).
   const fieldLabel = cn("mb-1.5 block text-[12px] font-bold text-[#52627a]", closable && "max-lg:mb-3 max-lg:text-[22px] max-lg:font-extrabold max-lg:leading-tight max-lg:text-[#162543]");
-  const desktopOnly = closable ? "max-lg:hidden" : "";
+  const desktopOnly = closable ? "hidden" : "";
   function chooseSort(value: string) {
     setSortBy(value);
     if (value === "cercania" && !geoActive) requestMyLocation();
@@ -1139,7 +1152,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     applyFilters({ aseguradora: serializeMultiParam(next) });
   }
   const phoneRows = (id: string, title: string, current: string[], options: FilterSheetOption[], onPick: (value: string) => void, multi = false) => (
-    <SheetGroup id={id} title={title} className="lg:hidden">
+    <SheetGroup id={id} title={title}>
       {options.map((option) => {
         const checked = current.includes(option.value);
         return (
@@ -1154,19 +1167,19 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // chrome (title bar / padding) - so drop the card border/rounding/padding here.
   const inDrawer = hideHeader;
   return (
-    <div className={cn(!inDrawer && "rounded-2xl border border-[#e5e7eb] bg-white p-4", closable && "max-lg:rounded-none max-lg:border-0 max-lg:p-0")}>
+    <div className={cn(!inDrawer && !closable && "rounded-2xl border border-[#e5e7eb] bg-white p-4", closable && "bg-white")}>
       {/* Header - "Filtros" + a live active-count (inline clear when any are on) + an
           optional close X. `closable` is set ONLY for the mobile drawer instance, so the
           X lives INSIDE this white container's header; the desktop sidebar has no X. */}
       {!hideHeader && (
-        <div className={cn("mb-3 flex items-center justify-between gap-2", closable && "max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:mb-0 max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:bg-white")}>
-          <h2 className={cn("text-sm font-bold text-[#162543]", closable && "max-lg:text-[18px] max-lg:font-extrabold")}>{t("filters.title")}</h2>
+        <div className={cn("mb-3 flex items-center justify-between gap-2", closable && "sticky top-0 z-10 mb-0 bg-white max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] lg:px-5 lg:pb-2 lg:pt-4")}>
+          <h2 className={cn("text-sm font-bold text-[#162543]", closable && "text-[18px] font-extrabold")}>{t("filters.title")}</h2>
           <div className="flex items-center gap-1.5">
             {activeCount > 0 && (
               // CLEAR = a LABELLED text link "Limpiar filtros (N)" - NOT a bare X (which read
               // like a close). A modern, unambiguous "clear all filters" affordance, visually
               // distinct from the panel-close X beside it (sprint 333).
-              <button onClick={clearAll} className={cn("text-[12px] font-semibold text-[#009FD9] hover:underline transition-colors whitespace-nowrap", closable && "max-lg:hidden")}>
+              <button onClick={clearAll} className={cn("text-[12px] font-semibold text-[#009FD9] hover:underline transition-colors whitespace-nowrap", closable && "hidden")}>
                 {t("filters.clearAll")} ({activeCount})
               </button>
             )}
@@ -1178,7 +1191,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
                 onClick={() => window.dispatchEvent(new CustomEvent("ccr:close-filters"))}
                 data-filters-close
                 aria-label={t("close")}
-                className="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543] active:scale-95 transition-all max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:mr-0 max-lg:h-11 max-lg:w-11 max-lg:rounded-full max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:text-[#162543]"
+                className="-mr-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-[#162543] hover:bg-[#f4f7fa] active:scale-95 transition-all max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:mr-0 max-lg:h-11 max-lg:w-11 max-lg:rounded-full max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:text-[#162543]"
               >
                 <X className="h-[18px] w-[18px]" />
               </button>
@@ -1193,9 +1206,9 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           control is the FIRST field - a search INPUT, but boxed + padded to match the
           Select triggers EXACTLY (it used to be a label-less, icon-indented `pl-9` input,
           which read as a different size next to the px-4 dropdowns). */}
-      <div className={cn("flex flex-col gap-3", closable && "max-lg:gap-0 max-lg:px-5 max-lg:pb-4")}>
+      <div className={cn("flex flex-col gap-3", closable && "gap-0 px-5 pb-4")}>
         {closable && phoneRows("sort", t("filters.sortBy"), [sortBy], selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) })), chooseSort)}
-        {panelExtras && <div data-panel-extras className={cn("flex flex-wrap gap-2", closable && "max-lg:block")}>{panelExtras}</div>}
+        {panelExtras && <div data-panel-extras className={cn("flex flex-wrap gap-2", closable && "block")}>{panelExtras}</div>}
         {/* Ordenar no es filtrar: no quita ni un resultado, solo los acomoda.
             Mezclado entre Precio e Idioma parecía uno más —y el contador de
             «Limpiar filtros» nunca lo contó, que es la prueba—. Va arriba, con

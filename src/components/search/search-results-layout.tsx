@@ -613,20 +613,21 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
           filtros están en la fila de pastillas, igual que de 1280 en adelante
           (9-oct-2026). */}
 
-      {/* Full-filter drawer (opened from the lg–xl button OR the mobile header "Filtros").
+      {/* Full-filter panel (opened from the phones' «Filtros» button or the computers' «Filtros» pill of the title row;
+          on computers it is a centred window like the places' filters, owner 2026-12-11).
           The white "Filtros" card sits on a thin gray frame (`p-2.5`) and rises UP near the
           top — its OWN header now holds the title + the close X (the drawer no longer adds a
           separate X row above it, so there's no wasted gap). X + backdrop both dismiss;
           filters apply INSTANTLY (no apply button). */}
       {filtersSheet.mounted && (
-        <div className={`xl:hidden fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={filtersSheet.closing || undefined}>{/* above the mobile tab bar */}
+        <div className={`fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={filtersSheet.closing || undefined}>{/* above the mobile tab bar */}
           <div className="ccr-sheet-dim absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
           {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
               sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
               the button closes). */}
-          <div className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl" data-filters-panel>
-            <div className="min-h-0 flex-1 overflow-y-auto p-2.5 max-lg:p-0">{drawerFilters ?? filters}</div>
-            <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:hidden" data-filters-footer>
+          <div className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl lg:inset-y-auto lg:left-1/2 lg:top-1/2 lg:max-h-[80dvh] lg:w-[calc(100%-3rem)] lg:max-w-xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-hidden lg:rounded-3xl lg:pb-1" data-filters-panel>
+            <div className="min-h-0 flex-1 overflow-y-auto">{drawerFilters ?? filters}</div>
+            <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:px-5" data-filters-footer>
               {limpiar
                 ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{locale === "en" ? "Clear" : "Limpiar"}</Link>
                 : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{locale === "en" ? "Clear" : "Limpiar"}</span>}

@@ -4,11 +4,11 @@ import {local,origin} from './pro-round2-fixture';
 import {dirDb,hideSeededPlaces,label,seedPlace,syntheticFuelSet,uid} from './pro-dir-fixture';
 import {ordenFinal,type SearchFiltersResolved,type SearchResult} from '@/lib/search/query-core';
 
-// 2026-11-19: the places sections use the /profesionales layout; the complete GET form lives in the «Filtros» drawer
-// (chip next to the title on desktop, in the results sheet on phones). Open it before using a field.
-async function openFilters(page:import('playwright/test').Page){const form=page.locator('form[role="search"]');if(await form.isVisible())return;
+// 2026-12-11 (owner): computers open the same «Filtros» panel as phones (data-chip-sheet) from the chip next to the title;
+// the old GET-form drawer is gone from the places sections. The place goes in the search's location field (URL here).
+async function openFilters(page:import('playwright/test').Page){const sheet=page.locator('[data-chip-sheet]');if(await sheet.isVisible())return;
  const b=page.locator('[data-dir-filters-button]').filter({visible:true}).first();
- await expect(async()=>{if(!(await form.isVisible()))await b.click();await expect(form).toBeVisible({timeout:1500});}).toPass({timeout:30000});}
+ await expect(async()=>{if(!(await sheet.isVisible()))await b.click();await expect(sheet).toBeVisible({timeout:1500});}).toPass({timeout:30000});}
 
 
 // Multivertical F6 + F0 (LOCAL Pro): public section pages /restaurantes, /farmacias, /supermercados, /gasolineras with
@@ -38,7 +38,7 @@ for(const language of ['es','en'] as const)test(`F6: section pages, filters and 
   await expectNoHorizontalOverflow(page);
   // 0bc09b683 (owner 2026-11-26): phones have no «Filtros» button (the location lives in the search); computers keep it.
   if(phone)await expect(page.locator('[data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
-  else{await openFilters(page);await expect(page.locator('form[role="search"]')).toBeVisible();}
+  else{await openFilters(page);await expect(page.locator('[data-chip-sheet] [data-filter-group="sort"]')).toBeVisible();}
  }
  // Owner decision 2026-11-17: every pharmacy is shown. Without a verified licence: a neutral note; verified: the badge.
  await gotoOK(page,`${prefix}/farmacias?q=${encodeURIComponent('E2E farmacia sin permiso '+tag)}`);
@@ -49,15 +49,8 @@ for(const language of ['es','en'] as const)test(`F6: section pages, filters and 
  await gotoOK(page,`${prefix}/farmacias?q=${encodeURIComponent(names.farmacias!)}&province=Heredia`);
  await expect(page.locator(`[data-search-item="p:e2e-farmacias-${tag}"]`)).toBeVisible();
  await expect(page.locator(`[data-search-item="p:e2e-farmacias-${tag}"] [data-pharmacy-license]`)).toHaveCount(0);
- // Filters are a plain GET form: choosing another province empties the result.
- if(phone)await gotoOK(page,`${prefix}/restaurantes?q=${encodeURIComponent(names.restaurantes!)}&province=${encodeURIComponent('Limón')}`);
- else{
-  await gotoOK(page,`${prefix}/restaurantes?q=${encodeURIComponent(names.restaurantes!)}`);
-  await openFilters(page);
-  await page.locator('form[role="search"]').getByLabel(en?'Province':'Provincia').fill('Limón');
-  await page.getByRole('button',{name:en?'Apply filters':'Aplicar filtros'}).click();
-  await expect(page).toHaveURL(/province=Lim/);
- }
+ // Filters are plain GET parameters: another province empties the result.
+ await gotoOK(page,`${prefix}/restaurantes?q=${encodeURIComponent(names.restaurantes!)}&province=${encodeURIComponent('Limón')}`);
  await expect(page.locator(`[data-search-item="p:e2e-restaurantes-${tag}"]`)).toHaveCount(0);
  await expect(page.getByRole('status')).toContainText(en?'No results':'No encontramos resultados');
  // Invalid filters answer with a message, never an error page.

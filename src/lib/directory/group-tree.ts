@@ -126,7 +126,7 @@ export const GROUP_TREE: readonly TreeGroup[] = [
     c("cuidado-casa", "Cuidado en casa", "In-home care", { icon: "heart-handshake", services: ["cuidado_adultos", "cuidado_discapacidad", "cuidado_infantil"] }),
   ] },
   // "Empresas" would clash with «Negocios» while the directory is on (owner 2026-11-26).
-  { id: "profesional", es: "Servicios para empresas", en: "Business services", categories: [
+  { id: "profesional", es: "Servicios para negocios", en: "Business services", categories: [
     c("legal", "Legal y notarial", "Legal and notary", { icon: "scale", services: ["legal", "notaria"] }),
     c("contabilidad", "Contabilidad e impuestos", "Accounting and taxes", { icon: "calculator", services: ["contabilidad", "asesoria_tributaria", "auditoria"] }),
     c("consultoria", "Consultoría y gestión", "Consulting and management", { icon: "briefcase", services: ["consultoria", "gestion_de_proyectos", "consultoria_ambiental"] }),

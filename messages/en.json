@@ -257,7 +257,7 @@
   "search": {
     "seeBusinesses": "See businesses in {section}",
     "title": {
-      "default": "All services",
+      "default": "Professionals",
       "withQuery": "Results for \"{q}\""
     },
     "resultsIn": "{count, plural, one {# result} other {# results}} in {location}",
@@ -943,9 +943,9 @@
     "followUs": "Follow us",
     "tagline": "The services platform built for Costa Rica. Find services and promote your own.",
     "clients": {
-      "title": "Find services",
-      "search": "Find services",
-      "categories": "Service categories",
+      "title": "Find",
+      "search": "Professionals",
+      "categories": "Categories",
       "howItWorks": "How ContrataCR works",
       "publish": "Post a request",
       "offers": "Promotions"
@@ -2579,7 +2579,7 @@
   "quickNav": {
     "label": "Quick links",
     "menu": "Open menu",
-    "professionals": "Services",
+    "professionals": "Categories",
     "more": "More"
   },
   "categoriesPage": {

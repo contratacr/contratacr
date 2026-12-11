@@ -91,7 +91,7 @@ test("mobile search text aligns across both fields and all four search surfaces"
     await waitForInteractivePage(page);
     // Directory on (testing notes §2): the search screen is a map with the floating search card («Accesos rápidos»)
     // instead of the header; its service button opens the same search sheet.
-    const directoryEntry = page.getByRole("navigation", { name: /Accesos rápidos|Quick links/i }).getByRole("button", { name: /Todos los servicios|All services/i }).filter({ visible: true }).first();
+    const directoryEntry = page.getByRole("navigation", { name: /Accesos rápidos|Quick links/i }).getByRole("button", { name: /Profesionales|Professionals/i }).filter({ visible: true }).first();
     const entry = path.includes("buscar") && directory ? directoryEntry : path.includes("buscar") ? page.locator("header").getByRole("button", { name: /What service are you looking for|Qué servicio está buscando|Services, restaurants, pharmacies|Servicios, restaurantes, farmacias/i }).filter({ visible: true }).first() : page.locator(".ccr-marketplace-sticky input").filter({ visible: true }).first();
     await expect(entry).toBeVisible();
     await entry.click();

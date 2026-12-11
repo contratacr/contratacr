@@ -745,7 +745,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 las pastillas a su derecha. Debajo de la lista quedaban en un
                 renglón propio que solo servía para empujar los resultados. */}
             <div className="ml-4 min-w-0 flex-1">
-              <Suspense fallback={null}><SearchFilters variant="chips" initialValues={filterInitialValues} trailingChips={workHoursChips} /></Suspense>
+              {/* A place search (pizza, farmacia…) gets the phones' place filters, not the professionals' ones (2026-12-11). */}
+              {placeResults
+                ? <Suspense fallback={null}><ResultChips bar section={placeResults.section} total={sectionTotal} /></Suspense>
+                : <Suspense fallback={null}><SearchFilters variant="chips" panelButton workNow={workHours.useful} initialValues={filterInitialValues} trailingChips={workHoursChips} /></Suspense>}
             </div>
           </div>
         </div>

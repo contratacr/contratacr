@@ -257,7 +257,7 @@
   "search": {
     "seeBusinesses": "Ver todo en {section}",
     "title": {
-      "default": "Todos los servicios",
+      "default": "Profesionales",
       "withQuery": "Resultados para \"{q}\""
     },
     "resultsIn": "{count, plural, one {# resultado} other {# resultados}} en {location}",
@@ -943,9 +943,9 @@
     "followUs": "Síganos",
     "tagline": "La plataforma de servicios hecha para Costa Rica. Busque servicios y dé a conocer los suyos.",
     "clients": {
-      "title": "Buscar servicios",
-      "search": "Buscar servicios",
-      "categories": "Categorías de servicios",
+      "title": "Buscar",
+      "search": "Profesionales",
+      "categories": "Categorías",
       "howItWorks": "Cómo funciona ContrataCR",
       "publish": "Publicar solicitud",
       "offers": "Promociones"
@@ -2566,7 +2566,7 @@
     "jardin": "Jardín y exterior",
     "limpieza": "Limpieza",
     "tecnologia": "Tecnología",
-    "profesional": "Servicios empresariales",
+    "profesional": "Servicios para negocios",
     "salud": "Salud y bienestar",
     "belleza": "Belleza y estética",
     "educacion": "Educación",
@@ -2579,7 +2579,7 @@
   "quickNav": {
     "label": "Accesos rápidos",
     "menu": "Abrir menú",
-    "professionals": "Servicios",
+    "professionals": "Categorías",
     "more": "Más"
   },
   "categoriesPage": {

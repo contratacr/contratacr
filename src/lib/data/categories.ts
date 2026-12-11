@@ -134,7 +134,7 @@ const BASE_CATEGORY_GROUPS: CategoryGroup[] = [
   },
   {
     id: "profesional",
-    label: "Servicios empresariales",
+    label: "Servicios para negocios",
     emoji: "💼",
     items: [
       { id: "contabilidad", label: "Contabilidad y finanzas", keywords: ["contador", "CPA", "finanzas", "declaracion de renta", "tributacion", "libros contables", "impuestos", "hacienda"] },

@@ -96,6 +96,8 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
   return ()=>{document.removeEventListener('pointerdown',away);document.removeEventListener('keydown',esc);};
  },[openKey]);
  if(variant==='sheet')return <PhoneFilters panel={phone??{groups:[]}} title={filtersLabel} count={activeFilters} clear={clear} en={en} go={go} onClick={onClick}/>;
+ // Computers (owner 2026-12-11): the «Filtros» pill opens the very same panel as the phones (same groups, labels and
+ // order); without `phone` (price comparison) it still opens the page's own drawer.
  const filters=<button type="button" data-dir-filters-button aria-haspopup="dialog" onClick={()=>window.dispatchEvent(new Event(OPEN_DIR_FILTERS))} className={activeFilters>0?on:idle}>
   <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span>{filtersLabel}{activeFilters>0?` (${activeFilters})`:''}</span></button>;
  // A toggle that is on reads as on (owner 2026-11-26): filled brand blue, white text and a check.
@@ -113,6 +115,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
   {otherToggles}
   {filters}
   {clear&&<a href={clear.href} className="ml-1 text-[12px] font-semibold text-[#007fae] hover:underline">{clear.label}</a>}
+  {phone&&<PhoneFilters bar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en} go={go} onClick={onClick}/>}
  </div>;
 }
 
@@ -142,9 +145,16 @@ function applyChange(target:URLSearchParams,from:URLSearchParams,to:URLSearchPar
  }
 }
 
-function PhoneFilters({panel,title,count,clear,en,go,onClick}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void}){
+function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void;
+ /** Computers: no button of its own, the title row's «Filtros» pill opens it (OPEN_DIR_FILTERS). */bar?:boolean}){
  const t=(es:string,e:string)=>en?e:es;
  const [open,setOpen]=useState(false);
+ useEffect(()=>{
+  if(!bar)return;
+  const show=()=>setOpen(true);
+  window.addEventListener(OPEN_DIR_FILTERS,show);
+  return ()=>window.removeEventListener(OPEN_DIR_FILTERS,show);
+ },[bar]);
  const [failed,setFailed]=useState<string|null>(null);
  const current=useSearchParams().toString();
  const {query,ask}=usePendingQuery(current);
@@ -163,7 +173,7 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick}:{panel:PhonePanel;
   go(qs?`${pathname}?${qs}`:pathname);
  };
  return <>
-  <FiltersButton kind="places" count={count} label={title} onOpen={()=>setOpen(true)}/>
+  {!bar&&<FiltersButton kind="places" count={count} label={title} onOpen={()=>setOpen(true)}/>}
   {open&&<ChipSheet title={title} onClose={()=>setOpen(false)}
    footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={clear?()=>{setMarks({});ask(null);go(clear.href);}:undefined} seeLabel={panel.seeLabel??t('Ver resultados','Show results')} onSee={()=>setOpen(false)}/>}>
    {/* onClick: links to this same page are replaced in place (the sheet stays mounted and open). */}
