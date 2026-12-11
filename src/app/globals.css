@@ -2749,7 +2749,11 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 /* Tap feedback (tap-feedback.tsx): the link answers at once while the next screen loads. */
 [data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms ease-out, opacity 80ms ease-out; }
 .ccr-tap-bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 3px; z-index: 10090; pointer-events: none;
-  background: linear-gradient(90deg, transparent, #009FD9, transparent) 0 0 / 45% 100% no-repeat; animation: ccrTapBar 900ms linear infinite; }
+  background: linear-gradient(90deg, transparent, #009FD9, transparent) 0 0 / 45% 100% no-repeat;
+  /* Only when the change takes a while (owner 2026-12-11: «hace creer que el app es lenta»): a screen that arrives within
+     350 ms never shows the bar, like YouTube or GitHub; the tapped link already answered at once. */
+  opacity: 0; animation: ccrTapBar 900ms linear infinite, ccrTapBarIn 150ms ease-out 350ms forwards; }
+@keyframes ccrTapBarIn { to { opacity: 1; } }
 @keyframes ccrTapBar { from { background-position: -80% 0; } to { background-position: 180% 0; } }
 
 /* Regla de botones (dueño, 10-dic-2026), pie de las ventanas EN EL TELÉFONO:

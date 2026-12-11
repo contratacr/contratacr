@@ -1810,3 +1810,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - [ ] Enlaces viejos: /mis-mensajes y el aviso /mis-mensajes?conversacion=… llevan a /mensajes en esa conversación; /dashboard/profesional?tab=mis_mensajes lleva a /mensajes.
 - [ ] Sin directorio (configuración de producción): /mensajes igual que antes y sin pedidos a /api/mis-mensajes.
 - [ ] 360 y 390 px: sin desplazamiento lateral, textos completos.
+
+## Línea de carga (2026-12-11)
+- La línea de arriba solo aparece si la pantalla tarda más de 350 ms; si llega rápido no se ve. El toque sigue respondiendo al instante.
