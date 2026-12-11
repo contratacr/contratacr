@@ -1209,8 +1209,10 @@ async function getProfessionalBySlugUncached(
         whatsapp: proRow.whatsapp,
         provinceName: (proRow.provincias as any)?.name ?? "",
         cantonName: (proRow.cantones as any)?.name ?? "",
-        ratingAvg: Number(proRow.rating_avg ?? 0),
-        reviewCount: proRow.review_count ?? 0,
+        // The summary never disagrees with the list (owner 2026-12-11: «1 reseña» over «Aún no hay reseñas»): when the
+        // published reviews were read, they are the count and the average; the stored columns are only a fallback.
+        ratingAvg: visibleReviewIds ? (reviews.length ? Math.round(reviews.reduce((n, r) => n + Number(r.rating || 0), 0) / reviews.length * 10) / 10 : 0) : Number(proRow.rating_avg ?? 0),
+        reviewCount: visibleReviewIds ? reviews.length : proRow.review_count ?? 0,
         followerCount,
         yearsExperience: proRow.years_experience,
         hourlyRate: proRow.hourly_rate,

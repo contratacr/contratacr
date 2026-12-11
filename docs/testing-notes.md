@@ -1771,3 +1771,7 @@ Requiere aplicar la 740 en test (workflow «Supabase migrations», target test).
 
 ## Verificado (2026-12-11)
 - Vuelve el sello azul de producción (con el check blanco), siempre a la derecha del nombre.
+
+## Reseñas: el número coincide con la lista (2026-12-11)
+- El resumen del perfil («5.0 · 1 reseña») sale de las reseñas publicadas que se muestran; ya no puede decir «1 reseña» y abajo «Aún no hay reseñas».
+- En test había 12 perfiles con el número copiado sin la reseña (datos de prueba); se corrigió el número a 0.
