@@ -1514,3 +1514,7 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 ## 2026-12-10 · Tarjetas del mapa completas y con los mismos botones
 - Al tocar un pin, la tarjeta queda entera por encima del panel de resultados.
 - Botones: «Cotizar» y «Llamar» (o «Solicitar cotización» solo; o WhatsApp donde el servicio no usa cotización).
+
+## 2026-12-10 · Parte de arriba de los perfiles
+- La barra dice «Volver a resultados», centrado, igual en profesionales y negocios (no cambia al bajar).
+- Quitado el hueco en blanco arriba del perfil en la primera visita (lo causaba el aviso de cookies).

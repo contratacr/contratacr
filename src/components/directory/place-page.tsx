@@ -25,7 +25,6 @@ import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
 import {ProfileIdentityName,profileIdentityAvatarClass} from '@/components/professionals/profile-identity-name';
 import {CARD_HIDDEN_WITH_COVER,CoverHero} from '@/components/profile-page/cover-hero';
-import {CoverTitleSwap} from '@/components/profile-page/cover-title-swap';
 import {SpyTabs,type SpyTab} from '@/components/profile-page/spy-tabs';
 import {HighlightsGrid,type Highlight} from '@/components/profile-page/highlights-grid';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
@@ -409,8 +408,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
    alt={coverPhoto.caption??place.name} name={place.name} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
-/>
-   <CoverTitleSwap name={place.name}/></>}
+/></>}
   {/* Same two columns as the professional profile: identity card + sections | sticky contact card (from lg).
       Phones have no side card: the «Contactar» section and the bottom bar carry its actions. */}
   <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_352px]">

@@ -31,7 +31,6 @@ import {
   X, Ban,
 } from "lucide-react";
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
-import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { Modal } from "@/components/ui/modal";
 import { VerificationInfo } from "@/components/ui/verification-info";
@@ -423,8 +422,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     global.__ccrSectionMenu = hayFicha;
     global.__ccrSectionVolver = true;
     // Con el directorio encendido el rótulo va centrado, como en la ficha de un lugar.
-    global.__ccrSectionCentrado = directoryOn;
-    window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: { title: tituloBarra, menu: hayFicha, volver: true, centrado: directoryOn } }));
+    global.__ccrSectionCentrado = directorioEncendido;
+    window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: { title: tituloBarra, menu: hayFicha, volver: true, centrado: directorioEncendido } }));
     return () => {
       global.__ccrSectionHeader = null;
       global.__ccrSectionActive = false;
@@ -437,7 +436,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       if (!appNativa) setNavbarOwnsHeader(false);
       window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: null }));
     };
-  }, [previewMode, tituloBarra, hayFicha, appNativa, directoryOn]);
+  }, [previewMode, tituloBarra, hayFicha, appNativa, directorioEncendido]);
 
   const volverRef = useRef<(() => void) | null>(null);
   const compartirRef = useRef<(() => void) | null>(null);
@@ -1064,7 +1063,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
               />
-              <CoverTitleSwap name={displayName.primaryMobile} />
             </>
           )}
           {/* Sin items-start: la columna derecha tiene que estirarse a lo alto de la
