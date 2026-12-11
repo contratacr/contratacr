@@ -95,10 +95,15 @@ export function headerLogos(html,base){
 /** The theme's own header logo, for a business's website: an <img> with a theme's «this is our logo» class, or one whose
  *  alt/file says «logo» AND names the business (never a bare «logo»: those are often partners or card brands). SVG too. */
 export function ownLogos(html,base,name){
- const out=[],words=distinctive(name??'').filter(w=>w.length>=4);
+ const out=[],words=distinctive(name??'').filter(w=>w.length>=4);let first=true;
  for(const m of html.matchAll(/<img\s[^>]*>/gi)){
   const t=m[0],src=attr(t,'data-lazy-src')||attr(t,'data-src')||attr(t,'src');if(!src||src.startsWith('data:'))continue;
-  const own=/(^|\s)(custom-logo|site-logo|header__logo[\w-]*|logo__img|normal-logo|default-logo)(\s|$)/i.test(attr(t,'class')??'');
+  // The FIRST image of the page marked «logo» (its class/id, or the link or box right around it), usually the header's;
+  // later ones are often partners, sponsors or card brands.
+  const before=html.slice(Math.max(0,m.index-200),m.index),wrap=/<(a|div|span|figure)\s[^>]*(class|id)\s*=\s*["'][^"']*\b(logo|navbar-brand|brand)\b[^"']*["'][^>]*>\s*(<picture[^>]*>\s*(<source[^>]*>\s*)*)?$/i.test(before);
+  const marked=wrap||/(^|[\s_-])logo([\s_-]|$)/i.test(`${attr(t,'class')??''} ${attr(t,'id')??''}`);
+  const own=/(^|\s)(custom-logo|site-logo|header__logo[\w-]*|logo__img|normal-logo|default-logo|header-logo)(\s|$)/i.test(attr(t,'class')??'')||(marked&&first);
+  if(marked)first=false;
   const said=fold(`${attr(t,'alt')} ${src.split('?')[0].split('/').pop()}`);
   if(!own&&!(said.includes('logo')&&words.some(w=>said.replace(/ /g,'').includes(w))))continue;
   try{const u=new URL(src.replace(/&amp;/g,'&'),base);if(u.protocol==='https:'&&!out.some(o=>o.url===u.href))out.push({url:u.href,method:'header-logo'});}catch{/* not a URL */}
@@ -345,6 +350,8 @@ export function planPlaces(places,research={}){
   // `prefixes`: name starts of an institution's offices («ebais», «supervision escolar»), any length.
   let branch=false;
   if(!chain){let best=0;for(const c of CHAINS){if(!fits(c))continue;for(const n of [...(PREFIX.has(c.id)?c.names.filter(n=>n.length>=4):[]),...(c.prefixes??[])])if(n.length>best&&name.startsWith(n+' ')){best=n.length;chain=c;branch=true;}}}
+  // `byOperator`: any place of the section whose OSM operator is the institution (CCSS hospitals and clinics).
+  if(!chain&&p.tags?.operator){const o=fold(p.tags.operator);chain=CHAINS.find(c=>c.byOperator?.includes(p.vertical_id)&&c.operator.test(o))??null;if(chain)branch=true;}
   if(chain){plan.push({p,key:'chain:'+chain.id,chain,via:branch||byName.get(name)===chain?'name':'brand'});continue;}
   let qid=tagged.get(p.id);
   if(!qid){const m=learned.get(name+'|'+p.vertical_id);if(m&&m.size===1&&[...m.values()][0]>=2)qid=[...m.keys()][0];}
