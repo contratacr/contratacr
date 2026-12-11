@@ -1647,3 +1647,6 @@ Revisar:
 - En «Sus fotos»: «Usar como portada» (no aparece en fotos de menú). La elegida queda primero en la ficha (portada en teléfono) y en la tarjeta de resultados.
 - Profesionales: Mi panel › Fotos de trabajos, bloque «Portada del perfil» (con 2 o más fotos y el directorio encendido). Mueve esa foto y su caso al primer lugar.
 - Sin probar en navegador ni contra la base.
+
+## 2026-12-10 · Corrección: páginas con error al publicar
+- El cierre automático de la demo hacía fallar la revisión; corregido antes de publicar.
