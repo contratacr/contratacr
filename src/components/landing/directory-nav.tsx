@@ -228,10 +228,11 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
   const router = useRouter();
   if (!sections.length) return null;
   const place = (s: string) => ({ key: s, href: `/${s}`, label: pick(SECTIONS[s], locale), icon: SECTIONS[s].icon, active: pathname === `/${s}` });
-  const pros = { key: "pros", href: "/profesionales", label: t("professionals"), icon: Users, active: /^\/(buscar|profesionales)(\/|$)/.test(pathname) }; // /profesionales/* is rewritten to /buscar on the server: both must match
+  // «Categorías» goes to the categories page (owner 2026-12-11); it stays lit on the professionals search it leads to.
+  const pros = { key: "pros", href: "/servicios", label: t("professionals"), icon: Users, active: pathname === "/servicios" || /^\/(buscar|profesionales)(\/|$)/.test(pathname) }; // /profesionales/* is rewritten to /buscar on the server: both must match
   const items: { key: string; href: string; label: string; icon: LucideIcon; active: boolean }[] = [
     pros, ...sections.map(place),
-    { key: "more", href: "/categorias", label: t("more"), icon: MoreHorizontal, active: pathname === "/categorias" || pathname === "/servicios" || pathname === "/lugares" },
+    { key: "more", href: "/categorias", label: t("more"), icon: MoreHorizontal, active: pathname === "/categorias" || pathname === "/lugares" },
   ];
   return (
     <>
