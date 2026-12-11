@@ -32,7 +32,6 @@ import {
   Flag, SearchX, Globe, BadgePercent, Share2, Link2, ChevronRight, Bookmark,
   X, Ban, Phone,
 } from "lucide-react";
-import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { Modal } from "@/components/ui/modal";
@@ -1469,38 +1468,34 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                 // Only what this service really says (owner 2026-12-10): no «Consultar precio» or «pida los
                                 // detalles» repeated on every row; the quote button below already covers that.
                                 const hasPrice = !!priced && priced.priceType !== "a_convenir" && priceLabel !== t("priceConsult");
-                                // Two columns (owner 2026-12-10, «todo alineado»): a picture of the same size on the left (the
-                                // service's photo, or its icon) and every text starting on the same line on the right.
+                                // Text across the whole width, justified, and the service's photo under it; no icon when there
+                                // is no photo (owner 2026-12-10).
                                 return (
-                                  <div key={cat} className="flex items-start gap-3.5 py-4 first:pt-0 last:pb-0" data-profile-service={cat}>
-                                    {serviceImageUrl ? (
+                                  <div key={cat} className="py-4 first:pt-0 last:pb-0" data-profile-service={cat}>
+                                    <h3 className="text-[15.5px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{title}</h3>
+                                    {hasPrice && <p className="mt-0.5 text-[14px] font-bold text-[#007fae]">
+                                      {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
+                                      {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
+                                    </p>}
+                                    {description && <p lang="es" className="mt-1 hyphens-auto text-justify text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
+                                    {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
+                                      <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
+                                      <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
+                                    </p>}
+                                    {serviceImageUrl && (
                                       <ImagePreviewDialog
                                         src={serviceImageUrl}
                                         alt={title}
                                         openLabel={locale === "en" ? `View image for ${title}` : `Ver imagen de ${title}`}
                                         closeLabel={locale === "en" ? "Close" : "Cerrar"}
-                                        className="block shrink-0"
+                                        className="mt-3 block w-full !rounded-2xl"
                                         imageClassName="sm:max-w-[900px]"
                                       >
-                                        <span className="block h-[88px] w-[88px] overflow-hidden rounded-2xl bg-[#eef2f6]">
-                                          <ProgressiveImage src={r2Large(serviceImageUrl, 320)} alt={title} fit="cover" wrapperClassName="h-full w-full" />
+                                        <span className="block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#eef2f6] sm:max-w-md">
+                                          <ProgressiveImage src={r2Large(serviceImageUrl, 900)} alt={title} fit="cover" wrapperClassName="h-full w-full" />
                                         </span>
                                       </ImagePreviewDialog>
-                                    ) : (
-                                      <CategoryIcon id={cat} className="!h-[88px] !w-[88px] !rounded-2xl" glyphClassName="!h-9 !w-9" />
                                     )}
-                                    <div className="min-w-0 flex-1">
-                                      <h3 className="text-[15.5px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{title}</h3>
-                                      {hasPrice && <p className="mt-0.5 text-[14px] font-bold text-[#007fae]">
-                                        {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
-                                        {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
-                                      </p>}
-                                      {description && <p lang="es" className="mt-1 hyphens-auto text-justify text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
-                                      {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
-                                        <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
-                                        <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
-                                      </p>}
-                                    </div>
                                   </div>
                                 );
                               }

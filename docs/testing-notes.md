@@ -1623,3 +1623,6 @@ Revisar:
 ## 2026-12-10 · Servicios sin repetidos y texto justificado
 - En Electromec «Cámaras de seguridad» salía dos veces; ahora una.
 - Las descripciones del perfil (información y servicios) van justificadas.
+
+## 2026-12-10 · Servicios ofrecidos: texto arriba, foto abajo
+- Cada servicio: nombre, precio, descripción justificada a todo el ancho y debajo su foto (si tiene). Sin icono.
