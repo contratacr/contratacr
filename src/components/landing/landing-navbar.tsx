@@ -1817,7 +1817,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         formularios de publicar. Un «Volver a…» no: es la
                         etiqueta de la flecha que tiene al lado, y centrado se
                         leía como el nombre de la pantalla. */}
-                    {sectionCentrado && !nativeHeaderShell ? (
+                    {!sectionVolver || (sectionCentrado && !nativeHeaderShell) ? (
                       // Centrado sobre la fila entera (56 px por lado, como
                       // CABECERA_FILA_CENTRADA), no sobre el espacio que queda:
                       // con flex-1 se corría hacia la derecha si el hueco de la
@@ -1827,7 +1827,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         <span className="flex-1" aria-hidden />
                       </>
                     ) : (
-                      <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), sectionVolver ? "mr-auto min-w-0" : "flex-1 text-center")}>{sectionTitle}</p>
+                      <p data-ccr-section-title="" className={cn(tituloSinCorte, tamanoDeTitulo(sectionTitle), "mr-auto min-w-0")}>{sectionTitle}</p>
                     )}
                     {!sectionTitle && <span className="flex-1" aria-hidden />}
                   </>
@@ -1869,7 +1869,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       las secciones internas respetan la misma regla que la app. */}
                   {user && (!sectionActive || sectionRoot) && !sectionPaso && !sectionMenu && <NotificationBell scope="all" />}
                   {user && (sectionPaso || (sectionActive && !sectionRoot)) && !sectionMenu && <div data-pro-section-actions-slot className="flex h-10 w-10 items-center justify-end" />}
-                  {!user && !sectionShare && !sectionMenu && <HeaderAccountLink />}
+                  {/* Not beside a screen title: it is wider than the arrow and the centred title would run into it. */}
+                  {!user && !sectionShare && !sectionMenu && !(sectionActive && !sectionRoot) && <HeaderAccountLink />}
                 </div>
                 )}
                 {/* EL MENÚ VA A LA DERECHA (1-oct-2026): la marca queda sola a la
