@@ -1629,3 +1629,6 @@ Revisar:
 
 ## 2026-12-10 · «Similares» sin foto: iniciales
 - En profesionales y negocios similares, sin foto ni logo salen las iniciales en el círculo celeste.
+
+## 2026-12-10 · Nuevo icono de verificado
+- Un círculo celeste pequeño con el check azul oscuro, centrado junto al nombre. Igual en toda la app.

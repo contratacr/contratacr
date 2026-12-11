@@ -30,7 +30,7 @@ export function AvisoSinVerificar({ professionalId, que }: { professionalId: str
   if (!sinVerificar) return null;
   return (
     <div data-aviso-sin-verificar className="mt-5 flex items-start gap-3 rounded-xl border border-[#d9ecf6] bg-[#f3fbff] px-4 py-3">
-      <VerifiedSeal className="mt-0.5 h-4 w-4 shrink-0 text-[#9aa5b4]" />
+      <VerifiedSeal muted className="mt-0.5 h-4 w-4 shrink-0" />
       <div className="min-w-0 text-[13px] leading-snug text-[#3d4b5f]">
         <p>{t(que)}</p>
         <Link
