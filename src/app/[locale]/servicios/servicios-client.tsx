@@ -568,6 +568,17 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                           {tp("optionsCount", { count: activeGroup.ids.length })}
                         </p>
                       </div>
+                      {/* «Ver todo», as on the phone group bar (parity audit 2026-12-11): only for a group with trades. */}
+                      {activeGroup.ids.some((id) => !esLugar(id)) && (
+                        <Link
+                          href={`/profesionales?grupo=${activeGroup.key}`}
+                          data-group-see-all-desktop=""
+                          aria-label={en ? `See all of ${activeGroup.label}` : `Ver todo en ${activeGroup.label}`}
+                          className="inline-flex min-h-9 shrink-0 items-center rounded-xl px-3 text-[14px] font-bold text-[#009FD9] hover:bg-[#eef5f9]"
+                        >
+                          {en ? "See all" : "Ver todo"}
+                        </Link>
+                      )}
                     </div>
 
                     {activeGroup.ids.length > 0 ? (

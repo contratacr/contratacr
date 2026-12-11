@@ -381,7 +381,11 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   const detailBackHref = safeMarketplaceReturnHref(returnTo, "/empleos");
   const detailBackLabel = tSalida(marketplaceReturnLabelKey(detailBackHref, "/empleos", !returnTo));
 
-  return <CandidatoProvider value={candidato}><main className="ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden lg:bg-white lg:pb-0">
+  return <CandidatoProvider value={candidato}><main className={cn("ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:bg-white lg:pb-0",
+    // Only the BOARD has the screen-high frame. The job's own page (/empleos/[id]) is a normal page that scrolls: with the
+    // frame and no scrolling card inside, everything under the first screen (Responsabilidades, Requisitos, Beneficios) was
+    // cut off on computers (parity audit 2026-12-11).
+    !detailOnly && "lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden")}>
     {avisoNode}
     {showingMobileDetail && selected && (
       <section className="ccr-tablero-ficha lg:hidden">

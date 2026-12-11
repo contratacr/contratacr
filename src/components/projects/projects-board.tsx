@@ -918,7 +918,9 @@ export function ProjectsBoard({
                   <div className={cn("mx-auto w-full px-0 pt-0 sm:px-6 sm:pb-10", detalle ? "lg:max-w-none lg:px-0 lg:pb-0" : "lg:max-w-none lg:p-0")}>
                     <article className={cn(
                       "relative bg-white px-5 pt-6 max-sm:pb-6 sm:p-7",
-                      detalle && "lg:rounded-lg lg:border lg:border-[#e5e7eb]",
+                      // Flat on its own page, like the phone and the profiles (parity audit 2026-12-11: no box beside the
+                      // contact card); only the card on the right keeps its border.
+                      detalle && "lg:px-0 lg:pt-0",
                     )}>
                       {/* En computadora no hay barra de ficha: guardar y compartir
                           van en la esquina, a la altura del título, como en Empleos. */}
