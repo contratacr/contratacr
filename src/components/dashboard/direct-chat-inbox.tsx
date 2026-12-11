@@ -537,7 +537,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     const raw = rutaInternaSegura(searchParams.get("back"));
     return raw ? sinPrefijoDeIdioma(raw) : "";
   })());
-  useContainedTouchScroll(scrollRef, mobileThread);
+  // Con una conversación de negocio abierta, el que se desplaza es su panel.
+  const negocioScrollRef = useRef<HTMLElement | null>(null);
+  useContainedTouchScroll(scrollRef, mobileThread && !negocioAbierto);
+  useContainedTouchScroll(negocioScrollRef, mobileThread && !!negocioAbierto);
 
   useEffect(() => {
     if (!imagePreview) return;
@@ -646,16 +649,23 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     return fetch("/api/mis-mensajes?bandeja=1", { cache: "no-store" }).catch(() => null)
       .then((res) => res?.ok ? res.json().catch(() => null) as Promise<{ threads?: PlaceInboxThread[] } | null> : null)
       // Si falla, la bandeja sigue con los chats: no se queda cargando.
-      .then((json) => setNegocios((actuales) => json?.threads ?? actuales ?? []));
+      .then((json) => {
+        if (json?.threads) setDashboardCache(`chat:negocios:${userId}`, json.threads);
+        setNegocios((actuales) => json?.threads ?? actuales ?? []);
+      });
   }, [directorio, userId]);
+  // Como la lista de chats: lo último conocido se pinta de una vez (sin
+  // esqueleto en cada visita) y la respuesta lo reemplaza.
+  const negociosEnCache = useDashboardCacheSnapshot<PlaceInboxThread[]>(directorio && userId ? `chat:negocios:${userId}` : null);
+  const negociosVista = negocios ?? negociosEnCache;
   useEffect(() => { void cargarNegocios(); }, [cargarNegocios]);
   // Las de negocios solo van en la bandeja principal, no en Archivados.
   const negociosVisibles = useMemo(() => {
-    if (showArchived || !negocios) return [];
+    if (showArchived || !negociosVista) return [];
     const needle = query.trim().toLocaleLowerCase(locale);
-    if (!needle) return negocios;
-    return negocios.filter((h) => `${h.placeName} ${h.customerName ?? ""} ${h.subject ?? ""} ${h.last?.body ?? ""}`.toLocaleLowerCase(locale).includes(needle));
-  }, [locale, negocios, query, showArchived]);
+    if (!needle) return negociosVista;
+    return negociosVista.filter((h) => `${h.placeName} ${h.customerName ?? ""} ${h.subject ?? ""} ${h.last?.body ?? ""}`.toLocaleLowerCase(locale).includes(needle));
+  }, [locale, negociosVista, query, showArchived]);
   // Las dos listas ya vienen de la más reciente a la más vieja: se intercalan
   // sin tocar el orden de los chats (el borrador sigue arriba).
   const mezcla = useMemo(() => {
@@ -1149,6 +1159,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   }
 
   function closeThread() {
+    // La vuelta de la app (gesto o botón) llega aquí también con un negocio abierto.
+    if (negocioAbierto) { cerrarNegocio(); return; }
     // Salir del hilo a media edición la descarta: el texto no es un borrador.
     if (editando) cancelarEdicion();
     // Opened from outside (a profile, request or project): back goes THERE.
@@ -1529,7 +1541,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     </div>
   );
 
-  if ((loading || (negocios === null && !!userId && !negocioAbierto)) && !pendingDraft) return (
+  if ((loading || (negociosVista === null && !!userId && !negocioAbierto)) && !pendingDraft) return (
     <div className="ccr-delayed-loading min-h-[calc(100dvh-153px)] bg-white sm:min-h-[520px]" aria-busy="true" role="status">
       <span className="sr-only">{tChat("loadingConversations")}</span>
       <div className="border-b border-[#e5e7eb] p-3"><Skeleton className="h-10 w-full rounded-full" /></div>
@@ -1550,7 +1562,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
 
   // Archivados vacío NO reemplaza la pantalla: se queda con su encabezado
   // «← Archivados» y el vacío va dentro de la lista (más abajo).
-  if (!displayedConversations.length && !showArchived && !negociosVisibles.length && !negocioAbierto && !query) return (
+  if (!displayedConversations.length && !showArchived && !negociosVisibles.length && !negocioAbierto && !(directorio && query)) return (
     <PanelEmptyState
       plano
       icon={MessageSquareMore}
@@ -1807,7 +1819,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       </aside>
 
       {negocioAbierto && (
-        <section data-place-inbox-thread className={cn("min-h-0 flex-col overflow-y-auto overscroll-contain bg-white", mobileThread ? "flex" : "hidden lg:flex")}>
+        <section ref={negocioScrollRef} data-place-inbox-thread className={cn("min-h-0 flex-col overflow-y-auto overscroll-contain bg-white", mobileThread ? "flex" : "hidden lg:flex")}>
           <PlaceThreadView
             key={negocioAbierto}
             locale={locale}
@@ -1817,7 +1829,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             backLabel={isEn ? "← Messages" : "← Mensajes"}
             className="px-4 py-4 text-[#162543] sm:px-6"
             onRead={() => {
-              setNegocios((lista) => lista?.map((h) => h.threadId === negocioAbierto ? { ...h, unread: false } : h) ?? lista);
+              setNegocios((lista) => (lista ?? negociosEnCache)?.map((h) => h.threadId === negocioAbierto ? { ...h, unread: false } : h) ?? lista);
               window.dispatchEvent(new Event("directMessagesChanged"));
             }}
             onReplied={() => void cargarNegocios()}
