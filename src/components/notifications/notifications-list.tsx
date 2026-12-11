@@ -243,7 +243,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
     if (!globalMenuOpen && !itemMenuOpenId) return;
     function onPointerDown(event: MouseEvent) {
       const target = event.target as Node;
-      if (globalMenuOpen && (globalMenuRef.current?.contains(target) || (target instanceof Element && target.closest("[data-menu-general-notificaciones]")))) return;
+      if (globalMenuOpen && (globalMenuRef.current?.contains(target) || (target instanceof Element && target.closest("[data-menu-general-notificaciones], [data-ccr-section-menu]")))) return;
       // El disparador vive en la barra de la app, fuera de este contenedor: sin
       // esto el toque cerraba el menú y el propio botón lo reabría.
       if (target instanceof Element && target.closest("[data-ccr-section-menu]")) return;
@@ -292,6 +292,20 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
   // ordenara solo por fecha, los encabezados de grupo se repetirían.
   const ordenadas = [...visible].sort((a, b) => Number(!esNueva(a)) - Number(!esNueva(b)));
   const hasVisibleNotifications = visible.length > 0;
+  // Notifications page on phones: the «···» goes in the header, right of the title, like a profile (owner 2026-12-11).
+  const conMenuArriba = !!titulo && hasVisibleNotifications;
+  useEffect(() => {
+    if (!conMenuArriba) return;
+    const anunciar = () => window.dispatchEvent(new CustomEvent("ccr:section-menu-visible", { detail: { visible: true } }));
+    anunciar();
+    const id = window.setTimeout(anunciar, 0);
+    window.addEventListener("ccr:section-header-ack", anunciar);
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener("ccr:section-header-ack", anunciar);
+      window.dispatchEvent(new CustomEvent("ccr:section-menu-visible", { detail: { visible: false } }));
+    };
+  }, [conMenuArriba]);
   const notificationTitle = (n: Notification) => localizedNotificationCopy(n, locale).title;
   const notificationMessage = (n: Notification) => localizedNotificationCopy(n, locale).message;
   // Agrupación por fecha: orienta cuando hay cien avisos seguidos.
@@ -510,7 +524,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
               setItemMenuOpenId(null);
               setGlobalMenuOpen((open) => !open);
             }}
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#162543] ring-1 ring-[#c9d8e4] transition-colors hover:bg-[#eef6fb]"
+            className={cn("inline-flex h-7 w-7 items-center justify-center rounded-full bg-white text-[#162543] ring-1 ring-[#c9d8e4] transition-colors hover:bg-[#eef6fb]", titulo && "max-lg:hidden")}
           >
             <MoreHorizontal className="h-4 w-4" strokeWidth={3} />
           </button>
@@ -520,7 +534,8 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
               // relleno y sombra. Aqui era rounded-2xl con shadow-xl y la letra
               // mas palida, asi que dos menus del mismo panel no se parecian.
               "min-w-[220px] overflow-hidden rounded-xl border border-[#e5e7eb] bg-white p-1.5 shadow-[0_18px_45px_-22px_rgba(15,23,42,0.55)]",
-              "absolute right-0 top-full z-30 mt-1",
+              // On phones the «···» lives in the header (owner 2026-12-11), so the menu opens under it.
+              titulo ? "z-[120] max-lg:fixed max-lg:right-3 max-lg:top-[calc(env(safe-area-inset-top)+3.75rem)] lg:absolute lg:right-0 lg:top-full lg:mt-1" : "absolute right-0 top-full z-30 mt-1",
             )}>
               {unread > 0 && (
                 <button

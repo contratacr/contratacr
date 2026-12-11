@@ -1792,3 +1792,6 @@ Probar en iPhone (Safari), en test:
 
 ## Botón cerrar de las ventanas (2026-12-11)
 - La X de las ventanas es el mismo botón redondo resaltado de Filtros. Las flechas de atrás siguen planas.
+
+## Notificaciones: «···» en el encabezado (2026-12-11)
+- En el teléfono, las opciones (marcar todas como leídas, borrar todas) se abren con el «···» de arriba a la derecha, como en los perfiles.
