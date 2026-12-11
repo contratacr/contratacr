@@ -2392,7 +2392,10 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 /* Open: the final state is visible even if an engine skips the animation; the animation only adds the entry. */
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) { opacity: 1; transition: none; }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { animation: ccrMenuGiro 320ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+/* The X turns in once the surface is already on screen (turning during the slide could not be seen) and turns away on close
+   (owner 2026-12-11). */
+.ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: rotate(135deg) scale(0.6); transition: transform 240ms ease-in; }
+.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { transform: none; animation: ccrMenuGiro 460ms cubic-bezier(0.34, 1.4, 0.5, 1) 160ms both; }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
   animation: ccrMenuCae 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2408,7 +2411,7 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   to { opacity: 1; transform: none; }
 }
 @keyframes ccrMenuGiro {
-  from { transform: rotate(-90deg); opacity: 0; }
+  from { transform: rotate(-180deg) scale(0.5); opacity: 0; }
   to { transform: none; opacity: 1; }
 }
 .ccr-menu-fondo {

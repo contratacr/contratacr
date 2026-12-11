@@ -1739,3 +1739,6 @@ Revisar en celular; en computadora no debe cambiar nada.
 ## Botón atrás en los resultados (2026-12-11)
 - Cambiar filtros, orden, «Buscar en esta área», «Limpiar» o buscar de nuevo desde los resultados ya no agrega pasos: atrás sale a la pantalla anterior.
 - Revisar: Inicio → Profesionales → marcar 2 o 3 filtros → atrás debe volver a Inicio.
+
+## Menú: efecto de la X (2026-12-11)
+- Al abrir el menú la X entra girando; al cerrarlo sale girando.
