@@ -1564,3 +1564,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Tarjetas de «más cerca» sin foto
 - Con logo: el logo grande en una tarjeta blanca sobre un fondo difuminado con sus colores. Sin logo: el icono de la categoría en grande sobre azul claro.
+
+## 2026-12-10 · Teléfono y WhatsApp en «Contacto» (negocios)
+- En teléfono, «Contacto» del negocio muestra el número de teléfono y el de WhatsApp, además de la web y las redes.

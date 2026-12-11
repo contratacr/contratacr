@@ -243,15 +243,17 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    {value&&<span className="text-right text-[14px] leading-snug text-[#526277] [overflow-wrap:anywhere]">{value}</span>}</span>
   <ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-[#c3cdd8]"/></>;
  // «Contacto» inside «Información»: on phones the website and each social network, the same rows as the professional
- // profile (calling and WhatsApp are in the bottom bar, not repeated). Computers also list phone and WhatsApp, boxed.
+ // profile, after the phone and WhatsApp with their numbers (owner 2026-12-10). Computers box each row.
  const hasContact=!!(call||wa||website||social.length);
+ /** «+506 8888 8888» from the wa.me link, only for a Costa Rican number. */
+ const waNumber=(href:string)=>{const m=/(?:wa\.me\/|phone=)\+?506(\d{4})(\d{4})/.exec(href);return m?`+506 ${m[1]} ${m[2]}`:undefined;};
  const rowBox=cn('lg:min-h-[58px] lg:rounded-2xl lg:border lg:border-[#e5e9ee] lg:bg-white lg:px-4 lg:hover:bg-[#f7fafc]',ring);
- const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className={cn('scroll-mt-32 space-y-2',!(website||social.length)&&'max-lg:hidden')}>
+ const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className="scroll-mt-32 space-y-2">
   <h2 id="place-contact" className={PROFILE_H2}>{t('Contacto','Contact')}</h2>
   <ContactRows className="lg:space-y-2 lg:divide-y-0" rowClassName={rowBox}
    lead={<>
-    {call&&<li className="max-lg:hidden"><ActionButton action={call} slug={place.slug} locale={locale} className={cn(INFO_ROW,rowBox)}><InfoRowBody icon={<Phone/>} label={t('Teléfono','Phone')} value={phone?.kind==='cr'?phone.display:undefined} link/></ActionButton></li>}
-    {wa&&<li className="max-lg:hidden"><ActionButton action={wa} slug={place.slug} locale={locale} className={cn(INFO_ROW,rowBox)}><InfoRowBody icon={<WhatsAppLogo className="h-5 w-5"/>} label="WhatsApp" link/></ActionButton></li>}
+    {call&&<li><ActionButton action={call} slug={place.slug} locale={locale} className={cn(INFO_ROW,rowBox)}><InfoRowBody icon={<Phone/>} label={t('Teléfono','Phone')} value={phone?.kind==='cr'?phone.display:undefined} link/></ActionButton></li>}
+    {wa&&<li><ActionButton action={wa} slug={place.slug} locale={locale} className={cn(INFO_ROW,rowBox)}><InfoRowBody icon={<WhatsAppLogo className="h-5 w-5"/>} label="WhatsApp" value={waNumber(wa.href)} link/></ActionButton></li>}
    </>}
    rows={[
     ...(website?[{key:'website',label:t('Sitio web','Website'),href:website,value:shortUrl(website),icon:<Globe/>,rel:'noopener noreferrer nofollow',attrs:{'data-place-row':'website'}}]:[]),
