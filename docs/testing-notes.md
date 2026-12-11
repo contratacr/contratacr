@@ -1798,3 +1798,6 @@ Probar en iPhone (Safari), en test:
 
 ## Herramientas en el panel (2026-12-11)
 - ContrataCR Pro es una sola fila que entra directo a Pro; sus secciones están adentro de Pro.
+
+## Cómo se ofrece Pro (2026-12-11)
+- En Herramientas la fila dice «Administrar mi negocio» · «Clientes, cotizaciones, facturas y citas. Gratis con ContrataCR Pro.» Adentro se sigue llamando ContrataCR Pro.

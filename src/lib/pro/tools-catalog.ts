@@ -64,6 +64,9 @@ export function proToolGroups(en: boolean): ToolsGroup[] {
 export const PRO_OPEN_BUTTON = "flex min-h-12 w-full items-center justify-center rounded-full bg-[#0083b0] px-4 py-2 text-center text-[15px] font-bold leading-5 text-white";
 export const PRO_TOOLS_HEADING = { es: "ContrataCR Pro", en: "ContrataCR Pro" } as const;
 export const PRO_TOOLS_SUB = { es: "Herramientas para su negocio", en: "Tools for your business" } as const;
+/** The entry row says what it does, not a product name (owner 2026-12-11): «Pro» alone sounds paid and says nothing. */
+export const PRO_ROW_TITLE = { es: "Administrar mi negocio", en: "Run my business" } as const;
+export const PRO_ROW_SUB = { es: "Clientes, cotizaciones, facturas y citas. Gratis con ContrataCR Pro.", en: "Clients, quotes, invoices and appointments. Free with ContrataCR Pro." } as const;
 
 // Same row as «Mi panel»: separate rounded rows, the improved icon, name that wraps (never cut), chevron.
 export const TOOLS_ROW = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]";
