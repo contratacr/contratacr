@@ -1756,3 +1756,8 @@ Revisar en celular; en computadora no debe cambiar nada.
 
 ## Cerrar sesión en el panel (2026-12-11)
 - Ya no es una tarjeta como las secciones: va centrado, abajo, como «Cerrar sesión».
+## 2026-12-11 · Otra ronda de logos (solo test)
+- 969 negocios más con logo (total 4380). Principales: CEN-CINAI, sucursales de Correos, Cosechas, Burger King, Tribunales de Justicia, Farmacia Sucre, Ekono, Fraiche, El Verdugo, El Lagar, Súper Baterías.
+- Las sucursales con nombre de lugar («Gollo Liberia») toman el logo de su cadena (lista `PREFIX` en `logo-chains.mjs`).
+- El script acepta SVG y GIF del encabezado del sitio, y una imagen exacta por cadena (`image`, con `bg` si el logo es blanco).
+- Probar: buscar «CEN CINAI», «Burger King», «Gollo», «Fraiche» y «Lafise»; el logo se ve completo y es el de ese negocio.

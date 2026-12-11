@@ -1,10 +1,6 @@
 {
  "keys": {
   "chain:cathay": "ilegible",
-  "chain:ekono": "logo de otra marca (Cocobolo)",
-  "chain:epa": "logo de otra marca (Lanco)",
-  "chain:liberty": "logo de un colegio, no de la operadora",
-  "chain:maxi-pali": "mascota sin nombre de la marca",
   "chain:sur-color": "ícono dudoso de otra razón social",
   "qid:Q1025921": "es una foto",
   "qid:Q24939079": "marca dudosa en Costa Rica (Max)",
@@ -51,9 +47,30 @@
   "site:surferfactory.com": "texto recortado",
   "site:todomascotascr.com": "texto recortado",
   "site:villaitaliacr.com": "es una foto",
-  "site:ylangylangbeachresort.com": "es una foto"
+  "site:ylangylangbeachresort.com": "es una foto",
+  "chain:maxi-pali": "mascota sin nombre de la marca",
+  "site:adventure-inn.com": "casi invisible",
+  "site:lagunavistavillas.com": "logo de otra empresa",
+  "site:mangomono.com": "texto incompleto",
+  "site:divanjunglelodge.com": "dudoso",
+  "site:ecolirios.com": "letras perdidas sobre blanco",
+  "site:unosportscr.com": "icono de WhatsApp",
+  "site:lasnubes.ed.cr": "imagen genérica",
+  "site:tacacori.com": "logo incompleto",
+  "site:playanegra.cr": "es una foto recortada",
+  "site:royalcorin.com": "dudoso",
+  "site:crpuravida.com": "es un anuncio con teléfono",
+  "site:sarapiquis.com": "el sitio es de otra marca (Aranwa)",
+  "site:casa-merlin.com": "casi invisible",
+  "site:brittcafebakery.com": "letras perdidas sobre blanco",
+  "site:isla-venado-gardens.com": "es una ilustración, no un logo"
  },
- "sha256": {},
+ "sha256": {
+  "293c2a92261faffd86f5b3fd50ed2af0231fbfab7a63265998aef8105a118e8b": "logo de otra marca (Cocobolo) (chain:ekono)",
+  "7284bb55270c037e2375c313351cb71b93ecfa32fc71975fd7b6cf8dc52a2b2b": "logo de otra marca (Lanco) (chain:epa)",
+  "b6f95d4fe137912d1223de4f0899918b254f33e2081d4014663a4d482d12fc11": "mascota sin nombre de la marca (chain:maxi-pali)",
+  "0aa47fe9f02e13be678dd1d732c36b9dd333bfaf514398c44ea39718bdf2ad90": "logo de un colegio, no de la operadora (chain:liberty)"
+ },
  "slugs": {
   "bmw-6f94a5": "puede ser un taller independiente",
   "taller-nissan-a8b7d3": "taller independiente, no la marca",

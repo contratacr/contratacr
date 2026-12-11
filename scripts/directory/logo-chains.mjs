@@ -1,7 +1,8 @@
 // National chains whose branches get ONE logo (scripts/directory/logos.mjs). A place joins a chain only when its
 // normalized name is EXACTLY one of `names` and its section is one of `v` (or its OSM brand:wikidata is `qid`).
 // `qid`: the logo is Wikidata P154 (Wikimedia Commons). `site`: the chain's own website, used when there is no P154
-// (always, with `ownSiteOnly`). `file`: a Commons file picked by hand.
+// (always, with `ownSiteOnly`). `file`: a Commons file picked by hand. `image`: an exact logo URL on the chain's own
+// website (SVG/GIF accepted), with `bg` when it is a white logo.
 // Every chain logo is checked by eye before applying; a wrong one goes to logo-rejects.json.
 export const CHAINS=[
  // Banks and finance
@@ -12,7 +13,7 @@ export const CHAINS=[
  {id:'promerica',site:'promerica.fi.cr',v:['banking'],names:['banco promerica','promerica','banco promerica de costa rica','cajero automatico banco promerica de costa rica s a','cajero automatico banco promerica']},
  {id:'davivienda',qid:'Q5242054',site:'davivienda.cr',v:['banking'],names:['davivienda','banco davivienda']},
  {id:'scotiabank',qid:'Q451476',file:'Scotiabank logo.svg' /* its Wikidata P154 is the French logo */,v:['banking'],names:['scotiabank']},
- {id:'lafise',site:'lafise.com',v:['banking'],names:['banco lafise','lafise']},
+ {id:'lafise',bg:'#00573f',image:'https://www.lafise.com/main/web-resources/templates/cdn/esmeralda/imagenes/logo-grupo-lafise.svg',site:'lafise.com',v:['banking'],names:['banco lafise','lafise']},
  {id:'bct',site:'bancobct.com',v:['banking'],names:['banco bct']},
  {id:'improsa',site:'grupoimprosa.com',v:['banking'],names:['banco improsa']},
  {id:'cathay',site:'bancocathay.com',v:['banking'],names:['banco cathay']},
@@ -28,7 +29,7 @@ export const CHAINS=[
  {id:'western-union',qid:'Q861042',v:['banking'],names:['western union']},
  // Supermarkets and convenience
  {id:'pali',qid:'Q1064887',ownSiteOnly:true /* its Commons file is Walmart's corporate logo */,site:'pali.co.cr',v:['grocery','convenience','retail'],names:['pali']},
- {id:'maxi-pali',qid:'Q3365858',site:'maxipali.co.cr',v:['grocery','convenience','retail'],names:['maxi pali','maxipali']},
+ {id:'maxi-pali',image:'https://bodegacr.vtexassets.com/assets/vtex.file-manager-graphql/images/a0702460-0ef6-4229-a043-205b7e14d9b1___e839333af8652e1fb779b647b5e69d82.svg',qid:'Q3365858',site:'maxipali.co.cr',v:['grocery','convenience','retail'],names:['maxi pali','maxipali']},
  {id:'masxmenos',site:'masxmenos.cr',v:['grocery','convenience'],names:['mas x menos','masxmenos']},
  {id:'walmart',qid:'Q483551',site:'walmart.co.cr',v:['grocery','retail'],names:['walmart']},
  {id:'megasuper',site:'megasuper.com',v:['grocery','convenience'],names:['mega super','megasuper']},
@@ -41,13 +42,13 @@ export const CHAINS=[
  {id:'mayca',site:'mayca.com',v:['grocery','convenience','food_shop'],names:['mayca','autoservicio mayca']},
  // Pharmacies, opticians, labs
  {id:'fischel',site:'fischelenlinea.com',v:['pharmacy'],names:['fischel','farmacia fischel','farmacias fischel']},
- {id:'sucre',site:'sucreenlinea.com',v:['pharmacy'],names:['sucre','farmacia sucre']},
+ {id:'sucre',image:'https://sucreenlinea.com/static/version1796689209/frontend/Kalicr/sucre/es_CR/images/logo.svg',site:'sucreenlinea.com',v:['pharmacy'],names:['sucre','farmacia sucre']},
  {id:'la-bomba',site:'farmacialabomba.com',v:['pharmacy'],names:['la bomba','farmacia la bomba']},
  {id:'chavarria',site:'farmaciachavarria.com',v:['pharmacy'],names:['farmacia chavarria']},
  {id:'farmavalue',site:'farmavalue.com',v:['pharmacy'],names:['farmavalue','farmacia farmavalue']},
  {id:'opticas-vision',site:'opticasvision.co.cr',v:['health','retail'],names:['opticas vision','optica vision']},
- {id:'opticas-munkel',site:'opticasmunkel.com',v:['health','retail'],names:['opticas munkel']},
- {id:'asembis',site:'asembis.org',v:['health'],names:['asembis']},
+ {id:'opticas-munkel',image:'https://munkel.cr/wp-content/uploads/2025/08/cropped-Favicon-Munkel-270x270.png',site:'opticasmunkel.com',v:['health','retail'],names:['opticas munkel']},
+ {id:'asembis',image:'https://asembis.org/assets/img/favicon.svg',site:'asembis.org',v:['health'],names:['asembis']},
  {id:'labin',site:'labinlab.com',v:['health'],names:['labin','laboratorios labin','laboratorio labin']},
  {id:'smart-fit',site:'smartfit.cr',v:['fitness'],names:['smart fit','smartfit']},
  // Fuel
@@ -60,24 +61,24 @@ export const CHAINS=[
  {id:'ready-pizza',site:'readypizza.com',v:['restaurant'],names:['ready pizza']},
  {id:'rosti',site:'rosti.cr',v:['restaurant'],names:['rosti']},
  {id:'spoon',site:'spooncr.com',v:['restaurant','cafe_bar'],names:['spoon']},
- {id:'cosechas',qid:'Q128305751',v:['restaurant','cafe_bar'],names:['cosechas']},
+ {id:'cosechas',image:'https://cosechas.com/wp-content/uploads/2021/10/cropped-Iso-Cosechas-180x180.png',qid:'Q128305751',v:['restaurant','cafe_bar'],names:['cosechas']},
  {id:'mcdonalds',qid:'Q38076',v:['restaurant'],names:['mcdonald s','mcdonalds']},
  {id:'subway',qid:'Q244457',site:'subwaycostarica.com',v:['restaurant'],names:['subway']},
  {id:'kfc',qid:'Q524757',v:['restaurant'],names:['kfc']},
  {id:'pizza-hut',qid:'Q191615',v:['restaurant'],names:['pizza hut']},
  {id:'papa-johns',qid:'Q2759586',v:['restaurant'],names:['papa john s','papa johns']},
  {id:'taco-bell',qid:'Q752941',v:['restaurant'],names:['taco bell']},
- {id:'burger-king',qid:'Q177054',site:'bkcostarica.com',v:['restaurant'],names:['burger king']},
+ {id:'burger-king',file:'Burger King 2020.svg',qid:'Q177054',site:'bkcostarica.com',v:['restaurant'],names:['burger king']},
  {id:'quiznos',qid:'Q1936229',v:['restaurant'],names:['quiznos']},
  {id:'little-caesars',qid:'Q1393809',v:['restaurant'],names:['little caesars']},
  {id:'dominos',qid:'Q839466',v:['restaurant'],names:['domino s','dominos','domino s pizza']},
- {id:'popeyes',qid:'Q1330910',v:['restaurant'],names:['popeyes']},
+ {id:'popeyes',file:'Logo of Popeyes Louisiana Kitchen.svg',qid:'Q1330910',v:['restaurant'],names:['popeyes']},
  {id:'starbucks',qid:'Q37158',site:'starbucks.co.cr',v:['cafe_bar','restaurant'],names:['starbucks']},
  {id:'dunkin',qid:'Q847743',v:['cafe_bar','restaurant'],names:['dunkin','dunkin donuts']},
  // Stores, telecom, services
  {id:'gollo',site:'gollo.com',v:['retail'],names:['gollo','tiendas gollo','almacenes gollo']},
  {id:'monge',site:'tiendamonge.com',v:['retail'],names:['monge','importadora monge','tienda monge']},
- {id:'ekono',site:'tiendasekono.com',v:['retail'],names:['ekono','tiendas ekono']},
+ {id:'ekono',image:'https://www.tiendasekono.com/static/version1795147843/frontend/Omnipro/Ekono_Theme/es_CR/images/logo.svg',site:'tiendasekono.com',v:['retail'],names:['ekono','tiendas ekono']},
  {id:'artelec',site:'artelec.cr',v:['retail'],names:['artelec']},
  {id:'curacao',site:'lacuracaonline.com',v:['retail'],names:['la curacao']},
  {id:'libreria-internacional',site:'libreriainternacional.com',v:['retail'],names:['libreria internacional']},
@@ -85,16 +86,16 @@ export const CHAINS=[
  {id:'super-salon',site:'supersalon.com',v:['retail','beauty'],names:['super salon']},
  {id:'extreme-tech',site:'extremetechcr.com',v:['retail'],names:['extreme tech']},
  {id:'intelec',site:'intelec.co.cr',v:['retail'],names:['intelec']},
- {id:'epa',site:'cr.epaenlinea.com',v:['hardware','retail'],names:['epa','ferreteria epa']},
- {id:'el-lagar',site:'ellagar.com',v:['hardware'],names:['el lagar','ferreteria el lagar']},
+ {id:'epa',image:'https://cr.epaenlinea.com/cdn/shop/files/Estencil_RGB.svg?v=1792069441',site:'cr.epaenlinea.com',v:['hardware','retail'],names:['epa','ferreteria epa']},
+ {id:'el-lagar',image:'https://www.ellagar.com/SERV_ADMIN_FILES/Archivos/Imagenes/Parametro/Suc_1/LOGO%20LAGAR.png',site:'ellagar.com',v:['hardware'],names:['el lagar','ferreteria el lagar']},
  {id:'colono',site:'colonoconstruccion.com',v:['hardware'],names:['almacen el colono','el colono','colono construccion','el colono construccion']},
  {id:'pinturas-sur',site:'gruposur.com',v:['hardware'],names:['pinturas sur']},
  {id:'ice',qid:'Q3431114',site:'grupoice.com',v:['retail','government'],names:['agencia ice','ice']},
- {id:'kolbi',site:'kolbi.cr',v:['retail'],names:['kolbi','tienda kolbi','agencia kolbi']},
+ {id:'kolbi',file:'Logo Kolbi.svg',site:'kolbi.cr',v:['retail'],names:['kolbi','tienda kolbi','agencia kolbi']},
  {id:'claro',qid:'Q1770208',site:'claro.cr',v:['retail'],names:['claro']},
- {id:'liberty',site:'liberty.cr',v:['retail'],names:['liberty']},
+ {id:'liberty',file:'Liberty Costa Rica logo.svg',site:'liberty.cr',v:['retail'],names:['liberty']},
  {id:'correos',qid:'Q5172894',site:'correos.go.cr',v:['government','retail'],names:['correos de costa rica']},
- {id:'aya',site:'aya.go.cr',v:['government'],names:['agencia aya','aya']},
+ {id:'aya',file:'Logotipo del Instituto Costarricense de Acueductos y Alcantarillados (AyA), vigente desde 2011.png',site:'aya.go.cr',v:['government'],names:['agencia aya','aya']},
  {id:'dekra',site:'dekra.cr',v:['auto_services'],names:['dekra']},
  // Found by web search (2026-12-10 second round)
  {id:'opticas-jimenez',site:'opticasjimenez.com',v:['health','retail'],names:['optica jimenez','opticas jimenez']},
@@ -104,7 +105,7 @@ export const CHAINS=[
  {id:'adoc',site:'cr.tiendasadoc.com',v:['retail'],names:['adoc']},
  {id:'ishop',site:'cr.tiendasishop.com',v:['retail'],names:['ishop']},
  {id:'lanco',site:'lancopaints.com',v:['hardware','retail'],names:['lanco']},
- {id:'totto',site:'cr.totto.com',v:['retail'],names:['totto']},
+ {id:'totto',file:'Totto.png',site:'cr.totto.com',v:['retail'],names:['totto']},
  {id:'icon',site:'icon.co.cr',v:['retail'],names:['icon']},
  {id:'giacomin',site:'giacomincr.com',v:['cafe_bar','restaurant','food_shop'],names:['giacomin']},
  {id:'hospital-metropolitano',site:'metropolitanocr.com',v:['health'],names:['hospital metropolitano']},
@@ -116,6 +117,35 @@ export const CHAINS=[
  {id:'caja-de-ande',site:'cajadeande.fi.cr',v:['banking'],names:['caja de ande']},
  {id:'clinica-biblica',site:'clinicabiblica.com',v:['health'],names:['hospital clinica biblica']},
  {id:'siman',site:'cr.siman.com',v:['retail'],names:['siman']},
+ // Third round (2026-12-11): `image` is the logo file on the chain's own website, `bg` the header colour behind a white one.
+ {id:'cen-cinai',image:'https://www.cen-cinai.go.cr/wp-content/uploads/2019/05/Logo-CEN-CINAI-scaled-1.png',v:['education','health','government'],names:['cen cinai']},
+ {id:'poder-judicial',file:'Logo Poder Judicial Costa Rica.svg',v:['government'],names:['tribunales de justicia','poder judicial']},
+ {id:'mtss',file:'MTSS logo.png',v:['government'],names:['oficina mtss','ministerio de trabajo y seguridad social']},
+ {id:'verdugo',image:'https://www.verdugotienda.com/static/version1796959648/frontend/Omnipro/monge_base_child_verdugo/es_CR/images/logo.svg',v:['retail'],names:['el verdugo','verdugo','tiendas el verdugo','tienda el verdugo']},
+ {id:'super-baterias',image:'https://www.superbaterias.com/wp-content/uploads/2024/01/Logo.png',v:['auto_services','retail'],names:['super baterias']},
+ {id:'almacenes-el-rey',image:'https://almaceneselrey.com/static/frontend/Kalicr/m3-theme/es_CR/images/new-logo.png',v:['retail'],names:['almacenes el rey','almacen el rey']},
+ {id:'extremos',image:'https://extremos.cr/cdn/shop/t/2/assets/extremos-wordmark-rojo.png',v:['retail'],names:['extremos','tienda extremos']},
+ {id:'fraiche',image:'https://fraiche.co.cr/wp-content/uploads/2025/07/Logo-Fraiche-Blanco-2-e1753383710414.png',bg:'#111111',v:['retail','beauty','convenience'],names:['fraiche','perfumes fraiche']},
+ {id:'tava',image:'https://tavacr.com/shared/assets/img/logo-tava.png',v:['restaurant'],names:['pizza y almuerzo tava','tava','tava pizza lunch']},
+ {id:'prispan',site:'prispan.com',image:'https://prispan.com/cr/wp-content/uploads/2026/09/cropped-logo-prispan-270x270.png',v:['cafe_bar','restaurant','food_shop'],names:['prispan','panaderia y cafeteria prispan']},
+ {id:'trigo-miel',image:'https://cdn.mer-cat.com/trigomiel/img/settings/trigo_logo_1779125683wll1Om.png',v:['cafe_bar'],names:['trigo miel','trigo y miel']},
+ {id:'peperonnis',image:'https://cdn.mer-cat.com/peperonnisexpress/img/settings/logo_385x385__1791462466KJ0O3v.png',v:['restaurant'],names:['peperonni s express','peperonnis express']},
+ {id:'tico-burguesas',image:'https://ticoburguesas.com/img/logo.webp',v:['restaurant'],names:['tico burguesas']},
+ {id:'diane-geordi',image:'https://dianeandgeordi.cr/cdn/shop/files/Logo-Diane-_-Geordi-NEGRO_360x.png?v=1703004355',v:['retail'],names:['diane geordi','diane and geordi']},
+ {id:'decasa',image:'https://www.decasa.cr/wp-content/uploads/2017/09/cropped-AF-Logo-DeCasa-01-1-300x300.png',v:['retail'],names:['decasa']},
+ {id:'metrokilos',image:'https://static.wixstatic.com/media/d09df7_366a95b84229463584ebdff70c4b3c98.jpg/v1/fill/w_192%2Ch_192%2Clg_1%2Cusm_0.66_1.00_0.01/d09df7_366a95b84229463584ebdff70c4b3c98.jpg',v:['retail'],names:['metrokilos']},
+ {id:'zyoncorp',image:'https://www.zyoncorp.com/cdn/shop/files/Logo-Zyoncorp-Blanco-Mailchimp_ce5aba36-9895-45e9-828a-652c849f7b84_390x.gif?v=1676367451',bg:'#111111',v:['retail'],names:['zyoncorp']},
+ {id:'crispy-churros',image:'https://static.wixstatic.com/media/a665b1_dc442de3789543bd89c13ddf1f731a5a~mv2.png/v1/fill/w_600,h_600,al_c,q_85/LOGO-CRISPY%20CHURROS.png',v:['cafe_bar','restaurant'],names:['crispy churros']},
+ {id:'dos-pinos',file:'Logo Dos Pinos.svg',v:['retail','food_shop'],names:['almacen agroveterinario dos pinos']},
+ {id:'skechers',qid:'Q2945643',file:'Skechers.svg',v:['retail'],names:['skechers']},
+ {id:'tommy',qid:'Q634881',file:'Tommy Hilfiger logo.svg',v:['retail'],names:['tommy hilfiger']},
+ {id:'steren',qid:'Q5829102',file:'Logo de Steren.svg',v:['retail'],names:['steren']},
+ {id:'bath-body-works',qid:'Q810773',file:'Bath & Body Works stacked logo.svg',v:['retail','beauty'],names:['bath body works']},
+ {id:'puma',qid:'Q7203029',file:'Puma-logo-(text).svg',v:['retail'],names:['puma']},
+ {id:'outback',qid:'Q1064893',file:'OutbackLogo.png',v:['restaurant'],names:['outback steakhouse','outback']},
 ];
+/** Chains whose branches are also named «<chain> <town>» in OSM («Gollo Liberia»): for these, in their own section,
+ *  a name that STARTS with one of the chain's names joins too. Only distinctive names. */
+export const PREFIX=new Set(['banco-nacional','banco-popular','bac','scotiabank','coopealianza','coopenae','pali','maxi-pali','masxmenos','megasuper','auto-mercado','fresh-market','ampm','fischel','sucre','la-bomba','chavarria','opticas-vision','delta','pops','pollolandia','cosechas','subway','pizza-hut','starbucks','gollo','monge','ekono','artelec','el-lagar','colono','colono-agropecuario','pinturas-sur','correos','dekra','adoc','cen-cinai','poder-judicial','mtss','verdugo','fraiche']);
 /** Brand Q-ids seen in OSM that are never applied (mistagged in Costa Rica). */
 export const QID_DENY=new Set(['Q27618271' /* BW-Bank, a German bank */]);

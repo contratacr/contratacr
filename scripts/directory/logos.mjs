@@ -21,7 +21,7 @@ import {gunzipSync,inflateSync,brotliDecompressSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 import {homedir,tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {CHAINS,QID_DENY} from './logo-chains.mjs';
+import {CHAINS,QID_DENY,PREFIX} from './logo-chains.mjs';
 
 export const USER_AGENT='ContrataCR-directory/1.0 (generic contact)';
 const BUCKET='dir-logos',SOURCE='logo-import',SIZE=256,MIN_PX=96;
@@ -88,6 +88,20 @@ export function headerLogos(html,base){
  for(const m of html.matchAll(/<img\s[^>]*>/gi)){
   const t=m[0];if(!/logo/i.test(`${attr(t,'class')} ${attr(t,'id')} ${attr(t,'alt')} ${attr(t,'src')}`))continue;
   try{const u=new URL(attr(t,'data-src')||attr(t,'src'),base);if(u.protocol==='https:'&&!/\.svg(\?|$)/i.test(u.href))out.push({url:u.href,method:'header-logo'});}catch{/* not a URL */}
+  if(out.length>=3)break;
+ }
+ return out;
+}
+/** The theme's own header logo, for a business's website: an <img> with a theme's «this is our logo» class, or one whose
+ *  alt/file says «logo» AND names the business (never a bare «logo»: those are often partners or card brands). SVG too. */
+export function ownLogos(html,base,name){
+ const out=[],words=distinctive(name??'').filter(w=>w.length>=4);
+ for(const m of html.matchAll(/<img\s[^>]*>/gi)){
+  const t=m[0],src=attr(t,'data-lazy-src')||attr(t,'data-src')||attr(t,'src');if(!src||src.startsWith('data:'))continue;
+  const own=/(^|\s)(custom-logo|site-logo|header__logo[\w-]*|logo__img|normal-logo|default-logo)(\s|$)/i.test(attr(t,'class')??'');
+  const said=fold(`${attr(t,'alt')} ${src.split('?')[0].split('/').pop()}`);
+  if(!own&&!(said.includes('logo')&&words.some(w=>said.replace(/ /g,'').includes(w))))continue;
+  try{const u=new URL(src.replace(/&amp;/g,'&'),base);if(u.protocol==='https:'&&!out.some(o=>o.url===u.href))out.push({url:u.href,method:'header-logo'});}catch{/* not a URL */}
   if(out.length>=3)break;
  }
  return out;
@@ -162,6 +176,7 @@ async function safeGet(url,{max,accept}){
 // ── Images ─────────────────────────────────────────────────────────────────────────────────────────────────
 export function imageType(b){
  if(b.length<24)return null;
+ if(b.toString('ascii',0,4)==='GIF8')return 'gif';
  if(b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])))return 'png';
  if(b[0]===0xff&&b[1]===0xd8&&b[2]===0xff)return 'jpeg';
  if(b.toString('ascii',0,4)==='RIFF'&&b.toString('ascii',8,12)==='WEBP')return 'webp';
@@ -180,6 +195,25 @@ export function pngFromIco(b){
  return best;
 }
 let sharp;
+export const isSvg=b=>/^\s*(<\?xml[^>]*>\s*)?(<!--[\s\S]*?-->\s*)*(<!DOCTYPE[^>]*>\s*)?<svg[\s>]/i.test(b.toString('utf8',0,2000).replace(/^\uFEFF/,''));
+/** SVG and GIF (first frame) become a PNG before the same checks; other formats pass through. */
+async function raster(bytes,bg){
+ if(isSvg(bytes)){
+  const m=await sharp(bytes).metadata(),long=Math.max(m.width??0,m.height??0)||300;
+  bytes=await sharp(bytes,{density:Math.min(2400,Math.max(72,Math.round(72*600/long)))}).resize(600,600,{fit:'inside'}).png().toBuffer();
+ }else if(imageType(bytes)==='gif')bytes=await sharp(bytes).png().toBuffer();
+ // A white logo drawn for a dark header: put its own header colour behind it.
+ if(bg)bytes=await sharp(bytes).flatten({background:bg}).extend({top:24,bottom:24,left:24,right:24,background:bg}).png().toBuffer();
+ return bytes;
+}
+/** One image picked by hand on the chain's own website (logo-chains.mjs `image`). */
+async function fromImage(url,{bg,page,cache}){
+ const r=await safeGet(url,{max:MAX_IMAGE,accept:'image/svg+xml,image/png,image/jpeg,image/webp,image/*;q=0.5'});
+ const n=await normalizeLogo(await raster(r.body,bg),{chain:true});
+ if(n.reason)return{reason:n.reason};
+ writeFileSync(join(cache,'img',n.sha256+'.png'),n.png);
+ return{sha256:n.sha256,look:n.look,imageUrl:url.slice(0,600),sourceUrl:(page??new URL(url).origin+'/').slice(0,500),method:'chain-image'};
+}
 /** Validated, normalized logo: 256 px PNG on white, contained (never cropped). {reason} when it is not usable. */
 export async function normalizeLogo(bytes,{chain=false}={}){
  let type=imageType(bytes);
@@ -221,22 +255,23 @@ export async function normalizeLogo(bytes,{chain=false}={}){
 
 // ── Sources ────────────────────────────────────────────────────────────────────────────────────────────────
 /** Logo of a home page: {sha256, look, imageUrl, sourceUrl, method, title} or {reason}. */
-async function fromWebsite(site,{chain,cache}){
+async function fromWebsite(site,{chain,cache,name}){
  let page=null,err=null;
  for(const h of [...new Set([site.fullHost??site.host,'www.'+site.host,site.host])]){
   try{page=await safeGet(`https://${h}/`,{max:MAX_HTML,accept:'text/html'});break;}catch(e){err=e;if(/HTTP (401|403|429)|too big/.test(e.message))break;}
  }
  if(!page)return{reason:'unreachable',error:String(err?.message??err).slice(0,80)};
+ if(/(^|\.)perfdrive\.com$/.test(new URL(page.url).hostname))return{reason:'bot wall'};
  if(!/text\/html|application\/xhtml/i.test(page.headers['content-type']??''))return{reason:'not html'};
  const html=page.body.toString('utf8'),title=pageTitle(html).slice(0,200),final=new URL(page.url).hostname.replace(/^www\./,'');
  if(/domain (is )?for sale|parked|this domain|dominio en venta|account suspended|cuenta suspendida|coming soon|index of \//i.test(title))return{reason:'parked',title};
  let reason='no logo';
- for(const c of [...logoCandidates(html,page.url),...(chain?headerLogos(html,page.url):[])]){
+ for(const c of [...logoCandidates(html,page.url),...ownLogos(html,page.url,name),...(chain?headerLogos(html,page.url):[])]){
   if(/(wp-includes|w-logo-blue|wp-admin|parastorage\.com|\/wix|squarespace.*default|godaddy|shopify.*default|default[-_]?(favicon|icon|logo))/i.test(c.url))continue;
   if(BLOCKED.test(new URL(c.url).hostname))continue;
   try{
    const r=await safeGet(c.url,{max:MAX_IMAGE,accept:'image/png,image/jpeg,image/webp,image/*;q=0.5'});
-   const n=await normalizeLogo(r.body,{chain});
+   const n=await normalizeLogo(c.method==='header-logo'&&(isSvg(r.body)||imageType(r.body)==='gif')?await raster(r.body):r.body,{chain});
    if(n.reason){reason=n.reason;continue;}
    writeFileSync(join(cache,'img',n.sha256+'.png'),n.png);
    return{sha256:n.sha256,look:n.look,imageUrl:c.url.slice(0,600),sourceUrl:page.url.slice(0,500),method:c.method,title,final};
@@ -304,7 +339,10 @@ export function planPlaces(places,research={}){
   if(file){plan.push({p,key:'file:'+file,file,via:'research'});continue;}
   let chain=byName.get(name);if(chain&&!chain.v.includes(p.vertical_id))chain=null;
   if(!chain&&q&&byQid.has(q)&&byQid.get(q).v.includes(p.vertical_id))chain=byQid.get(q);
-  if(chain){plan.push({p,key:'chain:'+chain.id,chain,via:byName.get(name)===chain?'name':'brand'});continue;}
+  // «Gollo Liberia»: the longest chain name the place's name starts with («colono agropecuario» before «el colono»).
+  let branch=false;
+  if(!chain){let best=0;for(const c of CHAINS){if(!PREFIX.has(c.id)||!c.v.includes(p.vertical_id))continue;for(const n of c.names)if(n.length>=4&&n.length>best&&name.startsWith(n+' ')){best=n.length;chain=c;branch=true;}}}
+  if(chain){plan.push({p,key:'chain:'+chain.id,chain,via:branch||byName.get(name)===chain?'name':'brand'});continue;}
   let qid=tagged.get(p.id);
   if(!qid){const m=learned.get(name+'|'+p.vertical_id);if(m&&m.size===1&&[...m.values()][0]>=2)qid=[...m.keys()][0];}
   if(qid){plan.push({p,key:'qid:'+qid,qid,via:tagged.has(p.id)?'brand':'name'});continue;}
@@ -397,6 +435,7 @@ async function main(){
   for(const x of chainTodo){
    const q=x.chain?.qid??x.qid;let r={reason:'no P154'};
    const own=x.file??x.chain?.file;
+   if(x.chain?.image){try{r=await fromImage(x.chain.image,{bg:x.chain.bg,cache});}catch(e){r={reason:'image '+e.message};}save(x.key,{...r,qid:q??null,chain:x.chain.id});console.log(' ',x.key,r.sha256?r.method:r.reason);continue;}
    for(const name of own?[own]:x.chain?.ownSiteOnly?[]:p154.get(q)??[]){try{r=await fromCommons(name,{cache});}catch(e){r={reason:'commons '+e.message};}if(r.sha256)break;}
    if(!r.sha256&&x.chain?.site){const w=await fromWebsite({host:x.chain.site},{chain:true,cache});if(w.sha256)r=w;else r={reason:`${r.reason}; site ${w.reason}`};}
    save(x.key,{...r,qid:q??null,chain:x.chain?.id??null});console.log(' ',x.key,r.sha256?r.method:r.reason);
@@ -406,7 +445,7 @@ async function main(){
  const websites=()=>Promise.all(Array.from({length:12},async()=>{
   while(i<siteTodo.length){
    const x=siteTodo[i++];let r;
-   try{r=await fromWebsite(x.site,{chain:false,cache});}catch(e){r={reason:'error '+String(e.message).slice(0,80)};}
+   try{r=await fromWebsite(x.site,{chain:false,cache,name:x.p.name});}catch(e){r={reason:'error '+String(e.message).slice(0,80)};}
    save(x.key,r);if(++done%100===0)console.log(`  sitios ${done}/${siteTodo.length}`);
   }
  }));
