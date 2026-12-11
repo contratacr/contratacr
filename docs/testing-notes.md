@@ -1762,6 +1762,13 @@ Revisar en celular; en computadora no debe cambiar nada.
 - El script acepta SVG y GIF del encabezado del sitio, y una imagen exacta por cadena (`image`, con `bg` si el logo es blanco).
 - Probar: buscar «CEN CINAI», «Burger King», «Gollo», «Fraiche» y «Lafise»; el logo se ve completo y es el de ese negocio.
 
+## 2026-12-11 · Cuarta ronda de logos (solo test)
+- 2483 negocios más con logo (total 6863). Instituciones con su propio logo en cada oficina: EBAIS, clínicas, hospitales y sucursales de la CCSS; delegaciones de la Fuerza Pública; supervisiones y direcciones regionales del MEP; agencias del MAG; centros del INA y de la UNED; oficinas del MOPT y del Ministerio de Salud; juzgados (Poder Judicial). También Starbucks, Maxi Palí (logo verde), Rosti, Lanco, Mayca y 60 municipalidades (sitio oficial según Wikidata).
+- Una oficina entra solo si OSM no dice que la opera otra entidad (un EBAIS de una cooperativa no lleva el logo de la CCSS). Los hospitales y clínicas entran por operador CCSS.
+- Sitios propios: se toma el primer logo del encabezado; `logo-research.json` › `ok` marca sitios revisados a mano. 20 logos descartados a ojo (`logo-rejects.json`).
+- Sin logo todavía (sitios con bloqueo o caídos): Palí, Musmanni, Pops, Pollolandia, Súper Salón, Delta, Coopealianza, Artelec, PANI, TSE.
+- Probar: buscar «EBAIS», «Delegación Policial», «Supervisión Escolar», «Maxi Palí», «Starbucks» y una municipalidad; el logo se ve completo y es el de esa institución o negocio.
+
 ## Horario de atención: fechas especiales (2026-12-11, migración 740)
 Requiere aplicar la 740 en test (workflow «Supabase migrations», target test). Sin ella la sección sigue como «Días libres y feriados».
 - [ ] Mi perfil → Horario de atención → «Fechas especiales»: elegir una fecha futura, «No atiendo» u «Horario distinto» (por defecto 8 am a 12 pm) → «Agregar fecha» → «Guardar horario». La lista muestra la fecha y su horario; la X la quita. Agregar otra vez la misma fecha la reemplaza.

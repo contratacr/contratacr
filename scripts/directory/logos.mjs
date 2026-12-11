@@ -481,7 +481,8 @@ async function main(){
    const root=x.site.path.replace(/\/(es|en|inicio|home|index\.(html?|php))?\/?$/i,'')==='';
    // For a researched site one distinctive word in the title is enough: the search already matched name and location.
    const byResearch=x.from==='research'&&distinctive(x.p.name).some(w=>w.length>=4&&fold(r.title??'').includes(w));
-   if(!byDomain&&!byResearch&&!(root&&titleMatchesName(x.p.name,r.title??''))){no('name does not match the site');continue;}
+   // `research.ok`: a person matched this place with its site and looked at the logo (logo-research.json).
+   if(!byDomain&&!byResearch&&!research.ok?.[x.p.slug]&&!(root&&titleMatchesName(x.p.name,r.title??''))){no('name does not match the site');continue;}
   }
   if(!['imported','unverified'].includes(x.p.verification_level)){no('claimed: the owner decides');continue;}
   accepted.push({...x,r});
