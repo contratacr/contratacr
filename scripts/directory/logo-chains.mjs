@@ -7,18 +7,18 @@
 // Every chain logo is checked by eye before applying; a wrong one goes to logo-rejects.json.
 export const CHAINS=[
  // Banks and finance
- {id:'banco-nacional',qid:'Q2917708',site:'bncr.fi.cr',v:['banking'],names:['banco nacional','banco nacional de costa rica','cajero automatico banco nacional','cajero automatico banco nacional de costa rica']},
- {id:'bcr',qid:'Q6951632',site:'bancobcr.com',v:['banking'],names:['bcr','banco de costa rica','banco bcr','cajero automatico bcr','cajero automatico banco de costa rica']},
- {id:'bac',qid:'Q5715556',site:'baccredomatic.com',v:['banking'],names:['bac','bac credomatic','bac san jose','banco bac san jose','cajero automatico bac credomatic','cajero automatico bac']},
- {id:'banco-popular',site:'bancopopular.fi.cr',v:['banking'],names:['banco popular','banco popular y de desarrollo comunal','cajero automatico banco popular']},
+ {id:'banco-nacional',qid:'Q2917708',site:'bncr.fi.cr',v:['banking'],names:['cajero automatico banco nacioanl','banco nacional','banco nacional de costa rica','cajero automatico banco nacional','cajero automatico banco nacional de costa rica']},
+ {id:'bcr',qid:'Q6951632',site:'bancobcr.com',v:['banking'],names:['cajero bcr','cajero automatico cajero bcr','bcr','banco de costa rica','banco bcr','cajero automatico bcr','cajero automatico banco de costa rica']},
+ {id:'bac',qid:'Q5715556',site:'baccredomatic.com',v:['banking'],names:['cajero atm bac','cajero automatico cajero bac credomatic','bac','bac credomatic','bac san jose','banco bac san jose','cajero automatico bac credomatic','cajero automatico bac']},
+ {id:'banco-popular',site:'bancopopular.fi.cr',v:['banking'],names:['cajero banco popular','banco popular','banco popular y de desarrollo comunal','cajero automatico banco popular']},
  {id:'promerica',site:'promerica.fi.cr',v:['banking'],names:['banco promerica','promerica','banco promerica de costa rica','cajero automatico banco promerica de costa rica s a','cajero automatico banco promerica']},
- {id:'davivienda',qid:'Q5242054',site:'davivienda.cr',v:['banking'],names:['davivienda','banco davivienda']},
+ {id:'davivienda',qid:'Q5242054',site:'davivienda.cr',v:['banking'],names:['cajero automatico davivienda','davivienda','banco davivienda']},
  {id:'scotiabank',qid:'Q451476',file:'Scotiabank logo.svg' /* its Wikidata P154 is the French logo */,v:['banking'],names:['scotiabank']},
  {id:'lafise',bg:'#00573f',image:'https://www.lafise.com/main/web-resources/templates/cdn/esmeralda/imagenes/logo-grupo-lafise.svg',site:'lafise.com',v:['banking'],names:['banco lafise','lafise']},
- {id:'bct',site:'bancobct.com',v:['banking'],names:['banco bct']},
+ {id:'bct',site:'bancobct.com',v:['banking'],names:['cajero automatico bct','banco bct']},
  {id:'improsa',site:'grupoimprosa.com',v:['banking'],names:['banco improsa']},
  {id:'cathay',site:'bancocathay.com',v:['banking'],names:['banco cathay']},
- {id:'grupo-mutual',site:'grupomutual.fi.cr',v:['banking'],names:['grupo mutual','mutual alajuela','grupo mutual alajuela la vivienda']},
+ {id:'grupo-mutual',site:'grupomutual.fi.cr',v:['banking'],names:['cajero automatico grupo mutual','grupo mutual','mutual alajuela','grupo mutual alajuela la vivienda']},
  {id:'mucap',site:'mucap.fi.cr',v:['banking'],names:['mucap']},
  {id:'coopealianza',site:'coopealianza.fi.cr',v:['banking'],names:['coopealianza']},
  {id:'coocique',site:'coocique.fi.cr',v:['banking'],names:['coocique']},
@@ -155,6 +155,25 @@ export const CHAINS=[
  {id:'ministerio-salud',image:'https://www.ministeriodesalud.go.cr/images/imagenes-nuevo-prototipo-ms/2026/logotipos-institucionales/img_nuevo_logo_ms.webp',v:['government','health'],operator:/^(ministerio de salud|ms)$/,names:['ministerio de salud'],prefixes:['ministerio de salud','area rectora de salud']},
  {id:'uned',image:'https://www.uned.ac.cr/themes/custom/uned/img/uned_logo_header_2025.svg',v:['education'],operator:/^(uned|universidad estatal a distancia)$/,names:['uned','universidad estatal a distancia'],prefixes:['uned','universidad estatal a distancia']},
  {id:'juzgados',file:'Logo Poder Judicial Costa Rica.svg',v:['government'],operator:/^poder judicial$/,names:[],prefixes:['juzgado']},
+ // Fifth round (2026-12-11): more institutions, each office with its own institution's logo (Commons P154 or the
+ // institution's own website). Universities only in education, by name start or OSM operator.
+ {id:'ucr',qid:'Q1305486',file:'Logo de la Universidad de Costa Rica.svg',v:['education'],operator:/^(ucr|universidad de costa rica)$/,names:['universidad de costa rica'],prefixes:['ucr'],byOperator:['education']},
+ {id:'una',qid:'Q31867',v:['education'],operator:/^(una|universidad nacional( de costa rica)?)$/,names:['universidad nacional','universidad nacional de costa rica'],prefixes:['una campus','una centro universitario','una estacion','una sede','universidad nacional campus','universidad nacional sede'],byOperator:['education']},
+ {id:'tec',qid:'Q5174858',file:'Firma TEC.svg',v:['education'],operator:/^(itcr|tec|instituto tecnologico de costa rica|tecnologico de costa rica)$/,names:['instituto tecnologico de costa rica','tecnologico de costa rica'],prefixes:['tec campus','tec centro academico','tec sede'],byOperator:['education']},
+ {id:'utn',file:'Logo Universidad Técinca Nacional (Costa Rica).svg',v:['education'],operator:/^(utn|universidad tecnica nacional)$/,names:['universidad tecnica nacional','utn'],prefixes:['utn','universidad tecnica nacional'],byOperator:['education']},
+ {id:'minae',qid:'Q6866896',image:'https://minae.go.cr/images/MINAELOGOTOP.png',v:['government'],operator:/^(minae|ministerio de ambiente y energia)$/,names:['minae','ministerio de ambiente y energia'],prefixes:['minae']},
+ {id:'inder',qid:'Q21573157',file:'Inder logo.jpg',v:['government'],operator:/^(inder|instituto de desarrollo rural)$/,names:['inder','instituto de desarrollo rural'],prefixes:['inder']},
+ {id:'imas',image:'https://www.imas.go.cr/themes/domo/img/imas-logo-vaciado-blue.svg',v:['government'],operator:/^(imas|instituto mixto de ayuda social)$/,names:['imas','instituto mixto de ayuda social'],prefixes:['imas','instituto mixto de ayuda social']},
+ {id:'registro-nacional',qid:'Q96370487',file:'Logo del Registro Nacional de Costa Rica.png',v:['government'],operator:/^registro nacional$/,names:['registro nacional','registro nacional de la propiedad','registro de propiedad intelectual','registro de placas'],prefixes:['registro nacional']},
+ {id:'ins',image:'https://www.grupoins.com/media/wsmfxorw/thumbnail_logos-ins-2025_fondo-claro_oficial-1.png',v:['health','government','auto_services'],operator:/^(ins|instituto nacional de seguros)$/,names:['ins','instituto nacional de seguros','ins avaluos'],prefixes:['ins','instituto nacional de seguros'],byOperator:['health']},
+ {id:'coopesana',image:'https://coopesana.com/inicio/wp-content/uploads/2019/04/web-1.png',v:['health'],operator:/^coopesana( r ?l)?$/,names:['coopesana'],prefixes:['coopesana'],byOperator:['health']},
+ // Fifth round: chains and colleges whose own website shows the logo (image picked by hand).
+ {id:'best-brands',image:'https://bestbrands.cr/cdn/shop/files/LOGO1.png?v=1749772754&width=600',v:['retail'],names:['best brands']},
+ {id:'decavisa',image:'https://decavisa.com/wp-content/uploads/2023/01/logo.png',v:['retail'],names:['decavisa']},
+ {id:'novillo-alegre',image:'https://usercontent.one/wp/www.restauranteelnovilloalegre.com/wp-content/uploads/logo-novillo-alegre_logo-novillo-horizontal-1.webp',bg:'#000000' /* theme-color of its site */,v:['restaurant'],names:['el novillo alegre','restaurante el novillo alegre']},
+ {id:'matsuri',image:'https://www.restaurantematsuri.com/images/matsuri_logo.png',bg:'#111111',v:['restaurant'],names:['matsuri','restaurante matsuri']},
+ {id:'la-fabbrica',image:'https://www.lafabbricapizzeria.com/images/cali-logo.png',v:['restaurant'],names:['la fabbrica','pizzeria la fabbrica']},
+ {id:'u-hispanoamericana',image:'https://uh.ac.cr/img/logoUh2026.png',bg:'#111111',v:['education'],names:['universidad hispanoamericana'],prefixes:['universidad hispanoamericana']},
 ];
 /** Chains whose branches are also named «<chain> <town>» in OSM («Gollo Liberia»): for these, in their own section,
  *  a name that STARTS with one of the chain's names joins too. Only distinctive names. */
