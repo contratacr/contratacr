@@ -765,7 +765,8 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
             {(quickFilters || countLabel) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {countLabel && <p className="min-w-0 flex-1 text-[13px] font-semibold text-[#162543]">{countLabel}{limpiar && <> · <Link href={limpiar.href} className="text-[#007fae] hover:underline">{limpiar.label}</Link></>}</p>}
+                {countLabel && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{countLabel}</p>}
+                {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{locale === "en" ? "Clear" : "Limpiar"}</Link>}
                 {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}

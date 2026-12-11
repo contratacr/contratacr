@@ -96,9 +96,9 @@ export function FiltersButton({count,label,onOpen,kind,compact=false}:{count:num
   {count>0&&<span data-filters-count={count} className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
  </div>;
  return <div className="flex w-full min-w-0 items-center" data-chip-row={kind}>
-  <button type="button" data-chip="filters" aria-haspopup="dialog" onClick={onOpen}
+  <button type="button" data-chip="filters" aria-haspopup="dialog" aria-label={label} onClick={onOpen}
    className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[14px] font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#d7e1ea] bg-white text-[#162543]'}`}>
-   <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/>{label}
+   <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span data-filters-label>{label}</span>
    {count>0&&<span data-filters-count={count} className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
   </button>
  </div>;

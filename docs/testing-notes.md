@@ -1483,3 +1483,7 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 ## 2026-12-10 · Filtros: marcar es inmediato
 - Al tocar un filtro el check sale al instante, y tocar varios seguidos los deja todos marcados.
 - Horario tiene dos checks: «Abierto ahora» y «Abierto 24/7».
+
+## 2026-12-10 · Línea de resultados y botón «Filtros»
+- El botón «Filtros» es más pequeño, del tamaño del texto de resultados, y reacciona al tocarlo.
+- Con filtros puestos, «Limpiar» queda en la misma línea y el botón muestra solo el icono con el número.

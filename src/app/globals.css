@@ -2790,3 +2790,11 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
     width: 100%; justify-content: center; min-height: 48px;
   }
 }
+
+/* «Filtros» (owner 2026-12-10): in the results line it is the same scale as the count; with filters applied «Limpiar»
+   joins that line and the button keeps only its icon and number, so everything fits in one row. */
+[data-results-count-row] [data-chip="filters"] { height: 36px; padding-inline: 12px; gap: 6px; font-size: 13.5px; box-shadow: none; }
+[data-results-count-row]:has([data-count-clear]) [data-filters-label] { display: none; }
+[data-chip="filters"] { transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
+[data-chip="filters"]:active { transform: scale(.95); background-color: #EBF5FB; border-color: #009FD9; }
+@media (hover: hover) { [data-chip="filters"]:hover { background-color: #f4f9fc; border-color: #009FD9; color: #00688f; } }
