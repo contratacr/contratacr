@@ -2393,9 +2393,10 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) { opacity: 1; transition: none; }
 /* The X turns in once the surface is already on screen (turning during the slide could not be seen) and turns away on close
-   (owner 2026-12-11). */
-.ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: rotate(135deg) scale(0.6); transition: transform 240ms ease-in; }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { transform: none; animation: ccrMenuGiro 460ms cubic-bezier(0.34, 1.4, 0.5, 1) 160ms both; }
+   (owner 2026-12-11). A transition, not an animation: Safari does not always restart an animation on reopening, and a
+   transition also reverses cleanly when someone taps in the middle of it. */
+.ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: rotate(-180deg) scale(0.6); transition: transform 240ms ease-in; }
+.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { transform: none; transition: transform 460ms cubic-bezier(0.34, 1.4, 0.5, 1) 140ms; }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
   animation: ccrMenuCae 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
@@ -2409,10 +2410,6 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 @keyframes ccrMenuCae {
   from { opacity: 0; transform: translate3d(12px, 0, 0); }
   to { opacity: 1; transform: none; }
-}
-@keyframes ccrMenuGiro {
-  from { transform: rotate(-180deg) scale(0.5); opacity: 0; }
-  to { transform: none; opacity: 1; }
 }
 .ccr-menu-fondo {
   opacity: 0;
@@ -2435,6 +2432,7 @@ html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-
 @media (prefers-reduced-motion: reduce) {
   .ccr-menu-completo, .ccr-menu-completo .ccr-menu-cuerpo, .ccr-menu-fondo { transition-duration: 0.01s !important; transition-delay: 0s !important; }
   .ccr-menu-completo[data-menu-cortina] * { animation: none !important; opacity: 1 !important; }
+  .ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: none; transition: none; }
 }
 
 /* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, sin íconos, alineado con el texto de las filas. */
