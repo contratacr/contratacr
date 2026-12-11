@@ -916,7 +916,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const puedeLlamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
   const tieneWhatsapp = (professional.whatsapp ?? "").replace(/\D/g, "").length > 0;
   /** A contact button drawn as a row of the list. */
-  const FILA_DE_CONTACTO = cn(INFO_ROW, "!h-auto !min-h-14 !justify-start !gap-3.5 !rounded-none !border-0 !bg-transparent !px-0 !text-[15px] !font-semibold !text-[#162543] !shadow-none [&>svg]:!h-5 [&>svg]:!w-5 [&>svg]:!text-[#007fae]");
+  const FILA_DE_CONTACTO = cn(INFO_ROW, "!h-auto !min-h-14 !justify-start !gap-3.5 !rounded-none !border-0 !bg-transparent !px-0 !text-[15px] !font-semibold !text-[#162543] !shadow-none [&>svg]:!box-border [&>svg]:!h-10 [&>svg]:!w-10 [&>svg]:!rounded-full [&>svg]:!bg-[#dbf0fa] [&>svg]:!p-2.5 [&>svg]:!text-[#162543]");
 
   // «Información», phones and the one-page profile: description and facts → Ubicación → Horario → Contacto.
   const informacionUnaPagina = () => {
