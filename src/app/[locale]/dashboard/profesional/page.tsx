@@ -2362,7 +2362,7 @@ export default function DashboardPage() {
                           window.dispatchEvent(new Event("ccr:support-close-thread"));
                           return;
                         }
-                        if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","quotes","statistics","services","photos"].includes(activeTab))&&backPro())return;
+                        if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","statistics","services","photos"].includes(activeTab))&&backPro())return;
                         const volverA = externalReturnTo ?? returnToRef.current;
                         if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
                           router.push(withBar(volverA));
@@ -2636,13 +2636,13 @@ export default function DashboardPage() {
                             onSaved={(intent) => handleSaved(intent ?? "section")}
                           />
                         )}
-                        <ProManagementShell enabled={proEnabled} activeTab={activeTab}>
+                        <ProManagementShell enabled={proEnabled && activeTab !== "quotes"} activeTab={activeTab}>
                         {activeTab === "statistics" && <StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} />}
                         {activeTab === "pro_tools" && (proEnabled ? <ProTools/> : proAccessPlaceholder)}
                         {(["pro_agenda","pro_clients","pro_inventory","pro_social","pro_expenses"] as Tab[]).includes(activeTab) && (proEnabled?<ProWorkspace key={`${user?.id??"anonymous"}:${activeTab}`} server embedded section={activeTab==="pro_expenses"?"Gastos":activeTab==="pro_agenda"?"Agenda":activeTab==="pro_clients"?"Clientes":activeTab==="pro_inventory"?"Inventario":"Redes"}/>:proAccessPlaceholder)}
                         {activeTab === "pro" && (proEnabled?<ProWorkspace server embedded/>:proAccessPlaceholder)}
                         {PRO_SALES_TABS.has(activeTab) && (proAccessReady?
-                          proEnabled?<SalesWorkspace key={user?.id??"anonymous"} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} puedeCrear={!!pro?.id}/>:activeTab==="quotes"?<QuotesSection
+                          proEnabled&&activeTab!=="quotes"?<SalesWorkspace key={user?.id??"anonymous"} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} puedeCrear={!!pro?.id}/>:activeTab==="quotes"?<QuotesSection
                             proEnabled={false}
                             proName={professionalDisplayName}
                             proSlug={typeof pro?.slug === "string" ? pro.slug : null}

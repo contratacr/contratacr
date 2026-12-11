@@ -1888,3 +1888,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - [ ] Currículum: un ícono por bloque en el título (maletín = Experiencia laboral, birrete = Estudios y certificaciones, llave = Habilidades); las filas ya no repiten el ícono y quedan alineadas con el texto del título. Revisar en 390 y 1280.
 - [ ] «Cómo llegar» en computadora (≥1024): menú pequeño debajo del botón con «Google Maps» y «Waze» (pestaña nueva) y, en tarjetas de resultados con mapa, «Ver en el mapa». Sin oscurecer la página; cierra con clic afuera, Escape, al elegir o si el botón sale de la pantalla. Probar en el negocio, la tarjeta lateral del profesional, «Ubicación» del profesional y las tarjetas de /restaurantes. En el teléfono sigue la hoja de abajo igual que antes.
 - En test no hay negocios verificados: el sello en tarjetas y portada de negocios queda por revisar con datos reales.
+
+## Cotizaciones del panel (2026-12-11)
+- «Cotizaciones» (Herramientas, Explorar, menú) abre siempre las cotizaciones de siempre del panel, también para quien ya entró a Pro. Las de Pro están dentro de Pro.
