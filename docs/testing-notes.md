@@ -1530,3 +1530,13 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Pro: ya se pueden guardar clientes y productos
 - Crear o editar un cliente o un producto daba error fuera de la computadora de desarrollo. Probar en test con una cuenta Pro: crear cliente, luego una cotización para ese cliente.
+## 2026-12-10 · ContrataCR Pro ordenado en teléfono
+Revisar a 390 y 360 px; en computadora debe verse casi igual.
+- Barra de abajo: Inicio · Proyectos · Crear · Clientes · Más. «Crear» abre cotización, cita, solicitud, cliente, proyecto, tarea, gasto, horas, factura, pago, resumen del día y producto.
+- Encabezado de una sola fila: flecha, título, buscar y avisos. Mensajes, ayuda, ajustes y «Volver a ContrataCR» están en «Más». En Facturación, Pagos y Gastos las explicaciones y los totales ocupan menos en teléfono.
+- Inicio: Crear, hoy, seguimientos (3), proyectos, tareas pendientes; «Todas las herramientas» y «Ver pasos» cerrados.
+- Un solo orden en «Más», menú de computadora y Herramientas: Clientes y ventas, Proyectos y trabajo, Finanzas, Mi negocio.
+- Listas en filas planas (clientes, gastos, pagos, facturas, cotizaciones, solicitudes, proyectos, tareas). En clientes y gastos: lápiz para editar, flecha para abrir.
+- Solicitudes, Proyectos y Tareas: filtros detrás de «Filtros y vista». Arriba de Solicitudes y Clientes se cambia entre las dos.
+- Sin deslizar de lado: las tablas salen como filas con el nombre de cada dato; las pestañas bajan de línea. Dentro de un proyecto las secciones son una lista (en otras secciones, botón «Cambiar»).
+- Pendiente: el cronograma (diagrama), la línea de tiempo y las mediciones sobre plano todavía se arrastran de lado.

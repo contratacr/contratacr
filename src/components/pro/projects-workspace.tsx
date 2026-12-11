@@ -1,4 +1,5 @@
 'use client';
+import {ProPhoneFilters} from './pro-phone-filters';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -101,8 +102,9 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
      <div className="flex gap-2 pt-1"><Button type="button" data-projects-status-apply onClick={()=>{const next=projectStatuses.filter(state=>draftStatuses.includes(state));setStatuses(next);setSelected([]);setStatusOpen(false);}}>{c.applyFilter}</Button><Button type="button" variant="secondary" data-projects-status-clear onClick={()=>setDraftStatuses([])}>{c.clearFilter}</Button></div>
     </fieldset>}
    </div>
-   <Button type="button" data-project-create-open disabled={disabled} onClick={()=>pushProParams({crearProyecto:'1'})}>{c.newJob}</Button>
+   <Button type="button" data-project-create-open className="max-sm:order-first" disabled={disabled} onClick={()=>pushProParams({crearProyecto:'1'})}>{c.newJob}</Button>
   </div>
+  <ProPhoneFilters active={[typeFilter,tagFilter,managerFilter].filter(Boolean).length}>
   {page&&(page.filters.types.length>0||page.filters.managers.length>0)&&<div data-projects-extra-filters className="grid gap-3 sm:grid-cols-3">
    {page.filters.types.length>0&&<label className="block text-sm font-semibold">{c.typeFilter}<select data-projects-type disabled={disabled} value={typeFilter} onChange={event=>setTypeFilter(event.target.value)} className={field}><option value="">{c.anyType}</option>{page.filters.types.filter(type=>!type.archived||type.id===typeFilter).map(type=><option key={type.id} value={type.id}>{projectTypeLabel(type,en)}</option>)}</select></label>}
    {(page.filters.tags.length>0||tagFilter)&&<label className="block text-sm font-semibold">{c.tagFilter}<select data-projects-tag disabled={disabled} value={tagFilter} onChange={event=>setTagFilter(event.target.value)} className={field}><option value="">{c.anyTag}</option>{page.filters.tags.map(tag=><option key={tag.id} value={tag.id}>{tag.name}</option>)}</select></label>}
@@ -113,6 +115,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
    {mode==='board'&&<Button type="button" variant="secondary" data-projects-customize disabled={disabled} onClick={()=>setManaging(value=>!value)}>{c.customize}</Button>}
    {mode==='list'&&<label className="flex items-center gap-2 text-sm font-semibold lg:hidden">{c.sortBy}<select data-projects-sort-select value={sort} onChange={event=>{setSort(event.target.value as HubSortKey);setDir(event.target.value==='created'||event.target.value==='viewed'?'desc':'asc');}} className="min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm font-normal"><option value="default">{c.pinned}</option>{sortable.map(item=><option key={item.key} value={item.key}>{c[item.label]}</option>)}</select></label>}
   </div>
+  </ProPhoneFilters>
   {mode==='board'&&managing&&<StatusManager accountId={accountId} en={en} statuses={customStatuses} onChanged={reload} onClose={()=>setManaging(false)}/>}
   {selected.length>0&&mode==='list'&&<div data-projects-bulk role="group" className="flex flex-wrap items-center gap-2 rounded-xl bg-[#eaf7fb] p-3 text-sm"><span data-projects-selected className="font-semibold">{c.selected(selected.length)}</span><Button type="button" variant="secondary" data-projects-bulk-pin disabled={disabled} onClick={()=>void bulkPin(true)}>{c.pinSelected}</Button><Button type="button" variant="secondary" data-projects-bulk-unpin disabled={disabled} onClick={()=>void bulkPin(false)}>{c.unpinSelected}</Button><Button type="button" variant="secondary" onClick={()=>setSelected([])}>{c.clearSelection}</Button></div>}
   {actionError&&<p role="alert" data-projects-action-error className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{c.actionError}</p>}

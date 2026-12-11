@@ -10,7 +10,7 @@ import {useAuth} from '@/hooks/use-auth';
 import {ContrataCRLogo,ContrataCRMark} from '@/components/landing/landing-navbar';
 import {Button} from '@/components/ui/button';
 import {usePathname} from 'next/navigation';
-import {backPro,proJobRoute,pushProPath,setProNavigationAccount} from '@/lib/pro/navigation';
+import {backPro,navigatePro,proJobRoute,pushProPath,setProNavigationAccount} from '@/lib/pro/navigation';
 import {documentoRecienAbierto,iniciarSeccionArriba} from '@/lib/ir-al-inicio';
 import {useProSearchParams} from './use-pro-search-params';
 import {useProSectionNavigation} from './use-pro-section-navigation';
@@ -18,6 +18,11 @@ import {useLocalProAccess} from './use-local-pro-access';
 import {ProManagementShell} from './management-shell';
 import {ProTools,ProDay} from './simple-workspace';
 import {LeadFollowupSummary} from './lead-followup-summary';
+import {ProHomeCreate,ProHomeWork} from './pro-home';
+import {useIsProPhone} from './use-is-pro-phone';
+import {ProStackTables} from './pro-stack-tables';
+import {ArrowLeft} from 'lucide-react';
+import './pro-mobile.css';
 
 function SectionLoading(){
  return <PanelListSkeleton compacto rows={3} />;
@@ -68,7 +73,8 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
  if(loading||sameAccount&&!access.ready&&!access.error)return <main className="p-6" aria-busy="true"><PanelListSkeleton compacto rows={3} inmediato /></main>;
  if(!sameAccount||!access.enabled)return <main className="space-y-4 p-6"><p role="alert">{access.error?(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.'):(en?'Pro access is unavailable for this session.':'Pro no está disponible para esta sesión.')}</p>{access.error&&<Button onClick={access.retry}>{en?'Retry':'Reintentar'}</Button>}<Button variant="secondary" onClick={()=>window.location.assign((en?'/en':'')+'/dashboard/profesional')}>{en?'Back to My panel':'Volver a Inicio'}</Button></main>;
  return <ProFrame tab={tab} labels={labels} subtitle={profile.name} navigating={navigating} jobRoute={jobRoute}>
-    {tab==='pro_tools'&&<div className="space-y-6"><LeadFollowupSummary/><ProDay/><ProTools taskCenter/></div>}
+    {(tab==='pro_leads'||tab==='pro_clients')&&<div role="tablist" aria-label={en?'Leads and customers':'Solicitudes y clientes'} data-pro-sales-switch className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-[#e9eff5] p-1 sm:hidden">{(['pro_leads','pro_clients'] as const).map(key=><button key={key} type="button" role="tab" aria-selected={tab===key} onClick={()=>{if(tab!==key)navigatePro(key);}} className={'min-h-11 min-w-0 rounded-xl px-2 text-sm font-semibold '+(tab===key?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]')}>{labels[key]}</button>)}</div>}
+    {tab==='pro_tools'&&<div data-pro-home className="sm:space-y-6"><ProHomeCreate/><ProDay/><LeadFollowupSummary/><ProHomeWork/><ProTools taskCenter/></div>}
     {(['pro_agenda','pro_clients','pro_inventory','pro_expenses'].includes(tab))&&<ProWorkspace key={user.id+':'+tab} server embedded section={tab==='pro_agenda'?'Agenda':tab==='pro_clients'?'Clientes':tab==='pro_inventory'?'Inventario':'Gastos'}/>}
     {['quotes','pro_payments','pro_billing'].includes(tab)&&<SalesWorkspace proName={profile.name} proSlug={profile.slug} puedeCrear={profile.professional} privateEstimates disabled={navigating}/>}
     {tab==='pro_projects'&&<ProjectsWorkspace key={user.id} disabled={navigating}/>}{tab==='pro_tasks'&&<TaskCenter key={user.id}/>}{tab==='pro_hours'&&<TimeReportView key={user.id}/>}{tab==='pro_notifications'&&<NotificationCenter key={user.id}/>}{tab==='pro_leads'&&<LeadsWorkspace key={user.id} headerActionsId="pro-lead-actions" disabled={navigating} profileSlug={profile.slug}/>}
@@ -85,23 +91,34 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
 export function ProFrame({tab,labels,subtitle,navigating,jobRoute=false,children}:{tab:string;labels:Record<string,string>;subtitle?:string;navigating:boolean;jobRoute?:boolean;children:ReactNode}){
  const en=useLocale()==='en',base=(en?'/en':'')+'/dashboard/pro';
  const exit=()=>pushProPath((en?'/en':'')+'/dashboard/profesional?tab=home');
+ const phone=useIsProPhone();
+ const slot=tab==='pro_files'?'pro-company-file-actions':tab==='pro_leads'?'pro-lead-actions':tab==='quotes'?'pro-estimate-actions':null;
+ const title=<><h1 className="min-w-0 break-words text-lg font-bold leading-tight lg:text-2xl">{labels[tab]}</h1>{slot&&<div id={slot} className="h-11 w-11 shrink-0"/>}</>;
+ // One way back, like Houzz Pro: a section goes back to Inicio, Inicio goes back to Mi panel.
+ const back=<Button data-pro-space-back variant="secondary" disabled={navigating} onClick={tab==='pro_tools'?exit:()=>backPro(base)} className={phone?'h-11 w-11 shrink-0 border-0 bg-transparent p-0 shadow-none':undefined}>{phone?<><ArrowLeft aria-hidden className="h-6 w-6"/><span className="sr-only">{tab==='pro_tools'?(en?'Back to My panel':'Volver a Inicio'):(en?'Back':'Volver')}</span></>:tab==='pro_tools'?(en?'Back to My panel':'Volver a Inicio'):(en?'Back':'Volver')}</Button>;
  return <div data-independent-pro className="flex min-h-screen flex-col bg-[#f7f9fc] text-[#162543]">
-  {/* Mobile (2026-11-26): one header row at 390 px (symbol + «Pro» + the five icons); a running timer takes its own row.
-      The only way back is the button next to the section title. */}
-  <header style={{paddingTop:"var(--ccr-safe-top, env(safe-area-inset-top))"}} className="border-b border-[#e5e7eb] bg-white"><div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
+  {/* Phones and tablets (2026-12-10): ONE header row, like the rest of the app: back arrow, title, search and the
+      bell. Messages, help and settings are in «Más». A running timer takes its own row. */}
+  {phone?<header data-pro-phone-header style={{paddingTop:"var(--ccr-safe-top, env(safe-area-inset-top))"}} className="border-b border-[#e5e7eb] bg-white px-2">
+   <div className="flex min-h-14 items-center gap-1 py-1">
+    {!jobRoute?<>{back}<div data-pro-title-bar className="min-w-0 flex-1">{tab==='pro_tools'&&subtitle&&<p className="break-words text-xs leading-4 text-[#52627a]">{subtitle}</p>}<div className="flex items-center gap-1">{title}<div data-pro-section-actions-slot className="flex shrink-0 items-center"/></div></div></>:<div className="flex min-w-0 flex-1 items-center gap-2 pl-2"><a href={en?'/en':'/'} aria-label={en?'Go to ContrataCR':'Ir a ContrataCR'} data-pro-home-link className="inline-flex items-center rounded-lg"><ContrataCRMark/></a><span className="rounded-full bg-[#eaf7fb] px-3 py-1 text-sm font-bold text-[#0089bb]">Pro</span></div>}
+    <div className="flex shrink-0 items-center"><ProQuickMenus only={['search']}/><NotificationBell/><ProBlockedNavigationNotice/></div>
+   </div>
+   <div className="pb-2 empty:hidden"><RunningTimerIndicator/></div>
+  </header>:<header style={{paddingTop:"var(--ccr-safe-top, env(safe-area-inset-top))"}} className="border-b border-[#e5e7eb] bg-white"><div className="mx-auto flex max-w-[90rem] flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-6 sm:py-4">
    <div className="flex shrink-0 items-center gap-2 sm:gap-3">{/* The logo goes back to ContrataCR (owner 2026-12-10, «opción de volver a ContrataCR»): a full page load, since the Pro space runs in its own Worker. */}<a href={en?'/en':'/'} aria-label={en?'Go to ContrataCR':'Ir a ContrataCR'} data-pro-home-link className="inline-flex items-center rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]"><ContrataCRMark className="sm:hidden"/><span className="hidden sm:inline-flex"><ContrataCRLogo/></span></a><span className="rounded-lg bg-[#eaf7fb] px-2 py-1 text-sm font-bold text-[#008bb5]">Pro</span></div>
    <div className="order-last w-full empty:hidden lg:order-none lg:ml-auto lg:w-auto"><RunningTimerIndicator/></div>
    <div className="flex items-center gap-1 sm:gap-2"><ProQuickMenus/><NotificationBell/><ProBlockedNavigationNotice/></div>
-  </div></header>
+  </div></header>}
   {/* Gaps round: one content width at 1440 px for the hub, its sections and the job page (was 80rem vs 90rem). */}
   {/* Below lg the Pro tab bar is fixed at the bottom: the page reserves its height (and the safe area). */}
-  <main style={jobRoute?undefined:{'--ccr-pro-tab-bar':'calc(4.5rem + env(safe-area-inset-bottom, 0px))'} as CSSProperties} className={'mx-auto w-full max-w-[90rem] flex-1 space-y-5 px-4 py-5 sm:px-6'+(jobRoute?'':' max-lg:pb-[calc(var(--ccr-pro-tab-bar)+1.25rem)]')}>
+  <main style={jobRoute?undefined:{'--ccr-pro-tab-bar':'calc(4.5rem + env(safe-area-inset-bottom, 0px))'} as CSSProperties} className={'mx-auto w-full max-w-[90rem] flex-1 space-y-5 px-4 py-5 sm:px-6'+(jobRoute?'':' max-lg:pb-[calc(var(--ccr-pro-tab-bar)+1.25rem)] max-lg:pt-3')}>
    <ProWorkspaceBanner/>
    <ProAppSupport/>
-   {!jobRoute&&<><div className="flex flex-wrap items-center justify-between gap-3"><div>{subtitle&&<p className="text-sm text-[#52627a]">{subtitle}</p>}<div className="flex items-center gap-3"><h1 className="text-2xl font-bold">{labels[tab]}</h1>{tab==='pro_files'&&<div id="pro-company-file-actions" className="h-11 w-11 shrink-0"/>}{tab==='pro_leads'&&<div id="pro-lead-actions" className="h-11 w-11 shrink-0"/>}{tab==='quotes'&&<div id="pro-estimate-actions" className="h-11 w-11 shrink-0"/>}</div></div>
-    {/* One way back, like Houzz Pro: a section goes back to Inicio, Inicio goes back to Mi panel. */}
-    {tab==='pro_tools'?<Button data-pro-space-back variant="secondary" disabled={navigating} onClick={exit}>{en?'Back to My panel':'Volver a Inicio'}</Button>:<Button data-pro-space-back variant="secondary" disabled={navigating} onClick={()=>backPro(base)}>{en?'Back':'Volver'}</Button>}
-   </div></>}
+   <ProStackTables/>
+   {!jobRoute&&!phone&&<div data-pro-title-bar className="flex flex-wrap items-center justify-between gap-3"><div>{subtitle&&<p className="text-sm text-[#52627a]">{subtitle}</p>}<div className="flex items-center gap-3">{title}</div></div>
+    {back}
+   </div>}
    {navigating&&<p data-pro-transition role="status" aria-live="polite" style={{top:'calc(var(--ccr-safe-top, 0px) + 1rem)'}} className="fixed left-1/2 z-[110] -translate-x-1/2 rounded-xl border border-[#d7e1ea] bg-white px-4 py-3 text-sm font-semibold shadow-sm">{en?'Opening section…':'Abriendo sección…'}</p>}
    <div data-pro-section-content inert={navigating} aria-busy={navigating}>
    <ProManagementShell enabled={!jobRoute} taskCenter activeTab={tab}>

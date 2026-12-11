@@ -13,7 +13,7 @@ export function JobPageFrame({title,ariaLabel,onBack,onClose,backLabel,footer,fo
  const id=useId(),heading=useRef<HTMLHeadingElement>(null);
  // Like a document load: the heading takes focus once (screen readers announce the job).
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
- return <article data-job-route aria-labelledby={id} className="min-w-0 rounded-2xl border border-[#e5e7eb] bg-white">
+ return <article data-job-route aria-labelledby={id} className="min-w-0 rounded-2xl border border-[#e5e7eb] bg-white max-sm:-mx-4 max-sm:rounded-none max-sm:border-0">
   <header className="flex min-w-0 items-center gap-2 border-b border-[#e5e7eb] px-3 py-3 sm:px-5">
    <button type="button" onClick={onBack??onClose} data-native-back="page" aria-label={backLabel??'Volver'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#52627a] transition-colors hover:bg-[#f3f8fb] hover:text-[#162543]"><ArrowLeft className="h-5 w-5"/></button>
    <h1 id={id} ref={heading} tabIndex={-1} aria-label={ariaLabel} style={{outline:"none",boxShadow:"none"}} className="min-w-0 break-words max-lg:flex-1 max-lg:text-center text-xl font-bold text-[#162543] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 sm:whitespace-normal sm:text-2xl">{title}</h1>

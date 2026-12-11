@@ -36,6 +36,7 @@ for(const language of ['es','en'] as const)test(`Notification tabs and Messages 
   await expectNoHorizontalOverflow(page);
   // Flyout in the header: only customer messages, with a link to the Comments tab.
   const mobile=(page.viewportSize()?.width??1366)<640;
+  if((page.viewportSize()?.width??1366)<1024)await page.locator('[data-pro-tab="more"]').click();
   await page.locator('[data-pro-quick="messages"]').click();
   const flyout=page.locator('[data-messages-flyout]');await expect(flyout).toBeVisible();
   await expect(flyout.locator('[data-message-item]')).toHaveCount(2);await expect(flyout).toContainText('Mensaje de Ana');await expect(flyout).not.toContainText('Tarea vencida');

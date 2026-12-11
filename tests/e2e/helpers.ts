@@ -159,6 +159,17 @@ export function retryInterruptedNavigation(page: Page) {
   }) as Page["goto"];
   return page;
 }
+/**
+ * Pro on phones (2026-12-10): list filters and a project's section menu are closed until tapped. A spec that is
+ * about what is inside them gets them opened before its next step, the way a person would.
+ */
+function openProPhonePanels(page: Page) {
+  for (const selector of ["[data-pro-filters-toggle]", "[data-job-sections-toggle]"]) {
+    const closed = page.locator(`${selector}[aria-expanded="false"]`);
+    void page.addLocatorHandler(closed, async (toggle) => { await toggle.click(); }, { noWaitAfter: true }).catch(() => undefined);
+  }
+}
+
 export function installRuntimeGuards(page: Page) {
   if (guardedPages.has(page)) return;
   guardedPages.add(page);
@@ -166,6 +177,7 @@ export function installRuntimeGuards(page: Page) {
   runtimeIssues.set(page, issues);
 
   trackNavigation(page);
+  openProPhonePanels(page);
   page.on("pageerror", (error) => {
     if (isFetchCancelledByNavigation(page, error, Date.now(), page.url()) || isReactDevPerformanceTrackError(error)) return;
     issues.push(`pageerror: ${error.message}`);
@@ -569,7 +581,8 @@ export function proSpace(page: Page) {
 
 /** Section heading of the independent Pro space («Inicio», «Clientes», …). */
 export function proSpaceTitle(page: Page) {
-  return proSpace(page).locator("main h1");
+  // Phones keep the title in the one-row header, desktop above the content.
+  return proSpace(page).locator("main [data-pro-title-bar] h1, [data-pro-phone-header] h1");
 }
 
 /** A button of the Pro hub (`[data-pro-tools]`), avoiding the desktop side menu twin. */
@@ -580,12 +593,12 @@ export function proHubButton(page: Page, name: string) {
 /** Header back of the independent Pro space: section → Inicio, Inicio → Mi panel. */
 export async function proSpaceBack(page: Page, en = false) {
   const tab = new URL(page.url()).searchParams.get("tab") ?? "pro_tools";
-  const name = tab === "pro_tools" ? (en ? "Back to My panel" : "Volver a Mi panel") : en ? "Back" : "Volver";
+  const name = tab === "pro_tools" ? (en ? "Back to My panel" : "Volver a Inicio") : en ? "Back" : "Volver";
   await proSpace(page).getByRole("button", { name, exact: true }).click();
 }
 
 /** Sections in the Pro tab bar (below lg); the rest are under «Más» (the same list as the desktop side menu). */
-const PRO_TAB_BAR_TABS = ["pro_tools", "pro_agenda", "pro_clients", "quotes"];
+const PRO_TAB_BAR_TABS = ["pro_tools", "pro_projects", "pro_clients"];
 
 /** The mobile Pro tab bar (`[data-pro-tab-bar]`, below 1024 px). */
 export function proTabBar(page: Page) {
@@ -632,4 +645,10 @@ export async function warmLocalRoutes(page: Page, paths: string[], timeout = 90_
     const response = await page.request.get(path, { timeout, maxRedirects: 0 }).catch(() => null);
     if (response) expect(response.status(), `Warm-up ${path}`).toBeLessThan(500);
   }
+}
+
+/** Phones keep Pro's list filters, a project's section menu and «Primeros pasos» closed (2026-12-10). */
+export async function openIfCollapsed(page: Page, selector: "[data-pro-filters-toggle]" | "[data-job-sections-toggle]" | "[data-getting-started-toggle]") {
+  const toggle = page.locator(selector);
+  if ((await toggle.isVisible()) && (await toggle.getAttribute("aria-expanded")) === "false") await toggle.click();
 }

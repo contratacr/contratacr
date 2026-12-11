@@ -39,11 +39,11 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tasks');
     await expect(page.locator('[data-independent-pro]')).toBeVisible({timeout:60000});
     await expectNoHorizontalOverflow(page);
-    // Below lg the Pro work app has its own tab bar (Inicio, Citas, Clientes, Cotizaciones, Más), not the directory's.
+    // Below lg the Pro work app has its own tab bar (Inicio, Proyectos, Crear, Clientes, Más), not the directory's.
     if(size.width<1024){const bar=page.locator('[data-pro-tab-bar]');await expect(bar).toBeVisible();await expect(bar.locator('[data-pro-tab]')).toHaveCount(5);await expect(page.locator('[data-directory-tabs]')).toHaveCount(0);await expect(bar.locator('[data-pro-tab="more"]')).toHaveAttribute('aria-current','page');}
     else await expect(page.locator('[data-pro-tab-bar]')).toBeHidden();
-    // From 390 px the header is one row: brand, search, messages, help, settings and the bell.
-    if(size.width>=390){const brand=await page.locator('[data-independent-pro] header img').filter({visible:true}).first().boundingBox(),bell=await page.locator('[data-pro-notification-bell]').boundingBox();expect(Math.abs((bell!.y+bell!.height/2)-(brand!.y+brand!.height/2))).toBeLessThan(12);}
+    // From 390 px the header is one row: the title (the logo on desktop), search and the bell.
+    if(size.width>=390){const brand=await page.locator(size.width<1024?'[data-independent-pro] header h1':'[data-independent-pro] header img').filter({visible:true}).first().boundingBox(),bell=await page.locator('[data-pro-notification-bell]').boundingBox();expect(Math.abs((bell!.y+bell!.height/2)-(brand!.y+brand!.height/2))).toBeLessThan(12);}
     const box=await page.locator('[data-independent-pro] header').boundingBox();expect(box!.width).toBeLessThanOrEqual(size.width+1);
    }
   }

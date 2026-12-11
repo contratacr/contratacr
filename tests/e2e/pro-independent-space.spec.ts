@@ -29,7 +29,9 @@ for(const language of ['es','en'] as const)test(`Independent Pro entry, draft gu
   await expect(page).toHaveURL(/\/dashboard\/pro(?:\?|$)/);
   const space=page.locator('[data-independent-pro]');await expect(space).toBeVisible();
   await expect(page.locator('[data-testid^="panel-tab-"]')).toHaveCount(0);
-  await expect(space.locator('header img[src="/brand/wordmark-light.svg"]')).toHaveCount(1);
+  // Phones and tablets have a one-row title header (2026-12-10); the logo stays in the desktop header.
+  if((page.viewportSize()?.width??1366)>=1024)await expect(space.locator('header img[src="/brand/wordmark-light.svg"]')).toHaveCount(1);
+  else await expect(space.locator('[data-pro-phone-header] h1')).toBeVisible();
   await space.locator('[data-pro-tools]').getByRole('button',{name:en?'Customers':'Clientes',exact:true}).click();
   await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_clients/);
   await page.getByRole('button',{name:en?'New customer':'Nuevo cliente',exact:true}).click();
@@ -43,7 +45,7 @@ for(const language of ['es','en'] as const)test(`Independent Pro entry, draft gu
   const discard=page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true});await expect(discard).toBeVisible();await discard.click();await expect(form).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('independent-pro-'+language+'.png'),fullPage:false});
-  await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await expect(space.locator('[data-pro-space-back]')).toHaveText(en?'Back to My panel':'Volver a Mi panel');
+  await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await expect(space.locator('[data-pro-space-back]')).toHaveText(en?'Back to My panel':'Volver a Inicio');
   await proSpaceBack(page,en);
   await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);await expect(space).toHaveCount(0);
   expect(writes).toEqual([]);expect(errors).toEqual([]);

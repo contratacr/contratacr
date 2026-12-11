@@ -436,7 +436,7 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
      <Button type="button" size="sm" className="min-h-11" disabled={locked||pageDirty||detail.pages.length>=MOOD_MAX_PAGES} onClick={()=>structural('page_add',crypto.randomUUID())}>{c.addPage}</Button>
     </div>}
    </div>
-   <ol className="flex gap-2 overflow-x-auto pb-1">{detail.pages.map((p,i)=><li key={p.id} className="w-28 shrink-0 sm:w-32">
+   <ol data-pro-wrap className="flex gap-2 overflow-x-auto pb-1">{detail.pages.map((p,i)=><li key={p.id} className="w-28 shrink-0 sm:w-32">
     <button type="button" aria-current={i===index?'page':undefined} data-mood-page-thumb={i+1} disabled={busy} onClick={()=>goTo(i)} className={`block w-full rounded-xl border-2 p-1 text-left ${i===index?'border-[#0089bb]':'border-transparent hover:border-[#d7e1ea]'}`}>
      <MoodCanvas thumbnail format={board.pageFormat} background={i===index?current.background:p.background} items={canvasItems(i===index?current.elements:p.elements,c)} label={c.pageN(i+1)}/>
      <span className="mt-1 block break-words px-1 text-xs font-semibold text-[#52627a]">{i+1}. {(i===index?current.name.trim():p.name)||c.pageN(i+1)}</span>

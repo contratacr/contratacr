@@ -8,36 +8,30 @@ export type ToolsGroupId = "sales" | "work" | "money" | "company" | "free";
 export type ToolsTool = { key: string; label: string; href: string; icon: LucideIcon; panelTab?: "cv" | "carta" | "quotes" };
 export type ToolsGroup = { id: ToolsGroupId; label: string; icon: LucideIcon; tools: ToolsTool[] };
 
-const TOOL_ICONS: Record<string, LucideIcon> = {
+export const PRO_TOOL_ICONS: Record<string, LucideIcon> = {
   leads: Inbox, customers: UserRound, agenda: CalendarDays, quotes: FileSignature, projects: ClipboardList, tasks: ListChecks,
   hours: Clock, preparation: MapPinned, payments: Wallet, expenses: Receipt, billing: ReceiptText, statistics: BarChart3,
   company: Building2, team: Users, suppliers: Truck, files: FolderOpen, catalog: Boxes, services: Repeat, editions: Layers,
   cv: FileText, letter: FileText,
 };
-const GROUPS: { id: ToolsGroupId; icon: LucideIcon; es: string; en: string; keys: string[] }[] = [
-  { id: "sales", icon: Users, es: "Clientes y ventas", en: "Customers and sales", keys: ["leads", "customers", "agenda", "quotes"] },
-  { id: "work", icon: Briefcase, es: "Proyectos y proyectos", en: "Jobs and projects", keys: ["projects", "tasks", "hours", "preparation"] },
-  { id: "money", icon: HandCoins, es: "Finanzas", en: "Finances", keys: ["payments", "expenses", "billing", "statistics"] },
-  { id: "company", icon: Building2, es: "Mi empresa", en: "My company", keys: ["company", "team", "suppliers", "files", "catalog", "services", "editions"] },
-  { id: "free", icon: FileText, es: "Búsqueda de empleo", en: "Job search", keys: ["cv", "letter"] },
-];
-
+// The four Pro groups come from the one map of Pro (hub-sections); this file only adds their icon.
+const GROUP_ICONS: Record<string, LucideIcon> = { sales: Users, work: Briefcase, money: HandCoins, company: Building2 };
 export const TOOLS_TITLE = { es: "Herramientas", en: "Tools" } as const;
-export const TOOLS_GROUP_IDS: readonly ToolsGroupId[] = GROUPS.map((g) => g.id);
+export const TOOLS_GROUP_IDS: readonly ToolsGroupId[] = ["sales", "work", "money", "company", "free"];
 export function isToolsGroupId(value: string | null | undefined): value is ToolsGroupId {
   return !!value && (TOOLS_GROUP_IDS as readonly string[]).includes(value);
 }
 
 /** The five groups with their tools (hrefs without locale prefix; the i18n Link adds it). */
 export function toolsCatalog(en: boolean): ToolsGroup[] {
-  const byKey = new Map<string, ToolsTool>();
-  for (const g of proHubGroups(en, true, null)) for (const i of g.items) {
-    if (i.href || i.team) continue;
-    byKey.set(i.key, { key: i.key, label: i.label, icon: TOOL_ICONS[i.key] ?? Briefcase, href: `/dashboard/pro?${new URLSearchParams({ tab: i.tab, ...(i.extra ?? {}) }).toString()}` });
-  }
-  byKey.set("cv", { key: "cv", label: en ? "Resume" : "Currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" });
-  byKey.set("letter", { key: "letter", label: en ? "Cover letter" : "Carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" });
-  return GROUPS.map((g) => ({ id: g.id, icon: g.icon, label: en ? g.en : g.es, tools: g.keys.flatMap((k) => byKey.get(k) ?? []) })).filter((g) => g.tools.length);
+  const pro: ToolsGroup[] = proHubGroups(en, true, null).filter((g) => g.key !== "directory").map((g) => ({
+    id: g.key as ToolsGroupId, icon: GROUP_ICONS[g.key], label: g.label,
+    tools: g.items.filter((i) => !i.href && !i.team).map((i) => ({ key: i.key, label: i.label, icon: PRO_TOOL_ICONS[i.key] ?? Briefcase, href: `/dashboard/pro?${new URLSearchParams({ tab: i.tab, ...(i.extra ?? {}) }).toString()}` })),
+  }));
+  return [...pro, { id: "free", icon: FileText, label: en ? "Job search" : "Búsqueda de empleo", tools: [
+    { key: "cv", label: en ? "Resume" : "Currículum", icon: FileText, href: "/dashboard/profesional?tab=cv", panelTab: "cv" },
+    { key: "letter", label: en ? "Cover letter" : "Carta de presentación", icon: Mail, href: "/dashboard/profesional?tab=carta", panelTab: "carta" },
+  ] }];
 }
 
 /**

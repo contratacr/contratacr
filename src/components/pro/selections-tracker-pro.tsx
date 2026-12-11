@@ -90,7 +90,7 @@ export function SelectionsTrackerPro({accountId,workId,en,areas,items,stateBadge
     <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={()=>{setFilters(prev=>({...prev,area:room.areaId}));setPanel('table');}}>{t('Ver en la tabla','View in table')}</Button>{onOpenBoard&&<Button type="button" variant="secondary" onClick={onOpenBoard}>{t('Abrir tablero','Open board')}</Button>}</div>
    </li>)}</ul>}
   </div>:<>
-  <div role="tablist" aria-label={t('Vistas del seguimiento','Tracker views')} className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">
+  <div role="tablist" aria-label={t('Vistas del seguimiento','Tracker views')} data-pro-wrap className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">
    {trackerViews.map(value=><button key={value} type="button" role="tab" aria-selected={view===value} data-tracker-view={value} onClick={()=>setView(value)} className={seg(view===value)}>{trackerViewLabels[value][l]}</button>)}
    {custom.map(row=><button key={row.id} type="button" role="tab" aria-selected={view===row.id} data-tracker-view={row.id} onClick={()=>setView(row.id)} className={seg(view===row.id)}>{row.name}</button>)}
    <button type="button" data-tracker-add-view aria-label={t('Agregar vista','Add view')} onClick={()=>{setDraftColumns(columns);setViewName('');setChoosing(true);}} className={seg(false)}>+</button>

@@ -58,7 +58,7 @@ export function CompanyInsights(){
    <p className="text-xs text-[#52627a]">{t('ContrataCR no mide visitas ni impresiones de su perfil; aquí solo se muestra lo que sí registra.','ContrataCR does not measure profile visits or impressions; only what it records is shown here.')}</p></section>;
  }
  return <div data-company-insights={page} className="min-w-0 space-y-4">
-  <nav aria-label={t('Resultados de marketing','Marketing insights')} className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{insightsPages.map(p=><button key={p} type="button" data-insights-tab={p} aria-current={page===p?'page':undefined} onClick={()=>go(p)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${page===p?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{en?names[p][1]:names[p][0]}</button>)}</nav>
+  <nav aria-label={t('Resultados de marketing','Marketing insights')} data-pro-wrap className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{insightsPages.map(p=><button key={p} type="button" data-insights-tab={p} aria-current={page===p?'page':undefined} onClick={()=>go(p)} className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${page===p?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{en?names[p][1]:names[p][0]}</button>)}</nav>
   {body}
  </div>;
 }

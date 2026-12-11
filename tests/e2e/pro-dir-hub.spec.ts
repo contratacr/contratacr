@@ -37,6 +37,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
    const en=language==='en',prefix=en?'/en':'/es';
    await gotoOK(page,`${prefix}/dashboard/pro`);
    const group=page.locator('[data-pro-hub-group="directory"]');
+   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
    await expect(group).toBeVisible({timeout:60000});
    await expect(group.getByRole('heading',{name:en?'My business in the directory':'Mi negocio en el directorio'})).toBeVisible();
    await expect(group.locator('[data-pro-hub-card]')).toHaveCount(3);
@@ -54,6 +55,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   }
   // The card opens the module page; the module pages link to each other and back to Pro.
   await gotoOK(page,'/es/dashboard/pro');
+  await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
   await page.locator('[data-pro-hub-group="directory"] [data-pro-hub-card="table_reservations"] button').click();
   await expect(page).toHaveURL(/\/dashboard\/pro\/reservas-mesa$/,{timeout:60000});
   const nav=page.locator('[data-place-module-nav]');
@@ -81,6 +83,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(await hub()).toEqual({menu:false,reservations:false,place:true});
   await gotoOK(page,'/es/dashboard/pro');
   const group=page.locator('[data-pro-hub-group="directory"]');
+  await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
   await expect(group.locator('[data-pro-hub-card="place"]')).toBeVisible({timeout:60000});
   await expect(group.locator('[data-pro-hub-card]')).toHaveCount(1);
   expect(errors()).toEqual([]);

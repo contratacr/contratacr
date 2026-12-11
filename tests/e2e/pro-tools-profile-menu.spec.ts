@@ -29,11 +29,13 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   // Round 9 (intentional, QA «Ronda 9»): «Horas» (hours of all jobs) joins Gestión → 4/3/11 = 18.
   // Gaps round (2026-11-17): «Edición de Pro» joins Empresa → 5/3/11 = 19.
   const tools=page.locator('[data-pro-tools]'),nav=tools.getByRole('navigation');
+  await expect(tools).toBeVisible({timeout:90000});
   await expect(nav.getByRole('button')).toHaveCount(19);
-  for(const name of language==='en'?['Company','Library','Management']:['Empresa','Biblioteca','Gestión'])await expect(nav.getByRole('heading',{name,exact:true})).toBeVisible();
-  await expect(nav.getByRole('region',{name:language==='en'?'Company':'Empresa',exact:true}).getByRole('button')).toHaveCount(5);
-  await expect(nav.getByRole('region',{name:language==='en'?'Library':'Biblioteca',exact:true}).getByRole('button')).toHaveCount(3);
-  await expect(nav.getByRole('region',{name:language==='en'?'Management':'Gestión',exact:true}).getByRole('button')).toHaveCount(11);
+  // 2026-12-10: one map of Pro, most used first: 4 + 4 + 4 + 7 = 19.
+  for(const [name,count] of language==='en'?[['Customers and sales',4],['Projects and work',4],['Finances',4],['My business',7]] as const:[['Clientes y ventas',4],['Proyectos y trabajo',4],['Finanzas',4],['Mi negocio',7]] as const){
+   await expect(nav.getByRole('heading',{name,exact:true})).toBeVisible();
+   await expect(nav.getByRole('region',{name,exact:true}).getByRole('button')).toHaveCount(count);
+  }
   await expect(tools.locator('[data-pro-record-card]')).toHaveCount(0);
   await expect(page.locator('[data-visit-preparation-settings]')).toHaveCount(0);
   const preparation=language==='en'?'Visit preparation':'Preparar visitas';
@@ -62,7 +64,7 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();
   await nav.getByRole('button',{name:language==='en'?'Frequent services':'Servicios frecuentes',exact:true}).click();
   await expect(page).toHaveURL(/tab=quotes&plantillaServicios=1/);const services=page.getByRole('dialog',{name:language==='en'?'Frequent services':'Servicios frecuentes',exact:true});await expect(services).toBeVisible();await services.getByRole('button',{name:language==='en'?'Close':'Cerrar',exact:true}).click();await expect(tools).toBeVisible();
-  await tools.getByRole('button',{name:language==='en'?'Invoice drafts':'Borradores de facturación',exact:true}).click();
+  await tools.getByRole('button',{name:language==='en'?'Invoice drafts':'Facturación',exact:true}).click();
   await expect(page).toHaveURL(/tab=pro_billing/);await expect(page.getByRole('navigation',{name:language==='en'?'Sales and payments sections':'Secciones de ventas y cobros'}).getByRole('button',{name:language==='en'?'Invoice drafts':'Borradores',exact:true})).toBeVisible();await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();
   if(language==='es') {await gotoOK(page,'/es/dashboard/profesional?tab=profile');await page.getByRole('button',{name:'Servicios',exact:true}).click();await expect(page.getByRole('button',{name:'Agregar servicio',exact:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();await page.getByRole('button',{name:'Casos de éxito',exact:true}).click();await expect(page.getByRole('button',{name:'Agregar un caso de éxito',exact:true})).toBeVisible();}
   expect((await db.from('pro_workspaces').select('document,revision').eq('user_id',owner.id).single().throwOnError()).data).toEqual({document,revision:1});

@@ -53,7 +53,7 @@ function States({denied,error,data,load,children}:{denied:boolean;error:boolean;
  return <>{children()}</>;
 }
 function Segmented<T extends string>({label,value,options,onChange,name}:{label:string;value:T;options:[T,string][];onChange:(v:T)=>void;name:string}){
- return <div role="radiogroup" aria-label={label} className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{options.map(([v,text])=><button key={v} type="button" role="radio" aria-checked={value===v} data-pro-ledger-option={name+':'+v} onClick={()=>onChange(v)}
+ return <div role="radiogroup" aria-label={label} data-pro-wrap className="inline-flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{options.map(([v,text])=><button key={v} type="button" role="radio" aria-checked={value===v} data-pro-ledger-option={name+':'+v} onClick={()=>onChange(v)}
   className={`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${value===v?'bg-white text-[#008bb5] shadow-sm':muted}`}>{text}</button>)}</div>;
 }
 const Tile=({label,value,note,tone,data}:{label:string;value:string;note?:ReactNode;tone?:'alert';data:string})=><div className={tile+(tone==='alert'?' border-[#f1c9c2] bg-[#fff8f6]':'')} {...{[data]:''}}>

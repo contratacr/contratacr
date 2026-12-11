@@ -1,0 +1,95 @@
+/* ContrataCR Pro on phones (owner 2026-12-10, «muy desordenado»): the same visual language as the rest of the app.
+   White page, sections split by the grey band, lists as flat rows with a thin divider, and nothing that scrolls
+   sideways. Everything here is scoped to the Pro space and to phones; desktop is untouched. */
+@media (max-width: 639px) {
+  [data-independent-pro] { background: #fff; }
+
+  /* ── Lists: one flat row per record, thin divider, no boxes inside boxes ── */
+  [data-independent-pro] :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) {
+    position: relative;
+    margin: 0;
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: #e8edf3;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  [data-independent-pro] :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) { row-gap: 0; }
+  [data-independent-pro] :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0; margin-bottom: 0; }
+  /* The grey band that separates the list from what is above it (search, filters, totals). */
+  [data-independent-pro] :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child,
+  [data-independent-pro] :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0.75rem; }
+  [data-independent-pro] :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child::before,
+  [data-independent-pro] :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])::before {
+    content: ""; position: absolute; left: -1rem; right: -1rem; top: -0.5rem; height: 8px; background: #f2f4f7;
+  }
+  /* An overdue task keeps its orange mark. */
+  [data-independent-pro] [data-task-center-item][data-task-center-overdue] { background: #fff6f1; padding-left: 0.5rem; padding-right: 0.5rem; }
+
+  /* ── Totals: one short line each instead of a stack of boxes ── */
+  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) { display: block; }
+  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) > div {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem;
+    padding: 0.375rem 0; border-width: 0 0 1px; border-radius: 0;
+  }
+  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) > div:last-child { border-bottom: 0; }
+  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) > div > * { margin: 0; }
+  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) dd { font-size: 15px; }
+
+  /* ── A lead: name, what they ask, date, then stage and owner side by side ── */
+  [data-independent-pro] [data-pro-lead] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.25rem 0.75rem;
+    padding-top: 0.875rem;
+    padding-bottom: 0.875rem;
+  }
+  [data-independent-pro] [data-pro-lead] > * { margin: 0; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(1) { display: contents; }
+  [data-independent-pro] [data-pro-lead] [data-lead-name] { grid-column: 1 / -1; order: 1; font-size: 16px; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(2) { grid-column: 1 / -1; order: 2; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(1) > p { grid-column: 1 / -1; order: 3; margin: 0; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(4) { grid-column: 1 / -1; order: 4; display: flex; flex-wrap: wrap; column-gap: 0.75rem; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(4) > p { margin: 0; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(3) { grid-column: 1 / -1; order: 5; margin-top: 0.375rem; }
+  /* The selected stage says what it is; its label stays for screen readers only, to keep the row short. */
+  [data-independent-pro] [data-pro-lead] > :nth-child(3) label { font-size: 0; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(3) label select { margin-top: 0; font-size: 14px; }
+  [data-independent-pro] [data-pro-lead] [data-lead-assignee] { grid-column: 1 / -1; order: 6; margin-top: 0.125rem; }
+  [data-independent-pro] [data-pro-lead] [data-lead-assignee] select { min-height: 2.5rem; font-size: 13px; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(5) { grid-column: 1 / -1; order: 7; margin-top: 0.375rem; flex-wrap: nowrap; gap: 0.5rem; }
+  [data-independent-pro] [data-pro-lead] > :nth-child(5) > button { flex: 1 1 0; min-width: 0; }
+
+  /* ── Inicio: each block is a section split by the grey band ── */
+  [data-pro-home] > * { margin: 0 -1rem; padding: 1.25rem 1rem; border-top: 8px solid #f2f4f7; }
+  [data-pro-home] > [hidden], [data-pro-home] > :empty { display: none; }
+  [data-pro-home] > :first-child { padding-top: 0.25rem; border-top: 0; }
+
+  /* ── Nothing scrolls sideways: strips wrap and tables become stacked rows ── */
+  body:has([data-independent-pro]) [data-pro-wrap] { flex-wrap: wrap; overflow-x: visible; }
+  body:has([data-independent-pro]) :is(div, section):has(> table[data-pro-stack]) { overflow-x: visible; }
+  body:has([data-independent-pro]) table[data-pro-stack],
+  body:has([data-independent-pro]) table[data-pro-stack] :is(tbody, tfoot, tr, caption) { display: block; width: 100%; min-width: 0; }
+  body:has([data-independent-pro]) table[data-pro-stack] :is(colgroup, thead) {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  body:has([data-independent-pro]) table[data-pro-stack] tr { padding: 0.625rem 0; border-top: 1px solid #e8edf3; }
+  body:has([data-independent-pro]) table[data-pro-stack] :is(td, th) {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem;
+    width: 100%; min-width: 0; max-width: none; padding: 0.2rem 0; border: 0; text-align: right;
+    white-space: normal; overflow-wrap: anywhere;
+  }
+  body:has([data-independent-pro]) table[data-pro-stack] :is(td, th):empty { display: none; }
+  body:has([data-independent-pro]) table[data-pro-stack] tr > :first-child { justify-content: flex-start; text-align: left; font-weight: 600; }
+  body:has([data-independent-pro]) table[data-pro-stack] :is(td, th)[data-label]::before {
+    content: attr(data-label); color: #52627a; font-size: 12px; font-weight: 500; text-align: left; text-transform: none;
+  }
+}
+@media (max-width: 639px) {
+  body:has([data-independent-pro]) [data-pro-wrap] > * { flex: 1 1 auto; }
+  body:has([data-independent-pro]) [data-pro-board] { flex-direction: column; overflow-x: visible; }
+  body:has([data-independent-pro]) [data-pro-board] > * { width: 100%; max-width: none; flex: none; }
+}

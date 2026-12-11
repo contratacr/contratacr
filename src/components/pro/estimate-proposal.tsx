@@ -56,7 +56,7 @@ export function ProposalGallery({publicationId,images,compact=false}:{publicatio
   {/* eslint-disable-next-line @next/next/no-img-element -- authenticated same-origin JPEG verified by size and SHA-256. */}
   <img data-proposal-photo={current.imageId} src={proposalImageUrl(publicationId,current.imageId)} alt={current.caption||c.photoOf(String(index+1))} loading="lazy" className={`w-full rounded-xl border border-[#e5e7eb] bg-[#f3f8fb] object-cover ${compact?'aspect-[4/3]':'aspect-[16/9]'}`}/>
   {current.caption&&<figcaption className="text-xs text-[#52627a]">{current.caption}</figcaption>}
-  {images.length>1&&<div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={c.photos(images.length)}>{images.map((img,i)=><button key={img.imageId} type="button" aria-label={c.photoOf(img.caption||String(i+1))} aria-pressed={i===index} onClick={()=>setIndex(i)}
+  {images.length>1&&<div data-pro-wrap className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={c.photos(images.length)}>{images.map((img,i)=><button key={img.imageId} type="button" aria-label={c.photoOf(img.caption||String(i+1))} aria-pressed={i===index} onClick={()=>setIndex(i)}
    className={`h-12 w-16 shrink-0 overflow-hidden rounded-lg border-2 ${i===index?'border-[#008bb5]':'border-transparent'}`}>
    {/* eslint-disable-next-line @next/next/no-img-element -- same authenticated thumbnail. */}
    <img src={proposalImageUrl(publicationId,img.imageId)} alt="" loading="lazy" className="h-full w-full object-cover"/></button>)}</div>}

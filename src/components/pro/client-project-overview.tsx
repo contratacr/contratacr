@@ -49,7 +49,7 @@ function OverviewSession({accountId,requestId}:{accountId:string;requestId:strin
    </div>
    <Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{loading?t('Actualizando…','Refreshing…'):t('Actualizar','Refresh')}</Button>
   </div>
-  <nav aria-label={t('Secciones del proyecto','Project sections')} data-client-overview-nav className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
+  <nav aria-label={t('Secciones del proyecto','Project sections')} data-client-overview-nav data-pro-wrap className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:thin]">
    {nav.map(([key,label])=><button key={key} type="button" onClick={()=>go(key)} data-client-overview-chip={key} className="min-h-11 shrink-0 whitespace-nowrap rounded-xl border border-[#d7e1ea] px-3 py-2 text-sm font-semibold text-[#52627a] hover:bg-[#f3f8fb]">{label}{key==='messages'&&(msgs?.unread??0)>0&&<span className="ml-2 inline-block rounded-full bg-[#d14343] px-2 text-xs font-bold text-white">{msgs!.unread}</span>}</button>)}
   </nav>
   <div className="grid gap-3 @2xl:grid-cols-2">

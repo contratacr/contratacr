@@ -47,7 +47,8 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   if((page.viewportSize()?.width??0)>=1024)await page.setViewportSize({width:1440,height:1000});
   await gotoOK(page,`/${language}/dashboard/${route}?tab=pro_tools`);
   const tools=page.locator('[data-pro-tools]');
-  for(const label of en?['Company','Library','Management']:['Empresa','Biblioteca','Gestión'])await expect(tools.getByRole('heading',{name:label,exact:true})).toBeVisible();
+  await expect(tools).toBeVisible({timeout:90000});
+  for(const label of en?['Customers and sales','Projects and work','Finances','My business']:['Clientes y ventas','Proyectos y trabajo','Finanzas','Mi negocio'])await expect(tools.getByRole('heading',{name:label,exact:true})).toBeVisible();
   const businessNav=page.getByRole('navigation',{name:en?'Business navigation':'Navegación del negocio',exact:true});
   if((page.viewportSize()?.width??0)>=1024){
    await expect(businessNav).toBeVisible();

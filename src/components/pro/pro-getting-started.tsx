@@ -14,7 +14,7 @@ type Guide={steps:Step[];done:number;total:number};
  */
 export function ProGettingStarted(){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
- const [guide,setGuide]=useState<Guide|null>(null),[failed,setFailed]=useState(false),[open,setOpen]=useState<string|null>(null),alive=useRef(true);
+ const [guide,setGuide]=useState<Guide|null>(null),[failed,setFailed]=useState(false),[all,setAll]=useState(false),[open,setOpen]=useState<string|null>(null),alive=useRef(true);
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch('/api/pro/getting-started',{cache:'no-store'});if(!r.ok)throw Error();const body=await r.json() as Guide;if(alive.current)setGuide(body);}catch{if(alive.current)setFailed(true);}},[]);
  useEffect(()=>{alive.current=true;const timer=setTimeout(()=>void load(),0);return()=>{alive.current=false;clearTimeout(timer);};},[load]);
  if(failed)return <div role="alert" data-getting-started-error className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#d7e1ea] p-3 text-sm"><span>{t('No se pudo cargar la guía de primeros pasos.','Could not load the getting started guide.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
@@ -31,12 +31,14 @@ export function ProGettingStarted(){
   team:{title:t('Sume a su equipo','Add your team'),help:t('Invite a colaboradores con un rol (administrador, colaborador o solo lectura) para que trabajen en sus proyectos.','Invite collaborators with a role (administrator, contributor or read-only) to work on your projects.'),action:t('Abrir equipo','Open team'),go:()=>openTeamSpace(en)},
  };
  const percent=Math.round(guide.done/guide.total*100);
- return <section data-getting-started aria-labelledby="getting-started-title" className="space-y-3 border-t border-[#e5e9ee] pt-5">
+ return <section data-getting-started aria-labelledby="getting-started-title" className="space-y-3 sm:border-t sm:border-[#e5e9ee] sm:pt-5">
   <div className="flex flex-wrap items-center justify-between gap-2"><div><h2 id="getting-started-title" className="text-[17px] font-extrabold text-[#162543]">{t('Primeros pasos en Pro','Getting started with Pro')}</h2>
    <p data-getting-started-progress className="text-sm text-[#52627a]">{t(`${guide.done} de ${guide.total} pasos listos.`,`${guide.done} of ${guide.total} steps done.`)}</p></div>
    <Button type="button" variant="ghost" onClick={()=>void load()}>{t('Actualizar','Refresh')}</Button></div>
   <div className="h-2 overflow-hidden rounded-full bg-[#e6edf3]" role="progressbar" aria-label={t('Avance de primeros pasos','Getting started progress')} aria-valuemin={0} aria-valuemax={guide.total} aria-valuenow={guide.done}><div className="h-full bg-[#008bb5]" style={{width:percent+'%'}}/></div>
-  <ol className="divide-y divide-[#e6edf3]">{guide.steps.map(step=>{const c=copy[step.key],expanded=open===step.key;return <li key={step.key} data-getting-started-step={step.key} data-done={step.done?'true':'false'} className="py-2">
+  {/* Phones: the list opens on demand so it does not push the day's work down. */}
+  <Button type="button" variant="secondary" data-getting-started-toggle aria-expanded={all} className="w-full sm:hidden" onClick={()=>setAll(value=>!value)}>{all?t('Ocultar pasos','Hide steps'):t('Ver pasos','Show steps')}</Button>
+  <ol className={'divide-y divide-[#e6edf3]'+(all?'':' max-sm:hidden')}>{guide.steps.map(step=>{const c=copy[step.key],expanded=open===step.key;return <li key={step.key} data-getting-started-step={step.key} data-done={step.done?'true':'false'} className="py-2">
    <div className="flex items-start gap-3">{step.done?<CheckCircle2 aria-hidden className="mt-3 h-5 w-5 shrink-0 text-[#18794e]"/>:<Circle aria-hidden className="mt-3 h-5 w-5 shrink-0 text-[#94a3b8]"/>}
     <div className="min-w-0 flex-1"><button type="button" aria-expanded={expanded} onClick={()=>setOpen(expanded?null:step.key)} className={'min-h-11 text-left text-sm font-semibold '+(step.done?'text-[#52627a] line-through':'text-[#162543]')}>{c.title}<span className="sr-only">{step.done?t(' (listo)',' (done)'):t(' (pendiente)',' (to do)')}</span></button>
      {expanded&&<div data-getting-started-help className="space-y-2 pb-1"><p className="text-sm text-[#52627a]">{c.help}</p>{!step.done&&<Button type="button" variant="secondary" onClick={c.go}>{c.action}</Button>}</div>}</div></div>

@@ -151,7 +151,7 @@ for(const language of ['es','en'] as const)test(`Round 2 company: same hub secti
   // (9) Sidebar and cards list the same sections in the same order; card columns line up.
   await gotoOK(page,`/${language}/dashboard/pro`);const tools=page.locator('[data-pro-tools]');await expect(tools).toBeVisible({timeout:90000});
   const cards=await tools.locator('[data-pro-hub-card]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-card')));
-  expect(cards).toEqual(['company','customers','suppliers','team',/* gaps round: Pro edition */'editions','files','catalog','services','projects','leads','agenda','tasks',/* Round 9: Horas */'hours','quotes','payments','expenses','statistics','preparation','billing']);
+  expect(cards).toEqual(/* 2026-12-10: one map of Pro */['leads','customers','agenda','quotes','projects','tasks','hours','preparation','payments','billing','expenses','statistics','company','team','suppliers','files','catalog','services','editions']);
   const sidebar=page.getByRole('navigation',{name:en?'Business navigation':'Navegación del negocio',exact:true});
   if(await sidebar.isVisible()){expect(await sidebar.locator('[data-pro-hub-entry]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-entry')))).toEqual(cards);
    const x=async(key:string)=>(await tools.locator(`[data-pro-hub-card="${key}"]`).boundingBox())!;

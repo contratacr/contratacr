@@ -2,7 +2,7 @@ import {test,expect,type Page,type BrowserContext} from 'playwright/test';
 import {createHash,randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,onAppPageError,openIfCollapsed} from './helpers';
 import {ownerFixture,local,origin,login} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {proMoney} from '../../src/lib/pro/money';
@@ -105,6 +105,7 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   const card=page.locator('[data-getting-started]');await expect(card).toBeVisible({timeout:90000});
   await expect(card.locator('[data-getting-started-progress]')).toContainText(tr(`${body.done} de 9 pasos listos`,`${body.done} of 9 steps done`));
   await expect(card.locator('[data-getting-started-step="job"]')).toHaveAttribute('data-done','true');
+  await openIfCollapsed(page,'[data-getting-started-toggle]');
   const quote=card.locator('[data-getting-started-step="quote"]');await quote.getByRole('button',{name:tr('Prepare una cotización','Prepare a quote')}).click();
   await expect(quote.locator('[data-getting-started-help]')).toContainText(tr('compártala con el cliente','share it'));
   await expectNoHorizontalOverflow(page);await card.scrollIntoViewIfNeeded();await shot(page,`r12-getting-started-${language}`,project);

@@ -58,7 +58,7 @@ function Insights({actor}:{actor:string}){
  const label={'1m':t('1 mes','1 month'),'3m':t('3 meses','3 months'),'6m':t('6 meses','6 months'),'1y':t('1 año','1 year')};
  const fmt=new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}),day=(s:string)=>fmt.format(new Date(s+'T00:00:00Z'));
  const pct=(v:number|null)=>v===null?t('Nuevo','New'):(v>0?'+':'')+v.toLocaleString(en?'en-US':'es-CR')+'%';
- const toggles=<div role="group" aria-label={t('Período','Period')} className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{insightRanges.map(r=><button key={r} type="button" data-lead-insights-range={r} aria-pressed={range===r} onClick={()=>setRange(r)} className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold ${range===r?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{label[r]}</button>)}</div>;
+ const toggles=<div role="group" aria-label={t('Período','Period')} data-pro-wrap className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">{insightRanges.map(r=><button key={r} type="button" data-lead-insights-range={r} aria-pressed={range===r} onClick={()=>setRange(r)} className={`min-h-11 shrink-0 rounded-lg px-3 text-sm font-semibold ${range===r?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{label[r]}</button>)}</div>;
  let body:React.ReactNode;
  if(failed)body=<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700"><span>{t('No se pudo cargar.','Could not load.')}</span><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
  else if(!data||data.key!==range)body=<PanelListSkeleton compacto rows={3} />;
