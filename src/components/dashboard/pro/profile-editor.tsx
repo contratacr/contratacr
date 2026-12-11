@@ -25,7 +25,7 @@ import { type Workplace } from "@/components/maps/workplaces-picker";
 import { PROFILE_IMAGE_OPTIONS, prepareImageForUpload, uploadPhotoFormDataWithRetry } from "@/lib/client-image-upload";
 import { createClient } from "@/lib/supabase/client";
 import { detectIdType } from "@/lib/cedula";
-import { Camera, X, ChevronDown, ChevronLeft, ChevronRight, Lock, Globe, Pencil } from "lucide-react";
+import { Camera, X, ChevronRight, Lock, Globe, ArrowLeft } from "lucide-react";
 import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/components/icons/social-icons";
 import { SOCIAL_NETWORKS, cleanUsername, cleanWebsiteUrl, isValidUsername, isValidWebsiteUrl, type SocialNetwork } from "@/lib/social";
 import { Link } from "@/i18n/navigation";
@@ -93,7 +93,11 @@ function Section({ id, title, desc, open, mobileFocused, onToggle, onActivate, c
     // A borderless ROW inside the shared settings card (the card + divide-y dividers live in
     // the editor's wrapper). Tappable header (white, hover tint) + an inline field area set
     // off by a hairline; the open header gets a faint tint so the active row is obvious.
-    <div id={`sec-${id}`} className={cn("scroll-mt-24", mobileFocused && !open && "max-sm:hidden", open && "max-sm:bg-white")}>
+    // Igual en todo ancho (Isaac, 2026-12-11: el teléfono es la referencia):
+    // la lista son filas-tarjeta con flecha, y al abrir una la sección ocupa la
+    // pantalla sola. En computadora la abierta lleva su propia cabecera con la
+    // flecha de volver, porque ahí no existe la barra de arriba del teléfono.
+    <div id={`sec-${id}`} className={cn("scroll-mt-24", mobileFocused && !open && "hidden", open && "bg-white")}>
       <button
         type="button"
         onClick={() => onToggle(id)}
@@ -104,32 +108,25 @@ function Section({ id, title, desc, open, mobileFocused, onToggle, onActivate, c
           // Tailwind v4 —`currentColor`, el azul marino del texto— hasta el
           // gris, y se veía un subrayado oscuro que aparece y se borra solo.
           // Medido: nacía en rgb(17,24,39) y tardaba 136 ms en apagarse.
-          "w-full items-center justify-between gap-3 border-[#eef2f6] px-4 py-4 text-left transition-colors sm:flex sm:px-5",
-          open ? "hidden bg-white sm:flex sm:border-b" : "flex hover:bg-[#fafafa]",
-          // En el teléfono cada sección se abre a pantalla completa, o sea que ES
-          // navegación: se ve igual que una fila del menú del panel (tarjeta con
-          // borde, 60 px, flecha) en vez de una fila de acordeón con lápiz.
-          !open && "max-sm:min-h-[60px] max-sm:rounded-2xl max-sm:border max-sm:border-[#e5e7eb] max-sm:bg-white max-sm:px-4 max-sm:py-3.5",
+          "w-full items-center gap-3 border-[#eef2f6] text-left transition-colors",
+          open
+            ? "hidden justify-start bg-white px-4 py-3 sm:px-5 lg:flex lg:border-b"
+            // Cerrada se ve igual que una fila del menú del panel (tarjeta con
+            // borde, 60 px, flecha), en el teléfono y en la computadora.
+            : "flex min-h-[60px] justify-between rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 hover:bg-[#f8fbfd]",
         )}
         aria-expanded={open}
       >
         {open && (
-          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#162543] max-sm:flex" aria-hidden="true">
-            <ChevronLeft className="h-5 w-5" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#009FD9]" aria-hidden="true">
+            <ArrowLeft className="h-5 w-5" />
           </span>
         )}
         <div className="min-w-0">
-          <p className={cn("text-[15px] font-semibold text-[#162543] leading-tight", open && "max-sm:text-base")}>{title}</p>
-          {desc && <p className={cn("mt-1 text-xs text-[#6b7280] max-sm:hidden")}>{desc}</p>}
+          <p className={cn("text-[15px] font-semibold text-[#162543] leading-tight", open && "text-[17px] font-bold")}>{title}</p>
+          {desc && <p className="sr-only">{desc}</p>}
         </div>
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#009FD9]", open && "max-sm:hidden")} aria-hidden="true">
-          {open ? <ChevronDown className="h-[18px] w-[18px] rotate-180" /> : (
-            <>
-              <Pencil className="hidden h-[18px] w-[18px] sm:block" />
-              <ChevronRight className="h-5 w-5 text-[#94a3b8] sm:hidden" />
-            </>
-          )}
-        </span>
+        {!open && <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden="true" />}
       </button>
       {open && (
         <div className="px-4 pb-6 pt-5 sm:px-5 sm:pt-6" onFocusCapture={() => onActivate?.(id)} onPointerDownCapture={() => onActivate?.(id)}>
@@ -216,8 +213,8 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
   // Which collapsible sections are open. Empty = all collapsed (default), so a
   // pro lands on a tidy, scannable list and opens what they want.
   const [openSections, setOpenSections] = useState<Set<string>>(() => new Set(focusField && FIELD_SECTION[focusField] ? [FIELD_SECTION[focusField]] : []));
-  const isMobileProfileLayout = () =>
-    typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches;
+  // Una sección abierta a la vez en todo ancho, como en el teléfono.
+  const isMobileProfileLayout = () => true;
   const applySectionToggle = (id: string) =>
     setOpenSections((prev) => {
       if (isMobileProfileLayout()) {
@@ -859,7 +856,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
   // En el teléfono cada sección es un paso a pantalla completa: se abre desde
   // arriba. Entrar, salir y volver dejaba la pantalla donde estaba.
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) irAlInicio();
+    if (openSections.size > 0) irAlInicio();
   }, [openSections]);
 
   const mobileSectionFocused = openSections.size > 0;
@@ -895,24 +892,17 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
 
       {/* ONE cohesive settings card (instead of 6 separate boxes) — the sections are
           divider-separated rows; each expands inline into a soft inset field panel. */}
+      {/* Cerrada, la lista son filas sueltas, como el menú del panel; abierta,
+          la sección va en su tarjeta. Igual en el teléfono y en la computadora. */}
       <div className={cn(
-        "bg-white sm:overflow-hidden sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]",
-        "overflow-hidden rounded-2xl border border-[#e5e7eb] shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]",
-        // Con las filas convertidas en tarjetas, el contenedor sobra en el teléfono.
-        !mobileSectionFocused && "max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none"
+        mobileSectionFocused
+          ? "overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]"
+          : "bg-transparent",
       )}>
-      {/* Las líneas entre secciones son del marco de escritorio: se quitan en el
-          teléfono, no al abrir una sección. */}
-      <div className={cn(
-        "divide-y divide-[#eef2f6]",
-        !mobileSectionFocused && "max-sm:flex max-sm:flex-col max-sm:gap-2.5",
-        "max-sm:divide-y-0",
-      )}>
-      <div className="hidden px-4 pb-4 pt-5 sm:block sm:px-5 sm:pt-6">
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold text-[#162543]">{locale === "en" ? "Profile" : "Perfil"}</h2>
-        </div>
-      </div>
+      <div className={cn(!mobileSectionFocused && "flex flex-col gap-2.5")}>
+      {!mobileSectionFocused && (
+        <h2 className="hidden pb-1.5 text-[19px] font-extrabold leading-6 text-[#162543] lg:block">{locale === "en" ? "My profile" : "Mi perfil"}</h2>
+      )}
       {/* ── Datos básicos ─────────────────────────────────────────────── */}
       <Section footer={makeSectionFooter("basic")} id="basic" title={t("secBasic")} desc={t("secBasicDesc")} open={openSections.has("basic")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
         <div data-field="photo" className="flex items-center gap-3 sm:gap-4">

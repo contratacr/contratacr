@@ -77,7 +77,7 @@ function conRegresoANotificaciones(href: string) {
 
 // Shared notifications list. The standalone /notificaciones page shows the full
 // account history; the legacy panel tab can still scope by the active mode.
-export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" | "all"; /** Título DENTRO de la tarjeta (la página de Notificaciones). */ titulo?: string } = {}) {
+export function NotificationsList({ scope = "mode", titulo, enPanel = false }: { scope?: "mode" | "all"; /** Título DENTRO de la tarjeta (la página de Notificaciones). */ titulo?: string; /** Dentro de una sección de «Mi panel»: la sección ya pone el título y la tarjeta. */ enPanel?: boolean } = {}) {
   const nativeApp = useNativeApp();
   // El contador solo informaba; como filtro sirve para algo.
   const { user, loading: sesionCargando } = useAuth();
@@ -584,6 +584,9 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
         // Con título dentro de la tarjeta, esta cabecera de afuera queda solo
         // para el lector de pantalla: dibujada eran dos «Notificaciones».
         titulo && !nativeApp && "sr-only",
+        // En «Mi panel» la sección ya dice «Notificaciones» arriba: en
+        // computadora salían dos títulos iguales, uno debajo del otro.
+        enPanel && "sr-only",
       )}>
         {/* Sin «Todo al día»: el propio vacío ya dice que no hay nada, y una
             pastilla que solo aparece cuando no pasa nada no informa. */}
@@ -630,7 +633,9 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
         // web es una tarjeta como la de cualquier otra sección.
         // La tarjeta solo en computadora: en el teléfono (app o web) la lista va
         // de borde a borde, como en la app.
-        scope === "all" && !nativeApp && "lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:shadow-sm",
+        // En «Mi panel» la sección ya es la tarjeta: otra adentro era un
+        // recuadro dentro de otro, que el teléfono no tiene.
+        scope === "all" && !nativeApp && !enPanel && "lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:shadow-sm",
       )}>
         {/* El título va DENTRO de la tarjeta, con el «···» en su renglón, como
             Facebook. Por debajo de 1024 px el título ya lo dice la barra de

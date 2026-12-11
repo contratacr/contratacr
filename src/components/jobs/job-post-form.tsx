@@ -94,7 +94,7 @@ const JOB_POST_COPY = {
     backToJobs: "Volver a empleos",
     editJob: "Editar empleo",
     publishJob: "Publicar empleo",
-    subtitle: "Describe la oportunidad con información clara y verificable.",
+    subtitle: "Describa la oportunidad con información clara y verificable.",
     jobInformation: "Información del puesto",
     employmentType: "Tipo de empleo",
     workplaceType: "Modalidad",

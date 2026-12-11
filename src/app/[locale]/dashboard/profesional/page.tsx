@@ -2000,6 +2000,19 @@ export default function DashboardPage() {
               </nav>
             </div>
           </div>
+          {/* «Salir» también en computadora, igual que bajo la lista del teléfono:
+              centrado y discreto, aparte de las secciones. */}
+          <div className="flex justify-center pt-4">
+            <button
+              type="button"
+              data-panel-sign-out
+              onClick={() => signOutToHome(locale)}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-[#52627a] transition-colors hover:bg-[#fef2f2] hover:text-[#b4232a]"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>{pc("signOut")}</span>
+            </button>
+          </div>
         </div>
       </aside>
     );
@@ -2665,7 +2678,7 @@ export default function DashboardPage() {
                         {activeTab === "cv" && <CvBuilder pro={pro} documento="cv" alCambiarEditor={setCvEditorAbierto} />}
                         {activeTab === "carta" && <CvBuilder pro={pro} documento="carta" alCambiarEditor={setCvEditorAbierto} />}
                         {activeTab === "connections" && <ClientConnections />}
-                        {activeTab === "notifications" && <NotificationsList scope="all" />}
+                        {activeTab === "notifications" && <NotificationsList scope="all" enPanel />}
                         {activeTab === "soporte" && (
                           <SupportTickets
                             initialTicketId={searchParams.get("ticket")}

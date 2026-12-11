@@ -629,10 +629,12 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
         </div>
       </header>
       <div className={presentation === "modal" ? "mx-auto max-w-3xl px-4 pt-5 pb-5 sm:pb-0" : "mx-auto max-w-3xl px-4 py-5 sm:px-6 lg:px-0 lg:py-0"}>
-        <div className={presentation === "modal" ? "hidden" : "mb-4 hidden items-center justify-between gap-4 rounded-lg border border-[#e5e7eb] bg-white px-4 py-3 shadow-sm lg:flex"}>
-          <Link href={backHref} aria-label={copy.backToOffers} className="inline-flex min-h-10 items-center gap-2 rounded-lg px-2 text-sm font-extrabold text-[#162543] transition hover:bg-[#f1f9fc] hover:text-[#008fc3]"><ArrowLeft className="h-5 w-5 stroke-[2.4]" />{copy.backToOffers}</Link>
-          <div className="min-w-0 flex-1 text-center"><h1 className="break-words text-xl font-extrabold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="break-words text-sm text-[#65758c]">{copy.subtitle}</p></div>
-          <div className="h-10 w-[128px]" aria-hidden="true" />
+        {/* La misma cabecera que «Publicar empleo» en computadora: flecha y
+            título, sin caja. Antes era una barra con borde y «Volver a
+            promociones» escrito, que ninguna otra pantalla de publicar tenía. */}
+        <div className={presentation === "modal" ? "hidden" : "mb-4 hidden items-center gap-3 lg:flex"}>
+          <Link href={backHref} aria-label={copy.backToOffers} className="grid h-10 w-10 shrink-0 place-items-center rounded-lg text-[#162543] hover:bg-white"><ArrowLeft className="h-5 w-5" /></Link>
+          <div className="min-w-0"><h1 className="break-words text-2xl font-bold">{editing ? copy.editTitle : copy.publishTitle}</h1><p className="break-words text-sm text-[#65758c]">{copy.subtitle}</p></div>
         </div>
         <form
           ref={formRef}
