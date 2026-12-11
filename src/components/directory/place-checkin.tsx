@@ -42,7 +42,7 @@ export function PlaceCheckin({slug,locale,signedIn,loginHref}:{slug:string;local
     <p className="font-semibold">{t(`Hizo check-in hoy a las ${time(today.at)}.`,`You checked in today at ${time(today.at)}.`)}</p>
     <p className="text-sm">{today.verified?t('Confirmado con su ubicación. Lo agregamos a "He estado".','Confirmed with your location. We added it to "Been here".'):t('Sin verificar con la ubicación. Lo agregamos a "He estado".','Not verified with your location. We added it to "Been here".')}</p>
    </div>
-  :<div className="space-y-3 rounded-2xl border border-[#e5e9ee] bg-white p-4 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0">
+  :<div className="space-y-3">
     <label className="flex items-start gap-2.5 text-sm text-[#334155]"><input type="checkbox" checked={useLocation} onChange={e=>setUseLocation(e.target.checked)} className="mt-0.5 h-5 w-5 shrink-0 accent-[#009FD9]" data-place-checkin-location/>
      <span>{t('Confirmar con mi ubicación (solo guardamos si estaba a menos de 200 m, nunca su ubicación).','Confirm with my location (we only keep whether you were within 200 m, never your location).')}</span></label>
     <button type="button" className={primary} disabled={busy} onClick={()=>void checkIn()} data-place-checkin-button><MapPinCheck aria-hidden className="h-4 w-4"/>{busy?t('Haciendo check-in...','Checking in...'):t('Hacer check-in','Check in')}</button>

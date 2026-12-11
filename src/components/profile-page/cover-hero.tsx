@@ -14,8 +14,9 @@ import {CoverPhotoViewer} from './cover-photo-viewer';
  * srcset/sizes and only for phones (media query); from lg a 1×1 source stops the hidden image from downloading.
  */
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-/** Identity-card pieces repeated by the cover (name, rating): kept for screen readers, hidden on phones. */
-export const CARD_HIDDEN_WITH_COVER='max-lg:sr-only';
+/** Identity-card pieces repeated by the cover (name, rating, meta): kept for screen readers, hidden on every width (the
+ *  computer cover, DesktopCover, shows them too). */
+export const CARD_HIDDEN_WITH_COVER='sr-only';
 export function CoverHero({src,srcSet,alt,name,rating,meta,photos,en}:{
  /** «Electricidad y 5 servicios más · Alajuela», on the photo under the rating (owner 2026-12-10). */
  meta?:ReactNode;
@@ -42,6 +43,37 @@ export function CoverHero({src,srcSet,alt,name,rating,meta,photos,en}:{
     <span aria-hidden="true">{rating.average.toFixed(1)}</span><span aria-hidden="true">({rating.label})</span></p>}
    {!rating&&<p aria-hidden="true" className="text-[14px] font-semibold text-white/85">{en?'No reviews yet':'Sin reseñas todavía'}</p>}
    {meta&&<p aria-hidden="true" data-cover-meta className="text-[14px] font-medium leading-snug text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]">{meta}</p>}
+  </div>
+  <CoverPhotoViewer photos={photos} alt={alt} en={en}/>
+ </div>;
+}
+
+/**
+ * Computer cover (owner 2026-12-11, «que sigan lo mismo que móvil pero en grande», Yelp desktop business page): the phone
+ * cover, wide, at the top of the page above both columns. Same photo, same dark gradient, name with the verified seal,
+ * stars or «Sin reseñas todavía», the meta line and «Ver N fotos»; the whole photo opens the photos large. lg and up only
+ * (the phone keeps CoverHero untouched); below lg a 1×1 source stops the hidden image from downloading.
+ */
+export function DesktopCover({src,srcSet,alt,name,badge,rating,meta,photos,en}:{
+ src:string;srcSet?:string;alt:string;name:ReactNode;
+ /** Verified seal, right of the name (white ring so it reads on the photo). */badge?:ReactNode;
+ rating:{average:number;label:string}|null;meta?:ReactNode;photos:string[];en:boolean;
+}){
+ return <div data-desktop-cover className="relative mb-6 hidden h-[340px] overflow-hidden rounded-2xl bg-[#162543] lg:block xl:h-[400px]">
+  <picture>
+   <source media="(max-width: 1023px)" srcSet={BLANK}/>
+   <img src={src} srcSet={srcSet} sizes={srcSet?'(min-width: 1280px) 1216px, 100vw':undefined} alt={alt} loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>
+  </picture>
+  <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/80"/>
+  <div className="absolute inset-x-0 bottom-0 space-y-2.5 px-8 pb-7 text-white">
+   <div aria-hidden="true" className="flex max-w-4xl flex-wrap items-center gap-x-3 gap-y-1 text-[34px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_10px_rgba(0,0,0,0.35)] xl:text-[40px]">
+    <span className="min-w-0">{name}</span>{badge&&<span className="inline-flex shrink-0 rounded-full bg-white p-0.5 text-[#009FD9] [text-shadow:none]">{badge}</span>}
+   </div>
+   {rating?<p aria-hidden="true" className="flex flex-wrap items-center gap-x-2 text-[16px] font-semibold" data-desktop-cover-rating>
+    <span className="flex items-center gap-0.5">{[1,2,3,4,5].map(i=><Star key={i} className={`h-5 w-5 ${rating.average>=i-0.25?'fill-[#ff9b32] text-[#ff9b32]':rating.average>=i-0.75?'fill-[#ff9b32]/60 text-[#ff9b32]':'fill-white/30 text-white/60'}`}/>)}</span>
+    <span>{rating.average.toFixed(1)}</span><span>({rating.label})</span></p>
+    :<p aria-hidden="true" className="text-[16px] font-semibold text-white/85">{en?'No reviews yet':'Sin reseñas todavía'}</p>}
+   {meta&&<p aria-hidden="true" className="max-w-4xl text-[16px] font-medium leading-snug text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]">{meta}</p>}
   </div>
   <CoverPhotoViewer photos={photos} alt={alt} en={en}/>
  </div>;

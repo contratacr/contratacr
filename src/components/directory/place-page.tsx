@@ -3,7 +3,7 @@ import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
 import {cn} from '@/lib/utils';
 import {RecordRecentVisit} from '@/components/mobile/record-recent-visit';
 import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
-import {Accessibility,ArrowLeftRight,BadgeCheck,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,MapPin,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
+import {Accessibility,ArrowLeftRight,BadgeCheck,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
 import {VERIFICATION_LABELS,WEEKDAYS,type PublicPlace} from '@/lib/directory/types';
 import {PlaceReportForm} from './place-report-form';
 import {DIRECTORY_LISTINGS_ENABLED,placeSectionPath} from '@/lib/directory/feature-flags';
@@ -25,7 +25,7 @@ import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/plac
 import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
 import {ProfileIdentityName,profileIdentityAvatarClass} from '@/components/professionals/profile-identity-name';
-import {CARD_HIDDEN_WITH_COVER,CoverHero} from '@/components/profile-page/cover-hero';
+import {CARD_HIDDEN_WITH_COVER,CoverHero,DesktopCover} from '@/components/profile-page/cover-hero';
 import {SpyTabs,type SpyTab} from '@/components/profile-page/spy-tabs';
 import {HighlightsGrid,type Highlight} from '@/components/profile-page/highlights-grid';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
@@ -37,10 +37,9 @@ import {PlaceChipRail} from './place-chip-rail';
 import {WhatsAppLogo} from '@/components/ui/whatsapp-logo';
 import {placeSocialLinks,socialOfUrl} from '@/lib/directory/place-social';
 import {joinPlaceParts} from '@/lib/directory/place-address';
-import {PlaceSocialLinks,SOCIAL_ICONS} from './place-social-links';
+import {SOCIAL_ICONS} from './place-social-links';
 import {ContactRows,InfoRowBody,INFO_ROW,MapAppButtons,PROFILE_BLOCKS,PROFILE_H2,PROFILE_HEADER_FLAT,PROFILE_NAME_PHONE,PROFILE_SECTIONS,PROFILE_SIMILAR_BAND,PROFILE_TEXT,ProfileMetaLine,ProfileQuickActions,ProfileRatingLine,ProfileRatingValue,ProfileStatusLine,QUICK_ACTION,profileHeaderSpacing,shortUrl} from '@/components/profile-page/profile-layout';
 import {readableText} from '@/lib/readable-text';
-import {IconBadge} from '@/lib/visuals/icon-badge';
 
 /**
  * Canonical page of a place, /negocios/<slug> (owner 2026-11-26: «que se vea como el perfil del profesional de
@@ -125,7 +124,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const photoVertical=menuSectionOf(place.vertical.id,place.attributes.kind)??place.vertical.id;
  const menuPhotos=menuPhotosFor(photoVertical)?photos.filter(p=>p.category==='menu'):[];
  const brandAbout=brand?(en?brand.descriptionEn:brand.descriptionEs):null;
- const address=place.address.line?joinPlaceParts([place.address.line,place.address.locality]):null;
  // «Calle 34, Santo Tomás, Santo Domingo, Heredia»: the street line and the areas, each once (the card's grey address line).
  const fullAddress=joinPlaceParts([place.address.line,place.address.locality,place.address.adminArea3,place.address.adminArea2,place.address.adminArea1])||null;
  // The owner's «Pedir» link wins; otherwise the WhatsApp number the team recorded (attributes.whatsapp, 2026-11-26).
@@ -149,8 +147,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const wa=pick('whatsapp')??waOrder;
  const call=pick('call');
  const go=pick('directions');
- // Waze and Google Maps sit in the card's icon row, after the social icons (owner 2026-11-27).
- const goChip=go;
  const orderAction=order&&order.channel!=='whatsapp'?pick('order'):null;
  // Short description from typed data only (never invented): «<kind> en <zona>. Cocina: …».
  const summary=[kind&&area?t(`${kind} en ${place.address.adminArea2??area}.`,`${kind} in ${place.address.adminArea2??area}.`):null,cuisines.length?t(`Cocina: ${cuisines.slice(0,3).join(', ')}.`,`Cuisine: ${cuisines.slice(0,3).join(', ')}.`):null].filter(Boolean).join(' ')||(brandAbout??'');
@@ -160,20 +156,19 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const ratingAria=rated?t(`${ratingNumber(place.rating.average!)} de 5, ${reviewsLabel(place.rating.count,en)}`,`${ratingNumber(place.rating.average!)} out of 5, ${reviewsLabel(place.rating.count,en)}`):'';
 
  // ── Hours card: Maps-like status on top, the week below with today highlighted ──
- const hoursTable=place.hours.length>0&&<section aria-labelledby="place-hours" className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
-  <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5 max-lg:mb-2 max-lg:border-0 max-lg:p-0">
-   <IconBadge icon={Clock} className="max-lg:hidden"/>
+ const hoursTable=place.hours.length>0&&<section aria-labelledby="place-hours">
+  <div className="mb-2">
    <div className="min-w-0">
-    <h3 id="place-hours" className="text-[15px] font-extrabold text-[#162543] max-lg:text-xl max-lg:tracking-tight">{t('Horario','Opening hours')}</h3>
-    {statusText&&<p className="text-[13px] font-semibold leading-snug max-lg:mt-1 max-lg:text-sm"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}
+    <h3 id="place-hours" className="text-xl font-extrabold tracking-tight text-[#162543] lg:text-[22px]">{t('Horario','Opening hours')}</h3>
+    {statusText&&<p className="mt-1 text-sm font-semibold leading-snug"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}
    </div>
   </div>
-  <dl className="grid grid-cols-[max-content_1fr] px-2 py-2 text-[14.5px] max-lg:px-0">
+  <dl className="grid grid-cols-[max-content_1fr] py-2 text-[14.5px] lg:max-w-2xl lg:text-[15px]">
    {days.map((day,i)=>{const slots=place.hours.filter(h=>h.weekday===i),now=i===today;return <div key={day} className="contents" data-place-today={now||undefined}>
-    <dt className={`rounded-l-xl py-2 pl-3 pr-6 max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:rounded-none max-lg:py-3.5 max-lg:pl-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-extrabold text-[#162543] max-lg:bg-transparent':'font-medium text-[#475569]'}`}>{day}{now&&<span className="ml-2 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 align-[1px] text-[10.5px] font-extrabold uppercase tracking-wide text-white">{t('hoy','today')}</span>}</dt>
-    <dd className={`rounded-r-xl py-2 pr-3 text-right tabular-nums max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:justify-end max-lg:rounded-none max-lg:py-3.5 max-lg:pr-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-bold text-[#162543] max-lg:bg-transparent':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${clockTime(h.opens)} – ${clockTime(h.closes)}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
+    <dt className={`flex min-h-[52px] items-center py-3.5 pr-6 ${i>0?'border-t border-[#eef2f6]':''} ${now?'font-extrabold text-[#162543]':'font-medium text-[#475569]'}`}>{day}{now&&<span className="ml-2 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 align-[1px] text-[10.5px] font-extrabold uppercase tracking-wide text-white">{t('hoy','today')}</span>}</dt>
+    <dd className={`flex min-h-[52px] items-center justify-end py-3.5 text-right tabular-nums ${i>0?'border-t border-[#eef2f6]':''} ${now?'font-bold text-[#162543]':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${clockTime(h.opens)} – ${clockTime(h.closes)}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
   </dl>
-  {hoursSource==='osm'&&<p data-place-hours-source="osm" className="border-t border-[#eef2f6] px-4 py-2.5 text-xs text-slate-600 max-lg:px-0">{t('Horario según OpenStreetMap.','Hours from OpenStreetMap.')}</p>}
+  {hoursSource==='osm'&&<p data-place-hours-source="osm" className="border-t border-[#eef2f6] py-2.5 text-xs text-slate-600">{t('Horario según OpenStreetMap.','Hours from OpenStreetMap.')}</p>}
  </section>;
 
  // Under the map: Google Maps and Waze as two equal buttons (owner 2026-11-27: «quita Apple Maps… que Google Maps y Waze
@@ -185,21 +180,21 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // address. The claim box and «Sugerir un cambio» live at the end of «Información» (owner 2026-11-27).
  const sideCard=<div className="overflow-hidden lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:bg-white lg:shadow-sm" data-place-side-card>
   <div className="flex flex-col gap-1.5 p-5">
-   <p className="text-[17px] font-extrabold leading-tight text-[#162543]">{t('Contacte a este negocio','Contact this business')}</p>
-   {area&&<p className="flex items-center gap-1 text-[12.5px] font-semibold text-[#5f6f86]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/><span className="min-w-0">{area}</span></p>}
+   <p className="text-[18px] font-extrabold leading-tight text-[#162543]">{t('Contacte a este negocio','Contact this business')}</p>
+   {statusText&&<ProfileStatusLine open={statusText.open} label={statusText.label} detail={statusText.detail} hoursHref={hoursTable?'#horario':undefined} hoursLabel={t('Ver horario','See hours')} data-place-side-status/>}
    {priceNote&&<p data-place-price-note className="text-xl font-bold leading-tight text-[#009FD9]">{priceNote}</p>}
    <div className="mt-3 flex flex-col gap-2" data-place-side-actions={sideActions.map(x=>x.id).join(' ')}>
     {sideActions.map((x,i)=><ActionButton key={x.id} action={x} slug={place.slug} locale={locale} className={cn(i===0?(x.id==='whatsapp'?cn(BIZ.primary,'ccr-boton-whatsapp text-white'):BIZ.primary):BIZ.secondary,'h-12 w-full text-[15px] font-bold')}>
      {x.id==='whatsapp'?<WhatsAppLogo className="h-5 w-5 shrink-0"/>:actionIcon(x.id,'h-5 w-5')}{x.label}{x.id==='call'&&phone?.kind==='cr'&&<>{' '}<span className="whitespace-nowrap">{phone.display}</span></>}
      {x.id==='order'&&order&&<span className="text-sm font-normal">{order.channel==='whatsapp'?t('por WhatsApp','on WhatsApp'):order.channel==='web'?t('en su sitio','on its website'):t('por teléfono','by phone')}</span>}</ActionButton>)}
    </div>
-   {address&&<p className="mt-2 text-center text-[13px] text-[#68778d]">{address}</p>}
+   {(fullAddress??area)&&<p className="mt-2 text-center text-[13px] leading-snug text-[#68778d]">{fullAddress??area}</p>}
   </div>
  </div>;
 
  // ── «Contacto» and «Ubicación» tabs ──
  const about=(summary||phone?.kind==='other'||place.vertical.id==='pharmacy'||section?.policy.health||brand)&&<section aria-label={t('Acerca de este lugar','About this place')} data-place-about className="space-y-2">
-  <h2 className={cn(PROFILE_H2,'!mb-4 lg:sr-only')}>{t('Información','Information')}</h2>
+  <h2 className={cn(PROFILE_H2,'!mb-4')}>{t('Información','Information')}</h2>
   {summary&&<p data-place-summary className={PROFILE_TEXT}>{readableText(summary)}</p>}
   {phone?.kind==='other'&&<p data-place-phone-other={phone.reason} className="text-sm text-slate-700"><span className="font-semibold">{t('Otros datos:','Other details:')}</span>{' '}
    {phone.reason==='foreign'?t('teléfono registrado de otro país (sin verificar)','phone registered in another country (not verified)'):t('teléfono registrado con un formato que no es costarricense válido (sin verificar)','phone on file not in a valid Costa Rican format (not verified)')}: <span className="whitespace-nowrap">{phone.display}</span></p>}
@@ -216,13 +211,13 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  </section>;
  // Owner 2026-11-27: «Información» (below) and «Ubicación».
  // «Ubicación»: the map card with the address and the map apps (the map starts when the tab is first shown and stays mounted).
- const locationTab=<section id="ubicacion" aria-labelledby="place-location" data-place-location className="scroll-mt-32 space-y-4 lg:-order-1">
+ const locationTab=<section id="ubicacion" aria-labelledby="place-location" data-place-location className="scroll-mt-32 space-y-4">
   <h2 id="place-location" className={H2}>{t('Ubicación','Location')}</h2>
-  <div className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
+  <div className="lg:max-w-3xl">
    {place.location&&<PlaceMapDialog locale={locale} zoom={place.location.precision==='exact'?15:13} apps={dirLinks}
     label={t(`Mapa con la ubicación de ${place.name}`,`Map showing where ${place.name} is`)}
     points={[{id:place.slug,lat:place.location.lat,lng:place.location.lng,label:place.name,verticalId:place.vertical.id,visual:placeSectionById(place.vertical.id)?.section??undefined}]}/>}
-   <div className="space-y-3 p-4 max-lg:px-0">
+   <div className="space-y-3 py-4">
     {/* Plain address, each name once (owner 2026-11-27: no pin bubble, never «San José, San José»). */}
     {fullAddress&&<div data-place-address><p className="text-[15px] font-semibold leading-snug text-[#162543]">{fullAddress}</p>
      {place.location&&place.location.precision!=='exact'&&<p className="text-[13px] text-slate-600">{t('Ubicación aproximada.','Approximate location.')}</p>}</div>}
@@ -235,7 +230,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // «Contacto» inside «Información» (owner 2026-11-27): only what exists — phone with its number, WhatsApp, website, social links.
  // One list style for the whole «Información» tab (owner 2026-11-27, the production «Mi panel» rows): separate rounded-2xl
  // bordered rows ~58 px high, brand outline icon, navy label, light chevron; 8 px between rows.
- const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-3.5 ${ring}`;
+ const ROW=`flex min-h-[58px] w-full items-center gap-3 py-3.5 text-left transition-colors hover:text-[#007fae] ${ring}`;
  // One line per row (owner 2026-11-27, like «Mi panel»): label (+ small badge) on the left, the value on the right; the
  // value only drops below when it truly does not fit, and is never cut.
  const rowBody=(icon:ReactNode,label:string,value?:ReactNode,badge?:string)=><>
@@ -249,10 +244,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const hasContact=!!(call||wa||website||social.length);
  /** «+506 8888 8888» from the wa.me link, only for a Costa Rican number. */
  const waNumber=(href:string)=>{const m=/(?:wa\.me\/|phone=)\+?506(\d{4})(\d{4})/.exec(href);return m?`+506 ${m[1]} ${m[2]}`:undefined;};
- const rowBox=cn('lg:min-h-[58px] lg:rounded-2xl lg:border lg:border-[#e5e9ee] lg:bg-white lg:px-4 lg:hover:bg-[#f7fafc]',ring);
+ const rowBox=cn('lg:hover:text-[#007fae]',ring);
  const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className="scroll-mt-32 space-y-2">
   <h2 id="place-contact" className={PROFILE_H2}>{t('Contacto','Contact')}</h2>
-  <ContactRows className="lg:space-y-2 lg:divide-y-0" rowClassName={rowBox}
+  <ContactRows className="lg:max-w-3xl" rowClassName={rowBox}
    lead={<>
     {call&&<li><ActionButton action={call} slug={place.slug} locale={locale} className={cn(INFO_ROW,rowBox)}><InfoRowBody icon={<Phone/>} label={t('Teléfono','Phone')} value={phone?.kind==='cr'?phone.display:undefined} link/></ActionButton></li>}
     {wa&&<li><ActionButton action={wa} slug={place.slug} locale={locale} className={cn(INFO_ROW,rowBox)}><InfoRowBody icon={<WhatsAppLogo className="h-5 w-5"/>} label="WhatsApp" value={waNumber(wa.href)} link/></ActionButton></li>}
@@ -300,7 +295,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {/* Owner 2026-11-27: «¿Es su negocio?» and «Sugerir un cambio» live only here, at the end of «Información», as rows. */}
   {published&&<section aria-labelledby={claimable?'place-claim-title':undefined} data-place-info-end className="space-y-3">
    {claimable&&<h2 id="place-claim-title" className={H2}>{t('¿Es su negocio?','Is this your business?')}</h2>}
-   <ul className="space-y-2 max-lg:space-y-0 max-lg:divide-y max-lg:divide-[#eef2f6]">
+   <ul className="divide-y divide-[#eef2f6] lg:max-w-3xl">
     {claimable&&<li data-place-claim-link><a className={ROW} href={`${prefix}/negocios/${place.slug}/reclamar`}>{rowBody(<Store className="h-5 w-5"/>,t('Reclamar este negocio gratis','Claim this business for free'))}</a></li>}
     <li><a href="#sugerir-cambio" data-place-suggest className={ROW}>{rowBody(<PenLine className="h-5 w-5"/>,t('Sugerir un cambio','Suggest an edit'))}</a></li>
    </ul>
@@ -351,8 +346,8 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const avatarClass=`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#EBF5FB] ${profileIdentityAvatarClass}`;
  // Phone cover (2026-12-09, Yelp pattern): only with a real photo of the place (the first non-menu one when it exists).
  const coverPhoto=published?photos[0]??null:null;
- // With a cover the photo is already on top: no avatar below it on phones (the same as the professional profile).
- const avatarPhone=coverPhoto?'max-lg:!hidden':'';
+ // With a cover the photo is already on top: no avatar below it, phones and computers (the same as the professional profile).
+ const avatarPhone=coverPhoto?'!hidden':'';
  const avatar=hasPhotos&&!logo
   ?<a href="#fotos" data-place-avatar="photo" aria-label={t(`Ver las fotos de ${place.name}`,`See photos of ${place.name}`)} className={cn(avatarClass,ring,avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}>
    {/* eslint-disable-next-line @next/next/no-img-element -- approved place photo (R2), painted by the server like the professional avatar */}
@@ -382,9 +377,9 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  </AccionesAlPie>;
  // Computers: Reservar, Pedir, Guardar, Compartir, Agregar fotos in the card. Phones use the quick actions below.
  const extras=<PlaceChipRail className={cn(CHIP_ROW,'max-lg:hidden')} data-place-quick-actions={[reserve?.id,orderAction?.id].filter(Boolean).join(' ')}>
-  {reserve&&<ActionButton action={reserve} slug={place.slug} locale={locale} className={PAGE_CHIP}><CalendarCheck aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Reservar','Reserve')}</ActionButton>}
+  {reserve&&!sideActions.some(x=>x.id==='reserve')&&<ActionButton action={reserve} slug={place.slug} locale={locale} className={PAGE_CHIP}><CalendarCheck aria-hidden="true" className="h-4 w-4 shrink-0"/>{t('Reservar','Reserve')}</ActionButton>}
   {/* «Reseñar» lives only inside Reseñas (owner 2026-11-26), like the professional profile. */}
-  {orderAction&&<ActionButton action={orderAction} slug={place.slug} locale={locale} className={PAGE_CHIP}>{actionIcon('order','h-4 w-4 shrink-0')}{orderAction.label}</ActionButton>}
+  {orderAction&&!sideActions.some(x=>x.id==='order')&&<ActionButton action={orderAction} slug={place.slug} locale={locale} className={PAGE_CHIP}>{actionIcon('order','h-4 w-4 shrink-0')}{orderAction.label}</ActionButton>}
   {/* Guardar, Compartir, Agregar fotos: inline on computers; on phones in the bar's «…» (PlaceFichaMenu, MenuFicha like the
       professional profile). */}
   <div className="hidden lg:contents">{saveSlot}{published&&<ShareButton title={place.name} locale={locale} suggest sheet className={PAGE_CHIP}/>}{photoSlot}</div>
@@ -401,7 +396,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  </ProfileQuickActions>;
 
  return <main id="contenido" data-place-page={place.slug} className="mx-auto max-w-7xl px-4 pb-8 pt-4 text-[#162543] sm:px-6 lg:px-8 lg:pt-8">
-  <nav aria-label={t('Ruta de navegación','Breadcrumb')} className="mb-4 hidden text-sm text-[#526277] sm:block">
+  <nav aria-label={t('Ruta de navegación','Breadcrumb')} className="mb-4 hidden text-sm text-[#526277] sm:block lg:hidden">
    <ol className="flex flex-wrap items-center gap-1"><li><a className={`hover:underline ${ring}`} href={en?'/en':'/'}>{t('Inicio','Home')}</a></li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li>
     <li>{sectionHref?<a className={`hover:underline ${ring}`} href={sectionHref}>{vertical}</a>:vertical}</li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li><li aria-current="page" className="min-w-0 break-words text-[#162543]">{place.name}</li></ol>
   </nav>
@@ -415,7 +410,12 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    alt={coverPhoto.caption??place.name} name={place.name} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
    meta={[kind||vertical,...kindLine.slice(1),cuisines.slice(0,2).join(', ')].filter(x=>typeof x==='string'&&x).join(' · ')}
-/></>}
+/>
+  <DesktopCover en={en} src={placePhotoSrc(coverPhoto.url,1600)} alt={coverPhoto.caption??place.name} name={place.name}
+   badge={trusted?<VerifiedSeal className="h-7 w-7" label={verification}/>:null}
+   photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
+   rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
+   meta={[kind||vertical,...kindLine.slice(1),cuisines.slice(0,2).join(', ')].filter(x=>typeof x==='string'&&x).join(' · ')}/></>}
   {/* Same two columns as the professional profile: identity card + sections | sticky contact card (from lg).
       Phones have no side card: the «Contactar» section and the bottom bar carry its actions. */}
   <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_352px]">
@@ -423,7 +423,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
     {/* ── IDENTITY CARD: photo | name, rating, kind · zone, today's status | (lg) actions row ── */}
     <header data-place-header data-place-hero className={cn('relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6',
      // Phones: flat like the professional profile, with or without a cover (owner 2026-12-10).
-     PROFILE_HEADER_FLAT,profileHeaderSpacing(!!coverPhoto))}>
+     PROFILE_HEADER_FLAT,profileHeaderSpacing(!!coverPhoto),coverPhoto&&'sm:!block')}>
      <div className="flex min-w-0 flex-col items-start gap-2 text-left min-[360px]:flex-row min-[360px]:items-center min-[360px]:gap-3 sm:contents sm:gap-0">
       {avatar}
       <div className="w-full min-w-0 sm:col-start-2 sm:row-start-1 sm:w-auto sm:self-center">
@@ -450,13 +450,11 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
          centred icon row (website, social links, Google Maps, Waze). Owner 2026-11-27. */}
      {published&&<div className="sm:col-span-2 sm:col-start-1" data-place-actions-bar>
       {/* Only with a real street address: «<name> · San José» would repeat the line above (owner 2026-11-27). */}
-      {place.address.line&&fullAddress&&<><div className="mt-4 h-px w-full bg-[#e5e7eb] max-lg:hidden" aria-hidden="true"/>
-       <p data-place-address-line className="mt-1.5 text-[11px] max-lg:hidden leading-snug text-[#6b7280]"><span className="font-semibold text-[#374151]">{place.name} · </span>{fullAddress}</p></>}
-      <div className={cn('flex flex-col gap-3',place.address.line?'mt-4 lg:mt-3':'mt-4',![tileCall,tileWa,tileGo,orderAction].some(Boolean)&&'max-lg:!mt-0')}>
+      {/* Computers (owner 2026-12-11): no address line or icon row here any more; the address, website, networks and map
+          apps are rows of «Información» and the side card, like the phone. */}
+      <div className={cn('flex flex-col gap-3','mt-4',![tileCall,tileWa,tileGo,orderAction].some(Boolean)&&'max-lg:!mt-0')}>
        {quickActions}
        {extras}
-       <PlaceSocialLinks links={social} placeName={place.name} en={en} website={website&&published?website:null} className="justify-center max-lg:!hidden"
-        directions={goChip?.maps?{waze:goChip.maps.waze,google:goChip.maps.google}:null}/>
       </div>
      </div>}
     </header>

@@ -16,12 +16,12 @@ import { ROW_ICON } from "@/lib/visuals/row-icon";
  * No hooks here: the business page renders it on the server, the professional profile on the client.
  */
 
-/** Identity block. Below lg it is flat (no card); from lg each page keeps its own card. */
-export const PROFILE_HEADER_FLAT='max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:!px-0 max-lg:pb-0 max-lg:shadow-none';
+/** Identity block: flat (no card) on every width; computers follow the phone, bigger (owner 2026-12-11). */
+export const PROFILE_HEADER_FLAT='rounded-none border-0 bg-transparent !px-0 pb-0 shadow-none lg:!py-0';
 /** Same spacing above the identity block with and without the cover photo. */
 export const profileHeaderSpacing=(cover:boolean)=>cover?'max-lg:mb-1 max-lg:pt-1':'max-lg:mb-1 max-lg:pt-0';
 /** Name size on phones, one step bigger than the account panel's heading. */
-export const PROFILE_NAME_PHONE='max-lg:text-[22px] max-lg:leading-tight max-lg:tracking-tight';
+export const PROFILE_NAME_PHONE='max-lg:text-[22px] max-lg:leading-tight max-lg:tracking-tight lg:text-[32px] lg:font-extrabold lg:leading-tight lg:tracking-tight';
 
 /** «★ 4.8 · 12 reseñas · ₡₡» (or «Sin reseñas todavía»). `children` is the rating link/button. */
 export function ProfileRatingLine({children,priceLevel,priceLabel,className,...data}:{children?:ReactNode;priceLevel?:string|null;priceLabel?:string;className?:string}&Record<`data-${string}`,string|number|undefined>){
@@ -65,9 +65,9 @@ export function ProfileQuickActions({children,className,...data}:{children:React
 }
 
 /** The sections under the tabs: flat, split by the grey band on phones and a hairline on computers. */
-export const PROFILE_SECTIONS='pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6 max-lg:[&_h2]:text-xl max-lg:[&_h2]:font-extrabold max-lg:[&_h2]:tracking-tight max-lg:[&_h2]:text-[#162543] max-lg:[&_h2+*]:!mt-4';
+export const PROFILE_SECTIONS='pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-[#162543] lg:[&_h2]:text-[22px] [&_h2+*]:!mt-4';
 /** The blocks inside «Información» (description, Ubicación, Horario, Contacto…): the same band between them. */
-export const PROFILE_BLOCKS='flex flex-col gap-6 max-lg:gap-8 max-lg:[&>*:empty]:hidden max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-lg:[&>*+*]:pt-8 max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6';
+export const PROFILE_BLOCKS='flex flex-col gap-8 [&>*:empty]:hidden lg:[&>*+*]:border-t lg:[&>*+*]:border-[#e5e9ee] lg:[&>*+*]:pt-8 max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-lg:[&>*+*]:pt-8 max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6';
 /** «Similares cerca», after the last section, with the same band. */
 export const PROFILE_SIMILAR_BAND='mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]';
 export const PROFILE_H2='text-xl font-extrabold tracking-tight text-[#162543]';

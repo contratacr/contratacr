@@ -33,7 +33,8 @@ import {
   Flag, SearchX, Globe, BadgePercent, Share2, Link2, ChevronRight, Bookmark,
   X, Ban, Phone,
 } from "lucide-react";
-import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
+import { CARD_HIDDEN_WITH_COVER, CoverHero, DesktopCover } from "@/components/profile-page/cover-hero";
+import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { Modal } from "@/components/ui/modal";
 import { VerificationInfo } from "@/components/ui/verification-info";
@@ -968,8 +969,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       className: cn("max-lg:[&_[data-service-modality=video]]:hidden", locales.length > 0 && "max-lg:[&_[data-service-modality=local]]:hidden", !conZonas && (locales.length > 0 || video) && "max-lg:hidden"),
     });
     // «Videoconsulta» is a fact here, no longer a line under a price in the header.
-    if (video || professional.videoconsulta || professional.coverage?.country) hechos.push({ key: "video", icon: <Video />, label: enLocale ? "Video consultation" : "Videoconsulta", value: enLocale ? "Available" : "Disponible", className: "lg:hidden" });
-    if (expYears > 0) hechos.push({ key: "exp", icon: <Briefcase />, label: enLocale ? "Experience" : "Experiencia", value: t("experienceYears", { years: expYears }), className: "lg:hidden" });
+    if (video || professional.videoconsulta || professional.coverage?.country) hechos.push({ key: "video", icon: <Video />, label: enLocale ? "Video consultation" : "Videoconsulta", value: enLocale ? "Available" : "Disponible" });
+    if (expYears > 0) hechos.push({ key: "exp", icon: <Briefcase />, label: enLocale ? "Experience" : "Experiencia", value: t("experienceYears", { years: expYears }) });
     if (professional.languages?.length) hechos.push({ key: "lang", icon: <Languages />, label: t("languages"), value: professional.languages.map((l) => languageLabel(l, locale)).join(" · ") });
     if (professional.insuranceNetworks?.length) hechos.push({ key: "ins", icon: <Shield />, label: t("insurers"), value: professional.insuranceNetworks.map((id) => insurerLabel(id)).join(" · ") });
     return (
@@ -984,9 +985,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
           )}
         </section>
         {locales.length > 0 && (
-          <section id="perfil-ubicacion" className="scroll-mt-32 lg:hidden" data-profile-location>
+          <section id="perfil-ubicacion" className="scroll-mt-32" data-profile-location>
             <h2 className={PROFILE_H2}>{enLocale ? "Location" : "Ubicación"}</h2>
-            <ul className="mt-4 flex flex-col gap-5">
+            <ul className="mt-4 flex flex-col gap-5 lg:max-w-xl">
               {locales.map((w) => (
                 <li key={`${w.lat},${w.lng}`} className="space-y-3">
                   <p className="text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{w.name || w.address}{w.name && w.address && w.address !== w.name && <span className="block text-[14px] font-normal text-[#526277]">{w.address}</span>}</p>
@@ -996,16 +997,16 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             </ul>
           </section>
         )}
-        {/* From lg the hours and the networks stay in the contact column on the right. */}
+        {/* Computers show the same blocks as the phone (owner 2026-12-11); the side card keeps only the actions. */}
         {horario && (
-          <section id="perfil-horario" className="scroll-mt-32 lg:hidden">
+          <section id="perfil-horario" className="scroll-mt-32 lg:[&_dl]:max-w-2xl">
             <h2 className={cn(PROFILE_H2, "mb-4")}>{enLocale ? "Opening hours" : "Horario"}</h2>
             <ProfileHoursBlock hours={horario.hours} renderedAt={horario.renderedAt} />
           </section>
         )}
         {/* Like Yelp (owner 2026-12-10): the phone number and WhatsApp first, then web and networks. */}
         {(redesDelProfesional.length > 0 || telefono || puedeLlamar || tieneWhatsapp) && (
-          <section id="perfil-contacto-redes" className="scroll-mt-32 lg:hidden" data-profile-contact>
+          <section id="perfil-contacto-redes" className="scroll-mt-32 lg:[&>ul]:max-w-3xl" data-profile-contact>
             <h2 className={cn(PROFILE_H2, "mb-2")}>{enLocale ? "Contact" : "Contacto"}</h2>
             <ContactRows lead={<>
               {telefono ? <li data-profile-contact-call><a href={`tel:+506${telefono}`} className={INFO_ROW} onClick={() => trackInteraction({ type: "phone_click", professionalId: professional.id, source: "profile", locale })}>
@@ -1107,6 +1108,17 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
               />
+              {/* Computers (owner 2026-12-11): the same cover, wide, above both columns. */}
+              <DesktopCover
+                en={enLocale}
+                src={r2Large(portada, 1600)}
+                alt={displayName.primaryMobile}
+                name={displayName.primaryDesktop}
+                badge={professional.verificationStatus === "verified" ? <VerifiedSeal className="h-7 w-7" /> : null}
+                meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
+                photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
+                rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
+              />
             </>
           )}
           {/* Sin items-start: la columna derecha tiene que estirarse a lo alto de la
@@ -1172,7 +1184,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 contact={bloqueContacto(true)}
               />
             ) : (
-            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(!!portada)))}>
+            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(!!portada), portada && "lg:!mb-2 lg:!block"))}>
                 {/* En el teléfono: foto a la izquierda, y a su lado el nombre y
                     las cifras. Centrado ocupaba tres renglones para decir lo
                     mismo y empujaba los botones de contacto fuera de la
@@ -1184,7 +1196,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     alt={professional.fullName}
                     openLabel={locale === "en" ? "View profile photo" : "Ver foto de perfil"}
                     closeLabel={locale === "en" ? "Close" : "Cerrar"}
-                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", portada && "max-lg:hidden")}
+                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", portada && "!hidden")}
                   >
                     {/* LA FOTO LA PINTA EL SERVIDOR, Y LAS INICIALES SON LAS DEL
                         NOMBRE QUE SE LEE ARRIBA.
@@ -1226,12 +1238,12 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryDesktop} className={yelpOn ? PROFILE_NAME_PHONE : ""}
                           badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />
                       </div>
-                      <MenuFicha className="hidden shrink-0 lg:block" opciones={opcionesDeLaFicha} />
+                      <MenuFicha className={cn("hidden shrink-0 lg:block", portada && "lg:!hidden")} opciones={opcionesDeLaFicha} />
                     </div>
                     {/* Phones, directory on (owner 2026-12-10): the same lines as a business header — rating, trade · zone, open
                         status. With a cover the name and rating are on the photo. */}
                     {yelpOn && (!portada || professional.reviewCount === 0) && (
-                      <ProfileRatingLine className={cn("lg:hidden", portada && CARD_HIDDEN_WITH_COVER)} data-pro-rating-line={professional.reviewCount}>
+                      <ProfileRatingLine className={cn(portada && CARD_HIDDEN_WITH_COVER)} data-pro-rating-line={professional.reviewCount}>
                         {professional.reviewCount > 0 ? (
                           <button type="button" onClick={() => setActiveTab("resenas")} aria-label={`${professional.ratingAvg.toFixed(1)} · ${t("reviewCountLabel", { count: professional.reviewCount })}`} className="relative inline-flex min-h-0 min-w-0 items-center gap-1.5 after:absolute after:-inset-2 after:content-['']">
                             <ProfileRatingValue average={professional.ratingAvg.toFixed(1)} label={t("reviewCountLabel", { count: professional.reviewCount })} />
@@ -1239,7 +1251,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         ) : <span>{enLocale ? "No reviews yet" : "Sin reseñas todavía"}</span>}
                       </ProfileRatingLine>
                     )}
-                    {yelpOn && <ProfileMetaLine className={cn("lg:hidden", portada && CARD_HIDDEN_WITH_COVER)} data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
+                    {yelpOn && <ProfileMetaLine className={cn(portada && CARD_HIDDEN_WITH_COVER)} data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
                     {yelpOn && horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" />}
                     {/* La ubicación NO va aquí: las zonas de trabajo están en la
                         tarjeta de contacto, completas, y el cantón del perfil
@@ -1251,7 +1263,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       se leían como dos datos sueltos. El ícono de cada una ya
                       marca dónde empieza la siguiente. */}
                   {(professional.reviewCount > 0 || expYears > 0) && (
-                    <div className={cn("mt-1.5 flex flex-nowrap items-center gap-x-3 overflow-hidden text-[12.5px] text-[#68778d] sm:mt-3 sm:gap-x-5 sm:text-[13px]", portada && CARD_HIDDEN_WITH_COVER, yelpOn && "max-lg:hidden")}>
+                    <div className={cn("mt-1.5 flex flex-nowrap items-center gap-x-3 overflow-hidden text-[12.5px] text-[#68778d] sm:mt-3 sm:gap-x-5 sm:text-[13px]", portada && CARD_HIDDEN_WITH_COVER, yelpOn && "hidden")}>
                       {/* SIEMPRE una sola línea, en español e inglés: con «años
                           de experiencia» completo no cabía al lado de las
                           reseñas y se partía en dos renglones. */}
@@ -1801,7 +1813,21 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             <aside className="order-2 hidden w-[352px] shrink-0 lg:block">
               <div className={directoryOn ? "sticky top-24 rounded-2xl border border-[#e5e9ee] bg-white p-5 shadow-[0_8px_30px_rgba(22,37,67,0.08)]" : "sticky top-20 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm"}>
                 {directoryOn && <p className="mb-3 text-[17px] font-extrabold leading-tight text-[#162543]">{t("contactThisProfessional")}</p>}
-                {bloqueContacto(false)}
+                {yelpOn ? (
+                  // Computers (owner 2026-12-11, Yelp): the phone's bottom-bar actions in a sticky card, the same card as a
+                  // business page. Hours, zones, website and networks are blocks of «Información», as on the phone.
+                  <div className="flex flex-col gap-1.5" data-profile-side-card>
+                    <div className="flex items-center justify-between gap-3">
+                      <p className="min-w-0 text-[18px] font-extrabold leading-tight text-[#162543]">{t("contactThisProfessional")}</p>
+                      {/* With the cover the name is on the photo, so the profile's «···» lives here (computers). */}
+                      {portada && <MenuFicha className="-my-1.5 shrink-0" opciones={opcionesDeLaFicha} />}
+                    </div>
+                    {horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" />}
+                    <div className="mt-3">
+                      <ProfessionalSchedule stacked soloFranja pinBar={false} professional={professional} activeCategory={activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+                    </div>
+                  </div>
+                ) : bloqueContacto(false)}
               </div>
             </aside>
 

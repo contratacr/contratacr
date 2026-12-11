@@ -1852,3 +1852,10 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Herramientas: «Administrar mi negocio» como las demás (2026-12-11)
 - Una sola línea, en la misma lista y con el mismo espacio que Cotizaciones, Currículum y Carta. Adentro está ContrataCR Pro.
+## Perfiles en computadora iguales al teléfono, en grande (2026-12-11)
+- Negocios (/negocios/…) y profesionales (/profesionales/…) desde 1024 px: misma página que el teléfono. Con foto real, portada ancha arriba con nombre, sello azul, estrellas o «Sin reseñas todavía», línea de categoría · zona y «Ver N fotos»; sin foto, encabezado plano (logo o inicial, nombre, reseñas, categoría · zona, abierto ahora), sin caja.
+- Mismas pestañas y mismo orden que el teléfono: Información (descripción, Ubicación, Horario, Comodidades, Contacto con teléfono, WhatsApp, sitio web y redes), luego Menú/Servicios, Fotos, Reseñas. Ubicación ya no va antes de la descripción.
+- Sin cajas dentro de cajas: horario, mapa, contacto, «¿Es su negocio?», menú, reservas, preguntas, precios y reseñas van planos, con líneas finas, como en el teléfono. Se quitaron la miga de pan, la línea gris de dirección y la fila de iconos del encabezado.
+- Tarjeta fija a la derecha (en lugar de la barra de abajo del teléfono): negocio = «Contacte a este negocio», abierto/cerrado con «Ver horario», botones (Llamar, Cómo llegar, Sitio web…) y dirección; profesional = «Contacte a este profesional», horario si tiene, Cotizar/Solicitar cotización y Llamar/WhatsApp. Guardar/Compartir/Agregar fotos siguen como botones bajo el encabezado del negocio; el «···» del profesional va en su tarjeta cuando hay portada.
+- Revisar en 1024, 1280 y 1440: nombres largos sobre la portada (pasan a dos renglones, sin cortarse) y que nada choque con «Ver N fotos». En el teléfono (390) no cambia nada.
+- En test ningún negocio tiene más de una foto: «Ver N fotos» en negocios queda por revisar con datos reales (en profesionales sí: /profesionales/redes-bahia-988428c7a0).

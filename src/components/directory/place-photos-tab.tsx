@@ -65,7 +65,7 @@ export function PlaceMenuPhotos({photos,placeName,slug,vertical,locale,viewer}:{
 export function PlaceMenuFallback({link,slug,vertical,locale,viewer,manageHref}:{link:MenuLink;slug:string;vertical:string;locale:string;viewer:Viewer;manageHref:string|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prices=link.kind==='prices';
  const host=menuLinkHostSource(link.url),Icon=host==='instagram'?InstagramIcon:host==='facebook'?FacebookIcon:host==='maps'?MapPin:Globe;
- return <section aria-labelledby="place-menu-fallback" className="space-y-3 rounded-2xl border border-[#e5e9ee] bg-white p-4 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:p-0" data-place-menu-fallback={link.source} data-place-menu-host={host}>
+ return <section aria-labelledby="place-menu-fallback" className="space-y-3" data-place-menu-fallback={link.source} data-place-menu-host={host}>
   <h2 id="place-menu-fallback" className={BIZ.h2}>{prices?t('Precios','Prices'):t('Menú','Menu')}</h2>
   <p className="text-sm text-[#526277]">{prices?t('Este negocio aún no tiene su lista de precios en ContrataCR.','This business does not have its price list on ContrataCR yet.')
    :t('Este negocio aún no tiene su menú en ContrataCR.','This business does not have its menu on ContrataCR yet.')}</p>

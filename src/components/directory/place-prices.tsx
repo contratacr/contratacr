@@ -34,7 +34,7 @@ export function PlacePrices({prices,locale}:{prices:PublicPriceCurrent;locale:st
  if(!items.length)return null;
  return <section aria-labelledby="place-prices" className="space-y-3" data-place-prices>
   <h2 id="place-prices" className={BIZ.h2}>{t('Precios','Prices')}</h2>
-  <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-lg:gap-0 max-lg:divide-y max-lg:divide-[#eef2f6]">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug} className="rounded-2xl border border-[#d7e1ea] p-4 max-lg:min-h-14 max-lg:rounded-none max-lg:border-0 max-lg:px-0 max-lg:py-4">
+  <ul className="grid grid-cols-1 divide-y divide-[#eef2f6] lg:max-w-3xl">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug} className="min-h-14 border-0 py-4">
    <h3 className="font-semibold">{i.item.name}{i.item.presentation?<span className="font-normal text-slate-600"> · {i.item.presentation}</span>:null}</h3>
    {i.current?<Observation o={i.current} en={en} stale={false}/>:i.lastKnown?<Observation o={i.lastKnown} en={en} stale/>:null}
   </li>)}</ul>

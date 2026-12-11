@@ -13,9 +13,9 @@ export function PlaceListingsSection({listings,locale,moreHref,total}:{listings:
  const vehicles=listings[0].vertical==='vehiculos';
  return <section aria-labelledby="place-listings" data-place-listings={listings.length} className="space-y-3">
   <h2 id="place-listings" className={BIZ.h2}>{vehicles?t('Vehículos de este negocio','Vehicles from this business'):t('Inmuebles de este negocio','Properties from this business')}</h2>
-  <ul className="divide-y divide-[#d7e1ea] rounded-2xl border border-[#d7e1ea] max-lg:divide-[#eef2f6] max-lg:rounded-none max-lg:border-0">
+  <ul className="divide-y divide-[#eef2f6]">
    {listings.map(l=><li key={l.code}>
-    <a href={listingPath(l,locale)} className={`flex min-h-14 flex-col gap-1 px-4 py-3 max-lg:justify-center max-lg:px-0 max-lg:py-4 hover:bg-[#f6f9fc] min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between ${ring}`}>
+    <a href={listingPath(l,locale)} className={`flex min-h-14 flex-col justify-center gap-1 py-4 hover:text-[#007fae] min-[420px]:flex-row min-[420px]:items-center min-[420px]:justify-between ${ring}`}>
      <span className="min-w-0 break-words font-semibold">{l.title}{l.status==='reserved'&&<span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-900">{t('Reservado','Reserved')}</span>}</span>
      <span className="shrink-0 font-bold">{formatMoney(l.priceMinor,l.currency,locale)}{l.vertical==='inmuebles'&&l.operation==='rent'?t(' /mes',' /mo'):''}</span>
     </a></li>)}

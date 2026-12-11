@@ -9,7 +9,7 @@ import type {QuoteCandidate} from '@/lib/directory/place-messages';
  * default, nearest first, never ordered by payment). Signed-in only; replies arrive in «Mensajes» (in-app only).
  */
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
-const ROW=`flex min-h-[58px] w-full items-center gap-3 rounded-2xl border border-[#e5e9ee] bg-white px-4 py-2.5 text-left transition-colors hover:bg-[#f7fafc] max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:py-3.5 ${ring}`;
+const ROW=`flex min-h-[58px] w-full items-center gap-3 py-3.5 text-left transition-colors hover:text-[#007fae] ${ring}`;
 const primary=`inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 text-sm font-semibold text-white hover:bg-[#22355c] disabled:opacity-60 ${ring}`;
 const field=`w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base text-[#162543] ${ring}`;
 
