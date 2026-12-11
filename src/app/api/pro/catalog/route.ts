@@ -21,7 +21,6 @@ export async function GET(req: Request) {
   if (!parsed.success) return Response.json({ error: 'Consulta inválida' }, { status: 400, headers });
   const { kind, q, filter, after, id, option, history,itemType,inventoryMovement,inventoryActionId } = parsed.data;
   if(inventoryMovement||inventoryActionId){
-    if(!/^http:\/\/127\.0\.0\.1:54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL??''))return Response.json({error:'No disponible'},{status:404,headers});
     if(!inventoryMovement||!inventoryActionId||kind!=='products'||!id||option!=='1'||history||after)return Response.json({error:'Consulta inválida'},{status:400,headers});
   }
   if(history && (kind!=='clients' || !id)) return Response.json({error:'Consulta inválida'},{status:400,headers});
@@ -84,8 +83,7 @@ export async function PATCH(req: Request) {
   try {
     const raw = await req.json();
     if(raw&&typeof raw==='object'&&('clientActionId' in raw||'clientWriteMode' in raw)){
-      // The receipt path is local-only and opt-in; existing imports/stock/archive writers keep their contract.
-      if(!/^http:\/\/127\.0\.0\.1:54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL??''))return Response.json({error:'No disponible'},{status:404,headers});
+      // Saving with a receipt (safe retry). Access is already limited by proApiAccess; imports/stock/archive writers keep their contract.
       const input=clientWriteInputSchema.parse(raw);
       if(JSON.stringify(input).length>16000)return Response.json({error:'Datos inválidos'},{status:400,headers});
       const saved=await access.db.rpc('pro_client_write_record',{p_actor:access.user.id,p_input:input});
@@ -99,7 +97,6 @@ export async function PATCH(req: Request) {
       return Response.json(ack.data,{headers});
     }
     if(raw&&typeof raw==='object'&&('inventoryActionId' in raw||'inventoryWriteMode' in raw)){
-      if(!/^http:\/\/127\.0\.0\.1:54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL??''))return Response.json({error:'No disponible'},{status:404,headers});
       const input=inventoryWriteInputSchema.parse(raw);
       if(JSON.stringify(input).length>16000)return Response.json({error:'Datos inválidos'},{status:400,headers});
       const saved=await access.db.rpc('pro_inventory_write_record',{p_actor:access.user.id,p_input:input});

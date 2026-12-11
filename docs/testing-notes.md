@@ -1527,3 +1527,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - Los enlaces «Comparar precios» (menú Categorías, pie e inicio) quedan ocultos hasta que un producto tenga precio vigente en 2 comercios. Hoy en pruebas no se ven.
 - En teléfono, «Precio de un producto» vuelve en Filtros solo cuando 10 negocios de la sección tengan precios vigentes (o si ya hay uno aplicado). Hoy no sale. En computadora no cambió.
 - Los cambios pueden tardar hasta 10 minutos en aparecer (caché).
+
+## 2026-12-10 · Pro: ya se pueden guardar clientes y productos
+- Crear o editar un cliente o un producto daba error fuera de la computadora de desarrollo. Probar en test con una cuenta Pro: crear cliente, luego una cotización para ese cliente.
