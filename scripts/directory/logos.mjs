@@ -224,7 +224,7 @@ export async function normalizeLogo(bytes,{chain=false}={}){
 async function fromWebsite(site,{chain,cache}){
  let page=null,err=null;
  for(const h of [...new Set([site.fullHost??site.host,'www.'+site.host,site.host])]){
-  try{page=await safeGet(`https://${h}/`,{max:MAX_HTML,accept:'text/html'});break;}catch(e){err=e;if(/HTTP 4|too big/.test(e.message))break;}
+  try{page=await safeGet(`https://${h}/`,{max:MAX_HTML,accept:'text/html'});break;}catch(e){err=e;if(/HTTP (401|403|429)|too big/.test(e.message))break;}
  }
  if(!page)return{reason:'unreachable',error:String(err?.message??err).slice(0,80)};
  if(!/text\/html|application\/xhtml/i.test(page.headers['content-type']??''))return{reason:'not html'};
@@ -449,7 +449,9 @@ async function main(){
  const made=await db.storage.createBucket(BUCKET,{public:true,fileSizeLimit:524288,allowedMimeTypes:['image/png']});
  if(made.error&&!/exist/i.test(made.error.message))throw made.error;
  const {derivedUuid}=await import('../../src/lib/directory/photo-pipeline.ts');
- const ordered=[...chainN,...siteN],uploaded=new Map(),doneFile=join(cache,`uploaded-${host.split('.')[0]}.txt`);
+ // Places already sent in an earlier run with this cache are skipped, so a re-run barely touches the database.
+ const sentFile=join(cache,`sent-${host.split('.')[0]}.txt`),sent=new Set(existsSync(sentFile)?readFileSync(sentFile,'utf8').split('\n'):[]);
+ const ordered=[...chainN,...siteN].filter(x=>!sent.has(x.p.id)),uploaded=new Map(),doneFile=join(cache,`uploaded-${host.split('.')[0]}.txt`);
  const already=new Set(existsSync(doneFile)?readFileSync(doneFile,'utf8').split('\n'):[]);
  let inserted=0;
  for(let n=0;n<ordered.length;n+=100){
@@ -468,6 +470,7 @@ async function main(){
   }
   const r=await gently(()=>db.from('dir_place_media').upsert(rows,{onConflict:'id',ignoreDuplicates:true}).select('id'),'filas');
   inserted+=r.data.length;
+  appendFileSync(sentFile,ordered.slice(n,n+100).map(x=>x.p.id+'\n').join(''));
   if((n/100)%5===0)console.log(`  ${Math.min(n+100,ordered.length)}/${ordered.length} negocios · ${uploaded.size} archivos`);
  }
  console.log(`Insertados: ${inserted} (archivos: ${uploaded.size}) · ya estaban: ${ordered.length-inserted}`);
