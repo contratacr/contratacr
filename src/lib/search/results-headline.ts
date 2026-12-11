@@ -1,0 +1,141 @@
+/**
+ * The one-line results heading (owner 2026-12-11), on computers and phones: count + what + where in one short sentence.
+ *   «287 profesionales en Costa Rica» · «6.646 restaurantes en Costa Rica» · «12 electricistas en Alajuela»
+ *   «1 electricista en Atenas» · «35 resultados para "pizza" en Heredia» · «4 resultados de Plomería en Heredia»
+ * Category names go in plural lower case inside the sentence (the maps below); a category or group without a noun here
+ * falls back to «N resultados de <Nombre> en …». Thousands with «.» in Spanish and «,» in English (same as the counts so far).
+ */
+export type Noun = { one: string; other: string };
+type Bi = { es: Noun; en: Noun };
+
+const n = (es1: string, es: string, en1: string, en: string): Bi => ({ es: { one: es1, other: es }, en: { one: en1, other: en } });
+
+/** Place sections (DIRECTORY_SECTION_LABELS): the noun for one and for several places of the section. */
+export const SECTION_NOUNS: Readonly<Record<string, Bi>> = {
+  restaurantes: n("restaurante", "restaurantes", "restaurant", "restaurants"),
+  cafes: n("café o bar", "cafés y bares", "café or bar", "cafés and bars"),
+  supermercados: n("supermercado", "supermercados", "supermarket", "supermarkets"),
+  pulperias: n("pulpería", "pulperías", "corner store", "corner stores"),
+  farmacias: n("farmacia", "farmacias", "pharmacy", "pharmacies"),
+  ferreterias: n("ferretería", "ferreterías", "hardware store", "hardware stores"),
+  gasolineras: n("gasolinera", "gasolineras", "fuel station", "fuel stations"),
+  talleres: n("taller", "talleres", "auto repair shop", "auto repair shops"),
+  hospedaje: n("hospedaje", "hospedajes", "place to stay", "places to stay"),
+  tours: n("tour", "tours", "tour", "tours"),
+  gimnasios: n("gimnasio", "gimnasios", "gym", "gyms"),
+  veterinarias: n("veterinaria", "veterinarias", "vet or pet shop", "vets and pet shops"),
+  salud: n("establecimiento de salud", "establecimientos de salud", "health facility", "health facilities"),
+  bancos: n("banco o cajero", "bancos y cajeros", "bank or ATM", "banks and ATMs"),
+  parqueos: n("parqueo", "parqueos", "parking lot", "parking lots"),
+  lavacar: n("lavacar", "lavacar", "car wash", "car washes"),
+  atracciones: n("atracción", "atracciones", "attraction", "attractions"),
+  tiendas: n("tienda", "tiendas", "store", "stores"),
+  "centros-comerciales": n("centro comercial", "centros comerciales", "shopping center", "shopping centers"),
+  "mercados-y-carnicerias": n("mercado o carnicería", "mercados y carnicerías", "market or butcher", "markets and butchers"),
+  tramites: n("oficina pública", "oficinas públicas", "public office", "public offices"),
+  educacion: n("centro educativo", "centros educativos", "school", "schools"),
+};
+
+/** Service categories (lib/data/categories.ts ids): the person who does the work, for the most searched ones. */
+export const CATEGORY_NOUNS: Readonly<Record<string, Bi>> = {
+  plomeria: n("plomero", "plomeros", "plumber", "plumbers"),
+  electricidad: n("electricista", "electricistas", "electrician", "electricians"),
+  maestro_obras: n("maestro de obras", "maestros de obras", "builder", "builders"),
+  pintura: n("pintor", "pintores", "painter", "painters"),
+  carpinteria: n("carpintero", "carpinteros", "carpenter", "carpenters"),
+  ebanisteria: n("ebanista", "ebanistas", "cabinetmaker", "cabinetmakers"),
+  tapiceria: n("tapicero", "tapiceros", "upholsterer", "upholsterers"),
+  fumigacion: n("fumigador", "fumigadores", "exterminator", "exterminators"),
+  cerrajeria: n("cerrajero", "cerrajeros", "locksmith", "locksmiths"),
+  soldadura: n("soldador", "soldadores", "welder", "welders"),
+  herreria: n("herrero", "herreros", "blacksmith", "blacksmiths"),
+  electromecanica: n("electromecánico", "electromecánicos", "electromechanic", "electromechanics"),
+  ingenieria_civil: n("ingeniero civil", "ingenieros civiles", "civil engineer", "civil engineers"),
+  ingenieria_electrica: n("ingeniero eléctrico", "ingenieros eléctricos", "electrical engineer", "electrical engineers"),
+  ingenieria_mecanica: n("ingeniero mecánico", "ingenieros mecánicos", "mechanical engineer", "mechanical engineers"),
+  arquitectura: n("arquitecto", "arquitectos", "architect", "architects"),
+  topografia: n("topógrafo", "topógrafos", "surveyor", "surveyors"),
+  jardineria: n("jardinero", "jardineros", "gardener", "gardeners"),
+  paisajismo: n("paisajista", "paisajistas", "landscaper", "landscapers"),
+  desarrollo_web: n("desarrollador web", "desarrolladores web", "web developer", "web developers"),
+  diseno_grafico: n("diseñador gráfico", "diseñadores gráficos", "graphic designer", "graphic designers"),
+  contabilidad: n("contador", "contadores", "accountant", "accountants"),
+  legal: n("abogado", "abogados", "lawyer", "lawyers"),
+  notaria: n("notario", "notarios", "notary", "notaries"),
+  auditoria: n("auditor", "auditores", "auditor", "auditors"),
+  corredor_seguros: n("corredor de seguros", "corredores de seguros", "insurance broker", "insurance brokers"),
+  traduccion: n("traductor", "traductores", "translator", "translators"),
+  fotografia: n("fotógrafo", "fotógrafos", "photographer", "photographers"),
+  coaching: n("coach", "coaches", "coach", "coaches"),
+  entrenamiento_personal: n("entrenador personal", "entrenadores personales", "personal trainer", "personal trainers"),
+  nutricion: n("nutricionista", "nutricionistas", "nutritionist", "nutritionists"),
+  masajes: n("masajista", "masajistas", "massage therapist", "massage therapists"),
+  psicologia: n("psicólogo", "psicólogos", "psychologist", "psychologists"),
+  psiquiatria: n("psiquiatra", "psiquiatras", "psychiatrist", "psychiatrists"),
+  fisioterapia: n("fisioterapeuta", "fisioterapeutas", "physiotherapist", "physiotherapists"),
+  odontologia: n("odontólogo", "odontólogos", "dentist", "dentists"),
+  ortodoncia: n("ortodoncista", "ortodoncistas", "orthodontist", "orthodontists"),
+  pediatria: n("pediatra", "pediatras", "pediatrician", "pediatricians"),
+  optometria: n("optometrista", "optometristas", "optometrist", "optometrists"),
+  enfermeria: n("enfermero", "enfermeros", "nurse", "nurses"),
+  medicina_domicilio: n("médico general", "médicos generales", "general practitioner", "general practitioners"),
+  medico_especialista: n("médico especialista", "médicos especialistas", "medical specialist", "medical specialists"),
+  cardiologia: n("cardiólogo", "cardiólogos", "cardiologist", "cardiologists"),
+  podologia: n("podólogo", "podólogos", "podiatrist", "podiatrists"),
+  veterinaria: n("veterinario", "veterinarios", "veterinarian", "veterinarians"),
+  maquillaje: n("maquillista", "maquillistas", "makeup artist", "makeup artists"),
+  peluqueria: n("peluquero o barbero", "peluqueros y barberos", "hairdresser or barber", "hairdressers and barbers"),
+  tutorias: n("tutor", "tutores", "tutor", "tutors"),
+  chef: n("chef", "chefs", "chef", "chefs"),
+  dj_sonido: n("DJ", "DJ", "DJ", "DJs"),
+  bartending: n("bartender", "bartenders", "bartender", "bartenders"),
+  fotografia_eventos: n("fotógrafo de eventos", "fotógrafos de eventos", "event photographer", "event photographers"),
+  videografia: n("videógrafo", "videógrafos", "videographer", "videographers"),
+  maestro_ceremonias: n("maestro de ceremonias", "maestros de ceremonias", "master of ceremonies", "masters of ceremonies"),
+  guardas_seguridad: n("guarda de seguridad", "guardas de seguridad", "security guard", "security guards"),
+  investigacion_privada: n("investigador privado", "investigadores privados", "private investigator", "private investigators"),
+  mecanica: n("mecánico", "mecánicos", "mechanic", "mechanics"),
+  hojalateria: n("hojalatero", "hojalateros", "body shop", "body shops"),
+  electricidad_automotriz: n("electricista automotriz", "electricistas automotrices", "auto electrician", "auto electricians"),
+  guia_turistico: n("guía turístico", "guías turísticos", "tour guide", "tour guides"),
+  operador_turistico: n("operador turístico", "operadores turísticos", "tour operator", "tour operators"),
+  agencia_viajes: n("agencia de viajes", "agencias de viajes", "travel agency", "travel agencies"),
+  floristeria: n("floristería", "floristerías", "florist", "florists"),
+  laboratorio_clinico: n("laboratorio clínico", "laboratorios clínicos", "clinical lab", "clinical labs"),
+};
+
+export const fmtCount = (count: number, en: boolean) => String(count).replace(/\B(?=(\d{3})+(?!\d))/g, en ? "," : ".");
+
+export type HeadlineWhat =
+  | { kind: "pros" }
+  | { kind: "noun"; noun: Bi }
+  | { kind: "label"; label: string }
+  | { kind: "query"; q: string }
+  | { kind: "results" };
+
+/** `where`: a place name («Alajuela»), «esta zona» / «this area» passed as `area`, or nothing for the whole country. */
+export function resultsHeadline({ count, what, where, area, en }: { count: number; what: HeadlineWhat; where?: string | null; area?: boolean; en: boolean }): string {
+  const one = count === 1;
+  const num = fmtCount(count, en);
+  const place = area ? (en ? "in this area" : "en esta zona") : `${en ? "in" : "en"} ${where || "Costa Rica"}`;
+  const results = en ? (one ? "result" : "results") : (one ? "resultado" : "resultados");
+  switch (what.kind) {
+    case "pros": return `${num} ${en ? (one ? "professional" : "professionals") : (one ? "profesional" : "profesionales")} ${place}`;
+    case "noun": { const w = what.noun[en ? "en" : "es"]; return `${num} ${one ? w.one : w.other} ${place}`; }
+    case "label": return `${num} ${results} ${en ? "for" : "de"} ${what.label} ${place}`;
+    case "query": return `${num} ${results} ${en ? "for" : "para"} "${what.q}" ${place}`;
+    default: return `${num} ${results} ${place}`;
+  }
+}
+
+/** What the count of a service category is: its noun when known, else its name. */
+export function categoryWhat(id: string, label: string): HeadlineWhat {
+  const noun = CATEGORY_NOUNS[id];
+  return noun ? { kind: "noun", noun } : { kind: "label", label };
+}
+
+/** What the count of a place section is: its noun when known, else its name. */
+export function sectionWhat(section: string, label: string): HeadlineWhat {
+  const noun = SECTION_NOUNS[section];
+  return noun ? { kind: "noun", noun } : { kind: "label", label };
+}

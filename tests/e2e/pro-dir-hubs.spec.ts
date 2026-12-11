@@ -71,24 +71,42 @@ test("desktop navbar: Servicios is a link to the service categories; the directo
   await expectNoHorizontalOverflow(page);
 });
 
-test("group menus under the navbar (Yelp desktop): groups of the tree, dropdown with icons, «Más» with the rest", async ({ page }, testInfo) => {
-  test.skip(isMobileProject(testInfo), "Desktop layout of the row");
+test("Categorías ▾ mega-menu (desktop): every group of the tree, categories with icons, hover intent, keyboard, no row under the header", async ({ page }, testInfo) => {
+  test.skip(isMobileProject(testInfo), "Desktop header");
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoOK(page, "/restaurantes");
-  const row = page.locator("[data-group-menus]");
-  await expect(row).toBeVisible();
-  // Owner 2026-12-11: the old quick links (Categorías · Restaurantes · …) are phone-only now.
-  await expect(page.locator("[data-quick-nav-link]").filter({ visible: true })).toHaveCount(0);
-  await row.locator('[data-group-menu="comer"]').click();
-  await expect(row.locator('[data-group-menu-row]').filter({ visible: true }).first()).toBeVisible();
-  await expect(row.locator('a[href="/restaurantes"]').filter({ visible: true })).toHaveCount(1);
-  await row.locator('[data-group-menu="mas"]').click();
-  await expect(row.locator("[data-group-menu-section]").filter({ visible: true }).first()).toBeVisible();
-  // The row sits right below the fixed bar and never wraps.
-  const bar = await page.getByTestId("landing-navbar").filter({ visible: true }).boundingBox();
-  const strip = await page.locator("[data-quick-nav]").boundingBox();
-  expect(Math.abs(strip!.y - (bar!.y + bar!.height))).toBeLessThanOrEqual(1);
-  expect((await row.boundingBox())!.height).toBeLessThanOrEqual(52);
+  // Owner 2026-12-11: no row of group menus (or quick links) under the header on computers.
+  await expect(page.locator("[data-group-menus]")).toHaveCount(0);
+  await expect(page.locator("[data-quick-nav]").filter({ visible: true })).toHaveCount(0);
+  const header = page.getByTestId("landing-navbar").filter({ visible: true });
+  const trigger = header.locator("button[data-nav-categorias]");
+  await expect(trigger).toHaveAttribute("aria-expanded", "false");
+  // Hover opens after the intent delay; leaving closes it. A hover before hydration does nothing, so it is repeated
+  // (moving away first, or the pointer never re-enters).
+  await expect(async () => {
+    await page.mouse.move(640, 880);
+    await trigger.hover();
+    await expect(page.locator("[data-mega-menu]")).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 20_000 });
+  const menu = page.locator("[data-mega-menu]");
+  await expect(menu.locator("[data-mega-group]").first()).toBeVisible();
+  expect(await menu.locator("[data-mega-group]").count()).toBeGreaterThan(10);
+  await menu.locator('[data-mega-group="comer"]').hover();
+  await expect(menu.locator('a[href="/restaurantes"]')).toBeVisible();
+  await expect(menu.locator("[data-mega-all]")).toHaveAttribute("href", "/servicios");
+  const box = (await menu.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  await page.mouse.move(640, 880);
+  await expect(menu).toHaveCount(0);
+  // Keyboard: Enter opens and focuses the first group, Escape closes and returns focus to the trigger.
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  await expect(menu).toBeVisible();
+  await expect(menu.locator("[data-mega-group]").first()).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(menu).toHaveCount(0);
+  await expect(trigger).toBeFocused();
   await expectNoHorizontalOverflow(page);
 });
 

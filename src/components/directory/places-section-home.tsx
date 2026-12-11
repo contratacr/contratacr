@@ -18,6 +18,7 @@ import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
+import {fmtCount,resultsHeadline,sectionWhat,type HeadlineWhat} from '@/lib/search/results-headline';
 import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
@@ -75,7 +76,7 @@ const COPY:Record<PlaceSection,Copy>={
  educacion:{title:['Educación en Costa Rica','Education in Costa Rica']},
  transporte:{title:['Transporte en Costa Rica','Transport in Costa Rica']},
 };
-const fmt=(n:number,en:boolean)=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,en?',':'.');
+const fmt=fmtCount;
 // bbox («Buscar en esta zona») is where the person looks, not a filter of the panel: it does not count on «Filtros».
 const NOT_FILTERS=['q','sort','cursor','page','lat','lng','bbox'];
 
@@ -195,10 +196,15 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // «Buscar en esta zona» (2026-12-09): the visible map of the person's last search (bbox in the URL).
  const area=parseBbox(values.bbox);
  const widenedKm=page.ok?page.widenedKm:undefined;
+ // One-line heading (owner 2026-12-11), computers and phones: «6.646 restaurantes en Costa Rica», «12 farmacias en Heredia».
+ // A one-subcategory page (Pizza, Bares…) says «N resultados de Pizza en …»; the widened-search notice stays as it was.
+ const kindNoun=(es1:string,es:string,en1:string,en2:string):HeadlineWhat=>({kind:'noun',noun:{es:{one:es1,other:es},en:{one:en1,other:en2}}});
+ const headlineWhat:HeadlineWhat=subTitle?{kind:'label',label:subTitle}
+  :cafesTitle?(kindsOn.includes('cafe')?kindNoun('cafetería','cafeterías','café','cafés'):kindNoun('bar','bares','bar','bars'))
+  :opticasOnly?kindNoun('óptica','ópticas','optician','opticians')
+  :sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]);
  const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
-  :`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')} ${area?t('en esta zona','in this area'):where?t(`en ${where}`,`in ${where}`):t('en Costa Rica','in Costa Rica')}`;
- // Desktop title row: the H1 already says «… en Costa Rica», so the count drops that repeat (parity audit 2026-12-11).
- const titleCount=count&&total!=null&&!widenedKm&&!area&&!where?`${fmt(total,en)} ${t(total===1?'negocio':'negocios',total===1?'business':'businesses')}`:count;
+  :resultsHeadline({count:total,en,area:!!area,where,what:headlineWhat});
  const items=page.ok?page.result.items:[];
  const plainValues=Object.fromEntries(Object.entries(values).filter(([k,v])=>k!=='cursor'&&typeof v==='string'&&v)) as Record<string,string>;
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
@@ -258,8 +264,10 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
     <div className="flex items-center gap-2.5">
      <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden/>
      <div className="flex min-w-0 shrink items-baseline gap-x-2">
-      <h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
-      {count&&<p className="shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {titleCount}</p>}
+      {count&&!widenedKm
+       ?<h1 className="break-words text-lg font-bold leading-tight text-[#162543]" data-places-count={total}>{count}</h1>
+       :<><h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
+        {count&&<p className="break-words text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {count}</p>}</>}
      </div>
      {/* No chips here (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
     </div>

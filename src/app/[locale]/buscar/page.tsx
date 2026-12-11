@@ -10,6 +10,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import type { Metadata } from "next";
 import { Fragment, Suspense } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
+import { categoryWhat, resultsHeadline, sectionWhat, type HeadlineWhat } from "@/lib/search/results-headline";
 import { cookies } from "next/headers";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
@@ -573,7 +574,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // paint already carries it: the section list + the professionals of every page/infinite load (blocked ones excluded,
   // the same total the pagination uses) + the businesses mixed into page 1. Phones with the place list
   // (PlaceResultsMobile) show only the section list, so their count is that section's total.
-  const countLabelFor = (count: number) => areaName ? t("resultsIn", { count, location: areaName }) : t("resultsInCR", { count });
   // The section list shows its first places and links to the rest ("Ver los N resultados"): it counts the section's total,
   // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
   const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel?.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
@@ -581,8 +581,27 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // «¿Ofrece este servicio?» card (owner 2026-12-09): pure professional lists, page 1 only; also on computers since the
   // parity audit of 2026-12-11 (place lists already showed it there).
   const showProAddCard = currentPage === 1 && !placeResults && !hasSectionList;
-  const subtitle = countLabelFor(listTotal);
-  const phoneCountLabel = placeResults ? countLabelFor(sectionTotal) : subtitle;
+  // One-line heading (owner 2026-12-11): count + what + where, «287 profesionales en Costa Rica», «12 electricistas en
+  // Alajuela», «35 resultados para "pizza" en Heredia». Pros only → «profesionales»/the trade; mixed lists → «resultados».
+  const enHeadline = locale === "en";
+  const baseWhat: HeadlineWhat = activeCategoryId ? categoryWhat(activeCategoryId, catLabel(activeCategoryId))
+    : selectedGroupId ? { kind: "label", label: pageTitle }
+      : queryText ? { kind: "query", q: queryText } : { kind: "pros" };
+  const mixedWhat: HeadlineWhat = sectionTotal === 0 && shownMix === 0 ? baseWhat
+    : baseWhat.kind === "pros" ? { kind: "results" }
+      : baseWhat.kind === "noun" ? { kind: "label", label: pageTitle } : baseWhat;
+  const placeWhat: HeadlineWhat | null = placeResults
+    ? (activeCategoryId && baseWhat.kind === "noun" ? baseWhat
+      // Free text that is not just the section's own name («pizza») keeps the person's words.
+      : queryText && !activeCategoryId && normalizeText(queryText) !== normalizeText(placeResults.label ?? "") ? { kind: "query", q: queryText }
+        : sectionWhat(placeResults.section, placeResults.label ?? pageTitle))
+    : null;
+  const headlineFor = (count: number, what: HeadlineWhat) => resultsHeadline({ count, what, en: enHeadline, area: !!mapBounds, where: mapBounds ? null : areaName });
+  const desktopWhat: HeadlineWhat = placeWhat
+    ? (orderedResults.length === 0 && shownMix === 0 ? placeWhat : queryText ? { kind: "query", q: queryText } : { kind: "label", label: placeResults?.label ?? pageTitle })
+    : mixedWhat;
+  const subtitle = headlineFor(listTotal, desktopWhat);
+  const phoneCountLabel = placeWhat ? headlineFor(sectionTotal, placeWhat) : subtitle;
   const filterInitialValues = {
     q: params.q,
     categoria: params.categoria,
@@ -726,19 +745,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-2.5">
             <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />
-            {/* Una sola línea siempre: con el envoltorio que permitía saltar, un
-                oficio de nombre largo (o el navegador con zoom) mandaba el conteo
-                a un segundo renglón y la franja crecía al doble. El que cede es
-                el título, que se recorta; el conteo es corto y se queda entero. */}
-            <div className="flex min-w-0 items-baseline gap-x-2">
-              <h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{pageTitle}</h1>
-              {/* On mobile the count is shown in the results panel (above the list); avoid
-                  duplicating it here. Desktop keeps it in the header. */}
-              <p className="hidden shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280] lg:block">
-                {!nothingLoaded && <>· {subtitle}</>}
-                {/* La salida de los filtros, al lado del conteo (ver MarketplaceClearFilters). */}
-                {hayFiltrosDePastilla && <> · <Link href={sinFiltrosHref} className="font-semibold text-[#007fae] hover:underline">{t("filters.clearAll")}</Link></>}
-              </p>
+            {/* One line (owner 2026-12-11): «287 profesionales en Costa Rica». Long names wrap; nothing is cut. */}
+            <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
+              <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{nothingLoaded ? pageTitle : subtitle}</h1>
+              {/* La salida de los filtros, al lado del conteo (ver MarketplaceClearFilters). */}
+              {hayFiltrosDePastilla && <Link href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</Link>}
             </div>
             {/* No chips beside the title (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
           </div>
@@ -773,7 +784,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             quickFilters={placeResults
               ? <Suspense fallback={null}><ResultChips section={placeResults.section} total={sectionTotal} /></Suspense>
               : <Suspense fallback={null}><SearchFilters variant="chips" single workNow={workHours.useful} initialValues={filterInitialValues} /></Suspense>}
-            titleRow={placeResults ? { title: placeResults.label ?? pageTitle, subtitle: areaName ?? "Costa Rica", mapLabel: appEnglish ? "Map" : "Mapa", listLabel: appEnglish ? "List" : "Lista" } : undefined}
+            // No title row on phones (owner 2026-12-11): the count row already says what and where in one line.
             drawerFilters={<Suspense fallback={null}><SearchFilters closable initialValues={filterInitialValues} panelExtras={!placeResults && workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
           >
 

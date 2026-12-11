@@ -4,7 +4,6 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Compass, LayoutGrid, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
-import { DesktopGroupMenus } from "./desktop-group-menus";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
 import { DIRECTORY_SECTION_ICONS, groupPlaces, pick } from "@/lib/directory/directory-groups";
@@ -214,10 +213,9 @@ export function DirectoryHomeSection({ locale }: { locale: string }) {
  * the directory is off. On phones the five links are equal columns, icon above label. */
 // Owner, 2026-11-26: the most important ones only, like Yelp (Profesionales, Restaurantes, Gasolineras, Farmacias, Más).
 export const QUICK_NAV_SECTIONS: readonly string[] = ["restaurantes", "gasolineras", "farmacias"];
-/** `spacer`: also reserve the fixed navbar height first (pages whose first block starts under the bar, like the home). */
 /** `floating` (map screens, phones): no bar — one white card floats over the map with the brand ▾, the search showing the
  *  section and the businesses are pins only (owner, 2026-11-26). */
-export function DirectoryQuickNav({ className, spacer, floating }: { className?: string; spacer?: boolean; floating?: { title: string; subtitle?: string; back?: string; listToggle?: { list: string; map: string } } }) {
+export function DirectoryQuickNav({ className, floating }: { className?: string; floating?: { title: string; subtitle?: string; back?: string; listToggle?: { list: string; map: string } } }) {
   const { directorySections } = useSiteFeatures();
   const pathname = usePathname() ?? "/";
   const locale = useLocale();
@@ -240,18 +238,15 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
     {/* Phones (owner, 2026-11-26): this IS the header, compact like Airbnb/Booking — the ContrataCR symbol with a chevron
         (opens the menu) and one search bar on the first row, the sections below. The navbar's own phone row hides while this one shows (body.ccr-dir-header). */}
     <PhoneHeaderFlag navRef={navRef} floating={!!floating} />
-    {spacer && <div className="hidden h-16 lg:block" aria-hidden />}
     {floating && <MapStatusBar />}
-    <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:z-[60] max-lg:flex max-lg:flex-col lg:border-b lg:border-[#162543]/10", floating
+    <nav ref={navRef} data-quick-nav data-quick-nav-floating={floating ? "" : undefined} aria-label={t("label")} className={cn(!floating && !PHONE_DIRECTORY_HEADER && "max-lg:!hidden","bg-white max-lg:z-[60] max-lg:flex max-lg:flex-col lg:hidden", floating
       // Floating card: fixed with equal side margins, never sticky (on a Safari reload sticky won and it hugged the left edge).
       // Yelp app (owner 2026-12-09): 16px side margins, 12px under the status bar. The box itself starts there (top, not
       // padding): Safari 26 samples the fixed element at the middle of the top edge to colour the status bar, and this
       // transparent box reaching y=0 made it pixel-sample the map + veil into one solid near-white colour.
       ? "max-lg:fixed max-lg:left-4 max-lg:right-4 max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:bg-transparent"
       : "max-lg:sticky max-lg:top-0 max-lg:pt-[env(safe-area-inset-top)] max-lg:shadow-[0_6px_12px_-10px_rgba(22,37,67,0.35)]", className)}>
-      <DesktopGroupMenus />
-      {/* Computers (owner 2026-12-11, Yelp): the group menus above replace these quick links; they stay for phones. */}
-      <ul data-quick-nav-collapsed={collapsed ? "" : undefined} className={cn(floating && "max-lg:!hidden", "lg:!hidden", "mx-auto grid w-full max-w-[1920px] grid-cols-5 overflow-hidden px-1 pb-1.5 transition-[max-height,opacity,padding] duration-200 max-lg:max-h-24", collapsed && "max-lg:max-h-0 max-lg:pb-0 max-lg:opacity-0", "sm:flex sm:items-center sm:gap-0.5 sm:px-6 sm:py-1.5 lg:px-8")}>
+      <ul data-quick-nav-collapsed={collapsed ? "" : undefined} className={cn(floating && "max-lg:!hidden", "mx-auto grid w-full max-w-[1920px] grid-cols-5 overflow-hidden px-1 pb-1.5 transition-[max-height,opacity,padding] duration-200 max-lg:max-h-24", collapsed && "max-lg:max-h-0 max-lg:pb-0 max-lg:opacity-0", "sm:flex sm:items-center sm:gap-0.5 sm:px-6 sm:py-1.5 lg:px-8")}>
         {items.map(({ key, href, label, icon: Icon, active }) => (
           <li key={key} className="min-w-0 sm:shrink-0">
             <Link

@@ -56,6 +56,7 @@ import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
 import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
+import { CategoriesMegaMenu } from "./categories-mega-menu";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { rowIcon, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
@@ -1984,19 +1985,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 )}
 
                 <nav className={cn("relative z-[70] hidden shrink-0 lg:flex items-center gap-1", effectiveMarketplaceDesktop && "gap-0.5")}>
-                {/* Categorias - mega-menu with autocomplete + curated columns */}
-                  <Link
-                    href="/servicios"
-                    data-nav-categorias=""
-                    onClick={() => setOpenMenu(null)}
-                    className={cn(
-                      "relative flex items-center gap-1 rounded-xl py-2 text-sm font-medium transition-colors after:absolute after:-bottom-1 after:h-0.5 after:rounded-full after:bg-[#009FD9] after:transition-opacity",
-                      effectiveMarketplaceDesktop ? "px-2.5 after:left-2.5 after:right-2.5" : "px-3 after:left-3 after:right-3",
-                      "text-[#1A2744] after:opacity-0 hover:text-[#009FD9] hover:bg-gray-50"
-                    )}
-                  >
-                    {t("categories")}
-                  </Link>
+                {/* Categorías ▾ (owner 2026-12-11): one mega-menu with every group of the tree and its categories. */}
+                  <div ref={servicesMenuRef}>
+                    <CategoriesMegaMenu open={openMenu === "categorias"} onOpenChange={(v) => setOpenMenu(v ? "categorias" : null)} label={t("categories")} />
+                  </div>
 
                   <div ref={exploreMenuRef} className="relative">
                     <button

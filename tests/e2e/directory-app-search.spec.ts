@@ -6,7 +6,7 @@ import { directoryEnabled, gotoOK, waitForInteractivePage } from "./helpers";
 // a fixture-less run: the row assertions then fall back to the empty state, which is part of the contract.
 
 const mobile = (page: Page) => (page.viewportSize()?.width ?? 1280) < 1024;
-const directoryOn = async (page: Page) => (await page.locator("[data-app-home-slot], [data-results-title-row]").count()) > 0;
+const directoryOn = async (page: Page) => (await page.locator("[data-app-home-slot], [data-app-place-results]").count()) > 0;
 
 for (const locale of ["es", "en"] as const) {
   const p = (path: string) => (locale === "en" ? `/en${path === "/" ? "" : path}` : path);
@@ -23,7 +23,9 @@ for (const locale of ["es", "en"] as const) {
       await expect(chips.locator('[data-chip="open-now"]')).toContainText(es ? "Abierto ahora" : "Open now");
       await expect(chips.locator('[data-chip="price"]')).toContainText(es ? "Precio" : "Price");
       await expect(chips.locator('[data-chip="takeout"]')).toContainText(es ? "Ofrece para llevar" : "Offers takeout");
-      await expect(page.locator("[data-results-title-row]")).toContainText(es ? "Restaurantes" : "Restaurants");
+      // One line (owner 2026-12-11): «N restaurantes en Costa Rica» in the count row, no separate title row.
+      await expect(page.locator("[data-results-title-row]")).toHaveCount(0);
+      await expect(page.locator("[data-results-count-row]").filter({ visible: true }).first()).toContainText(es ? /^\d[\d.]* restaurantes? en / : /^\d[\d,]* restaurants? in /);
       await chips.locator('[data-chip="sort"]').click();
       await expect(page.locator('[data-chip-sheet] [role="radio"]')).toHaveCount(4);
       await page.locator("[data-chip-sheet]").getByRole("button", { name: es ? "Cerrar" : "Close" }).click();

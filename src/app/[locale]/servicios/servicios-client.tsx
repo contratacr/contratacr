@@ -1,5 +1,4 @@
 "use client";
-import { DirectoryQuickNav } from "@/components/landing/directory-nav";
 import { withBar } from "@/components/layout/tap-feedback";
 import { SectionBrand } from "@/components/layout/section-brand";
 
@@ -267,8 +266,6 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
       <div className="hidden lg:block">
         <LandingNavbar />
         <div className="ccr-navbar-spacer h-16" aria-hidden />
-        {/* Sections row on computers (owner 2026-12-11): home, /servicios and result/section lists only. */}
-        <DirectoryQuickNav />
       </div>
       <div className="lg:hidden">
         <LandingNavbar mobileSearch={false} drawerOnly />
