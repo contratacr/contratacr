@@ -34,6 +34,7 @@ import { formatFullPersonName } from "@/lib/display-name";
 import { borrarDeLaNube, elegirCvPublico, esUuid, guardarEnLaNube, leerDeLaNube } from "@/lib/cv/nube";
 import { enlacePerfil } from "@/lib/profile-url";
 import { CERRAR_EDITOR_CV } from "@/components/dashboard/cv-events";
+import { ROW_ICON } from "@/lib/visuals/row-icon";
 
 /**
  * «MI CV» EN EL PANEL: CV y carta de presentación listos para descargar.
@@ -868,7 +869,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
         <ul className="grid grid-cols-[minmax(0,1fr)] gap-3">
           {propios.map((d) => (
             <li key={d.id} className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#e5e7eb] bg-white p-3 sm:p-4" data-testid="cv-documento">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#e6f6fc] text-[#007fae]">{tipo === "cv" ? <FileText className="h-5 w-5" /> : <Mail className="h-5 w-5" />}</span>
+              <span className={ROW_ICON}>{tipo === "cv" ? <FileText className="h-5 w-5" /> : <Mail className="h-5 w-5" />}</span>
               <button type="button" onClick={() => setEstado((s) => ({ ...s, abierto: d.id, oferta: undefined }))} className="min-h-11 min-w-0 flex-1 text-left">
                 <span className={"block break-words text-[15px] font-black text-[#162543]"}>{tituloDe(d, en)}</span>
                 <span className="block text-[13px] text-[#667085]">{d.borrador.cv.idioma === "en" ? "English" : "Español"} · {en ? "Edited" : "Editado"} {fecha(d.actualizado)}</span>

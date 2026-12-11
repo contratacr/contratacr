@@ -87,7 +87,7 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
                 return (
                   <li key={r.key} className="border-b border-[#eef2f6] last:border-b-0">
                     <Link href={r.href} onClick={onClose} data-more-row={r.key} className="flex min-h-12 items-center gap-3 px-4 py-2.5 text-[15px] font-semibold hover:bg-[#EBF5FB] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]">
-                      <IconBadge icon={r.icon} size="md" />
+                      <IconBadge icon={r.icon} size="md" className="!shadow-none" />
                       <span className="min-w-0 flex-1">{pick(r.label, locale)}</span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c2d1]" aria-hidden />
                     </Link>

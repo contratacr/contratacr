@@ -13,6 +13,7 @@ import {MeQrSheet} from '@/components/account/me-qr-sheet';
 import {SaveToList} from '@/components/directory/save-to-list';
 import {answerExperience,dismissExperience,readDismissed,readViewedPlaces,type ViewedPlace} from '@/components/saved/recently-viewed';
 import {refreshBeenHereCount} from '@/components/saved/lists-client';
+import {rowIcon} from '@/lib/visuals/row-icon';
 
 /**
  * «Yo» (Mi cuenta): the Me tab. Sections in order: icon buttons (bell, share, QR), avatar + counters, quick actions,
@@ -28,7 +29,7 @@ const h2='mt-8 mb-3 text-xl font-extrabold text-[#162543]';
 function Badge({n}:{n:number}){return n>0?<span className="ml-auto mr-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1.5 text-xs font-bold text-white">{n>9?'9+':n}</span>:null;}
 function Row({href,icon:Icon,label,right,onClick,danger}:{href?:string;icon:typeof Bell;label:string;right?:React.ReactNode;onClick?:()=>void;danger?:boolean}){
  const cls=`flex min-h-14 w-full items-center gap-3 border-b border-[#eef2f6] py-2 text-left ${ring} ${danger?'text-red-700':'text-[#162543]'}`;
- const inner=<><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef5f9]"><Icon aria-hidden="true" className="h-[18px] w-[18px]"/></span><span className="flex-1 font-semibold">{label}</span>{right}{!danger&&<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400"/>}</>;
+ const inner=<><span className={rowIcon(danger?'danger':'brand','sm')}><Icon aria-hidden="true"/></span><span className="flex-1 font-semibold">{label}</span>{right}{!danger&&<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400"/>}</>;
  return href?<a href={href} className={cls}>{inner}</a>:<button type="button" onClick={onClick} className={cls}>{inner}</button>;
 }
 function Thumb({name,image}:{name:string;image?:string}){

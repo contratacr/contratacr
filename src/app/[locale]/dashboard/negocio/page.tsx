@@ -5,6 +5,8 @@ import {BusinessNav} from '@/components/directory/business-nav';
 import {ClaimPlaceNextStep} from '@/components/pro/place-next-step';
 import {PendingVerificationBanner} from '@/components/directory/owner-phone-verify';
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
+import {BadgePercent,CalendarCheck,CalendarDays,ChartNoAxesColumn,Clock,ExternalLink,Images,MessageSquareText,Star,UtensilsCrossed,type LucideIcon} from 'lucide-react';
+import {ROW_ICON_SM} from '@/lib/visuals/row-icon';
 
 // Launch without Pro (2026-11-18): «Mi negocio» hub — the free owner tools of the claimed places this account manages
 // (owner or manager), outside ContrataCR Pro. 2026-11-28 (Yelp parity): statistics, reviews inbox and messages.
@@ -13,7 +15,9 @@ import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 export const dynamic='force-dynamic';
 export const metadata:Metadata={robots:{index:false,follow:false}};
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
-const chip=`inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-[#162543] hover:border-[#009FD9] ${ring}`;
+const row=`flex h-full min-h-14 items-center gap-3 rounded-2xl border border-slate-200 bg-white px-3 py-2 text-[15px] font-semibold leading-snug text-[#162543] hover:border-[#009FD9] ${ring}`;
+/** The improved icon that labels each row of the hub. */
+const icon=(Icon:LucideIcon)=><span aria-hidden="true" className={ROW_ICON_SM}><Icon/></span>;
 export default async function BusinessHubRoute({params}:{params:Promise<{locale:string}>}){
  const {locale}=await params;
  const {places,sections,prefix,en}=await businessPage(locale,'');
@@ -32,17 +36,17 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
      <p className="text-sm text-[#52627a]">{s?(en?s.nameEn:s.nameEs):''} · {p.role==='owner'?t('Dueño','Owner'):t('Administrador','Manager')}</p>
     </div>
     {p.status==='draft'&&<PendingVerificationBanner placeId={p.id} locale={locale} smsEnabled={DIR_CLAIM_SMS_ENABLED}/>}
-    <ul className="flex flex-wrap gap-2">
-     <li><a className={chip} data-business-link="stats" href={`${base}/estadisticas?lugar=${p.slug}`}>{t('Estadísticas','Statistics')}</a></li>
-     <li><a className={chip} data-business-link="reviews" href={`${base}/resenas?lugar=${p.slug}`}>{t('Reseñas','Reviews')}</a></li>
-     <li><a className={chip} data-business-link="offers" href={`${base}/ofertas?lugar=${p.slug}`}>{t('Promociones','Promotions')}</a></li>
-     {p.status!=='draft'&&<li><a className={chip} data-business-link="photos" href={`${base}/fotos?lugar=${p.slug}`}>{t('Fotos','Photos')}</a></li>}
-     <li><a className={chip} data-business-link="messages" href={`${base}/mensajes?lugar=${p.slug}`}>{t('Mensajes y cotizaciones','Messages and quotes')}</a></li>
-     <li><a className={chip} href={`${base}/perfil?lugar=${p.slug}`}>{t('Contacto, horario y descripción','Contact, hours and description')}</a></li>
-     {dining&&<li><a className={chip} href={`${base}/menu?lugar=${p.slug}`}>{t('Menú','Menu')}</a></li>}
-     {dining&&<li><a className={chip} href={`${base}/reservas`}>{t('Reservas de mesa','Table reservations')}</a></li>}
-     {p.vertical!=='banking'&&<li><a className={chip} href={`${base}/lugar`}>{t('Eventos y "Pedir"','Events and "Order"')}</a></li>}
-     {p.status!=='draft'&&<li><a data-business-public className={chip} href={`${prefix}/negocios/${p.slug}`}>{t('Ver ficha pública','Open public page')}</a></li>}
+    <ul className="grid gap-2 sm:grid-cols-2">
+     <li><a className={row} data-business-link="stats" href={`${base}/estadisticas?lugar=${p.slug}`}>{icon(ChartNoAxesColumn)}<span className="min-w-0">{t('Estadísticas','Statistics')}</span></a></li>
+     <li><a className={row} data-business-link="reviews" href={`${base}/resenas?lugar=${p.slug}`}>{icon(Star)}<span className="min-w-0">{t('Reseñas','Reviews')}</span></a></li>
+     <li><a className={row} data-business-link="offers" href={`${base}/ofertas?lugar=${p.slug}`}>{icon(BadgePercent)}<span className="min-w-0">{t('Promociones','Promotions')}</span></a></li>
+     {p.status!=='draft'&&<li><a className={row} data-business-link="photos" href={`${base}/fotos?lugar=${p.slug}`}>{icon(Images)}<span className="min-w-0">{t('Fotos','Photos')}</span></a></li>}
+     <li><a className={row} data-business-link="messages" href={`${base}/mensajes?lugar=${p.slug}`}>{icon(MessageSquareText)}<span className="min-w-0">{t('Mensajes y cotizaciones','Messages and quotes')}</span></a></li>
+     <li><a className={row} href={`${base}/perfil?lugar=${p.slug}`}>{icon(Clock)}<span className="min-w-0">{t('Contacto, horario y descripción','Contact, hours and description')}</span></a></li>
+     {dining&&<li><a className={row} href={`${base}/menu?lugar=${p.slug}`}>{icon(UtensilsCrossed)}<span className="min-w-0">{t('Menú','Menu')}</span></a></li>}
+     {dining&&<li><a className={row} href={`${base}/reservas`}>{icon(CalendarCheck)}<span className="min-w-0">{t('Reservas de mesa','Table reservations')}</span></a></li>}
+     {p.vertical!=='banking'&&<li><a className={row} href={`${base}/lugar`}>{icon(CalendarDays)}<span className="min-w-0">{t('Eventos y "Pedir"','Events and "Order"')}</span></a></li>}
+     {p.status!=='draft'&&<li><a data-business-public className={row} href={`${prefix}/negocios/${p.slug}`}>{icon(ExternalLink)}<span className="min-w-0">{t('Ver ficha pública','Open public page')}</span></a></li>}
     </ul>
    </li>;})}</ul>}
  </main>;

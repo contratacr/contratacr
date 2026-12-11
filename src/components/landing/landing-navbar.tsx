@@ -16,7 +16,7 @@ import { useRouter as useRouterDeNext } from "next/navigation";
 
 import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback, useTransition, type ReactNode } from "react";
 import { soltarFoco } from "@/lib/soltar-foco";
-import {
+import { Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, Compass, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
@@ -57,6 +57,7 @@ import { exactPlaceHref } from "@/lib/search/exact-place-search";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
+import { rowIcon, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 
 /* --- La marca (el cuadrito «CR») ---
  *
@@ -349,7 +350,7 @@ function AccountMenu({
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const managesBusiness = useManagesBusiness(true);
-  const menuItemClass = "flex items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]";
+  const menuItemClass = "flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]";
 
   useEffect(() => {
     function onClickOutside(e: Event) {
@@ -386,7 +387,7 @@ function AccountMenu({
           <div className="pt-1">
             {isAdmin && (
               <Link href="/admin" onClick={() => setOpen(false)} className={menuItemClass}>
-                <Shield className="h-4 w-4 text-[#009FD9]" />
+                <span className={ROW_ICON_SM} aria-hidden="true"><Shield /></span>
                 {t("adminPanel")}
               </Link>
             )}
@@ -395,7 +396,7 @@ function AccountMenu({
               onClick={() => setOpen(false)}
               className={menuItemClass}
             >
-              <UserRound className="h-4 w-4 text-[#009FD9]" />
+              <span className={ROW_ICON_SM} aria-hidden="true"><UserRound /></span>
               {t(isAdmin && isPro ? "professionalPanel" : "myPanel")}
             </Link>
             {/* Ni «Mis proyectos» ni «Publicar proyecto» viven aquí: las
@@ -406,22 +407,22 @@ function AccountMenu({
                 la barra de abajo y aquí, en la web, en su menú. */}
             {(isPro || PRO_UI_ENABLED) && (
               <Link href={`${professionalPanelHref.split("?")[0]}?${isPro ? "mode=offer&" : ""}tab=tools`} onClick={() => setOpen(false)} className={menuItemClass}>
-                <Wrench className="h-4 w-4 text-[#009FD9]" />
+                <span className={ROW_ICON_SM} aria-hidden="true"><Wrench /></span>
                 {t("tools")}
               </Link>
             )}
             <Link href="/mensajes" onClick={() => setOpen(false)} className={menuItemClass}>
-              <Mail className="h-4 w-4 text-[#009FD9]" />
+              <span className={ROW_ICON_SM} aria-hidden="true"><Mail /></span>
               {locale === "en" ? "Messages" : "Mensajes"}
             </Link>
             {managesBusiness && (
               <Link href="/dashboard/negocio" prefetch={false} data-account-business onClick={() => setOpen(false)} className={menuItemClass}>
-                <Store className="h-4 w-4 text-[#009FD9]" />
+                <span className={ROW_ICON_SM} aria-hidden="true"><Store /></span>
                 {locale === "en" ? "My business" : "Mi negocio"}
               </Link>
             )}
             <Link href={savedHref} onClick={() => setOpen(false)} className={menuItemClass}>
-              <Bookmark className="h-4 w-4 text-[#009FD9]" />
+              <span className={ROW_ICON_SM} aria-hidden="true"><Bookmark /></span>
               {t("favorites")}
             </Link>
             <Link
@@ -429,16 +430,16 @@ function AccountMenu({
               onClick={() => setOpen(false)}
               className={menuItemClass}
             >
-              <Settings className="h-4 w-4 text-[#009FD9]" />
+              <span className={ROW_ICON_SM} aria-hidden="true"><Settings /></span>
               {locale === "en" ? "Profile and account" : "Perfil y cuenta"}
             </Link>
           </div>
 
           <button
             onClick={onSignOut}
-            className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+            className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-1.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
           >
-            <LogOut className="h-4 w-4" />
+            <span className={rowIcon("danger", "sm")} aria-hidden="true"><LogOut /></span>
             {locale === "en" ? "Sign out" : "Salir"}
           </button>
         </div>
@@ -509,7 +510,7 @@ function GemeloDelBuscador({ pathname }: { pathname: string | null }) {
 
 function DrawerIcon({ children }: { children: ReactNode }) {
   return (
-    <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center text-[#162543] [&>svg]:h-6 [&>svg]:w-6">
+    <span className={ROW_ICON}>
       {children}
     </span>
   );
@@ -1167,7 +1168,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // Navigation uses the same semibold weight as the panel, with a modest size hierarchy.
   const mobileDrawerItemClass =
-    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[62px] py-[18px] text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
+    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[62px] py-[11px] text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
   const mobileDrawerTextClass = "min-w-0 flex-1 whitespace-normal break-words";
 
   // Una sola barra superior: si la pantalla actual publica un título de sección
@@ -2012,24 +2013,24 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             en el buscador de la barra, así que quien no sabía
                             que ese campo llevaba a algún lado no llegaba nunca. */}
                         {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
-                        <Link href="/profesionales" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <Search className="h-5 w-5 shrink-0" />
+                        <Link href="/profesionales" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={ROW_ICON_SM} aria-hidden="true"><Search /></span>
                           {t("findProfessionals")}
                         </Link>
                         {EMPLEOS_VISIBLE && (
-                          <Link href="/empleos" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <Briefcase className="h-5 w-5 shrink-0" />
+                          <Link href="/empleos" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                            <span className={ROW_ICON_SM} aria-hidden="true"><Briefcase /></span>
                             {locale === "en" ? "Jobs" : "Empleos"}
                           </Link>
                         )}
-                        <Link href="/promociones" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <OfferTagPercentIcon className="h-5 w-5" />
+                        <Link href="/promociones" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={ROW_ICON_SM} aria-hidden="true"><OfferTagPercentIcon /></span>
                           {locale === "en" ? "Promotions" : "Promociones"}
                         </Link>
                         {/* Proyectos ya no vive solo adentro del panel: es un
                             tablero público más, como empleos y promociones. */}
-                        <Link href="/solicitudes" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <ClipboardList className="h-5 w-5 shrink-0" />
+                        <Link href="/solicitudes" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={ROW_ICON_SM} aria-hidden="true"><ClipboardList /></span>
                           {locale === "en" ? "Requests" : "Solicitudes"}
                         </Link>
                         {/* HERRAMIENTAS GRATIS: documentos que cualquiera arma y
@@ -2040,16 +2041,16 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         <p className="px-3 pb-1 pt-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-[#7a899d]">{t("tools")}</p>
                         {/* Cotizaciones es del profesional: quien no ha iniciado sesión va al
                             login y vuelve aquí; quien no es profesional, a ofrecer servicios. */}
-                        <Link href={isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional"} prefetch={false} onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <FileText className="h-5 w-5 shrink-0" />
+                        <Link href={isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional"} prefetch={false} onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={ROW_ICON_SM} aria-hidden="true"><FileText /></span>
                           {t("quotes")}
                         </Link>
-                        <Link href="/dashboard/profesional?tab=cv" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <FileUser className="h-5 w-5 shrink-0" />
+                        <Link href="/dashboard/profesional?tab=cv" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={ROW_ICON_SM} aria-hidden="true"><FileUser /></span>
                           {t("createResume")}
                         </Link>
-                        <Link href="/dashboard/profesional?tab=carta" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <Mail className="h-5 w-5 shrink-0" />
+                        <Link href="/dashboard/profesional?tab=carta" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                          <span className={ROW_ICON_SM} aria-hidden="true"><Mail /></span>
                           {t("coverLetter")}
                         </Link>
                       </div>
@@ -2791,8 +2792,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     <Link href={primaryPanelHref} prefetch={false} onClick={cerrarCajon} className={mobileDrawerItemClass} data-menu-account aria-label={`${t("myPanel")}: ${accountDisplayName || t("myPanel")}`}>
                       {avatarUrlCuenta
                         // eslint-disable-next-line @next/next/no-img-element -- account thumbnail aligned with a menu row
-                        ? <img src={avatarUrlCuenta} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
-                        : <UserRound className="h-6 w-6 shrink-0" aria-hidden />}
+                        ? <img src={avatarUrlCuenta} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
+                        : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
                       <span className="min-w-0 flex-1 break-words">{accountDisplayName || t("myPanel")}</span>
                     </Link>
                     {mostrarOfrecerServicios && (
@@ -2865,7 +2866,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <button
                     type="button"
                     onClick={() => setMobileToolsOpen((open) => !open)}
-                    className={cn(mobileDrawerItemClass, "gap-2")}
+                    className={mobileDrawerItemClass}
                     aria-expanded={mobileToolsOpen}
                     data-testid="menu-herramientas"
                   >
@@ -2901,6 +2902,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }}
                     className={mobileDrawerItemClass}
                   >
+                    <DrawerIcon><Sparkles /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
                 )}
@@ -2932,7 +2934,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <button
                     type="button"
                     onClick={() => setMobileHelpOpen((open) => !open)}
-                    className={cn(mobileDrawerItemClass, "gap-2")}
+                    className={mobileDrawerItemClass}
                     aria-expanded={mobileHelpOpen}
                   >
                     <DrawerIcon><HelpCircle /></DrawerIcon>

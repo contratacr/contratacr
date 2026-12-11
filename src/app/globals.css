@@ -2423,8 +2423,7 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; }
 html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-fondo { transition: none !important; }
-/* Sin íconos, como Angi; la flecha «›» va al final de cada fila. */
-.ccr-menu-completo .ccr-menu-fila > span:first-child:has(> svg) { display: none; }
+/* Cada fila lleva su icono mejorado (10-dic-2026) y la flecha «›» al final. */
 .ccr-menu-completo .ccr-menu-fila:not([aria-expanded])::after {
   content: ""; margin-left: auto; width: 22px; height: 22px; flex-shrink: 0; background: currentColor;
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
@@ -2435,8 +2434,8 @@ html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-
   .ccr-menu-completo[data-menu-cortina] * { animation: none !important; opacity: 1 !important; }
 }
 
-/* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, sin íconos. */
-.ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-bottom: 0.5rem; }
+/* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, sin íconos, alineado con el texto de las filas. */
+.ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-bottom: 0.5rem; padding-left: 3.25rem; }
 .ccr-menu-sub-fila { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f3f6; padding: 13px 0; font-size: 16px; font-weight: 600; color: #3c4a5c; transition: color .2s; }
 .ccr-menu-sub-fila:hover { color: #009FD9; }
 .ccr-menu-completo .ccr-menu-fila[aria-expanded="true"] { border-bottom-color: transparent; }

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Link } from '@/i18n/navigation';
 import { X, Plus, FileText, ChevronDown, Pencil, Check, BriefcaseBusiness, GraduationCap, ScanText, ArrowRight } from 'lucide-react';
 import { CV_LIMITS, emptyCv, hasCv, keyOf, mergeCv, normalizeCv, reviewCv, sameCvEntry, type CvEntry, type CvProfile } from '@/lib/cv/model';
+import { ROW_ICON_SM } from '@/lib/visuals/row-icon';
 
 const inputClass = 'min-h-11 w-full rounded-xl border border-[#dce5ee] bg-white px-3 py-2 text-sm text-[#162543] focus:outline-none focus:ring-2 focus:ring-[#009FD9]';
 function DateFields({ period, onChange, english, education }: { period: string; onChange: (value: string) => void; english: boolean; education: boolean }) {
@@ -71,7 +72,7 @@ function Fields({ value, onChange, english, legacyEducation = [], existing }: { 
     {entry.organization && <p className="break-words text-[13px] leading-5 text-[#52627a]">{entry.organization}</p>}
     {entry.period && <p className="break-words text-xs leading-5 text-[#68778d]">{formatCvDates(entry.period, english, section === 'experience')}</p>}
   </div>;
-  const tile = (section: 'education' | 'experience') => <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f1f8fb] text-[#009FD9]">{section === 'experience' ? <BriefcaseBusiness size={18}/> : <GraduationCap size={18}/>}</span>;
+  const tile = (section: 'education' | 'experience') => <span className={ROW_ICON_SM}>{section === 'experience' ? <BriefcaseBusiness size={18}/> : <GraduationCap size={18}/>}</span>;
   return <div className="space-y-6">
     {(['experience', 'education'] as const).map(section => <fieldset key={section} className="min-w-0 space-y-2.5" data-cv-editor-section={section}>
       <legend className="mb-3 text-sm font-semibold text-[#162543]">{labels[section]}</legend>

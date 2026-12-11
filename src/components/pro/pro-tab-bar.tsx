@@ -11,6 +11,7 @@ import {cn} from '@/lib/utils';
 import {ProHubNav} from './management-shell';
 import {ProCreate} from './pro-create';
 import {ProQuickMenus} from './pro-quick-menus';
+import {ROW_ICON_SM} from '@/lib/visuals/row-icon';
 
 /** The Pro work app's own bottom tab bar on phones and tablets (< lg): Inicio · Proyectos · Crear · Clientes · Más
  * (2026-12-10). «Crear» opens what can be added from anywhere; «Más» is the full section list (the desktop side menu)
@@ -49,7 +50,7 @@ function ProMoreSections({tab,close}:{tab:string;close:()=>void}){
   <section aria-label={en?'Account and help':'Cuenta y ayuda'} className="space-y-3 border-t-8 border-[#f2f4f7] pt-4">
    <h2 className="px-1 text-xs font-bold uppercase tracking-wide text-[#68778d]">{en?'Account and help':'Cuenta y ayuda'}</h2>
    <ProQuickMenus menu onPick={close}/>
-   <a href={en?'/en':'/'} data-pro-leave className="flex min-h-[52px] items-center gap-3 px-1 text-[15px] font-semibold text-[#52627a]"><ArrowUpRight aria-hidden className="h-5 w-5 shrink-0"/>{en?'Go to ContrataCR':'Volver a ContrataCR'}</a>
+   <a href={en?'/en':'/'} data-pro-leave className="flex min-h-[52px] items-center gap-3 px-1 text-[15px] font-semibold text-[#52627a]"><span aria-hidden className={ROW_ICON_SM}><ArrowUpRight/></span>{en?'Go to ContrataCR':'Volver a ContrataCR'}</a>
   </section>
  </div>;
 }

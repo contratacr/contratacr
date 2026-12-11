@@ -4,6 +4,7 @@ import { BriefcaseBusiness, FileText, GraduationCap } from 'lucide-react';
 import { enlacePerfil } from '@/lib/profile-url';
 import { normalizeCv, sameCvEntry, type CvEntry, type CvProfile } from '@/lib/cv/model';
 import { formatCvDates, parseCvDates } from '@/lib/cv/dates';
+import { ROW_ICON } from '@/lib/visuals/row-icon';
 function Description({ text, english }: { text: string; english: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const long = text.length > 180 || text.split('\n').length > 3;
@@ -36,7 +37,7 @@ export function CvProfileDetails({ value, english = false, professionalId, slug,
     {(['experience', 'education'] as const).map(section => sections[section].length > 0 && <section key={section} data-cv-section={section}>
       <h3 className="text-base font-semibold text-[#162543]">{section === 'education' ? (english ? 'Education and certifications' : 'Estudios y certificaciones') : (english ? 'Work experience' : 'Experiencia laboral')}</h3>
       <div className="divide-y divide-[#eef2f6]">{sections[section].map((entry, index) => <div key={`${index}-${entry.title}`} className="flex gap-3 py-4">
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#f1f8fb] text-[#009FD9]">{section === 'experience' ? <BriefcaseBusiness size={20}/> : <GraduationCap size={20}/>}</div>
+        <div className={ROW_ICON}>{section === 'experience' ? <BriefcaseBusiness size={20}/> : <GraduationCap size={20}/>}</div>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-start gap-2"><h4 className="min-w-0 break-words text-sm font-semibold text-[#162543]">{entry.title}</h4>{parseCvDates(entry.period)?.current && <span className="rounded-md bg-[#e8f8fc] px-2 py-0.5 text-xs font-medium text-[#007da8]">{english ? 'Current' : 'Actual'}</span>}</div>
           {entry.organization && <p className="mt-0.5 break-words text-sm text-[#52627a]">{entry.organization}</p>}

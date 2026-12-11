@@ -72,11 +72,11 @@ export function SaveToList({slug,locale,signedIn,loginHref,name,area,image,varia
     {lists===null?<p role="status">{t('Cargando…','Loading…')}</p>:<>
      <ul className="space-y-1">
       {sysRows.map(({n,label,icon:Icon})=>{const l=byName(n);return <li key={n}><label className="flex min-h-12 items-center gap-3 rounded-xl px-2 hover:bg-slate-50">
-       <IconBadge icon={Icon} glyphClassName="h-4 w-4"/>
+       <IconBadge icon={Icon} className="!shadow-none"/>
        <span className="flex-1 font-semibold">{label}</span>
        <input type="checkbox" className="h-5 w-5 accent-[#009FD9]" data-save-list={n} checked={!!l?.hasPlace} disabled={busy} onChange={()=>toggleSystem(n,!l?.hasPlace)}/></label></li>;})}
       {custom.map(l=><li key={l.listId}><label className="flex min-h-12 items-center gap-3 rounded-xl px-2 hover:bg-slate-50">
-       <IconBadge icon={Bookmark} glyphClassName="h-4 w-4"/>
+       <IconBadge icon={Bookmark} className="!shadow-none"/>
        <span className="flex-1">{l.name} <span className="text-xs text-slate-700">({l.count})</span></span>
        <input type="checkbox" className="h-5 w-5 accent-[#009FD9]" data-save-list={l.name} checked={!!l.hasPlace} disabled={busy} onChange={()=>toggleCustom(l)}/></label></li>)}
      </ul>

@@ -36,6 +36,7 @@ import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { subcategoryByKey, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
 import { IconBadge } from "@/lib/visuals/icon-badge";
+import { ROW_ICON_SM } from "@/lib/visuals/row-icon";
 
 /**
  * Services first (owner 2026-12-02). Directory on: the groups and their rows are the group tree
@@ -373,7 +374,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                   href={`/profesionales?grupo=${mobileGroup.key}`}
                   className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 text-[16px] font-extrabold leading-tight text-[#009FD9]"
                 >
-                  <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
+                  <span className={ROW_ICON_SM}>
                     <mobileGroup.Icon className="h-[18px] w-[18px]" />
                   </span>
                   {tp("allGroupServices", { group: mobileGroup.label })}
@@ -384,7 +385,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                 return (
                 <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
                   {IconoFila && (
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
+                    <span className={ROW_ICON_SM}>
                       <IconoFila className="h-[18px] w-[18px]" aria-hidden />
                     </span>
                   )}
@@ -409,7 +410,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                       onClick={() => selectGroup(group.key, true)}
                       className="flex min-h-[62px] w-full items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 text-left last:border-b-0"
                     >
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eef8fc] text-[#009FD9]">
+                      <span className={ROW_ICON_SM}>
                         <IconoGrupo className="h-[18px] w-[18px]" />
                       </span>
                       <span className="min-w-0 flex-1 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">{group.label}</span>
@@ -529,7 +530,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                               active ? "bg-white text-[#162543] shadow-sm" : "text-[#526173] hover:bg-white/80 hover:text-[#162543]"
                             }`}
                           >
-                            <IconBadge icon={Icon} size="sm" active={active} />
+                            <IconBadge icon={Icon} active={active} className="!shadow-none" />
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">
@@ -567,7 +568,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                             className="group flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
                           >
                             {IconoFila && (
-                              <IconBadge icon={IconoFila} size="sm" />
+                              <IconBadge icon={IconoFila} className="!shadow-none" />
                             )}
                             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}

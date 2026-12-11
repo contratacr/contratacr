@@ -27,6 +27,7 @@ import { useAppDialog } from "@/hooks/use-app-dialog";
 import { PanelEmptyState, PanelFilterEmpty, PanelListSkeleton } from "@/components/ui/content-loading";
 import { useDashboardCacheSnapshot } from "@/hooks/use-cached-resource";
 import { getDashboardCache, setDashboardCache, olvidarDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import { ROW_ICON } from "@/lib/visuals/row-icon";
 
 type Ticket = {
   id: string;
@@ -670,8 +671,8 @@ export function SupportTickets({
             return (
               <button key={tk.id} data-tiquete={tk.id} onClick={() => openTicket(tk.id)} className={`group text-left bg-white rounded-2xl border p-4 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md sm:p-5 ${hasNew ? "border-[#bfe3f5] ring-1 ring-[#EBF5FB]" : "border-[#e5e7eb] hover:border-[#bfe3f5]"}`}>
                 <div className="flex items-start gap-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#ccecf8] ccr-caja-icono-plana">
-                    <Headset className="h-[18px] w-[18px]" />
+                  <span className={ROW_ICON}>
+                    <Headset />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex min-w-0 flex-col gap-1.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2">

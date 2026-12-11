@@ -2,6 +2,7 @@ import type {ReactNode} from 'react';
 import {ChevronRight,Globe,Star} from 'lucide-react';
 import {cn} from '@/lib/utils';
 import {GoogleMapsIcon,WazeIcon} from '@/components/ui/nav-app-icons';
+import { ROW_ICON } from "@/lib/visuals/row-icon";
 
 /**
  * THE phone layout of a profile (owner 2026-12-10, «tiene que ser exactamente igual que en los negocios»). The
@@ -79,7 +80,7 @@ export const INFO_ROW='flex min-h-14 w-full items-center gap-3.5 py-3 text-left'
 /** Icon · small grey label over the value; a chevron when the row opens something. */
 export function InfoRowBody({icon,label,value,link=false}:{icon:ReactNode;label:string;value?:ReactNode;link?:boolean}){
  return <>
-  <span aria-hidden="true" className="ccr-caja-icono grid h-10 w-10 shrink-0 place-items-center rounded-full !shadow-none [&_svg]:h-5 [&_svg]:w-5">{icon}</span>
+  <span aria-hidden="true" className={ROW_ICON}>{icon}</span>
   <span className="flex min-w-0 flex-1 flex-col">
    {value?<><span className="text-[12.5px] leading-snug text-[#68778d]">{label}</span><span className="text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{value}</span></>
     :<span className="text-[15px] font-semibold leading-snug text-[#162543]">{label}</span>}

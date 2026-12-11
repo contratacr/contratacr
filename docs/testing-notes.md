@@ -1650,3 +1650,8 @@ Revisar:
 
 ## 2026-12-10 · Corrección: páginas con error al publicar
 - El cierre automático de la demo hacía fallar la revisión; corregido antes de publicar.
+## 2026-12-10 · Iconos mejorados en todas las filas con icono
+- El mismo círculo celeste con icono azul oscuro (sin sombra) en: «Mi panel» (celular y menú lateral; la sección activa en azul), Herramientas, menú ☰ (ahora muestra iconos), menús de cuenta y «Explorar» en computadora, «Yo», «Más en ContrataCR», «Más» y «Crear» de Pro, «Mi negocio» (los enlaces pasaron a filas con icono), comodidades de negocios, categorías de servicios, temas de Ayuda, casos de soporte, CV y guías.
+- «Cerrar sesión» / «Salir» en los menús con círculo rojo.
+- Revisar en celular y computadora: filas centradas, sin texto cortado y sin crecer mucho.
+- Sin cambios: botones, barras de abajo y de arriba, buscadores, chips, flechas, portada y asistente.

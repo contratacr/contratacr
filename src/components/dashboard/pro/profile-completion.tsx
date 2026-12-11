@@ -7,6 +7,7 @@ import { enlacePerfil } from "@/lib/profile-url";
 
 type ProRecord = Record<string, unknown>;
 import { computeCompletion, type CompletionItem } from "@/lib/professional-completion";
+import { ROW_ICON } from "@/lib/visuals/row-icon";
 export { computeCompletion } from "@/lib/professional-completion";
 export type { CompletionItem } from "@/lib/professional-completion";
 
@@ -145,8 +146,8 @@ export function ProfileCompletion({
     return (
       <section className="mb-4 rounded-[18px] border border-[#dbe7ef] bg-white px-3.5 py-3 shadow-[0_10px_28px_-24px_rgba(15,23,42,0.55)] sm:px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eef9fd] text-[#009FD9]">
-            <ListChecks className="h-5 w-5" />
+          <span className={ROW_ICON}>
+            <ListChecks />
           </span>
           <div className="min-w-0 flex-1">
             <p className="break-words text-sm font-extrabold text-[#162543]">{t("title")}</p>

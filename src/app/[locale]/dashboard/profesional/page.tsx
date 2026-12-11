@@ -102,6 +102,7 @@ import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { Modal } from "@/components/ui/modal";
+import { rowIcon, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 
 // ONE unified panel for every account (Airbnb model). A MODE SWITCH flips between
 // "Usar servicios" (the seek capability, always available) and "Ofrecer servicios"
@@ -440,7 +441,7 @@ function GuidesBody({
                     aria-expanded={abierta}
                     className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors hover:bg-[#f9fbfd]"
                   >
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl ccr-caja-icono-plana">
+                    <span className={ROW_ICON_SM}>
                       {guideIcon(guide.id)}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -482,7 +483,7 @@ function GuidesBody({
           Ahora es una tarjeta como las demás y su botón pesa como los otros. */}
       <div className="mt-6 flex flex-col gap-4 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl border border-[#ccecf8] ccr-caja-icono-plana">
+          <span className={ROW_ICON}>
             <Headset className="h-5 w-5" />
           </span>
           <div className="min-w-0">
@@ -1973,10 +1974,7 @@ export default function DashboardPage() {
             : "text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]"
         )}
       >
-        <span className={cn(
-          "relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition-colors [&>svg]:h-4.5 [&>svg]:w-4.5",
-          tabActiva(tab) ? "bg-[#EBF5FB] text-[#009FD9]" : "text-[#64748b]",
-        )}>
+        <span className={cn("relative", rowIcon(tabActiva(tab) ? "active" : "brand", "sm"))}>
           {TAB_ICONS[tab]}
           {badge > 0 && (
             <span className="absolute -right-2 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#009FD9] px-1 text-center text-[9px] font-bold leading-none text-white ring-2 ring-white">
@@ -2055,9 +2053,9 @@ export default function DashboardPage() {
           if (tab === "guides") { setGuiasAbiertas(true); return; }
           requestUnsavedAction(() => openPanelDestination(tab));
         }}
-        className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]"
+        className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]"
       >
-        <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#52627a] [&>svg]:h-5 [&>svg]:w-5">
+        <span className={ROW_ICON}>
           {TAB_ICONS[tab]}
         </span>
         <span className={"min-w-0 flex-1 break-words"}>{label}</span>
