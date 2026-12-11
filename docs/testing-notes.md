@@ -1789,3 +1789,6 @@ Probar en iPhone (Safari), en test:
 - Inventario de vehículos y de inmuebles tienen «← Pro».
 - Para la demo otra vez: PRO_DEMO_ENABLED y NEXT_PUBLIC_PRO_DEMO_ENABLED en 'true' en cloudflare-compatibility.yml. Con la demo apagada, la revisión visual (pro-visual-review) que entra como demo-pro ya no sirve tal cual.
 - Pruebas e2e: no se corrió la suite. Las que esperen que un profesional sin membresía quede fuera de Pro, o la barra de Pro abajo en la web, hay que ajustarlas.
+
+## Botón cerrar de las ventanas (2026-12-11)
+- La X de las ventanas es el mismo botón redondo resaltado de Filtros. Las flechas de atrás siguen planas.
