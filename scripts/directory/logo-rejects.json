@@ -84,7 +84,12 @@
   "site:munipalmares.go.cr": "logo de Joomla",
   "site:drakebaygetaway.com": "dudoso",
   "chain:uca": "solo los arcos amarillos; el texto del logo es blanco",
-  "chain:inder": "logo anterior (Commons); el sitio usa el nuevo logo de gobierno y su certificado está roto"
+  "chain:inder": "logo anterior (Commons); el sitio usa el nuevo logo de gobierno y su certificado está roto",
+  "site:quintaesenciacr.com": "icono genérico de imagen (constructor del sitio)",
+  "site:mansionarenalfortuna.com": "icono genérico de imagen (constructor del sitio)",
+  "site:fiestaresort.com": "dibujo de fondo, no logo",
+  "site:marinabahiagolfito.com": "dudoso",
+  "site:rehabandscience.com": "dudoso"
  },
  "sha256": {
   "293c2a92261faffd86f5b3fd50ed2af0231fbfab7a63265998aef8105a118e8b": "logo de otra marca (Cocobolo) (chain:ekono)",
@@ -97,6 +102,7 @@
   "bmw-6f94a5": "puede ser un taller independiente",
   "taller-nissan-a8b7d3": "taller independiente, no la marca",
   "total-parts-459ea0": "repuestos, no TotalEnergies",
-  "fundatec-f6d9b4": "fundación con logo propio, no el del TEC"
+  "fundatec-f6d9b4": "fundación con logo propio, no el del TEC",
+  "fiscalia-de-espectaculos-publicos-b45e22": "no consta que sea del Ministerio Público"
  }
 }

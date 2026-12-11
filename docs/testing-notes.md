@@ -1776,6 +1776,14 @@ Revisar en celular; en computadora no debe cambiar nada.
 - Sin logo todavía (bloqueo de bots, certificado roto o sitio caído): INDER, Palí, Musmanni, Pops, Pollolandia, Súper Salón, Delta, Artelec, Coopealianza, TSE, PANI, COSEVI, Vindi, Peri, Mucap, Farmacia Chavarría.
 - Probar: buscar «MINAE», «IMAS», «Registro Nacional», «UCR», «UTN», «Coopesana» y «Best Brands»; el logo se ve completo y es el de esa institución o negocio.
 
+## 2026-12-11 · Sexta ronda de logos (solo test)
+- 123 negocios más con logo (total 7187). Oficinas del Poder Judicial con su propio logo, tomado de su sitio oficial: OIJ (42, la placa), fiscalías del Ministerio Público (18), Defensa Pública (10) y tribunales, Sala Constitucional y Ciudad Judicial (6, logo del Poder Judicial). 22 delegaciones y subdelegaciones de policía más con el logo de la Fuerza Pública (las de Tránsito no) y 17 oficinas de SENASA.
+- Métodos nuevos en el script: íconos del manifiesto web (≥ 192 px), íconos SVG y /favicon.svg, logo SVG en JSON-LD y una página «Nosotros»/«Contacto» enlazada desde la portada (`--retry` vuelve a leer los sitios que respondían sin logo). Dieron 8 logos de sitios propios (p. ej. Wyndham Herradura, Lop Inn, Le Cameleon).
+- Wikidata y Commons: las cadenas e instituciones consultadas (Palí, Musmanni, Pollolandia, Peri, TSE, OIJ, Ministerio Público y otras) no tienen logo (P154); las marcas de OSM pendientes tampoco. Wikimedia limitó las consultas y no se revisaron todas las instituciones. Búsqueda web: no se encontró sitio oficial para Súper Compro, Musi, Farmacia Saba, Galeno, Mundo Cosmético, Ópticas Vitra ni bb.q Chicken.
+- Descartados a ojo: íconos genéricos de constructor (Quinta Esencia, Mansión Arenal), Fiesta Resort, Bahía Marina Golfito, Rehab & Science, gasolineras con marca de OSM distinta al nombre (Mobil, Texaco) y la «Fiscalía de Espectáculos Públicos».
+- Sin logo todavía (bloqueo de bots, certificado roto o sitio caído): Palí, Musmanni, Pops, Pollolandia, Delta, Súper Salón, Artelec, Coopealianza, Vindi, Peri, Mucap, Farmacia Chavarría, Farmavalue, Labin, Repuestos Gigante, Extreme Tech, Coopeande, Coopeservidores, Banco Improsa y SINAC (certificado incompleto), TSE, Bomberos, COSEVI; Migración e INAMU (sitio sin logo legible).
+- Probar: buscar «OIJ», «Fiscalía», «Defensa Pública», «Subdelegación Policial», «SENASA» y «Wyndham»; el logo se ve completo y es el de esa oficina o negocio.
+
 ## Horario de atención: fechas especiales (2026-12-11, migración 740)
 Requiere aplicar la 740 en test (workflow «Supabase migrations», target test). Sin ella la sección sigue como «Días libres y feriados».
 - [ ] Mi perfil → Horario de atención → «Fechas especiales»: elegir una fecha futura, «No atiendo» u «Horario distinto» (por defecto 8 am a 12 pm) → «Agregar fecha» → «Guardar horario». La lista muestra la fecha y su horario; la X la quita. Agregar otra vez la misma fecha la reemplaza.

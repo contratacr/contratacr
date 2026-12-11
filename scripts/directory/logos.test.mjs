@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {ownSite,siteFromEmail,domainMatchesName,titleMatchesName,logoCandidates,publicAddress,imageType,planPlaces} from './logos.mjs';
+import {ownSite,siteFromEmail,domainMatchesName,titleMatchesName,logoCandidates,extraCandidates,manifestIcons,aboutLink,publicAddress,imageType,planPlaces} from './logos.mjs';
 import {monogramInitials} from '../../src/lib/directory/monogram.ts';
 
 test('only the business\'s own website counts',()=>{
@@ -40,4 +40,13 @@ test('monogram initials skip generic words',()=>{
  assert.equal(monogramInitials("Papa John's"),'PJ');
  assert.equal(monogramInitials('La Soda'),'S');
  assert.equal(monogramInitials('24/7'),'27');
+});
+
+test('sixth round: manifest, SVG icons and one «Nosotros» page',()=>{
+ const html='<link rel="manifest" href="/site.webmanifest"><link rel="mask-icon" href="/pin.svg"><link rel="icon" type="image/svg+xml" href="/i.svg"><script type="application/ld+json">{"@type":"Organization","logo":"https://x.cr/logo.svg"}</script>';
+ assert.deepEqual(extraCandidates(html,'https://x.cr/').map(c=>c.method+' '+c.url),['manifest https://x.cr/site.webmanifest','svg-icon https://x.cr/i.svg','declared-logo-svg https://x.cr/logo.svg','svg-icon https://x.cr/favicon.svg']);
+ const icons=manifestIcons({icons:[{src:'a.png',sizes:'144x144'},{src:'b.png',sizes:'512x512'},{src:'m.png',sizes:'512x512',purpose:'monochrome'},{src:'c.png',sizes:'192x192'}]},'https://x.cr/m/');
+ assert.deepEqual(icons.map(i=>i.url),['https://x.cr/m/b.png','https://x.cr/m/c.png']);
+ assert.equal(aboutLink('<a href="https://otro.com/nosotros">Nosotros</a><a href="/quienes-somos"><span>Quiénes somos</span></a>','https://www.x.cr/'),'https://www.x.cr/quienes-somos');
+ assert.equal(aboutLink('<a href="#c">Contacto</a><a href="/blog">Blog</a>','https://x.cr/'),null);
 });

@@ -133,6 +133,46 @@ export function logoCandidates(html,base){
  push('/apple-touch-icon.png','apple-touch-icon');
  return out.slice(0,5);
 }
+/** Sixth round (2026-12-11): what the first pass skips. The web app manifest (its icons ≥ 192 px are read later),
+ *  SVG icons declared by the page, an SVG logo in JSON-LD, then /favicon.svg. Never mask-icon (one colour, pinned tab). */
+export function extraCandidates(html,base){
+ const abs=v=>{try{const u=new URL(v,base);if(u.protocol==='http:')u.protocol='https:';return u.protocol==='https:'?u.href:null;}catch{return null;}};
+ const out=[],push=(href,method)=>{const u=href&&abs(href);if(u&&!out.some(o=>o.url===u))out.push({url:u,method});};
+ const links=[...html.matchAll(/<link\s[^>]*>/gi)].map(m=>m[0]).map(t=>({rel:(attr(t,'rel')??'').toLowerCase(),href:attr(t,'href'),type:(attr(t,'type')??'').toLowerCase()})).filter(l=>l.href);
+ for(const l of links.filter(l=>/(^|\s)manifest(\s|$)/.test(l.rel)).slice(0,1))push(l.href,'manifest');
+ for(const l of links.filter(l=>/(^|\s)icon(\s|$)/.test(l.rel)&&!/mask-icon/.test(l.rel)&&(l.type==='image/svg+xml'||/\.svg(\?|$)/i.test(l.href))).slice(0,1))push(l.href,'svg-icon');
+ for(const m of html.matchAll(/<script[^>]+application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)){
+  let j;try{j=JSON.parse(m[1]);}catch{continue;}
+  const stack=[j];let n=0;
+  while(stack.length&&n++<200){
+   const x=stack.pop();if(!x||typeof x!=='object')continue;
+   if(Array.isArray(x)){stack.push(...x);continue;}
+   if(/Organization|Business|Restaurant|Hotel|Store|Bank|Pharmacy|Corporation|School|University/i.test(String(x['@type']??''))&&x.logo){const l=Array.isArray(x.logo)?x.logo[0]:x.logo,u=typeof l==='string'?l:l?.url??l?.contentUrl;if(/\.svg(\?|$)/i.test(u??''))push(u,'declared-logo-svg');}
+   for(const v of Object.values(x))if(v&&typeof v==='object')stack.push(v);
+  }
+ }
+ push('/favicon.svg','svg-icon');
+ return out.slice(0,4);
+}
+/** Icons of a web app manifest, largest first, ≥ 192 px (or SVG «any»); never monochrome ones. */
+export function manifestIcons(json,base){
+ const icons=Array.isArray(json?.icons)?json.icons:[];
+ return icons.filter(i=>typeof i?.src==='string'&&!/monochrome/i.test(i.purpose??''))
+  .map(i=>({src:i.src,size:Math.max(0,...String(i.sizes??'').split(/\s+/).map(s=>/any/i.test(s)?9999:parseInt(s,10)||0))}))
+  .filter(i=>i.size>=192||/\.svg(\?|$)/i.test(i.src)).sort((a,b)=>b.size-a.size).slice(0,2)
+  .map(i=>{try{const u=new URL(i.src,base);if(u.protocol==='http:')u.protocol='https:';return u.protocol==='https:'?{url:u.href,method:'manifest-icon'}:null;}catch{return null;}}).filter(Boolean);
+}
+/** One page of the same site whose link text is «Nosotros», «Acerca de», «Quiénes somos», «About» or «Contacto». */
+export function aboutLink(html,base){
+ const host=new URL(base).hostname.replace(/^www\./,'');
+ for(const m of html.matchAll(/<a\s([^>]*)>([\s\S]{0,200}?)<\/a>/gi)){
+  const text=fold(m[2].replace(/<[^>]*>/g,' '));
+  if(!/^(nosotros|sobre nosotros|acerca de( nosotros)?|quienes somos|about( us)?|contacto|contactenos|contact( us)?)$/.test(text))continue;
+  const href=attr(m[1],'href');if(!href||href.startsWith('#'))continue;
+  try{const u=new URL(href,base);if(u.protocol==='http:')u.protocol='https:';if(u.protocol==='https:'&&u.hostname.replace(/^www\./,'')===host&&u.href!==base)return u.href;}catch{/* not a URL */}
+ }
+ return null;
+}
 
 // ── Safe network ───────────────────────────────────────────────────────────────────────────────────────────
 const PRIVATE=new BlockList();
@@ -260,7 +300,7 @@ export async function normalizeLogo(bytes,{chain=false}={}){
 
 // ── Sources ────────────────────────────────────────────────────────────────────────────────────────────────
 /** Logo of a home page: {sha256, look, imageUrl, sourceUrl, method, title} or {reason}. */
-async function fromWebsite(site,{chain,cache,name}){
+async function fromWebsite(site,{chain,cache,name,extra=true}){
  let page=null,err=null;
  for(const h of [...new Set([site.fullHost??site.host,'www.'+site.host,site.host])]){
   try{page=await safeGet(`https://${h}/`,{max:MAX_HTML,accept:'text/html'});break;}catch(e){err=e;if(/HTTP (401|403|429)|too big/.test(e.message))break;}
@@ -281,6 +321,39 @@ async function fromWebsite(site,{chain,cache,name}){
    writeFileSync(join(cache,'img',n.sha256+'.png'),n.png);
    return{sha256:n.sha256,look:n.look,imageUrl:c.url.slice(0,600),sourceUrl:page.url.slice(0,500),method:c.method,title,final};
   }catch(e){reason='image '+String(e.message).slice(0,60);}
+ }
+ if(!extra)return{reason,title,final};
+ // Sixth round: manifest icons, SVG icons and logos, then the same checks on one «Nosotros»/«Contacto» page.
+ const tryList=async(list,pageUrl,via)=>{
+  for(const c of list){
+   if(BLOCKED.test(new URL(c.url).hostname))continue;
+   try{
+    if(c.method==='manifest'){
+     const mf=await safeGet(c.url,{max:200_000,accept:'application/manifest+json,application/json'});let j;try{j=JSON.parse(mf.body.toString('utf8'));}catch{continue;}
+     const got=await tryList(manifestIcons(j,mf.url),pageUrl,via);if(got)return got;continue;
+    }
+    const r=await safeGet(c.url,{max:MAX_IMAGE,accept:'image/svg+xml,image/png,image/jpeg,image/webp,image/*;q=0.5'});
+    if(/svg/.test(c.method)&&!isSvg(r.body))continue;
+    const n=await normalizeLogo(isSvg(r.body)||imageType(r.body)==='gif'?await raster(r.body):r.body,{chain});
+    if(n.reason){reason=n.reason;continue;}
+    writeFileSync(join(cache,'img',n.sha256+'.png'),n.png);
+    return{sha256:n.sha256,look:n.look,imageUrl:c.url.slice(0,600),sourceUrl:pageUrl.slice(0,500),method:via?`${via}:${c.method}`:c.method,title,final};
+   }catch(e){reason='image '+String(e.message).slice(0,60);}
+  }
+  return null;
+ };
+ const got=await tryList(extraCandidates(html,page.url),page.url,'');if(got)return got;
+ const sub=aboutLink(html,page.url);
+ if(sub){
+  try{
+   const sp=await safeGet(sub,{max:MAX_HTML,accept:'text/html'});
+   if(new URL(sp.url).hostname.replace(/^www\./,'')===final&&/text\/html/i.test(sp.headers['content-type']??'')){
+    const sh=sp.body.toString('utf8');
+    const seen=new Set(logoCandidates(html,page.url).map(c=>c.url));
+    const list=[...logoCandidates(sh,sp.url),...ownLogos(sh,sp.url,name)].filter(c=>!seen.has(c.url)&&!/apple-touch-icon\.png$/.test(c.url));
+    const got2=await tryList([...list,...extraCandidates(sh,sp.url).filter(c=>c.method!=='svg-icon'||!c.url.endsWith('/favicon.svg'))],sp.url,'subpage');if(got2)return got2;
+   }
+  }catch(e){reason='subpage '+String(e.message).slice(0,60);}
  }
  return{reason,title,final};
 }
@@ -343,7 +416,8 @@ export function planPlaces(places,research={}){
   const file=research.commons?.[p.slug];
   if(file){plan.push({p,key:'file:'+file,file,via:'research'});continue;}
   // `operator`: an institution's offices join only when OSM names no other operator (an EBAIS run by a cooperative does not).
-  const fits=c=>c.v.includes(p.vertical_id)&&!(c.operator&&p.tags?.operator&&!c.operator.test(fold(p.tags.operator)));
+  // `not`: names that never join, even when they start like the chain («delegacion de policia de transito»).
+ const fits=c=>c.v.includes(p.vertical_id)&&!(c.operator&&p.tags?.operator&&!c.operator.test(fold(p.tags.operator)))&&!c.not?.test(name);
   let chain=byName.get(name);if(chain&&!fits(chain))chain=null;
   if(!chain&&q&&byQid.has(q)&&fits(byQid.get(q)))chain=byQid.get(q);
   // «Gollo Liberia»: the longest chain name the place's name starts with («colono agropecuario» before «el colono»).
@@ -435,7 +509,11 @@ async function main(){
  const file=join(cache,'results.jsonl'),results=new Map();
  if(existsSync(file))for(const l of readFileSync(file,'utf8').split('\n').filter(Boolean)){const j=JSON.parse(l);results.set(j.key,j);}
  const keys=new Map();for(const x of plan)if(!keys.has(x.key))keys.set(x.key,x);
- const todo=[...keys.values()].filter(x=>!results.has(x.key)&&!(flag('--cached')));
+ // `--retry`: websites that answered but gave no usable logo are fetched again with the sixth-round extractors
+ // (never unreachable, blocked, parked or bot-check sites: those are skipped and listed, not worked around).
+ const retry=flag('--retry')?new Set([...results.values()].filter(r=>r.key.startsWith('site:')&&!r.sha256&&/^(no logo|small|type|banner|blank|photo|image )/.test(r.reason)&&!r.retried).map(r=>r.key)):new Set();
+ for(const k of (val('--refetch')??'').split(',').filter(Boolean))retry.add(k); // `--refetch chain:a,qid:Q1`: fetch these keys again
+ const todo=[...keys.values()].filter(x=>(!results.has(x.key)||retry.has(x.key))&&!(flag('--cached')));
  const save=(k,r)=>{const j={key:k,...r};results.set(k,j);appendFileSync(file,JSON.stringify(j)+'\n');};
  const chainTodo=todo.filter(isChain);
  console.log(`Fuentes: ${keys.size} · por descargar: ${todo.length} (${chainTodo.length} cadenas)`);
@@ -456,7 +534,7 @@ async function main(){
   while(i<siteTodo.length){
    const x=siteTodo[i++];let r;
    try{r=await fromWebsite(x.site,{chain:false,cache,name:x.p.name});}catch(e){r={reason:'error '+String(e.message).slice(0,80)};}
-   save(x.key,r);if(++done%100===0)console.log(`  sitios ${done}/${siteTodo.length}`);
+   save(x.key,retry.has(x.key)?{...r,retried:true}:r);if(++done%100===0)console.log(`  sitios ${done}/${siteTodo.length}`);
   }
  }));
  await Promise.all([chains(),websites()]);
@@ -490,7 +568,7 @@ async function main(){
  const chainN=accepted.filter(isChain),siteN=accepted.filter(x=>x.site);
  console.log('Descartes:',JSON.stringify(why));
  console.log(`Logos aceptados: ${accepted.length} negocios (${(100*accepted.length/places.length).toFixed(1)} % de ${places.length}) · cadenas ${chainN.length} negocios / ${new Set(chainN.map(x=>x.r.sha256)).size} logos · sitios propios ${siteN.length} negocios / ${new Set(siteN.map(x=>x.r.sha256)).size} logos`);
- writeFileSync(join(cache,'accepted.json'),JSON.stringify(accepted.map(x=>({slug:x.p.slug,name:x.p.name,key:x.key,from:x.from??x.via,sha256:x.r.sha256,imageUrl:x.r.imageUrl,method:x.r.method})),null,1));
+ writeFileSync(join(cache,'accepted.json'),JSON.stringify(accepted.map(x=>({id:x.p.id,slug:x.p.slug,name:x.p.name,key:x.key,from:x.from??x.via,sha256:x.r.sha256,imageUrl:x.r.imageUrl,method:x.r.method})),null,1));
  await sheets(cache,accepted);
  if(!flag('--apply')){console.log('Dry run: no se escribió nada. Hojas de revisión en',cache,'· use --apply.');return;}
 
