@@ -1,6 +1,7 @@
 import {test,expect} from 'playwright/test';
-import {ASSISTANT_TOOLS,AssistantAuthError,applyActions,applyInputSchema,buildProposal,crToday,mockExtract,parseToolCalls,resolveProject,saneDate,type AssistantDb,type OwnClient,type OwnProject,type ProposedAction} from '../../src/lib/pro/assistant/core';
-import {anthropicAssistant} from '../../src/lib/pro/assistant/model';
+import {upcomingDays,assistantSystemPrompt,ASSISTANT_TOOLS,AssistantAuthError,applyActions,applyInputSchema,buildProposal,crToday,mockExtract,parseToolCalls,resolveProject,saneDate,type AssistantDb,type OwnClient,type OwnProject,type ProposedAction} from '../../src/lib/pro/assistant/core';
+import {anthropicAssistant,assistantDailyCap,chooseAssistantProvider,consentCoversWorkersAi,normalizeArgs,workersAiAssistant,workersAiTools,WORKERS_AI_ASSISTANT_MODEL,type AiRunner} from '../../src/lib/pro/assistant/model';
+import {AI_CONSENT_VERSION} from '../../src/lib/pro/ai/features';
 import type {Fetcher} from '../../src/lib/pro/ai/adapters';
 
 // Asistente de Pro — unit checks with NO network and NO database: the model is a fake fetch or the deterministic
@@ -137,4 +138,68 @@ test('Asistente: a pro can never touch another account\'s project — the whole 
  // Client-sent junk (unknown kinds, extra fields) is rejected by the schema.
  expect(applyInputSchema.safeParse({action:'apply',actions:[{kind:'delete_client',id:'x'}]}).success).toBe(false);
  expect(applyInputSchema.safeParse({action:'apply',actions:[{...note('work-juan'),owner:OTHER}]}).success).toBe(false);
+});
+
+// ------------------------------------------------------------------ Workers AI (default provider) — fake runner, no network
+const fri={date:TODAY,weekday:'viernes'};
+test('Asistente Workers AI: OpenAI-style tool_calls (JSON strings) are normalized and validated',async()=>{
+ let sent:{model:string;inputs:Record<string,unknown>}|null=null;
+ const run:AiRunner=async(model,inputs)=>{sent={model,inputs};return {choices:[{message:{content:null,tool_calls:[
+  {type:'function',function:{name:'anotar_en_proyecto',arguments:JSON.stringify({referencia:'Juan Pérez',texto:'Terminé la instalación eléctrica.'})}},
+  {type:'function',function:{name:'crear_tarea',arguments:JSON.stringify({referencia:'Juan Pérez',titulo:'Cobrar ₡50.000',fecha:'',hora:'null',detalle:null})}},
+  {type:'function',function:{name:'crear_tarea',arguments:JSON.stringify({referencia:'Juan Pérez',titulo:'Visita',fecha:'2026-12-17',hora:'9'})}},
+  {type:'function',function:{name:'crear_cliente',arguments:JSON.stringify({nombre:'María Rojas',telefono:88888888})}},
+  {type:'function',function:{name:'borrar_todo',arguments:'{}'}},
+  {type:'function',function:{name:'crear_tarea',arguments:'no es json'}},
+ ]}}],usage:{prompt_tokens:800,completion_tokens:200,neurons:12.3}};};
+ const result=await workersAiAssistant('texto ficticio',fri,run);
+ expect(sent!.model).toBe(WORKERS_AI_ASSISTANT_MODEL);
+ expect((sent!.inputs.tools as unknown[]).length).toBe(4);
+ expect(JSON.stringify(sent!.inputs.tools)).not.toContain('"null"');
+ if(!result.ok)throw Error('expected ok');
+ expect(result.extracted).toEqual([
+  {tool:'anotar_en_proyecto',referencia:'Juan Pérez',texto:'Terminé la instalación eléctrica.'},
+  {tool:'crear_tarea',referencia:'Juan Pérez',titulo:'Cobrar ₡50.000',fecha:null,hora:null,detalle:''},
+  {tool:'crear_tarea',referencia:'Juan Pérez',titulo:'Visita',fecha:'2026-12-17',hora:'09:00',detalle:''},
+  {tool:'crear_cliente',nombre:'María Rojas',telefono:'88888888',correo:null},
+ ]);
+ expect(result.usage).toEqual({inputTokens:800,outputTokens:200,neurons:12.3});
+});
+test('Asistente Workers AI: legacy tool_calls, empty answers, errors, timeout and the daily allocation',async()=>{
+ const legacy=await workersAiAssistant('x',fri,async()=>({tool_calls:[{name:'preguntar',arguments:{pregunta:'¿Cuál proyecto?'}}]}));
+ expect(legacy.ok&&legacy.extracted).toEqual([{tool:'preguntar',pregunta:'¿Cuál proyecto?'}]);
+ const empty=await workersAiAssistant('x',fri,async()=>({response:'Hola, ¿en qué le ayudo?'}));
+ expect(empty.ok&&empty.extracted[0]!.tool).toBe('preguntar');
+ expect(await workersAiAssistant('x',fri,async()=>{throw Error('boom');})).toMatchObject({ok:false,reason:'provider_failed'});
+ expect(await workersAiAssistant('x',fri,async()=>{throw Error('4006: you have used up your daily free allocation of 10,000 neurons');})).toMatchObject({ok:false,reason:'daily_cap'});
+ expect(await workersAiAssistant('x',fri,()=>new Promise(()=>{}),undefined,20)).toMatchObject({ok:false,reason:'timeout'});
+ expect(normalizeArgs('crear_cliente','[1]')).toBeNull();
+ expect(normalizeArgs('desconocida',{})).toBeNull();
+ expect(workersAiTools.every(t=>t.type==='function'&&t.function.parameters.type==='object')).toBe(true);
+});
+test('Asistente: provider choice — Workers AI by default, simulated without the binding, Anthropic only by env',()=>{
+ const base={envProvider:undefined,bindingAvailable:true,productionAllowed:false};
+ expect(chooseAssistantProvider({...base,stored:'mock'})).toEqual({provider:'workers-ai',mode:'sandbox'});
+ expect(chooseAssistantProvider({...base,stored:'sandbox'})).toEqual({provider:'workers-ai',mode:'sandbox'});
+ expect(chooseAssistantProvider({...base,stored:'production'})).toEqual({refuse:'production_refused'});
+ expect(chooseAssistantProvider({...base,stored:'production',productionAllowed:true})).toEqual({provider:'workers-ai',mode:'production'});
+ expect(chooseAssistantProvider({...base,stored:'disabled'})).toEqual({refuse:'disabled'});
+ expect(chooseAssistantProvider({...base,stored:'sandbox',bindingAvailable:false})).toEqual({provider:'mock',mode:'mock'});
+ expect(chooseAssistantProvider({...base,stored:'sandbox',envProvider:'anthropic'})).toEqual({provider:'anthropic',mode:'sandbox'});
+ expect(chooseAssistantProvider({...base,stored:'sandbox',envProvider:'mock'})).toEqual({provider:'mock',mode:'mock'});
+});
+test('Asistente: the authorization must name Cloudflare (new version) and the global daily cap is configurable',()=>{
+ expect(consentCoversWorkersAi(AI_CONSENT_VERSION)).toBe(true);
+ expect(consentCoversWorkersAi('2026-11-13')).toBe(false);
+ expect(consentCoversWorkersAi(null)).toBe(false);
+ expect(assistantDailyCap(undefined)).toBeGreaterThan(0);
+ expect(assistantDailyCap('50')).toBe(50);
+ expect(assistantDailyCap('0')).toBe(0);
+ expect(assistantDailyCap('-3')).toBe(assistantDailyCap(undefined));
+ expect(assistantDailyCap('abc')).toBe(assistantDailyCap(undefined));
+});
+test('Asistente: the prompt carries a 14-day calendar so the model never does date arithmetic',()=>{
+ const days=upcomingDays(TODAY);
+ expect(days).toContain('hoy, viernes 2026-12-11');expect(days).toContain('pasado mañana, domingo 2026-12-13');expect(days).toContain('jueves 2026-12-17');expect(days).toContain('viernes 2026-12-25');
+ expect(assistantSystemPrompt({date:TODAY,weekday:'viernes'})).toContain(days);
 });

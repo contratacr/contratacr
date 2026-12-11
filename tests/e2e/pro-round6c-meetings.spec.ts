@@ -22,7 +22,7 @@ for(const language of ['es','en'] as const)test(`Round 6C: meeting recording →
   // Company consent is OFF: even with the all-parties tick the upload is refused.
   const blocked=await upload(true);expect(blocked.status()).toBe(403);expect((await blocked.json()).reason).toBe('consent_required');
   const settings=await (await page.request.get(origin+'/api/pro/ai?settings=1')).json() as {revision:number};
-  expect((await page.request.post(origin+'/api/pro/ai',{headers:h,data:{action:'set_consent',actionId:crypto.randomUUID(),revision:settings.revision,consent:true,consentVersion:'2026-11-13'}})).status()).toBe(200);
+  expect((await page.request.post(origin+'/api/pro/ai',{headers:h,data:{action:'set_consent',actionId:crypto.randomUUID(),revision:settings.revision,consent:true,consentVersion:'2026-12-11'}})).status()).toBe(200);
   const noConsent=await upload(false);expect(noConsent.status()).toBe(400);expect((await noConsent.json()).reason).toBe('consent_meeting');
   const wrongType=await page.request.post(origin+'/api/pro/ai-meetings',{headers:h,multipart:{id:crypto.randomUUID(),workId:f.workId,title:'X',consentAllParties:'true',language,file:{name:'a.txt',mimeType:'text/plain',buffer:Buffer.from('hola')}}});
   expect(wrongType.status()).toBe(400);

@@ -34,9 +34,18 @@ export function assistantSystemPrompt(today:{date:string;weekday:string}){
   '3. Un cobro pendiente («cobrar ₡50.000») es una tarea con título «Cobrar ₡50.000». Una visita próxima es una tarea con fecha y hora.',
   '4. Trabajo terminado o avances van con anotar_en_proyecto.',
   '5. Nunca envía mensajes a clientes; el profesional revisa y confirma todo antes de guardar.',
-  `6. Hoy es ${today.weekday} ${today.date} (hora de Costa Rica). «El jueves» significa el próximo jueves después de hoy; «mañana» es el día siguiente.`,
+  `6. Hoy es ${today.weekday} ${today.date} (hora de Costa Rica). «El jueves» significa el próximo jueves después de hoy; «mañana» es el día siguiente. Tome las fechas de este calendario, no las calcule: ${upcomingDays(today.date)}.`,
   '7. Si el texto no pide ningún cambio, use preguntar.',
+  '8. Una oración puede traer varios cambios (por ejemplo un cliente nuevo y una tarea, una nota y un cobro, o dos clientes): llame una herramienta por cada uno, en la misma respuesta.',
+  '9. En «referencia» copie el nombre del cliente y, si lo dijo, el trabajo o lugar («baño de Ana Solís», «cocina de Pedro»).',
+  '10. Las horas van en formato de 24 horas: «las 2 de la tarde» es 14:00, «las 7 am» es 07:00. Si no dijo hora, deje la hora vacía y no pregunte por ella.',
  ].join('\n');
+}
+/** «jueves 2026-12-17; viernes 2026-12-18; …» for the next 14 days, so open models never do date arithmetic. */
+export function upcomingDays(today:string){
+ const out:string[]=[];
+ for(let i=0;i<=14;i++){const date=addDays(today,i),label=(i===0?'hoy, ':i===1?'mañana, ':i===2?'pasado mañana, ':'')+WEEKDAYS[new Date(date+'T00:00:00Z').getUTCDay()]!;out.push(`${label} ${date}`);}
+ return out.join('; ');
 }
 
 // ------------------------------------------------------------------ validated model output

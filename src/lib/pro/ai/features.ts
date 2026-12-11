@@ -11,10 +11,10 @@ export type AiDraftFeature=typeof aiDraftFeatures[number];
 export const aiFeatures=[...aiDraftFeatures,'takeoff','expense_receipt','expense_voice','meeting'] as const;
 export type AiFeature=typeof aiFeatures[number];
 /** Consent text shown in Company › Integraciones; its version is stored with the owner's decision. */
-export const AI_CONSENT_VERSION='2026-11-13';
+export const AI_CONSENT_VERSION='2026-12-11';
 export const aiConsentText={
- es:'Autorizo que ContrataCR envíe a los proveedores de IA y de transcripción configurados (Anthropic y el servicio de transcripción) solo los datos necesarios del proyecto, documentos, fotos o audio que yo elija para generar sugerencias. Las sugerencias no se guardan solas: las reviso y edito antes de guardarlas. Puedo retirar esta autorización en cualquier momento. Antes de grabar una reunión o llamada informaré a todas las personas participantes y obtendré su consentimiento.',
- en:'I authorize ContrataCR to send to the configured AI and transcription providers (Anthropic and the transcription service) only the job data, documents, photos or audio I choose, to generate suggestions. Suggestions are never saved on their own: I review and edit them before saving. I can withdraw this authorization at any time. Before recording a meeting or call I will inform everyone taking part and obtain their consent.',
+ es:'Autorizo que ContrataCR envíe a los proveedores de IA y de transcripción configurados (Cloudflare Workers AI para el Asistente; Anthropic para las demás sugerencias cuando esté configurado; y el servicio de transcripción) solo los datos necesarios del proyecto, documentos, fotos, audio o textos que yo elija para generar sugerencias. Las sugerencias no se guardan solas: las reviso y edito antes de guardarlas. Puedo retirar esta autorización en cualquier momento. Antes de grabar una reunión o llamada informaré a todas las personas participantes y obtendré su consentimiento.',
+ en:'I authorize ContrataCR to send to the configured AI and transcription providers (Cloudflare Workers AI for the Assistant; Anthropic for the other suggestions when configured; and the transcription service) only the job data, documents, photos, audio or text I choose, to generate suggestions. Suggestions are never saved on their own: I review and edit them before saving. I can withdraw this authorization at any time. Before recording a meeting or call I will inform everyone taking part and obtain their consent.',
 };
 export const meetingConsentText={
  es:'Confirmo que informé a todas las personas de la reunión o llamada que se está grabando y para qué, y que todas dieron su consentimiento.',
@@ -74,6 +74,7 @@ export type AiSuggestion={id:string;feature:AiFeature;provider:'ai'|'transcripti
 /** Visible label on every AI result (the owner must always know the text came from the assistant). */
 export const aiLabel={es:'Texto sugerido automáticamente. Revíselo antes de guardar.',en:'Suggested text. Review it before saving.'};
 export const aiErrorCopy:Record<string,{es:string;en:string}>={
+ consent_outdated:{es:'La autorización de IA cambió: ahora incluye Cloudflare Workers AI. Acepte el texto actualizado en Empresa › Configuración › Integraciones.',en:'The AI authorization changed: it now includes Cloudflare Workers AI. Accept the updated text in Company › Settings › Integrations.'},
  consent_required:{es:'Active primero la autorización de uso de IA en Empresa › Configuración › Integraciones.',en:'First turn on the AI data-processing authorization in Company › Settings › Integrations.'},
  cap_reached:{es:'Se alcanzó el límite mensual de uso de IA de su empresa. Puede ampliarlo en Integraciones.',en:'Your company reached its monthly AI usage limit. You can raise it in Integrations.'},
  missing_keys:{es:'Faltan las claves del proveedor de IA en el servidor.',en:'The AI provider keys are missing on the server.'},

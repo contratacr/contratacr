@@ -157,8 +157,8 @@ export const providerRegistry:Record<IntegrationProvider,ProviderDescriptor>={
  },
  ai:{
   id:'ai',kind:'ai',
-  name:{es:'Asistente de IA · Anthropic Claude',en:'AI assistant · Anthropic Claude'},
-  purpose:{es:'Sugerir textos (cotización, cláusulas, bitácora, avances), leer planos, gastos y reuniones. Todo es una sugerencia que usted revisa antes de guardar.',en:'Suggest text (quotes, clauses, daily logs, updates), read plans, expenses and meetings. Everything is a suggestion you review before saving.'},
+  name:{es:'Asistente de IA · Cloudflare Workers AI y Anthropic Claude',en:'AI assistant · Cloudflare Workers AI and Anthropic Claude'},
+  purpose:{es:'El Asistente de Pro usa Cloudflare Workers AI (incluido, sin clave). Con la clave de Anthropic: sugerir textos (cotización, cláusulas, bitácora, avances), leer planos, gastos y reuniones. Todo es una sugerencia que usted revisa antes de guardar.',en:'The Pro Assistant uses Cloudflare Workers AI (included, no key). With the Anthropic key: suggest text (quotes, clauses, daily logs, updates), read plans, expenses and meetings. Everything is a suggestion you review before saving.'},
   env:{sandbox:['PRO_ANTHROPIC_API_KEY'],production:['PRO_ANTHROPIC_API_KEY'],optional:['PRO_ANTHROPIC_MODEL','PRO_ANTHROPIC_BASE_URL']},
   docs:['https://docs.claude.com/en/api/messages','https://docs.claude.com/en/docs/build-with-claude/structured-outputs','https://www.anthropic.com/pricing#api'],
   config:aiConfig,

@@ -48,7 +48,7 @@ function AssistantTool({en}:{en:boolean}){
   setBusy('propose');setError(null);setResults(null);setProposal(null);
   try{
    const r=await post({action:'propose',text});
-   if(!r.ok){setError({text:typeof r.json.error==='string'?r.json.error:r.status===429?t('Demasiadas solicitudes seguidas. Espere un minuto.','Too many requests. Wait a minute.'):t('El asistente no está disponible en este momento.','The assistant is not available right now.'),consent:r.json.reason==='consent_required'});return;}
+   if(!r.ok){setError({text:typeof r.json.error==='string'?r.json.error:r.status===429?t('Demasiadas solicitudes seguidas. Espere un minuto.','Too many requests. Wait a minute.'):t('El asistente no está disponible en este momento.','The assistant is not available right now.'),consent:r.json.reason==='consent_required'||r.json.reason==='consent_outdated'});return;}
    setProposal(r.json as unknown as Proposal);
   }catch{setError({text:t('Sin conexión. Revise su internet y reintente.','No connection. Check your internet and retry.')});}
   finally{setBusy(null);}

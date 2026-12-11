@@ -9,7 +9,7 @@ test('Round 13: audio retention purge and marketing production lock',async({page
  try{
   const audio=Buffer.concat([Buffer.from([0x1a,0x45,0xdf,0xa3]),Buffer.alloc(4996,3)]);
   const settings=await (await page.request.get(origin+'/api/pro/ai?settings=1')).json() as {revision:number};
-  expect((await page.request.post(origin+'/api/pro/ai',{headers:h,data:{action:'set_consent',actionId:crypto.randomUUID(),revision:settings.revision,consent:true,consentVersion:'2026-11-13'}})).status()).toBe(200);
+  expect((await page.request.post(origin+'/api/pro/ai',{headers:h,data:{action:'set_consent',actionId:crypto.randomUUID(),revision:settings.revision,consent:true,consentVersion:'2026-12-11'}})).status()).toBe(200);
   const up=await page.request.post(origin+'/api/pro/ai-meetings',{headers:h,multipart:{id:crypto.randomUUID(),workId:f.workId,title:'Retencion',consentAllParties:'true',language:'es',file:{name:'a.webm',mimeType:'audio/webm',buffer:audio}}});
   expect(up.status(),await up.text()).toBe(200);
   const count=async()=>(await f.db.from('pro_ai_recordings').select('id').eq('owner_id',f.owner.id).throwOnError()).data!.length;

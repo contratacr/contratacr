@@ -18,7 +18,7 @@ for(const language of ['es','en'] as const)test(`AI document drafts in mock mode
   const refused=await call('quote_scope');expect(refused.status()).toBe(403);expect((await refused.json()).reason).toBe('consent_required');
   expect((await settings()).usage.used).toBe(0);
 
-  const on=await ai({action:'set_consent',actionId:crypto.randomUUID(),revision:(await settings()).revision,consent:true,consentVersion:'2026-11-13'});
+  const on=await ai({action:'set_consent',actionId:crypto.randomUUID(),revision:(await settings()).revision,consent:true,consentVersion:'2026-12-11'});
   expect(on.status(),await on.text()).toBe(200);
   for(const feature of features){
    const r=await call(feature);expect(r.status(),await r.text()).toBe(200);
