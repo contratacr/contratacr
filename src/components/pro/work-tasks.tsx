@@ -1,5 +1,6 @@
 'use client';
 
+import {ProMoreOptions} from './pro-phone-kit';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
 import {z} from 'zod';
@@ -161,8 +162,8 @@ function TasksSession({workId,accountId,onStateChange,initialStatus}:{workId:str
    <h4 className="font-semibold">{editor.task?t('Editar tarea','Edit task'):t('Nueva tarea','New task')}</h4>
    <fieldset disabled={busy} className="min-w-0 space-y-4"><label className="block text-sm font-semibold">{t('Tarea','Task')}<input autoFocus required maxLength={160} value={editor.values.title} onChange={e=>change('title',e.target.value)} className={field}/></label>
    <div className="grid gap-4 sm:grid-cols-2"><label className="block text-sm font-semibold">{t('Fecha límite (opcional)','Due date (optional)')}<input type="date" min="1900-01-01" max="2100-12-31" value={editor.values.dueDate} onChange={e=>change('dueDate',e.target.value)} className={field+' max-w-full appearance-none'}/></label><AssigneeField en={en} assignees={assignees} value={editor.values.assigneeGrantId} current={editor.task?assignees.data?.assignments[editor.task.id]??null:null} legacy={editor.values.assignee} originalLegacy={editor.task?.assignee??''} onChange={value=>change('assigneeGrantId',value)} onClearLegacy={()=>change('assignee','')} onRestoreLegacy={()=>change('assignee',editor.task?.assignee??'')}/></div>
-   <label className="block text-sm font-semibold">{t('Notas (opcional)','Notes (optional)')}<textarea aria-label={t('Notas (opcional)','Notes (optional)')} maxLength={2000} value={editor.values.details} onChange={e=>change('details',e.target.value)} className={field}/></label></fieldset>
-   <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void cancel()}>{t('Cancelar','Cancel')}</Button><Button type="submit" disabled={busy||!dirty||conflict||!editor.values.title.trim()}>{t('Guardar','Save')}</Button></div>
+   <ProMoreOptions defaultOpen={!!editor.values.details}><label className="block text-sm font-semibold">{t('Notas (opcional)','Notes (optional)')}<textarea aria-label={t('Notas (opcional)','Notes (optional)')} maxLength={2000} value={editor.values.details} onChange={e=>change('details',e.target.value)} className={field}/></label></ProMoreOptions></fieldset>
+   <div data-work-task-actions className="flex flex-wrap justify-end gap-2"><Button type="button" variant="secondary" disabled={busy} onClick={()=>void cancel()}>{t('Cancelar','Cancel')}</Button><Button type="submit" disabled={busy||!dirty||conflict||!editor.values.title.trim()}>{t('Guardar','Save')}</Button></div>
   </form>}
   <div className="grid grid-cols-2 gap-1 rounded-2xl bg-[#e9eff5] p-1.5" aria-label={t('Estado de tareas','Task status')}>{(['open','done'] as const).map(value=><button key={value} type="button" disabled={guarded||!!editor} aria-pressed={!archived&&status===value} onClick={()=>{setArchived(false);setStatus(value);clearHistory();}} className={`min-h-11 rounded-xl px-3 text-sm font-semibold ${!archived&&status===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='open'?t('Pendientes','Open'):t('Completadas','Completed')}</button>)}</div>
   {archived&&<h4 className="font-semibold">{t('Tareas archivadas','Archived tasks')}</h4>}

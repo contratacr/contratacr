@@ -1,5 +1,6 @@
 'use client';
-import {ProAddLabel,PRO_ADD_BUTTON} from './pro-phone-kit';
+import {ProAddLabel,PRO_ADD_BUTTON,useIsSmallPhone} from './pro-phone-kit';
+import {ProPhoneFilters} from './pro-phone-filters';
 import {StatusFilterTabs} from '@/components/dashboard/status-filter-tabs';
 import {ProRecordCard} from './record-card';
 import {ProSectionActions} from './section-actions';
@@ -28,7 +29,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 type DraftRow=InvoiceManagement&{id:string;title:string;receiver:string;client:string;clientId:string;work:string|null;quote:string|null;totalCents:number;createdAt:string;updatedAt:string};
 export function InvoiceWorkspace(){
- const en=useLocale()==='en',params=useProSearchParams(),search=params.get('buscarFactura')??'',query=search.trim(),draftId=params.get('factura'),archived=params.get('archivadas')==='1';
+ const small=useIsSmallPhone(),en=useLocale()==='en',params=useProSearchParams(),search=params.get('buscarFactura')??'',query=search.trim(),draftId=params.get('factura'),archived=params.get('archivadas')==='1';
  const t=useCallback((es:string,eng:string)=>en?eng:es,[en]);
  const [refresh,setRefresh]=useState(0),[actionBusy,setActionBusy]=useState(''),[notice,setNotice]=useState('');
  const {confirm,dialogNode}=useAppDialog(),actionLock=useRef(false),copies=useRef(new Map<string,{action:'duplicate';id:string;revision:number;managementRevision:number;requestId:string}>());
@@ -71,13 +72,15 @@ export function InvoiceWorkspace(){
  }
  function actions(row:InvoiceManagement){return <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,row.archived?'restore':'archive')}>{row.archived?t('Restaurar','Restore'):t('Archivar','Archive')}</Button><Button type="button" variant="secondary" disabled={!!actionBusy} onClick={()=>void manage(row,'duplicate')}>{t('Duplicar borrador','Duplicate draft')}</Button><a href={'/api/pro/invoice-print?'+new URLSearchParams({id:row.id})} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center rounded-full border border-[#e5e7eb] px-4 text-sm font-semibold">{t('Imprimir provisional','Print provisional copy')}</a></div>;}
  if(params.get('recurrencias')==='1')return <div className="space-y-4"><Button type="button" variant="secondary" onClick={()=>closeProStep('recurrencias','recurrentesQ','recurrente')}>{t('Volver a Facturación','Back to billing')}</Button><InvoiceRecurrenceWorkspace/></div>;
+ const draftTabs=<div data-pro-list-tabs role="group" aria-label={t('Mostrar borradores','Show drafts')}><StatusFilterTabs tabs={[{id:'active'},{id:'archived'}]} value={archived?'archived':'active'} onChange={value=>replaceProParams({archivadas:value==='archived'?'1':null})} labelFor={value=>value==='archived'?t('Archivados','Archived'):t('Activos','Active')} variant="pills" limpiable={false}/></div>;
+ const searchField=<div data-pro-list-search><ProSearchField label={t('Buscar borradores','Search drafts')} placeholder={small?t('Buscar factura','Search invoices'):t('Cliente, cotización o trabajo','Customer, quote or job')} value={search} onChange={setSearch}/></div>;
  return <section data-pro-listing className="space-y-4" aria-label={t('Facturación','Billing drafts')}>
   <div className="max-sm:sr-only"><h2 className="text-lg font-bold text-[#162543]">{t('Borradores de factura','Invoice drafts')}</h2><p className="mt-1 text-sm text-[#52627a]">{t('Prepare una factura directa o revise los borradores de sus cotizaciones y trabajos.','Prepare a direct invoice or review drafts from your quotes and jobs.')}</p></div>
   <p data-pro-list-after className="rounded-xl bg-[#f3f8fb] p-3 text-sm text-[#52627a]">{t('Solo borradores. No tienen validez fiscal ni realizan cobros.','Drafts only. They have no fiscal validity and do not charge payments.')}</p>
   <div data-pro-list-add className="flex items-center gap-2"><Button data-pro-write="finance.write" type="button" size="crear" className={'w-full '+PRO_ADD_BUTTON} onClick={()=>pushProParams({factura:'nueva',detalleFactura:'1'})}><ProAddLabel>{t('Nuevo borrador','New draft')}</ProAddLabel></Button><ProSectionActions><CardActionsMenu label={t('Opciones de facturación','Billing options')} placement="down" triggerClassName="h-11 w-11 border-0 hover:border-transparent" actions={[{label:t('Configurar emisor','Issuer settings'),onClick:()=>pushProParams({emisor:'1'})},{label:t('Configurar documentos','Document settings'),onClick:()=>pushProParams({configDocumento:'1'})},{label:t('Borradores recurrentes','Recurring drafts'),onClick:()=>pushProParams({recurrencias:'1'})},{label:t('Pagos recibidos','Received payments'),onClick:()=>pushProParams({pagos:'1'})},{label:t('Recibos de pagos','Payment receipts'),onClick:()=>pushProParams({recibos:'1'})}]}/></ProSectionActions></div>
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
-  <div data-pro-list-tabs role="group" aria-label={t('Mostrar borradores','Show drafts')}><StatusFilterTabs tabs={[{id:'active'},{id:'archived'}]} value={archived?'archived':'active'} onChange={value=>replaceProParams({archivadas:value==='archived'?'1':null})} labelFor={value=>value==='archived'?t('Archivados','Archived'):t('Activos','Active')} variant="pills" limpiable={false}/></div>
-  <div data-pro-list-search><ProSearchField label={t('Buscar borradores','Search drafts')} placeholder={t('Cliente, cotización o trabajo','Customer, quote or job')} value={search} onChange={setSearch}/></div>
+  {!small&&draftTabs}
+  {small?<div data-pro-list-search><ProPhoneFilters active={archived?1:0} leading={searchField}>{draftTabs}</ProPhoneFilters></div>:searchField}
   <p data-pro-list-after className="text-xs text-[#68778d]">{t('Más recientes primero. También puede preparar un borrador desde una cotización o trabajo.','Newest first. You can also prepare a draft from a quote or job.')}</p>
   {error&&!pending&&<div role="alert" className="space-y-2 rounded-xl bg-red-50 p-3 text-sm text-red-800"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load(retryAfter)}>{t('Reintentar','Retry')}</Button></div>}
   {pending||loading&&!rows.length?<PanelListSkeleton compacto rows={3} className="py-8" />:!error&&!rows.length&&!cursor?<div className="rounded-2xl border border-[#e5e7eb] bg-white p-6 text-center">
@@ -85,7 +88,7 @@ export function InvoiceWorkspace(){
    {query?<Button variant="secondary" className="mt-4" onClick={()=>{setSearch('');replaceProParams({buscarFactura:null});}}>{t('Ver todos los borradores','View all drafts')}</Button>:archived?<Button variant="secondary" className="mt-4" onClick={()=>replaceProParams({archivadas:null})}>{t('Ver borradores activos','View active drafts')}</Button>:<div className="mt-4 flex flex-wrap justify-center gap-2"><Button variant="secondary" onClick={()=>navigatePro('quotes')}>{t('Ver cotizaciones','View quotes')}</Button><Button variant="secondary" onClick={()=>navigatePro('pro_clients')}>{t('Ver clientes y trabajos','View customers and jobs')}</Button></div>}
   </div>:null}
   <div className="space-y-3">{(!pending?rows:[]).map(row=><ProRecordCard key={row.id} icon={ReceiptText} title={row.title} subtitle={row.client}
-   amount={proMoney(row.totalCents/100)} meta={<>{row.receiver!==row.client&&<span className="block">{t('Receptor: ','Recipient: ')}{row.receiver}</span>}{row.work&&<span className="block">{t('Proyecto: ','Job: ')}{row.work}</span>}{row.quote&&<span className="block">{t('Cotización: ','Quote: ')}{row.quote}</span>}<span className="block">{t('Borrador · Actualizado ','Draft · Updated ')}{new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}).format(new Date(row.updatedAt))}</span></>}
+   amount={proMoney(row.totalCents/100)} meta={<>{row.receiver!==row.client&&<span className="block max-sm:hidden">{t('Receptor: ','Recipient: ')}{row.receiver}</span>}{row.work&&<span className="block max-sm:hidden">{t('Proyecto: ','Job: ')}{row.work}</span>}{row.quote&&<span className="block max-sm:hidden">{t('Cotización: ','Quote: ')}{row.quote}</span>}<span className="block">{t('Borrador · Actualizado ','Draft · Updated ')}{new Intl.DateTimeFormat(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium'}).format(new Date(row.updatedAt))}</span></>}
    onOpen={()=>pushProParams({factura:row.id})} openLabel={t('Editar borrador','Edit draft')} openAriaLabel={t('Editar borrador: ','Edit draft: ')+row.title}
    actionsLabel={t('Opciones del borrador: ','Draft options: ')+row.title} actions={actionBusy?[]:[
     {label:row.archived?t('Restaurar','Restore'):t('Archivar','Archive'),onClick:()=>void manage(row,row.archived?'restore':'archive')},

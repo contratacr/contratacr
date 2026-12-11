@@ -16,11 +16,11 @@ export function ProAddLabel({children}:{children:ReactNode}){return <><Plus aria
  * Forms on phones (2026-12-10): only what is required stays in sight; the rest waits behind «Más opciones».
  * Fields stay mounted, so nothing typed is lost and the form sends the same data. From `sm` up it is not there.
  */
-export function ProMoreOptions({children,defaultOpen=false,className='space-y-4'}:{children:ReactNode;defaultOpen?:boolean;className?:string}){
+export function ProMoreOptions({children,label,defaultOpen=false,className='space-y-4'}:{children:ReactNode;label?:string;defaultOpen?:boolean;className?:string}){
  const en=useLocale()==='en',[open,setOpen]=useState(defaultOpen);
  return <div data-pro-more className="min-w-0" onInvalidCapture={()=>setOpen(true)}>
-  <button type="button" data-pro-more-toggle aria-expanded={open} onClick={()=>setOpen(value=>!value)} className="flex min-h-11 w-full items-center justify-between gap-2 border-y border-[#e8edf3] text-left text-[15px] font-bold text-[#008bb5] sm:hidden">
-   <span>{en?'More options':'Más opciones'}</span><ChevronDown aria-hidden className={'h-5 w-5 shrink-0 '+(open?'rotate-180':'')}/>
+  <button type="button" data-pro-more-toggle aria-expanded={open} onClick={()=>setOpen(value=>!value)} className={'flex w-full items-center justify-between gap-2 border-[#e8edf3] text-left text-[15px] font-bold sm:hidden '+(label?'min-h-[52px] border-b text-[#162543]':'min-h-11 border-y text-[#008bb5]')}>
+   <span className="min-w-0">{label??(en?'More options':'Más opciones')}</span><ChevronDown aria-hidden className={'h-5 w-5 shrink-0 '+(open?'rotate-180':'')}/>
   </button>
   <div data-pro-more-body className={className+(open?' max-sm:mt-4':' max-sm:hidden')}>{children}</div>
  </div>;

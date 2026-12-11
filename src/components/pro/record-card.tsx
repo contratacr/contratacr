@@ -14,13 +14,13 @@ export function ProRecordCard({icon:Icon,title,subtitle,meta,amount,onOpen,openL
  actions?:CardAction[];actionsLabel?:string;disabled?:boolean;
 }){
  return <Card data-pro-record-card className="overflow-hidden max-sm:overflow-visible"><article className="max-sm:flex max-sm:items-center max-sm:gap-1">
-  <button type="button" disabled={disabled} onClick={onOpen} aria-label={openAriaLabel} className="group flex w-full items-start gap-3.5 rounded-t-2xl p-4 text-left transition-colors hover:bg-[#f9fbfd] disabled:opacity-60 max-sm:min-w-0 max-sm:flex-1 max-sm:rounded-none max-sm:px-0 max-sm:py-3 sm:p-5">
+  <button type="button" disabled={disabled} onClick={onOpen} aria-label={openAriaLabel} className="group flex w-full items-start gap-3.5 rounded-t-2xl p-4 text-left transition-colors hover:bg-[#f9fbfd] disabled:opacity-60 max-sm:min-w-0 max-sm:flex-1 max-sm:rounded-none max-sm:px-0 max-sm:py-2.5 sm:p-5">
    <span className="ccr-caja-icono-plana grid h-[52px] w-[52px] shrink-0 place-items-center rounded-xl max-sm:hidden"><Icon aria-hidden className="h-5 w-5"/></span>
    <span className="min-h-11 min-w-0 flex-1 whitespace-normal px-3 leading-snug max-sm:px-0">
     <h3 className="break-words text-[15px] font-bold leading-snug text-[#162543] sm:text-base">{title}</h3>
     {subtitle&&<span className="mt-1 block break-words text-[13px] text-[#52627a]">{subtitle}</span>}
-    {meta&&<span className="mt-1 block break-words text-xs text-[#68778d]">{meta}</span>}
-    {amount&&<span className="mt-2 block text-sm font-bold text-[#162543] max-sm:mt-1">{amount}</span>}
+    {meta&&<span className="mt-1 block break-words text-xs text-[#68778d] max-sm:mr-2 max-sm:mt-0.5 max-sm:inline-block">{meta}</span>}
+    {amount&&<span className="mt-2 block text-sm font-bold text-[#162543] max-sm:mt-0.5 max-sm:inline-block">{amount}</span>}
    </span>
    <ChevronRight aria-hidden className="mt-1 h-4 w-4 shrink-0 text-[#009FD9] max-sm:hidden"/>
   </button>

@@ -1,5 +1,5 @@
 'use client';
-import {ProAddLabel,PRO_ADD_BUTTON,useIsSmallPhone} from './pro-phone-kit';
+import {ProAddLabel,PRO_ADD_BUTTON,ProRowMore,useIsSmallPhone} from './pro-phone-kit';
 import {ProPhoneFilters} from './pro-phone-filters';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
@@ -62,7 +62,7 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
  const [statuses,setStatuses]=useState<ProjectStatus[]>(defaultStatuses),[draftStatuses,setDraftStatuses]=useState<ProjectStatus[]>(defaultStatuses),[statusOpen,setStatusOpen]=useState(false);
  const [typeFilter,setTypeFilter]=useState(''),[tagFilter,setTagFilter]=useState(''),[managerFilter,setManagerFilter]=useState(''),[sort,setSort]=useState<HubSortKey>('default'),[dir,setDir]=useState<'asc'|'desc'>('desc'),[search,setSearch]=useState(''),[query,setQuery]=useState('');
  const [mode,setMode]=useState<'list'|'board'>('list'),[page,setPage]=useState<HubPage|null>(null),[loading,setLoading]=useState<false|'page'|'more'>('page'),[error,setError]=useState<false|{after?:number}>(false),active=useRef(true),sequence=useRef(0);
- const small=useIsSmallPhone();
+ const small=useIsSmallPhone(),[openRows,setOpenRows]=useState<string[]>([]);
  const [selected,setSelected]=useState<string[]>([]),[managing,setManaging]=useState(false),[actionError,setActionError]=useState(false);
  const invalidate=useCallback(()=>{sequence.current++;},[]);
  const load=useCallback(async(after?:number)=>{
@@ -166,21 +166,22 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
      </tr>)}</tbody>
     </table>
    </div>
-   <ul className="space-y-3 lg:hidden">{page.items.map(project=><li key={project.id} data-project-card={project.id} className="rounded-2xl border border-[#e5e7eb] bg-white p-4">
+   <ul className="space-y-3 lg:hidden">{page.items.map(project=>{const rowOpen=openRows.includes(project.id);return <li key={project.id} data-project-card={project.id} data-pro-row data-pro-row-open={rowOpen?'':undefined} className="rounded-2xl border border-[#e5e7eb] bg-white p-4">
     {/* No aria-label: the accessible name is the whole card (project, status, customer, dates, access). */}
     <div className="flex items-start gap-1"><div className="min-w-0 flex-1"><button type="button" disabled={disabled} onClick={()=>open(project)} className="block w-full text-left">
      <span className="sr-only">{c.open}: </span>
      <span className="flex items-start justify-between gap-3"><span className="min-w-0 break-words font-semibold">{project.name||c.project}</span><span className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${badge[project.status]}`}>{c.states[project.status]}</span></span>
      <span className="mt-1 block break-words text-sm">{project.client}</span>
-     {(project.color||project.code||project.type||project.tags.length>0)&&<span data-project-card-meta className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52627a]"><ProjectSwatch project={project} en={en}/>{[project.code,projectTypeLabel(project.type,en),...project.tags.map(tag=>tag.name)].filter(Boolean).map((value,index)=><span key={index} className="max-w-full break-words">{value}</span>)}</span>}
+     {(project.color||project.code||project.type||project.tags.length>0)&&<span data-project-card-meta data-pro-row-extra className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#52627a]"><ProjectSwatch project={project} en={en}/>{[project.code,projectTypeLabel(project.type,en),...project.tags.map(tag=>tag.name)].filter(Boolean).map((value,index)=><span key={index} className="max-w-full break-words">{value}</span>)}</span>}
      <span className="mt-1 block text-sm text-[#52627a]">{period(project)}</span>
-     <span className="mt-2 block text-xs text-[#52627a]">{project.linkedCustomer?c.linked:c.notLinked}{project.customView?' · '+c.custom:''}</span>
+     <span data-pro-row-extra className="mt-2 block text-xs text-[#52627a]">{project.linkedCustomer?c.linked:c.notLinked}{project.customView?' · '+c.custom:''}</span>
     </button>
-    {project.location&&<p className="mt-1 break-words text-xs text-[#52627a]">{c.location}: {project.location}</p>}
-    <p className="mt-1 text-xs text-[#52627a]">{c.created}: {stamp(project.created,c.noValue)} · {c.viewed}: {stamp(project.viewed,c.never)}</p>
-    <div className="mt-2 text-xs"><span className="font-semibold">{c.managers}: </span>{managersCell(project)}</div></div>
-    <div className="flex flex-col items-center">{select(project)}{pinButton(project)}</div></div>
-   </li>)}</ul></>}
+    {project.location&&<p data-pro-row-extra className="mt-1 break-words text-xs text-[#52627a]">{c.location}: {project.location}</p>}
+    <p data-pro-row-extra className="mt-1 text-xs text-[#52627a]">{c.created}: {stamp(project.created,c.noValue)} · {c.viewed}: {stamp(project.viewed,c.never)}</p>
+    <div data-pro-row-extra className="mt-2 text-xs"><span className="font-semibold">{c.managers}: </span>{managersCell(project)}</div></div>
+    <div data-pro-row-extra className="flex flex-col items-center">{select(project)}{pinButton(project)}</div></div>
+    <ProRowMore open={rowOpen} label={(en?'More for ':'Más de ')+(project.name||c.project)} onToggle={()=>setOpenRows(rows=>rowOpen?rows.filter(value=>value!==project.id):[...rows,project.id])}/>
+   </li>;})}</ul></>}
    {error&&error.after&&<div className="mt-3">{retryBox(c.moreError,error.after)}</div>}
    {page.nextCursor!==null&&!(error&&error.after)&&<Button type="button" variant="secondary" className="mt-3" disabled={disabled||!!loading} onClick={()=>void load(page.nextCursor!)}>{loading==='more'?c.loading:c.more}</Button>}
   </div>}

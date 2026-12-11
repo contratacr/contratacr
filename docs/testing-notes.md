@@ -1708,3 +1708,16 @@ Revisar en celular (390 y 360); en computadora no debe cambiar nada.
 - Pruebas e2e: `tests/e2e/helpers.ts` abre solo «…» y «Más opciones». Sin correr las e2e todavía; en móvil mirar primero pro-leads-inboxes, pro-request-pipeline, pro-round7c-suite, pro-lead-log, pro-task-center*, pro-round9-features y las de cotizaciones.
 - Visto en navegador (demo, 390 y parte a 360): listas, filas, detalle de cliente, gasto y cotización, formularios; computadora en Tareas, Solicitudes y Cotizaciones.
 - Pendiente: detalle con el nuevo formato de solicitud, proyecto, cita, factura y tarea; formularios de factura y tarea; filas de Proyectos todavía altas.
+
+## 2026-12-11 · Pro en teléfono: detalles que faltaban y filas más cortas
+
+Revisar en celular; en computadora no debe cambiar nada.
+
+- Solicitud propia: título y cliente arriba; Plan de trabajo, Notas y llamadas, Tareas y archivos, Canal y Seguimiento son filas que se abren; abajo fijo «Preparar cotización» (al editar un dato vuelve «Guardar solicitud»).
+- Solicitud de cita de un cliente: estado y servicio arriba; abajo fijo «Confirmar» o cotizar según el estado.
+- Proyecto y cita: las secciones principales como filas al inicio; el resto en «Todas las secciones».
+- Factura: estado, concepto, receptor y total; abajo «Guardar borrador» y «Enviar al cliente»; los campos en «Datos de la factura».
+- Tarea: abre a pantalla completa con «Completar tarea» fijo. Al crearla se elige el proyecto tocando la fila; el formulario ocupa la pantalla y las notas van en «Más opciones».
+- Proyectos: filas cortas, el resto con «…». Facturación y Gastos: menos líneas por fila.
+- Solicitudes, Clientes y Facturación: la bandeja y «Activos/Archivados» pasaron al botón de filtros.
+- Probar guardando de verdad (la demo no guarda) y correr las e2e de teléfono, en especial solicitudes, proyectos, facturas y tareas.

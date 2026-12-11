@@ -13,7 +13,7 @@ export function TaskDetailButton({onOpen,title}:{onOpen:()=>void;title:string}){
  const en=useLocale()==='en';
  return <Button type="button" variant="secondary" data-task-detail-open aria-label={(en?'Comments and files: ':'Comentarios y archivos: ')+title} onClick={onOpen}>{en?'Comments and files':'Comentarios y archivos'}</Button>;
 }
-export function TaskDetailPanel({accountId,workId,taskId,title,onClose}:{accountId:string;workId:string;taskId:string;title:string;onClose:()=>void}){
+export function TaskDetailPanel({accountId,workId,taskId,title,onClose,embedded=false}:{accountId:string;workId:string;taskId:string;title:string;onClose:()=>void;embedded?:boolean}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [editing,setEditing]=useState<{id:string;text:string}|null>(null);
  const {confirm,dialogNode}=useAppDialog();
@@ -32,8 +32,8 @@ export function TaskDetailPanel({accountId,workId,taskId,title,onClose}:{account
  async function remove(id:string){if(busy||!(await confirm({title:t('¿Eliminar este comentario?','Delete this comment?'),description:t('El texto anterior queda en el historial interno.','The previous text stays in the internal history.'),confirmLabel:t('Eliminar','Delete'),tone:'danger'})).confirmed)return;await post({kind:'comment-change',action:'delete',actionId:crypto.randomUUID(),commentId:id});}
  const toggle=(id:string)=>setMentions(old=>old.includes(id)?old.filter(x=>x!==id):old.length>=5?old:[...old,id]);
  const date=(v:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeStyle:'short',timeZone:'America/Costa_Rica'}).format(new Date(v));
- return <section data-task-detail className="min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4" aria-label={t('Comentarios y archivos de la tarea','Task comments and files')}>
-  <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{title}</h3><Button type="button" variant="secondary" onClick={onClose}>{t('Cerrar','Close')}</Button></div>
+ return <section data-task-detail className={embedded?'min-w-0 space-y-4':'min-w-0 space-y-4 rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4'} aria-label={t('Comentarios y archivos de la tarea','Task comments and files')}>
+  {!embedded&&<div className="flex flex-wrap items-center justify-between gap-2"><h3 className="min-w-0 break-words text-lg font-bold">{title}</h3><Button type="button" variant="secondary" onClick={onClose}>{t('Cerrar','Close')}</Button></div>}
   {failed?<p role="alert" className="text-sm">{t('No se pudo cargar. ','Could not load. ')}<Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></p>:!detail?<PanelListSkeleton compacto rows={3} />:<>
    <div className="space-y-2"><h4 className="font-semibold">{t('Comentarios','Comments')}</h4>
     <label className="block text-sm font-semibold">{t('Nuevo comentario','New comment')}<textarea data-task-detail-text maxLength={1000} rows={3} value={text} onChange={e=>setText(e.target.value)} className={control+' mt-1'}/></label>
