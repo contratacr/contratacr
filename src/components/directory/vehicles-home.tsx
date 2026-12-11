@@ -25,7 +25,7 @@ export function VehiclesHome({locale,makes,selected={},filters,results,sellHref}
   <HomeHero title={t('Vehículos en Costa Rica','Vehicles in Costa Rica')}
    lead={t('Carros, motos y más de agencias y particulares. Compare por precio, año y zona, y contacte directamente al vendedor.','Cars, motorcycles and more from dealers and private sellers. Compare by price, year and area, and contact the seller directly.')}
    actions={<HomeLink href={sellHref}>{t('Publicar un vehículo','List a vehicle')}</HomeLink>}/>
-  <ChipGroup id="vehicles-types" title={t('Tipo','Type')} scroll chips={VEHICLE_TYPES.map(v=>({key:v,label:VEHICLE_TYPE_LABELS[v][en?'en':'es'],href:keep({type:selected.type===v?undefined:v}),current:selected.type===v}))}/>
+  <ChipGroup id="vehicles-types" title={t('Tipo','Type')} chips={VEHICLE_TYPES.map(v=>({key:v,label:VEHICLE_TYPE_LABELS[v][en?'en':'es'],href:keep({type:selected.type===v?undefined:v}),current:selected.type===v}))}/>
   {/* Desktop (≥1024 px): compact sticky filter sidebar on the left, results on the right (2026-11-18 live demo). */}
   <div data-search-layout className="space-y-8 lg:grid lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start lg:gap-6 lg:space-y-0">
    {filters&&<section aria-label={t('Filtros de búsqueda','Search filters')} data-search-sidebar className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto">{filters}</section>}

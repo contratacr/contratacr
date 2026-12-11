@@ -1105,6 +1105,22 @@ html {
   --app-keyboard-inset-bottom: 0px;
 }
 
+/* NOTHING MOVES SIDEWAYS ON A PHONE (owner 2026-12-10: «uno no debería poder scrollear de izquierda a derecha en móvil
+   en ninguna parte del app»). Safety net under the fixes of each screen. The clip goes on BODY ONLY: while html has no
+   overflow of its own, body's value applies to the viewport, so every scroll lock that sets `body { overflow: hidden }`
+   (sheets, dialogs, menus) keeps working; adding an overflow to html would silently break all of them. Position:sticky
+   keeps working and the rails that slide on purpose (their own overflow-x:auto) are untouched. overscroll-behavior only
+   counts on html: it stops the sideways rubber band. */
+@media (max-width: 1023px) {
+  html {
+    overscroll-behavior-x: none;
+  }
+
+  body {
+    overflow-x: clip;
+  }
+}
+
 /* A shared download link must land directly on the stores, without scrolling
    past "Así funciona" while the landing page is loading. */
 html:has(#descargar-app:target) {
@@ -1119,6 +1135,8 @@ body {
   background: #ffffff;
   color: var(--color-foreground);
   font-family: var(--font-sans), system-ui, sans-serif;
+  /* A link or e-mail with no spaces breaks onto the next line instead of widening its box. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

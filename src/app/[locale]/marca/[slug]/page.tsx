@@ -97,8 +97,8 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
 
    <div className="min-w-0 lg:col-start-1 lg:row-start-2">
     <PlaceTabs label={t('Secciones de la marca','Brand sections')} tabs={[{id:'branches',label:`${t('Sucursales','Branches')} (${b.branches.length})`,anchors:['sucursales'],content:<>
-     {provinces.length>1&&<nav aria-label={t('Filtrar por provincia','Filter by province')} className="-mx-4 overflow-x-auto px-4 sm:-mx-6 sm:px-6" data-brand-provinces>
-      <ul className="flex gap-2 pb-1">
+     {provinces.length>1&&<nav aria-label={t('Filtrar por provincia','Filter by province')} data-brand-provinces>
+      <ul className="flex flex-wrap gap-2 pb-1">
        <li><a href={`${base}#sucursales`} aria-current={!province?'page':undefined} className={pill(!province)}>{t('Todo el país','Whole country')} <span className="ml-1 opacity-70">{b.branches.length}</span></a></li>
        {provinces.map(p=>{const n=b.branches.filter(x=>x.province===p).length;return <li key={p}><a href={`${base}?provincia=${encodeURIComponent(p)}#sucursales`} aria-current={province===p?'page':undefined} data-brand-province={p} className={pill(province===p)}>{p} <span className="ml-1 opacity-70">{n}</span></a></li>;})}
       </ul></nav>}

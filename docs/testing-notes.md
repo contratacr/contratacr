@@ -1487,3 +1487,9 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 ## 2026-12-10 · Línea de resultados y botón «Filtros»
 - El botón «Filtros» es más pequeño, del tamaño del texto de resultados, y reacciona al tocarlo.
 - Con filtros puestos, «Limpiar» queda en la misma línea y el botón muestra solo el icono con el número.
+## 2026-12-10 · Nada se mueve de lado en el teléfono
+- En teléfono la página no debe poder arrastrarse a la izquierda ni a la derecha en ninguna pantalla, tampoco con el rebote de Safari. Los títulos y pestañas que se quedan fijos al bajar deben seguir fijos.
+- Ahora bajan de línea en vez de deslizarse: categorías en Tiendas y demás secciones, tipos en Vehículos e Inmuebles, provincias de una marca y de la comparación de precios, y temas del asistente.
+- Siguen deslizándose a propósito: carruseles y fotos, pestañas de los perfiles, secciones de la portada, filtros del buscador, «Sitio web / redes» del perfil y las pastillas de servicios.
+- Probar también que, con una ventana o un panel abierto (filtros, fotos, mapa, menú), la página de atrás no se mueva.
+- Revisar en un iPhone real; los cambios no se han probado todavía en el sitio de pruebas.

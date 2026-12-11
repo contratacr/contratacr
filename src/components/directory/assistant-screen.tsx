@@ -270,7 +270,7 @@ function AssistantScreenContent() {
                 </li>
               ))}
             </ul>
-            <div className="mt-3 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" role="tablist" data-assistant-chips>
+            <div className="mt-3 flex flex-wrap justify-center gap-2 px-4" role="tablist" data-assistant-chips>
               {(Object.keys(t.chips) as Conjunto[]).map((k) => (
                 <button key={k} type="button" role="tab" aria-selected={conjunto === k} onClick={() => setConjunto(k)}
                   className={cn("min-h-10 shrink-0 rounded-full border px-4 text-[14px] font-bold transition",

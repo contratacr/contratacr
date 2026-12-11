@@ -13,12 +13,12 @@ export function hrefWith(base:string,params:Record<string,string|undefined>){
  const s=q.toString();return s?`${base}?${s}`:base;
 }
 
-export function ChipGroup({id,title,chips,scroll}:{id:string;title:string;chips:Chip[];scroll?:boolean}){
+export function ChipGroup({id,title,chips}:{id:string;title:string;chips:Chip[]}){
  if(!chips.length)return null;
  return <section aria-labelledby={id} className="space-y-3">
   <h2 id={id} className="text-lg font-bold">{title}</h2>
-  <ul className={scroll?'-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0':'flex flex-wrap gap-2'}>
-   {chips.map(c=><li key={c.key} className="shrink-0"><a href={c.href} aria-current={c.current?'page':undefined} data-chip={c.key}
+  <ul className="flex flex-wrap gap-2">
+   {chips.map(c=><li key={c.key} className="max-w-full"><a href={c.href} aria-current={c.current?'page':undefined} data-chip={c.key}
     className={`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${c.current?'border-[#162543] bg-[#162543] text-white':'border-[#d7e1ea] bg-white text-[#162543] hover:border-[#009FD9]'} ${ring}`}>{c.label}</a></li>)}
   </ul>
  </section>;

@@ -26,7 +26,7 @@ export function PropertiesHome({locale,selected={},filters,results,sellHref}:Pro
    {key:'sale',label:t('En venta','For sale'),href:keep({operation:selected.operation==='sale'?undefined:'sale'}),current:selected.operation==='sale'},
    {key:'rent',label:t('En alquiler','For rent'),href:keep({operation:rent?undefined:'rent'}),current:rent},
   ]}/>
-  <ChipGroup id="properties-types" title={t('Tipo de inmueble','Property type')} scroll chips={PROPERTY_TYPES.map(p=>({key:p,label:PROPERTY_TYPE_LABELS[p][en?'en':'es'],href:keep({type:selected.type===p?undefined:p}),current:selected.type===p}))}/>
+  <ChipGroup id="properties-types" title={t('Tipo de inmueble','Property type')} chips={PROPERTY_TYPES.map(p=>({key:p,label:PROPERTY_TYPE_LABELS[p][en?'en':'es'],href:keep({type:selected.type===p?undefined:p}),current:selected.type===p}))}/>
   {rent&&<aside role="note" data-properties-rent-warning className="rounded-2xl bg-amber-50 p-4 text-sm font-semibold text-amber-950">
    {t('No pague depósitos ni adelantos antes de visitar el inmueble y verificar a quien lo alquila.','Do not pay deposits or advances before visiting the property and verifying the landlord.')}</aside>}
   {/* Desktop (≥1024 px): compact sticky filter sidebar on the left, results on the right (2026-11-18 live demo). */}
