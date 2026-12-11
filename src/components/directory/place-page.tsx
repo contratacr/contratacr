@@ -413,6 +413,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
    alt={coverPhoto.caption??place.name} name={place.name} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
+   meta={[kind||vertical,...kindLine.slice(1),cuisines.slice(0,2).join(', ')].filter(x=>typeof x==='string'&&x).join(' · ')}
 /></>}
   {/* Same two columns as the professional profile: identity card + sections | sticky contact card (from lg).
       Phones have no side card: the «Contactar» section and the bottom bar carry its actions. */}
@@ -431,10 +432,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
          <a href="#resenas" aria-label={ratingAria} className={`relative inline-flex min-w-0 items-center gap-1.5 rounded ${ring}`}>
           <ProfileRatingValue average={ratingNumber(place.rating.average!)} label={reviewsLabel(place.rating.count,en)}/></a>
         </ProfileRatingLine>
-        :<ProfileRatingLine priceLevel={priceLevel} priceLabel={priceAria} data-rating-line="none"><span>{t('Sin reseñas todavía','No reviews yet')}</span></ProfileRatingLine>)}
+        :<ProfileRatingLine className={coverPhoto?CARD_HIDDEN_WITH_COVER:undefined} priceLevel={priceLevel} priceLabel={priceAria} data-rating-line="none"><span>{t('Sin reseñas todavía','No reviews yet')}</span></ProfileRatingLine>)}
        {!reviews&&priceLevel&&<ProfileRatingLine priceLevel={priceLevel} priceLabel={priceAria}/>}
        {/* Owner 2026-11-27: no «No reclamado» label on the page; unclaimed places only show the quiet «¿Es su negocio?» box at the end. */}
-       <ProfileMetaLine data-place-tags items={[
+       <ProfileMetaLine data-place-tags className={coverPhoto?CARD_HIDDEN_WITH_COVER:undefined} items={[
         kind?<span data-place-kind={String(place.attributes.kind)}>{kind}</span>:sectionHref?<a href={sectionHref} className={`hover:underline ${ring}`}>{vertical}</a>:<span>{vertical}</span>,
         ...kindLine.slice(1),
         cuisines.length>0?cuisines.slice(0,2).join(', '):null,

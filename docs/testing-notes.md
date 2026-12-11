@@ -1635,3 +1635,8 @@ Revisar:
 
 ## 2026-12-10 · Iconos mejorados en las filas del perfil
 - Videoconsulta, idiomas, ubicación y contacto usan el círculo celeste con el icono azul oscuro.
+
+## 2026-12-10 · Portada con los datos y pestañas en azul claro
+- Con foto de portada, la calificación, los servicios/categoría y la zona van sobre la foto.
+- Si busca «Alajuela», el perfil dice Alajuela (como en producción).
+- La pestaña activa (Información, Servicios…) es azul claro en profesionales y negocios.

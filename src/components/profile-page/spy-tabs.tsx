@@ -68,14 +68,14 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
   window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-OFFSET+8,behavior:'smooth'});
  };
  if(tabs.length<2)return null;
- // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline
+ // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one light blue (owner 2026-12-10) with a short rounded underline
  // under the word only, more air between tabs; the rail fades at the right edge when more tabs are hidden.
  return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
   <div ref={rail} className="scrollbar-none flex gap-1 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_88%,transparent)] sm:px-4 lg:px-0 lg:[mask-image:none]">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
     className={cn('relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
-     active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {tab.label}<span aria-hidden="true" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+     active===tab.id?'font-extrabold text-[#007fae]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
+    {tab.label}<span aria-hidden="true" className={cn('absolute inset-x-3 bottom-0 h-[3px] rounded-full bg-[#009FD9] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
  </nav>;

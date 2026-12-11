@@ -1,4 +1,5 @@
 "use client";
+import { getCantonById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { useSiteFeatures } from "@/components/site-features";
@@ -904,7 +905,21 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     const oficios = serviciosDelPerfil.map((id) => catLabel(id)).filter(Boolean);
     return oficios.length > 2 ? `${oficios[0]} ${enLocale ? `and ${oficios.length - 1} more services` : `y ${oficios.length - 1} servicios más`}` : oficios.join(", ");
   })();
-  const zonaDeCabecera = professional.cantonName || professional.provinceName || (professional.coverage?.country ? (enLocale ? "All Costa Rica" : "Todo Costa Rica") : "");
+  // The place that was searched (as production does): who covers the whole country reads «Alajuela» to someone who
+  // searched Alajuela (owner 2026-12-10).
+  const zonaBuscada = (() => {
+    const from = searchParams.get("from");
+    if (!from) return null;
+    try {
+      const q = new URL(from, "https://contratacr.com").searchParams;
+      const provincia = getProvinceBySlugOrId(q.get("provincia") ?? "");
+      const canton = getCantonById(q.get("canton") ?? "");
+      return canton && provincia ? `${canton.name}, ${provincia.name}` : provincia?.name ?? null;
+    } catch {
+      return null;
+    }
+  })();
+  const zonaDeCabecera = zonaBuscada || professional.cantonName || professional.provinceName || (professional.coverage?.country ? (enLocale ? "All Costa Rica" : "Todo Costa Rica") : "");
   // Never an action the contact strip already has (owner 2026-12-09, «no repetir»): Llamar, WhatsApp and «Solicitar
   // cotización» live there (professional-schedule.tsx). Guardar and Compartir live only in the «…» (owner 2026-12-10).
   const accionesRapidas = yelpOn ? (
@@ -1074,6 +1089,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryDesktop}
+                meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
               />
@@ -1201,7 +1217,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     {/* Phones, directory on (owner 2026-12-10): the same lines as a business header — rating, trade · zone, open
                         status. With a cover the name and rating are on the photo. */}
                     {yelpOn && (!portada || professional.reviewCount === 0) && (
-                      <ProfileRatingLine className="lg:hidden" data-pro-rating-line={professional.reviewCount}>
+                      <ProfileRatingLine className={cn("lg:hidden", portada && CARD_HIDDEN_WITH_COVER)} data-pro-rating-line={professional.reviewCount}>
                         {professional.reviewCount > 0 ? (
                           <button type="button" onClick={() => setActiveTab("resenas")} aria-label={`${professional.ratingAvg.toFixed(1)} · ${t("reviewCountLabel", { count: professional.reviewCount })}`} className="relative inline-flex min-h-0 min-w-0 items-center gap-1.5 after:absolute after:-inset-2 after:content-['']">
                             <ProfileRatingValue average={professional.ratingAvg.toFixed(1)} label={t("reviewCountLabel", { count: professional.reviewCount })} />
@@ -1209,7 +1225,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         ) : <span>{enLocale ? "No reviews yet" : "Sin reseñas todavía"}</span>}
                       </ProfileRatingLine>
                     )}
-                    {yelpOn && <ProfileMetaLine className="lg:hidden" data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
+                    {yelpOn && <ProfileMetaLine className={cn("lg:hidden", portada && CARD_HIDDEN_WITH_COVER)} data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
                     {yelpOn && horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" />}
                     {/* La ubicación NO va aquí: las zonas de trabajo están en la
                         tarjeta de contacto, completas, y el cantón del perfil

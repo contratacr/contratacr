@@ -16,7 +16,9 @@ import {CoverPhotoViewer} from './cover-photo-viewer';
 const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 /** Identity-card pieces repeated by the cover (name, rating): kept for screen readers, hidden on phones. */
 export const CARD_HIDDEN_WITH_COVER='max-lg:sr-only';
-export function CoverHero({src,srcSet,alt,name,rating,photos,en}:{
+export function CoverHero({src,srcSet,alt,name,rating,meta,photos,en}:{
+ /** «Electricidad y 5 servicios más · Alajuela», on the photo under the rating (owner 2026-12-10). */
+ meta?:ReactNode;
  src:string;srcSet?:string;alt:string;
  /** Visual title only (aria-hidden): the page's h1 and rating line stay in the identity card, which hides them on
   *  phones with sr-only while the cover shows (CARD_HIDDEN_WITH_COVER), so readers hear them once. */
@@ -38,6 +40,8 @@ export function CoverHero({src,srcSet,alt,name,rating,photos,en}:{
    {rating&&<p aria-hidden="true" className="flex flex-wrap items-center gap-x-1.5 text-[14px] font-semibold" data-cover-rating>
     <span aria-hidden="true" className="flex items-center gap-0.5">{[1,2,3,4,5].map(i=><Star key={i} className={`h-4 w-4 ${rating.average>=i-0.25?'fill-[#ff9b32] text-[#ff9b32]':rating.average>=i-0.75?'fill-[#ff9b32]/60 text-[#ff9b32]':'fill-white/30 text-white/60'}`}/>)}</span>
     <span aria-hidden="true">{rating.average.toFixed(1)}</span><span aria-hidden="true">({rating.label})</span></p>}
+   {!rating&&<p aria-hidden="true" className="text-[14px] font-semibold text-white/85">{en?'No reviews yet':'Sin reseñas todavía'}</p>}
+   {meta&&<p aria-hidden="true" data-cover-meta className="text-[14px] font-medium leading-snug text-white/90 [text-shadow:0_1px_6px_rgba(0,0,0,0.5)]">{meta}</p>}
   </div>
   <CoverPhotoViewer photos={photos} alt={alt} en={en}/>
  </div>;

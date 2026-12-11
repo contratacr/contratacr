@@ -18,7 +18,7 @@ import {GoogleMapsIcon,WazeIcon} from '@/components/ui/nav-app-icons';
 /** Identity block. Below lg it is flat (no card); from lg each page keeps its own card. */
 export const PROFILE_HEADER_FLAT='max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:!px-0 max-lg:pb-0 max-lg:shadow-none';
 /** Same spacing above the identity block with and without the cover photo. */
-export const profileHeaderSpacing=(cover:boolean)=>cover?'max-lg:mb-1 max-lg:pt-4':'max-lg:mb-1 max-lg:pt-0';
+export const profileHeaderSpacing=(cover:boolean)=>cover?'max-lg:mb-1 max-lg:pt-1':'max-lg:mb-1 max-lg:pt-0';
 /** Name size on phones, one step bigger than the account panel's heading. */
 export const PROFILE_NAME_PHONE='max-lg:text-[22px] max-lg:leading-tight max-lg:tracking-tight';
 
