@@ -197,3 +197,9 @@ test("car alarms and home alarms reach different services", () => {
   for (const [query, id] of cases) assert.equal(api.searchCategories(query)[0]?.id, id, query);
   api.setCustomCategories(approved);
 });
+
+test("finishing work wording reaches remodeling", () => {
+  for (const query of ["acabados", "remodelaciones y acabados", "acabados de construcción"]) {
+    assert.equal(api.searchCategories(query)[0]?.id, "remodelacion", query);
+  }
+});

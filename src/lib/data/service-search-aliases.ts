@@ -154,6 +154,7 @@ export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = {
   vendedor: ["ventas", "agente de ventas", "asesor de ventas", "impulsadora", "vendedora"],
   clases_cocina: ["clase de pizza", "curso de pizza", "clases de pizza"],
   alarmas_para_vehiculos: ["alarma de carro", "alarma para carro", "alarma de vehiculo", "alarma para vehiculo", "alarma automotriz", "instalar alarma al carro", "alarma de moto", "alarma para moto", "car alarm"],
+  remodelacion: ["acabados", "remodelaciones y acabados", "acabados de construccion", "remodeling and finishing"],
 
   // Preparada para la revisión pendiente; no aparece hasta que se apruebe.
   imprenta: ["impresion comercial", "impresion digital", "impresion offset", "litografia", "impresion de tarjetas", "impresion de volantes", "impresion de folletos", "impresion de afiches", "print shop", "commercial printing"],
