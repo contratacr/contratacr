@@ -2,7 +2,7 @@
 import { ArrowLeft, ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, proToolGroups, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { PRO_OPEN_BUTTON, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, proToolGroups, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 
 /**
  * «Herramientas» inside «Mi panel» while Pro is on (owner, 2026-11-27): the five groups of the public page, with the
@@ -69,6 +69,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
         <section data-tools-pro aria-labelledby="tools-pro-heading">
           <h2 id="tools-pro-heading" className="text-[17px] font-extrabold text-[#162543]">{en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es}</h2>
           <p className="mb-3 text-[14px] text-[#52627a]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</p>
+          <Link href="/dashboard/pro" prefetch={false} data-pro-open className={`mb-3 ${PRO_OPEN_BUTTON}`}>{en ? "Open ContrataCR Pro" : "Entrar a ContrataCR Pro"}</Link>
           <ul className="space-y-2">
             {proToolGroups(en).map(({ id, label, icon: Icon }) => (
               <li key={id}>

@@ -13,9 +13,10 @@ import {ProCreate} from './pro-create';
 import {ProQuickMenus} from './pro-quick-menus';
 import {ROW_ICON_SM} from '@/lib/visuals/row-icon';
 
-/** The Pro work app's own bottom tab bar on phones and tablets (< lg): Inicio · Proyectos · Crear · Clientes · Más
- * (2026-12-10). «Crear» opens what can be added from anywhere; «Más» is the full section list (the desktop side menu)
- * plus messages, help and settings. The directory's 5-tab bar is not shown inside Pro (see native-bottom-nav.tsx). */
+/** Pro's own navigation below lg: Inicio · Proyectos · Crear · Clientes · Más. «Crear» opens what can be added from
+ * anywhere; «Más» is the full section list (the desktop side menu) plus messages, help and settings. Same rule as the
+ * main app (owner 2026-12-11): the floating bottom bar exists only inside the installed app; in the mobile web, where
+ * Safari's own bar sits at the bottom, these are a row under the Pro header. */
 const TABS:[string,LucideIcon][]=[['pro_tools',House],['pro_projects',ClipboardList],['pro_clients',UsersRound]];
 export const PRO_TAB_BAR_TABS=TABS.map(([key])=>key);
 
@@ -23,21 +24,31 @@ function tabLabels(en:boolean):Record<string,string>{
  return en?{pro_tools:'Home',pro_projects:'Projects',create:'Create',pro_clients:'Customers',more:'More'}:{pro_tools:'Inicio',pro_projects:'Proyectos',create:'Crear',pro_clients:'Clientes',more:'Más'};
 }
 
-export function ProTabBar({tab,navigating}:{tab:string;navigating:boolean}){
+export function ProTabBar({tab,navigating,floating}:{tab:string;navigating:boolean;floating:boolean}){
  const en=useLocale()==='en',labels=tabLabels(en),[more,setMore]=useState(false),[creating,setCreating]=useState(false);
  // «Clientes» also covers the leads that are about to become customers.
  const current=tab==='pro_leads'?'pro_clients':tab,inBar=PRO_TAB_BAR_TABS.includes(current);
- const cell=(active:boolean)=>cn('flex min-h-11 min-w-0 flex-1 basis-0 flex-col items-center justify-center gap-1 rounded-xl px-0 text-[11px] leading-none tracking-tight disabled:opacity-60',active?'font-semibold text-[#008bb5]':'font-semibold text-[#52627a]');
- const button=([key,Icon]:[string,LucideIcon])=>{const active=current===key;return <button key={key} type="button" data-pro-tab={key} aria-current={active?'page':undefined} disabled={navigating} onClick={()=>navigatePro(key)} className={cell(active)}><Icon aria-hidden className="h-[22px] w-[22px]" strokeWidth={active?2.4:1.9}/><span className="max-w-full break-words">{labels[key]}</span></button>;};
+ const cell=(active:boolean)=>floating
+  ?cn('ccr-toque-barra grid h-full min-w-0 flex-1 basis-0 place-items-center rounded-full transition-colors disabled:opacity-60',active?'bg-[#009FD9]/12 text-[#009FD9]':'text-[#1A2744]')
+  :cn('flex min-h-12 flex-auto items-center justify-center gap-1 border-b-[3px] px-1 pt-[3px] text-[14px] font-semibold leading-tight disabled:opacity-60',active?'border-[#009FD9] text-[#007aa0]':'border-transparent text-[#52627a]');
+ const content=(Icon:LucideIcon,label:string,active:boolean)=>floating?<><Icon aria-hidden className="h-[22px] w-[22px]" strokeWidth={active?2.4:2}/><span className="sr-only">{label}</span></>:<span>{label}</span>;
+ const button=([key,Icon]:[string,LucideIcon])=>{const active=current===key;return <button key={key} type="button" data-pro-tab={key} aria-current={active?'page':undefined} disabled={navigating} onClick={()=>navigatePro(key)} className={cell(active)}>{content(Icon,labels[key],active)}</button>;};
+ const items=<>
+  {TABS.slice(0,2).map(button)}
+  <button type="button" data-pro-tab="create" aria-haspopup="dialog" aria-expanded={creating} disabled={navigating} onClick={()=>setCreating(true)} className={cell(false)}>
+   {floating?<><span className="grid h-8 w-11 place-items-center rounded-full bg-[#009FD9] text-white"><Plus aria-hidden className="h-5 w-5" strokeWidth={2.6}/></span><span className="sr-only">{labels.create}</span></>
+    :<span className="inline-flex min-h-9 items-center gap-1 rounded-full bg-[#009FD9] pl-2 pr-3 text-white"><Plus aria-hidden className="h-4 w-4" strokeWidth={2.8}/>{labels.create}</span>}
+  </button>
+  {TABS.slice(2).map(button)}
+  <button type="button" data-pro-tab="more" aria-haspopup="dialog" aria-expanded={more} aria-current={!inBar?'page':undefined} disabled={navigating} onClick={()=>setMore(true)} className={cell(!inBar)}>{content(Menu,labels.more,!inBar)}</button>
+ </>;
+ const aria=en?'Pro sections':'Secciones de Pro';
  return <>
-  <nav data-pro-tab-bar aria-label={en?'Pro sections':'Secciones de Pro'} style={{paddingBottom:'env(safe-area-inset-bottom, 0px)'}} className={cn('fixed inset-x-0 bottom-0 border-t border-[#e5e7eb] bg-white shadow-[0_-6px_20px_-16px_rgba(22,37,67,0.45)] lg:hidden',CAPA_BARRA_ABAJO)}>
-   <div className="mx-auto flex h-16 max-w-xl items-stretch gap-0.5 px-1 py-1">
-    {TABS.slice(0,2).map(button)}
-    <button type="button" data-pro-tab="create" aria-haspopup="dialog" aria-expanded={creating} disabled={navigating} onClick={()=>setCreating(true)} className={cell(false)}><span className="grid h-8 w-12 place-items-center rounded-full bg-[#009FD9] text-white"><Plus aria-hidden className="h-5 w-5" strokeWidth={2.6}/></span><span className="max-w-full break-words">{labels.create}</span></button>
-    {TABS.slice(2).map(button)}
-    <button type="button" data-pro-tab="more" aria-haspopup="dialog" aria-expanded={more} aria-current={!inBar?'page':undefined} disabled={navigating} onClick={()=>setMore(true)} className={cell(!inBar)}><Menu aria-hidden className="h-[22px] w-[22px]" strokeWidth={!inBar?2.4:1.9}/><span className="max-w-full break-words">{labels.more}</span></button>
-   </div>
-  </nav>
+  {floating?<nav data-pro-tab-bar="bottom" aria-label={aria} className={cn('ccr-native-bottom-nav ccr-barra-flotante pointer-events-none fixed inset-x-0 bottom-0 px-4 lg:hidden',CAPA_BARRA_ABAJO)}>
+   <div className="ccr-barra-flotante-pastilla pointer-events-auto mx-auto flex h-[44px] w-full max-w-[420px] items-stretch rounded-full p-1">{items}</div>
+  </nav>:<nav data-pro-tab-bar="top" aria-label={aria} style={{top:'var(--ccr-safe-top, 0px)'}} className="sticky z-30 border-b border-[#e5e7eb] bg-white lg:hidden">
+   <div className="mx-auto flex max-w-xl items-stretch px-2">{items}</div>
+  </nav>}
   {creating&&<Modal manageFocus open title={en?'Create':'Crear'} closeLabel={en?'Close':'Cerrar'} onClose={()=>setCreating(false)}><ProCreate all onPick={()=>setCreating(false)}/></Modal>}
   {more&&<Modal manageFocus open title={en?'All sections':'Todas las secciones'} closeLabel={en?'Close':'Cerrar'} onClose={()=>setMore(false)}><ProMoreSections tab={tab} close={()=>setMore(false)}/></Modal>}
  </>;

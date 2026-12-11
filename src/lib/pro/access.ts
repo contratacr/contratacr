@@ -20,3 +20,18 @@ export async function proBannedFlag(db: Pick<SupabaseClient, 'from'>, userId: st
   if (error || !Array.isArray(data)) return null;
   return data.some((row: { is_banned?: boolean | null }) => Boolean(row?.is_banned));
 }
+/**
+ * Pro is free at launch (owner 2026-12-11: «que las personas lo puedan utilizar y ya»): a professional with no
+ * membership row gets one the first time they open Pro. Never touches an existing row, so a membership an admin
+ * turned off stays off. The RPC repeats the eligibility rule and writes the audit entry.
+ */
+export async function proLaunchGrant(db: Pick<SupabaseClient, 'from' | 'rpc'>, userId: string, profile: ProAccessProfile): Promise<{ grant: ProGrant; error: unknown }> {
+  const read = () => db.from('pro_memberships').select('status,expires_at').eq('user_id', userId).maybeSingle();
+  const first = await read();
+  if (first.error || first.data) return { grant: first.data, error: first.error };
+  if (!profile || profile.is_disabled || !profile.is_provider && profile.role !== 'professional') return { grant: null, error: null };
+  const granted = await db.rpc('pro_membership_grant_launch_free', { p_actor: userId, p_user: userId });
+  if (granted.error) return { grant: null, error: granted.error };
+  const again = await read();
+  return { grant: again.data, error: again.error };
+}

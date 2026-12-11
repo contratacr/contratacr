@@ -3,6 +3,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
+import {FilaInterruptor} from '@/components/ui/fila-interruptor';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 const api='/api/pro/appointment-reminders';
 type State={enabled:boolean;revision:number;available:boolean};
@@ -70,8 +71,7 @@ function PersonalReminder({accountId}:{accountId:string}){
   <summary className="min-h-11 cursor-pointer font-semibold">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</summary>
   {!state&&!error&&<PanelListSkeleton compacto rows={3} />}
   {state&&!state.available&&!state.enabled?<p className="text-sm text-[#52627a]">{t('Los recordatorios todavía no están disponibles para esta cuenta.','Reminders are not yet available for this account.')}</p>:state&&<>
-   <div className="flex items-center justify-between gap-3"><span className="text-sm font-semibold">{t('Recordarme mis citas','Remind me about my appointments')}</span><button type="button" role="switch" aria-label={t('Recordarme mis citas','Remind me about my appointments')} aria-checked={state.enabled} disabled={busy||uncertain||storageBlocked} onClick={()=>void save()} className="inline-flex min-h-11 min-w-16 shrink-0 items-center justify-center rounded-full border border-[#d7e1ea] px-3 text-sm font-semibold disabled:opacity-50">{state.enabled?t('Sí','On'):t('No','Off')}</button></div>
-   <p className="mt-1 text-sm text-[#52627a]">{state.available?t('Aviso dentro de ContrataCR, 24 horas antes.','In-app reminder 24 hours before.'):t('Los recordatorios no están disponibles ahora. Puede desactivar su preferencia.','Reminders are currently unavailable. You can turn off your preference.')}</p>
+   <FilaInterruptor estirar className="w-full" titulo={t('Recordarme mis citas','Remind me about my appointments')} etiqueta={t('Recordarme mis citas','Remind me about my appointments')} ayuda={state.available?t('Aviso dentro de ContrataCR, 24 horas antes.','In-app reminder 24 hours before.'):t('Los recordatorios no están disponibles ahora. Puede desactivar su preferencia.','Reminders are currently unavailable. You can turn off your preference.')} checked={state.enabled} disabled={busy||uncertain||storageBlocked} onChange={()=>void save()}/>
   </>}
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}
   {(error||uncertain)&&<div role="alert" className="mt-2 text-sm"><p>{error||t('Hay un cambio pendiente de comprobar.','A pending change needs to be checked.')}</p><Button type="button" variant="secondary" disabled={busy} onClick={()=>void (pending.current?save():load())}>{uncertain?t('Comprobar guardado','Check saved result'):t('Actualizar','Refresh')}</Button></div>}

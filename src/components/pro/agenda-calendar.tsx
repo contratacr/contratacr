@@ -42,7 +42,7 @@ export function AgendaCalendar({ data, commit, saving, loading = false, day, onD
         lock.current = false;
     } }
     return <>
- <div className="mx-auto w-full max-w-xl rounded-2xl border border-[#e5e7eb] bg-white p-4 md:p-5">
+ <div className="mx-auto w-full max-w-xl bg-white sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:p-4 md:p-5">
   <div data-public-availability className="mb-4">
   <div className="mt-3"><AppointmentPreferences/>
   <div className="flex flex-wrap gap-2"><AppointmentWeeklySchedule/><Button variant="secondary" onClick={()=>{setError('');setEdit(true);}}>{tr('Editar disponibilidad del día','Edit day availability')}</Button></div></div></div>

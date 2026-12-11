@@ -1778,3 +1778,14 @@ Requiere aplicar la 740 en test (workflow «Supabase migrations», target test).
 
 ## Filtro de distancia (2026-12-11)
 - Se quitó la nota «Para filtrar por distancia necesitamos su ubicación…»; la ubicación se pide igual al elegir una distancia.
+## 2026-12-11 · Pro: sin demo, entrada directa y teléfono
+Probar en iPhone (Safari), en test:
+- Entrada: ya no hay «Ver demo» en ninguna parte. «Entrar a ContrataCR Pro» (en Herramientas) abre Pro; sin sesión pide ingresar o crear cuenta y después cae en Pro. Una cuenta nueva con negocio entra sola (Pro gratis); una cuenta de cliente pasa primero por el registro profesional.
+- Si el teléfono seguía con la sesión de la demo, se cierra sola.
+- Citas → Disponibilidad pública → «Recibir solicitudes de citas»: ahora es un interruptor. Encender, apagar y recargar: se mantiene.
+- Crear → Cliente (y Producto o servicio) ahora abre el formulario; Crear → Tarea pide el proyecto.
+- En la web del teléfono ya no hay barra abajo: Inicio, Proyectos, Crear, Clientes y Más van arriba y quedan fijos al bajar. En la app instalada es la barra flotante, como la principal (revisar cuando se pueda en la app).
+- En Pro Inicio, arriba a la izquierda: «← ContrataCR». Al abrir un proyecto hay un solo encabezado.
+- Inventario de vehículos y de inmuebles tienen «← Pro».
+- Para la demo otra vez: PRO_DEMO_ENABLED y NEXT_PUBLIC_PRO_DEMO_ENABLED en 'true' en cloudflare-compatibility.yml. Con la demo apagada, la revisión visual (pro-visual-review) que entra como demo-pro ya no sirve tal cual.
+- Pruebas e2e: no se corrió la suite. Las que esperen que un profesional sin membresía quede fuera de Pro, o la barra de Pro abajo en la web, hay que ajustarlas.

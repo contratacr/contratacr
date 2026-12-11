@@ -25,17 +25,6 @@ import { OtpVerification } from "@/components/auth/otp-verification";
 import { AuthenticationLoading } from "@/components/auth/authentication-loading";
 import type { User } from "@supabase/supabase-js";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
-import { PRO_DEMO_UI_ENABLED } from "@/lib/pro/enabled-client";
-import { isProOnlyPath } from "@/lib/pro/enabled";
-import { ProDemoEntry } from "@/components/pro/pro-demo-entry";
-
-// Public Pro demo (test only, src/lib/pro/demo.ts): a signed-out visitor sent here from a Pro tool also gets the demo entry.
-function esDestinoPro(raw: string | null): boolean {
-  if (!PRO_DEMO_UI_ENABLED || !raw) return false;
-  const [path, query = ""] = raw.replace(/^\/en(?=\/|$)/, "").split("?");
-  if (isProOnlyPath(path || "/")) return true;
-  return path === "/dashboard/profesional" && /(?:^|&)tab=(?:pro|tools)/.test(query);
-}
 
 type FormData = { email: string; password: string };
 
@@ -522,7 +511,6 @@ export default function LoginPage() {
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold text-[#162543]">{t("title")}</h1>
           </div>
-          {esDestinoPro(registerRedirect) ? <ProDemoEntry en={locale === "en"} /> : null}
 
           {error && (
             <div className="flex items-center gap-2 p-3 bg-red-50 border border-red-100 rounded-xl text-sm text-red-600 mb-4">

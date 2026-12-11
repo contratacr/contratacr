@@ -60,6 +60,8 @@ export function freeTools(en: boolean, professional: boolean): ToolsTool[] {
 export function proToolGroups(en: boolean): ToolsGroup[] {
   return toolsCatalog(en).filter((g) => g.id !== "free");
 }
+/** The one button that opens the Pro space. */
+export const PRO_OPEN_BUTTON = "flex min-h-12 w-full items-center justify-center rounded-full bg-[#0083b0] px-4 py-2 text-center text-[15px] font-bold leading-5 text-white";
 export const PRO_TOOLS_HEADING = { es: "ContrataCR Pro", en: "ContrataCR Pro" } as const;
 export const PRO_TOOLS_SUB = { es: "Herramientas para su negocio", en: "Tools for your business" } as const;
 

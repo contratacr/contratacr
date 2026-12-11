@@ -23,6 +23,7 @@ export function FilaInterruptor({
   columna = false,
   className,
   testId,
+  etiqueta,
 }: {
   titulo: ReactNode;
   ayuda?: ReactNode;
@@ -37,12 +38,15 @@ export function FilaInterruptor({
   columna?: boolean;
   className?: string;
   testId?: string;
+  /** Nombre corto para lectores de pantalla cuando la fila trae ayuda debajo. */
+  etiqueta?: string;
 }) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
+      aria-label={etiqueta}
       disabled={disabled}
       data-testid={testId}
       onClick={() => onChange(!checked)}

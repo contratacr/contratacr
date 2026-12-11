@@ -45,7 +45,7 @@ for(const language of ['es','en'] as const)test(`Independent Pro entry, draft gu
   const discard=page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true});await expect(discard).toBeVisible();await discard.click();await expect(form).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('independent-pro-'+language+'.png'),fullPage:false});
-  await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await expect(space.locator('[data-pro-space-back]')).toHaveText(en?'Back to My panel':'Volver a Inicio');
+  await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await expect(space.locator('[data-pro-space-back]')).toHaveAccessibleName(en?'Back to ContrataCR':'Volver a ContrataCR');
   await proSpaceBack(page,en);
   await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);await expect(space).toHaveCount(0);
   expect(writes).toEqual([]);expect(errors).toEqual([]);

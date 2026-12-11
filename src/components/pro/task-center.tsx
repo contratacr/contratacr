@@ -97,6 +97,9 @@ function TaskCenterSession({accountId}:{accountId:string}){
   resetSelection();await remote.load();setReassign(null);setNotice(en?`${done} ${done===1?'task reassigned':'tasks reassigned'}.`:`${done} ${done===1?'tarea reasignada':'tareas reasignadas'}.`);
  }
  function chooseJob(){if(guarded||lock.current)return;if(searchPending)replaceProParams({taskSearch:input.trim()||null});setPicking(true);}
+ // «Crear → Tarea» arrives with ?nuevaTarea=1: go straight to choosing the project, as the «+» button does.
+ const wantsNew=params.get('nuevaTarea')==='1';
+ useEffect(()=>{if(!wantsNew||guarded)return;const timer=setTimeout(()=>{replaceProParams({nuevaTarea:null});setPicking(true);},0);return()=>clearTimeout(timer);},[wantsNew,guarded]);
  function toggle(item:TaskCenterItem){if(guarded||lock.current)return;const found=selected.some(row=>row.task.id===item.task.id);if(!found&&selected.length>=100){setError(en?'Select up to 100 tasks at a time.':'Seleccione hasta 100 tareas a la vez.');return;}const metadata=remote.context[item.task.id];if(!found&&!metadata){setError(en?'Refresh the tasks before selecting.':'Actualice las tareas antes de seleccionar.');return;}const captured=metadata?taskCenterPlanningContextSchema.parse(metadata):null;setSelection(old=>{const rows=old.scope===scope?old.items:[],context=old.scope===scope?old.context:{};if(rows.some(row=>row.task.id===item.task.id))return{scope,items:rows.filter(row=>row.task.id!==item.task.id),context:Object.fromEntries(Object.entries(context).filter(([id])=>id!==item.task.id))};if(rows.length>=100||!captured)return old;return{scope,items:[...rows,taskCenterItemSchema.parse(item)],context:{...context,[item.task.id]:captured}};});setError('');}
  async function exportPdf(){
   if(guarded||lock.current||!selected.length)return;

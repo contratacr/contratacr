@@ -309,7 +309,7 @@ export function BusinessPanel({
       alive = false;
     };
   }, [section, en]); // eslint-disable-line react-hooks/exhaustive-deps
-  const editPath=params.get("editar")||(section==="Agenda"&&params.get("nueva")==="1"?"new":null);
+  const editPath=params.get("editar")||(["Agenda","Clientes","Inventario"].includes(section)&&params.get("nueva")==="1"?"new":null);
   useEffect(()=>{
     let alive=true;
     async function prepare(){

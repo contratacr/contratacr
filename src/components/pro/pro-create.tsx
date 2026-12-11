@@ -16,7 +16,7 @@ function options(en:boolean):Option[]{
   {key:'lead',label:l('Solicitud','Lead'),icon:Inbox,write:'lead.write',tab:'pro_leads',extra:()=>({nuevaSolicitud:crypto.randomUUID()})},
   {key:'client',label:l('Cliente','Customer'),icon:UserRound,write:'sales.write',tab:'pro_clients',extra:()=>({nueva:'1'})},
   {key:'project',label:l('Proyecto','Project'),icon:ClipboardList,write:'work.write',tab:'pro_projects',extra:()=>({crearProyecto:'1'})},
-  {key:'task',label:l('Tarea','Task'),icon:ListChecks,write:'work.write',tab:'pro_tasks'},
+  {key:'task',label:l('Tarea','Task'),icon:ListChecks,write:'work.write',tab:'pro_tasks',extra:()=>({nuevaTarea:'1'})},
   {key:'expense',label:l('Gasto','Expense'),icon:Receipt,write:'finance.write',tab:'pro_expenses',extra:()=>({gastoNuevo:'1'})},
   {key:'hours',label:l('Horas','Hours'),icon:Clock,write:'work.write',tab:'pro_hours'},
   {key:'invoice',label:l('Factura (borrador)','Invoice draft'),icon:ReceiptText,write:'finance.write',tab:'pro_billing',extra:()=>({factura:'nueva',detalleFactura:'1'})},

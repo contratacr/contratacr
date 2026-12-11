@@ -7,8 +7,7 @@ import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
-import { PRO_DEMO_ENABLED } from "@/lib/pro/demo";
-import { ProDemoEntry, ProDemoToolButton } from "@/components/pro/pro-demo-entry";
+import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
 import { PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
 
 // Herramientas (owner, 2026-11-26): five groups by what the person wants to do (not by how the panel is built); a group
@@ -24,18 +23,20 @@ export async function generateMetadata({ params }: { params: Promise<{ locale: s
   return { title: `${en ? TOOLS_TITLE.en : TOOLS_TITLE.es} | ContrataCR`, robots: { index: false, follow: false } };
 }
 
-export default async function ToolsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ grupo?: string; demo?: string; vista?: string }> }) {
+export default async function ToolsPage({ params, searchParams }: { params: Promise<{ locale: string }>; searchParams: Promise<{ grupo?: string; vista?: string }> }) {
   if (!PRO_ENABLED) notFound();
-  const [{ locale }, { grupo, demo, vista }] = await Promise.all([params, searchParams]);
+  const [{ locale }, { grupo, vista }] = await Promise.all([params, searchParams]);
   const en = locale === "en";
   const prefix = en ? "/en" : "";
   const grupoValido = isToolsGroupId(grupo) ? grupo : null;
   const user = await safeGetUser(await createClient());
+  // The Pro row takes a signed-in person straight into Pro (owner 2026-12-11), not to a list inside «Mi panel».
+  if (user && !grupoValido && vista === "pro") redirect(`${prefix}/dashboard/pro`, RedirectType.replace);
   if (user) redirect(`${prefix}/dashboard/profesional?tab=tools${grupoValido ? `&grupo=${grupoValido}` : ""}`, RedirectType.replace);
   const title = en ? TOOLS_TITLE.en : TOOLS_TITLE.es;
   const groups = toolsCatalog(en);
   const open = groups.find((g) => g.id === grupoValido) ?? null;
-  // «ContrataCR Pro» is ONE row in Herramientas (owner 2026-12-10); its demo and groups live on their own screen (?vista=pro).
+  // «ContrataCR Pro» is ONE row in Herramientas (owner 2026-12-10); its entry button and groups live on their own screen (?vista=pro).
   const proView = !open && vista === "pro";
   const proTitle = en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es;
   return (
@@ -55,20 +56,11 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
             <ul className="space-y-2">
               {open.tools.map(({ key, label, href, icon: Icon }) => (
                 <li key={key}>
-                  {/* Demo on (test): the tool opens right away in the sample business, no login (owner 2026-12-10). */}
-                  {PRO_DEMO_ENABLED ? (
-                    <ProDemoToolButton en={en} href={href} toolKey={key} className={TOOLS_ROW}>
-                      <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
-                      <span className="min-w-0 flex-1 break-words">{label}</span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-                    </ProDemoToolButton>
-                  ) : (
-                    <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
-                      <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
-                      <span className="min-w-0 flex-1 break-words">{label}</span>
-                      <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
-                    </Link>
-                  )}
+                  <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
+                    <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+                    <span className="min-w-0 flex-1 break-words">{label}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -78,7 +70,9 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
             <section data-tools-pro aria-labelledby="tools-pro-heading">
               <h2 id="tools-pro-heading" className="hidden text-[17px] font-extrabold text-[#162543] lg:block">{en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es}</h2>
               <p className="mb-3 text-[14px] text-[#52627a]">{en ? PRO_TOOLS_SUB.en : PRO_TOOLS_SUB.es}</p>
-              {PRO_DEMO_ENABLED ? <ProDemoEntry en={en} error={demo === "error"} /> : null}
+              {/* Signed out: sign in (or create the account) and land in Pro. */}
+              <Link href={`/login?redirect=${encodeURIComponent(`${prefix}/dashboard/pro`)}`} prefetch={false} data-pro-open className={PRO_OPEN_BUTTON}>{en ? "Open ContrataCR Pro" : "Entrar a ContrataCR Pro"}</Link>
+              <p className="mb-4 mt-2 text-center text-[13px] text-[#68778d]">{en ? "Free. Sign in or create your account." : "Es gratis. Ingrese o cree su cuenta."}</p>
               <ul className="space-y-2">
                 {proToolGroups(en).map(({ id, label, icon: Icon }) => (
                   <li key={id}>
@@ -94,7 +88,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
           </div>
         ) : (
           // Owner 2026-12-10: the free tools first (signed out they go to the login and come back), then
-          // «ContrataCR Pro · Herramientas para su negocio» with the demo and the Pro groups.
+          // «ContrataCR Pro · Herramientas para su negocio» with the entry button and the Pro groups.
           <div className="space-y-6">
             <ul className="space-y-2" data-tools-free>
               {freeTools(en, true).map(({ key, label, href, icon: Icon }) => (

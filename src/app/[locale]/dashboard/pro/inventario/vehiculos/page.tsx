@@ -13,5 +13,5 @@ export default async function InventoryRoute({params}:{params:Promise<{locale:st
  if(!DIRECTORY_LISTINGS_ENABLED)notFound();
  const {locale}=await params,prefix=prefijoDeIdioma(locale),user=await safeGetUser(await createClient());
  if(!user)redirect(prefix+'/login?redirect='+encodeURIComponent(prefix+'/dashboard/pro/inventario/vehiculos'));
- return <main id="contenido" className="mx-auto max-w-4xl px-4 py-6 sm:py-10"><ListingInventory vertical="vehiculos"/></main>;
+ return <main id="contenido" className="mx-auto max-w-4xl px-4 py-6 sm:py-10"><a href={prefix+'/dashboard/pro'} data-pro-back className="mb-3 inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 text-sm font-semibold text-[#162543]">← Pro</a><ListingInventory vertical="vehiculos"/></main>;
 }

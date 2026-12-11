@@ -4,7 +4,7 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { safeGetUser } from '@/lib/supabase/get-user';
 import { requireAdmin } from '@/lib/auth/admin';
 import { cookies } from 'next/headers';
-import { hasProAccess, proBannedFlag } from './access';
+import { hasProAccess, proBannedFlag, proLaunchGrant } from './access';
 import { PRO_WS_COOKIE } from './workspace-gate';
 import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 export async function requirePro(options?:{returnTo:string;locale:string}) {
@@ -23,7 +23,9 @@ export async function requirePro(options?:{returnTo:string;locale:string}) {
   const { data: ws, error: wsError } = await db.rpc('pro_team_workspace_resolve', { p_member: user.id, p_owner: workspace });
   if (!wsError && ws && typeof ws === 'object' && (ws as {ownerId?:string}).ownerId === workspace) return { ...user, id: workspace };
  }
- const { data: grant, error: grantError } = await db.from('pro_memberships').select('status,expires_at').eq('user_id', user.id).maybeSingle();
+ // An account that has not set up its business yet does that first and lands back in Pro.
+ if (options && !profile.is_provider && profile.role !== 'professional') redirect(prefijoDeIdioma(options.locale)+'/registro/profesional?redirect='+encodeURIComponent(options.returnTo));
+ const { grant, error: grantError } = await proLaunchGrant(db, user.id, profile);
  if (grantError || !hasProAccess(profile, grant, banned)) redirect(deniedTarget);
  return user;
 }

@@ -599,7 +599,7 @@ export function proHubButton(page: Page, name: string) {
 /** Header back of the independent Pro space: section → Inicio, Inicio → Mi panel. */
 export async function proSpaceBack(page: Page, en = false) {
   const tab = new URL(page.url()).searchParams.get("tab") ?? "pro_tools";
-  const name = tab === "pro_tools" ? (en ? "Back to My panel" : "Volver a Inicio") : en ? "Back" : "Volver";
+  const name = tab === "pro_tools" ? (en ? "Back to ContrataCR" : "Volver a ContrataCR") : en ? "Back" : "Volver";
   await proSpace(page).getByRole("button", { name, exact: true }).click();
 }
 
