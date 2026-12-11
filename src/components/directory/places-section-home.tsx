@@ -21,6 +21,7 @@ import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
+import {sectionHasProductPrices} from '@/lib/directory/price-availability-server';
 import {activeSubcategory,subcategoriesOf,subcategoryCounts,subcategoryParams,subcategoryShown} from '@/lib/directory/place-subcategories';
 import {SubcategoryPicker} from './subcategory-picker';
 import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
@@ -235,8 +236,10 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   ...(hours.length?[{key:'hours',title:t('Horario','Opening hours'),toggles:hours}]:[]),
   ...(()=>{const rest=toggles.filter(x=>x.key!=='open-now'&&x.key!=='open-24h');return rest.length?[{key:'options',title:t('Opciones','Options'),toggles:rest}]:[];})(),
  ].sort((a,b)=>PANEL_ORDER.indexOf(a.key)-PANEL_ORDER.indexOf(b.key));
+ // Phones offer «Precio de un producto» only once the section has current prices in enough places (or while it is on).
+ const productPrices=priceMode==='product'&&(!!(values.product||values.priceMin||values.priceMax)||await sectionHasProductPrices(section));
  const phone={groups:panelGroups,
-  priceRange:priceMode?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null,
+  priceRange:priceMode&&productPrices?{mode:priceMode,baseHref:link({priceMin:undefined,priceMax:undefined,product:undefined}),product:values.product,priceMin:values.priceMin,priceMax:values.priceMax}:null,
   seeLabel:total==null?t('Ver resultados','Show results'):t(`Ver ${fmt(total,en)} ${total===1?'resultado':'resultados'}`,`Show ${fmt(total,en)} ${total===1?'result':'results'}`)};
  // Owner 2026-12-09: no «Provincia» chip, the place goes in the search's location field; shown only while it is on.
  const chipMenus=menus.filter(m=>m.key!=='province'||m.active);

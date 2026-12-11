@@ -181,9 +181,40 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick}:{panel:PhonePanel;
       className={sheetOption(isOn(x.key,x.active))}><OptionContent multi checked={isOn(x.key,x.active)}>{x.label}</OptionContent></a>)}
      {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
     </SheetGroup>)}
+    {/* Menu prices are covered by the ₡ levels; only «precio de un producto» keeps its own fields. The page passes it
+        only for sections with enough current prices (price-availability-server.ts). */}
+    {panel.priceRange?.mode==='product'&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
    </div>
   </ChipSheet>}
  </>;
+}
+
+/** Price range (menu prices, or a product's price in pharmacies / supermarkets…): a small form inside the filters sheet. */
+function PriceRangeGroup({range,en,go}:{range:PriceRange;en:boolean;go:Go}){
+ const t=(es:string,e:string)=>en?e:es;
+ const title=range.mode==='product'?t('Precio de un producto','Product price'):t('Rango de precio','Price range');
+ const active=!!(range.product||range.priceMin||range.priceMax);
+ const field='mt-1 min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
+ const submit=(e:React.FormEvent<HTMLFormElement>)=>{
+  e.preventDefault();
+  const u=new URL(range.baseHref,location.href);
+  for(const [k,v] of new FormData(e.currentTarget))if(typeof v==='string'&&v.trim())u.searchParams.set(k,v.trim());
+  go(u.pathname+u.search);
+ };
+ return <SheetGroup id="price-range" title={title}>
+  <form onSubmit={submit} className="w-full space-y-3 max-lg:pt-1" data-price-range-form={range.mode}>
+   {range.mode==='product'&&<label className="block text-sm font-semibold">{t('Producto','Product')}{range.example?` (${t('por ejemplo','for example')}: ${range.example})`:''}
+    <input type="text" name="product" maxLength={80} defaultValue={range.product??''} className={field} autoComplete="off"/></label>}
+   <div className="grid grid-cols-2 gap-3 max-lg:grid-cols-1">
+    <label className="block text-sm font-semibold">{t('Mínimo (₡)','Minimum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMin" defaultValue={range.priceMin??''} className={field}/></label>
+    <label className="block text-sm font-semibold">{t('Máximo (₡)','Maximum (₡)')}<input type="number" inputMode="numeric" min={0} name="priceMax" defaultValue={range.priceMax??''} className={field}/></label>
+   </div>
+   <div className="flex gap-2 max-lg:flex-col-reverse">
+    {active&&<a href={range.baseHref} onClick={e=>{e.preventDefault();go(range.baseHref);}} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[14px] font-bold text-[#162543] max-lg:flex-none">{t('Quitar','Remove')}</a>}
+    <button type="submit" className="min-h-11 flex-[2] rounded-full border border-[#009FD9] max-lg:flex-none bg-white text-[14px] font-extrabold text-[#007fae]">{t('Aplicar precio','Apply price')}</button>
+   </div>
+  </form>
+ </SheetGroup>;
 }
 
 /** The filters panel of computers (left drawer, opened by the «Filtros» chip of the title row): the complete GET form.

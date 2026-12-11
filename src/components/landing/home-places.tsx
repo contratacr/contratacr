@@ -15,7 +15,7 @@ const TILE_CHIPS = 5;
 export function HomePlacesTiles() {
   const t = useTranslations("landing.inicio");
   const locale = useLocale();
-  const { directorySections } = useSiteFeatures();
+  const { directorySections, prices } = useSiteFeatures();
   const themes = useThemes(locale);
   const tiles = HOME_THEMES.map((id) => themes.find((th) => th.id === id)).filter((th): th is NonNullable<typeof th> => !!th);
   if (!directorySections.length || !tiles.length) return null;
@@ -51,7 +51,7 @@ export function HomePlacesTiles() {
         <div className="mt-5 flex flex-wrap gap-x-5 gap-y-2 sm:mt-7 sm:justify-center">
           <Link href="/categorias" className="inline-flex min-h-11 items-center text-sm font-extrabold text-[#009FD9] hover:underline">{t("verCategorias")} &rarr;</Link>
           <Link href="/categorias" className="inline-flex min-h-11 items-center text-sm font-bold text-[#1A2744] hover:text-[#009FD9]">{t("verTodos")}</Link>
-          <Link href="/precios" className="inline-flex min-h-11 items-center text-sm font-bold text-[#1A2744] hover:text-[#009FD9]">{t("compararPrecios")}</Link>
+          {prices && <Link href="/precios" className="inline-flex min-h-11 items-center text-sm font-bold text-[#1A2744] hover:text-[#009FD9]">{t("compararPrecios")}</Link>}
           <Link href="/eventos" className="inline-flex min-h-11 items-center text-sm font-bold text-[#1A2744] hover:text-[#009FD9]">{t("eventos")}</Link>
         </div>
       </div>

@@ -1,0 +1,49 @@
+import 'server-only';
+import { cleanCache } from '@/lib/edge-cache/clean-cache';
+import {createAdminClient} from '@/lib/supabase/admin';
+import {DIR_ENABLED} from './feature-flags';
+
+// Price UI appears by itself only where there is data (owner 2026-12-10). Both checks are cached 10 minutes and answer
+// «no» on any problem, so a failure only hides an entry point.
+/** Section → vertical of the sections whose search filters by one product's price. */
+const PRODUCT_VERTICAL:Record<string,string>={farmacias:'pharmacy',supermercados:'grocery',pulperias:'convenience',ferreterias:'hardware',veterinarias:'vet_pets'};
+/** Places with current prices a section needs before phones offer «Precio de un producto». */
+export const MIN_PRICED_PLACES=10;
+
+// A failure is never cached, so after one both checks answer «no» for a minute instead of making every page wait on a
+// database that is already struggling.
+let failedUntil=0;
+async function guarded<T>(read:()=>Promise<T>,fallback:T):Promise<T>{
+ if(Date.now()<failedUntil)return fallback;
+ try{return await read();}catch{failedUntil=Date.now()+60_000;return fallback;}
+}
+
+const comparable=cleanCache(async():Promise<boolean>=>{
+ // Short bound: the layout waits for this answer, so a slow database only hides the links.
+ const {data,error}=await createAdminClient({timeoutMs:1500}).rpc('public_price_overview',{p_vertical:null,p_category:null,p_limit:1});
+ if(error){console.error('[precios] availability failed',(error as {code?:string}).code);throw new Error('public_price_overview');}
+ // Products come ordered by number of stores: there is something to compare once the first one has two.
+ return ((data as {items?:{offers:number}[]}|null)?.items?.[0]?.offers??0)>=2;
+},['price-comparable-v1'],{revalidate:600});
+
+/** Whether menus link to «Comparar precios»: at least one product with a current price in two stores. National fuel
+ *  prices do not count (they are the same everywhere; /gasolineras shows them). */
+export async function pricesComparable():Promise<boolean>{
+ if(!DIR_ENABLED)return false;
+ return guarded(()=>comparable(),false);
+}
+
+const pricedPlaces=cleanCache(async(vertical:string):Promise<number>=>{
+ const now=new Date().toISOString();
+ const {data,error}=await createAdminClient({timeoutMs:1500}).from('price_observations').select('place_id,dir_places!inner(vertical_id,status)')
+  .eq('moderation_status','published').eq('currency','CRC').eq('dir_places.vertical_id',vertical).eq('dir_places.status','published')
+  .lte('valid_from',now).gt('stale_after',now).or(`valid_to.is.null,valid_to.gt.${now}`).limit(1000);
+ if(error){console.error('[precios] priced places failed',error.code);throw new Error('price_observations');}
+ return new Set((data??[]).map(r=>r.place_id)).size;
+},['price-places-v1'],{revalidate:600});
+
+export async function sectionHasProductPrices(section:string):Promise<boolean>{
+ const vertical=PRODUCT_VERTICAL[section];
+ if(!vertical)return false;
+ return await guarded(()=>pricedPlaces(vertical),0)>=MIN_PRICED_PLACES;
+}

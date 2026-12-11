@@ -1521,3 +1521,9 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Barra de arriba blanca
 - La barra con el logo es blanco puro (antes dejaba pasar un poco la foto y se veía grisácea contra la barra de la hora).
+## 2026-12-10 · Precios reales y «Comparar precios»
+- Pruebas ya tiene los combustibles vigentes de ARESEP (RE-0067-IE-2026, desde el 9 de diciembre): súper ₡777, regular ₡704, diésel ₡798. Verlos en /gasolineras, en la ficha de una gasolinera y en /precios.
+- /precios sin productos cargados: solo combustibles (del más barato al más caro, con resolución, fecha y «Ver fuente»); sin buscador, categorías ni invitaciones a publicar o reportar hasta que haya productos.
+- Los enlaces «Comparar precios» (menú Categorías, pie e inicio) quedan ocultos hasta que un producto tenga precio vigente en 2 comercios. Hoy en pruebas no se ven.
+- En teléfono, «Precio de un producto» vuelve en Filtros solo cuando 10 negocios de la sección tengan precios vigentes (o si ya hay uno aplicado). Hoy no sale. En computadora no cambió.
+- Los cambios pueden tardar hasta 10 minutos en aparecer (caché).

@@ -56,6 +56,9 @@ export function PriceComparePage({locale,query,data}:Props){
  const clear=activeFilters>0?{href:hrefWith(base,{q:keep.q,producto:keep.producto,categoria:keep.categoria}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const filtersLabel=t('Filtros','Filters');
  const landing=!query.item&&!query.q&&!query.category;
+ // No product catalogue yet: the search, its suggestions and the departments would all lead to nothing, so the page is
+ // just the official fuel prices.
+ const noProducts=landing&&!query.verticalParam&&overview?.totals.items===0;
  // Category / product: a child screen whose phone bar is «← Lácteos» / «← Producto» (precios/page.tsx), so the strip's
  // title, the category heading and the in-page back links stay only from lg (owner 2026-11-27).
  const childScreen=!invalid&&!!(query.item||query.category);
@@ -69,12 +72,12 @@ export function PriceComparePage({locale,query,data}:Props){
     <h1 className={`text-lg font-bold leading-tight ${childScreen?'max-lg:sr-only':''}`}>{t('Comparar precios','Compare prices')}</h1>
     {overview&&overview.totals.priced>0&&<p className="hidden whitespace-nowrap text-[13px] text-[#6b7280] sm:block" data-price-totals>· {fmtInt(overview.totals.priced,en)} {overview.totals.priced===1?t('producto con precios','product with prices'):t('productos con precios','products with prices')}</p>}
    </div>
-   <div className="min-w-0 lg:flex-1" data-price-chips>
+   {!noProducts&&<div className="min-w-0 lg:flex-1" data-price-chips>
     <PlacesFilterChips variant="bar" menus={menus} toggles={[]} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en}/>
-   </div>
+   </div>}
   </div>
 
-  {!query.item&&<SearchHero query={query} keep={keep} base={base} t={t} en={en} compact={!landing}/>}
+  {!query.item&&!noProducts&&<SearchHero query={query} keep={keep} base={base} t={t} en={en} compact={!landing}/>}
 
   {(query.priceMin!=null||query.priceMax!=null)&&<p className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[#EBF5FB] px-3 py-1.5 text-[13px] font-semibold text-[#007fae]" data-price-range-note>
    {t('Rango de precio del producto: ','Product price range: ')}
@@ -105,7 +108,7 @@ export function PriceComparePage({locale,query,data}:Props){
    <Invitation t={t} prefix={prefix} reportHref={reportHref} empty title={t('Ese producto no está disponible.','That product is not available.')}/>
   </div>}
 
-  {!query.item&&!query.category&&<Landing overview={overview} fuel={fuel} landing={landing} link={link} t={t} en={en} prefix={prefix} reportHref={reportHref}/>}
+  {!query.item&&!query.category&&<Landing noProducts={noProducts} overview={overview} fuel={fuel} landing={landing} link={link} t={t} en={en} prefix={prefix} reportHref={reportHref}/>}
 
   <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}>
    <FiltersForm query={query} base={base} keep={keep} t={t}/>
@@ -222,7 +225,7 @@ function Invitation({t,prefix,reportHref,title,hint,empty}:{t:T;prefix:string;re
  </div>;
 }
 
-function Landing({overview,fuel,landing,link,t,en,prefix,reportHref}:{overview:PriceOverview|null;fuel:PublicPriceCurrent|null;landing:boolean;
+function Landing({noProducts,overview,fuel,landing,link,t,en,prefix,reportHref}:{noProducts:boolean;overview:PriceOverview|null;fuel:PublicPriceCurrent|null;landing:boolean;
  link:(p:Record<string,string|undefined>)=>string;t:T;en:boolean;prefix:string;reportHref:string}){
  const cats=overview?.categories??[],items=overview?.items??[];
  const count=(v:'grocery'|'pharmacy')=>cats.filter(c=>c.vertical===v||c.vertical==='mixed').reduce((s,c)=>s+c.items,0);
@@ -230,6 +233,10 @@ function Landing({overview,fuel,landing,link,t,en,prefix,reportHref}:{overview:P
   {key:'supermercados' as const,icon:createElement(sectionIcon('supermercados'),{className:'h-6 w-6','aria-hidden':true}),label:t('Supermercado','Supermarket'),n:count('grocery'),stores:`${prefix}/supermercados`},
   {key:'farmacias' as const,icon:createElement(sectionIcon('farmacias'),{className:'h-6 w-6','aria-hidden':true}),label:t('Farmacia (venta libre)','Pharmacy (over the counter)'),n:count('pharmacy'),stores:`${prefix}/farmacias`},
  ];
+ // No invitations here: without a catalogue there is nothing to publish or report yet.
+ if(noProducts)return <div className="mx-auto max-w-2xl" data-price-fuel-only>
+  {fuel&&<FuelCard fuel={fuel} t={t} en={en} prefix={prefix}/>}
+ </div>;
  return <div className="space-y-6">
   <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
    <section aria-labelledby="price-categories" className="space-y-3" data-price-categories>
@@ -267,8 +274,8 @@ function FuelCard({fuel,t,en,prefix}:{fuel:PublicPriceCurrent;t:T;en:boolean;pre
  const items=fuel.items.filter(i=>i.current&&(i.item.kind==='fuel'||i.item.kind==='lpg'));
  if(!items.length)return null;
  const ref=items[0]!.current!;
- const order=(s:string)=>s.includes('super')?0:s.includes('regular')?1:s.includes('diesel')?2:3;
- items.sort((a,b)=>order(a.item.slug)-order(b.item.slug));
+ // Cheapest first, like every price list of this page.
+ items.sort((a,b)=>a.current!.price-b.current!.price);
  return <section aria-labelledby="price-fuel" className={`${card} flex flex-col overflow-hidden`} data-price-fuel>
   <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5">
    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162543] text-white">{createElement(sectionIcon('gasolineras'),{className:'h-5 w-5','aria-hidden':true})}</span>
@@ -282,6 +289,7 @@ function FuelCard({fuel,t,en,prefix}:{fuel:PublicPriceCurrent;t:T;en:boolean;pre
   </li>;})}</ul>
   <div className="mt-auto space-y-2 bg-[#F7FAFC] px-4 py-3">
    <p className="text-[12px] text-[#526277]" data-price-fuel-ref>{ref.sourceRef?`${t('Resolución','Resolution')} ${ref.sourceRef} · `:''}{t('Vigente desde el ','Valid from ')}{crDay(ref.validFrom,en)}{ref.validTo?`${t(' hasta el ',' to ')}${crDay(ref.validTo,en)}`:''}</p>
+   {ref.source.url&&<a href={ref.source.url} rel="noopener noreferrer" target="_blank" className={`mr-4 inline-flex min-h-9 items-center text-[13px] font-semibold text-[#007fae] hover:underline ${ring}`}>{t('Ver fuente','View source')}</a>}
    <a href={`${prefix}/gasolineras`} className={`inline-flex min-h-9 items-center gap-1 text-[13px] font-bold text-[#007fae] hover:underline ${ring}`}>{t('Ver gasolineras','See fuel stations')}<ChevronRight className="h-4 w-4" aria-hidden/></a>
   </div>
  </section>;

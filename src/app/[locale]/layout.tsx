@@ -38,6 +38,7 @@ import { NativeFirstRunOnboarding } from "@/components/mobile/native-first-run-o
 import { AppIntlProvider } from "@/components/app-intl-provider";
 import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
+import { pricesComparable } from "@/lib/directory/price-availability-server";
 import { TapFeedback } from "@/components/layout/tap-feedback";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { SombrasAlDesplazar } from "@/components/util/sombras-al-desplazar";
@@ -204,10 +205,11 @@ export default async function LocaleLayout({
   // Request-bound server render: compare the dismissal cookie with the current time.
   // eslint-disable-next-line react-hooks/purity
   const initialDownloadDismissed = Number((await cookies()).get(DOWNLOAD_DISMISS_COOKIE)?.value ?? 0) > Date.now();
+  const prices = await pricesComparable();
   return (
     <AppIntlProvider messages={messages} locale={locale}>
       {/* Launch flags (server) for client navigation: directory sections that are on (DIR_ENABLED / DIR_HEALTH_ENABLED). */}
-      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section) }}>
+      <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices }}>
       <GlobalActionLoading />
       <TapFeedback />
       <GlobalDataRefresh />

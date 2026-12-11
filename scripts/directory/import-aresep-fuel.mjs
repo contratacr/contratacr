@@ -2,7 +2,9 @@
 // LOCAL PRO ONLY (multivertical P1). Offline: reads ONE local JSON file with a national ARESEP fuel price set and prints
 // the payloads for price_item_upsert (fuel items) and price_official_set_record (one atomic set with the resolution
 // number and validity). Fuel prices in Costa Rica are national and regulated: they are recorded once with place = null.
-// Usage: node scripts/directory/import-aresep-fuel.mjs <local-json> [--out <dir>]
+// Usage: node scripts/directory/import-aresep-fuel.mjs <local-json> [--open-data] [--out <dir>]
+// --open-data: <local-json> is the file downloaded from ARESEP's official open data service (history of fuel tariffs);
+// the resolution in force today is picked from it. See docs/precios-fuentes.md.
 // File shape: {source:'aresep', resolution:'RE-####-IE-AAAA', publishedAt, validFrom, validTo?, currency?:'CRC',
 //              prices:[{product:'regular'|'super'|'diesel'|'lpg', pricePerLiter}]}  (see fixtures/aresep-fuel-sample.json)
 // The actionId is derived from the file content hash, so re-importing the same file is idempotent in the database.
@@ -50,11 +52,32 @@ export function buildAresepPayloads(data,rawText){
  return {items,set,fileSha256:hash};
 }
 
+/** Open data product name → importer product. Only the three fuels sold per litre at stations (fishers' rows and LPG,
+ *  which is sold in cylinders with other margins, are left out). */
+const OPEN_DATA_PRODUCTS={'Gasolina RON 95':'super','Gasolina RON 91':'regular','Diésel para uso automotriz de 50 ppm de azufre':'diesel'};
+
+/** ARESEP «ObtenerHistoricoTarifasHidrocarburos» → the importer's file shape, for the newest resolution already in force. */
+export function fromAresepOpenData(data,today=new Date()){
+ const fail=m=>{throw new Error('Datos abiertos ARESEP inválidos: '+m);};
+ if(!Array.isArray(data?.value))fail('falta value');
+ const day=d=>String(d??'').slice(0,10);
+ const rows=data.value.filter(r=>OPEN_DATA_PRODUCTS[r?.producto]&&typeof r.precioFinal==='number'&&r.precioFinal>0
+  &&/^\d{4}-\d{2}-\d{2}$/.test(day(r.fechaRige))&&Date.parse(day(r.fechaRige)+'T00:00:00-06:00')<=today.getTime());
+ if(!rows.length)fail('no hay tarifas vigentes');
+ const latest=rows.reduce((a,b)=>day(b.fechaRige)>day(a.fechaRige)?b:a);
+ const set=rows.filter(r=>r.numeroResolucion===latest.numeroResolucion&&day(r.fechaRige)===day(latest.fechaRige));
+ if(set.length!==3||new Set(set.map(r=>r.producto)).size!==3)fail('la resolución '+latest.numeroResolucion+' no trae los tres combustibles');
+ return {source:'aresep',resolution:latest.numeroResolucion,publishedAt:day(latest.fechaPublicacion)+'T00:00:00-06:00',validFrom:day(latest.fechaRige)+'T00:00:00-06:00',currency:'CRC',
+  prices:set.map(r=>({product:OPEN_DATA_PRODUCTS[r.producto],pricePerLiter:r.precioFinal}))};
+}
+
 async function main(argv){
  const args=argv.slice(2);const file=args[0];const outIdx=args.indexOf('--out');const out=outIdx>=0?args[outIdx+1]:null;
- if(!file||file.startsWith('--')){console.error('Uso: node scripts/directory/import-aresep-fuel.mjs <archivo-local.json> [--out <dir>]');process.exit(2);}
+ if(!file||file.startsWith('--')){console.error('Uso: node scripts/directory/import-aresep-fuel.mjs <archivo-local.json> [--open-data] [--out <dir>]');process.exit(2);}
  if(/^[a-z][a-z0-9+.-]*:\/\//i.test(file)){console.error('Solo archivos locales: no se descargan URLs.');process.exit(2);}
- const raw=await readFile(file,'utf8');
+ let raw=(await readFile(file,'utf8')).replace(/^\uFEFF/,'');
+ // The action ids come from the hash of the extracted set, so a new download with the same resolution stays idempotent.
+ if(args.includes('--open-data'))raw=JSON.stringify(fromAresepOpenData(JSON.parse(raw)));
  const payloads=buildAresepPayloads(JSON.parse(raw),raw);
  if(out){await mkdir(out,{recursive:true});await writeFile(join(out,'aresep-items.json'),JSON.stringify(payloads.items,null,1));await writeFile(join(out,'aresep-set.json'),JSON.stringify(payloads.set,null,1));
   console.log(`OK ${payloads.set.sourceRef}: ${payloads.items.length} productos → ${out}`);}
