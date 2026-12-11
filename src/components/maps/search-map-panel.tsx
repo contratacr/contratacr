@@ -347,7 +347,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     sp.set("e", fixed(bounds.getEast()));
     sp.set("w", fixed(bounds.getWest()));
     setAreaSearching(true);
-    router.push(`${prefijoDeIdioma(locale)}${rutaDeBusqueda(sp)}`);
+    router.replace(`${prefijoDeIdioma(locale)}${rutaDeBusqueda(sp)}`);
   }
 
   useEffect(() => {

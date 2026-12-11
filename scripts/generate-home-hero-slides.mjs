@@ -25,6 +25,10 @@ const PHOTOS = {
   supermercados: { id: "1542838132-92c53300491e", x: 0.5 },
   pintura: { id: "1562259949-e8e7689d7828", x: 0.3 },
   cafes: { id: "1495474472287-4d71bcdd2085", x: 0.5 },
+  construccion: { id: "1504307651254-35680f356dfd", x: 0.5 },
+  remodelacion: { id: "1503387762-592deb58ef4e", x: 0.5 },
+  camaras_seguridad: { id: "1557597774-9d273605dfa9", x: 0.5 },
+  redes_internet: { id: "1544197150-b99a580bb7a8", x: 0.5 },
 };
 const SHAPES = { p: { ratio: 4 / 5, widths: [640, 960, 1280] }, l: { ratio: 16 / 9, widths: [1280, 2048] } };
 const out = path.join(process.cwd(), "public/hero/slides");

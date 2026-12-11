@@ -1,6 +1,7 @@
 import { MapPin, Star } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
+import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 import { r2Thumb } from "@/lib/r2-image-url";
 import { ScrollRow } from "@/components/landing/scroll-row";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
@@ -45,10 +46,9 @@ export function ProfileSimilar({ pros, en, flush = false }: { pros: SimilarPro[]
                   </span>
                 )}
                 <span className="flex flex-col gap-1 p-3.5">
-                  <span className="flex min-w-0 flex-wrap items-center gap-1">
-                    <span className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{p.name}</span>
-                    {p.verified && <VerifiedSeal className="h-4 w-4 shrink-0 text-[#009FD9]" label={en ? "Verified" : "Verificado"} />}
-                  </span>
+                  {/* The check always beside the last word of the name, never on a line of its own (owner 2026-12-11). */}
+                  <InlineIdentityName className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]" name={p.name}
+                    badge={p.verified ? <VerifiedSeal className="h-4 w-4" label={en ? "Verified" : "Verificado"} /> : null} />
                   {p.reviewCount > 0 && <span className="flex items-center gap-1 text-[12.5px] text-[#68778d]"><Star aria-hidden="true" className="h-3.5 w-3.5 fill-[#ff9b32] text-[#ff9b32]" /><span className="font-bold text-[#162543]">{p.ratingAvg.toFixed(1)}</span>({p.reviewCount})</span>}
                   {p.trade && <span className="text-[12.5px] font-semibold text-[#6b7280]">{p.trade}</span>}
                   {p.area && <span className="flex min-w-0 items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0" /><span>{p.area}</span></span>}

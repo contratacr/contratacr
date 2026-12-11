@@ -1506,7 +1506,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       closeNativeSearch();
       return;
     }
-    router.push(withBar(destination));
+    // Searching again from the results changes them in place; «back» still leaves the results (owner 2026-12-11).
+    if (esRutaDeBusqueda(pathname, esServicioDelCatalogo) && esRutaDeBusqueda(target.pathname, esServicioDelCatalogo)) router.replace(withBar(destination));
+    else router.push(withBar(destination));
   }
 
   function handleCompactSearch(e: React.FormEvent) {

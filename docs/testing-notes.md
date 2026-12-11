@@ -1731,3 +1731,11 @@ Revisar en celular; en computadora no debe cambiar nada.
 - App: no se puede hacer zoom, excepto con una foto abierta en grande; al cerrarla todo vuelve a su tamaño. (Se ve en la app cuando pase a producción.)
 - Con la foto ampliada, arrastrar no cambia de foto.
 - El mapa se sigue acercando y alejando igual.
+
+## Inicio y verificado (2026-12-11)
+- Inicio, primera sección: los servicios que rotan son los que más profesionales tienen en producción (electricistas, construcción, remodelación, cámaras de seguridad, redes e internet), alternados con negocios.
+- Verificado: mismo estilo de los iconos mejorados, y siempre a la derecha del nombre (revisar profesionales similares, tarjetas de negocios y perfiles).
+
+## Botón atrás en los resultados (2026-12-11)
+- Cambiar filtros, orden, «Buscar en esta área», «Limpiar» o buscar de nuevo desde los resultados ya no agrega pasos: atrás sale a la pantalla anterior.
+- Revisar: Inicio → Profesionales → marcar 2 o 3 filtros → atrás debe volver a Inicio.

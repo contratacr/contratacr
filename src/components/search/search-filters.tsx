@@ -683,7 +683,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   const showVideoFilter = supportsVideoConsultCategory(category && category !== "todas" ? category : null);
 
   const applyFilters = useCallback(
-    (overrides: Record<string, string> = {}, opciones: { reemplazar?: boolean } = {}) => {
+    (overrides: Record<string, string> = {}) => {
       const next = new URLSearchParams();
       // In CHIPS mode the search input lives in the header search bar, not here,
       // so take `q` from the URL - never from this instance's stale local `query` - to
@@ -738,10 +738,9 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       // «Atiende hoy / ahora» (work-hours-chips.tsx) is its own chip: changing another filter keeps it.
       const atiende = params.get("atiende");
       if (atiende === "hoy" || atiende === "ahora") next.set("atiende", atiende);
-      // Phone chip row (single): every chip change replaces the URL in place, so the sheet keeps its position.
-      if (single) router.replace(rutaDeBusqueda(next), { scroll: false });
-      else if (opciones.reemplazar) router.replace(rutaDeBusqueda(next));
-      else router.push(rutaDeBusqueda(next));
+      // A filter change never adds a history step (owner 2026-12-11): «back» leaves the results, it does not undo
+      // filters. In the phone chip row (single) the page also stays where it is, so the sheet keeps its position.
+      router.replace(rutaDeBusqueda(next), single ? { scroll: false } : undefined);
     },
     [query, category, province, canton, sortBy, modalities, insurers, languages, params, router, pathname, variant, single]
   );
@@ -809,7 +808,6 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           setSortBy("cercania");
           applyFilters(
             { sortBy: "cercania", provincia: "", canton: "", ubicacion: "", lat: String(latitude.toFixed(2)), lng: String(longitude.toFixed(2)) },
-            { reemplazar: true },
           );
         },
         () => { /* silencioso: la persona no pidió nada, se queda el orden normal */ },
@@ -1003,7 +1001,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     setQuery(""); setCategory(""); setProvince(""); setCanton(""); setLocationQuery(""); setSortBy("rating"); setModalities([]); setInsurers([]); setLanguages([]);
     setAddressSuggestions([]);
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    router.push("/profesionales");
+    router.replace("/profesionales");
   }
 
   // The unified service field (free text OR a picked category) counts as ONE filter - not

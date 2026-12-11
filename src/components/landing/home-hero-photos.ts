@@ -1,5 +1,8 @@
 /**
- * Home hero slides with the directory on (owner 2026-12-09): a business section and a most-searched service, alternating.
+ * Home hero slides with the directory on (owner 2026-12-09): a business section and a service, alternating. The services are the ones with
+ * the most professionals in production (owner 2026-12-11; counted that day: electricidad 65, construccion 47,
+ * remodelacion 42, aire_acondicionado 31, redes_internet 31, camaras_seguridad 26; air conditioning is left out
+ * only because its photo is a blank white unit).
  * `es`/`en` is the short name on the slide's caption chip (the hero headline itself is fixed).
  * Every photo is self-hosted (public/hero/slides/<key>-<p|l>-<width>.<avif|webp>, made by
  * scripts/generate-home-hero-slides.mjs from the same photo section-visuals.ts / category-images.ts show; keep both lists in
@@ -12,17 +15,18 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   { key: "restaurantes", section: "restaurantes", es: "Restaurantes", en: "Restaurants" },
   { key: "electricidad", categoria: "electricidad", es: "Electricistas", en: "Electricians" },
   { key: "farmacias", section: "farmacias", es: "Farmacias", en: "Pharmacies" },
-  { key: "limpieza", categoria: "limpieza", es: "Limpieza de casas", en: "House cleaning" },
+  { key: "construccion", categoria: "construccion", es: "Construcción", en: "Construction" },
   { key: "veterinarias", section: "veterinarias", es: "Veterinarias", en: "Vets" },
-  { key: "plomeria", categoria: "plomeria", es: "Plomeros", en: "Plumbers" },
+  { key: "remodelacion", categoria: "remodelacion", es: "Remodelación", en: "Remodeling" },
   { key: "supermercados", section: "supermercados", es: "Supermercados", en: "Supermarkets" },
-  { key: "pintura", categoria: "pintura", es: "Pintores", en: "Painters" },
+  { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "Cámaras de seguridad", en: "Security cameras" },
   { key: "cafes", section: "cafes", es: "Cafés", en: "Cafés" },
-  { key: "carpinteria", categoria: "carpinteria", es: "Carpinteros", en: "Carpenters" },
+  { key: "redes_internet", categoria: "redes_internet", es: "Redes e internet", en: "Networks and internet" },
 ];
 
 /** Every photo cut in public/hero/slides (some, like hospedaje and parqueos, are kept but not in the rotation). */
 export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [
   "electricidad", "restaurantes", "plomeria", "hospedaje", "carpinteria", "parqueos", "farmacias",
   "limpieza", "veterinarias", "supermercados", "pintura", "cafes",
+  "construccion", "remodelacion", "camaras_seguridad", "redes_internet",
 ];
