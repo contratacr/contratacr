@@ -5,5 +5,6 @@ import { PerfilSkeleton } from "@/components/ui/section-skeletons";
 // Aquí sí puede vivir una frontera de espera: la ficha inexistente responde 200
 // con noindex a propósito, no 404 (ver contratacr-estado-de-la-respuesta).
 export default function Loading() {
-  return <PerfilSkeleton />;
+  // The thin bar of the header stays while the profile is on its way (owner 2026-12-10, «dura mucho en cargar»).
+  return <><div className="ccr-tap-bar" aria-hidden="true" /><PerfilSkeleton /></>;
 }

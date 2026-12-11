@@ -727,7 +727,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
           onSelect={selectCard}
           onPreview={previewCard}
           onClose={closeCard}
-          onOpen={(item) => { closeCard(); router.push(item.href); }}
+          onOpen={(item) => { closeCard(); window.dispatchEvent(new Event("ccr:navigating")); router.push(item.href); }}
           onReveal={revealPin}
         />
         {showArea && (

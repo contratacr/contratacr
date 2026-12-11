@@ -8,6 +8,8 @@ import { useSiteFeatures } from "@/components/site-features";
  * marked at once (data-ccr-tapped, globals.css) and a thin bar runs at the top until the address changes. Directory on
  * only. It never blocks or replaces the navigation.
  */
+export const NAVIGATING = "ccr:navigating";
+
 export function TapFeedback() {
   const on = useSiteFeatures().directorySections.length > 0;
   const [busy, setBusy] = useState(false);
@@ -20,6 +22,14 @@ export function TapFeedback() {
       tapped?.removeAttribute("data-ccr-tapped");
       tapped = null;
       setBusy(false);
+    };
+    /** Shows the bar for a screen change that is not a tap on a link (the card over the map). */
+    const run = () => {
+      stop();
+      const from = window.location.href;
+      const started = Date.now();
+      setBusy(true);
+      timer = window.setInterval(() => { if (window.location.href !== from || Date.now() - started > 8000) stop(); }, 100);
     };
     const onClick = (e: MouseEvent) => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -41,7 +51,8 @@ export function TapFeedback() {
     };
     document.addEventListener("click", onClick, true);
     window.addEventListener("pageshow", stop);
-    return () => { document.removeEventListener("click", onClick, true); window.removeEventListener("pageshow", stop); stop(); };
+    window.addEventListener(NAVIGATING, run);
+    return () => { document.removeEventListener("click", onClick, true); window.removeEventListener("pageshow", stop); window.removeEventListener(NAVIGATING, run); stop(); };
   }, [on]);
   return busy ? <div className="ccr-tap-bar" aria-hidden="true" /> : null;
 }

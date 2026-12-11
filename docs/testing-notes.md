@@ -1577,3 +1577,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Servicios ofrecidos alineados
 - Cada servicio tiene una imagen del mismo tamaño a la izquierda (su foto, que se abre en grande, o su icono) y el texto alineado a la derecha.
+
+## 2026-12-10 · Línea de carga al abrir un perfil
+- Al tocar un profesional en la búsqueda (o su tarjeta en el mapa), la línea azul de arriba se mueve hasta que el perfil carga.

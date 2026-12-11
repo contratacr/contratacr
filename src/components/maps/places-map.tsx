@@ -143,7 +143,7 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
   wrap.querySelector(".ccr-pop")?.addEventListener("click", (e) => {
     // The action buttons (Llamar, Cómo llegar) follow their own link; the rest of the card opens the place.
     if ((e.target as Element | null)?.closest?.(".ccr-pop-act")) { e.stopPropagation(); return; }
-    e.preventDefault(); e.stopPropagation(); if (p.href) window.location.assign(p.href);
+    e.preventDefault(); e.stopPropagation(); if (p.href) { window.dispatchEvent(new Event("ccr:navigating")); window.location.assign(p.href); }
   });
   ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
   ctx.popup.getElement().style.zIndex = "100000";
@@ -646,7 +646,7 @@ export function PlacesMap({
           onSelect={selectCard}
           onPreview={previewCard}
           onClose={closeCard}
-          onOpen={(item) => { closeCard(); window.location.assign(item.href); }}
+          onOpen={(item) => { closeCard(); window.dispatchEvent(new Event("ccr:navigating")); window.location.assign(item.href); }}
           onReveal={revealPin}
         />
       )}
