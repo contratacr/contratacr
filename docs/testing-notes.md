@@ -1813,3 +1813,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Línea de carga (2026-12-11)
 - La línea de arriba solo aparece si la pantalla tarda más de 350 ms; si llega rápido no se ve. El toque sigue respondiendo al instante.
+
+## Fechas especiales, más ordenadas (2026-12-11)
+- Primero la lista de fechas guardadas (cuadrito de calendario, día y «No atiende» o el horario). Abajo «+ Agregar fecha especial» abre una tarjeta con fecha, «Ese día» (No atiendo / Horario distinto), horas y Cancelar / Agregar.

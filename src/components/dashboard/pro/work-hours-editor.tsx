@@ -35,6 +35,7 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
   const [newDay, setNewDay] = useState("");
   const [kind, setKind] = useState<"closed" | "hours">("closed");
   const [range, setRange] = useState<{ start: string; end: string }>(HALF_DAY);
+  const [adding, setAdding] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const lock = useRef(false);
   const today = crNow().date;
@@ -101,6 +102,7 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
       specialHours: asHours ? [...others, { date: newDay, ...range }].sort((a, b) => a.date.localeCompare(b.date)) : others,
     });
     setNewDay("");
+    setAdding(false);
   };
   const removeDate = (d: string) => change({ closedDates: state.closedDates.filter((x) => x !== d), specialHours: state.specialHours.filter((s) => s.date !== d) });
 
@@ -210,69 +212,95 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
           })}
         </ul>
 
+        {/* Special dates (owner 2026-12-11: «más ordenado, más estético»): the saved dates first, each with a calendar tile;
+            one «Agregar fecha» button opens a small card with the date, what happens that day, the hours and its actions. */}
         <div data-special-dates className="space-y-3">
           <div className="space-y-1">
             <h3 className="text-[15px] font-bold text-[#162543]">{special ? t("Fechas especiales", "Special dates") : t("Días libres y feriados", "Days off and holidays")}</h3>
             <p className="text-sm text-[#52627a]">{special
-              ? t("Para un día en particular, aunque falten semanas: no atiende o atiende en otro horario. Solo cambia esa fecha.", "For one particular day, even weeks ahead: you are off or keep different hours. Only that date changes.")
+              ? t("Un día en particular en que no atiende o atiende en otro horario. Solo cambia esa fecha.", "A particular day when you are off or keep different hours. Only that date changes.")
               : t("Esos días no aparece como disponible ni se pueden reservar citas.", "On those days you do not show as available and appointments cannot be booked.")}</p>
           </div>
-          {/* An empty date field on iPhone is a blank box with an arrow (owner 2026-12-11): it says what to do. */}
-          <span className="relative flex w-48">
-            <input type="date" aria-label={special ? t("Fecha", "Date") : t("Día libre", "Day off")} min={today} value={newDay} onChange={(e) => setNewDay(e.target.value)}
-              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field still works without it */ } }}
-              className={`${field} w-48 appearance-none ${newDay ? "" : "!text-transparent [&::-webkit-datetime-edit]:opacity-0"}`} />
-            {!newDay && (
-              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-2 text-[15px] font-semibold text-[#6b7280]">
-                <CalendarDays className="h-4 w-4" />{t("Elegir fecha", "Pick a date")}
-              </span>
-            )}
-          </span>
-          {special && (
-            <div role="radiogroup" aria-label={t("Ese día", "On that day")} className="grid grid-cols-2 gap-2">
-              {([["closed", t("No atiendo", "Day off")], ["hours", t("Horario distinto", "Different hours")]] as const).map(([value, label]) => (
-                <button key={value} type="button" role="radio" aria-checked={kind === value} onClick={() => setKind(value)}
-                  className={`min-h-11 rounded-2xl border px-2 py-2 text-center text-sm font-bold text-[#162543] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${kind === value ? "border-[#009FD9] bg-[#eef9fe]" : "border-[#d7e1ea] bg-white"}`}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-          {asHours && (
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <select aria-label={t("Ese día desde", "That day from")} className={field} value={range.start} onChange={(e) => setRange({ ...range, start: e.target.value })}>
-                  {QUARTERS.map((q) => <option key={q} value={q}>{shortTime(q)}</option>)}
-                </select>
-                <span className="text-sm text-[#52627a]">{t("a", "to")}</span>
-                <select aria-label={t("Ese día hasta", "That day until")} className={field} value={range.end} onChange={(e) => setRange({ ...range, end: e.target.value })}>
-                  {QUARTERS.slice(1).map((q) => <option key={q} value={q}>{shortTime(q)}</option>)}
-                </select>
-              </div>
-              {badRange && <p role="alert" className="text-sm font-semibold text-red-700">{t("La hora final debe ser después de la inicial.", "The end time must be after the start time.")}</p>}
-              {!halfDay && (
-                <button type="button" onClick={() => setRange(HALF_DAY)} className="inline-flex min-h-9 items-center text-sm font-semibold text-[#007fae] hover:underline">
-                  {t("Medio día: 8 am a 12 pm", "Half day: 8 am to 12 pm")}
-                </button>
-              )}
-            </div>
-          )}
-          <Button type="button" variant="secondary" disabled={!canAdd} onClick={addDate}>
-            {special ? t("Agregar fecha", "Add date") : t("Agregar día libre", "Add day off")}
-          </Button>
           {dateRows.length > 0 && (
-            <ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#e5e7eb]">
-              {dateRows.map((row) => (
-                <li key={row.date} data-closed-date={row.closed ? row.date : undefined} data-special-date={row.closed ? undefined : row.date} className="flex items-center justify-between gap-3 py-1.5 pl-3 pr-1">
-                  <span className="min-w-0">
-                    <span className="block text-sm font-bold text-[#162543]">{row.day}</span>
-                    <span className="block text-[13px] font-semibold text-[#52627a]">{row.hours}</span>
-                  </span>
-                  <button type="button" aria-label={`${t("Quitar", "Remove")} ${row.date}`} onClick={() => removeDate(row.date)}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#52627a] hover:bg-[#f4f7fa]"><X className="h-4 w-4" aria-hidden /></button>
-                </li>
-              ))}
+            <ul className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white">
+              {dateRows.map((row) => {
+                const d = new Date(`${row.date}T12:00:00Z`);
+                const month = new Intl.DateTimeFormat(en ? "en-US" : "es-CR", { month: "short", timeZone: "UTC" }).format(d).replace(".", "");
+                return (
+                  <li key={row.date} data-closed-date={row.closed ? row.date : undefined} data-special-date={row.closed ? undefined : row.date} className="flex items-center gap-3 py-2.5 pl-3 pr-1">
+                    <span aria-hidden="true" className="flex h-12 w-11 shrink-0 flex-col items-center justify-center overflow-hidden rounded-xl border border-[#d7e1ea] bg-white leading-none">
+                      <span className="w-full bg-[#eaf6fc] py-0.5 text-center text-[10px] font-extrabold uppercase tracking-wide text-[#0083b0]">{month}</span>
+                      <span className="flex flex-1 items-center text-[17px] font-extrabold text-[#162543]">{d.getUTCDate()}</span>
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block break-words text-[15px] font-bold text-[#162543]">{row.day}</span>
+                      <span className={`mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[12.5px] font-bold ${row.closed ? "bg-[#f1f3f6] text-[#52627a]" : "bg-[#e8f6ee] text-[#0f7b3f]"}`}>{row.hours}</span>
+                    </span>
+                    <button type="button" aria-label={`${t("Quitar", "Remove")} ${row.date}`} onClick={() => removeDate(row.date)}
+                      className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#52627a] hover:bg-[#f4f7fa]"><X className="h-4 w-4" aria-hidden /></button>
+                  </li>
+                );
+              })}
             </ul>
+          )}
+          {!adding ? (
+            <button type="button" data-special-add onClick={() => setAdding(true)}
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#b9d3e3] bg-white text-[15px] font-bold text-[#007fae] transition-colors hover:bg-[#f7fcff]">
+              <Plus className="h-4 w-4" aria-hidden />{special ? t("Agregar fecha especial", "Add special date") : t("Agregar día libre", "Add day off")}
+            </button>
+          ) : (
+            <div data-special-form className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-[#fbfdfe] p-4">
+              <label className="block space-y-1.5">
+                <span className="text-sm font-bold text-[#162543]">{t("Fecha", "Date")}</span>
+                {/* An empty date field on iPhone is a blank box with an arrow: it says what to do. */}
+                <span className="relative flex">
+                  <input type="date" aria-label={special ? t("Fecha", "Date") : t("Día libre", "Day off")} min={today} value={newDay} onChange={(e) => setNewDay(e.target.value)}
+                    onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field still works without it */ } }}
+                    className={`${field} w-full appearance-none ${newDay ? "" : "!text-transparent [&::-webkit-datetime-edit]:opacity-0"}`} />
+                  {!newDay && (
+                    <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-2 text-[15px] font-semibold text-[#6b7280]">
+                      <CalendarDays className="h-4 w-4" />{t("Elegir fecha", "Pick a date")}
+                    </span>
+                  )}
+                </span>
+              </label>
+              {special && (
+                <div className="space-y-1.5">
+                  <span className="text-sm font-bold text-[#162543]">{t("Ese día", "On that day")}</span>
+                  <div role="radiogroup" aria-label={t("Ese día", "On that day")} className="grid grid-cols-2 gap-1 rounded-2xl bg-[#eef2f6] p-1">
+                    {([["closed", t("No atiendo", "Day off")], ["hours", t("Horario distinto", "Different hours")]] as const).map(([value, label]) => (
+                      <button key={value} type="button" role="radio" aria-checked={kind === value} onClick={() => setKind(value)}
+                        className={`min-h-10 rounded-xl px-2 text-center text-sm font-bold transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${kind === value ? "bg-white text-[#162543] shadow-sm" : "text-[#52627a]"}`}>
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {asHours && (
+                <div className="space-y-2">
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+                    <select aria-label={t("Ese día desde", "That day from")} className={`${field} w-full`} value={range.start} onChange={(e) => setRange({ ...range, start: e.target.value })}>
+                      {QUARTERS.map((q) => <option key={q} value={q}>{shortTime(q)}</option>)}
+                    </select>
+                    <span className="text-sm text-[#52627a]">{t("a", "to")}</span>
+                    <select aria-label={t("Ese día hasta", "That day until")} className={`${field} w-full`} value={range.end} onChange={(e) => setRange({ ...range, end: e.target.value })}>
+                      {QUARTERS.slice(1).map((q) => <option key={q} value={q}>{shortTime(q)}</option>)}
+                    </select>
+                  </div>
+                  {badRange && <p role="alert" className="text-sm font-semibold text-red-700">{t("La hora final debe ser después de la inicial.", "The end time must be after the start time.")}</p>}
+                  {!halfDay && (
+                    <button type="button" onClick={() => setRange(HALF_DAY)} className="inline-flex min-h-9 items-center rounded-full border border-[#d7e1ea] bg-white px-3 text-sm font-semibold text-[#162543] hover:border-[#009FD9]">
+                      {t("Medio día: 8 am a 12 pm", "Half day: 8 am to 12 pm")}
+                    </button>
+                  )}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" variant="secondary" onClick={() => { setAdding(false); setNewDay(""); }}>{t("Cancelar", "Cancel")}</Button>
+                <Button type="button" disabled={!canAdd} onClick={addDate}>{t("Agregar", "Add")}</Button>
+              </div>
+            </div>
           )}
         </div>
       </fieldset>
