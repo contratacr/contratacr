@@ -1613,3 +1613,6 @@ Revisar:
 
 ## 2026-12-10 · Botones de «Filtros»
 - «Limpiar» y la X son redondos con una sombra suave, como en Yelp.
+
+## 2026-12-10 · Filtros: «Comodidades»
+- La sección «Opciones» de los filtros de negocios ahora se llama «Comodidades» (para llevar, reservas, etc., según la categoría).

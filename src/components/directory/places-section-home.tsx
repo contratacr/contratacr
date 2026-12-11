@@ -234,7 +234,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const panelGroups:PanelGroup[]=[
   ...menus.filter(m=>m.key!=='province'||m.active).map(m=>({key:m.key,title:groupTitles[m.key]??(m.key==='province'?t('Provincia','Province'):m.label),menu:m})),
   ...(hours.length?[{key:'hours',title:t('Horario','Opening hours'),toggles:hours}]:[]),
-  ...(()=>{const rest=toggles.filter(x=>x.key!=='open-now'&&x.key!=='open-24h');return rest.length?[{key:'options',title:t('Opciones','Options'),toggles:rest}]:[];})(),
+  ...(()=>{const rest=toggles.filter(x=>x.key!=='open-now'&&x.key!=='open-24h');return rest.length?[{key:'options',title:t('Comodidades','Amenities'),toggles:rest}]:[];})(),
  ].sort((a,b)=>PANEL_ORDER.indexOf(a.key)-PANEL_ORDER.indexOf(b.key));
  // Phones offer «Precio de un producto» only once the section has current prices in enough places (or while it is on).
  const productPrices=priceMode==='product'&&(!!(values.product||values.priceMin||values.priceMax)||await sectionHasProductPrices(section));
