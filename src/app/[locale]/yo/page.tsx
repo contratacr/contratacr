@@ -20,6 +20,8 @@ async function count(table:string,col:string,id:string,extra?:{col:string;value:
  try{
   let q=createAdminClient().from(table).select('id',{count:'exact',head:true}).eq(col,id);
   if(extra)q=q.eq(extra.col,extra.value);
+  // A business logo lives in the same table and is not a photo.
+  if(table==='dir_place_media')q=q.eq('kind','photo');
   const r=await q;return r.error?null:(r.count??0);
  }catch{return null;}
 }
@@ -36,7 +38,7 @@ async function myReviews(id:string):Promise<MyReview[]|null>{
 /** 547: the person's 12 latest place photos (any state but removed) with the place, for «Impacto · Fotos». */
 async function latestPhotos(id:string):Promise<MePhoto[]>{
  try{
-  const r=await createAdminClient().from('dir_place_media').select('id,status,dir_places(name,slug)').eq('uploader_id',id).neq('status','removed').order('created_at',{ascending:false}).limit(12);
+  const r=await createAdminClient().from('dir_place_media').select('id,status,dir_places(name,slug)').eq('uploader_id',id).eq('kind','photo').neq('status','removed').order('created_at',{ascending:false}).limit(12);
   if(r.error)return [];
   return (r.data??[]).flatMap(m=>{const p=(Array.isArray(m.dir_places)?m.dir_places[0]:m.dir_places) as {name?:string;slug?:string}|null;
    return p?.slug?[{id:m.id as string,status:(m.status==='active'?'approved':m.status) as MePhoto['status'],placeName:p.name??p.slug,slug:p.slug}]:[];});

@@ -50,8 +50,13 @@ export const placePhotoFieldsSchema=z.object({
  caption:z.string().max(200).optional(),
  review:z.enum(['0','1']).optional(),
  category:z.enum(PHOTO_CATEGORIES).optional(),
+ /** 2026-12-10: the upload is the business's logo (managers only), not a gallery photo. */
+ purpose:z.literal('logo').optional(),
 }).strict();
 export const placePhotoRemoveSchema=z.object({action:z.literal('remove'),actionId:z.string().uuid(),mediaId:z.string().uuid()}).strict();
+/** 2026-12-10: «Usar como portada». The chosen photo gets a negative `sort`, so every reader (ordered by `sort`) shows it first. */
+export const placePhotoCoverSchema=z.object({action:z.literal('cover'),mediaId:z.string().uuid()}).strict();
+export const PLACE_COVER_SORT=-1;
 export const PHOTO_FLAG_REASONS=['not_this_place','offensive','private_info','copyright','spam','other'] as const;
 export const placePhotoFlagSchema=z.object({flagId:z.string().uuid(),reason:z.enum(PHOTO_FLAG_REASONS),message:z.string().trim().max(500).optional()}).strict()
  .refine(v=>v.reason!=='other'||(v.message?.length??0)>=5,{path:['message'],message:'message_required'});

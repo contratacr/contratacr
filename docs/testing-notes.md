@@ -1640,3 +1640,10 @@ Revisar:
 - Con foto de portada, la calificación, los servicios/categoría y la zona van sobre la foto.
 - Si busca «Alajuela», el perfil dice Alajuela (como en producción).
 - La pestaña activa (Información, Servicios…) es azul claro en profesionales y negocios.
+## 2026-12-10 · Logo y portada del negocio (solo test, sin migración)
+
+- Mi panel › Negocio › Fotos (`/dashboard/negocio/fotos`): bloque «Logo». Subir (con la casilla de permiso), cambiar y quitar. El logo propio reemplaza al importado o a las iniciales en la ficha, resultados, mapa, similares e inicio. Al quitarlo vuelve el anterior. Probar con un PNG pequeño, uno ancho, uno transparente y una foto HEIC.
+- Una cuenta que no administra el negocio no puede subir logo ni cambiar la portada (403).
+- En «Sus fotos»: «Usar como portada» (no aparece en fotos de menú). La elegida queda primero en la ficha (portada en teléfono) y en la tarjeta de resultados.
+- Profesionales: Mi panel › Fotos de trabajos, bloque «Portada del perfil» (con 2 o más fotos y el directorio encendido). Mueve esa foto y su caso al primer lugar.
+- Sin probar en navegador ni contra la base.
