@@ -905,12 +905,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   })();
   const zonaDeCabecera = professional.cantonName || professional.provinceName || (professional.coverage?.country ? (enLocale ? "All Costa Rica" : "Todo Costa Rica") : "");
   // Never an action the contact strip already has (owner 2026-12-09, «no repetir»): Llamar, WhatsApp and «Solicitar
-  // cotización» live there (professional-schedule.tsx), so the tiles are Cómo llegar, Guardar and Compartir.
+  // cotización» live there (professional-schedule.tsx). Guardar and Compartir live only in the «…» (owner 2026-12-10).
   const accionesRapidas = yelpOn ? (
     <ProfileQuickActions className="mt-4 sm:col-span-3">
       <WorkplaceQuickDirections places={professional.workplaces} english={enLocale} className={QUICK_ACTION} listHref="#perfil-ubicacion" />
-      {!isOwn && <button type="button" data-quick-save aria-pressed={guardarPro.guardado} className={QUICK_ACTION} onClick={() => void guardarPro.alternar()}><Bookmark aria-hidden className={guardarPro.guardado ? "fill-current" : ""} /><span>{guardarPro.guardado ? (enLocale ? "Saved" : "Guardado") : (enLocale ? "Save" : "Guardar")}</span></button>}
-      <button type="button" data-quick-share className={QUICK_ACTION} onClick={shareProfile}><Share2 aria-hidden /><span>{tMenu("share")}</span></button>
     </ProfileQuickActions>
   ) : null;
 

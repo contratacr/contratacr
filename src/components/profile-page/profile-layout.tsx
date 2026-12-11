@@ -60,7 +60,7 @@ export const QUICK_ACTION='flex !h-auto min-h-16 !w-full min-w-0 flex-col items-
 /** Equal-width columns for however many actions exist; never scrolls sideways. Phones and tablets only. It never repeats
  *  an action of the bottom bar. */
 export function ProfileQuickActions({children,className,...data}:{children:ReactNode;className?:string}&Record<`data-${string}`,string|boolean|undefined>){
- return <div data-profile-quick-actions className={cn('grid w-full auto-cols-fr grid-flow-col gap-2 lg:hidden [&>*]:min-w-0',className)} {...data}>{children}</div>;
+ return <div data-profile-quick-actions className={cn('grid w-full auto-cols-fr grid-flow-col gap-2 empty:hidden lg:hidden [&>*]:min-w-0',className)} {...data}>{children}</div>;
 }
 
 /** The sections under the tabs: flat, split by the grey band on phones and a hairline on computers. */

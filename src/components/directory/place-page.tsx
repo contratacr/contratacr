@@ -39,8 +39,6 @@ import {placeSocialLinks,socialOfUrl} from '@/lib/directory/place-social';
 import {joinPlaceParts} from '@/lib/directory/place-address';
 import {PlaceSocialLinks,SOCIAL_ICONS} from './place-social-links';
 import {ContactRows,InfoRowBody,INFO_ROW,MapAppButtons,PROFILE_BLOCKS,PROFILE_H2,PROFILE_HEADER_FLAT,PROFILE_NAME_PHONE,PROFILE_SECTIONS,PROFILE_SIMILAR_BAND,PROFILE_TEXT,ProfileMetaLine,ProfileQuickActions,ProfileRatingLine,ProfileRatingValue,ProfileStatusLine,QUICK_ACTION,profileHeaderSpacing,shortUrl} from '@/components/profile-page/profile-layout';
-import {QuickShare} from '@/components/profile-page/quick-share';
-import {QuickSave} from '@/components/profile-page/quick-save';
 import {readableText} from '@/lib/readable-text';
 
 /**
@@ -388,15 +386,13 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  </PlaceChipRail>;
  // Phones (owner 2026-12-10): equal-width icon + label buttons under the header, only what exists. Never an action the
  // bottom bar already has (owner 2026-12-09, «no repetir»); the website and the social networks are rows of «Contacto».
+ // Guardar and Compartir live only in the «…» (owner 2026-12-10).
  const [tileCall,tileWa,tileGo]=[call,wa,go].map(x=>x&&!barActions.some(b=>b.id===x.id||b.href===x.href)?x:null);
- const roomForSave=[tileCall,tileWa,tileGo,orderAction].filter(Boolean).length<=2;
  const quickActions=<ProfileQuickActions>
   {tileCall&&<ActionButton action={tileCall} slug={place.slug} locale={locale} className={QUICK_ACTION}>{actionIcon('call','')}<span>{t('Llamar','Call')}</span></ActionButton>}
   {tileWa&&<ActionButton action={tileWa} slug={place.slug} locale={locale} className={QUICK_ACTION}><WhatsAppLogo/><span>WhatsApp</span></ActionButton>}
   {tileGo&&<ActionButton action={tileGo} slug={place.slug} locale={locale} className={QUICK_ACTION} placeName={place.name}>{actionIcon('directions','')}<span>{t('Cómo llegar','Directions')}</span></ActionButton>}
   {orderAction&&<ActionButton action={orderAction} slug={place.slug} locale={locale} className={QUICK_ACTION}>{actionIcon('order','')}<span>{orderAction.label}</span></ActionButton>}
-  {roomForSave&&viewer&&<QuickSave slug={place.slug} signedIn={viewer.signedIn} loginHref={viewer.loginHref} en={en}/>}
-  <QuickShare path={`${prefix}/negocios/${place.slug}`} title={place.name} en={en}/>
  </ProfileQuickActions>;
 
  return <main id="contenido" data-place-page={place.slug} className="mx-auto max-w-7xl px-4 pb-8 pt-4 text-[#162543] sm:px-6 lg:px-8 lg:pt-8">

@@ -1507,3 +1507,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - «Información» va igual en los dos: descripción y datos, Ubicación, Horario y «Contacto» (sitio web y redes como filas).
 - La pestaña «Casos de éxito» ahora se llama «Fotos». Las descripciones sin espacio después de las comas se ven con espacio.
 - Revisar a 390 px: un profesional con y sin fotos, uno con local y teléfono, uno con horario de atención; un negocio con foto, con horario y con redes. Probar Guardar y Compartir con sesión iniciada. En computadora debe verse casi igual que antes.
+
+## 2026-12-10 · Guardar y Compartir solo en el «…»
+- Los perfiles ya no tienen botones de Guardar y Compartir bajo el encabezado; están en el «…» de arriba.
