@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proFail,proQuery,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {connectorMutationSchema} from '@/lib/pro/integrations/workspace/api';
 import {mockDriveFiles} from '@/lib/pro/integrations/workspace/adapters';
@@ -43,6 +44,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,65536);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
   const input=connectorMutationSchema.safeParse(raw);if(!input.success)return proFail(400,'Revise los datos.');
   const body=input.data,owner=a.user.id;
+  if(body.action!=='disconnect'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(body.action==='connect')return Response.json(await startConnection(a.db,owner,body.provider,body.locale,body.view,proRequestOrigin(req)),{headers});
   if(body.action==='disconnect')return Response.json(await revokeConnection(a.db,owner,body),{headers});
   if(body.action==='send_email')return Response.json(await sendProjectEmail(a.db,owner,body),{headers});

@@ -1,6 +1,7 @@
 'use client';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {WhatsAppShare} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {UserPlus} from 'lucide-react';
 import {useAuth} from '@/hooks/use-auth';
@@ -88,7 +89,7 @@ function InviteSession({accountId,workId,compact}:{accountId:string;workId:strin
    {fresh?<div data-work-client-invite-ready className="space-y-3 rounded-xl bg-[#f3f8fb] p-3"><p className="font-semibold">{c.readyTitle}</p>{fresh.email&&<p role="status" data-transactional-email={fresh.email.mode+':'+fresh.email.status} className="text-sm font-semibold text-[#162543]">{transactionalEmailNotice(fresh.email,en,'customer')}</p>}<p className="text-sm text-[#52627a]">{fresh.email?c.readySentHint(WORK_INVITE_DEFAULT_DAYS):c.readyHint(WORK_INVITE_DEFAULT_DAYS)}</p>
     <label className="block text-sm font-semibold">{c.link}<input readOnly data-work-client-invite-link value={link} onFocus={event=>event.currentTarget.select()} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-sm font-normal"/></label>
     <label className="block text-sm font-semibold">{c.code}<input readOnly data-work-client-invite-code value={fresh.token} onFocus={event=>event.currentTarget.select()} className="mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 font-mono text-sm font-normal"/></label>
-    <div className="flex flex-wrap gap-2"><Button type="button" onClick={()=>void copyText('link',link)}>{c.copyLink}</Button><Button type="button" variant="outline" onClick={()=>void copyText('code',fresh.token)}>{c.copyCode}</Button></div>
+    <div className="flex flex-wrap gap-2"><Button type="button" onClick={()=>void copyText('link',link)}>{c.copyLink}</Button><Button type="button" variant="outline" onClick={()=>void copyText('code',fresh.token)}>{c.copyCode}</Button><WhatsAppShare text={(en?'Hello. Follow your project on ContrataCR with this link: ':'Hola. Siga su proyecto en ContrataCR con este enlace: ')+link}/></div>
     {copied&&<p role="status" className="text-sm">{c.copied}</p>}</div>
    :open&&<p data-work-client-invite-open className="text-sm text-[#52627a]">{c.pending(day(open.expiresAt,en))}</p>}
    <div className="flex flex-wrap gap-2"><Button type="button" data-work-client-invite-create variant={open||fresh?'outline':'default'} disabled={busy||!detail.canInvite} onClick={create}><UserPlus aria-hidden="true" className="h-4 w-4"/>{sending==='create'?c.inviting:open||fresh?c.newInvite:c.invite}</Button>

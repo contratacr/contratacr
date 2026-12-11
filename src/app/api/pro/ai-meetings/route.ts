@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {ProBodyError,proActor,proBoundedForm,proBoundedJson,proFail,proQuery,proRouteHeaders as headers,proSameOrigin,sniffAudio} from '@/lib/pro/route-common';
 import {AI_AUDIO_MAX_BYTES,aiAudioTypes,aiErrorCopy,baseMime,meetingConsentText} from '@/lib/pro/ai/features';
@@ -62,6 +63,8 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,131072);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
   const input=mutation.safeParse(raw);if(!input.success)return proFail(400,'Revise los datos.');
   const body=input.data;
+  // Recording and writing notes work; only the (simulated) transcription is «Próximamente».
+  if(body.action==='transcribe'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(body.action==='transcribe')return Response.json(await meetingFromRecording(a.db,a.user.id,body),{headers});
   if(body.action==='delete_recording')return Response.json(await aiRpc(a.db,'pro_ai_recording_delete',{p_actor:a.user.id,p_id:body.id}),{headers});
   return Response.json(await aiRpc(a.db,'pro_ai_meeting_save',{p_actor:a.user.id,p_input:body}),{headers});

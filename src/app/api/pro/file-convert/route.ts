@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proFail,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {libraryMemberGuard} from '@/lib/pro/company-folder-access';
@@ -36,6 +37,7 @@ export async function POST(req:Request){
   if(object.error||!object.data)return proFail(503,'No se pudo leer el archivo.');const bytes=Buffer.from(await object.data.arrayBuffer());
   if(bytes.length!==row.size_bytes||digest(bytes)!==row.sha256)return proFail(503,'El archivo almacenado no coincide.');
   let converter;try{converter=officeConverter(process.env,undefined,req.headers.get('accept-language')?.toLowerCase().startsWith('en')??false);}catch(error){return Response.json({error:'El servicio de conversión no está configurado.',reason:error instanceof ConvertError?error.code:'not_configured'},{status:409,headers});}
+  if(converter.mode==='simulated'){const soon=await proComingSoon(a.db,a.user,'La conversión a PDF estará disponible próximamente. Descargue el archivo original.');if(soon)return soon;}
   let pdf:Buffer;try{pdf=await converter.convert({name:row.name,mimeType:row.mime_type,bytes});}catch(error){return Response.json({error:'No se pudo convertir el archivo.',reason:error instanceof ConvertError?error.code:'unavailable'},{status:error instanceof ConvertError&&error.code==='invalid'?400:502,headers});}
   const base=row.name.replace(/\.[^.]+$/,'').slice(0,120),name=(converter.mode==='simulated'?`${base} (vista simulada).pdf`:`${base}.pdf`).slice(0,160);
   const common={'content-type':'application/json',cookie:req.headers.get('cookie')??'',host:req.headers.get('host')??new URL(req.url).host,origin:proRequestOrigin(req),'x-pro-expected-actor':a.user.id};

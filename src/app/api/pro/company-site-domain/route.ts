@@ -1,4 +1,5 @@
 import {randomBytes} from 'node:crypto';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {z} from 'zod';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
@@ -29,6 +30,7 @@ export async function POST(req:Request){
   let input;try{input=schema.parse(await proBoundedJson(req,2048));}catch{return proFail(400,'Revise los datos.');}
   const resolved=resolveMode('site_domain',await storedMode(a.db,a.user.id,'site_domain')),provider=resolved.mode==='mock'&&resolved.status==='ready'?domainProviderFor('mock'):null;
   if(input.action!=='revoke'&&!provider)return Response.json({error:'La conexión real de dominios no está activa. Solo se permite el modo de prueba.',reason:'not_active'},{status:409,headers});
+  if(input.action!=='revoke'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   let payload:Record<string,unknown>=input;
   if(input.action==='register'){
    if(!hostnameOk(input.hostname))return proFail(400,'Escriba un dominio válido, por ejemplo www.suempresa.cr.');

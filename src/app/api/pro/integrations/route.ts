@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {integrationMutationSchema,integrationProviders,providerConfig,providerRegistry,type IntegrationConnection} from '@/lib/pro/integrations/registry';
 import {envPresence,productionAllowed,resolveMode} from '@/lib/pro/integrations/server';
@@ -44,6 +45,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la integración.');}
   const input=integrationMutationSchema.safeParse(raw);if(!input.success)return proFail(400,'Revise la integración.');
   const body=input.data;
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   if(body.action==='save_config'){
    const schema=providerRegistry[body.provider].config,parsed=schema.safeParse(body.config);
    if(!parsed.success)return Response.json({error:'Configuración no válida: solo se guardan opciones sin secretos de este proveedor.',reason:'invalid_config'},{status:400,headers});

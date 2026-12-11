@@ -33,7 +33,7 @@ export function PaymentLinkPortal(){
   return paymentPublicViewSchema.parse(json);
  },[]);
  useEffect(()=>{const timer=setTimeout(()=>{const value=tokenFromPage();setToken(value);if(!value)return;
-  call({action:'view',token:value}).then(next=>{setView(next);if(!next.methods.includes('card'))setMethod('sinpe');}).catch(cause=>setError((cause as {status?:number}).status===404?t('Este enlace de pago no existe o ya no está disponible.','This payment link does not exist or is no longer available.'):t('No se pudo abrir el enlace. Reintente.','Could not open the link. Retry.')));},0);
+  call({action:'view',token:value}).then(next=>{setView(next);if(!next.methods.includes('card'))setMethod('sinpe');}).catch(cause=>setError((cause as {status?:number}).status===409?t('El pago en línea todavía no está disponible. No se le cobró nada: coordine el pago directamente con el profesional.','Online payment is not available yet. You were not charged: arrange the payment directly with the professional.'):(cause as {status?:number}).status===404?t('Este enlace de pago no existe o ya no está disponible.','This payment link does not exist or is no longer available.'):t('No se pudo abrir el enlace. Reintente.','Could not open the link. Retry.')));},0);
   return()=>clearTimeout(timer);},[call,t]);
  async function pay(kind:'card'|'sinpe'|'verify',extra:Record<string,unknown>){
   if(!token)return;const key=kind+JSON.stringify(extra);if(attempt.current?.key!==key)attempt.current={key,id:crypto.randomUUID()};

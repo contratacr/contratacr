@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {ProModal as Modal} from '@/components/pro/modal';
@@ -29,7 +30,10 @@ function PaymentLinkQr({url}:{url:string}){
 }
 export type PaymentLinkTarget={target:'invoice';draftId:string}|{target:'installment';planId:string;planRevision:number;seq:number;amountCents:number};
 const statusStyle:Record<string,string>={active:'bg-[#eaf7fb] text-[#00668a]',paid:'bg-[#e7f5ec] text-[#1d5b33]',cancelled:'bg-[#eef2f6] text-[#38485f]',expired:'bg-[#fff6e0] text-[#7a4b00]'};
-export function PaymentLinkPanel({scope,disabled=false}:{scope:PaymentLinkTarget;disabled?:boolean}){
+export function PaymentLinkPanel(props:Parameters<typeof PaymentLinkPanelTool>[0]){
+ return <ComingSoonGate feature="payment-link" title={{es:'Cobro en línea',en:'Online payment'}} text={{es:'Todavía no se puede cobrar con tarjeta ni confirmar un SINPE desde Pro. Cobre como siempre (SINPE, transferencia o efectivo) y anote el pago recibido en «Pagos».',en:'Card payments and SINPE confirmation are not available in Pro yet. Get paid as usual (SINPE, transfer or cash) and record the payment in “Payments”.'}}><PaymentLinkPanelTool {...props}/></ComingSoonGate>;
+}
+function PaymentLinkPanelTool({scope,disabled=false}:{scope:PaymentLinkTarget;disabled?:boolean}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();
  const [data,setData]=useState<PaymentLinksRead|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [methods,setMethods]=useState<('card'|'sinpe')[]>(['card','sinpe']),[days,setDays]=useState(7),[created,setCreated]=useState<{url:string;id:string}|null>(null),[copied,setCopied]=useState(false);

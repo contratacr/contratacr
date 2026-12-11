@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {ProComingSoon,useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -19,6 +20,12 @@ type Read={mode:string;modeStatus:string;connected:boolean;mapping:AccountingMap
 type Conn={provider:string;status:string;mode:string;revision:number;accountEmail:string|null;realmId:string|null};
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 export function CompanyAccounting(){
+ const tester=useProInternalTester();
+ if(tester===null)return null;
+ if(tester)return <CompanyAccountingTool/>;
+ return <div data-company-accounting className="min-w-0 space-y-4"><ProComingSoon feature="quickbooks" title={{es:'Conexión con QuickBooks',en:'QuickBooks connection'}} text={{es:'Mientras tanto descargue sus facturas, pagos y clientes en CSV para su contador.',en:'Meanwhile download your invoices, payments and customers as CSV for your accountant.'}}/><CsvExport scope="all"/></div>;
+}
+function CompanyAccountingTool(){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog(),params=useProSearchParams();
  const [data,setData]=useState<Read|null>(null),[conn,setConn]=useState<Conn|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const seq=useRef(0);

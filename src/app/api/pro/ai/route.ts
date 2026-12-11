@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {ProBodyError,proActor,proBoundedForm,proBoundedJson,proFail,proQuery,proRouteHeaders as headers,proSameOrigin,sniffAudio,sniffImage} from '@/lib/pro/route-common';
 import {AI_AUDIO_MAX_BYTES,AI_IMAGE_MAX_BYTES,aiAudioTypes,aiErrorCopy,aiImageTypes,aiJsonMutationSchema,baseMime} from '@/lib/pro/ai/features';
@@ -29,6 +30,7 @@ export async function POST(req:Request){
  try{
   const a=await proActor(req);if(a.error)return a.error;
   const limited=await enforceRateLimit(req,'ai-'+a.user.id,40,60000);if(limited)return limited;
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   const type=req.headers.get('content-type')?.toLowerCase()??'';
   if(type.startsWith('multipart/form-data')){
    // Post-security fixes: the body is read as a stream with a hard cap (Content-Length is only a hint), one file,

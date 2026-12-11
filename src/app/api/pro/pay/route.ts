@@ -1,4 +1,5 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {proIsInternalTester} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {proBoundedJson,proRequestOrigin,proSameOrigin} from '@/lib/pro/route-common';
 import {paymentPublicSchema,paymentPublicViewSchema,sinpeCodeFrom} from '@/lib/pro/integrations/payments/api';
@@ -28,6 +29,11 @@ export async function POST(req:Request){
  const perLink=await enforceRateLimitKey('pay-link:'+hash.slice(0,32),input.action==='view'?60:10,60000);if(perLink){for(const [k,v] of Object.entries(headers))perLink.headers.set(k,v);return perLink;}
  try{
   const db=createAdminClient();
+  // «Próximamente»: the payment page is a simulation, so a link of a real business neither opens nor books anything
+  // (also links created before this gate).
+  const link=await db.from('pro_payment_links').select('owner_id').eq('token_hash',hash).maybeSingle();
+  if(link.error)throw Error('payment link owner');
+  if(link.data&&!await proIsInternalTester(db,{id:link.data.owner_id as string}))return fail(409,'coming_soon','El pago en línea todavía no está disponible. No se le cobró nada: coordine el pago directamente con el profesional.');
   const current=await view(db,hash);
   if(!current)return fail(404,'unknown','Este enlace de pago no existe o ya no está disponible.');
   if(input.action==='view')return Response.json(current,{headers});

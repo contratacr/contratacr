@@ -1,5 +1,6 @@
 'use client';
 import {templatePartCount} from '@/lib/pro/template-parts';
+import {ComingSoonGate,useProInternalTester} from './coming-soon-gate';
 import {DocumentBrandingSettings} from './document-branding';
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {EinvoiceGate} from './einvoice-gate';
@@ -84,6 +85,8 @@ const groups:{label:Copy;items:CompanyView[]}[]=[
  {label:{es:'Ayuda',en:'Help'},items:['ayuda','formacion','soporte']},
  {label:{es:'Configuración',en:'Settings'},items:['facturacion','integraciones','conectores','automatizacion','reuniones','contabilidad','cobros','documentos']},
 ];
+/** Views closed as «Próximamente»: their description would promise what is not there yet. */
+const comingSoonViews:CompanyView[]=['correo','anuncios','integraciones','conectores','automatizacion','contabilidad','cobros'];
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5';
 const linkButton='inline-flex min-h-11 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-semibold text-[#007aa0] hover:bg-[#f3f8fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008bb5]';
 
@@ -91,7 +94,7 @@ const linkButton='inline-flex min-h-11 items-center justify-center rounded-full 
 let pendingImport:CompanyView|null=null;
 function openImport(view:CompanyView){pendingImport=view;navigatePro('pro_company',{empresa:view});}
 export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null;disabled?:boolean}){
- const en=useLocale()==='en',params=useProSearchParams(),{user}=useAuth();
+ const en=useLocale()==='en',params=useProSearchParams(),{user}=useAuth(),tester=useProInternalTester();
  const requested=params.get('empresa')||'contactos',view:CompanyView=(companyViews as readonly string[]).includes(requested)?requested as CompanyView:'contactos';
  const l=(copy:Copy)=>en?copy.en:copy.es;
  const go=(next:CompanyView)=>{if(next!==view)navigatePro('pro_company',{empresa:next});};
@@ -106,7 +109,7 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
   </nav>
   <label className="block text-sm font-semibold sm:hidden">{en?'Company section':'Sección de Empresa'}<select disabled={disabled} aria-label={en?'Company section':'Sección de Empresa'} value={view} onChange={event=>go(event.target.value as CompanyView)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-base">{groups.map(group=><optgroup key={group.label.es} label={l(group.label)}>{group.items.map(item=><option key={item} value={item}>{l(views[item].label)}</option>)}</optgroup>)}</select></label>
   <section aria-labelledby="company-view-title" className="min-w-0 space-y-4">
-   <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 id="company-view-title" className="text-xl font-bold text-[#162543]">{l(meta.title)}</h2>{view!=='contactos'&&view!=='articulos'&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
+   <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 id="company-view-title" className="text-xl font-bold text-[#162543]">{l(meta.title)}</h2>{view!=='contactos'&&view!=='articulos'&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
    {view==='contactos'&&user&&<CatalogWorkspace key={user.id+':clients'} kind="clients"/>}
    {view==='articulos'&&user&&<CatalogWorkspace key={user.id+':products'} kind="products"/>}
    {view==='proveedores'&&<CompanyVendors/>}
@@ -117,15 +120,15 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='perfil'&&<CompanyProfile slug={profileSlug}/>}
    {view==='formulario'&&<CompanyContactForm slug={profileSlug}/>}
    {view==='sitio'&&user&&<CompanySite key={user.id}/>}
-   {view==='correo'&&user&&<CompanyMarketing key={user.id}/>}
+   {view==='correo'&&user&&<ComingSoonGate feature="campaigns" title={{es:'Correo masivo',en:'Email campaigns'}} text={{es:'Mientras tanto puede compartir sus promociones y el enlace de su perfil por WhatsApp.',en:'Meanwhile you can share your offers and your profile link on WhatsApp.'}}><CompanyMarketing key={user.id}/></ComingSoonGate>}
    {view==='insights'&&user&&<CompanyInsights key={user.id}/>}
-   {view==='anuncios'&&user&&<CompanyAdBuilder key={user.id}/>}
-   {view==='integraciones'&&user&&<CompanyIntegrations key={user.id}/>}
-   {view==='conectores'&&user&&<CompanyConnectors key={user.id}/>}
-   {view==='automatizacion'&&user&&<CompanyAutomation key={user.id}/>}
-   {view==='reuniones'&&user&&<div className="space-y-5"><CompanyMeetings key={user.id}/><MeetingTypes key={user.id+':types'}/></div>}
+   {view==='anuncios'&&user&&<ComingSoonGate feature="ad-builder" title={{es:'Anuncios en Meta y Google',en:'Meta and Google ads'}} text={{es:'Mientras tanto cree sus anuncios directamente en Meta o Google y mida los resultados en «Resultados de marketing».',en:'Meanwhile create your ads directly in Meta or Google and measure them in “Marketing insights”.'}}><CompanyAdBuilder key={user.id}/></ComingSoonGate>}
+   {view==='integraciones'&&user&&<ComingSoonGate feature="integrations" title={{es:'Integraciones',en:'Integrations'}} text={{es:'Todavía no se conectan Hacienda, cobros en línea, firma electrónica ni inteligencia artificial. Puede crear e imprimir facturas y anotar los pagos que reciba.',en:'Hacienda, online payments, e-signature and AI are not connected yet. You can create and print invoices and record the payments you receive.'}}><CompanyIntegrations key={user.id}/></ComingSoonGate>}
+   {view==='conectores'&&user&&<ComingSoonGate feature="connectors" title={{es:'Google y Microsoft',en:'Google and Microsoft'}} text={{es:'Pronto podrá conectar su correo, calendario y archivos. Mientras tanto sus citas y archivos se manejan aquí en Pro.',en:'Soon you will connect your email, calendar and files. Meanwhile your appointments and files are managed here in Pro.'}}><CompanyConnectors key={user.id}/></ComingSoonGate>}
+   {view==='automatizacion'&&user&&<ComingSoonGate feature="automation" title={{es:'Automatización con otras herramientas',en:'Automation with other tools'}} text={{es:'Mientras tanto puede exportar su información en CSV.',en:'Meanwhile you can export your information as CSV.'}}><CompanyAutomation key={user.id}/></ComingSoonGate>}
+   {view==='reuniones'&&user&&<div className="space-y-5"><ComingSoonGate feature="video-meetings" title={{es:'Reuniones por video',en:'Video meetings'}} text={{es:'Mientras tanto cree la reunión en Zoom, Meet o WhatsApp y envíe el enlace a su cliente.',en:'Meanwhile create the meeting in Zoom, Meet or WhatsApp and send the link to your customer.'}}><CompanyMeetings key={user.id}/></ComingSoonGate><MeetingTypes key={user.id+':types'}/></div>}
    {view==='contabilidad'&&user&&<CompanyAccounting key={user.id}/>}
-   {view==='cobros'&&user&&<PaymentReconciliation key={user.id}/>}
+   {view==='cobros'&&user&&<ComingSoonGate feature="online-payments" title={{es:'Cobros en línea',en:'Online payments'}} text={{es:'Mientras tanto anote en «Pagos» lo que reciba por SINPE, transferencia o efectivo.',en:'Meanwhile record in “Payments” what you receive by SINPE, transfer or cash.'}}><PaymentReconciliation key={user.id}/></ComingSoonGate>}
    {view==='documentos'&&user&&<DocumentBrandingSettings key={user.id}/>}
    {view==='facturacion'&&user&&<EinvoiceGate><CompanyEinvoice key={user.id}/></EinvoiceGate>}
    {view==='casos'&&user&&<CompanyPortfolio key={user.id}/>}

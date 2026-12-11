@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
+import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -171,8 +172,9 @@ let tickerActive=false;
  * window atomically, so this is safe with several tabs or devices).
  */
 export function CalendarAutoSyncTicker(){
+ const tester=useProInternalTester();
  useEffect(()=>{
-  if(tickerActive)return;tickerActive=true;let timer:ReturnType<typeof setInterval>|null=null,alive=true;
+  if(!tester||tickerActive)return;tickerActive=true;let timer:ReturnType<typeof setInterval>|null=null,alive=true;
   // Round 7B: leaving the page (in-app or a document load) cancelled the settings
   // read mid-flight, which WebKit reports as a console error. Abort it ourselves.
   const reads=new AbortController(),leave=()=>reads.abort();window.addEventListener('pagehide',leave);window.addEventListener('beforeunload',leave);
@@ -182,6 +184,6 @@ export function CalendarAutoSyncTicker(){
     if(body.settings.some(row=>row.intervalMinutes>0)){tick();timer=setInterval(tick,60000);}}catch{/* not a Pro account or offline */}
   },4000);
   return()=>{alive=false;tickerActive=false;reads.abort();window.removeEventListener('pagehide',leave);window.removeEventListener('beforeunload',leave);clearTimeout(start);if(timer)clearInterval(timer);};
- },[]);
+ },[tester]);
  return null;
 }

@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proFail,proQuery,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {esignMutationSchema,esignQuerySchema} from '@/lib/pro/integrations/esign/api';
 import {cancelRequest,createAndSend,EsignError,esignMode,esignRpc,mockSignerToken,mockSignerUrl,retrySend,type EsignRequest} from '@/lib/pro/integrations/esign/service';
@@ -32,6 +33,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,8192);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la solicitud de firma.');}
   const input=esignMutationSchema.safeParse(raw);if(!input.success)return proFail(400,'Revise la solicitud de firma.');
   const body=input.data,origin=proRequestOrigin(req);
+  if(body.action!=='cancel'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   const result=body.action==='create'?await createAndSend(a.db,a.user.id,body,origin):body.action==='cancel'?await cancelRequest(a.db,a.user.id,body):await retrySend(a.db,a.user.id,body.id,origin);
   const {snapshot:_snapshot,...visible}=result as EsignRequest;void _snapshot;
   return Response.json(visible,{headers});

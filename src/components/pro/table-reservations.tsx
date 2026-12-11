@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useProInternalTester} from './coming-soon-gate';
 import {featureReasonText,RESERVATION_STATUS_LABELS,type OwnerReservation,type OwnerReservationDay,type ReservationSettings} from '@/lib/directory/place-features';
 import {ClaimPlaceNextStep,EditionNextStep} from '@/components/pro/place-next-step';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
@@ -25,6 +26,7 @@ const addDays=(d:string,n:number)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDat
 export function TableReservations({locale,expectedActor,endpoint='/api/pro/table-reservations'}:{locale:string;expectedActor:string;endpoint?:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,pick=(p:[string,string])=>p[en?1:0];
  const [places,setPlaces]=useState<Place[]|null>(null),[placeId,setPlaceId]=useState(''),[day,setDay]=useState(''),[data,setData]=useState<OwnerReservationDay|null>(null);
+ const tester=useProInternalTester();
  const [off,setOff]=useState<string|null>(null),[msg,setMsg]=useState<{ok:boolean;text:string}|null>(null),[busy,setBusy]=useState<string|null>(null),[nonce,setNonce]=useState(0);
  const actions=useRef(new Map<string,{id:string;body:string}>());
  const headers=useCallback((json=false)=>({...(json?{'content-type':'application/json'}:{}),'accept-language':en?'en':'es','x-pro-expected-actor':expectedActor}),[en,expectedActor]);
@@ -46,7 +48,7 @@ export function TableReservations({locale,expectedActor,endpoint='/api/pro/table
    const j=await r.json().catch(()=>({})) as {reason?:string;code?:string;notice?:{kind:string;channel:string}|null};
    actions.current.delete(key);setNonce(n=>n+1);
    if(!r.ok){setMsg({ok:false,text:featureReasonText(r.status===409&&!j.reason?'reload':j.reason??j.code,en)});return false;}
-   setMsg({ok:true,text:j.notice?t(`Guardado. Aviso simulado al cliente por ${j.notice.channel==='email'?'correo':'SMS'} (no se envía nada real en esta versión).`,`Saved. Simulated notice to the customer by ${j.notice.channel==='email'?'e-mail':'SMS'} (nothing real is sent in this build).`):t('Guardado.','Saved.')});
+   setMsg({ok:true,text:j.notice&&!tester?t('Guardado. El aviso automático al cliente llega próximamente: avísele por WhatsApp o llamada.','Saved. Automatic customer notices are coming soon: let them know by WhatsApp or phone.'):j.notice?t(`Guardado. Aviso simulado al cliente por ${j.notice.channel==='email'?'correo':'SMS'} (no se envía nada real en esta versión).`,`Saved. Simulated notice to the customer by ${j.notice.channel==='email'?'e-mail':'SMS'} (nothing real is sent in this build).`):t('Guardado.','Saved.')});
    return true;
   }catch{setMsg({ok:false,text:featureReasonText('unavailable',en)});return false;}finally{setBusy(null);}
  };

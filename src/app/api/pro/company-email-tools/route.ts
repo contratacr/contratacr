@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
 import {emailTemplateSchema,emailToolsMutationSchema,inboxMessageSchema} from '@/lib/pro/email-tools';
@@ -42,6 +43,7 @@ export async function POST(req:Request){
    if(r.error){if(r.error.code==='P0002')return proFail(404,'La plantilla ya no está disponible.');return proDbError(r.error,'La plantilla cambió. Actualice antes de archivar.');}
    return Response.json({template:emailTemplateSchema.parse(r.data)},{headers});
   }
+  if(input.action==='inbox_sync'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(input.action==='inbox_sync')return Response.json(await syncInbox(a.db,a.user.id,input.provider),{headers});
   const r=await a.db.rpc('pro_inbox_link',{p_actor:a.user.id,p_provider:input.provider,p_remote:input.remoteId,p_work:input.workId});
   if(r.error){if(r.error.code==='P0002')return proFail(404,'El mensaje o el trabajo ya no está disponible.');return proDbError(r.error,'No se pudo vincular el mensaje.');}

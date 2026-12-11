@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {adBuildMutationSchema,simulateMetrics,type AdBuild} from '@/lib/pro/ad-builder';
 import {adPublisherFor} from '@/lib/pro/integrations/ads/publisher';
@@ -24,6 +25,7 @@ export async function POST(req:Request){
   const a=await proActor(req);if(a.error)return a.error;
   const limited=await enforceRateLimit(req,'company-ad-builder-'+a.user.id,60,60000);if(limited)return limited;
   let input;try{input=adBuildMutationSchema.parse(await proBoundedJson(req,8192));}catch{return proFail(400,'Revise los datos.');}
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   let payload:Record<string,unknown>=input;
   if(input.action==='publish_sandbox'||input.action==='simulate'){
    const read=await a.db.rpc('pro_adb_read',{p_actor:a.user.id});if(read.error)return proDbError(read.error,'Los datos cambiaron.');

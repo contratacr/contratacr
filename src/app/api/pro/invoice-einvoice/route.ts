@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proAccountRateLimit,proActor,proBoundedJson,proFail,proInternalFinanceDenied,proQuery,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {sendTransactionalEmail,settleTransactionalEmail,transactionalBusinessName,transactionalEmailLocaleOf} from '@/lib/pro/transactional-email';
 import {einvoicePipelineMutationSchema,einvoicePipelineReadSchema,einvoiceReceiverReadSchema} from '@/lib/pro/integrations/hacienda/api';
@@ -56,6 +57,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,16384);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
   const input=einvoicePipelineMutationSchema.safeParse(raw);if(!input.success)return Response.json({error:input.error.issues[0]?.message||'Revise los datos.',reason:'invalid'},{status:400,headers});
   const body=input.data;
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   if(body.action==='emit'){
    const doc=await emitFromDraft(a.db,a.user.id,body);
    // Same receiver notice as /api/pro/einvoice (mock outbox by default, idempotent per document, never blocks).

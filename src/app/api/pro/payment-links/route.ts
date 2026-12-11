@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proFail,proQuery,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {paymentLinkMutationSchema,paymentLinksReadSchema,reconciliationSchema} from '@/lib/pro/integrations/payments/api';
@@ -27,7 +28,7 @@ export async function GET(req:Request){
  try{
   const a=await proActor(req);if(a.error)return a.error;const raw=proQuery(req);if(!raw)return proFail(400,'Consulta inválida.');
   const recon=reconQuery.safeParse(raw);
-  if(recon.success){await retryDueWebhooks(a.db,a.user.id);return Response.json(reconciliationSchema.parse(await payRpc(a.db,'pro_payment_reconciliation',{p_actor:a.user.id,p_filter:recon.data.filter??'all'})),{headers});}
+  if(recon.success){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;await retryDueWebhooks(a.db,a.user.id);return Response.json(reconciliationSchema.parse(await payRpc(a.db,'pro_payment_reconciliation',{p_actor:a.user.id,p_filter:recon.data.filter??'all'})),{headers});}
   const draft=draftQuery.safeParse(raw),plan=planQuery.safeParse(raw);if(!draft.success&&!plan.success)return proFail(400,'Consulta inválida.');
   const data=await payRpc<Record<string,unknown>|null>(a.db,'pro_payment_links_read',{p_actor:a.user.id,p_scope:draft.success?{draftId:draft.data.draftId}:{planId:plan.success?plan.data.planId:null}});
   if(!data)return proFail(404,'No encontrado.');
@@ -43,6 +44,8 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,4096);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
   const input=paymentLinkMutationSchema.safeParse(raw);if(!input.success)return proFail(400,'Revise los datos del enlace.');
   const body=input.data,origin=proRequestOrigin(req);
+  // «Próximamente»: online payments are simulated. Cancelling an existing link stays possible.
+  if(body.action!=='cancel'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(body.action==='create'){
    const mode=await paymentsMode(a.db,a.user.id);
    if(mode.status!=='ready')throw new PaymentError(mode.status==='production_refused'?403:409,mode.status,'not ready');

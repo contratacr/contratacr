@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {scheduleSchema,type NotifyChannel,type NotifySchedule} from '@/lib/pro/notification-adapters';
@@ -8,6 +9,9 @@ import {scheduleSchema,type NotifyChannel,type NotifySchedule} from '@/lib/pro/n
 const control='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 const hours=Array.from({length:24},(_,h)=>String(h).padStart(2,'0')+':00');
 export function NotificationSchedule(){
+ return <ComingSoonGate feature="digest" title={{es:'Resumen por correo, WhatsApp y push',en:'Digest by e-mail, WhatsApp and push'}} text={{es:'Mientras tanto todos sus avisos aparecen aquí, dentro de la app.',en:'Meanwhile all your notifications appear here, inside the app.'}}><NotificationScheduleTool/></ComingSoonGate>;
+}
+function NotificationScheduleTool(){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [saved,setSaved]=useState<NotifySchedule|null>(null),[draft,setDraft]=useState<NotifySchedule|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[failed,setFailed]=useState(false);
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch('/api/pro/notification-schedule',{cache:'no-store'});if(!r.ok)throw Error();const body=scheduleSchema.parse(await r.json());setSaved(body);setDraft(old=>old&&old.revision===body.revision?old:body);}catch{setFailed(true);}},[]);

@@ -1655,3 +1655,19 @@ Revisar:
 - «Cerrar sesión» / «Salir» en los menús con círculo rojo.
 - Revisar en celular y computadora: filas centradas, sin texto cortado y sin crecer mucho.
 - Sin cambios: botones, barras de abajo y de arriba, buscadores, chips, flechas, portada y asistente.
+## 2026-12-10 · Pro sin simulaciones: «Próximamente»
+Con una cuenta normal (y con la demo) debe verse «Próximamente» y el servidor rechaza la acción. Las cuentas internas @contratacr.test siguen viendo todo para probar.
+
+- Cobro en línea (factura, cuota, conciliación y enlaces ya creados: la página de pago no cobra ni marca nada). Anotar un pago recibido sigue funcionando.
+- Firma electrónica (también enlaces de firma ya creados).
+- Integraciones, Google/Microsoft, correo de proyecto, importar desde Drive, QuickBooks (la descarga CSV sí funciona).
+- IA: sugerencias, leer comprobantes y planos, transcribir reuniones (grabar y escribir notas sí funciona).
+- Correo masivo, constructor de anuncios, automatización, reuniones por video, dominio propio, convertir a PDF, leer un enlace pegado de producto (el marcador del navegador sí funciona).
+- Factura electrónica (ahora también la rechaza el servidor).
+- Envío por correo de facturas: queda «Mostrar en la cuenta del cliente» y «Enviar por WhatsApp». Recordatorios de cuotas: «Recordar por WhatsApp». Invitaciones de equipo y de proyecto: copiar enlace o WhatsApp.
+- Avisos por correo, WhatsApp, push y resumen diario; recordatorios de citas.
+- Clima de ejemplo en la bitácora: ya no aparece.
+- Reservas de mesa: pide avisar al cliente por WhatsApp o llamada.
+- Escaneo de habitación en USDZ binario (inventaba un cuarto): «Próximamente»; JSON y OBJ sí funcionan.
+- Cotización compartida: ahora también tiene «Enviar por WhatsApp».
+- Ayuda de Pro: los artículos de funciones no disponibles dicen «Próximamente».

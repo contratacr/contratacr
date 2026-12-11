@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proAccountRateLimit,proActor,proBoundedJson,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
 import {productionAllowed} from '@/lib/pro/integrations/server';
@@ -49,6 +50,7 @@ export async function POST(req:Request){
   if(!parsed.success)return fail(400,'Revise los datos: usuario, contraseña, llave criptográfica (.p12 de hasta 64 KB) y PIN.','invalid');
   const body=parsed.data;
   // Removing is always allowed (also production credentials stored before the production flag was turned off).
+  if(body.action!=='delete'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(body.action==='delete')return Response.json({credentials:await deleteCredentials(a.db,a.user.id,body.environment)},{headers});
   if(body.environment==='production'&&!productionAllowed())return fail(403,'Producción no está habilitada en este servidor.','production_refused');
   if(!credentialsKeyPresent())return fail(503,'El servidor todavía no puede guardar credenciales de forma segura (falta su llave de cifrado). Avise a soporte de ContrataCR.','credentials_key_missing');

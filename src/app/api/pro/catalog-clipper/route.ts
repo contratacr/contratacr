@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {clipMetadataSchema,clipperUrlSchema} from '@/lib/pro/integrations/clipper/parse';
@@ -36,6 +37,8 @@ export async function POST(req:Request){
    if(result.error)return proDbError(result.error,'Ese enlace ya se agregó.');
    return Response.json(result.data,{headers});
   }
+  // The server reader returns sample data; reading from the person's own browser («import») is real and stays.
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   const read=await readProductLink(a.db,a.user.id,input.url);
   if(!read.result.ok)return Response.json({error:read.result.reason==='robots'?'Ese sitio no permite leer la página (robots.txt).':read.result.reason==='no_data'?'La página no publica datos de producto (Open Graph / schema.org).':'No se pudo leer la página.',reason:read.result.reason,mode:read.mode},{status:422,headers});
   const result=await a.db.rpc('pro_clip_create',{p_actor:a.user.id,p_input:{actionId:input.actionId,id:input.id,url:input.url,host:new URL(input.url).hostname,source:input.source,mode:read.mode,metadata:read.result.metadata}});

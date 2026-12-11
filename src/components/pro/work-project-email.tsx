@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -14,7 +15,10 @@ import {Composer} from './company-connectors';
 type Composed=Parameters<typeof Composer>[0]['data'];
 type Mail={id:string;status:string;to:string[];subject:string;workId:string|null;createdAt:string};
 type Received={provider:string;remoteId:string;fromEmail:string;fromName:string|null;subject:string;snippet:string;receivedAt:string};
-export function WorkProjectEmail({workId}:{workId:string}){
+export function WorkProjectEmail(props:Parameters<typeof WorkProjectEmailTool>[0]){
+ return <ComingSoonGate feature="project-email" title={{es:'Correo de proyecto',en:'Project email'}} text={{es:'Pronto podrá escribir desde aquí con su cuenta de Google o Microsoft. Mientras tanto escriba a su cliente desde su correo o por WhatsApp.',en:'Soon you will write from here with your Google or Microsoft account. Meanwhile write to your customer from your own e-mail or WhatsApp.'}}><WorkProjectEmailTool {...props}/></ComingSoonGate>;
+}
+function WorkProjectEmailTool({workId}:{workId:string}){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();
  const [data,setData]=useState<Composed|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [received,setReceived]=useState<Received[]>([]),seq=useRef(0);

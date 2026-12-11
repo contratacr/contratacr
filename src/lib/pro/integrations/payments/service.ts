@@ -1,4 +1,5 @@
 import 'server-only';
+import {proIsInternalTester} from '../../coming-soon-server';
 import {createHash} from 'node:crypto';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import {BidPortalConfigError,bidPortalHash} from '@/lib/pro/bid-portal-server';
@@ -50,6 +51,8 @@ export async function receiveMockEvent(db:Db,body:string,signature:string|null):
  const owner=await payRpc<{ownerId:string;mode:string}|null>(db,'pro_payment_attempt_by_ref',{p_provider:'tilopay',p_ref:event.processorRef});
  // Mock events can only ever touch attempts made in mock mode.
  if(owner&&owner.mode!=='mock'){await db.rpc('pro_integration_webhook_reject',{p_provider:'tilopay',p_reason:'mock_event_for_real_attempt'});return {status:403,body:{status:'rejected',reason:'mode'}};}
+ // «Próximamente»: the mock secret is public, so a simulated event never books money for a real business.
+ if(owner&&!await proIsInternalTester(db,{id:owner.ownerId}))return {status:403,body:{status:'rejected',reason:'coming_soon'}};
  const inbox=await payRpc<{id:string;duplicate:boolean;status:string}>(db,'pro_integration_webhook_receive',{p_provider:'tilopay',p_mode:'mock',p_event_id:event.id,p_event_type:event.type,p_owner:owner?.ownerId??null,p_payload:redact(event)});
  if(inbox.duplicate&&(inbox.status==='processed'||inbox.status==='ignored'))return {status:200,body:{status:inbox.status,duplicate:true}};
  return applyInbox(db,inbox.id,inbox.duplicate);

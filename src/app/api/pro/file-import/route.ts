@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proDbError,proFail,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {libraryMemberGuard} from '@/lib/pro/company-folder-access';
 import {ImportAdapterError,driveImportAdapter,importInputSchema,importResultSchema,importStateSchema,type ImportReason} from '@/lib/pro/file-import';
@@ -19,6 +20,7 @@ export async function GET(req:Request){
   const a=await proActor(req);if(a.error)return a.error;
   const denied=await libraryMemberGuard(a.db,a.user.id,{ownerOnly:true});if(denied)return denied;
   const made=adapterOr(()=>driveImportAdapter());const mode=process.env.PRO_DRIVE_IMPORT_MODE==='live'?'live' as const:'sandbox' as const;
+  if(mode==='sandbox'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   const recent=await a.db.rpc('pro_file_transfers_read',{p_actor:a.user.id,p_kind:'import',p_limit:20});if(recent.error)return proDbError(recent.error,'El historial cambió.');
   let candidates:Awaited<ReturnType<ReturnType<typeof driveImportAdapter>['list']>>=[],configured=!made.error;
   if(made.adapter){try{candidates=await made.adapter.list();}catch(error){configured=!(error instanceof ImportAdapterError&&error.code==='not_configured');if(!(error instanceof ImportAdapterError))throw error;return Response.json({error:'La unidad no respondió.',reason:error.code},{status:error.code==='not_configured'?409:502,headers});}}
@@ -35,6 +37,7 @@ export async function POST(req:Request){
   const denied=await libraryMemberGuard(a.db,a.user.id,input.folderId?{folders:[input.folderId],level:'edit'}:{ownerOnly:true});if(denied)return denied;
   if(input.folderId){const f=await a.db.from('pro_company_folders').select('id').eq('owner_id',a.user.id).eq('id',input.folderId).eq('archived',false).maybeSingle();if(f.error)return proFail(503,'No se pudo comprobar la carpeta.');if(!f.data)return proFail(404,'Carpeta no disponible.');}
   const made=adapterOr(()=>driveImportAdapter());if(made.error||!made.adapter)return Response.json({error:'La conexión con la unidad no está configurada.',reason:made.error??'not_configured'},{status:409,headers});
+  if(made.adapter.mode==='sandbox'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   const adapter=made.adapter,results:Array<{externalId:string;name:string;ok:boolean;fileId:string|null;reason:ImportReason|null;replayed:boolean}>=[];
   const record=async(externalId:string,name:string,ids:{fileId:string},ok:boolean,reason:ImportReason|null,file?:{sizeBytes:number;sha256:string})=>{
    // Transient failures leave no receipt: the same batch can be retried and recorded as what it finally was.

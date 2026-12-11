@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proDbError,proFail,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {marketingMutationSchema} from '@/lib/pro/marketing';
 import {resolveMode,storedMode} from '@/lib/pro/integrations/server';
@@ -23,6 +24,7 @@ export async function POST(req:Request){
   const a=await proActor(req);if(a.error)return a.error;
   const limited=await enforceRateLimit(req,'marketing-'+a.user.id,60,60000);if(limited)return limited;
   let input;try{input=marketingMutationSchema.parse(await proBoundedJson(req,32*1024));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   const current=await mode(a.db,a.user.id);
   const sends=['test_send','campaign_send_now','draft_decide','run_due'].includes(input.action);
   if(sends&&!current)return Response.json({error:'El correo de campañas está desactivado o le faltan claves en el servidor.',reason:'provider_unavailable'},{status:409,headers});

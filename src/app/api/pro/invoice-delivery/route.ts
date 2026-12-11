@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proCustomerReader,proDbError,proFail,proQuery,proRouteHeaders,proSameOrigin} from '@/lib/pro/route-common';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -38,6 +39,7 @@ export async function POST(req:Request){
   let input;try{input=invoiceDeliveryMutationSchema.parse(await proBoundedJson(req,2048));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la solicitud.');}
   let emailRef:string|null=null;
   if(input.action==='send'&&input.email){
+   const soon=await proComingSoon(a.db,a.user,'El envío por correo estará disponible próximamente. Envíe la factura en PDF o por WhatsApp.');if(soon)return soon;
    const current=await a.db.rpc('pro_invoice_delivery_read',{p_actor:a.user.id,p_draft:input.draftId});
    if(current.error)return proDbError(current.error,conflict);
    const parsed=invoiceDeliverySchema.safeParse(current.data);

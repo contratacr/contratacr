@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {accountingMutationSchema,mappingGaps,type Sources} from '@/lib/pro/integrations/accounting/model';
 import {quickbooksFor,resolveQuickbooks,simulateRemoteEdit,syncQuickbooks,type AccountingRead} from '@/lib/pro/integrations/accounting/sync';
@@ -35,6 +36,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,16384);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
   const input=accountingMutationSchema.safeParse(raw);if(!input.success)return proFail(400,'Revise los datos.');
   const body=input.data;
+  if(body.action!=='save_mapping'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(body.action==='save_mapping'){
    const result=await a.db.rpc('pro_accounting_mapping_save',{p_actor:a.user.id,p_input:body});
    if(result.error)return proFail(result.error.code==='40001'?409:result.error.code==='22023'?400:503,result.error.code==='40001'?'El mapeo cambió en otra pestaña. Actualice y reintente.':'No se pudo guardar el mapeo.');

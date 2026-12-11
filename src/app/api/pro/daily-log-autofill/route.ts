@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proIsInternalTester} from '@/lib/pro/coming-soon-server';
 import {proAccountRateLimit,proActor,proDbError,proFail,proQuery,proRouteHeaders as headers} from '@/lib/pro/route-common';
 import {autofillSchema} from '@/lib/pro/round10';
 import {readWeather,weatherProviderChoices} from '@/lib/pro/weather';
@@ -20,7 +21,9 @@ export async function GET(req:Request){
   // Row 20 (405): weather through the provider adapter chosen in the daily log settings (default: labelled sample).
   const settings=await a.db.rpc('pro_daily_log_settings_read',{p_owner:a.user.id}),w=(settings.data as {weather?:{provider?:string;latitude?:number;longitude?:number}}|null)?.weather,
    choice=(weatherProviderChoices as readonly string[]).includes(w?.provider??'')?w!.provider as typeof weatherProviderChoices[number]:'auto';
-  const weather=await readWeather(choice,{latitude:w?.latitude??9.93,longitude:w?.longitude??-84.08,date:parsed.data.date,workId:parsed.data.workId,en:parsed.data.lang==='en'});
+  const reading=await readWeather(choice,{latitude:w?.latitude??9.93,longitude:w?.longitude??-84.08,date:parsed.data.date,workId:parsed.data.workId,en:parsed.data.lang==='en'});
+  // A real business never gets an invented reading: only a real provider's weather is suggested.
+  const weather=reading&&reading.source!=='open-meteo'&&!await proIsInternalTester(a.db,a.user)?null:reading;
   return Response.json(autofillSchema.parse({...(r.data as object),weather}),{headers});
  }catch{return proFail(503,'No se pudieron preparar los datos del día.');}
 }

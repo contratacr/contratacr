@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
 import {meetingMutationSchema} from '@/lib/pro/integrations/webhooks/api';
 import {mockMeetingUrl} from '@/lib/pro/integrations/webhooks/meetings';
@@ -20,6 +21,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'company-meetings-'+a.user.id,30,60000);if(limited)return limited;
  let input;try{input=meetingMutationSchema.parse(await proBoundedJson(req,4096));}catch{return proFail(400,'Revise los datos.');}
  try{
+  if(input.action==='create'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   const payload=input.action==='create'?{...input,joinUrl:mockMeetingUrl(input.provider)}:input;
   const r=await a.db.rpc('pro_meeting_set',{p_actor:a.user.id,p_input:payload});
   if(r.error){if(r.error.code==='P0002')return proFail(404,'La reunión o el trabajo ya no está disponible.');return proDbError(r.error,'La reunión cambió. Actualice.');}

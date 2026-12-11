@@ -1,4 +1,5 @@
 import {enforceRateLimit} from '@/lib/rate-limit';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {proWorkspaceMember} from '@/lib/pro/workspace-user';
 import {digestRequestSchema,scheduleSaveSchema,scheduleSchema} from '@/lib/pro/notification-adapters';
@@ -26,6 +27,7 @@ export async function POST(req:Request){
   const who=(await person())??a.user.id;
   if(body&&typeof body==='object'&&'channels' in body){
    const input=digestRequestSchema.safeParse(body);if(!input.success)return proFail(400,'Revise los canales.');
+   const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
    const r=await a.db.rpc('pro_notification_digest_simulate',{p_owner:a.user.id,p_person:who,p_input:input.data});
    if(r.error)return proDbError(r.error,'No se pudo simular el resumen.');return Response.json(scheduleSchema.parse(r.data),{headers});
   }

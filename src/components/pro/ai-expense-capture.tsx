@@ -1,5 +1,6 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
+import {ComingSoonGate} from './coming-soon-gate';
 import {Button} from '@/components/ui/button';
 import {expenseMethodLabel,expensePaymentMethods,expenseVatRates} from '@/lib/pro/expenses';
 import type {AiExpenseOutput,AiSuggestion,Transcript} from '@/lib/pro/ai/features';
@@ -18,7 +19,10 @@ export type ExpensePrefill={vendor:string;date:string;amount:string;vatRateBps:s
 const field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 type Draft={id:string;transcript:string|null;values:ExpensePrefill;confidence:string;photo:File|null};
 const RECEIPT_MAX_BYTES=3*1024*1024;
-export function AiExpenseCapture({onApply,disabled=false}:{onApply:(values:ExpensePrefill)=>void;disabled?:boolean}){
+export function AiExpenseCapture(props:Parameters<typeof AiExpenseCaptureTool>[0]){
+ return <ComingSoonGate feature="ai-expense" title={{es:'Leer comprobantes con IA',en:'Read receipts with AI'}} text={{es:'Mientras tanto escriba los datos del gasto y adjunte la foto del comprobante.',en:'Meanwhile type the expense details and attach the receipt photo.'}}><AiExpenseCaptureTool {...props}/></ComingSoonGate>;
+}
+function AiExpenseCaptureTool({onApply,disabled=false}:{onApply:(values:ExpensePrefill)=>void;disabled?:boolean}){
  const {en,t,errorText}=useAiCopy();
  const [busy,setBusy]=useState(''),[error,setError]=useState<{reason:string;text:string}|null>(null),[draft,setDraft]=useState<Draft|null>(null),[recording,setRecording]=useState(false),[canRecord,setCanRecord]=useState(false);
  const recorder=useRef<MediaRecorder|null>(null),chunks=useRef<Blob[]>([]);

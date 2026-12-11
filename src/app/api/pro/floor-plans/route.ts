@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {createHash} from 'node:crypto';
 import {inflateRawSync} from 'node:zlib';
 import {enforceRateLimit} from '@/lib/rate-limit';
@@ -46,6 +47,8 @@ export async function POST(req:Request){
    const parsed:ScanParse=input.format==='usdz'?parseScanUsdz(bytes,sha256,en,options,data=>new Uint8Array(inflateRawSync(data,{maxOutputLength:20*1024*1024}))):input.format==='obj'?parseScanObj(input.data,en,options):parseScanJson(input.data,en);
    if(!parsed.ok)return Response.json({error:parsed.reason==='format'?'Formato no reconocido. Use JSON de plano o RoomPlan, OBJ o USDZ.':parsed.reason==='invalid'?'Las dimensiones del archivo no son plausibles. Revise la unidad y el eje vertical.':'El archivo no tiene paredes ni ambientes que importar.',reason:parsed.reason},{status:400,headers});
    notes=parsed.notes;measures=parsed.measures??null;
+   // «Próximamente»: a binary USDZ is not read yet (the parser only invents a placeholder room).
+   if(parsed.parser==='simulado'){const soon=await proComingSoon(a.db,a.user,'Leer este archivo USDZ estará disponible próximamente. Use un archivo JSON u OBJ del escaneo, o dibuje el plano.');if(soon)return soon;}
    // Row 65: dimensions read from the scan are shown BEFORE importing (nothing is stored by the preview).
    if(input.action==='scan_preview')return Response.json({notes,measures:parsed.measures??null,parser:parsed.parser,summary:{walls:parsed.content.walls.length,rooms:parsed.content.rooms.length,wallHeight:parsed.content.wallHeight}},{headers});
    payload={action:'import_scan',actionId:input.actionId,id:input.id,workId:input.workId,name:input.name,unit:input.unit,content:parsed.content,

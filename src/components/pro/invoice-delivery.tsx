@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useProInternalTester,WhatsAppShare} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {Button} from '@/components/ui/button';
@@ -14,7 +15,7 @@ export function InvoiceDelivery({id,blocked}:{id:string;blocked:boolean}){
  return <DeliverySession key={user.id+':'+id} accountId={user.id} id={id} blocked={blocked}/>;
 }
 function DeliverySession({accountId,id,blocked}:{accountId:string;id:string;blocked:boolean}){
- const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
+ const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,tester=useProInternalTester();
  const [data,setData]=useState<InvoiceDelivery|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[email,setEmail]=useState(false),[uncertain,setUncertain]=useState(false);
  const pending=useRef<{action:'send'|'recall';actionId:string;draftId:string;email?:boolean}|null>(null);
  const load=useCallback(async()=>{setFailed(false);try{const r=await fetch(api+'?'+new URLSearchParams({draftId:id}),{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!r.ok)throw Error();setData(invoiceDeliverySchema.parse(await r.json()));}catch{setFailed(true);}},[accountId,id]);
@@ -34,8 +35,9 @@ function DeliverySession({accountId,id,blocked}:{accountId:string;id:string;bloc
   <div className="flex flex-wrap items-center justify-between gap-2"><span className="font-semibold text-[#162543]">{t('Envío al cliente','Delivery to the customer')}</span><span data-invoice-status={data.status} className={`rounded-full px-3 py-1 text-xs font-semibold ${tone[data.status]}`}>{labels[data.status]}</span></div>
   <p className="text-xs text-[#52627a]">{t('Vence el ','Due ')}{day(data.dueDate)} · {t('Saldo ','Balance ')}{money(data.balanceCents)}{data.daysOverdue>0?' · '+t(`${data.daysOverdue} días de atraso`,`${data.daysOverdue} days overdue`):''}</p>
   {data.hasWork?<div className="flex flex-wrap items-center gap-2">
-   {!data.delivered&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[#009FD9]" checked={email} disabled={!data.recipientEmail||busy} onChange={e=>setEmail(e.target.checked)}/>{data.recipientEmail?t('Avisar por correo (modo de prueba, no se envía)','Notify by e-mail (test mode, not sent)'):t('El cliente no tiene correo guardado','The customer has no saved e-mail')}</label>}
-   <Button type="button" data-invoice-delivery-send disabled={blocked||busy||data.status==='void'||data.totalCents<=0} onClick={()=>void run({action:'send',actionId:crypto.randomUUID(),draftId:id,email:email&&!data.delivered})}>{data.delivered?t('Enviar de nuevo','Send again'):t('Enviar al cliente','Send to the customer')}</Button>
+   {tester===false&&<><p data-pro-coming-soon="invoice-email" className="basis-full text-sm text-[#52627a]">{t('Envío por correo: Próximamente. Envíe usted el PDF o avise a su cliente por WhatsApp.','E-mail delivery: coming soon. Send the PDF yourself or tell your customer on WhatsApp.')}</p><WhatsAppShare text={t(`Hola. Le comparto el detalle de la factura «${data.title}»: saldo ${money(data.balanceCents)}, vence el ${day(data.dueDate)}.`,`Hello. Here are the details of invoice "${data.title}": balance ${money(data.balanceCents)}, due ${day(data.dueDate)}.`)}/></>}
+   {tester&&!data.delivered&&<label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" className="h-5 w-5 accent-[#009FD9]" checked={email} disabled={!data.recipientEmail||busy} onChange={e=>setEmail(e.target.checked)}/>{data.recipientEmail?t('Avisar por correo (modo de prueba, no se envía)','Notify by e-mail (test mode, not sent)'):t('El cliente no tiene correo guardado','The customer has no saved e-mail')}</label>}
+   <Button type="button" data-invoice-delivery-send disabled={blocked||busy||data.status==='void'||data.totalCents<=0} onClick={()=>void run({action:'send',actionId:crypto.randomUUID(),draftId:id,email:email&&!data.delivered})}>{tester===false?(data.delivered?t('Actualizar en la cuenta del cliente','Update in the customer account'):t('Mostrar en la cuenta del cliente','Show in the customer account')):data.delivered?t('Enviar de nuevo','Send again'):t('Enviar al cliente','Send to the customer')}</Button>
    {data.delivered&&<Button type="button" variant="secondary" data-invoice-delivery-recall disabled={blocked||busy} onClick={()=>void run({action:'recall',actionId:crypto.randomUUID(),draftId:id})}>{t('Retirar de la vista del cliente','Remove from the customer view')}</Button>}</div>
    :<p className="text-xs text-[#52627a]">{t('Solo las facturas de un proyecto se pueden mostrar al cliente.','Only invoices of a job can be shown to the customer.')}</p>}
   {uncertain&&<Button type="button" size="sm" variant="secondary" disabled={busy} onClick={()=>{if(pending.current)void run(pending.current);}}>{t('Reintentar','Retry')}</Button>}

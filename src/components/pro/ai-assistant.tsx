@@ -1,5 +1,7 @@
 'use client';
 import {useCallback,useEffect,useId,useRef,useState} from 'react';
+import {useProInternalTester} from './coming-soon-gate';
+import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {pushProParams} from '@/lib/pro/navigation';
@@ -31,6 +33,9 @@ export function ConsentHint(){
 }
 
 export function AiSettingsPanel(){
+ return <ComingSoonGate feature="ai-settings" title={{es:'Asistente de IA',en:'AI assistant'}} text={{es:'Mientras tanto escriba sus textos como siempre y guárdelos en plantillas.',en:'Meanwhile write your texts as usual and save them as templates.'}}><AiSettingsPanelTool/></ComingSoonGate>;
+}
+function AiSettingsPanelTool(){
  const {en,t}=useAiCopy();
  const [settings,setSettings]=useState<AiSettings|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[limit,setLimit]=useState(''),[optimistic,setOptimistic]=useState<boolean|null>(null);
  const load=useCallback(async()=>{setFailed(false);try{const response=await fetch(aiApi+'?settings=1',{cache:'no-store'});if(!response.ok)throw Error();const body=await response.json() as AiSettings;setSettings(body);setLimit(String(body.monthlyLimit));}catch{setFailed(true);}},[]);
@@ -60,8 +65,14 @@ export function AiSettingsPanel(){
  </div>;
 }
 
+export function AiDraftAssist(props:Parameters<typeof AiDraftAssistTool>[0]){
+ const en=useLocale()==='en',tester=useProInternalTester();
+ if(tester===null)return null;
+ if(tester)return <AiDraftAssistTool {...props}/>;
+ return <p data-pro-coming-soon="ai-draft" className="text-sm text-[#52627a]">{en?'AI suggestions · Coming soon':'Sugerencias con IA · Próximamente'}</p>;
+}
 /** «Sugerir con IA» for one text field. getInput() is read at click time (current, unsaved editor values). */
-export function AiDraftAssist({feature,workId=null,getInput,onUse,disabled=false,label}:{feature:AiDraftFeature;workId?:string|null;getInput:()=>{title?:string;current?:string;notes?:string;lines?:string[]};onUse:(text:string)=>void;disabled?:boolean;label?:string}){
+function AiDraftAssistTool({feature,workId=null,getInput,onUse,disabled=false,label}:{feature:AiDraftFeature;workId?:string|null;getInput:()=>{title?:string;current?:string;notes?:string;lines?:string[]};onUse:(text:string)=>void;disabled?:boolean;label?:string}){
  const {en,t,errorText}=useAiCopy(),id=useId();
  const [busy,setBusy]=useState(false),[error,setError]=useState<{reason:string;text:string}|null>(null),[suggestion,setSuggestion]=useState<{id:string;text:string}|null>(null),[text,setText]=useState('');
  const pending=useRef<{key:string;actionId:string}|null>(null);

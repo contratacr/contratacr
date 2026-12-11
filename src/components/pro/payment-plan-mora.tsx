@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useState} from 'react';
+import {useProInternalTester,WhatsAppShare} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
@@ -12,7 +13,7 @@ import {paymentPlanMoraSchema,paymentPlanReminderResultSchema,type MoraKind,type
 const api='/api/pro/payment-plan-reminders';
 const tone:Record<MoraKind,string>={upcoming:'bg-[#eaf5fb] text-[#006e90]',late_light:'bg-[#fff4dc] text-[#7a4b00]',late_moderate:'bg-[#fdf0eb] text-[#a03c1f]',late_severe:'bg-[#f9dfd8] text-[#7d2410]'};
 export function PaymentPlanMora({accountId,workId,disabled,refreshKey}:{accountId:string;workId:string;disabled:boolean;refreshKey:string}){
- const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,money=(cents:number)=>proMoney(cents/100,en);
+ const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,money=(cents:number)=>proMoney(cents/100,en),tester=useProInternalTester();
  const [data,setData]=useState<PaymentPlanMora|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[notice,setNotice]=useState(''),[error,setError]=useState('');
  const kinds:Record<MoraKind,string>={upcoming:t('Por vencer','Due soon'),late_light:t('Mora leve (1 a 7 días)','Light mora (1 to 7 days)'),late_moderate:t('Mora moderada (8 a 30 días)','Moderate mora (8 to 30 days)'),late_severe:t('Mora grave (más de 30 días)','Severe mora (over 30 days)')};
  const channels={app:t('Bandeja','In-app tray'),email:t('Correo','E-mail'),sms:'SMS'};
@@ -31,7 +32,8 @@ export function PaymentPlanMora({accountId,workId,disabled,refreshKey}:{accountI
  return <div data-plan-mora={s.worstLevel??'current'} className="min-w-0 space-y-3 rounded-xl border border-[#e5ebf1] bg-[#f9fbfd] p-3">
   <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1 basis-56"><p className="font-semibold text-[#162543]">{t('Mora y recordatorios','Mora and reminders')}</p>
    <p data-plan-mora-summary className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-semibold ${s.worstLevel?tone[s.worstLevel]:'bg-[#eef8f4] text-[#18573a]'}`}>{s.worstLevel?t(`${kinds[s.worstLevel]}: ${s.lateCount} cuota${s.lateCount===1?'':'s'} por ${money(s.lateCents)}`,`${kinds[s.worstLevel]}: ${s.lateCount} installment${s.lateCount===1?'':'s'} for ${money(s.lateCents)}`):t('Al día','Up to date')}</p></div>
-   <Button type="button" data-plan-reminders-prepare disabled={disabled||busy||(s.lateCount===0&&s.upcomingCount===0)} onClick={()=>void prepare()}>{t('Preparar recordatorios','Prepare reminders')}</Button></div>
+   {tester&&<Button type="button" data-plan-reminders-prepare disabled={disabled||busy||(s.lateCount===0&&s.upcomingCount===0)} onClick={()=>void prepare()}>{t('Preparar recordatorios','Prepare reminders')}</Button>}</div>
+  {tester===false&&<div data-pro-coming-soon="plan-reminders" className="flex flex-wrap items-center gap-2"><p className="min-w-0 flex-1 basis-56 text-sm text-[#52627a]">{t('Recordatorios por correo y SMS: Próximamente.','E-mail and SMS reminders: coming soon.')}</p>{(s.lateCount>0||s.upcomingCount>0)&&<WhatsAppShare label={{es:'Recordar por WhatsApp',en:'Remind on WhatsApp'}} text={s.lateCount>0?t(`Hola. Le recuerdo que tiene un saldo atrasado de ${money(s.lateCents)}. Gracias.`,`Hello. A reminder that you have an overdue balance of ${money(s.lateCents)}. Thank you.`):t(`Hola. Le recuerdo que pronto vence un pago de ${money(s.upcomingCents)}. Gracias.`,`Hello. A reminder that a payment of ${money(s.upcomingCents)} is due soon. Thank you.`)}/>}</div>}
   {s.lateFeeCents>0&&<p className="text-xs text-[#52627a]">{t(`Recargo por atraso del plan (monto fijo por cuota vencida): ${money(s.lateFeeCents)}.`,`Plan late fee (flat amount per overdue installment): ${money(s.lateFeeCents)}.`)}</p>}
   {notice&&<p role="status" data-plan-reminders-notice className="rounded-lg bg-[#eef8f4] p-2 text-sm text-[#18573a]">{notice}</p>}{error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {data.rows.length>0&&<ul data-plan-mora-rows className="space-y-1 text-sm">{data.rows.map(r=><li key={r.planId+r.seq} data-plan-mora-row={r.kind} className="flex flex-wrap items-center justify-between gap-2"><span className="min-w-0 break-words text-[#162543]">{r.itemKind==='down'?t('Prima','Down payment'):t('Cuota ','Installment ')+r.seq} · {day(r.dueDate)}{r.daysOverdue>0?' · '+t(`${r.daysOverdue} días de atraso`,`${r.daysOverdue} days overdue`):''}</span>

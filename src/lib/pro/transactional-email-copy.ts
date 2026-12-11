@@ -23,8 +23,8 @@ export function transactionalEmailNotice(view:TransactionalEmailView|null,en:boo
  const who=en?(person==='customer'?'your customer':'the person'):(person==='customer'?'su cliente':'la persona');
  if(handoff==='pdf'&&view.status!=='queued'){
   if(view.status==='recorded')return en
-   ?`E-mail sending is not configured in this version: no e-mail was delivered${view.to?' to '+view.to:''}. Use "Print or PDF" and send it to ${who} yourself.`
-   :`El envío de correos no está configurado en esta versión: no se entregó ningún correo${view.to?' a '+view.to:''}. Use "Imprimir o PDF" y envíeselo usted a ${who}.`;
+   ?`E-mail sending is coming soon (not configured yet): no e-mail was delivered${view.to?' to '+view.to:''}. Use "Print or PDF" and send it to ${who} yourself.`
+   :`Envío por correo: Próximamente (todavía no está configurado). No se entregó ningún correo${view.to?' a '+view.to:''}. Use "Imprimir o PDF" y envíeselo usted a ${who}.`;
   if(view.status==='no_recipient')return en
    ?`The invoice has no recipient e-mail: no e-mail was sent. Use "Print or PDF" and send it yourself.`
    :`La factura no tiene correo del receptor: no se envió ningún correo. Use "Imprimir o PDF" y envíesela usted.`;
@@ -32,8 +32,8 @@ export function transactionalEmailNotice(view:TransactionalEmailView|null,en:boo
  }
  if(view.status==='queued')return view.to?(en?`An e-mail was sent to ${view.to}.`:`Se envió un correo a ${view.to}.`):(en?`An e-mail was sent to ${who}.`:`Se envió un correo a ${who}.`);
  if(view.status==='recorded')return en
-  ?`E-mail sending is not configured in this version: no e-mail was delivered${view.to?' to '+view.to:''}. Copy the link and send it to ${who} yourself.`
-  :`El envío de correos no está configurado en esta versión: no se entregó ningún correo${view.to?' a '+view.to:''}. Copie el enlace y envíeselo usted a ${who}.`;
+  ?`E-mail sending is coming soon (not configured yet): no e-mail was delivered${view.to?' to '+view.to:''}. Copy the link and send it to ${who} yourself, for example on WhatsApp.`
+  :`Envío por correo: Próximamente (todavía no está configurado). No se entregó ningún correo${view.to?' a '+view.to:''}. Copie el enlace y envíeselo usted a ${who}, por ejemplo por WhatsApp.`;
  if(view.status==='no_recipient')return en
   ?`There is no e-mail on file for ${who}: copy the link and send it yourself.`
   :`No hay un correo registrado para ${who}: copie el enlace y envíeselo usted.`;

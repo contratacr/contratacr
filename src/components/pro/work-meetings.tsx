@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useProInternalTester} from './coming-soon-gate';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {AI_AUDIO_MAX_BYTES,meetingConsentText,type AiMeetingOutput,type AiSuggestion,type Transcript} from '@/lib/pro/ai/features';
@@ -20,7 +21,7 @@ type Recording={id:string;workId:string;title:string;mime:string;sizeBytes:numbe
 type Meeting={id:string;workId:string;recordingId:string|null;suggestionId:string|null;title:string;transcript:string;summary:string;actionItems:Item[];decisions:string[];aiGenerated:boolean;revision:number;createdAt:string;updatedAt:string};
 type Editor={mode:'create'|'update';id:string;revision:number;recordingId:string|null;suggestionId:string|null;title:string;transcript:string;summary:string;items:Item[];decisions:string[]};
 export function WorkMeetings({workId}:{workId:string}){
- const {en,t,errorText}=useAiCopy(),{confirm,dialogNode}=useAppDialog();
+ const {en,t,errorText}=useAiCopy(),{confirm,dialogNode}=useAppDialog(),tester=useProInternalTester();
  const [data,setData]=useState<{recordings:Recording[];meetings:Meeting[]}|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(''),[error,setError]=useState<{reason:string;text:string}|null>(null),[notice,setNotice]=useState('');
  const [title,setTitle]=useState(''),[consent,setConsent]=useState(false),[file,setFile]=useState<File|null>(null),[editor,setEditor]=useState<Editor|null>(null),[recording,setRecording]=useState(false),[canRecord,setCanRecord]=useState(false);
  const recorder=useRef<MediaRecorder|null>(null),chunks=useRef<Blob[]>([]),fileRef=useRef<HTMLInputElement>(null),seq=useRef(0);
@@ -105,7 +106,7 @@ export function WorkMeetings({workId}:{workId:string}){
   {data.recordings.length>0&&<ul data-meeting-recordings className="space-y-2">{data.recordings.map(rec=><li key={rec.id} data-meeting-recording={rec.id} className="min-w-0 space-y-2 rounded-xl border border-[#e5e7eb] p-3 text-sm">
    <div className="flex min-w-0 flex-wrap justify-between gap-2"><strong className="min-w-0 break-words">{rec.title}</strong><span className="text-xs text-[#52627a]">{when(rec.createdAt)} · {Math.max(1,Math.round(rec.sizeBytes/1024))} KB · {t('consentimiento confirmado','consent confirmed')}</span></div>
    <audio controls preload="none" className="w-full max-w-full" src={api+'?'+new URLSearchParams({audio:rec.id})}/>
-   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" data-meeting-transcribe disabled={!!busy||!!editor} onClick={()=>void transcribe(rec)}>{busy==='transcribe:'+rec.id?t('Transcribiendo…','Transcribing…'):t('Transcribir y resumir','Transcribe and summarize')}</Button>
+   <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" data-meeting-transcribe disabled={!tester||!!busy||!!editor} onClick={()=>void transcribe(rec)}>{!tester?t('Transcribir y resumir · Próximamente','Transcribe and summarize · Coming soon'):busy==='transcribe:'+rec.id?t('Transcribiendo…','Transcribing…'):t('Transcribir y resumir','Transcribe and summarize')}</Button>
     <Button type="button" variant="ghost" className="text-red-700" data-meeting-delete disabled={!!busy} onClick={()=>void remove(rec)}>{t('Borrar audio','Delete audio')}</Button></div>
   </li>)}</ul>}
   {editor&&<div data-meeting-editor={editor.mode} className="space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proFail,proQuery,proRequestOrigin,proRouteHeaders as headers,proSameOrigin} from '@/lib/pro/route-common';
 import {sendTransactionalEmail,settleTransactionalEmail,transactionalBusinessName,transactionalEmailLocaleOf} from '@/lib/pro/transactional-email';
@@ -57,6 +58,7 @@ export async function POST(req:Request){
   let raw:unknown;try{raw=await proBoundedJson(req,16384);}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise los datos.');}
   const input=einvoiceMutationSchema.safeParse(raw);if(!input.success)return Response.json({error:input.error.issues[0]?.message||'Revise los datos.',reason:'invalid'},{status:400,headers});
   const body=input.data;
+  const soon=await proComingSoon(a.db,a.user);if(soon)return soon;
   if(body.action==='save_settings')return Response.json(await saveSettings(a.db,a.user.id,body),{headers});
   if(body.action==='emit'){
    const doc=await emitFromDraft(a.db,a.user.id,body);

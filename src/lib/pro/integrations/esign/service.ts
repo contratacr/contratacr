@@ -1,4 +1,5 @@
 import 'server-only';
+import {proIsInternalTester} from '../../coming-soon-server';
 import {createHash} from 'node:crypto';
 import type {createAdminClient} from '@/lib/supabase/admin';
 import {BidPortalConfigError,bidPortalHash} from '@/lib/pro/bid-portal-server';
@@ -96,6 +97,8 @@ export type EsignOutcome={status:number;body:{status:string;duplicate?:boolean;r
 /** Inbox + apply for one event. documents() is called only for «completed» (mock renders; DocuSign downloads). */
 export async function receiveEvent(db:Db,mode:'mock'|'sandbox'|'production',event:EsignEvent,documents:(routed:Routed,event:EsignEvent)=>Promise<{pdf:Buffer;certificate:Buffer}>):Promise<EsignOutcome>{
  const routed=await esignRpc<Routed|null>(db,'pro_esign_by_envelope',{p_mode:mode,p_envelope:event.envelopeId});
+ // «Próximamente»: a simulated signature never signs a document of a real business.
+ if(mode==='mock'&&routed&&!await proIsInternalTester(db,{id:routed.ownerId}))return {status:403,body:{status:'rejected',reason:'coming_soon'}};
  let inbox:{id:string;duplicate:boolean;status:string};
  try{inbox=await esignRpc(db,'pro_integration_webhook_receive',{p_provider:'esign',p_mode:mode,p_event_id:event.id,p_event_type:'envelope.'+event.status,p_owner:routed?.ownerId??null,p_payload:redact(event)});}
  catch(error){if(error instanceof EsignError&&error.reason==='pro_integration_webhook_conflict')return {status:409,body:{status:'rejected',reason:'event_id_conflict'}};throw error;}

@@ -1,4 +1,5 @@
 import {z} from 'zod';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proRouteHeaders,proSameOrigin} from '@/lib/pro/route-common';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
@@ -30,6 +31,7 @@ export async function POST(req:Request){
   const a=await proActor(req);if(a.error)return a.error;
   const limited=await enforceRateLimit(req,'plan-reminders-'+a.user.id,30,60000);if(limited)return limited;
   let input;try{input=body.parse(await proBoundedJson(req,2048));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la solicitud.');}
+  const soon=await proComingSoon(a.db,a.user,'Los recordatorios por correo y SMS estarán disponibles próximamente.');if(soon)return soon;
   const prepared=await a.db.rpc('pro_payment_plan_reminders_prepare',{p_actor:a.user.id,p_input:input.workId?{workId:input.workId}:{}});
   if(prepared.error)return proDbError(prepared.error,conflict);
   // Hand the queued e-mail/SMS to the adapter (sandbox unless explicitly live) and record each result.

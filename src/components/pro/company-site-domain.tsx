@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {ComingSoonGate} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -13,6 +14,9 @@ type Domain={id:string;hostname:string;status:'pending'|'verified'|'revoked';cna
 type Read={hasSite:boolean;domain:Domain|null;history:{hostname:string;revokedAt:string}[];mode:string};
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5',field='mt-1 block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 text-base font-normal';
 export function CompanySiteDomain(){
+ return <ComingSoonGate feature="site-domain" title={{es:'Dominio propio',en:'Custom domain'}} text={{es:'Mientras tanto su sitio se publica en ContrataCR y puede compartir ese enlace.',en:'Meanwhile your website is published on ContrataCR and you can share that link.'}}><CompanySiteDomainTool/></ComingSoonGate>;
+}
+function CompanySiteDomainTool(){
  const en=useLocale()==='en',t=useCallback((es:string,english:string)=>en?english:es,[en]),{confirm,dialogNode}=useAppDialog();
  const [data,setData]=useState<Read|null>(null),[failed,setFailed]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[notice,setNotice]=useState(''),[host,setHost]=useState(''),seq=useRef(0);
  const load=useCallback(async()=>{const n=++seq.current;setFailed(false);try{const r=await fetch('/api/pro/company-site-domain',{cache:'no-store'});if(!r.ok)throw Error();const body=await r.json() as Read;if(n===seq.current)setData(body);}catch{if(n===seq.current)setFailed(true);}},[]);

@@ -1,5 +1,6 @@
 'use client';
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {useProInternalTester} from './coming-soon-gate';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {dailyLogAutomationResultSchema,dailyLogSettingsSchema,type DailyLogSettings} from '@/lib/pro/daily-log-automation';
@@ -12,7 +13,7 @@ import {dailyLogAutomationResultSchema,dailyLogSettingsSchema,type DailyLogSetti
  */
 const control='block min-h-11 w-full min-w-0 rounded-xl border border-[#d7e1ea] bg-white px-3 py-2 text-base';
 export function DailyLogAutomationPanel({workId,onCreated}:{workId:string;onCreated:()=>void}){
- const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
+ const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,tester=useProInternalTester();
  const [data,setData]=useState<DailyLogSettings|null>(null),[draft,setDraft]=useState<DailyLogSettings|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),ran=useRef('');
  const load=useCallback(async()=>{try{const r=await fetch('/api/pro/daily-log-settings',{cache:'no-store'});if(!r.ok)return;const v=dailyLogSettingsSchema.parse(await r.json());setData(v);setDraft(v);}catch{/* settings are optional: the log works without them */}},[]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load]);
@@ -43,7 +44,7 @@ export function DailyLogAutomationPanel({workId,onCreated}:{workId:string;onCrea
      <label className="block text-sm font-semibold">{t('Lugar (nota)','Place (note)')}<input data-weather-place maxLength={120} className={control+' mt-1'} value={w.place} disabled={busy} onChange={e=>setDraft({...draft,weather:{...w,place:e.target.value}})}/></label>
      <label className="block text-sm font-semibold">{t('Latitud','Latitude')}<input data-weather-lat inputMode="decimal" className={control+' mt-1'} defaultValue={String(w.latitude)} disabled={busy} onBlur={e=>setDraft({...draft,weather:{...w,latitude:Math.max(-90,Math.min(90,num(e.target.value,w.latitude)))}})}/></label>
      <label className="block text-sm font-semibold">{t('Longitud','Longitude')}<input data-weather-lon inputMode="decimal" className={control+' mt-1'} defaultValue={String(w.longitude)} disabled={busy} onBlur={e=>setDraft({...draft,weather:{...w,longitude:Math.max(-180,Math.min(180,num(e.target.value,w.longitude)))}})}/></label></div>
-    <p className="text-xs text-[#52627a]">{t('Si el proveedor no responde se sugiere un clima de ejemplo, marcado como simulado. Usted siempre revisa el clima antes de guardar.','If the provider does not respond, a sample weather marked as simulated is suggested. You always review the weather before saving.')}</p>
+    <p className="text-xs text-[#52627a]">{!tester?t('Usted siempre revisa el clima antes de guardar.','You always review the weather before saving.'):t('Si el proveedor no responde se sugiere un clima de ejemplo, marcado como simulado. Usted siempre revisa el clima antes de guardar.','If the provider does not respond, a sample weather marked as simulated is suggested. You always review the weather before saving.')}</p>
     <div className="flex justify-end"><Button type="button" variant="outline" data-weather-save disabled={busy} onClick={()=>void save('weather')}>{t('Guardar clima','Save weather')}</Button></div></div>
    <div className="space-y-2 border-t border-[#eef2f6] pt-3" data-daily-log-auto-settings>
     <h4 className="font-semibold">{t('Borradores automáticos','Automatic drafts')}</h4>

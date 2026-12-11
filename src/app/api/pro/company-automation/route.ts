@@ -1,4 +1,5 @@
 import {randomUUID} from 'node:crypto';
+import {proComingSoon} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proActor,proBoundedJson,proDbError,proFail,proQuery,proSameOrigin,proRouteHeaders as headers} from '@/lib/pro/route-common';
 import {webhookMutationSchema} from '@/lib/pro/integrations/webhooks/api';
@@ -26,6 +27,7 @@ export async function POST(req:Request){
  const limited=await enforceRateLimit(req,'company-automation-'+a.user.id,30,60000);if(limited)return limited;
  let input;try{input=webhookMutationSchema.parse(await proBoundedJson(req,8192));}catch{return proFail(400,'Revise los datos.');}
  try{
+  if(input.action==='test'||input.action==='create'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   if(input.action==='test'){
    const results=await emitProEvent(a.db,a.user.id,'test.ping',{note:'ContrataCR test event'},input.id);
    if(!results.length)return proFail(404,'La conexión no está activa o ya no existe.');

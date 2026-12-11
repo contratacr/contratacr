@@ -1,4 +1,5 @@
 import {createAdminClient} from '@/lib/supabase/admin';
+import {proIsInternalTester} from '@/lib/pro/coming-soon-server';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {ProBodyError,proBoundedForm,proSameOrigin} from '@/lib/pro/route-common';
 import {EsignError,esignRpc,mockSignerAction,signerTokenHash} from '@/lib/pro/integrations/esign/service';
@@ -32,9 +33,16 @@ ${open?`<form method="post" data-mock-sign-form><input type="hidden" name="t" va
 <button class="y" type="submit" data-mock-sign-submit>${t('Firmar','Sign')}</button></form>
 <form method="post" data-mock-decline-form><input type="hidden" name="t" value="${esc(token)}"><input type="hidden" name="action" value="decline">
 <label>${t('Motivo para rechazar','Reason to decline')}<textarea name="reason" required minlength="3" maxlength="500" data-mock-decline-reason></textarea></label><button class="n" type="submit" data-mock-decline-submit>${t('Rechazar','Decline')}</button></form>`:''}`
- :`<p data-mock-signer-missing>${t('Este enlace de firma no es válido.','This signing link is not valid.')}</p>`}</main></body></html>`;
+ :notice?'':`<p data-mock-signer-missing>${t('Este enlace de firma no es válido.','This signing link is not valid.')}</p>`}</main></body></html>`;
 }
-async function view(token:string){return esignRpc<View|null>(createAdminClient(),'pro_esign_signer_view',{p_token_hash:signerTokenHash(token)});}
+async function view(token:string){
+ const db=createAdminClient(),hash=signerTokenHash(token);
+ // «Próximamente»: signing links of real businesses are closed.
+ const owner=await db.from('pro_esign_requests').select('owner_id').eq('signer_token_hash',hash).maybeSingle();
+ if(owner.error)throw Error('signer owner');
+ if(owner.data&&!await proIsInternalTester(db,{id:owner.data.owner_id as string}))throw new EsignError(409,'coming_soon','Firma electrónica: Próximamente. Coordine la firma directamente con quien le envió este enlace.');
+ return esignRpc<View|null>(db,'pro_esign_signer_view',{p_token_hash:hash});
+}
 export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
  const limited=await enforceRateLimit(req,'esign-mock-sign',120,60000);if(limited)return limited;
@@ -44,7 +52,7 @@ export async function GET(req:Request){
   let current=await view(token);if(!current)return new Response(page(null,'',null,false),{status:404,headers});
   if(current.status==='sent'){await mockSignerAction(createAdminClient(),token,'view',{});current=await view(token);}
   return new Response(page(current,token,null,current?.language==='en'),{headers});
- }catch{return new Response(page(null,'','No disponible',false),{status:503,headers});}
+ }catch(error){const soon=error instanceof EsignError&&error.reason==='coming_soon';return new Response(page(null,'',soon?(error as EsignError).message:'No disponible',false),{status:soon?409:503,headers});}
 }
 export async function POST(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
