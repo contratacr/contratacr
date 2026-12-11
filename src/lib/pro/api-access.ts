@@ -2,7 +2,7 @@ import {safeGetUser} from '@/lib/pro/workspace-user';
 import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getApiAdmin } from '@/lib/auth/admin';
-import { hasProAccess, proBannedFlag, proLaunchGrant } from './access';
+import { hasProAccess, proBannedFlag } from './access';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 export async function proApiAccess(req: Request, adminOnly = false) {
  if (!PRO_ENABLED) return { error: Response.json({error:'No disponible'}, {status:404}) };
@@ -18,7 +18,7 @@ export async function proApiAccess(req: Request, adminOnly = false) {
  const isAdmin = profile.role === 'admin' && Boolean(await getApiAdmin());
  if (adminOnly && !isAdmin || profile.role === 'admin' && !isAdmin) return { error: Response.json({error:'Se requiere acceso administrativo verificado'}, {status:403}) };
  if (!isAdmin) {
-  const {grant,error:grantError}=await proLaunchGrant(db,user.id,profile);
+  const {data:grant,error:grantError}=await db.from('pro_memberships').select('status,expires_at').eq('user_id',user.id).maybeSingle();
   if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Se requiere Pro activo'}, {status:403}) };
  }
  return {user,db,isAdmin};

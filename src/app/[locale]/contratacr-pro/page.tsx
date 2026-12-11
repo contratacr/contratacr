@@ -70,7 +70,7 @@ export default async function ContrataCRProPage({ params }: { params: Promise<{ 
   const t = await getTranslations("proLanding");
   const cta = (id: string) => (
     <div className="mt-6 flex flex-col items-stretch gap-3 sm:flex-row sm:justify-center" data-pro-landing-cta={id}>
-      <Link href="/registro/profesional" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#009fd9] px-6 text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
+      <Link href="/registro/profesional?redirect=%2Fdashboard%2Fpro" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-[#009fd9] px-6 text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
         {t("ctaRegister")}<ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
       <Link href="/login?redirect=%2Fdashboard%2Fpro" className="inline-flex min-h-12 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-6 text-[15px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb]">
