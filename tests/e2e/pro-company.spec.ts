@@ -45,9 +45,14 @@ async function openHub(page:Page,language:'es'|'en',view:string,extra:Record<str
  for(let attempt=0;attempt<3;attempt++){await expect.poll(async()=>await ready.isVisible()||await temporary.isVisible(),{timeout:45000}).toBe(true);if(!await temporary.isVisible())break;await page.locator('main').getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();await expect.poll(async()=>await ready.isVisible()||!await temporary.isVisible(),{timeout:20000}).toBe(true).catch(()=>{});}
  await expect(ready).toBeVisible({timeout:45000});
 }
+// 2026-12-11: every company view is an entry of the Pro menu (desktop side menu; «Menú» in the phone header).
+const MENU_ENTRY:Record<string,string>={catalogos:'imports',categorias:'categories',correo:'campaigns',formulario:'contact_form',plantillas:'templates',proveedores:'suppliers'};
 async function goView(page:Page,en:boolean,label:string,view:string){
- if(desktop(page))await page.getByRole('navigation',{name:en?'Company sections':'Secciones de Empresa',exact:true}).getByRole('button',{name:label,exact:true}).click();
- else await page.getByLabel(en?'Company section':'Sección de Empresa',{exact:true}).selectOption(view);
+ const key=MENU_ENTRY[view];
+ if(!key)await openHub(page,en?'en':'es',view);
+ else if(desktop(page)){const nav=page.getByRole('navigation',{name:en?'Business navigation':'Navegación del negocio',exact:true});while(await nav.locator('button[aria-expanded="false"]:enabled').count())await nav.locator('button[aria-expanded="false"]:enabled').first().click();await nav.locator(`[data-pro-hub-entry="${key}"]`).click();}
+ else{await page.locator('[data-pro-menu-button]').click();await page.locator(`[data-pro-more-sections] [data-pro-hub-entry="${key}"]`).click();}
+ await expect(page.getByRole('heading',{level:1,name:label,exact:true}).filter({visible:true})).toHaveCount(1);
  await expect(page.locator(`[data-company-hub="${view}"]`)).toBeVisible({timeout:45000});
 }
 
@@ -81,11 +86,12 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   if(desktop(page)&&(page.viewportSize()?.width??0)>=1024)await page.setViewportSize({width:1366,height:1000});
   await openHub(page,language,'proveedores');
   const hub=page.locator('[data-company-hub]');
-  await expect(page.getByRole('heading',{level:1,name:tr('Empresa','Company'),exact:true})).toBeVisible();
+  await expect(page.getByRole('heading',{level:1,name:tr('Proveedores','Suppliers'),exact:true}).filter({visible:true})).toBeVisible();
   await expect(hub.getByRole('heading',{level:2,name:tr('Proveedores y subcontratistas','Suppliers and subcontractors'),exact:true})).toBeVisible();
   await expect(page.locator('[data-company-vendors-empty]')).toContainText(tr('Todavía no tiene proveedores.','You have no suppliers yet.'));
-  if(desktop(page)){const nav=page.getByRole('navigation',{name:tr('Secciones de Empresa','Company sections'),exact:true});for(const g of en?['Collaborators','Library','Marketing','Help','Settings']:['Colaboradores','Biblioteca','Marketing','Ayuda','Configuración'])await expect(nav.getByRole('group',{name:g,exact:true})).toBeVisible();await expect(nav.getByRole('button')).toHaveCount(24);await expect(nav.getByRole('button',{name:tr('Proveedores','Suppliers'),exact:true})).toHaveAttribute('aria-current','page');}
-  else await expect(page.getByLabel(tr('Sección de Empresa','Company section'),{exact:true})).toHaveValue('proveedores');
+  // The hub has no menu of its own: the Pro menu marks the view (desktop side menu).
+  await expect(page.locator('[data-company-hub] nav')).toHaveCount(0);
+  if(desktop(page))await expect(page.getByRole('navigation',{name:tr('Navegación del negocio','Business navigation'),exact:true}).locator('[data-pro-hub-entry="suppliers"]')).toHaveAttribute('aria-current','page');
   await expectNoHorizontalOverflow(page);await shot(page,info,'vendors-empty-'+language);
   let failNext=true;await page.route(url=>url.pathname===api,async route=>{if(failNext&&route.request().method()==='GET'){failNext=false;await route.fulfill({status:503,contentType:'application/json',body:'{"error":"x"}'});}else await route.fallback();});
   await page.getByRole('button',{name:tr('Archivados','Archived'),exact:false}).click();
@@ -238,7 +244,7 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await expectNoHorizontalOverflow(page);await shot(page,info,'categories-'+language);
 
   // ---- UI: My items import with a ';' file and decimal comma (existing importer) ----
-  await goView(page,en,tr('Catálogos','Catalogs'),'catalogos');await shot(page,info,'catalogs-'+language);
+  await goView(page,en,tr('Importar listas','Import lists'),'catalogos');await shot(page,info,'catalogs-'+language);
   await page.getByRole('button',{name:tr('Importar productos y servicios','Import products and services'),exact:true}).click();
   const importer=page.getByRole('dialog').filter({hasText:tr('Archivo CSV','CSV file')});await expect(importer).toBeVisible({timeout:45000});
   await expect(page.locator('[data-company-hub="articulos"]')).toBeVisible();
@@ -265,16 +271,15 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await expect(page.locator('[data-company-contact-form]').getByRole('link',{name:tr('Ver el formulario en mi perfil','See the form on my profile')})).toHaveAttribute('href',(en?'/en':'')+'/profesionales/'+(await db.from('professionals').select('slug').eq('profile_id',owner.id).single().throwOnError()).data!.slug);// assign_business_profile_slug (migration 256) derives the slug from the business name
   await expectNoHorizontalOverflow(page);await shot(page,info,'contact-form-'+language);
   // Overview entry exists in the independent Pro space.
-  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);await page.locator('[data-pro-tools]').getByRole('button',{name:tr('Centro de empresa','Company hub'),exact:true}).click();await expect(page.locator('[data-company-hub="contactos"]')).toBeVisible({timeout:45000});
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);if(desktop(page))await page.getByRole('navigation',{name:tr('Navegación del negocio','Business navigation'),exact:true}).locator('[data-pro-hub-entry="suppliers"]').click();else await page.locator('[data-pro-tools] [data-pro-hub-card="suppliers"]').click();await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible({timeout:45000});
   // An unknown section in the link falls back to Contacts (marked as current), never to an empty view.
   await openHub(page,language,'contactos',{empresa:'no-existe'});
-  if(desktop(page))await expect(page.getByRole('navigation',{name:tr('Secciones de Empresa','Company sections'),exact:true}).getByRole('button',{name:tr('Clientes','Customers'),exact:true})).toHaveAttribute('aria-current','page');
-  else await expect(page.getByLabel(tr('Sección de Empresa','Company section'),{exact:true})).toHaveValue('contactos');
+  await expect(page.getByRole('heading',{level:1,name:tr('Clientes','Customers'),exact:true}).filter({visible:true})).toBeVisible();
   // Let the contacts list finish loading before leaving (WebKit reports fetches cut by navigation as page errors).
   await expect(page.getByText('Condominio Las Palmas · Condominios',{exact:false}).filter({visible:true})).toBeVisible({timeout:45000});
   // The hub lives only in the independent Pro space, not in My panel.
   await gotoOK(page,`/${language}/dashboard/profesional?tab=pro_tools`);await expect(page.locator('[data-pro-tools]').filter({visible:true})).toHaveCount(1,{timeout:45000});
-  await expect(page.getByRole('button',{name:tr('Centro de empresa','Company hub'),exact:true})).toHaveCount(0);await page.waitForLoadState('networkidle').catch(()=>{});
+  await expect(page.locator('[data-pro-hub-entry="company"]')).toHaveCount(0);await page.waitForLoadState('networkidle').catch(()=>{});
   await gotoOK(page,`/${language}/dashboard/profesional?tab=pro_company&empresa=proveedores`);await expect(page.locator('main').first()).toBeVisible({timeout:45000});await page.waitForLoadState('networkidle').catch(()=>{});await expect(page.locator('[data-company-hub]')).toHaveCount(0);
   expect(runtime()).toEqual([]);
  }finally{await other?.close();await anonymous?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(rival);await cleanupDisposableAccount(plain);}

@@ -51,7 +51,7 @@ type Copy={es:string;en:string};
 const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={
  contactos:{label:{es:'Clientes',en:'Customers'},title:{es:'Clientes',en:'Customers'},description:{es:'Sus clientes y cuentas: nombre, nombre comercial, correo, teléfono y grupo. Se reutilizan al cotizar y facturar.',en:'Your customers and accounts: name, trade name, email, phone and group. They are reused in quotes and invoices.'}},
  proveedores:{label:{es:'Proveedores',en:'Suppliers'},title:{es:'Proveedores y subcontratistas',en:'Suppliers and subcontractors'},description:{es:'Un solo directorio para Gastos y Órdenes de compra. Los totales salen de los documentos que ya registró.',en:'One directory for Expenses and Purchase orders. Totals come from the documents you have already recorded.'}},
- archivos:{label:{es:'Archivos de la empresa',en:'Company files'},title:{es:'Archivos de la empresa',en:'Company files'},description:{es:'Documentos y fotos privados que puede copiar a cualquier proyecto.',en:'Private documents and photos you can copy into any project.'}},
+ archivos:{label:{es:'Archivos',en:'Files'},title:{es:'Archivos',en:'Files'},description:{es:'Documentos y fotos privados que puede copiar a cualquier proyecto.',en:'Private documents and photos you can copy into any project.'}},
  plantillas:{label:{es:'Plantillas',en:'Templates'},title:{es:'Plantillas',en:'Templates'},description:{es:'Lo que repite en cada proyecto: tareas, planes de trabajo, servicios frecuentes y descuentos.',en:'What you repeat in every project: tasks, work plans, frequent services and discounts.'}},
  categorias:{label:{es:'Categorías',en:'Categories'},title:{es:'Categorías',en:'Categories'},description:{es:'Nombres guardados para ordenar productos, servicios y clientes. Se eligen al crear cada registro.',en:'Saved names to organize products, services and customers. You choose them when creating each record.'}},
  articulos:{label:{es:'Productos y servicios',en:'Products and services'},title:{es:'Productos y servicios',en:'Products and services'},description:{es:'Productos y servicios que usa con frecuencia, con precio, costo, unidad y existencias.',en:'Products and services you use often, with price, cost, unit and stock.'}},
@@ -76,15 +76,6 @@ const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={
  facturacion:{label:{es:'Facturación electrónica',en:'Electronic invoicing'},title:{es:'Facturación electrónica',en:'Electronic invoicing'},description:{es:'Proveedor y modo de la factura electrónica, datos del emisor, sucursal, terminal y actividad, y respuestas a los comprobantes que le envían sus proveedores.',en:'Electronic invoice provider and mode, issuer details, branch, terminal and activity, and answers to the documents your suppliers send you.'}},
  cobros:{label:{es:'Cobros en línea',en:'Online payments'},title:{es:'Cobros en línea',en:'Online payments'},description:{es:'Conciliación de los pagos recibidos por enlace con los estados de cuenta.',en:'Reconciliation of payments received by link against the customer ledgers.'}},
 };
-const groups:{label:Copy;items:CompanyView[]}[]=[
- {label:{es:'Colaboradores',en:'Collaborators'},items:['contactos','proveedores']},
- // Round 7B: «Company files» has one entry, in the Pro side menu (tab pro_files); the
- // company-hub address ?empresa=archivos keeps working for old links.
- {label:{es:'Biblioteca',en:'Library'},items:['plantillas','categorias','articulos','catalogos']},
- {label:{es:'Marketing',en:'Marketing'},items:['perfil','formulario','sitio','correo','insights','anuncios','casos']},
- {label:{es:'Ayuda',en:'Help'},items:['ayuda','formacion','soporte']},
- {label:{es:'Configuración',en:'Settings'},items:['facturacion','integraciones','conectores','automatizacion','reuniones','contabilidad','cobros','documentos']},
-];
 /** Views closed as «Próximamente»: their description would promise what is not there yet. */
 const comingSoonViews:CompanyView[]=['correo','anuncios','integraciones','conectores','automatizacion','contabilidad','cobros'];
 const card='min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:p-5';
@@ -97,19 +88,13 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
  const en=useLocale()==='en',params=useProSearchParams(),{user}=useAuth(),tester=useProInternalTester();
  const requested=params.get('empresa')||'contactos',view:CompanyView=(companyViews as readonly string[]).includes(requested)?requested as CompanyView:'contactos';
  const l=(copy:Copy)=>en?copy.en:copy.es;
- const go=(next:CompanyView)=>{if(next!==view)navigatePro('pro_company',{empresa:next});};
  const meta=views[view];
  useEffect(()=>{if(pendingImport!==view)return;pendingImport=null;pushProParams({importar:'1'});},[view]);
  return <div data-company-hub={view} className="min-w-0 space-y-5">
-  <nav aria-label={en?'Company sections':'Secciones de Empresa'} className="hidden min-w-0 space-y-3 border-b border-[#e5e9ee] pb-4 sm:block">
-   {groups.map(group=><div key={group.label.es} role="group" aria-label={l(group.label)} className="flex min-w-0 flex-wrap items-center gap-2">
-    <span className="w-28 shrink-0 text-sm font-bold text-[#52627a]">{l(group.label)}</span>
-    {group.items.map(item=><button key={item} type="button" disabled={disabled} aria-current={item===view?'page':undefined} onClick={()=>go(item)} className={`min-h-11 rounded-xl px-3 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#008bb5] ${item===view?'bg-[#eaf7fb] font-bold text-[#007aa0]':'font-semibold text-[#52627a] hover:bg-[#f3f8fb]'}`}>{l(views[item].label)}</button>)}
-   </div>)}
-  </nav>
-  <label className="block text-sm font-semibold sm:hidden">{en?'Company section':'Sección de Empresa'}<select disabled={disabled} aria-label={en?'Company section':'Sección de Empresa'} value={view} onChange={event=>go(event.target.value as CompanyView)} className="mt-1 min-h-11 w-full rounded-xl border border-[#d7e1ea] bg-white px-3 text-base">{groups.map(group=><optgroup key={group.label.es} label={l(group.label)}>{group.items.map(item=><option key={item} value={item}>{l(views[item].label)}</option>)}</optgroup>)}</select></label>
-  <section aria-labelledby="company-view-title" className="min-w-0 space-y-4">
-   <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 id="company-view-title" className="text-xl font-bold text-[#162543]">{l(meta.title)}</h2>{view!=='contactos'&&view!=='articulos'&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
+  {/* Owner 2026-12-11: every view is an entry of the Pro menu (Negocio, Marketing, Configuración, Ayuda, Próximamente),
+      so the hub no longer has a menu of its own; the header carries the view's name. */}
+  <section aria-label={l(meta.title)} className="min-w-0 space-y-4">
+   <div className="flex min-w-0 items-start justify-between gap-3"><div className="min-w-0"><h2 className="sr-only">{l(meta.title)}</h2>{view!=='contactos'&&view!=='articulos'&&(tester||!comingSoonViews.includes(view))&&l(meta.description)!==''&&<p className="text-sm text-[#52627a]">{l(meta.description)}</p>}</div>{view==='archivos'&&<div id="pro-company-hub-file-actions" className="h-11 w-11 shrink-0"/>}</div>
    {view==='contactos'&&user&&<CatalogWorkspace key={user.id+':clients'} kind="clients"/>}
    {view==='articulos'&&user&&<CatalogWorkspace key={user.id+':products'} kind="products"/>}
    {view==='proveedores'&&<CompanyVendors/>}

@@ -56,7 +56,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
    await businessNav.getByRole('button',{name:en?'Suppliers':'Proveedores',exact:true}).click();
    if(new URL(page.url()).pathname.endsWith('/dashboard/pro')){await expect(page).toHaveURL(/tab=pro_company&empresa=proveedores/);await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible();}
    else await expect(page).toHaveURL(/gastosVista=suppliers/);// the embedded panel has no company hub
-   await businessNav.getByRole('button',{name:en?'Tools overview':'Herramientas',exact:true}).click();await expect(tools).toBeVisible();
+   await businessNav.getByRole('button',{name:en?/^(Tools overview|Pro home)$/:/^(Herramientas|Inicio de Pro)$/}).click();await expect(tools).toBeVisible();
   }else await expect(businessNav).toBeHidden();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('tools-groups-'+language+'.png'),fullPage:false});

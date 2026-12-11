@@ -596,35 +596,47 @@ export function proHubButton(page: Page, name: string) {
   return page.locator("[data-pro-tools]").getByRole("button", { name, exact: true });
 }
 
-/** Header back of the independent Pro space: section → Inicio, Inicio → Mi panel. */
+/** Header back of the independent Pro space: section → Inicio de Pro, Inicio → Mi panel («← ContrataCR»). */
 export async function proSpaceBack(page: Page, en = false) {
   const tab = new URL(page.url()).searchParams.get("tab") ?? "pro_tools";
-  const name = tab === "pro_tools" ? (en ? "Back to ContrataCR" : "Volver a ContrataCR") : en ? "Back" : "Volver";
-  await proSpace(page).getByRole("button", { name, exact: true }).click();
+  if (tab === "pro_tools") return proSpace(page).getByRole("button", { name: en ? "Back to ContrataCR" : "Volver a ContrataCR", exact: true }).click();
+  // Phones: an arrow named «Volver»; desktop: «← Inicio de Pro» above the title.
+  await proSpace(page).locator("[data-pro-space-back]").filter({ visible: true }).first().click();
 }
 
-/** Sections in the Pro tab bar (below lg); the rest are under «Más» (the same list as the desktop side menu). */
+/** Sections in the Pro app's floating bar (installed app only); the mobile web has no bar since 2026-12-11. */
 const PRO_TAB_BAR_TABS = ["pro_tools", "pro_projects", "pro_clients"];
 
-/** The mobile Pro tab bar (`[data-pro-tab-bar]`, below 1024 px). */
+/** The Pro bottom bar of the installed app (`[data-pro-tab-bar]`, below 1024 px). */
 export function proTabBar(page: Page) {
   return page.locator("[data-pro-tab-bar]");
 }
 
 /**
- * Opens a Pro section the way a person does at this width: the tab bar (or «Más» → the full list) below
- * 1024 px, the desktop side menu («Navegación del negocio») otherwise. `label` is the side-menu entry.
- * `dispatch` fires the click without pointer checks (to exercise navigation guards under a dialog).
+ * Opens a Pro section the way a person does at this width. Below 1024 px: the app's bar (or «Más»), else the Inicio list
+ * or «Menú» in a section's header (the same grouped list). Desktop: the side menu («Navegación del negocio»), unfolding
+ * its groups. `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise navigation guards
+ * under a dialog).
  */
 export async function proGoToSection(page: Page, tab: string, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   const en = !!options.en;
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
   if ((page.viewportSize()?.width ?? 0) < 1024) {
-    if (PRO_TAB_BAR_TABS.includes(tab)) return press(proTabBar(page).locator(`[data-pro-tab="${tab}"]`));
-    await press(proTabBar(page).locator('[data-pro-tab="more"]'));
+    if (await proTabBar(page).isVisible()) {
+      if (PRO_TAB_BAR_TABS.includes(tab)) return press(proTabBar(page).locator(`[data-pro-tab="${tab}"]`));
+      await press(proTabBar(page).locator('[data-pro-tab="more"]'));
+      return press(page.locator("[data-pro-more-sections]").getByRole("button", { name: label, exact: true }));
+    }
+    if (tab === "pro_tools") return press(page.locator("[data-pro-space-back]").filter({ visible: true }).first());
+    const home = page.locator("[data-pro-home] [data-pro-tools]");
+    if (await home.isVisible()) return press(home.getByRole("button", { name: label, exact: true }));
+    await press(page.locator("[data-pro-menu-button]"));
     return press(page.locator("[data-pro-more-sections]").getByRole("button", { name: label, exact: true }));
   }
-  return press(page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true }).getByRole("button", { name: label, exact: true }));
+  const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
+  if (tab === "pro_tools") return press(nav.locator('[data-pro-hub-entry="home"]'));
+  while (await nav.locator('button[aria-expanded="false"]:enabled').count()) await nav.locator('button[aria-expanded="false"]:enabled').first().click();
+  return press(nav.getByRole("button", { name: label, exact: true }));
 }
 
 /** Leads (Solicitudes): secondary actions live in the «…» menu next to the title, as in Houzz Pro. */

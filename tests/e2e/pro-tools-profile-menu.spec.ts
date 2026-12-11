@@ -30,9 +30,10 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   // Gaps round (2026-11-17): «Edición de Pro» joins Empresa → 5/3/11 = 19.
   const tools=page.locator('[data-pro-tools]'),nav=tools.getByRole('navigation');
   await expect(tools).toBeVisible({timeout:90000});
-  await expect(nav.getByRole('button')).toHaveCount(19);
-  // 2026-12-10: one map of Pro, most used first: 4 + 4 + 4 + 7 = 19.
-  for(const [name,count] of language==='en'?[['Customers and sales',4],['Projects and work',4],['Finances',4],['My business',7]] as const:[['Clientes y ventas',4],['Proyectos y trabajo',4],['Finanzas',4],['Mi negocio',7]] as const){
+  // 2026-12-11 (owner: «como Mi panel, ordenado, con todo lo extra»): one grouped menu of every Pro section and
+  // company view (lib/pro/pro-menu), «Próximamente» last: 6 + 4 + 7 + 5 + 7 + 3 + 8 = 40.
+  await expect(nav.getByRole('button')).toHaveCount(40);
+  for(const [name,count] of language==='en'?[['Customers and sales',6],['Work',4],['Business',7],['Marketing',5],['Settings',7],['Help',3],['Coming soon',8]] as const:[['Clientes y ventas',6],['Trabajo',4],['Negocio',7],['Marketing',5],['Configuración',7],['Ayuda',3],['Próximamente',8]] as const){
    await expect(nav.getByRole('heading',{name,exact:true})).toBeVisible();
    await expect(nav.getByRole('region',{name,exact:true}).getByRole('button')).toHaveCount(count);
   }

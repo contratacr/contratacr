@@ -56,7 +56,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   // The card opens the module page; the module pages link to each other and back to Pro.
   await gotoOK(page,'/es/dashboard/pro');
   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
-  await page.locator('[data-pro-hub-group="directory"] [data-pro-hub-card="table_reservations"] button').click();
+  await page.locator('[data-pro-hub-group="directory"] [data-pro-hub-card="table_reservations"]').click();
   await expect(page).toHaveURL(/\/dashboard\/pro\/reservas-mesa$/,{timeout:60000});
   const nav=page.locator('[data-place-module-nav]');
   await expect(nav.locator('[data-place-module-link="table_reservations"]')).toHaveAttribute('aria-current','page');

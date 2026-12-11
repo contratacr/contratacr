@@ -43,7 +43,7 @@ export function proHelpGroups(en:boolean):QuickGroup[]{
 export function proSettingsGroups(en:boolean):QuickGroup[]{
  const l=(es:string,english:string)=>en?english:es;
  return [
-  {key:'company',label:l('Ajustes de la empresa','Company settings'),items:[
+  {key:'company',label:l('Ajustes del negocio','Business settings'),items:[
    {key:'workdays',label:l('Excepciones de jornada','Workday exceptions'),tab:'pro_projects',hint:l('Calendario laboral, desde cada proyecto','Work calendar, from each project')},
    {key:'time',label:l('Gestión del tiempo','Time management'),tab:'pro_hours'},
   ]},

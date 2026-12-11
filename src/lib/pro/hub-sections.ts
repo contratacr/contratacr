@@ -41,11 +41,11 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
    {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics'},
   ]},
   {key:'company',label:l('Mi negocio','My business'),items:[
-   ...(taskCenter?[{key:'company',label:l('Centro de empresa','Company hub'),tab:'pro_company'},{key:'team',label:l('Equipo','Team'),tab:'pro_team'}]:[]),
+   ...(taskCenter?[{key:'company',label:l('Negocio','Business'),tab:'pro_company',extra:{empresa:'perfil'}},{key:'team',label:l('Equipo','Team'),tab:'pro_team'}]:[]),
    // The company hub owns the supplier/subcontractor directory; the embedded panel keeps the
    // suppliers view of Expenses.
    taskCenter?{key:'suppliers',label:l('Proveedores','Suppliers'),tab:'pro_company',extra:{empresa:'proveedores'}}:{key:'suppliers',label:l('Proveedores','Suppliers'),tab:'pro_expenses',extra:{gastosVista:'suppliers'}},
-   ...(taskCenter?[{key:'files',label:l('Archivos de la empresa','Company files'),tab:'pro_files'}]:[]),
+   ...(taskCenter?[{key:'files',label:l('Archivos','Files'),tab:'pro_files'}]:[]),
    {key:'catalog',label:l('Productos y servicios','Products and services'),tab:'pro_inventory'},
    {key:'services',label:l('Servicios frecuentes','Frequent services'),tab:'quotes',extra:{plantillaServicios:'1'}},
    // Gaps round (2026-11-17): the workspace edition (Servicios, Autos, Restaurantes, Comercio), free during the launch.

@@ -1,0 +1,87 @@
+import {BarChart3,Bell,Boxes,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Repeat,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
+import {proDirectoryItems,type ProHubItem,type ProPlaceHub} from './hub-sections';
+
+/**
+ * The ONE menu of the independent Pro space (owner 2026-12-11: «como mi panel, ordenado, pero con todo lo extra»):
+ * the phone home list, the «Menú» sheet and the desktop side menu all render these groups, in this order, ordered by
+ * how a small business works. Every entry opens a section or a view that exists; what is closed as «Próximamente» in
+ * the code (ComingSoonGate / EinvoiceGate) is only in the last group, never mixed with what works.
+ */
+export type ProMenuItem=ProHubItem&{icon:LucideIcon};
+export type ProMenuGroup={key:string;label:string;items:ProMenuItem[];soon?:boolean};
+
+const company=(view:string)=>({tab:'pro_company',extra:{empresa:view}});
+
+export function proMenuGroups(en:boolean,placeHub?:ProPlaceHub|null):ProMenuGroup[]{
+ const l=(es:string,english:string)=>en?english:es;
+ const directory=proDirectoryItems(en,placeHub).map(item=>({...item,icon:item.key==='table_reservations'?CalendarCheck:item.key==='menu'?UtensilsCrossed:Store}));
+ return [
+  {key:'sales',label:l('Clientes y ventas','Customers and sales'),items:[
+   {key:'leads',label:l('Solicitudes','Leads'),tab:'pro_leads',icon:Inbox},
+   {key:'customers',label:l('Clientes','Customers'),tab:'pro_clients',icon:UserRound},
+   {key:'agenda',label:l('Citas','Appointments'),tab:'pro_agenda',icon:CalendarDays},
+   {key:'quotes',label:l('Cotizaciones','Quotes'),tab:'quotes',icon:FileSignature},
+   {key:'billing',label:l('Facturación','Invoice drafts'),tab:'pro_billing',icon:ReceiptText},
+   {key:'payments',label:l('Pagos','Payments'),tab:'pro_payments',icon:Wallet},
+  ]},
+  {key:'work',label:l('Trabajo','Work'),items:[
+   {key:'projects',label:l('Proyectos','Projects'),tab:'pro_projects',icon:ClipboardList},
+   {key:'tasks',label:l('Tareas','Tasks'),tab:'pro_tasks',icon:ListChecks},
+   {key:'hours',label:l('Horas','Timesheets'),tab:'pro_hours',icon:Clock},
+   {key:'preparation',label:l('Preparar visitas','Visit preparation'),tab:'pro_tools',extra:{prepararVisita:'1'},preparation:true,icon:MapPinned},
+  ]},
+  {key:'business',label:l('Negocio','Business'),items:[
+   {key:'catalog',label:l('Productos y servicios','Products and services'),tab:'pro_inventory',icon:Boxes},
+   {key:'services',label:l('Servicios frecuentes','Frequent services'),tab:'quotes',extra:{plantillaServicios:'1'},icon:Repeat},
+   {key:'expenses',label:l('Gastos','Expenses'),tab:'pro_expenses',icon:Receipt},
+   {key:'suppliers',label:l('Proveedores','Suppliers'),...company('proveedores'),icon:Truck},
+   {key:'files',label:l('Archivos','Files'),tab:'pro_files',icon:FolderOpen},
+   {key:'team',label:l('Equipo','Team'),tab:'pro_team',icon:Users},
+   {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics',icon:BarChart3},
+  ]},
+  {key:'marketing',label:l('Marketing','Marketing'),items:[
+   {key:'profile',label:l('Perfil público','Public profile'),...company('perfil'),icon:IdCard},
+   {key:'contact_form',label:l('Formulario de contacto','Contact form'),...company('formulario'),icon:MessageSquareText},
+   {key:'website',label:l('Sitio web','Website'),...company('sitio'),icon:Globe},
+   {key:'portfolio',label:l('Trabajos realizados','Completed work'),...company('casos'),icon:Images},
+   {key:'insights',label:l('Resultados de marketing','Marketing insights'),...company('insights'),icon:TrendingUp},
+  ]},
+  ...(directory.length?[{key:'directory',label:l('Mi negocio en el directorio','My business in the directory'),items:directory}]:[]),
+  {key:'settings',label:l('Configuración','Settings'),items:[
+   {key:'branding',label:l('Documentos con su marca','Branded documents'),...company('documentos'),icon:Palette},
+   {key:'templates',label:l('Plantillas','Templates'),...company('plantillas'),icon:LayoutTemplate},
+   {key:'categories',label:l('Categorías','Categories'),...company('categorias'),icon:Tags},
+   {key:'imports',label:l('Importar listas','Import lists'),...company('catalogos'),icon:FileSpreadsheet},
+   {key:'meetings',label:l('Reuniones','Meetings'),...company('reuniones'),icon:Video},
+   {key:'notifications',label:l('Avisos','Notifications'),tab:'pro_notifications',icon:Bell},
+   {key:'editions',label:l('Edición de Pro','Pro edition'),tab:'pro_editions',icon:Layers},
+  ]},
+  {key:'help',label:l('Ayuda','Help'),items:[
+   {key:'help_center',label:l('Centro de ayuda','Help center'),...company('ayuda'),icon:LifeBuoy},
+   {key:'training',label:l('Formación','Training'),...company('formacion'),icon:GraduationCap},
+   {key:'support',label:l('Soporte Pro','Pro support'),...company('soporte'),icon:Headset},
+  ]},
+  {key:'soon',soon:true,label:l('Próximamente','Coming soon'),items:[
+   {key:'einvoice',label:l('Factura electrónica','Electronic invoicing'),...company('facturacion'),icon:FileCheck},
+   {key:'online_payments',label:l('Cobros en línea','Online payments'),...company('cobros'),icon:CreditCard},
+   {key:'campaigns',label:l('Correo masivo','Email campaigns'),...company('correo'),icon:Mail},
+   {key:'ads',label:l('Anuncios en Meta y Google','Meta and Google ads'),...company('anuncios'),icon:Megaphone},
+   {key:'connectors',label:l('Correo y calendario','Email and calendar'),...company('conectores'),icon:CalendarClock},
+   {key:'integrations',label:l('Integraciones','Integrations'),...company('integraciones'),icon:Plug},
+   {key:'automation',label:l('Automatización','Automation'),...company('automatizacion'),icon:Workflow},
+   {key:'accounting',label:l('Contabilidad','Accounting'),...company('contabilidad'),icon:Calculator},
+  ]},
+ ];
+}
+
+/** «Inicio de Pro», the first entry of the side menu and the «Menú» sheet. */
+export const PRO_MENU_HOME_ICON=House;
+export function proMenuHomeLabel(en:boolean){return en?'Pro home':'Inicio de Pro';}
+
+/** Title of a company view in the header (the menu entry's name), or null when the view has no entry. */
+export function proCompanyViewTitle(en:boolean,view:string|null):string|null{
+ const item=proMenuGroups(en,null).flatMap(group=>group.items).find(entry=>entry.tab==='pro_company'&&entry.extra?.empresa===view);
+ if(item)return item.label;
+ // Old addresses still open these views; they keep a clear title.
+ return view==='contactos'?(en?'Customers':'Clientes'):view==='articulos'?(en?'Products and services':'Productos y servicios'):view==='archivos'?(en?'Files':'Archivos'):null;
+}

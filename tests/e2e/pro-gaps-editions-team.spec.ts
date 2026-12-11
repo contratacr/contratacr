@@ -95,7 +95,7 @@ test('Equipo is a section of the Pro space (same document and chrome)',async({pa
    const en=language==='en',prefix=en?'/en':'/es';
    await gotoOK(page,`${prefix}/dashboard/pro`);await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});
    await page.evaluate(()=>{(window as unknown as {gapsMarker?:number}).gapsMarker=1;});
-   await page.locator('[data-pro-tools] [data-pro-hub-card="team"] button').click();
+   await page.locator('[data-pro-tools] [data-pro-hub-card="team"]').click();
    await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_team$/,{timeout:90000});
    await expect(page.locator('[data-pro-team-shell]')).toBeVisible({timeout:90000});await expect(page.locator('[data-team-space]')).toBeVisible({timeout:90000});
    expect(await page.evaluate(()=>(window as unknown as {gapsMarker?:number}).gapsMarker)).toBe(1);// never left the Pro document
