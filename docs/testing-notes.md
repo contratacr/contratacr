@@ -1957,3 +1957,6 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 
 ## Aviso de cookies en computadora (2026-12-11)
 - Ya no deja una franja blanca en la página: el espacio de reserva solo se usa en el teléfono, donde el aviso ocupa todo el ancho.
+
+## «Crear mi perfil» en computadora (2026-12-11)
+- El botón de «¿Ofrece este servicio?» tiene el mismo ancho y alto que los de las tarjetas de resultados, en la misma columna.
