@@ -1558,3 +1558,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Comodidades dentro de Información
 - Ya no es una pestaña: sale en Información, después del horario.
+
+## 2026-12-10 · Botones de Menú y Fotos
+- En las dos secciones, primero el enlace (Google Maps, en azul claro) y debajo «Agregar…» en blanco. Sin azul oscuro.

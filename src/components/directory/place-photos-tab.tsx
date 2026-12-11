@@ -14,22 +14,27 @@ import {BIZ,ring} from './biz-ui';
  * to add photos (one «Agregar fotos» button; the menu has its own in the «Menú» section). The upload panel opens inline here (the «…» sheet's panel is phones-only), so it works on every width.
  */
 type Viewer={signedIn:boolean;loginHref:string|null;isManager:boolean};
+/** The two buttons of «Menú» and «Fotos», same order in both (owner 2026-12-10): first the link out, in light blue;
+ *  then «Agregar…», white. */
+const LINK_OUT=`inline-flex min-h-11 items-center gap-2 rounded-full bg-[#EBF5FB] px-5 py-2 text-sm font-semibold text-[#00688f] hover:bg-[#dcedf8] ${ring}`;
+const ADD=`inline-flex min-h-11 items-center gap-2 rounded-full border border-[#d7e1ea] bg-white px-5 text-sm font-semibold text-[#162543] hover:bg-[#F7FAFC] ${ring}`;
 export function PlacePhotosTab({photos,placeName,slug,vertical,locale,viewer,mapsHref}:{/** Link only: their photos are never shown or copied here. */mapsHref:string;photos:GalleryPhoto[];placeName:string;slug:string;vertical:string;locale:string;viewer:Viewer}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const [filter,setFilter]=useState<PhotoCategory|'all'>('all');
  const present=PHOTO_CATEGORIES.filter(c=>photos.some(p=>p.category===c)&&(c!=='menu'||menuPhotosFor(vertical)));
  const shown=filter==='all'?photos:photos.filter(p=>p.category===filter);
  const chip=(active:boolean)=>`inline-flex min-h-11 items-center rounded-full border px-4 text-sm font-semibold ${ring} ${active?'border-[#162543] bg-[#162543] text-white':'border-[#d7e1ea] bg-white text-[#162543] hover:bg-[#F7FAFC]'}`;
- const upload=(category:PhotoCategory|undefined,label:string,primary:boolean)=><PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager}
+ const upload=(category:PhotoCategory|undefined,label:string)=><PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager}
   vertical={vertical} category={category} label={label}
-  buttonClass={primary?`inline-flex min-h-11 items-center gap-2 rounded-full bg-[#162543] px-5 text-sm font-semibold text-white hover:bg-[#1f3258] ${ring}`:undefined}/>;
+  buttonClass={ADD}/>;
  return <section id="fotos" aria-labelledby="place-photos" data-place-photos={photos.length} className="scroll-mt-32 space-y-4">
   <h2 id="place-photos" className={BIZ.h2}>{t('Fotos','Photos')} {photos.length>0&&<span className="font-semibold text-[#94a3b8]">{photos.length}</span>}</h2>
   {photos.length===0?<div className="space-y-3" data-place-photos-empty>
    <p className="text-sm text-[#526277]">{t('Todavía no hay fotos. La primera ayuda a otras personas a decidir.','No photos yet. The first one helps other people decide.')}</p>
-   <div className="ccr-actions flex flex-wrap gap-2" data-place-photos-cta>{upload(undefined,t('Agregar fotos','Add photos'),true)}
-    <a href={mapsHref} target="_blank" rel="noopener noreferrer nofollow" data-place-photos-maps className={`inline-flex min-h-11 items-center gap-2 rounded-full border border-[#162543] bg-white px-5 text-sm font-semibold text-[#162543] hover:bg-[#F7FAFC] ${ring}`}>
-     <MapPin className="h-4 w-4 shrink-0" aria-hidden="true"/>{t('Ver fotos en Google Maps','See photos on Google Maps')}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-80"/></a></div>
+   <div className="ccr-actions flex flex-wrap gap-2" data-place-photos-cta>
+    <a href={mapsHref} target="_blank" rel="noopener noreferrer nofollow" data-place-photos-maps className={LINK_OUT}>
+     <MapPin className="h-4 w-4 shrink-0" aria-hidden="true"/>{t('Ver fotos en Google Maps','See photos on Google Maps')}<ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-80"/></a>
+    {upload(undefined,t('Agregar fotos','Add photos'))}</div>
   </div>:<>
    {present.length>1&&<div role="group" aria-label={t('Filtrar fotos','Filter photos')} className="flex flex-wrap gap-2" data-place-photo-filters>
     <button type="button" aria-pressed={filter==='all'} onClick={()=>setFilter('all')} className={chip(filter==='all')} data-place-photo-filter="all">{t('Todas','All')} ({photos.length})</button>
@@ -38,7 +43,7 @@ export function PlacePhotosTab({photos,placeName,slug,vertical,locale,viewer,map
    </div>}
    {/* key: the gallery restarts (lightbox index, card groups) when the filter changes. */}
    <PlacePhotoGallery key={filter} en={en} placeName={placeName} photos={shown} variant={shown.length>1?'cases':'grid'}/>
-   <div className="ccr-actions flex flex-wrap gap-2" data-place-photos-cta>{upload(undefined,t('Agregar fotos','Add photos'),false)}</div>
+   <div className="ccr-actions flex flex-wrap gap-2" data-place-photos-cta>{upload(undefined,t('Agregar fotos','Add photos'))}</div>
   </>}
  </section>;
 }
@@ -50,7 +55,7 @@ export function PlaceMenuPhotos({photos,placeName,slug,vertical,locale,viewer}:{
   <h2 id="place-menu-photos" className={`${BIZ.h2} flex items-center gap-2`}><UtensilsCrossed aria-hidden="true" className="h-5 w-5 shrink-0 text-[#0083b0]"/>{t('Menú (fotos de clientes)','Menu (customer photos)')}</h2>
   <p className="text-sm text-[#526277]">{t('Fotos del menú que agregaron los clientes. Los precios pueden haber cambiado; confírmelos con el negocio.','Menu photos added by customers. Prices may have changed; confirm them with the business.')}</p>
   <PlacePhotoGallery en={en} placeName={placeName} photos={photos} variant={photos.length>1?'cases':'grid'}/>
-  <div className="ccr-actions"><PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager} vertical={vertical} category="menu" label={t('Agregar foto del menú','Add a menu photo')}/></div>
+  <div className="ccr-actions"><PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager} vertical={vertical} category="menu" buttonClass={ADD} label={t('Agregar foto del menú','Add a menu photo')}/></div>
  </section>;
 }
 
@@ -65,10 +70,10 @@ export function PlaceMenuFallback({link,slug,vertical,locale,viewer,manageHref}:
   <p className="text-sm text-[#526277]">{prices?t('Este negocio aún no tiene su lista de precios en ContrataCR.','This business does not have its price list on ContrataCR yet.')
    :t('Este negocio aún no tiene su menú en ContrataCR.','This business does not have its menu on ContrataCR yet.')}</p>
   <div className="ccr-actions flex flex-wrap gap-2">
-   <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" data-place-menu-external className={`inline-flex min-h-11 items-center gap-2 rounded-full bg-[#162543] px-5 py-2 text-left text-sm font-semibold text-white hover:bg-[#1f3258] ${ring}`}>
+   <a href={link.url} target="_blank" rel="noopener noreferrer nofollow" data-place-menu-external className={LINK_OUT}>
     <Icon className="h-4 w-4 shrink-0" aria-hidden="true"/><span>{menuLinkLabel(link,en)}</span><ExternalLink aria-hidden="true" className="h-3.5 w-3.5 shrink-0 opacity-80"/></a>
-   {!prices&&!viewer.isManager&&<PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={false} vertical={vertical} category="menu" label={t('Agregar foto del menú','Add a menu photo')}/>}
-   {manageHref&&<a href={manageHref} data-place-menu-owner className={`inline-flex min-h-11 items-center rounded-full border border-[#162543] px-5 text-sm font-semibold text-[#162543] hover:bg-[#F7FAFC] ${ring}`}>{prices?t('Suba sus precios','Upload your prices'):t('Suba su menú','Upload your menu')}</a>}
+   {!prices&&!viewer.isManager&&<PlacePhotoUpload slug={slug} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={false} vertical={vertical} category="menu" buttonClass={ADD} label={t('Agregar foto del menú','Add a menu photo')}/>}
+   {manageHref&&<a href={manageHref} data-place-menu-owner className={ADD}>{prices?t('Suba sus precios','Upload your prices'):t('Suba su menú','Upload your menu')}</a>}
   </div>
  </section>;
 }
