@@ -1859,3 +1859,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - Tarjeta fija a la derecha (en lugar de la barra de abajo del teléfono): negocio = «Contacte a este negocio», abierto/cerrado con «Ver horario», botones (Llamar, Cómo llegar, Sitio web…) y dirección; profesional = «Contacte a este profesional», horario si tiene, Cotizar/Solicitar cotización y Llamar/WhatsApp. Guardar/Compartir/Agregar fotos siguen como botones bajo el encabezado del negocio; el «···» del profesional va en su tarjeta cuando hay portada.
 - Revisar en 1024, 1280 y 1440: nombres largos sobre la portada (pasan a dos renglones, sin cortarse) y que nada choque con «Ver N fotos». En el teléfono (390) no cambia nada.
 - En test ningún negocio tiene más de una foto: «Ver N fotos» en negocios queda por revisar con datos reales (en profesionales sí: /profesionales/redes-bahia-988428c7a0).
+
+## Cabecera en computadora de 1024 px (2026-12-11)
+- «Descargar app» queda solo con el icono entre 1024 y 1279 px para que la búsqueda muestre «¿Qué necesita hoy?» completo.
