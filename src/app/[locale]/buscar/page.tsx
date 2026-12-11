@@ -439,6 +439,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         openNow: item.openNow,
         // Phone pin card: the place's own photo and its most useful direct action (WhatsApp, else Llamar, else Cómo llegar).
         photoUrl: placeCardPhoto(placeResults?.extras[item.slug] ?? businessMix?.extras[item.slug]),
+        businessAvatar: { verticalId: item.vertical.id, logo: (placeResults?.extras[item.slug] ?? businessMix?.extras[item.slug])?.logo },
         primaryAction: placePrimaryAction(item, locale, placeResults?.extras[item.slug] ?? businessMix?.extras[item.slug]),
       });
     }

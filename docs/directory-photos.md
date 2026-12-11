@@ -74,3 +74,24 @@ Test y producción: solo con autorización de Isaac. Aplicar la migración 543, 
   - No hay ningún endpoint que liste todas las fotos.
   - No se incrusta una marca IPTC: el pipeline rechaza a propósito todo metadato y añadirla exigiría reencodificar en el servidor.
   - Recomendado en Cloudflare (lo activa Isaac): Hotlink Protection, Bot Fight Mode o Super Bot Fight Mode y una regla WAF de límite por IP en `/api/fotos-lugar/*`. Además, la caché pública de 5 min del CDN puede servir una copia ya guardada sin volver a mirar el Referer, y Hotlink Protection cubre ese caso.
+
+## Logos (2026-12-10)
+
+Aprobado por Isaac el 2026-12-10 (consultado con su abogado): se puede usar el logo de un negocio para identificarlo. Las reglas de fotos de arriba no cambian.
+
+- **Fuentes**: (1) logos de cadenas: Wikidata P154 en Wikimedia Commons, o el sitio propio de la cadena (lista en `scripts/directory/logo-chains.mjs`; un local entra por nombre exacto y sección, o por `brand:wikidata`); (2) el sitio propio del negocio (campo `website`, etiqueta OSM `contact:website`/`url` o el dominio de su correo si no es gratuito): `apple-touch-icon`, logo declarado o ícono grande. Nunca Google, redes sociales ni agregadores; nunca fotos ni `og:image`.
+- **Ante la duda, nada**: el sitio debe nombrar al negocio (dominio o título), se descartan íconos genéricos repetidos entre sitios, imágenes en blanco, fotos y tamaños menores de 96 px. Los que se descartan a ojo van en `scripts/directory/logo-rejects.json`.
+- **Guardado**: fila `dir_place_media` con `kind='logo'`, `origin='seed'`, `sort=100`, `attribution.source='logo-import'` (método, página e imagen de origen); PNG de 256 px sobre blanco en el bucket público `dir-logos`. No es una foto: no sale en la galería, la portada ni el conteo. Un logo del dueño (sort 0) siempre gana. Sin migración.
+- **Sin logo**: la app dibuja un monograma (iniciales sobre el color de la categoría, `src/lib/directory/monogram.ts`). Los pines del mapa conservan el ícono de la categoría.
+
+```
+node scripts/directory/logos.mjs --env-file <.env> --remote-ok --cache <carpeta>            # dry run: descarga, informe y hojas de revisión (sheet-*.png)
+node scripts/directory/logos.mjs --env-file <.env> --remote-ok --cache <carpeta> --apply    # sube e inserta; 1 escritura por segundo; se puede relanzar
+```
+
+**Retiro a pedido del negocio** (el logo no vuelve en corridas siguientes):
+
+```
+node scripts/directory/logos.mjs --env-file <.env> --remote-ok --remove --slug <slug-del-negocio>
+node scripts/directory/logos.mjs --env-file <.env> --remote-ok --remove --domain <sitio.com>     # también --chain <id>, --qid <Q…>, --all
+```

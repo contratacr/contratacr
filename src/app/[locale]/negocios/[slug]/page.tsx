@@ -279,7 +279,7 @@ async function SimilarPlacesBlock({slug,locale,searchVertical,loc,title,moreHref
  const similar=!nearby.error&&nearby.data?((nearby.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place'&&i.slug!==slug)).slice(0,10):[];
  if(!similar.length)return null;
  const extras=await placeCardExtras(similar.map(i=>i.slug));
- return <PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:extras[item.slug]?.photo??null,streetView:extras[item.slug]?.streetView??null}))} title={title} moreHref={moreHref}/>;
+ return <PlaceSimilar locale={locale} sectionPath={searchVertical} places={similar.map(item=>({item,photo:extras[item.slug]?.photo??null,logo:extras[item.slug]?.logo??null,streetView:extras[item.slug]?.streetView??null}))} title={title} moreHref={moreHref}/>;
 }
 function SimilarPlacesSkeleton(){
  return <div aria-hidden="true" className="space-y-4" data-similar-skeleton><Skeleton className="h-7 w-64 rounded-lg"/><div className="flex gap-3 overflow-hidden">{[0,1,2].map(i=><Skeleton key={i} className="h-56 w-64 shrink-0 rounded-2xl"/>)}</div></div>;

@@ -2,7 +2,8 @@ import {MapPin} from 'lucide-react';
 import { DirectionsIcon } from '@/components/icons/directions-icon';
 import type {BrandBranch,PlaceBrand} from '@/lib/directory/place-features';
 import {directionsLinks} from '@/lib/maps/maplibre';
-import {BIZ,HeroTile,RatingLine} from './biz-ui';
+import {BIZ,RatingLine} from './biz-ui';
+import {BusinessAvatar} from './business-avatar';
 import {formatDistance} from './place-card';
 import {RESULT_CARD,ResultPhotoStrip,ResultThumb} from '@/components/search/result-card-parts';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
@@ -11,7 +12,7 @@ import type {CardExtra} from '@/lib/directory/card-extras';
 
 /**
  * Branch cards (2026-11-19, Yelp model) shared by «Otras sucursales» on a branch page and the list of /marca/<slug>:
- * the section tile as square thumbnail (no photos in the brand data; same slot as PlaceCard), numbered name, stars + count, area, distance when known,
+ * the logo or monogram (else the first photo) as square thumbnail (same slot as PlaceCard), numbered name, stars + count, area, distance when known,
  * «Cómo llegar». Same visual family as PlaceCard. The whole card opens the branch (stretched link, one tab stop).
  */
 const km=(a:{lat:number;lng:number},b:{lat:number;lng:number})=>{const r=Math.PI/180,dLat=(b.lat-a.lat)*r,dLng=(b.lng-a.lng)*r;
@@ -30,12 +31,12 @@ export function BranchCard({branch,locale,rank,distanceKm,extra}:{branch:BrandBr
  // Same anatomy and spacing as PlaceCard / ProfessionalCard: shell, round thumb (first photo or tile), info, photo strip, action column.
  return <article data-brand-branch={branch.slug} className={`${RESULT_CARD} flex flex-col gap-3 text-[#162543] lg:flex-row lg:gap-0`}>
   <div className="flex min-w-0 flex-1 items-start gap-2.5 lg:gap-3">
-   {extra?.photo
+   {extra?.photo&&!extra.logo
     ?<span aria-hidden="true" className="shrink-0" data-place-thumb="photo">
      <ResultThumb src={placePhotoSrc(extra.photo,320)} rank={rank} fallback={null}/>
     </span>
     :<span aria-hidden="true" className="relative mt-0.5 shrink-0" data-place-thumb="badge">
-     <HeroTile verticalId={branch.vertical} className="h-10 w-10 rounded-xl lg:h-11 lg:w-11" iconClass="h-5 w-5"/>
+     <BusinessAvatar name={branch.name} verticalId={branch.vertical} logo={extra?.logo} className="h-10 w-10 lg:h-11 lg:w-11"/>
      {rank!=null&&<span className="absolute -left-1.5 -top-1.5 z-10 hidden h-[20px] w-[20px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white lg:flex">{rank}</span>}
     </span>}
    <div className="flex min-w-0 flex-1 flex-col gap-1">

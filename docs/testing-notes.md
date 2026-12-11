@@ -1540,3 +1540,9 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 - Solicitudes, Proyectos y Tareas: filtros detrás de «Filtros y vista». Arriba de Solicitudes y Clientes se cambia entre las dos.
 - Sin deslizar de lado: las tablas salen como filas con el nombre de cada dato; las pestañas bajan de línea. Dentro de un proyecto las secciones son una lista (en otras secciones, botón «Cambiar»).
 - Pendiente: el cronograma (diagrama), la línea de tiempo y las mediciones sobre plano todavía se arrastran de lado.
+## Logos de negocios y monogramas (2026-12-10)
+
+- La ficha, las tarjetas, las sucursales, «Similares cerca», «Mejor calificados» y la tarjeta del pin muestran el logo del negocio (completo, sobre blanco, sin recortes). Revisar con una cadena (por ejemplo BCR, Banco Nacional, BAC o KFC) y con un negocio con sitio propio.
+- Sin logo: aparece un monograma con las iniciales sobre el color de la categoría (ya no el ícono de la sección). Si el negocio tiene fotos y no tiene logo, la ficha sigue mostrando su primera foto.
+- El logo no cuenta como foto: no aparece en la galería, en la portada ni en el número de fotos. Los pines del mapa siguen con el ícono de la categoría.
+- Retirar un logo: `node scripts/directory/logos.mjs --env-file <.env.test> --remote-ok --remove --slug <slug>`.

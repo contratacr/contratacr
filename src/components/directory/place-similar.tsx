@@ -6,7 +6,7 @@ import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {formatDistance} from './place-card';
 import {ratingNumber,reviewsLabel} from './biz-ui';
 import type {StreetView} from '@/lib/directory/street-view';
-import {SectionIcon} from '@/lib/visuals/section-icon';
+import {BusinessAvatar} from './business-avatar';
 
 /**
  * «Lugares similares cerca» (2026-11-26 redesign, Yelp «People also viewed» model): other published places of the same
@@ -16,27 +16,27 @@ import {SectionIcon} from '@/lib/visuals/section-icon';
  * Own hooks (data-similar-*) so page-wide place hooks keep counting only the place itself.
  */
 /** `streetView`: Mapillary «Vista de la calle» when the place has no photo (labelled, credit as plain text: the card is one link). */
-export type SimilarPlace={item:PlaceSearchItem;photo:string|null;streetView?:StreetView|null};
+export type SimilarPlace={item:PlaceSearchItem;photo:string|null;logo?:string|null;streetView?:StreetView|null};
 export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:SimilarPlace[];locale:string;sectionPath:string;title:string;moreHref:string|null}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  if(!places.length)return null;
  void sectionPath;void moreHref;
  return <section aria-labelledby="place-similar" data-similar-places={places.length} className="-mx-4 sm:-mx-4">
   <ScrollRow center title={<h2 id="place-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{title}</h2>} prevLabel={t('Anteriores','Previous')} nextLabel={t('Siguientes','Next')}>
-   {places.map(({item,photo})=>{
+   {places.map(({item,photo,logo})=>{
     const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
     const area=item.address.adminArea2??item.address.adminArea1??null,distance=item.distanceKm!=null&&item.distanceKm<0.1?(en?'very close':'muy cerca'):formatDistance(item.distanceKm,en);
     const rated=reviewsOn(item.vertical.id,item.attributes.kind)&&item.rating.count>0&&item.rating.average!=null;
     return <li key={item.slug} className="w-[72%] max-w-[260px] shrink-0 snap-start">
      <a href={`${en?'/en':''}/negocios/${item.slug}`} data-similar-place={item.slug} className="group block h-full overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
       {/* Owner 2026-11-27: only real photos of the business; without one the card is text only (no gradient/initial). */}
-      {/* Without a real photo (owner 2026-12-10): the section's own icon on its tint, same height as a photo, so the rail
-          reads even (never a stock or invented picture: same icon as the business's header). */}
+      {/* Without a real photo (owner 2026-12-10): the logo, else the monogram, on a tint at the height of a photo, so the
+          rail reads even (never a stock or invented picture: same avatar as the business's header). */}
       {photo?<span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
        {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route */}
        <img src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"/>
       </span>:<span className="grid aspect-[16/10] place-items-center bg-[#f1f7fb]" data-similar-icon aria-hidden="true">
-       <SectionIcon vertical={item.vertical.id} size="xl" className="h-20 w-20 rounded-full" glyphClassName="h-9 w-9"/>
+       <BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={logo} className="h-20 w-20"/>
       </span>}
       <span className="flex flex-col gap-1 p-3.5">
        <span className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{item.name}</span>

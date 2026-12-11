@@ -6,7 +6,7 @@ import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/plac
 import {cuisineLabels} from '@/lib/directory/section-filters';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
-import {SectionIcon} from '@/lib/visuals/section-icon';
+import {BusinessAvatar} from './business-avatar';
 import {RatingLine} from './biz-ui';
 import {DAYS_EN,DAYS_ES,PlaceStatusLine,formatDistance} from './place-card';
 import {PlaceCardButtons} from './place-card-buttons';
@@ -44,10 +44,10 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
  const status=extra?.hours?.length?openStatus(extra.hours):null;
  const statusText=status?openStatusText(status,en,en?DAYS_EN:DAYS_ES):item.open24h?{label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true}
   :item.openNow===true?{label:t('Abierto','Open'),detail:null,open:true}:item.openNow===false?{label:t('Cerrado','Closed'),detail:null,open:false}:null;
- const noPhoto=photos.length===0;
+ const showAvatar=!!extra?.logo||photos.length===0;
  return <article data-search-item={item.key} data-place-row className="relative flex min-w-0 flex-col gap-1 bg-white px-4 py-3 text-[#162543]">
   <div className="flex min-w-0 items-start gap-2.5">
-   {noPhoto&&<SectionIcon vertical={item.vertical.id} size="lg" className="mt-0.5"/>}
+   {showAvatar&&<BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className="mt-0.5 h-11 w-11"/>}
    <div className="min-w-0 flex-1 space-y-1">
     <h3 className="min-w-0 text-[15px] font-bold leading-[1.2] text-[#111827]">
      <a href={href} data-row-name className="break-words after:absolute after:inset-0 after:z-0 after:content-[''] hover:text-[#009FD9]">{rank}. {item.name}</a>

@@ -8,7 +8,8 @@ import { outOfTime } from "@/lib/edge-cache/out-of-time";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
-import { CategoryIcon, SectionIcon } from "@/lib/visuals/section-icon";
+import { CategoryIcon } from "@/lib/visuals/section-icon";
+import { BusinessAvatar } from "@/components/directory/business-avatar";
 import { Skeleton } from "@/components/ui/content-loading";
 
 /**
@@ -25,7 +26,7 @@ export async function HomeTopRated() {
   ]);
   const items = [
     ...pros.filter((p) => p.reviewCount > 0).map((p) => ({ key: `p:${p.id}`, href: `/profesionales/${p.slug}`, name: p.fullName, photo: p.avatarUrl ?? null, icon: <CategoryIcon id={p.categoryId} size="xl" />, avg: p.ratingAvg, count: p.reviewCount, sub: [getCategoryLabel(p.categoryId, locale), p.cantonName || p.provinceName].filter(Boolean).join(" · ") })),
-    ...places.flat().map((p) => ({ key: `l:${p.slug}`, href: `/negocios/${p.slug}`, name: p.name, photo: p.photo, icon: <SectionIcon id={p.section} size="xl" />, avg: p.average ?? 0, count: p.count, sub: [(DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", p.area].filter(Boolean).join(" · ") })),
+    ...places.flat().map((p) => ({ key: `l:${p.slug}`, href: `/negocios/${p.slug}`, name: p.name, photo: p.photo, icon: <BusinessAvatar name={p.name} verticalId={p.vertical} logo={p.logo} className="h-20 w-20" />, avg: p.average ?? 0, count: p.count, sub: [(DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", p.area].filter(Boolean).join(" · ") })),
   ]
     // Rating weighted by how many reviews back it (a 5.0 with one review must not beat a 4.7 with eighty): the average
     // pulled toward 4.0 as if it had five extra reviews; ties go to more reviews.
@@ -39,7 +40,7 @@ export async function HomeTopRated() {
         {items.map((i) => (
           <li key={i.key} className="w-[168px] shrink-0 snap-start sm:w-[190px]">
             <Link href={i.href} prefetch={false} data-home-top-rated-item className="flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white">
-              {/* Without a photo (owner 2026-11-27): the improved icon of its section or service, never a letter. */}
+              {/* Without a photo: a professional shows the icon of the service, a business its logo or monogram (2026-12-10). */}
               <span className="grid aspect-square w-full place-items-center overflow-hidden bg-[#eef6fa]">
                 {i.photo
                   // eslint-disable-next-line @next/next/no-img-element -- remote photo

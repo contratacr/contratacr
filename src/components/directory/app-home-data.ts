@@ -8,7 +8,7 @@ import { sectionRatingSort } from "@/lib/directory/place-verticals";
 import { outOfTime } from "@/lib/edge-cache/out-of-time";
 
 /** Plain, serialisable data of one ranked card of the app home (no functions, no server-only values). */
-export type TopPlace = { slug: string; name: string; section: string; area: string; photo: string | null; average: number | null; count: number };
+export type TopPlace = { slug: string; name: string; section: string; vertical: string; logo: string | null; area: string; photo: string | null; average: number | null; count: number };
 
 const ORDER = ["restaurantes", "cafes", "farmacias", "supermercados"];
 
@@ -33,7 +33,7 @@ export async function loadTopPlaces(only?: string): Promise<TopPlace[]> {
     if (!items.length) return [];
     const extras = await placeCardExtras(items.map((i) => i.slug));
     return items.map((i): TopPlace => ({
-      slug: i.slug, name: i.name, section,
+      slug: i.slug, name: i.name, section, vertical: i.vertical.id, logo: extras[i.slug]?.logo ?? null,
       area: [i.address.adminArea3, i.address.adminArea2].filter(Boolean).join(", "),
       photo: extras[i.slug]?.photo ? placePhotoSrc(extras[i.slug]!.photo!, 800) : null,
       average: Number(i.rating.average), count: i.rating.count,

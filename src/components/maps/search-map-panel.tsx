@@ -70,6 +70,8 @@ export interface MapProfessional {
   /** Phone pin card: a WhatsApp number exists (the flag only, never the number), a real photo, «distance • zone». */
   hasWhatsapp?: boolean;
   photoUrl?: string | null;
+  /** A business: directory section and logo, for its pin card avatar. */
+  businessAvatar?: { verticalId: string; logo?: string | null } | null;
   zone?: string;
   categoryId?: string | null;
   /** Claimed / verified business: the navy star pin (professionals use `verified`). */
@@ -601,6 +603,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
           extra: business ? pro.openLabel : undefined,
           extraTone: business && pro.openLabel ? (pro.openNow ? "open" : "closed") : undefined,
           photo: pro.photoUrl ?? (business ? null : pro.avatarUrl ?? null),
+          business: business ? pro.businessAvatar : null,
           cta,
         } satisfies MapCardItem;
       });

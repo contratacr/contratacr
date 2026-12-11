@@ -7,7 +7,7 @@ import type {ReactNode} from 'react';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
 import {PlaceCardButtons} from './place-card-buttons';
 import {PlaceSaveBookmark} from './place-save-bookmark';
-import {SectionIcon} from '@/lib/visuals/section-icon';
+import {BusinessAvatar} from './business-avatar';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
 import {RatingLine} from './biz-ui';
 import {RESULT_CARD,ResultPhotoStrip,resultChip} from '@/components/search/result-card-parts';
@@ -104,15 +104,16 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  const statusText=status?openStatusText(status,en,en?DAYS_EN:DAYS_ES):item.open24h?{label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true}
   :item.openNow===true?{label:t('Abierto ahora','Open now'),detail:null,open:true}:item.openNow===false?{label:t('Cerrado','Closed'),detail:null,open:false}:null;
  const photos=(extra?.photos??[]).map(u=>placePhotoSrc(u,320));
- const noPhoto=photos.length===0&&!extra?.streetView;
+ // Beside the name: the logo whenever there is one; the monogram when the place has no photo of its own.
+ const showAvatar=!!extra?.logo||(photos.length===0&&!extra?.streetView);
  return <article data-search-item={item.key} data-ranking-reasons={item.ranking_reason.join(' ')}
   className={`${RESULT_CARD} relative flex flex-col gap-1 text-[#162543]`}>
   {/* Save, top right (out of the name row so it adds no height). */}
   <PlaceSaveBookmark slug={item.slug} name={item.name} locale={locale} className="!absolute right-2 top-2"/>
-  {/* No photo of its own (owner 2026-11-27): the improved icon of its section beside the name, same size on every card. */}
-  <div className={noPhoto?'flex min-w-0 items-start gap-3':'contents'}>
-   {noPhoto&&<SectionIcon vertical={item.vertical.id} size="lg" className="mt-0.5"/>}
-   <div className={noPhoto?'min-w-0 flex-1 space-y-1':'contents'}>
+  {/* Logo, or the monogram of a place without photos (owner 2026-12-10), beside the name, same size on every card. */}
+  <div className={showAvatar?'flex min-w-0 items-start gap-3':'contents'}>
+   {showAvatar&&<BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className="mt-0.5 h-11 w-11"/>}
+   <div className={showAvatar?'min-w-0 flex-1 space-y-1':'contents'}>
   <H className="min-w-0 pr-9 text-[15px] font-bold leading-[1.2] text-[#111827]">
    <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{item.name}</PlaceLink>
    {verified&&<VerifiedSeal className="ml-1 inline h-4 w-4 -translate-y-px align-middle text-[#009FD9]" label={VERIFICATION_LABELS[level][en?'en':'es']}/>}

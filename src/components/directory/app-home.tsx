@@ -10,6 +10,7 @@ import { MoreCategories } from "./more-categories";
 import { SearchEntry } from "./search-entry";
 import { SaveToList } from "./save-to-list";
 import type { TopPlace } from "./app-home-data";
+import { BusinessAvatar } from "./business-avatar";
 
 /**
  * Search tab of the mobile app (Yelp home model, our colours): category icon row, rotating search pill, "Top 10" band.
@@ -24,7 +25,6 @@ const TILES: Tile[] = [
   { key: "plomeros", es: "Plomeros", en: "Plumbers", icon: categoryIcon("plomeria"), href: rutaDeBusqueda({ categoria: "plomeria" }) },
   { key: "limpieza", es: "Limpieza", en: "Cleaning", icon: categoryIcon("limpieza"), href: rutaDeBusqueda({ categoria: "limpieza" }) },
 ];
-const RestaurantIcon = sectionIcon("restaurantes");
 const PLACEHOLDERS = [
   { es: "Buscar plomeros", en: "Search plumbers" },
   { es: "Buscar taller mecánico", en: "Search auto repair" },
@@ -142,7 +142,7 @@ export function AppHome({ topPlaces }: { topPlaces: TopPlace[] }) {
                       {p.photo
                         // eslint-disable-next-line @next/next/no-img-element
                         ? <img src={p.photo} alt="" loading="lazy" className="h-full w-full object-cover" />
-                        : <span className="flex h-full items-center justify-center text-[#007fae]"><RestaurantIcon className="h-8 w-8" aria-hidden /></span>}
+                        : <span className="flex h-full items-center justify-center"><BusinessAvatar name={p.name} verticalId={p.vertical} logo={p.logo} className="h-20 w-20" /></span>}
                       <span className="absolute left-2 top-2 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#162543] px-1.5 text-[13px] font-extrabold text-white">{count - i}</span>
                     </span>
                     <span className="block p-2.5">

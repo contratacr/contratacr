@@ -340,18 +340,20 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // ── Identity card (the classic professional profile card) ──
  const nameBadge=trusted?<span data-place-verification={place.verificationLevel} className="inline-flex text-[#009FD9]"><VerifiedSeal className="h-5 w-5 sm:h-6 sm:w-6" label={verification}/></span>:null;
  const hasPhotos=photos.length>0;
- // Owner 2026-11-27, «cuando hay foto la foto, si no el ícono mejorado»: the first real photo, else the section's improved
- // icon (PlaceSectionAvatar, production style); never a stock photo or street view.
+ // Owner 2026-12-10: the business's logo; without one, its first real photo; without either, its monogram. Never a stock
+ // photo or street view. A logo is not a photo: it never joins the gallery, the cover or the photo count (kind 'logo').
+ // `media` comes ordered by `sort`, so a logo the owner uploads (sort 0) wins over an imported one (sort 100).
+ const logo=place.media.find(m=>m.kind==='logo')?.url??null;
  const avatarClass=`relative grid shrink-0 place-items-center overflow-hidden rounded-full bg-[#EBF5FB] ${profileIdentityAvatarClass}`;
  // Phone cover (2026-12-09, Yelp pattern): only with a real photo of the place (the first non-menu one when it exists).
  const coverPhoto=published?photos[0]??null:null;
  // With a cover the photo is already on top: no avatar below it on phones (the same as the professional profile).
  const avatarPhone=coverPhoto?'max-lg:!hidden':'';
- const avatar=hasPhotos
+ const avatar=hasPhotos&&!logo
   ?<a href="#fotos" data-place-avatar="photo" aria-label={t(`Ver las fotos de ${place.name}`,`See photos of ${place.name}`)} className={cn(avatarClass,ring,avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}>
    {/* eslint-disable-next-line @next/next/no-img-element -- approved place photo (R2), painted by the server like the professional avatar */}
    <img src={placePhotoSrc(photos[0]!.url,320)} alt={photos[0]!.caption??place.name} loading="eager" fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full bg-white object-cover"/></a>
-  :<PlaceSectionAvatar verticalId={place.vertical.id} className="sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1"/>;
+  :<PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={logo} className={cn(avatarPhone,'sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1')}/>;
  const kindLine=[kind??vertical,place.address.adminArea2??place.address.adminArea1??null].filter(Boolean);
  // Owner 2026-11-27, «como en prod con los perfiles»: on phones the contact buttons sit in the fixed bar at the bottom
  // (the same AccionesAlPie strip as the professional profile): WhatsApp, Llamar and Cómo llegar, only those that exist.

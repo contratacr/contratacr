@@ -49,6 +49,8 @@ export type PlacesMapPoint = {
   /** Phone pin card: «distance • zone», the place's own photo and its button (WhatsApp, else Llamar, else Cómo llegar). */
   meta?: string;
   photo?: string | null;
+  /** The business's logo for the pin card (the pin itself keeps the category icon). */
+  logo?: string | null;
   primary?: { id: "whatsapp" | "call" | "maps"; label: string; href: string; external: boolean };
 };
 
@@ -621,7 +623,7 @@ export function PlacesMap({
         const cta = p.primary ? <PlaceActionButton action={p.primary} /> : undefined;
         return {
           id: p.id, name, href: p.href!, rating: p.rating ?? null, reviewCount: p.ratingCount ?? 0, sub: p.sub, meta: p.meta,
-          extra: p.open, extraTone: p.open ? (p.openNow ? "open" : "closed") : undefined, photo: p.photo ?? null, cta,
+          extra: p.open, extraTone: p.open ? (p.openNow ? "open" : "closed") : undefined, photo: p.photo ?? null, business: p.verticalId ? { verticalId: p.verticalId, logo: p.logo } : null, cta,
         } satisfies MapCardItem;
       });
   }, [searchArea, points, extra]);

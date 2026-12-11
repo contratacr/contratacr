@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { MapPin, Phone, Star } from "lucide-react";
 import { DirectionsIcon } from "@/components/icons/directions-icon";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
+import { BusinessAvatar } from "@/components/directory/business-avatar";
 
 export type MapCardItem = {
   /** Selection key: the same id the map uses for the pin (proId, place id). */
@@ -26,8 +27,10 @@ export type MapCardItem = {
   /** One extra line: response time, open now… (only when the data exists). */
   extra?: string;
   extraTone?: "open" | "closed";
-  /** A real photo of the business/professional; without one, no image at all (never a placeholder). */
+  /** A real photo of the business/professional; a professional without one shows no image. */
   photo?: string | null;
+  /** A business: its logo (wins over the photo), else its monogram when there is no photo either. */
+  business?: { verticalId: string; logo?: string | null } | null;
   /** The primary action (WhatsApp / Ver perfil for professionals; WhatsApp, Llamar or Cómo llegar for businesses). */
   cta?: ReactNode;
 };
@@ -325,7 +328,9 @@ export function MapResultCarousel({
                       </p>
                     )}
                   </div>
-                  {item.photo && (
+                  {item.business && (item.business.logo || !item.photo) ? (
+                    <BusinessAvatar name={item.name} verticalId={item.business.verticalId} logo={item.business.logo} className="h-[68px] w-[68px]" />
+                  ) : item.photo && (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={item.photo} alt="" loading="lazy" decoding="async" className="h-[68px] w-[68px] shrink-0 rounded-xl bg-[#eef2f6] object-cover" />
                   )}
