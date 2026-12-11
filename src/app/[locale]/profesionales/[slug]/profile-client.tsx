@@ -30,8 +30,9 @@ import { useParams, useSearchParams } from "next/navigation";
 import {
   MapPin, Video, Shield, ArrowLeft, Star, Briefcase, Banknote, BadgeCheck, Languages,
   Flag, SearchX, Globe, BadgePercent, Share2, Link2, ChevronRight, Bookmark,
-  X, Ban,
+  X, Ban, Phone,
 } from "lucide-react";
+import { CategoryIcon } from "@/lib/visuals/section-icon";
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { Modal } from "@/components/ui/modal";
@@ -195,7 +196,7 @@ type ProfilePageData = {
  * metadatos. El dato ya lo tenía el servidor —la cabecera lo consulta para los
  * metadatos, con la misma consulta cacheada—, así que traerlo no cuesta nada.
  */
-export default function ProfilePage({ fichaInicial, ofertasIniciales = [], empleosIniciales = [], similaresIniciales, horario }: { fichaInicial?: ProfessionalDetail | null; ofertasIniciales?: ProfessionalOffer[]; empleosIniciales?: JobPost[]; similaresIniciales?: SimilarPro[]; horario?: { hours: WorkHours; renderedAt: number } }) {
+export default function ProfilePage({ fichaInicial, ofertasIniciales = [], empleosIniciales = [], similaresIniciales, horario, telefono }: { /** 8 digits, only when the professional accepts calls. */ telefono?: string; fichaInicial?: ProfessionalDetail | null; ofertasIniciales?: ProfessionalOffer[]; empleosIniciales?: JobPost[]; similaresIniciales?: SimilarPro[]; horario?: { hours: WorkHours; renderedAt: number } }) {
   const t = useTranslations("profile");
   const tMenu = useTranslations("menuFicha");
   const tVolver = useTranslations("marketplaceReturn");
@@ -974,13 +975,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             <ProfileHoursBlock hours={horario.hours} renderedAt={horario.renderedAt} />
           </section>
         )}
-        {/* Like Yelp (owner 2026-12-10): Llamar and WhatsApp first, then web and networks. The number is not printed:
-            many are personal, and the tap goes through the same buttons that register the contact. */}
-        {(redesDelProfesional.length > 0 || puedeLlamar || tieneWhatsapp) && (
+        {/* Like Yelp (owner 2026-12-10): the phone number and WhatsApp first, then web and networks. */}
+        {(redesDelProfesional.length > 0 || telefono || puedeLlamar || tieneWhatsapp) && (
           <section id="perfil-contacto-redes" className="scroll-mt-32 lg:hidden" data-profile-contact>
             <h2 className={cn(PROFILE_H2, "mb-2")}>{enLocale ? "Contact" : "Contacto"}</h2>
             <ContactRows lead={<>
-              {puedeLlamar && <li data-profile-contact-call><ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Call" : "Llamar"} className={FILA_DE_CONTACTO} /></li>}
+              {telefono ? <li data-profile-contact-call><a href={`tel:+506${telefono}`} className={INFO_ROW} onClick={() => trackInteraction({ type: "phone_click", professionalId: professional.id, source: "profile", locale })}>
+                <InfoRowBody icon={<Phone />} label={enLocale ? "Phone" : "Teléfono"} value={`+506 ${telefono.slice(0, 4)} ${telefono.slice(4)}`} link />
+              </a></li> : puedeLlamar && <li data-profile-contact-call><ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Call" : "Llamar"} className={FILA_DE_CONTACTO} /></li>}
               {tieneWhatsapp && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={FILA_DE_CONTACTO} /></li>}
             </>} rows={redesDelProfesional.map(({ k, href, Icon }) => ({
               key: k,
@@ -1458,23 +1460,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                 // Only what this service really says (owner 2026-12-10): no «Consultar precio» or «pida los
                                 // detalles» repeated on every row; the quote button below already covers that.
                                 const hasPrice = !!priced && priced.priceType !== "a_convenir" && priceLabel !== t("priceConsult");
+                                // Two columns (owner 2026-12-10, «todo alineado»): a picture of the same size on the left (the
+                                // service's photo, or its icon) and every text starting on the same line on the right.
                                 return (
-                                  <div key={cat} className="flex items-start gap-3 py-4 first:pt-0 last:pb-0" data-profile-service={cat}>
-                                    <div className="min-w-0 flex-1">
-                                      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-                                        <h3 className="min-w-0 text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{title}</h3>
-                                        {hasPrice && <p className="text-[14px] font-bold text-[#162543]">
-                                          {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
-                                          {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
-                                        </p>}
-                                      </div>
-                                      {description && <p className="mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
-                                      {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
-                                        <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
-                                        <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
-                                      </p>}
-                                    </div>
-                                    {serviceImageUrl && (
+                                  <div key={cat} className="flex items-start gap-3.5 py-4 first:pt-0 last:pb-0" data-profile-service={cat}>
+                                    {serviceImageUrl ? (
                                       <ImagePreviewDialog
                                         src={serviceImageUrl}
                                         alt={title}
@@ -1483,11 +1473,25 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                         className="block shrink-0"
                                         imageClassName="sm:max-w-[900px]"
                                       >
-                                        <span className="block h-16 w-16 overflow-hidden rounded-xl bg-[#eef2f6]">
+                                        <span className="block h-[88px] w-[88px] overflow-hidden rounded-2xl bg-[#eef2f6]">
                                           <ProgressiveImage src={r2Large(serviceImageUrl, 320)} alt={title} fit="cover" wrapperClassName="h-full w-full" />
                                         </span>
                                       </ImagePreviewDialog>
+                                    ) : (
+                                      <CategoryIcon id={cat} className="!h-[88px] !w-[88px] !rounded-2xl" glyphClassName="!h-9 !w-9" />
                                     )}
+                                    <div className="min-w-0 flex-1">
+                                      <h3 className="text-[15.5px] font-bold leading-snug text-[#162543] [overflow-wrap:anywhere]">{title}</h3>
+                                      {hasPrice && <p className="mt-0.5 text-[14px] font-bold text-[#007fae]">
+                                        {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
+                                        {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
+                                      </p>}
+                                      {description && <p className="mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
+                                      {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
+                                        <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
+                                        <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
+                                      </p>}
+                                    </div>
                                   </div>
                                 );
                               }

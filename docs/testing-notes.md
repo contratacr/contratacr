@@ -1570,3 +1570,10 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Llamar y WhatsApp en «Contacto» (profesionales)
 - En el perfil profesional, «Contacto» tiene Llamar y WhatsApp antes de la web y las redes (sin mostrar el número).
+
+## 2026-12-10 · Número visible en el perfil profesional
+- En «Contacto» sale el número de teléfono (como Yelp), solo si el profesional acepta llamadas.
+- ANTES DE PRODUCCIÓN: avisar a los profesionales que su número será visible y revisar la política de privacidad.
+
+## 2026-12-10 · Servicios ofrecidos alineados
+- Cada servicio tiene una imagen del mismo tamaño a la izquierda (su foto, que se abre en grande, o su icono) y el texto alineado a la derecha.

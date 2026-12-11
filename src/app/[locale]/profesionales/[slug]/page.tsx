@@ -13,6 +13,7 @@ import { proDisplayName } from "@/lib/utils";
 import { permanentRedirect } from "next/navigation";
 import { movedLegacyProfile } from "@/lib/directory/legacy-links-server";
 import { legacyBusinessCategory } from "@/lib/directory/service-business-sections";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
 //
@@ -49,12 +50,27 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   const horario = ficha && horarios && ficha.id === base?.id ? horarios : null;
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;
+  // Printed number, like Yelp (owner 2026-12-10): only with the directory on and only if the professional accepts calls.
+  const telefono = ficha && sitemapSections().length > 0 ? await telefonoVisible(ficha.id) : null;
   return (
     <>
       {ficha && <DatosEstructurados datos={fichaComoNegocioLocal(ficha, locale)} />}
-      {ficha ? <ServerContactAvailability professionalId={ficha.id}><ProfileClient fichaInicial={ficha} ofertasIniciales={publicaciones.ofertas} empleosIniciales={publicaciones.empleos} {...(similares ? { similaresIniciales: similares } : {})} {...(horario ? { horario } : {})} /></ServerContactAvailability> : <ProfileClient fichaInicial={ficha} />}
+      {ficha ? <ServerContactAvailability professionalId={ficha.id}><ProfileClient fichaInicial={ficha} ofertasIniciales={publicaciones.ofertas} empleosIniciales={publicaciones.empleos} {...(similares ? { similaresIniciales: similares } : {})} {...(horario ? { horario } : {})} {...(telefono ? { telefono } : {})} /></ServerContactAvailability> : <ProfileClient fichaInicial={ficha} />}
     </>
   );
+}
+
+async function telefonoVisible(professionalId: string): Promise<string | null> {
+  try {
+    const { data } = await createAdminClient({ timeoutMs: 2500 })
+      .from("professionals").select("whatsapp, call_phone, allow_phone_call, is_banned").eq("id", professionalId).maybeSingle();
+    const row = data as { whatsapp?: string | null; call_phone?: string | null; allow_phone_call?: boolean | null; is_banned?: boolean | null } | null;
+    if (!row?.allow_phone_call || row.is_banned) return null;
+    const digits = ((row.call_phone || row.whatsapp) ?? "").replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
+    return /^\d{8}$/.test(digits) ? digits : null;
+  } catch {
+    return null;
+  }
 }
 
 // Mismo oficio, mejor calificados primero (la búsqueda pública), sin la ficha propia; seis como máximo.
