@@ -70,7 +70,8 @@ export const PROFILE_BLOCKS='flex flex-col gap-6 max-lg:gap-8 max-lg:[&>*:empty]
 /** «Similares cerca», after the last section, with the same band. */
 export const PROFILE_SIMILAR_BAND='mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]';
 export const PROFILE_H2='text-xl font-extrabold tracking-tight text-[#162543]';
-export const PROFILE_TEXT='max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]';
+/** Justified (owner 2026-12-10), with hyphens so the lines do not open wide gaps. */
+export const PROFILE_TEXT='max-w-2xl hyphens-auto whitespace-pre-line text-justify text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]';
 
 /** Rows split by a thin line. */
 export const INFO_LIST='divide-y divide-[#eef2f6]';

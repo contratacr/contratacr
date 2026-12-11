@@ -1409,6 +1409,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       const cat = (s as { category?: string }).category || rawProfs[0] || "otro";
                       const arr = byCat.get(cat) ?? []; arr.push(s); byCat.set(cat, arr);
                     }
+                    // Two ids with the same name («cctv» and «camaras_seguridad») are one service on screen (owner 2026-12-10).
+                    const idPorNombre = new Map<string, string>();
+                    for (const id of [...rawProfs.filter((c) => byCat.has(c)), ...byCat.keys()]) {
+                      const nombre = getCategoryLabel(id, locale).trim().toLowerCase();
+                      const primero = idPorNombre.get(nombre);
+                      if (!primero) idPorNombre.set(nombre, id);
+                      else if (primero !== id && byCat.has(id)) { byCat.set(primero, [...(byCat.get(primero) ?? []), ...(byCat.get(id) ?? [])]); byCat.delete(id); }
+                    }
                     const profs = rawProfs.filter((c) => byCat.has(c));
                     // Cards = active service categories only; de-duplicated, profile order first.
                     const cats = [...profs, ...[...byCat.keys()].filter((c) => !profs.includes(c))]
@@ -1487,7 +1495,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                         {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
                                         {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
                                       </p>}
-                                      {description && <p className="mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
+                                      {description && <p lang="es" className="mt-1 hyphens-auto text-justify text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
                                       {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
                                         <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
                                         <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>

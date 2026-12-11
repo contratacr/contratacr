@@ -1619,3 +1619,7 @@ Revisar:
 
 ## 2026-12-10 · Del buscador al perfil sin pantalla intermedia
 - Al tocar un profesional se queda en la búsqueda con la línea de carga y pasa directo al perfil, con su barra «Volver a resultados» desde el inicio.
+
+## 2026-12-10 · Servicios sin repetidos y texto justificado
+- En Electromec «Cámaras de seguridad» salía dos veces; ahora una.
+- Las descripciones del perfil (información y servicios) van justificadas.
