@@ -1725,3 +1725,9 @@ Revisar en celular; en computadora no debe cambiar nada.
 - Dos textos que aún decían «trabajo»: «Con proyecto asociado» (al copiar una cotización) y la columna «Convertidas en proyecto» del reporte CSV de solicitudes.
 - Prueba nueva `tests/e2e/pro-first-day.spec.ts`: un negocio nuevo y real (sin acceso interno) crea cliente, producto, cita, cotización que el cliente acepta, proyecto, tarea, horas, gasto, factura visible al cliente, abono, estadísticas, invitación de equipo y plan de pagos.
 - Pruebas actualizadas a los textos vigentes. Para revisar a mano: al anotar un abono en el proyecto, Estadísticas sigue mostrando «Cobrado ₡0» y la factura conserva el saldo completo.
+
+## Zoom en el teléfono (2026-12-11)
+- Web: tocar dos veces ya no hace zoom; pellizcar sigue funcionando.
+- App: no se puede hacer zoom, excepto con una foto abierta en grande; al cerrarla todo vuelve a su tamaño. (Se ve en la app cuando pase a producción.)
+- Con la foto ampliada, arrastrar no cambia de foto.
+- El mapa se sigue acercando y alejando igual.

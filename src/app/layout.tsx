@@ -58,14 +58,21 @@ const MENOR_QUE_ESCAPADO = `${String.fromCharCode(92)}u003c`;
 // con el export en [locale] se quedaban sin viewport.
 // viewport-fit=cover expone los valores de env(safe-area-inset-*) que usa el
 // mapa de la búsqueda en teléfonos con muesca o barra de inicio.
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#ffffff",
-  colorScheme: "light",
-  interactiveWidget: "resizes-content",
-  viewportFit: "cover",
-};
+// En la APP no se hace zoom, como en una app nativa (el visor de fotos lo vuelve
+// a permitir mientras está abierto). En la web no se bloquea: quien ve poco lo
+// necesita, y Safari de todos modos ignora el bloqueo.
+export async function generateViewport(): Promise<Viewport> {
+  const esApp = (await cookies()).get("ccr_platform")?.value === "native";
+  return {
+    width: "device-width",
+    initialScale: 1,
+    themeColor: "#ffffff",
+    colorScheme: "light",
+    interactiveWidget: "resizes-content",
+    viewportFit: "cover",
+    ...(esApp ? { maximumScale: 1, userScalable: false } : {}),
+  };
+}
 
 // Los pocos servicios cuya dirección no sale de cambiar «_» por «-» (ver
 // lib/data/category-slug.ts), para que el script de arranque reconozca también

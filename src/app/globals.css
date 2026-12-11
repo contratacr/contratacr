@@ -225,8 +225,8 @@ html.ccr-native-app.ccr-native-first-run-pending #ccr-native-first-run-prepaint 
 .ccr-welcome-choice-main { display: flex; flex: 1; flex-direction: column; align-items: center; padding: 24px 16px; }
 .ccr-welcome-choice-main > * { margin-block: auto; }
 
-.ccr-native-app button,
-.ccr-native-app a {
+/* Sin zoom por doble toque en ninguna parte; pellizcar sigue funcionando. */
+html {
   touch-action: manipulation;
 }
 

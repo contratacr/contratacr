@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { ChevronLeft, ChevronRight, X, ZoomIn } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -27,6 +27,19 @@ type ImagePreviewDialogProps = {
   prevLabel?: string;
   nextLabel?: string;
 };
+
+/** La app tiene el zoom bloqueado; con una foto en grande se vuelve a permitir.
+ *  Al cerrar se restaura, y con eso la pantalla regresa a su tamaño normal. */
+function AllowPhotoZoom() {
+  useEffect(() => {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const original = meta?.content;
+    if (!meta || !original || !/user-scalable=no/.test(original)) return;
+    meta.content = original.replace(/maximum-scale=[\d.]+/, "maximum-scale=5").replace("user-scalable=no", "user-scalable=yes");
+    return () => { meta.content = original; };
+  }, []);
+  return null;
+}
 
 export function ImagePreviewDialog({
   src,
@@ -69,6 +82,7 @@ export function ImagePreviewDialog({
       </Dialog.Trigger> : null}
       <Dialog.Portal>
         <DarkStatusBar />
+        <AllowPhotoZoom />
         {/* Full screen, as large as the photo allows (owner 2026-12-10, like the social networks): black, edge to edge on
             phones, swipe or arrows to move, a tap beside the photo closes it. */}
         <Dialog.Overlay className="fixed inset-0 z-[220] bg-black/95 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
@@ -85,7 +99,8 @@ export function ImagePreviewDialog({
           onTouchEnd={(event) => {
             const x = inicio.current;
             inicio.current = null;
-            if (!galeria || x == null) return;
+            // Con la foto ampliada, arrastrar es moverse por ella, no pasar a otra.
+            if (!galeria || x == null || (window.visualViewport?.scale ?? 1) > 1.01) return;
             const movido = (event.changedTouches[0]?.clientX ?? x) - x;
             if (movido > 50) onPrev?.();
             else if (movido < -50) onNext?.();
