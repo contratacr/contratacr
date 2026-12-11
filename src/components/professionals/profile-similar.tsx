@@ -3,8 +3,7 @@ import { Link } from "@/i18n/navigation";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { r2Thumb } from "@/lib/r2-image-url";
 import { ScrollRow } from "@/components/landing/scroll-row";
-import { categoryIcon } from "@/lib/visuals/section-visuals";
-import { IconBadge } from "@/lib/visuals/section-icon";
+import { BusinessAvatar } from "@/components/directory/business-avatar";
 
 /**
  * «Profesionales similares» at the end of the professional profile (directory on only, 2026-11-26 redesign; the
@@ -30,7 +29,6 @@ export function ProfileSimilar({ pros, en, flush = false }: { pros: SimilarPro[]
     <section aria-labelledby="pro-similar" data-pro-similar={pros.length} className={flush ? "-mx-4" : "-mx-4 mt-10"}>
       <ScrollRow center title={<h2 id="pro-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{en ? "Similar professionals" : "Profesionales similares"}</h2>} prevLabel={en ? "Previous" : "Anteriores"} nextLabel={en ? "Next" : "Siguientes"}>
         {pros.map((p) => {
-          const Icon = categoryIcon(p.categoryId ?? "");
           return (
             <li key={p.slug} className="w-[72%] max-w-[260px] shrink-0 snap-start">
               {/* Same card as «negocios cerca» (owner 2026-12-10): picture on top, data below, no empty sides. */}
@@ -43,7 +41,7 @@ export function ProfileSimilar({ pros, en, flush = false }: { pros: SimilarPro[]
                   </span>
                 ) : (
                   <span aria-hidden="true" className="grid aspect-[16/10] place-items-center bg-[#f4f8fb]">
-                    <IconBadge icon={Icon} className="!h-20 !w-20" glyphClassName="!h-9 !w-9" />
+                    <BusinessAvatar name={p.name} verticalId="" className="h-20 w-20" />
                   </span>
                 )}
                 <span className="flex flex-col gap-1 p-3.5">

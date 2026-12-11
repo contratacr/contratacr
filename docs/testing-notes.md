@@ -1626,3 +1626,6 @@ Revisar:
 
 ## 2026-12-10 · Servicios ofrecidos: texto arriba, foto abajo
 - Cada servicio: nombre, precio, descripción justificada a todo el ancho y debajo su foto (si tiene). Sin icono.
+
+## 2026-12-10 · «Similares» sin foto: iniciales
+- En profesionales y negocios similares, sin foto ni logo salen las iniciales en el círculo celeste.
