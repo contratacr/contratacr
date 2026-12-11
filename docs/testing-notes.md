@@ -1865,3 +1865,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Menú: filas como antes (2026-12-11)
 - Las filas del menú vuelven a su altura anterior; solo se mantiene English, redes y Salir en una línea.
+
+## Computadora: Explorar › Herramientas (2026-12-11)
+- «Administrar mi negocio» (ContrataCR Pro) va junto a Cotizaciones, Currículum y Carta en Explorar; se quitó de «Sobre ContrataCR».

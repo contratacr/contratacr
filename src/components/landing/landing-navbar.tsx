@@ -19,7 +19,7 @@ import { useContext, useState, useEffect, useLayoutEffect, useRef, useMemo, useC
 import { soltarFoco } from "@/lib/soltar-foco";
 import { Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
-  Briefcase, LayoutGrid, Wrench,
+  Briefcase, BriefcaseBusiness, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
   HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, ClipboardList, Clock, Bookmark, FileUser } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
@@ -171,7 +171,7 @@ const RESOURCES_LINKS: { key: string; href: string }[] = [
   { key: "helpCenter", href: "/ayuda" },
   { key: "proTips",    href: "/mejorar-mi-perfil" },
   { key: "support",    href: "/soporte" },
-  ...(PRO_UI_ENABLED ? [{ key: "pro", href: "/contratacr-pro" }] : []),
+  // ContrataCR Pro lives in Explorar › Herramientas as «Administrar mi negocio» (owner 2026-12-11), not here.
 ];
 
 const CURRENT_LOCATION_STORAGE_KEY = "contratacr_current_location_hint";
@@ -2017,7 +2017,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             que ese campo llevaba a algún lado no llegaba nunca. */}
                         {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
                         <Link href="/servicios" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <span className={ROW_ICON_SM} aria-hidden="true"><Search /></span>
+                          <span className={ROW_ICON_SM} aria-hidden="true"><LayoutGrid /></span>
                           {/* Same name as the phone's «Más» sheet (mas-sheet.tsx) and the sections row (owner 2026-12-11: no «servicios» labels). */}
                           {locale === "en" ? "Categories" : "Categorías"}
                         </Link>
@@ -2057,6 +2057,13 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           <span className={ROW_ICON_SM} aria-hidden="true"><Mail /></span>
                           {t("coverLetter")}
                         </Link>
+                        {/* Same row as Herramientas on phones (owner 2026-12-11): ContrataCR Pro, by what it does. */}
+                        {PRO_UI_ENABLED && (
+                          <Link href={user ? "/dashboard/pro" : "/herramientas?vista=pro"} prefetch={false} onClick={() => setOpenMenu(null)} data-explore-pro className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
+                            <span className={ROW_ICON_SM} aria-hidden="true"><BriefcaseBusiness /></span>
+                            {locale === "en" ? "Run my business" : "Administrar mi negocio"}
+                          </Link>
+                        )}
                       </div>
                     )}
                   </div>
