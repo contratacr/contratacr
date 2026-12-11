@@ -1610,3 +1610,6 @@ Revisar:
 
 ## 2026-12-10 · Filtros de profesionales sin servicio ni ubicación (teléfono)
 - Se cambian en el buscador de arriba; en «Filtros» quedan orden, horario, idioma y demás.
+
+## 2026-12-10 · Botones de «Filtros»
+- «Limpiar» y la X son redondos con una sombra suave, como en Yelp.

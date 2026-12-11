@@ -2821,3 +2821,10 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 [data-chip="filters"] { transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
 [data-chip="filters"]:active { transform: scale(.95); background-color: #EBF5FB; border-color: #009FD9; }
 @media (hover: hover) { [data-chip="filters"]:hover { background-color: #f4f9fc; border-color: #009FD9; color: #00688f; } }
+
+/* «Limpiar» and the X of the filters sheet (owner 2026-12-10, like Yelp): floating round buttons with a soft shadow. */
+@media (max-width: 1023px) {
+  [data-filters-close], [data-filters-clear] { border: 1px solid #e3e9ef !important; background: #fff !important; box-shadow: 0 4px 14px -6px rgba(22, 37, 67, 0.28); }
+  [data-filters-close] { color: #162543 !important; border-radius: 9999px !important; }
+  [data-filters-close]:active, [data-filters-clear]:active { transform: scale(0.95); }
+}

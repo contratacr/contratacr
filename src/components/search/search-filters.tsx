@@ -1178,6 +1178,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
               <button
                 type="button"
                 onClick={() => window.dispatchEvent(new CustomEvent("ccr:close-filters"))}
+                data-filters-close
                 aria-label={t("close")}
                 className="-mr-1 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#162543] active:scale-95 transition-all max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:mr-0 max-lg:h-11 max-lg:w-11 max-lg:rounded-full max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:text-[#162543]"
               >
