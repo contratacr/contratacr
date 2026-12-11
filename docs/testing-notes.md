@@ -1518,3 +1518,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 ## 2026-12-10 · Parte de arriba de los perfiles
 - La barra dice «Volver a resultados», centrado, igual en profesionales y negocios (no cambia al bajar).
 - Quitado el hueco en blanco arriba del perfil en la primera visita (lo causaba el aviso de cookies).
+
+## 2026-12-10 · Barra de arriba blanca
+- La barra con el logo es blanco puro (antes dejaba pasar un poco la foto y se veía grisácea contra la barra de la hora).

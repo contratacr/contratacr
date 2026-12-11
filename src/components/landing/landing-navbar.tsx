@@ -1762,7 +1762,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
           data-hydrated={hydrated ? "true" : "false"}
           data-compact-search={effectiveCompact ? "visible" : "hidden"}
           className={cn(
-            "ccr-app-header ccr-cabecera-pegada fixed top-0 left-0 right-0 z-50 border-b bg-white/96 backdrop-blur-md",
+            "ccr-app-header ccr-cabecera-pegada fixed top-0 left-0 right-0 z-50 border-b bg-white",
             // LA SOMBRA VUELVE, PERO SOLO AL DESPLAZAR Y MUCHO MÁS SUAVE.
             // Se había quitado porque «ensuciaba el borde del contenido» y «se
             // veía como una mancha gris»: era una sombra encendida siempre. La
