@@ -1011,7 +1011,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
-      <Navbar />
+      {/* The «← Volver a resultados» bar is painted from the first frame (owner 2026-12-10: another header flashed first). */}
+      <Navbar {...(directorioEncendido && !previewMode ? { seccionInicial: { title: enLocale ? "Back to results" : "Volver a resultados", menu: true, centrado: true } } : {})} />
 
       {/* El respiro final es solo eso: el alto de la barra de abajo ya lo
           descuenta el propio main (`position: fixed; bottom: barra`), y

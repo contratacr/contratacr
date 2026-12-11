@@ -1616,3 +1616,6 @@ Revisar:
 
 ## 2026-12-10 · Filtros: «Comodidades»
 - La sección «Opciones» de los filtros de negocios ahora se llama «Comodidades» (para llevar, reservas, etc., según la categoría).
+
+## 2026-12-10 · Del buscador al perfil sin pantalla intermedia
+- Al tocar un profesional se queda en la búsqueda con la línea de carga y pasa directo al perfil, con su barra «Volver a resultados» desde el inicio.
