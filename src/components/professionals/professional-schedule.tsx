@@ -72,6 +72,9 @@ interface ProfessionalScheduleProps {
   stacked?: boolean;
   /** Stacked only: false for the desktop side card, so the page mounts ONE strip fixed to the bottom of the phone. */
   pinBar?: boolean;
+  /** Stacked only: just the contact strip, without the location lines (the phone profile of the directory shows them
+   *  in its header and in «Información», profile-page/profile-layout.tsx). */
+  soloFranja?: boolean;
   /** Explicit video-consultation search result: show that place only. */
   forceContactOnly?: boolean;
   /** Preferred place when search context should show a specific location/modality. */
@@ -95,7 +98,7 @@ function cubrePaisEntero(w: { level?: string; id?: string }, nombre: string) {
   return w.level === "country" || w.id === "wp_todo_costa_rica" || /^Todo Costa Rica$/i.test(nombre) || /^All of Costa Rica$/i.test(nombre);
 }
 
-export function ProfessionalSchedule({ professional, categoryName, searchedPlace, videoConsultApplies = true, activeCategory, isOwn = false, info, placeFallback = "", placeAddress = "", businessName = "", onVerZonas, alLadoDeLaZona, stacked = false, pinBar = true, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, hayContenidoDespues = false, onResenar }: ProfessionalScheduleProps) {
+export function ProfessionalSchedule({ professional, categoryName, searchedPlace, videoConsultApplies = true, activeCategory, isOwn = false, info, placeFallback = "", placeAddress = "", businessName = "", onVerZonas, alLadoDeLaZona, stacked = false, pinBar = true, soloFranja = false, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, hayContenidoDespues = false, onResenar }: ProfessionalScheduleProps) {
   // ¿Se buscó una zona? Con una zona en la búsqueda, todo lo que sale la cubre.
   const zonaBuscada = Boolean(searchedPlace?.cantonName?.trim() || searchedPlace?.provinceName?.trim());
   const t = useTranslations("schedule");
@@ -617,7 +620,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     return (
       <>
         <div className="flex flex-col gap-3">
-          {locationControl}
+          {!soloFranja && locationControl}
 
           {/* En el teléfono, contactar vive en su propia franja pegada al
               fondo, igual que en Crear proyecto: la ficha es larga —servicios,

@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { Clock } from "lucide-react";
+import { HoursRows, ProfileStatusLine } from "@/components/profile-page/profile-layout";
 import { weekSummary, workStatus, workStatusText, type WorkHours, type WorkStatus } from "@/lib/work-hours";
 
 /**
@@ -23,13 +24,8 @@ export function WorkStatusLine({ status, className = "" }: { status: WorkStatus;
   );
 }
 
-/**
- * Public profile: the status line plus the week. The page is server-rendered (ISR, up to five minutes old), so the
- * first paint uses the render time and, after hydration, the same text is recomputed with the visitor's clock and
- * every minute. Only a change at a real boundary (for example 17:00) changes the text; nothing loads or jumps.
- */
-export function ProfileWorkHours({ hours, renderedAt }: { hours: WorkHours; renderedAt: number }) {
-  const en = useLocale() === "en";
+/** The status of the server render first, then the visitor's clock, every minute. */
+function useLiveStatus(hours: WorkHours, renderedAt: number) {
   const [status, setStatus] = useState<WorkStatus | null>(() => workStatus(hours, renderedAt));
   useEffect(() => {
     const tick = () => setStatus((prev) => {
@@ -40,6 +36,39 @@ export function ProfileWorkHours({ hours, renderedAt }: { hours: WorkHours; rend
     const id = window.setInterval(tick, 60_000);
     return () => window.clearInterval(id);
   }, [hours]);
+  return status;
+}
+
+/** Phone profile header (directory on): the same open-status line as a business, with «Ver horario». */
+export function ProfileHeaderStatus({ hours, renderedAt, href }: { hours: WorkHours; renderedAt: number; href: string }) {
+  const en = useLocale() === "en";
+  const status = useLiveStatus(hours, renderedAt);
+  if (!status) return null;
+  const { label, detail, open } = workStatusText(status, en);
+  return <ProfileStatusLine open={open} label={label} detail={detail} hoursHref={href} hoursLabel={en ? "See hours" : "Ver horario"} className="lg:hidden" data-pro-header-status={status.state} />;
+}
+
+/** Phone profile «Horario» block (directory on): the week as day rows, like a business. */
+export function ProfileHoursBlock({ hours, renderedAt }: { hours: WorkHours; renderedAt: number }) {
+  const en = useLocale() === "en";
+  const status = useLiveStatus(hours, renderedAt);
+  if (!status) return null;
+  return (
+    <details open data-profile-work-hours className="[&>summary]:list-none [&>summary::-webkit-details-marker]:hidden">
+      <summary className="cursor-pointer pb-1"><WorkStatusLine status={status} className="!text-[14px]" /></summary>
+      <HoursRows todayLabel={en ? "today" : "hoy"} rows={weekSummary(hours, en).map((row) => ({ key: row.days, day: row.days, hours: row.hours, closed: row.closed }))} />
+    </details>
+  );
+}
+
+/**
+ * Public profile: the status line plus the week. The page is server-rendered (ISR, up to five minutes old), so the
+ * first paint uses the render time and, after hydration, the same text is recomputed with the visitor's clock and
+ * every minute. Only a change at a real boundary (for example 17:00) changes the text; nothing loads or jumps.
+ */
+export function ProfileWorkHours({ hours, renderedAt }: { hours: WorkHours; renderedAt: number }) {
+  const en = useLocale() === "en";
+  const status = useLiveStatus(hours, renderedAt);
   if (!status) return null;
   const week = weekSummary(hours, en);
   return (

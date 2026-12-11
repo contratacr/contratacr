@@ -2,7 +2,10 @@
 import { useSiteFeatures } from "@/components/site-features";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
-import { WorkplaceDirections, WorkplaceDirectionsButton } from "@/components/professionals/workplace-directions";
+import { WorkplaceDirections, WorkplaceDirectionsButton, WorkplaceQuickDirections } from "@/components/professionals/workplace-directions";
+import { ContactRows, InfoRowBody, INFO_LIST, INFO_ROW, MapAppButtons, PROFILE_BLOCKS, PROFILE_H2, PROFILE_HEADER_FLAT, PROFILE_NAME_PHONE, PROFILE_SECTIONS, PROFILE_SIMILAR_BAND, PROFILE_TEXT, ProfileMetaLine, ProfileQuickActions, ProfileRatingLine, ProfileRatingValue, QUICK_ACTION, profileHeaderSpacing, shortUrl } from "@/components/profile-page/profile-layout";
+import { readableText } from "@/lib/readable-text";
+import { coversArea, directionsUrl, publicWorkplaces, wazeUrl } from "@/lib/public-workplaces";
 import { serviceModalities } from "@/components/professionals/service-modalities";
 import type { CoverageArea } from "@/lib/public-workplaces";
 
@@ -23,14 +26,13 @@ import { useState, useEffect, useLayoutEffect, useCallback, useRef, type ReactNo
 import { useTranslations, useLocale } from "next-intl";
 import { useParams, useSearchParams } from "next/navigation";
 import {
-  MapPin, Shield, ArrowLeft, Star, Briefcase, Banknote, BadgeCheck, Languages,
+  MapPin, Video, Shield, ArrowLeft, Star, Briefcase, Banknote, BadgeCheck, Languages,
   Flag, SearchX, Globe, BadgePercent, Share2, Link2, ChevronRight, Bookmark,
   X, Ban,
 } from "lucide-react";
 import { CARD_HIDDEN_WITH_COVER, CoverHero } from "@/components/profile-page/cover-hero";
 import { CoverTitleSwap } from "@/components/profile-page/cover-title-swap";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
-import { ContactButton } from "@/components/professionals/contact-button";
 import { Modal } from "@/components/ui/modal";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/components/icons/social-icons";
@@ -56,7 +58,7 @@ import { ReportProfileModal } from "@/components/professionals/report-profile-mo
 import { createClient } from "@/lib/supabase/client";
 import { getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { ProfessionalSchedule } from "@/components/professionals/professional-schedule";
-import { ProfileWorkHours } from "@/components/professionals/work-status-line";
+import { ProfileHeaderStatus, ProfileHoursBlock, ProfileWorkHours } from "@/components/professionals/work-status-line";
 import type { WorkHours } from "@/lib/work-hours";
 import { useGuardarProfesional, type SavedPro } from "@/components/professionals/save-button";
 import { MenuFicha } from "@/components/ui/menu-ficha";
@@ -723,7 +725,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const portada = yelpOn && hasCasos && fotosDeTrabajo.length > 0 ? fotosDeTrabajo[0]! : null;
   const serviciosDelPerfil = ((professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : []) as string[])
     .filter((id, i, all) => !!id && all.indexOf(id) === i);
-  const servicioElegido = activeCategory && serviciosDelPerfil.includes(activeCategory) ? activeCategory : serviciosDelPerfil[0];
 
   // Compartir abre siempre la misma hoja: el enlace a la vista y WhatsApp,
   // Facebook y correo. Antes en computadora solo copiaba, sin decir a dónde iba.
@@ -753,7 +754,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     // Directory on: the shortcuts follow the page order (work photos before reviews).
     ...(directoryOn && hasCasos ? [{ id: "casos" as Tab, label: t("tabs.casos") }] : []),
     { id: "resenas",        label: t("tabs.resenas") },
-    ...(!directoryOn && hasCasos ? [{ id: "casos" as Tab, label: t("tabs.casos") }] : []),
+    // Directory on (owner 2026-12-10): the same tab name as a business page for the pictures.
+    ...(!directoryOn && hasCasos ? [{ id: "casos" as Tab, label: unaPagina ? (locale === "en" ? "Photos" : "Fotos") : t("tabs.casos") }] : []),
     ...(publicOffers.length > 0 ? [{ id: "promociones" as Tab, label: locale === "en" ? "Promotions" : "Promociones" }] : []),
     ...(EMPLEOS_VISIBLE && publicJobs.length > 0 ? [{ id: "empleos" as Tab, label: locale === "en" ? "Jobs" : "Empleos" }] : []),
     // La formación vuelve a tener pestaña propia: solo aparece si hay algo que mostrar.
@@ -896,6 +898,96 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // una pestaña que casi nadie abre. Se queda la del menú, que es donde está en
   // las fichas de empleo, promoción y proyecto.
 
+  // ── Phone layout shared with the business pages (profile-page/profile-layout.tsx, owner 2026-12-10) ──
+  const lineaDeOficios = (() => {
+    const oficios = serviciosDelPerfil.map((id) => catLabel(id)).filter(Boolean);
+    return oficios.length > 2 ? `${oficios[0]} ${enLocale ? `and ${oficios.length - 1} more services` : `y ${oficios.length - 1} servicios más`}` : oficios.join(", ");
+  })();
+  const zonaDeCabecera = professional.cantonName || professional.provinceName || (professional.coverage?.country ? (enLocale ? "All Costa Rica" : "Todo Costa Rica") : "");
+  // Never an action the contact strip already has (owner 2026-12-09, «no repetir»): Llamar, WhatsApp and «Solicitar
+  // cotización» live there (professional-schedule.tsx), so the tiles are Cómo llegar, Guardar and Compartir.
+  const accionesRapidas = yelpOn ? (
+    <ProfileQuickActions className="mt-4 sm:col-span-3">
+      <WorkplaceQuickDirections places={professional.workplaces} english={enLocale} className={QUICK_ACTION} listHref="#perfil-ubicacion" />
+      {!isOwn && <button type="button" data-quick-save aria-pressed={guardarPro.guardado} className={QUICK_ACTION} onClick={() => void guardarPro.alternar()}><Bookmark aria-hidden className={guardarPro.guardado ? "fill-current" : ""} /><span>{guardarPro.guardado ? (enLocale ? "Saved" : "Guardado") : (enLocale ? "Save" : "Guardar")}</span></button>}
+      <button type="button" data-quick-share className={QUICK_ACTION} onClick={shareProfile}><Share2 aria-hidden /><span>{tMenu("share")}</span></button>
+    </ProfileQuickActions>
+  ) : null;
+
+  // «Información», phones and the one-page profile: description and facts → Ubicación → Horario → Contacto.
+  const informacionUnaPagina = () => {
+    const ids = professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [];
+    const video = !!professional.videoconsulta && anyVideoConsultCategory(ids);
+    const locales = publicWorkplaces(professional.workplaces);
+    const dondeAtiende = serviceModalities({
+      workplaces: professional.workplaces as CoverageArea[] | undefined,
+      fallbackLocation: locationText,
+      video,
+      videoCountry: !!professional.coverage?.country,
+      english: enLocale,
+    });
+    // On phones the fixed places live in «Ubicación» (with the map apps) and the video call is its own fact, so
+    // «Dónde atiende» keeps only the home-visit zones there; computers show it whole, as before.
+    const conZonas = ((professional.workplaces as CoverageArea[] | undefined) ?? []).some(coversArea) || (!professional.workplaces?.length && !!locationText);
+    const hechos: Array<{ key: string; icon: ReactNode; label: string; value: ReactNode; className?: string }> = [];
+    if (dondeAtiende) hechos.push({
+      key: "service-location", icon: <MapPin />, label: t("whereServes"), value: dondeAtiende,
+      className: cn("max-lg:[&_[data-service-modality=video]]:hidden", locales.length > 0 && "max-lg:[&_[data-service-modality=local]]:hidden", !conZonas && (locales.length > 0 || video) && "max-lg:hidden"),
+    });
+    // «Videoconsulta» is a fact here, no longer a line under a price in the header.
+    if (video || professional.videoconsulta || professional.coverage?.country) hechos.push({ key: "video", icon: <Video />, label: enLocale ? "Video consultation" : "Videoconsulta", value: enLocale ? "Available" : "Disponible", className: "lg:hidden" });
+    if (expYears > 0) hechos.push({ key: "exp", icon: <Briefcase />, label: enLocale ? "Experience" : "Experiencia", value: t("experienceYears", { years: expYears }), className: "lg:hidden" });
+    if (professional.languages?.length) hechos.push({ key: "lang", icon: <Languages />, label: t("languages"), value: professional.languages.map((l) => languageLabel(l, locale)).join(" · ") });
+    if (professional.insuranceNetworks?.length) hechos.push({ key: "ins", icon: <Shield />, label: t("insurers"), value: professional.insuranceNetworks.map((id) => insurerLabel(id)).join(" · ") });
+    return (
+      <div className={PROFILE_BLOCKS}>
+        <section data-profile-about className={professional.bio || hechos.length > 0 ? undefined : "hidden"}>
+          <h2 className={PROFILE_H2}>{t("tabs.sobre")}</h2>
+          {professional.bio && <p className={cn(PROFILE_TEXT, "mt-4")}>{readableText(professional.bio)}</p>}
+          {hechos.length > 0 && (
+            <ul className={cn(INFO_LIST, "mt-3")}>
+              {hechos.map((h) => <li key={h.key} data-profile-fact={h.key} className={cn(INFO_ROW, h.className)}><InfoRowBody icon={h.icon} label={h.label} value={h.value} /></li>)}
+            </ul>
+          )}
+        </section>
+        {locales.length > 0 && (
+          <section id="perfil-ubicacion" className="scroll-mt-32 lg:hidden" data-profile-location>
+            <h2 className={PROFILE_H2}>{enLocale ? "Location" : "Ubicación"}</h2>
+            <ul className="mt-4 flex flex-col gap-5">
+              {locales.map((w) => (
+                <li key={`${w.lat},${w.lng}`} className="space-y-3">
+                  <p className="text-[15px] font-semibold leading-snug text-[#162543] [overflow-wrap:anywhere]">{w.name || w.address}{w.name && w.address && w.address !== w.name && <span className="block text-[14px] font-normal text-[#526277]">{w.address}</span>}</p>
+                  <MapAppButtons google={directionsUrl(w)!} waze={wazeUrl(w)!} en={enLocale} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {/* From lg the hours and the networks stay in the contact column on the right. */}
+        {horario && (
+          <section id="perfil-horario" className="scroll-mt-32 lg:hidden">
+            <h2 className={cn(PROFILE_H2, "mb-4")}>{enLocale ? "Opening hours" : "Horario"}</h2>
+            <ProfileHoursBlock hours={horario.hours} renderedAt={horario.renderedAt} />
+          </section>
+        )}
+        {redesDelProfesional.length > 0 && (
+          <section id="perfil-contacto-redes" className="scroll-mt-32 lg:hidden" data-profile-contact>
+            <h2 className={cn(PROFILE_H2, "mb-2")}>{enLocale ? "Contact" : "Contacto"}</h2>
+            <ContactRows rows={redesDelProfesional.map(({ k, href, Icon }) => ({
+              key: k,
+              label: k === "website" ? (enLocale ? "Website" : "Sitio web") : ({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k,
+              href: href as string,
+              value: shortUrl(href as string),
+              icon: <Icon />,
+              attrs: { "data-pro-chip": k },
+              onClick: () => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } }),
+            }))} />
+          </section>
+        )}
+      </div>
+    );
+  };
+
   // «disponibilidad» ya no es una pestaña: si llega por un enlace viejo, se cae
   // en la primera que sí existe.
   const primeraPestana = TABS[0]?.id ?? "sobre";
@@ -975,7 +1067,6 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
               />
               <CoverTitleSwap name={displayName.primaryMobile} />
-              <div className="h-4 lg:hidden" aria-hidden />
             </>
           )}
           {/* Sin items-start: la columna derecha tiene que estirarse a lo alto de la
@@ -1041,7 +1132,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 contact={bloqueContacto(true)}
               />
             ) : (
-            <div className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && "max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-0 max-lg:shadow-none")}>
+            <div data-profile-header className={cn("relative mb-6 rounded-2xl border border-[#e5e7eb] bg-white px-4 pb-4 pt-3.5 shadow-sm sm:grid sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start sm:gap-x-5 sm:p-6 sm:pt-6", unaPagina && cn(PROFILE_HEADER_FLAT, profileHeaderSpacing(!!portada)))}>
                 {/* En el teléfono: foto a la izquierda, y a su lado el nombre y
                     las cifras. Centrado ocupaba tres renglones para decir lo
                     mismo y empujaba los botones de contacto fuera de la
@@ -1092,18 +1183,24 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         (a la altura del nombre y el sello), al final de la fila. */}
                     <div className="min-w-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
                       <div data-verification-owner className={cn("min-w-0", portada && CARD_HIDDEN_WITH_COVER)}>
-                        <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryDesktop}
+                        <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryDesktop} className={yelpOn ? PROFILE_NAME_PHONE : ""}
                           badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />
                       </div>
                       <MenuFicha className="hidden shrink-0 lg:block" opciones={opcionesDeLaFicha} />
                     </div>
-                    {/* Under the phone cover (2026-12-09): the services, since the name, photo and figures are on the cover (2026-12-10: no photo here). */}
-                    {portada && (() => {
-                      const oficios = serviciosDelPerfil.map((id) => catLabel(id)).filter(Boolean);
-                      // Only the services (owner 2026-12-10): the zones are already in the location line below.
-                      const linea = oficios.length > 2 ? `${oficios[0]} ${enLocale ? `and ${oficios.length - 1} more services` : `y ${oficios.length - 1} servicios más`}` : oficios.join(", ");
-                      return linea ? <p className="text-[15px] font-semibold leading-snug text-[#162543] lg:hidden" data-pro-trade-line>{linea}</p> : null;
-                    })()}
+                    {/* Phones, directory on (owner 2026-12-10): the same lines as a business header — rating, trade · zone, open
+                        status. With a cover the name and rating are on the photo. */}
+                    {yelpOn && (!portada || professional.reviewCount === 0) && (
+                      <ProfileRatingLine className="lg:hidden" data-pro-rating-line={professional.reviewCount}>
+                        {professional.reviewCount > 0 ? (
+                          <button type="button" onClick={() => setActiveTab("resenas")} aria-label={`${professional.ratingAvg.toFixed(1)} · ${t("reviewCountLabel", { count: professional.reviewCount })}`} className="relative inline-flex min-h-0 min-w-0 items-center gap-1.5 after:absolute after:-inset-2 after:content-['']">
+                            <ProfileRatingValue average={professional.ratingAvg.toFixed(1)} label={t("reviewCountLabel", { count: professional.reviewCount })} />
+                          </button>
+                        ) : <span>{enLocale ? "No reviews yet" : "Sin reseñas todavía"}</span>}
+                      </ProfileRatingLine>
+                    )}
+                    {yelpOn && <ProfileMetaLine className="lg:hidden" data-pro-trade-line items={[lineaDeOficios, zonaDeCabecera]} />}
+                    {yelpOn && horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" />}
                     {/* La ubicación NO va aquí: las zonas de trabajo están en la
                         tarjeta de contacto, completas, y el cantón del perfil
                         repetía una de ellas a medias. */}
@@ -1114,7 +1211,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       se leían como dos datos sueltos. El ícono de cada una ya
                       marca dónde empieza la siguiente. */}
                   {(professional.reviewCount > 0 || expYears > 0) && (
-                    <div className={cn("mt-1.5 flex flex-nowrap items-center gap-x-3 overflow-hidden text-[12.5px] text-[#68778d] sm:mt-3 sm:gap-x-5 sm:text-[13px]", portada && CARD_HIDDEN_WITH_COVER)}>
+                    <div className={cn("mt-1.5 flex flex-nowrap items-center gap-x-3 overflow-hidden text-[12.5px] text-[#68778d] sm:mt-3 sm:gap-x-5 sm:text-[13px]", portada && CARD_HIDDEN_WITH_COVER, yelpOn && "max-lg:hidden")}>
                       {/* SIEMPRE una sola línea, en español e inglés: con «años
                           de experiencia» completo no cabía al lado de las
                           reseñas y se partía en dos renglones. */}
@@ -1149,31 +1246,16 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 {/* En el teléfono, contactar vive AQUÍ: arriba, a la vista, sin
                     pestaña de por medio. En computadora sigue siendo la columna
                     de la derecha, que ya está siempre visible. */}
-                {yelpOn && (() => {
-                  // Chips del teléfono (2026-12-09): solo los canales que existen.
-                  const chip = "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 whitespace-nowrap rounded-full bg-[#f1f4f8] px-4 text-[14px] font-bold text-[#162543] transition-colors hover:bg-[#e6ecf2]";
-                  const nombre = getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop;
-                  // 2026-12-10 (owner): no repeats. WhatsApp and «Cotizar» are in the bottom strip, «Más información» is a tab
-                  // and Compartir is in «…»: only what is nowhere else stays — Llamar (when the strip shows Cotizar) and the website.
-                  // Llamar now lives in the bottom strip next to «Solicitar cotización» (2026-12-10): not repeated here.
-                  const llamarAqui = false as boolean;
-                  // Owner 2026-12-10 («Sitio web sale dos veces»): the website and every social link live ONLY here, as labeled chips in
-                  // one sideways row (clearer than bare icons); the icon row of the contact block is hidden on phones.
-                  if (!llamarAqui && !redesDelProfesional.length) return null;
-                  const etiquetaRed: Record<string, string> = { website: enLocale ? "Website" : "Sitio web", instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" };
-                  return (
-                    <div className="scrollbar-none -mx-4 mt-4 flex gap-2 overflow-x-auto overscroll-x-contain px-4 py-0.5 [touch-action:pan-x_pan-y] lg:hidden" data-pro-phone-chips>
-                      {llamarAqui && <ContactButton method="phone" professionalId={professional.id} professionalName={nombre} contextTitle={catLabel(servicioElegido)} categoryId={servicioElegido ?? null} source="profile" isOwn={isOwn} onSelfAction={() => undefined} className={`!w-auto !border-0 ${chip}`} label={enLocale ? "Call" : "Llamar"} />}
-                      {redesDelProfesional.map(({ k, href, Icon }) => (
-                        <a key={k} href={href as string} target="_blank" rel="noopener noreferrer" className={chip} data-pro-chip={k}
-                          onClick={() => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } })}>
-                          <Icon className="h-4 w-4 shrink-0" aria-hidden />{etiquetaRed[k] ?? k}
-                        </a>
-                      ))}
+                {yelpOn ? (
+                  <>
+                    {accionesRapidas}
+                    {/* Only the fixed contact strip: no price block, no location line, no chip row in the header
+                        (owner 2026-12-10); prices are in Servicios and the networks in «Contacto». */}
+                    <div id="perfil-contacto" className="sm:col-span-3 sm:mt-3 lg:hidden">
+                      <ProfessionalSchedule stacked soloFranja professional={professional} activeCategory={activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} />
                     </div>
-                  );
-                })()}
-                <div className="mt-4 border-t border-[#eef2f6] pt-4 lg:hidden">{bloqueContacto(true)}</div>
+                  </>
+                ) : <div className="mt-4 border-t border-[#eef2f6] pt-4 lg:hidden">{bloqueContacto(true)}</div>}
                 {/* EL «···», COMO EN LAS DEMÁS SECCIONES. Aquí «Guardar» y
                     «Copiar enlace» iban sueltas en la esquina, escritas con su
                     rótulo: la misma ficha ofrecía sus acciones de dos formas
@@ -1243,10 +1325,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 </>)}
 
                 {/* Tab content */}
-                <div className={unaPagina ? "flex flex-col pb-2 pt-6 [&>*]:py-8 [&>*:first-child]:pt-0 [&>*+*]:border-t [&>*+*]:border-[#e5e9ee] max-lg:[&>*+*]:border-t-8 max-lg:[&>*+*]:border-[#f2f4f7] max-sm:[&>*]:-mx-4 max-sm:[&>*]:px-4 sm:max-lg:[&>*]:-mx-6 sm:max-lg:[&>*]:px-6 [&_h2]:text-xl [&_h2]:font-extrabold [&_h2]:tracking-tight [&_h2]:text-[#162543]" : "p-6"}>
+                <div className={unaPagina ? cn("flex flex-col pb-2 lg:[&_h2]:text-xl lg:[&_h2]:font-extrabold lg:[&_h2]:tracking-tight lg:[&_h2]:text-[#162543]", PROFILE_SECTIONS) : "p-6"}>
 
                   {/* ── TAB: Sobre mí ── */}
-                  {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={!unaPagina && tabEfectiva !== "sobre"} className={unaPagina ? "scroll-mt-36" : undefined}>{(() => {
+                  {montada("sobre") && <div id="perfil-sobre" data-profile-section="sobre" hidden={!unaPagina && tabEfectiva !== "sobre"} className={unaPagina ? "scroll-mt-36" : undefined}>{unaPagina ? informacionUnaPagina() : (() => {
                     // Facts in display order — each = brand-tint icon + uppercase label + value
                     // + an optional caption, laid out in a hairline-divided grid (owner mockup).
                     type Fact = { key: string; icon: ReactNode; label: string; value: ReactNode; caption?: ReactNode };
@@ -1326,6 +1408,13 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         <h2 className={directoryOn ? "mb-1 text-xl font-extrabold tracking-tight text-[#162543]" : "text-lg font-semibold text-[#162543] mb-1"}>{t("servicesOffered")}</h2>
                         {/* Directory on (owner 2026-11-26): no generic subtitle; the services speak for themselves. */}
                         {directoryOn ? <div className="mb-4" /> : <p className={cn("text-sm text-[#68778d] mb-5", unaPagina && "max-lg:mb-4")}>{t("servicesOfferedSub")}</p>}
+                        {/* The header no longer has a price block (owner 2026-12-10): a real general price shows here. */}
+                        {unaPagina && (() => {
+                          const general = primaryPricingLabel(professional.pricing, professional.hourlyRate, locale);
+                          const porServicio = services.some((s) => s.priceAmount || (s.price && !/consultar|convenir|request/i.test(s.price)));
+                          if (porServicio || !/\d/.test(general)) return null;
+                          return <p className="mb-3 text-[15px] text-[#334155] lg:hidden" data-profile-general-price>{enLocale ? "Price: " : "Precio: "}<span className="font-bold text-[#162543]">{general}</span></p>;
+                        })()}
                         {cats.length === 0 ? (
                           <FichaVacio icono="servicios" titulo={t("noServices")} />
                         ) : (
@@ -1371,7 +1460,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                           {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
                                         </p>}
                                       </div>
-                                      {description && <p className="mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{description}</p>}
+                                      {description && <p className="mt-1 text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
                                       {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
                                         <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
                                         <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
@@ -1581,7 +1670,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   {montada("casos") && <div id="perfil-casos" data-profile-section="casos" hidden={!unaPagina && tabEfectiva !== "casos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <div className={cn("flex flex-col gap-6", unaPagina && "max-lg:gap-4")}>
                       <div>
-                        <h2 className="text-lg font-semibold text-[#162543] mb-1">{t("tabs.casos")}</h2>
+                        <h2 className="text-lg font-semibold text-[#162543] mb-1">{unaPagina ? (locale === "en" ? "Photos" : "Fotos") : t("tabs.casos")}</h2>
                         <p className="text-sm text-[#68778d]">{t("casosSubtitle", { name: nombreDeSaludo(professional.fullName) })}</p>
                       </div>
                       {hasCasos ? (
@@ -1659,7 +1748,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               </div>
             </div>
             {/* One page (test): «Profesionales similares cerca» after the last section, with the same grey band (2026-12-10). */}
-            {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? "mt-8 border-t-8 border-[#f2f4f7] pt-8 max-sm:-mx-4 max-sm:px-4 sm:max-lg:-mx-6 sm:max-lg:px-6 lg:border-t lg:border-[#e5e9ee]" : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
+            {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
             </div>
 
             {/* ── COLUMNA DERECHA (solo computadora): contacto siempre a la vista ── */}

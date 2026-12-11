@@ -32,6 +32,7 @@ import {crTodayISO} from '@/lib/time-cr';
 import type {PublicMenu} from '@/lib/directory/menu-schemas';
 import {isServiceReviewVertical,placeSectionById,RESERVATION_VERTICALS} from '@/lib/directory/place-verticals';
 import {PLACE_SEARCH_VERTICALS,type DirectorySearchResult,type PlaceSearchItem} from '@/lib/directory/search-schemas';
+import {readableText} from '@/lib/readable-text';
 import {PlaceSimilar} from '@/components/directory/place-similar';
 import {PlaceReservation} from '@/components/directory/place-reservation';
 import {PlaceEvents} from '@/components/directory/place-events';
@@ -233,7 +234,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    ...streetViewSlot,
    ownerAbout:aboutText?<section aria-labelledby="place-owner-about" data-place-owner-about className="space-y-2">
      <h2 id="place-owner-about" className={BIZ.h2}>{en?'About the business':'Sobre el negocio'}</h2>
-     <p className="max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155]">{aboutText}</p>
+     <p className="max-w-2xl whitespace-pre-line text-[15px] leading-7 text-[#334155] [overflow-wrap:anywhere]">{readableText(aboutText)}</p>
      <p className="text-xs text-[#68778d]">{en?'Written by the business.':'Escrito por el negocio.'}</p></section>:null,
    offers:published&&offersRes&&!offersRes.error&&Array.isArray(offersRes.data)&&offersRes.data.length?<PlaceOffers offers={offersRes.data as PublicOffer[]} locale={locale}/>:null,
    // Check-in only where it gives something (owner 2026-12-10, «¿se necesita?»): a place with an offer «al hacer check-in».

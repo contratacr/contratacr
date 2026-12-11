@@ -53,3 +53,17 @@ export function WorkplaceDirectionsButton({ places, english = false }: { places?
     {current && <DirectionsSheet name={current.name || label} maps={{ google: directionsUrl(current)!, waze: wazeUrl(current)! }} en={english} withMap={false} onClose={() => setOpen(null)} />}
   </>;
 }
+
+/** «Cómo llegar» tile of the phone quick actions: one place opens the app chooser; several jump to «Ubicación». */
+export function WorkplaceQuickDirections({ places, english = false, className, listHref }: { places?: PublicWorkplace[]; english?: boolean; className: string; listHref: string }) {
+  const locations = publicWorkplaces(places);
+  const [open, setOpen] = useState(false);
+  if (!locations.length) return null;
+  const label = english ? 'Directions' : 'Cómo llegar';
+  const face = <><DirectionsIcon aria-hidden /><span>{label}</span></>;
+  if (locations.length > 1) return <a href={listHref} data-pro-quick-directions className={className} onClick={(e) => { e.preventDefault(); document.querySelector(listHref)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }}>{face}</a>;
+  return <>
+    <button type="button" data-pro-quick-directions className={className} onClick={() => setOpen(true)}>{face}</button>
+    {open && <DirectionsSheet name={locations[0]!.name || label} maps={{ google: directionsUrl(locations[0]!)!, waze: wazeUrl(locations[0]!)! }} en={english} withMap={false} onClose={() => setOpen(false)} />}
+  </>;
+}

@@ -1499,3 +1499,11 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Pestañas del perfil sin doble línea
 - En teléfono, en perfiles y negocios la barra de arriba ya no dibuja su línea, así que al bajar las pestañas se pegan sin doble raya ni retraso.
+
+## 2026-12-10 · Perfil de profesional y de negocio: mismo diseño nuevo en teléfono
+- Arriba: foto, nombre, calificación, oficio · zona y si está abierto (con foto de portada, nombre y calificación van sobre la foto).
+- Debajo, una fila de botones del mismo ancho, solo con lo que no está ya en la barra de abajo: Cómo llegar o Pedir (si existen), Guardar y Compartir. Nada sale dos veces: Llamar, WhatsApp y «Solicitar cotización» siguen en la barra de abajo.
+- Ya no está el bloque «Consultar precio» ni la fila deslizable de redes. Los precios están en Servicios; «Videoconsulta» en Información.
+- «Información» va igual en los dos: descripción y datos, Ubicación, Horario y «Contacto» (sitio web y redes como filas).
+- La pestaña «Casos de éxito» ahora se llama «Fotos». Las descripciones sin espacio después de las comas se ven con espacio.
+- Revisar a 390 px: un profesional con y sin fotos, uno con local y teléfono, uno con horario de atención; un negocio con foto, con horario y con redes. Probar Guardar y Compartir con sesión iniciada. En computadora debe verse casi igual que antes.
