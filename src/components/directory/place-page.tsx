@@ -447,7 +447,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
       {/* Only with a real street address: «<name> · San José» would repeat the line above (owner 2026-11-27). */}
       {place.address.line&&fullAddress&&<><div className="mt-4 h-px w-full bg-[#e5e7eb] max-lg:hidden" aria-hidden="true"/>
        <p data-place-address-line className="mt-1.5 text-[11px] max-lg:hidden leading-snug text-[#6b7280]"><span className="font-semibold text-[#374151]">{place.name} · </span>{fullAddress}</p></>}
-      <div className={cn('flex flex-col gap-3',place.address.line?'mt-4 lg:mt-3':'mt-4')}>
+      <div className={cn('flex flex-col gap-3',place.address.line?'mt-4 lg:mt-3':'mt-4',![tileCall,tileWa,tileGo,orderAction].some(Boolean)&&'max-lg:!mt-0')}>
        {quickActions}
        {extras}
        <PlaceSocialLinks links={social} placeName={place.name} en={en} website={website&&published?website:null} className="justify-center max-lg:!hidden"

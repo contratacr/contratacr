@@ -1549,3 +1549,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Iniciales con el estilo de los iconos
 - Los negocios sin logo muestran sus iniciales en el mismo círculo celeste y azul oscuro de los iconos de la app.
+
+## 2026-12-10 · Menos espacio sobre las pestañas
+- En perfiles y negocios, las pestañas quedan cerca del encabezado.
