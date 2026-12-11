@@ -53,7 +53,6 @@ import { Button } from "@/components/ui/button";
 import { ProfileEditor } from "@/components/dashboard/pro/profile-editor";
 import { ProfileCompletion, computeCompletion } from "@/components/dashboard/pro/profile-completion";
 import { WorkHoursEditor } from "@/components/dashboard/pro/work-hours-editor";
-import { WorkHoursNudge } from "@/components/dashboard/pro/work-hours-nudge";
 import { PhotoGallery } from "@/components/dashboard/pro/photo-gallery";
 import { ServiceRequestInvitations } from "@/components/dashboard/pro/service-request-invitations";
 import { ServicesEditor } from "@/components/dashboard/pro/services-editor";
@@ -2297,13 +2296,6 @@ export default function DashboardPage() {
                   />
                 </div>
               )}
-              {/* Horario de atención (630): only when the row says there are no hours (null). Before 630 the key does not
-                  exist (undefined) and nothing shows. Painted with the header, from the same professional row. */}
-              {mode === "offer" && pro && pro.work_hours === null && activeTab !== "profile" && (
-                <div style={{ gridColumn: "1 / -1" }} className="w-full">
-                  <WorkHoursNudge onAdd={() => requestUnsavedAction(() => openCompletionTarget("profile", "hours", { track: false }))} />
-                </div>
-              )}
               {/* Launch without Pro (2026-11-18): «Mi negocio» for accounts that manage a claimed place. */}
               <div style={{ gridColumn: "1 / -1" }} className="w-full empty:hidden"><BusinessDashboardEntry locale={locale} /></div>
             </div>
@@ -2502,16 +2494,16 @@ export default function DashboardPage() {
                                       </div>
                                     ))}
                                   </div>
-                                  <div className="pt-2.5">
+                                  {/* Signing out is not one more section: centred and quiet, apart from the list (owner 2026-12-11). */}
+                                  <div className="flex justify-center pt-5">
                                     <button
                                       type="button"
+                                      data-panel-sign-out
                                       onClick={() => signOutToHome(locale)}
-                                      className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]"
+                                      className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-[#52627a] transition-colors hover:bg-[#fef2f2] hover:text-[#b4232a]"
                                     >
-                                      <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[#64748b]">
-                                        <LogOut className="h-5 w-5" />
-                                      </span>
-                                      <span className="min-w-0 flex-1 break-words">{pc("signOut")}</span>
+                                      <LogOut className="h-4 w-4 shrink-0" />
+                                      <span>{locale === "en" ? "Sign out" : "Cerrar sesión"}</span>
                                     </button>
                                   </div>
                                 </div>
@@ -2727,13 +2719,6 @@ export default function DashboardPage() {
                                 <OffersPanel professionalId={pro.id} onCount={(n) => anotarConteo("promociones", n)} />
                               </div>
                             )}
-                          </div>
-                        )}
-                        {/* Phones: the identity card (with the hours card) is hidden outside the home, so the checklist
-                            right after registration repeats it here. Desktop already shows it in the header. */}
-                        {activeTab === "completion" && mode === "offer" && pro && pro.work_hours === null && (
-                          <div className="mb-4 lg:hidden">
-                            <WorkHoursNudge onAdd={() => requestUnsavedAction(() => openCompletionTarget("profile", "hours", { track: false }))} />
                           </div>
                         )}
                         {activeTab === "completion" && proForCompletion && (

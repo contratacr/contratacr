@@ -1745,3 +1745,14 @@ Revisar en celular; en computadora no debe cambiar nada.
 
 ## Horario de atención: días libres (2026-12-11)
 - El campo de fecha vacío ahora dice «Elegir fecha» (en iPhone salía en blanco). Al elegir, muestra la fecha y se habilita «Agregar día libre».
+
+## Horas en formato 12 horas (2026-12-11)
+- Las horas se muestran como «8 am» y «5 pm» (horario de atención, perfiles, tarjetas y búsqueda), no «8:00» y «17:00».
+
+## Horario de atención: orden (2026-12-11)
+- Los dos atajos (lunes a viernes, sábados) van lado a lado.
+- «Guardar horario» queda fijo abajo en el celular.
+- «Agregue su horario» es un paso más de «Le faltan pasos», ya no una tarjeta aparte.
+
+## Cerrar sesión en el panel (2026-12-11)
+- Ya no es una tarjeta como las secciones: va centrado, abajo, como «Cerrar sesión».

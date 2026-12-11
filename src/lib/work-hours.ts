@@ -1,3 +1,4 @@
+import { aLas, clockTime } from "@/lib/clock-time";
 import { z } from "zod";
 
 /**
@@ -54,7 +55,7 @@ const minutes = (hhmm: string) => {
   return (h ?? 0) * 60 + (m ?? 0);
 };
 /** "08:00" → "8:00" (como se dice la hora en la ficha). */
-export const shortTime = (hhmm: string) => hhmm.replace(/^0(\d):/, "$1:");
+export const shortTime = clockTime;
 
 /** Costa Rica date ("YYYY-MM-DD"), ISO weekday (1 = lunes) and minutes since midnight. */
 export function crNow(nowMs = Date.now()) {
@@ -131,20 +132,20 @@ function rangesText(ranges: WorkRange[], en: boolean) {
 
 /**
  * Texto corto para la ficha, las tarjetas y el asistente:
- * «Atiende hoy de 8:00 a 17:00» · «Atiende ahora · cierra a las 17:00» · «No atiende hoy · vuelve el lunes a las 8:00».
+ * «Atiende hoy de 8 am a 5 pm» · «Atiende ahora · cierra a las 5 pm» · «No atiende hoy · vuelve el lunes a las 8 am».
  */
 export function workStatusText(s: WorkStatus, en: boolean): { label: string; detail: string | null; open: boolean } {
   const t = (es: string, english: string) => en ? english : es;
-  if (s.state === "now") return { label: t("Atiende ahora", "Available now"), detail: t(`cierra a las ${shortTime(s.closes)}`, `closes at ${shortTime(s.closes)}`), open: true };
+  if (s.state === "now") return { label: t("Atiende ahora", "Available now"), detail: t(`cierra ${aLas(s.closes)}`, `closes at ${shortTime(s.closes)}`), open: true };
   if (s.state === "later") return { label: t(`Atiende hoy ${rangesText(s.today, false)}`, `Available today ${rangesText(s.today, true)}`), detail: null, open: true };
   const label = s.endedToday ? t("Ya no atiende hoy", "No longer available today") : t("No atiende hoy", "Not available today");
   if (!s.next) return { label, detail: null, open: false };
-  const at = shortTime(s.next.time);
+  const at = shortTime(s.next.time), alas = aLas(s.next.time);
   const when = s.next.inDays === 1
-    ? t(`vuelve mañana a las ${at}`, `back tomorrow at ${at}`)
+    ? t(`vuelve mañana ${alas}`, `back tomorrow at ${at}`)
     : s.next.inDays < 7
-      ? t(`vuelve el ${dayName(s.next.weekday, false)} a las ${at}`, `back ${dayName(s.next.weekday, true)} at ${at}`)
-      : t(`vuelve el ${dayName(s.next.weekday, false)} ${Number(s.next.date.slice(8, 10))} a las ${at}`, `back ${dayName(s.next.weekday, true)}, ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${s.next.date}T12:00:00Z`))} at ${at}`);
+      ? t(`vuelve el ${dayName(s.next.weekday, false)} ${alas}`, `back ${dayName(s.next.weekday, true)} at ${at}`)
+      : t(`vuelve el ${dayName(s.next.weekday, false)} ${Number(s.next.date.slice(8, 10))} ${alas}`, `back ${dayName(s.next.weekday, true)}, ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date(`${s.next.date}T12:00:00Z`))} at ${at}`);
   return { label, detail: when, open: false };
 }
 /** One line: label + " · " + detail. */

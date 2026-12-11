@@ -112,6 +112,8 @@ export function computeCompletion(pro: ProRecord): {
     { key: "serviceExperience", done: hasServiceExperience, tab: "services" },
     { key: "location", done: hasLocation, tab: "profile" },
     { key: "bio", done: hasBio, tab: "profile" },
+    // One more step like the others, not a card of its own (owner 2026-12-11). `undefined` = the row has no hours column.
+    { key: "hours", done: pro.work_hours !== null, tab: "profile" },
     { key: "languages", done: hasLanguages, tab: "profile", optional: true },
     { key: "publicLinks", done: hasPublicLinks, tab: "profile", optional: true },
     { key: "education", done: hasEducation, tab: "profile", optional: true },

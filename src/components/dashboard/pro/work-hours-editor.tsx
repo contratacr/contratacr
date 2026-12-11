@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { CalendarDays, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Skeleton } from "@/components/ui/content-loading";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import {
@@ -116,9 +117,18 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
           "Your hours show on your profile and in search, for people looking for someone available today or now. If you take appointments, clients can only book within these hours.")}
       </p>
       <fieldset disabled={saving} className="space-y-5">
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="secondary" data-preset="weekdays" onClick={() => applyPreset(PRESET_WEEKDAYS)}>{t("Lunes a viernes 8:00 a 17:00", "Monday to Friday 8:00 to 17:00")}</Button>
-          <Button type="button" variant="secondary" data-preset="saturday" onClick={() => applyPreset([PRESET_SATURDAY_MORNING])}>{t("Sábados medio día", "Saturday mornings")}</Button>
+        {/* The two shortcuts side by side, same size: the days on top, the hours under them (owner 2026-12-11). */}
+        <div className="grid grid-cols-2 gap-2">
+          {([
+            ["weekdays", PRESET_WEEKDAYS, t("Lunes a viernes", "Monday to Friday"), t("8 am a 5 pm", "8 am to 5 pm")],
+            ["saturday", [PRESET_SATURDAY_MORNING], t("Sábados", "Saturdays"), t("8 am a 12 pm", "8 am to 12 pm")],
+          ] as const).map(([key, blocks, title, hours]) => (
+            <button key={key} type="button" data-preset={key} onClick={() => applyPreset([...blocks])}
+              className="rounded-2xl border border-[#d7e1ea] bg-white px-2 py-2.5 text-center transition-colors hover:border-[#009FD9] hover:bg-[#f7fcff] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]">
+              <span className="block text-sm font-bold text-[#162543]">{title}</span>
+              <span className="block text-[13px] font-semibold text-[#52627a]">{hours}</span>
+            </button>
+          ))}
         </div>
 
         <ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#e5e7eb]">
@@ -209,8 +219,11 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
         </div>
       </fieldset>
 
-      {message && <p role={message.kind === "error" ? "alert" : "status"} className={`text-sm font-semibold ${message.kind === "error" ? "text-red-700" : "text-[#0f7b3f]"}`}>{message.text}</p>}
-      <Button type="submit" disabled={saving || !dirty}>{saving ? t("Guardando…", "Saving…") : t("Guardar horario", "Save hours")}</Button>
+      {/* Saving stays pinned at the bottom on phones, like the other sections (owner 2026-12-11). */}
+      <AccionesAlPie>
+        {message && <p role={message.kind === "error" ? "alert" : "status"} className={`text-sm font-semibold ${message.kind === "error" ? "text-red-700" : "text-[#0f7b3f]"}`}>{message.text}</p>}
+        <Button type="submit" className="max-sm:w-full sm:self-start" disabled={saving || !dirty}>{saving ? t("Guardando…", "Saving…") : t("Guardar horario", "Save hours")}</Button>
+      </AccionesAlPie>
     </form>
   );
 }

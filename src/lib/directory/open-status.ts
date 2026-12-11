@@ -4,6 +4,7 @@
  * closes <= opens; 00:00–24:00/23:59 = 24 hours). `now` is read in America/Costa_Rica (UTC-6, no DST).
  * Returns null when there are no hours (nothing is invented).
  */
+import {aLas,clockTime} from '@/lib/clock-time';
 export type PlaceHour={weekday:number;opens:string;closes:string};
 export type OpenStatus=
  |{state:'open24'}
@@ -50,10 +51,10 @@ const fmt=(m:number)=>{const x=((m%1440)+1440)%1440;return `${String(Math.floor(
 export function openStatusText(s:OpenStatus,en:boolean,days:readonly string[]):{label:string;detail:string|null;open:boolean}{
  const t=(es:string,english:string)=>en?english:es;
  if(s.state==='open24')return {label:t('Abierto 24 horas','Open 24 hours'),detail:null,open:true};
- if(s.state==='open')return {label:t('Abierto ahora','Open now'),detail:s.closes?t(`cierra a las ${s.closes}`,`closes at ${s.closes}`):null,open:true};
+ if(s.state==='open')return {label:t('Abierto ahora','Open now'),detail:s.closes?t(`cierra ${aLas(s.closes)}`,`closes at ${clockTime(s.closes)}`):null,open:true};
  if(!s.opens)return {label:t('Cerrado','Closed'),detail:null,open:false};
- const when=s.opens.day==='today'?t(`abre hoy a las ${s.opens.time}`,`opens today at ${s.opens.time}`)
-  :s.opens.day==='tomorrow'?t(`abre mañana a las ${s.opens.time}`,`opens tomorrow at ${s.opens.time}`)
-  :t(`abre el ${days[s.opens.day]!.toLowerCase()} a las ${s.opens.time}`,`opens ${days[s.opens.day]} at ${s.opens.time}`);
+ const when=s.opens.day==='today'?t(`abre hoy ${aLas(s.opens.time)}`,`opens today at ${clockTime(s.opens.time)}`)
+  :s.opens.day==='tomorrow'?t(`abre mañana ${aLas(s.opens.time)}`,`opens tomorrow at ${clockTime(s.opens.time)}`)
+  :t(`abre el ${days[s.opens.day]!.toLowerCase()} ${aLas(s.opens.time)}`,`opens ${days[s.opens.day]} at ${clockTime(s.opens.time)}`);
  return {label:t('Cerrado','Closed'),detail:when,open:false};
 }

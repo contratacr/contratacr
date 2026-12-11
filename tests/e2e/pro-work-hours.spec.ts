@@ -56,17 +56,17 @@ for(const locale of ['es','en'] as const){
    expect((await db.from('professionals').select('work_hours').eq('id',owner.professionalId!).single().throwOnError()).data!.work_hours).toBeNull();
    await signInPage(page,baseURL!,owner);
    await expectInstantLoad(page,`/${locale}/dashboard/profesional?mode=offer`);
-   const nudge=page.locator('[data-work-hours-nudge]').filter({visible:true});
+   const nudge=page.locator('[data-completion-step="hours"]').filter({visible:true});
    await expect(nudge).toBeVisible();
    await expect(nudge).toContainText(en?'Add your working hours to show up when people look for someone available today':'Agregue su horario para aparecer cuando buscan quién atiende hoy');
    await page.screenshot({path:info.outputPath(`panel-nudge-${locale}.png`)});
    // Right after registration people land on the checklist (tab=completion): the card is there too, once, on every width.
    await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
-   await expect(page.locator('[data-work-hours-nudge]').filter({visible:true})).toHaveCount(1);
+   await expect(page.locator('[data-completion-step="hours"]').filter({visible:true})).toHaveCount(1);
    await page.screenshot({path:info.outputPath(`panel-completion-nudge-${locale}.png`)});
    await nudge.getByRole('button',{name:en?'Set my hours':'Publicar mi horario',exact:true}).click();
    const editor=page.locator('[data-work-hours-editor]').filter({visible:true});
-   await expect(editor).toBeVisible();await expect(page.locator('[data-work-hours-nudge]')).toHaveCount(0);
+   await expect(editor).toBeVisible();await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
    await editor.locator('[data-preset="weekdays"]').click();await editor.locator('[data-preset="saturday"]').click();
    await expect(editor.getByRole('switch',{name:en?'Sunday: closed':'Domingo: cerrado',exact:true})).toHaveAttribute('aria-checked','false');
    // Split Friday: morning and afternoon.
@@ -100,7 +100,7 @@ for(const locale of ['es','en'] as const){
    // With hours the nudge is gone for good.
    await page.goto(`/${locale}/dashboard/profesional?mode=offer`);
    await expect(page.getByRole('main').getByRole('heading',{level:1}).filter({visible:true}).first()).toBeVisible();
-   await expect(page.locator('[data-work-hours-nudge]')).toHaveCount(0);
+   await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
 
    // Public profile: the status line like places, in Costa Rica time, painted with the page.
    const slug=await slugOf(owner.professionalId!);

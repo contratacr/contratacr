@@ -8,14 +8,14 @@ const weekdays:WorkHours={weekly:[1,2,3,4,5].map(weekday=>({weekday,start:'08:00
 
 test('status lines follow the Costa Rica clock (ES and EN)',()=>{
  expect(crNow(cr('2026-11-30T09:00'))).toEqual({date:'2026-11-30',weekday:1,minute:540});
- expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T09:00'))!,false)).toBe('Atiende ahora · cierra a las 17:00');
- expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T09:00'))!,true)).toBe('Available now · closes at 17:00');
- expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T06:30'))!,false)).toBe('Atiende hoy de 8:00 a 17:00');
- expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T06:30'))!,true)).toBe('Available today from 8:00 to 17:00');
- expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T18:00'))!,false)).toBe('Ya no atiende hoy · vuelve mañana a las 8:00');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T09:00'))!,false)).toBe('Atiende ahora · cierra a las 5 pm');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T09:00'))!,true)).toBe('Available now · closes at 5 pm');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T06:30'))!,false)).toBe('Atiende hoy de 8 am a 5 pm');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T06:30'))!,true)).toBe('Available today from 8 am to 5 pm');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-11-30T18:00'))!,false)).toBe('Ya no atiende hoy · vuelve mañana a las 8 am');
  // Saturday 2026-12-05: back on Monday.
- expect(workStatusLine(workStatus(weekdays,cr('2026-12-05T10:00'))!,false)).toBe('No atiende hoy · vuelve el lunes a las 8:00');
- expect(workStatusLine(workStatus(weekdays,cr('2026-12-05T10:00'))!,true)).toBe('Not available today · back Monday at 8:00');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-12-05T10:00'))!,false)).toBe('No atiende hoy · vuelve el lunes a las 8 am');
+ expect(workStatusLine(workStatus(weekdays,cr('2026-12-05T10:00'))!,true)).toBe('Not available today · back Monday at 8 am');
  // Split shift: at 13:00 only the afternoon range is left; contiguous ranges close at the later end.
  const split:WorkHours={weekly:[{weekday:1,start:'08:00',end:'12:00'},{weekday:1,start:'14:00',end:'18:00'}],closedDates:[]};
  expect(workStatusLine(workStatus(split,cr('2026-11-30T13:00'))!,false)).toBe('Atiende hoy de 14:00 a 18:00');
@@ -24,7 +24,7 @@ test('status lines follow the Costa Rica clock (ES and EN)',()=>{
  expect(workStatus(joined,cr('2026-11-30T09:00'))).toEqual({state:'now',closes:'16:00'});
  // Day off (holiday) on Monday: not today, back Tuesday.
  const holiday={...weekdays,closedDates:['2026-11-30']};
- expect(workStatusLine(workStatus(holiday,cr('2026-11-30T09:00'))!,false)).toBe('No atiende hoy · vuelve mañana a las 8:00');
+ expect(workStatusLine(workStatus(holiday,cr('2026-11-30T09:00'))!,false)).toBe('No atiende hoy · vuelve mañana a las 8 am');
  // Nothing published: nothing is invented.
  expect(workStatus(null)).toBeNull();expect(workStatus({weekly:[],closedDates:[]})).toBeNull();
 });
@@ -41,8 +41,8 @@ test('filters: today keeps who still attends today, now only who attends at this
 
 test('week summary, input validation and assistant wording',()=>{
  const week={weekly:[...weekdays.weekly,{weekday:6,start:'08:00',end:'12:00'}],closedDates:[]};
- expect(weekSummary(week,false)).toEqual([{days:'Lunes a viernes',hours:'8:00 a 17:00',closed:false},{days:'Sábado',hours:'8:00 a 12:00',closed:false},{days:'Domingo',hours:'Cerrado',closed:true}]);
- expect(weekSummary(week,true)[0]).toEqual({days:'Monday to Friday',hours:'8:00 to 17:00',closed:false});
+ expect(weekSummary(week,false)).toEqual([{days:'Lunes a viernes',hours:'8 am a 5 pm',closed:false},{days:'Sábado',hours:'8 am a 12 pm',closed:false},{days:'Domingo',hours:'Cerrado',closed:true}]);
+ expect(weekSummary(week,true)[0]).toEqual({days:'Monday to Friday',hours:'8 am to 5 pm',closed:false});
  expect(workHoursInput.safeParse({revision:0,weekly:week.weekly,closedDates:['2026-12-24']}).success).toBe(true);
  expect(workHoursInput.safeParse({revision:0,weekly:[{weekday:1,start:'08:00',end:'12:00'},{weekday:1,start:'11:00',end:'13:00'}],closedDates:[]}).success).toBe(false);
  expect(workHoursInput.safeParse({revision:0,weekly:[{weekday:1,start:'08:10',end:'12:00'}],closedDates:[]}).success).toBe(false);

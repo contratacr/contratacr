@@ -1545,6 +1545,8 @@
       "photo": "Agregue su foto de perfil",
       "photoBenefit": "Los perfiles con foto generan más confianza y reciben más clientes.",
       "bio": "Escriba una descripción",
+      "hours": "Agregue su horario de atención",
+      "hoursBenefit": "Así aparece cuando buscan quién atiende hoy.",
       "bioBenefit": "Cuéntele a los clientes quién es y por qué elegirle.",
       "services": "Agregue los servicios que ofrece",
       "servicesBenefit": "Los clientes buscan por servicio: sin servicios casi no aparece.",

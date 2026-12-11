@@ -20,6 +20,7 @@ import {PlaceSectionAvatar} from './place-section-avatar';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {checkPlacePhone} from '@/lib/directory/phone';
 import {openStatus,openStatusText} from '@/lib/directory/open-status';
+import {clockTime} from '@/lib/clock-time';
 import {placeAmenities,placeCuisines,placePriceLevel} from '@/lib/directory/place-amenities';
 import {cuisineLabels} from '@/lib/directory/section-filters';
 import {BIZ,ratingNumber,reviewsLabel,ring} from './biz-ui';
@@ -170,7 +171,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   <dl className="grid grid-cols-[max-content_1fr] px-2 py-2 text-[14.5px] max-lg:px-0">
    {days.map((day,i)=>{const slots=place.hours.filter(h=>h.weekday===i),now=i===today;return <div key={day} className="contents" data-place-today={now||undefined}>
     <dt className={`rounded-l-xl py-2 pl-3 pr-6 max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:rounded-none max-lg:py-3.5 max-lg:pl-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-extrabold text-[#162543] max-lg:bg-transparent':'font-medium text-[#475569]'}`}>{day}{now&&<span className="ml-2 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 align-[1px] text-[10.5px] font-extrabold uppercase tracking-wide text-white">{t('hoy','today')}</span>}</dt>
-    <dd className={`rounded-r-xl py-2 pr-3 text-right tabular-nums max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:justify-end max-lg:rounded-none max-lg:py-3.5 max-lg:pr-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-bold text-[#162543] max-lg:bg-transparent':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${h.opens}–${h.closes}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
+    <dd className={`rounded-r-xl py-2 pr-3 text-right tabular-nums max-lg:flex max-lg:min-h-[52px] max-lg:items-center max-lg:justify-end max-lg:rounded-none max-lg:py-3.5 max-lg:pr-0 ${i>0?'max-lg:border-t max-lg:border-[#eef2f6]':''} ${now?'bg-[#eaf7fd] font-bold text-[#162543] max-lg:bg-transparent':'text-[#334155]'}`}>{slots.length?slots.map(h=>h.opens==='00:00'&&(h.closes==='24:00'||h.closes==='23:59')?t('24 horas','24 hours'):`${clockTime(h.opens)} – ${clockTime(h.closes)}`).join(', '):<span className="text-slate-500">{t('Cerrado','Closed')}</span>}</dd></div>;})}
   </dl>
   {hoursSource==='osm'&&<p data-place-hours-source="osm" className="border-t border-[#eef2f6] px-4 py-2.5 text-xs text-slate-600 max-lg:px-0">{t('Horario según OpenStreetMap.','Hours from OpenStreetMap.')}</p>}
  </section>;

@@ -23,6 +23,7 @@ const STEP_HINTS: Record<string, string> = {
   serviceExperience: "serviceExperienceBenefit",
   location: "locationBenefit",
   bio: "bioBenefit",
+  hours: "hoursBenefit",
   verification: "verificationBenefit",
 };
 
