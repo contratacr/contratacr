@@ -293,12 +293,12 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
           {activeFilters>0&&<a href={clear!.href} className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-[#009FD9] px-6 text-sm font-bold text-white hover:bg-[#0089bb]">{t('Limpiar filtros','Clear filters')}</a>}
          </div>
          {/* Below the message, in its own band like in the list (owner 2026-12-09). */}
-         <div className="-mx-4 border-t border-[#eef2f6] lg:hidden"><AddListingCard kind="business" locale={locale}/></div></>
+         <div className="-mx-4 border-t border-[#eef2f6] lg:mx-0 lg:mt-3 lg:border-t-0"><AddListingCard kind="business" locale={locale}/></div></>
         :<ol className="ccr-search-results-list -mx-4 flex w-[calc(100%+2rem)] min-w-0 flex-col gap-1.5 bg-white lg:mx-0 lg:w-full lg:gap-3 lg:bg-transparent" aria-label={t('Resultados','Results')}>
           {places.map((item,n)=><Fragment key={item.key}>
            <li className="ccr-search-card-slot min-w-0"><PlaceCard item={item} locale={locale} rank={n+1} extra={extras[item.slug]??null}/></li>
-           {/* Phones (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list. */}
-           {n===Math.min(5,places.length)-1&&<li className="ccr-search-card-slot min-w-0 lg:hidden"><AddListingCard kind="business" locale={locale}/></li>}
+           {/* «¿Ofrece este servicio?» after the 5th result, or the last of a shorter list (owner 2026-12-09; computers too since 2026-12-11). */}
+           {n===Math.min(5,places.length)-1&&<li className="ccr-search-card-slot min-w-0"><AddListingCard kind="business" locale={locale}/></li>}
           </Fragment>)}
           {/* Owner 2026-11-26: the next 20 load by themselves while scrolling (skeleton meanwhile). */}
           <InfiniteMore key={JSON.stringify(plainValues)} initialNext={page.ok&&page.result.nextCursor?encodeCursor(page.result.nextCursor):null} startRank={places.length+1} load={morePlaces.bind(null,section,plainValues,locale)} label={t('Cargando más resultados','Loading more results')}/>

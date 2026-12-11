@@ -1917,3 +1917,4 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 - Restaurantes, Farmacias, Gasolineras…: el conteo junto al título dice «· 6.646 negocios» (ya no repite «en Costa Rica»).
 - Empleos y Promociones en computadora: salario, precio y servicio en el mismo azul del teléfono.
 - /herramientas en computadora: título «Herramientas». /precios: el título queda alineado con la tarjeta de combustibles y el icono va en círculo (también en el teléfono).
+- «¿Ofrece este servicio?» también en computadora: después del 5.º resultado en Profesionales, búsquedas y secciones de negocios, y debajo del mensaje cuando no hay resultados. En computadora va como una tarjeta más (texto a la izquierda, «Crear mi perfil» a la derecha); en el teléfono no cambia.

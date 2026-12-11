@@ -579,7 +579,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // except with the price/takeout filters, which are applied after loading (the facet total would overcount).
   const sectionTotal = sectionEntries.length + (placeResults && !placeFilters.nivel?.length && !placeFilters.llevar ? Math.max(0, placeResults.total - placeResults.items.length) : 0);
   const listTotal = sectionTotal + orderedResults.length + shownMix;
-  // «¿Ofrece este servicio?» card (owner 2026-12-09): phones, pure professional lists, page 1 only.
+  // «¿Ofrece este servicio?» card (owner 2026-12-09): pure professional lists, page 1 only; also on computers since the
+  // parity audit of 2026-12-11 (place lists already showed it there).
   const showProAddCard = currentPage === 1 && !placeResults && !hasSectionList;
   const subtitle = countLabelFor(listTotal);
   const phoneCountLabel = placeResults ? countLabelFor(sectionTotal) : subtitle;
@@ -815,7 +816,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                   cta={sinSolicitudes ? undefined : t("noResults.publishCta")}
                   href={`/publicar-solicitud?${new URLSearchParams(Object.entries({ categoria: selectedCategory, provincia: selectedProvinceId, canton: selectedCantonId }).filter((e): e is [string, string] => !!e[1])).toString()}`}
                 />
-                {!placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:hidden" />}
+                {!placeResults && <AddListingCard kind="professional" locale={locale} className="mt-2 border-y border-[#e5e7eb] lg:mx-auto lg:mb-6 lg:max-w-xl" />}
                 </>}
                 </>
               ) : (
@@ -844,9 +845,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                         {entry.kind === "biz"
                           ? <BusinessMixCard item={entry.item} extra={businessMix?.extras[entry.item.slug] ?? null} locale={locale} rank={sectionOffset + resultOffset + i + 1} />
                           : proCard(entry.pro, sectionOffset + resultOffset + i + 1)}
-                        {/* Phones, professional search (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result of page 1. */}
+                        {/* Professional search (owner 2026-12-09): «¿Ofrece este servicio?» after the 5th result of page 1. */}
                         {showProAddCard && i === Math.min(5, pageEntries.length) - 1 && (
-                          <div className="ccr-search-card-slot min-w-0 lg:hidden"><AddListingCard kind="professional" locale={locale} /></div>
+                          <div className="ccr-search-card-slot min-w-0"><AddListingCard kind="professional" locale={locale} /></div>
                         )}
                       </Fragment>
                     ))}
