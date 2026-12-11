@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {crNow,matchesWorkFilter,parseWorkHours,weekSummary,workFilterFromText,workHoursInput,workHoursUseful,workStatus,workStatusLine,type WorkHours} from '../../src/lib/work-hours';
+import {blocksOn,specialDateRows,crNow,matchesWorkFilter,parseWorkHours,weekSummary,workFilterFromText,workHoursInput,workHoursUseful,workStatus,workStatusLine,type WorkHours} from '../../src/lib/work-hours';
 
 // Horario de atención (2026-11-29, migration 630): pure logic, no database or browser. Times are Costa Rica (UTC-6).
 // 2026-11-30 is a Monday. cr('2026-11-30T09:00') = that wall-clock time in Costa Rica.
@@ -54,4 +54,38 @@ test('week summary, input validation and assistant wording',()=>{
  expect(workFilterFromText('I need a plumber available now')).toBe('ahora');
  expect(workFilterFromText('Hoy en día los abogados cobran mucho')).toBeNull();
  expect(workFilterFromText('Necesito un plomero en Atenas, Alajuela')).toBeNull();
+});
+
+test('special hours replace the weekly hours on that date only',()=>{
+ // Monday 2026-12-14 half day; Sunday 2026-12-20 (normally closed) opens 9 to 12.
+ const hours:WorkHours={...weekdays,specialHours:[{date:'2026-12-14',start:'08:00',end:'12:00'},{date:'2026-12-20',start:'09:00',end:'12:00'}]};
+ const line=(at:string,en=false)=>workStatusLine(workStatus(hours,cr(at))!,en);
+ expect(line('2026-12-14T09:00')).toBe('Atiende ahora · cierra a las 12 pm');
+ expect(line('2026-12-14T13:00')).toBe('Ya no atiende hoy · vuelve mañana a las 8 am');
+ expect(matchesWorkFilter(workStatus(hours,cr('2026-12-14T13:00')),'hoy')).toBe(false);
+ // The week before is untouched.
+ expect(line('2026-12-07T13:00')).toBe('Atiende ahora · cierra a las 5 pm');
+ expect(line('2026-12-20T07:00')).toBe('Atiende hoy de 9 am a 12 pm');
+ expect(line('2026-12-20T07:00',true)).toBe('Available today from 9 am to 12 pm');
+ // The next opening can be a special date: Saturday looks ahead to that Sunday.
+ expect(line('2026-12-19T10:00')).toBe('No atiende hoy · vuelve mañana a las 9 am');
+ // A day off wins over special hours on the same date.
+ expect(blocksOn({...hours,closedDates:['2026-12-20']},'2026-12-20',7)).toEqual([]);
+});
+
+test('special dates: list, stored JSON and validation',()=>{
+ const stored={weekly:weekdays.weekly,closedDates:['2026-12-24','2026-12-01'],specialHours:[{date:'2026-12-20',start:'08:00',end:'12:00'},{date:'bad',start:'08:00',end:'12:00'},{date:'2026-12-21',start:'12:00',end:'08:00'}]};
+ const parsed=parseWorkHours(stored)!;
+ expect(parsed.specialHours).toEqual([{date:'2026-12-20',start:'08:00',end:'12:00'}]);
+ // Past dates are not listed.
+ expect(specialDateRows(parsed,false,cr('2026-12-11T09:00')).map(r=>[r.date,r.hours,r.closed])).toEqual([['2026-12-20','8 am a 12 pm',false],['2026-12-24','No atiende',true]]);
+ expect(specialDateRows(parsed,false,cr('2026-12-11T09:00'))[0]!.day).toContain('20 de diciembre');
+ const input=(specialHours?:unknown,closedDates:string[]=[])=>workHoursInput.safeParse({revision:0,weekly:weekdays.weekly,closedDates,...(specialHours?{specialHours}:{})}).success;
+ const half={date:'2026-12-20',start:'08:00',end:'12:00'};
+ expect(input()).toBe(true);expect(input([half])).toBe(true);
+ expect(input([half,half])).toBe(false);
+ expect(input([half],['2026-12-20'])).toBe(false);
+ expect(input([{...half,end:'08:00'}])).toBe(false);
+ expect(input([{...half,start:'08:10'}])).toBe(false);
+ expect(input([{...half,date:'2026-02-30'}])).toBe(false);
 });

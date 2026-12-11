@@ -5,7 +5,7 @@ import { safeGetUser } from "@/lib/supabase/get-user";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { invalidateProfessionalCache } from "@/lib/cache/professional-revision";
 import { rutasDeCache } from "@/lib/prefijo-de-idioma";
-import { parseClosedDates, parseWorkHours, workHoursInput } from "@/lib/work-hours";
+import { parseClosedDates, parseSpecialHours, parseWorkHours, workHoursInput } from "@/lib/work-hours";
 
 // «Horario de atención» of the signed-in professional (panel, Mi perfil). It reads and writes the SAME row the Pro
 // appointment calendar books from (pro_appointment_schedules: weekly + closed_dates), so the hours shown in search are
@@ -18,6 +18,7 @@ import { parseClosedDates, parseWorkHours, workHoursInput } from "@/lib/work-hou
 const headers = { "Cache-Control": "no-store, private" };
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers });
 const MISSING = new Set(["42P01", "PGRST205", "42703", "PGRST204"]);
+const NO_COLUMN = new Set(["42703", "PGRST204"]);
 const fail = (status: number) => json({
   error: status === 409
     ? "El horario cambió en otra ventana. Vuelva a abrirlo antes de guardar."
@@ -38,19 +39,33 @@ async function actor() {
   return { user, db, pro: pro.data as { id: string; slug: string | null } } as const;
 }
 
+type Row = { revision: number; weekly: unknown; closed_dates: unknown; special_hours?: unknown };
+/** The schedule row. `special` is false on a database without migration 740 (no special_hours column). */
+async function readRow(db: ReturnType<typeof createAdminClient>, owner: string) {
+  const read = (columns: string) => db.from("pro_appointment_schedules").select(columns).eq("owner_id", owner).maybeSingle();
+  const full = await read("revision, weekly, closed_dates, special_hours");
+  const special = !full.error;
+  const result = full.error && NO_COLUMN.has(full.error.code ?? "") ? await read("revision, weekly, closed_dates") : full;
+  return { data: result.data as Row | null, error: result.error, special };
+}
+
 export async function GET(req: Request) {
   const limited = await enforceRateLimit(req, "horario-de-atencion-read", 60, 60_000);
   if (limited) return limited;
   try {
     const a = await actor();
     if ("error" in a) return a.error;
-    const row = await a.db.from("pro_appointment_schedules").select("revision, weekly, closed_dates").eq("owner_id", a.user.id).maybeSingle();
+    const row = await readRow(a.db, a.user.id);
     if (row.error) return MISSING.has(row.error.code ?? "") ? json({ available: false }) : fail(503);
+    const closedDates = parseClosedDates(row.data?.closed_dates);
     return json({
       available: true,
+      specialAvailable: row.special,
+      // The Pro editor can mark as day off a date that had special hours: the day off wins, so only that is sent.
+      specialHours: parseSpecialHours(row.data?.special_hours).filter((s) => !closedDates.includes(s.date)),
       revision: row.data?.revision ?? 0,
       weekly: parseWorkHours({ weekly: row.data?.weekly })?.weekly ?? [],
-      closedDates: parseClosedDates(row.data?.closed_dates),
+      closedDates,
     });
   } catch {
     return fail(503);
@@ -67,18 +82,22 @@ export async function POST(req: Request) {
     const limited = await enforceRateLimit(req, `horario-de-atencion-${a.user.id}`, 30, 60_000);
     if (limited) return limited;
     const text = await req.text();
-    if (text.length > 8192) return fail(413);
+    if (text.length > 16384) return fail(413);
     let parsed;
     try { parsed = workHoursInput.safeParse(JSON.parse(text)); } catch { return fail(400); }
     if (!parsed.success) return fail(400);
     const input = parsed.data;
     const weekly = [...input.weekly].sort((x, y) => x.weekday - y.weekday || x.start.localeCompare(y.start));
     const closedDates = [...input.closedDates].sort();
+    // Only written when sent: without migration 740 the editor never sends it, and if it did the save fails instead of
+    // dropping the dates silently.
+    const specialHours = input.specialHours && [...input.specialHours].sort((x, y) => x.date.localeCompare(y.date));
+    const values = { weekly, closed_dates: closedDates, ...(specialHours ? { special_hours: specialHours } : {}) };
 
     let revision: number;
     if (input.revision === 0) {
       const created = await a.db.from("pro_appointment_schedules")
-        .insert({ owner_id: a.user.id, revision: 1, duration_minutes: 60, weekly, closed_dates: closedDates })
+        .insert({ owner_id: a.user.id, revision: 1, duration_minutes: 60, ...values })
         .select("revision").single();
       if (created.error) {
         if (created.error.code === "23505") return fail(409);
@@ -87,7 +106,7 @@ export async function POST(req: Request) {
       revision = created.data.revision as number;
     } else {
       const updated = await a.db.from("pro_appointment_schedules")
-        .update({ revision: input.revision + 1, weekly, closed_dates: closedDates })
+        .update({ revision: input.revision + 1, ...values })
         .eq("owner_id", a.user.id).eq("revision", input.revision)
         .select("revision").maybeSingle();
       if (updated.error) return MISSING.has(updated.error.code ?? "") ? json({ available: false }, 503) : fail(503);
@@ -100,7 +119,7 @@ export async function POST(req: Request) {
     if (a.pro.slug) {
       for (const locale of ["es", "en"]) for (const path of rutasDeCache(locale, `/profesionales/${a.pro.slug}`)) revalidatePath(path);
     }
-    return json({ available: true, revision, weekly, closedDates });
+    return json({ available: true, revision, weekly, closedDates, specialAvailable: specialHours !== undefined, specialHours: specialHours ?? [] });
   } catch {
     return fail(503);
   }

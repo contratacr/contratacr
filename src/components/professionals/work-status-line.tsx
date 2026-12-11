@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { Clock } from "lucide-react";
 import { HoursRows, ProfileStatusLine } from "@/components/profile-page/profile-layout";
-import { weekSummary, workStatus, workStatusText, type WorkHours, type WorkStatus } from "@/lib/work-hours";
+import { specialDateRows, weekSummary, workStatus, workStatusText, type WorkHours, type WorkStatus } from "@/lib/work-hours";
 
 /**
  * «Atiende ahora · cierra a las 17:00» / «Atiende hoy de 8:00 a 17:00» / «No atiende hoy · vuelve el lunes a las 8:00».
@@ -21,6 +21,30 @@ export function WorkStatusLine({ status, className = "" }: { status: WorkStatus;
         {detail && <span className="text-[#52627a]"> · {detail}</span>}
       </span>
     </p>
+  );
+}
+
+/**
+ * The next days off or special hours (up to 60 days ahead, five at most): the weekly rows below do not apply on them.
+ * Computed from the render time so server and browser paint the same list.
+ */
+function UpcomingDates({ hours, renderedAt, className = "" }: { hours: WorkHours; renderedAt: number; className?: string }) {
+  const en = useLocale() === "en";
+  const limit = new Date(renderedAt + 60 * 86400_000).toISOString().slice(0, 10);
+  const rows = specialDateRows(hours, en, renderedAt).filter((row) => row.date <= limit).slice(0, 5);
+  if (!rows.length) return null;
+  return (
+    <div data-profile-special-dates className={className}>
+      <p className="font-bold text-[#162543]">{en ? "Special dates" : "Fechas especiales"}</p>
+      <ul>
+        {rows.map((row) => (
+          <li key={row.date} className="flex flex-wrap justify-between gap-x-3 py-0.5">
+            <span>{row.day}</span>
+            <span className={row.closed ? "text-[#68778d]" : "font-semibold text-[#162543]"}>{row.hours}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -57,6 +81,7 @@ export function ProfileHoursBlock({ hours, renderedAt }: { hours: WorkHours; ren
     <details open data-profile-work-hours className="[&>summary]:list-none [&>summary::-webkit-details-marker]:hidden">
       <summary className="cursor-pointer pb-1"><WorkStatusLine status={status} className="!text-[14px]" /></summary>
       <HoursRows todayLabel={en ? "today" : "hoy"} rows={weekSummary(hours, en).map((row) => ({ key: row.days, day: row.days, hours: row.hours, closed: row.closed }))} />
+      <UpcomingDates hours={hours} renderedAt={renderedAt} className="pt-2 text-[14px] text-[#334155]" />
     </details>
   );
 }
@@ -86,6 +111,7 @@ export function ProfileWorkHours({ hours, renderedAt }: { hours: WorkHours; rend
             </div>
           ))}
         </dl>
+        <UpcomingDates hours={hours} renderedAt={renderedAt} className="mt-2" />
       </details>
     </div>
   );

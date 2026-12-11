@@ -77,8 +77,8 @@ for(const locale of ['es','en'] as const){
    await friday.getByLabel(en?'Friday: from':'Viernes: desde',{exact:true}).nth(1).selectOption('14:00');
    await friday.getByLabel(en?'Friday: until':'Viernes: hasta',{exact:true}).nth(1).selectOption('18:00');
    const dayOff=new Date(Date.parse(crNow().date+'T12:00:00Z')+10*86400000).toISOString().slice(0,10);
-   await editor.getByLabel(en?'Day off':'Día libre',{exact:true}).fill(dayOff);
-   await editor.getByRole('button',{name:en?'Add day off':'Agregar día libre',exact:true}).click();
+   await editor.getByLabel(en?/^(Date|Day off)$/:/^(Fecha|Día libre)$/).fill(dayOff);
+   await editor.getByRole('button',{name:en?/^Add (date|day off)$/:/^Agregar (fecha|día libre)$/}).click();
    await expect(editor.locator(`[data-closed-date="${dayOff}"]`)).toBeVisible();
    await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`panel-editor-${locale}.png`),fullPage:true});
    const saved=page.waitForResponse(r=>r.url().includes('/api/horario-de-atencion')&&r.request().method()==='POST');

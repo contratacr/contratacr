@@ -1761,3 +1761,10 @@ Revisar en celular; en computadora no debe cambiar nada.
 - Las sucursales con nombre de lugar («Gollo Liberia») toman el logo de su cadena (lista `PREFIX` en `logo-chains.mjs`).
 - El script acepta SVG y GIF del encabezado del sitio, y una imagen exacta por cadena (`image`, con `bg` si el logo es blanco).
 - Probar: buscar «CEN CINAI», «Burger King», «Gollo», «Fraiche» y «Lafise»; el logo se ve completo y es el de ese negocio.
+
+## Horario de atención: fechas especiales (2026-12-11, migración 740)
+Requiere aplicar la 740 en test (workflow «Supabase migrations», target test). Sin ella la sección sigue como «Días libres y feriados».
+- [ ] Mi perfil → Horario de atención → «Fechas especiales»: elegir una fecha futura, «No atiendo» u «Horario distinto» (por defecto 8 am a 12 pm) → «Agregar fecha» → «Guardar horario». La lista muestra la fecha y su horario; la X la quita. Agregar otra vez la misma fecha la reemplaza.
+- [ ] Se puede abrir un día que normalmente está cerrado (un domingo).
+- [ ] Ficha pública: «Fechas especiales» (próximos 60 días, hasta 5) junto al horario; ese día «Atiende hoy/ahora» y la búsqueda usan el horario especial.
+- [ ] Citas Pro: en esa fecha solo se ofrecen horas dentro del horario especial. Guardar «Horario semanal» en Citas no borra las fechas especiales.

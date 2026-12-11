@@ -7,13 +7,13 @@ import { AccionesAlPie } from "@/components/ui/acciones-al-pie";
 import { Skeleton } from "@/components/ui/content-loading";
 import { ToggleSwitch } from "@/components/ui/toggle-switch";
 import {
-  crNow, dayName, PRESET_SATURDAY_MORNING, PRESET_WEEKDAYS, shortTime, workHoursInput,
-  type WorkBlock,
+  crNow, dayName, HALF_DAY, PRESET_SATURDAY_MORNING, PRESET_WEEKDAYS, shortTime, specialDateRows, workHoursInput,
+  type SpecialHours, type WorkBlock,
 } from "@/lib/work-hours";
 
 /**
- * «Horario de atención» (Mi perfil → Horario de atención). Per-day ranges with presets, «Cerrado» per day and days
- * off/holidays. It saves to the same schedule the Pro appointment calendar books from (/api/horario-de-atencion), so
+ * «Horario de atención» (Mi perfil → Horario de atención). Per-day ranges with presets, «Cerrado» per day and «Fechas
+ * especiales» (a future date that is a day off or has other hours; without migration 740 only days off). It saves to the same schedule the Pro appointment calendar books from (/api/horario-de-atencion), so
  * what is shown in search is what a client can book. Loads once, with a skeleton of the final size.
  */
 const api = "/api/horario-de-atencion";
@@ -21,7 +21,7 @@ const QUARTERS = Array.from({ length: 96 }, (_, i) => `${String(Math.floor(i / 4
 const MAX_PER_DAY = 3;
 const field = "min-h-11 rounded-xl border border-[#d7e1ea] bg-white px-2.5 text-[15px] font-semibold text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]";
 
-type State = { revision: number; weekly: WorkBlock[]; closedDates: string[] };
+type State = { revision: number; weekly: WorkBlock[]; closedDates: string[]; specialHours: SpecialHours[]; specialAvailable: boolean };
 
 export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
   const en = useLocale() === "en";
@@ -33,6 +33,8 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
   const [newDay, setNewDay] = useState("");
+  const [kind, setKind] = useState<"closed" | "hours">("closed");
+  const [range, setRange] = useState<{ start: string; end: string }>(HALF_DAY);
   const [attempt, setAttempt] = useState(0);
   const lock = useRef(false);
   const today = crNow().date;
@@ -45,7 +47,7 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
         if (!r.ok) throw new Error(String(r.status));
         if (c.signal.aborted) return;
         if (body.available === false) { setUnavailable(true); return; }
-        setState({ revision: body.revision ?? 0, weekly: body.weekly ?? [], closedDates: body.closedDates ?? [] });
+        setState({ revision: body.revision ?? 0, weekly: body.weekly ?? [], closedDates: body.closedDates ?? [], specialHours: body.specialHours ?? [], specialAvailable: body.specialAvailable === true });
         setLoadError(false);
       })
       .catch(() => { if (!c.signal.aborted) setLoadError(true); });
@@ -81,10 +83,33 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
     change({ weekly: [...state.weekly.filter((b) => !days.has(b.weekday)), ...blocks].sort((a, b) => a.weekday - b.weekday || a.start.localeCompare(b.start)) });
   };
   const futureClosed = state.closedDates.filter((d) => d >= today).sort();
+  const futureSpecial = state.specialHours.filter((s) => s.date >= today);
+  const dateRows = specialDateRows(state, en);
+  const special = state.specialAvailable;
+  const asHours = special && kind === "hours";
+  const badRange = asHours && range.end <= range.start;
+  const halfDay = range.start === HALF_DAY.start && range.end === HALF_DAY.end;
+  // A date has one entry: adding it again replaces what it had.
+  const canAdd = !!newDay && newDay >= today && !badRange && (asHours
+    ? futureSpecial.length < 90 || futureSpecial.some((s) => s.date === newDay)
+    : !futureClosed.includes(newDay) && futureClosed.length < 90);
+  const addDate = () => {
+    const closed = futureClosed.filter((d) => d !== newDay);
+    const others = futureSpecial.filter((s) => s.date !== newDay);
+    change({
+      closedDates: asHours ? closed : [...closed, newDay].sort(),
+      specialHours: asHours ? [...others, { date: newDay, ...range }].sort((a, b) => a.date.localeCompare(b.date)) : others,
+    });
+    setNewDay("");
+  };
+  const removeDate = (d: string) => change({ closedDates: state.closedDates.filter((x) => x !== d), specialHours: state.specialHours.filter((s) => s.date !== d) });
 
   async function save() {
     if (!state || lock.current) return;
-    const payload = { revision: state.revision, weekly: state.weekly, closedDates: state.closedDates.filter((d) => d >= today) };
+    const payload = {
+      revision: state.revision, weekly: state.weekly, closedDates: state.closedDates.filter((d) => d >= today),
+      ...(state.specialAvailable ? { specialHours: state.specialHours.filter((s) => s.date >= today) } : {}),
+    };
     const parsed = workHoursInput.safeParse(payload);
     if (!parsed.success) {
       setMessage({ kind: "error", text: t("Revise los horarios: cada franja debe terminar después de empezar y no cruzarse con otra del mismo día.", "Check the hours: each range must end after it starts and not overlap another one on the same day.") });
@@ -97,7 +122,7 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
       const r = await fetch(api, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed.data) });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(typeof body.error === "string" ? body.error : "");
-      setState({ revision: body.revision, weekly: body.weekly, closedDates: body.closedDates });
+      setState({ revision: body.revision, weekly: body.weekly, closedDates: body.closedDates, specialHours: body.specialHours ?? [], specialAvailable: state.specialAvailable });
       setDirty(false);
       setMessage({ kind: "ok", text: t("Horario guardado. Ya se muestra en su perfil y en la búsqueda.", "Hours saved. They now show on your profile and in search.") });
       onSaved?.();
@@ -185,33 +210,66 @@ export function WorkHoursEditor({ onSaved }: { onSaved?: () => void }) {
           })}
         </ul>
 
-        <div className="space-y-2">
-          <h3 className="text-[15px] font-bold text-[#162543]">{t("Días libres y feriados", "Days off and holidays")}</h3>
-          <p className="text-sm text-[#52627a]">{t("Esos días no aparece como disponible ni se pueden reservar citas.", "On those days you do not show as available and appointments cannot be booked.")}</p>
-          <div className="flex flex-wrap items-center gap-2">
-            {/* An empty date field on iPhone is a blank box with an arrow (owner 2026-12-11): it says what to do. */}
-            <span className="relative inline-flex">
-              <input type="date" aria-label={t("Día libre", "Day off")} min={today} value={newDay} onChange={(e) => setNewDay(e.target.value)}
-                onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field still works without it */ } }}
-                className={`${field} w-48 appearance-none ${newDay ? "" : "!text-transparent [&::-webkit-datetime-edit]:opacity-0"}`} />
-              {!newDay && (
-                <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-2 text-[15px] font-semibold text-[#6b7280]">
-                  <CalendarDays className="h-4 w-4" />{t("Elegir fecha", "Pick a date")}
-                </span>
-              )}
-            </span>
-            <Button type="button" variant="secondary" disabled={!newDay || newDay < today || futureClosed.includes(newDay) || futureClosed.length >= 90}
-              onClick={() => { change({ closedDates: [...state.closedDates.filter((d) => d >= today), newDay].sort() }); setNewDay(""); }}>
-              {t("Agregar día libre", "Add day off")}
-            </Button>
+        <div data-special-dates className="space-y-3">
+          <div className="space-y-1">
+            <h3 className="text-[15px] font-bold text-[#162543]">{special ? t("Fechas especiales", "Special dates") : t("Días libres y feriados", "Days off and holidays")}</h3>
+            <p className="text-sm text-[#52627a]">{special
+              ? t("Para un día en particular, aunque falten semanas: no atiende o atiende en otro horario. Solo cambia esa fecha.", "For one particular day, even weeks ahead: you are off or keep different hours. Only that date changes.")
+              : t("Esos días no aparece como disponible ni se pueden reservar citas.", "On those days you do not show as available and appointments cannot be booked.")}</p>
           </div>
-          {futureClosed.length > 0 && (
-            <ul className="flex flex-wrap gap-2">
-              {futureClosed.map((d) => (
-                <li key={d} data-closed-date={d} className="inline-flex items-center gap-1 rounded-full border border-[#d7e1ea] bg-white py-1 pl-3 pr-1 text-sm font-semibold text-[#162543]">
-                  {new Intl.DateTimeFormat(en ? "en-US" : "es-CR", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`))}
-                  <button type="button" aria-label={`${t("Quitar", "Remove")} ${d}`} onClick={() => change({ closedDates: state.closedDates.filter((x) => x !== d) })}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full hover:bg-[#f4f7fa]"><X className="h-3.5 w-3.5" aria-hidden /></button>
+          {/* An empty date field on iPhone is a blank box with an arrow (owner 2026-12-11): it says what to do. */}
+          <span className="relative flex w-48">
+            <input type="date" aria-label={special ? t("Fecha", "Date") : t("Día libre", "Day off")} min={today} value={newDay} onChange={(e) => setNewDay(e.target.value)}
+              onClick={(e) => { try { e.currentTarget.showPicker?.(); } catch { /* the field still works without it */ } }}
+              className={`${field} w-48 appearance-none ${newDay ? "" : "!text-transparent [&::-webkit-datetime-edit]:opacity-0"}`} />
+            {!newDay && (
+              <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 flex items-center gap-2 text-[15px] font-semibold text-[#6b7280]">
+                <CalendarDays className="h-4 w-4" />{t("Elegir fecha", "Pick a date")}
+              </span>
+            )}
+          </span>
+          {special && (
+            <div role="radiogroup" aria-label={t("Ese día", "On that day")} className="grid grid-cols-2 gap-2">
+              {([["closed", t("No atiendo", "Day off")], ["hours", t("Horario distinto", "Different hours")]] as const).map(([value, label]) => (
+                <button key={value} type="button" role="radio" aria-checked={kind === value} onClick={() => setKind(value)}
+                  className={`min-h-11 rounded-2xl border px-2 py-2 text-center text-sm font-bold text-[#162543] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${kind === value ? "border-[#009FD9] bg-[#eef9fe]" : "border-[#d7e1ea] bg-white"}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+          {asHours && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <select aria-label={t("Ese día desde", "That day from")} className={field} value={range.start} onChange={(e) => setRange({ ...range, start: e.target.value })}>
+                  {QUARTERS.map((q) => <option key={q} value={q}>{shortTime(q)}</option>)}
+                </select>
+                <span className="text-sm text-[#52627a]">{t("a", "to")}</span>
+                <select aria-label={t("Ese día hasta", "That day until")} className={field} value={range.end} onChange={(e) => setRange({ ...range, end: e.target.value })}>
+                  {QUARTERS.slice(1).map((q) => <option key={q} value={q}>{shortTime(q)}</option>)}
+                </select>
+              </div>
+              {badRange && <p role="alert" className="text-sm font-semibold text-red-700">{t("La hora final debe ser después de la inicial.", "The end time must be after the start time.")}</p>}
+              {!halfDay && (
+                <button type="button" onClick={() => setRange(HALF_DAY)} className="inline-flex min-h-9 items-center text-sm font-semibold text-[#007fae] hover:underline">
+                  {t("Medio día: 8 am a 12 pm", "Half day: 8 am to 12 pm")}
+                </button>
+              )}
+            </div>
+          )}
+          <Button type="button" variant="secondary" disabled={!canAdd} onClick={addDate}>
+            {special ? t("Agregar fecha", "Add date") : t("Agregar día libre", "Add day off")}
+          </Button>
+          {dateRows.length > 0 && (
+            <ul className="divide-y divide-[#eef2f6] rounded-2xl border border-[#e5e7eb]">
+              {dateRows.map((row) => (
+                <li key={row.date} data-closed-date={row.closed ? row.date : undefined} data-special-date={row.closed ? undefined : row.date} className="flex items-center justify-between gap-3 py-1.5 pl-3 pr-1">
+                  <span className="min-w-0">
+                    <span className="block text-sm font-bold text-[#162543]">{row.day}</span>
+                    <span className="block text-[13px] font-semibold text-[#52627a]">{row.hours}</span>
+                  </span>
+                  <button type="button" aria-label={`${t("Quitar", "Remove")} ${row.date}`} onClick={() => removeDate(row.date)}
+                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#52627a] hover:bg-[#f4f7fa]"><X className="h-4 w-4" aria-hidden /></button>
                 </li>
               ))}
             </ul>

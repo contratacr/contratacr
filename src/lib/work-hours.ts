@@ -12,11 +12,14 @@ import { z } from "zod";
  * - weekday: 1 = lunes … 7 = domingo (ISO, igual que la tabla de Pro).
  * - start/end: "HH:MM" en cuartos de hora, el mismo día (end > start). Varias franjas por día (jornada partida).
  * - closedDates: días libres y feriados ("YYYY-MM-DD"), sin horario ese día.
+ * - specialHours: otro horario para una fecha concreta (migración 740, columna special_hours). Reemplaza el horario
+ *   semanal solo ese día y puede abrir un día que normalmente está cerrado. Si la fecha también está libre, gana libre.
  * - Todo se calcula con la hora de Costa Rica (UTC-6, sin horario de verano).
  */
 
 export type WorkBlock = { weekday: number; start: string; end: string };
-export type WorkHours = { weekly: WorkBlock[]; closedDates: string[] };
+export type SpecialHours = { date: string; start: string; end: string };
+export type WorkHours = { weekly: WorkBlock[]; closedDates: string[]; specialHours?: SpecialHours[] };
 
 const time = z.string().regex(/^([01]\d|2[0-3]):(00|15|30|45)$/);
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
@@ -25,12 +28,18 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => {
 });
 const block = z.object({ weekday: z.number().int().min(1).max(7), start: time, end: time }).strict().refine((v) => v.end > v.start);
 
+const special = z.object({ date, start: time, end: time }).strict().refine((v) => v.end > v.start);
+
 /** Same limits and rules as pro_appointment_schedule_record (294): ≤ 28 franjas, ≤ 90 días libres, sin cruces. */
 export const workHoursInput = z.object({
   revision: z.number().int().nonnegative(),
   weekly: z.array(block).max(28),
   closedDates: z.array(date).max(90),
+  /** Absent = leave what is stored (a database without migration 740, or a client that does not know the field). */
+  specialHours: z.array(special).max(90).optional(),
 }).strict().superRefine((v, c) => {
+  const specialDates = (v.specialHours ?? []).map((s) => s.date);
+  if (new Set(specialDates).size !== specialDates.length || specialDates.some((d) => v.closedDates.includes(d))) c.addIssue({ code: "custom", message: "Duplicate date" });
   if (new Set(v.closedDates).size !== v.closedDates.length) c.addIssue({ code: "custom", message: "Duplicate date" });
   for (let i = 0; i < v.weekly.length; i++) for (let j = 0; j < i; j++) {
     const a = v.weekly[i]!, b = v.weekly[j]!;
@@ -42,11 +51,14 @@ export type WorkHoursInput = z.infer<typeof workHoursInput>;
 /** Tolerant reader for stored JSON (professionals.work_hours or the Pro row): bad blocks are dropped, never invented. */
 export function parseWorkHours(value: unknown): WorkHours | null {
   if (!value || typeof value !== "object") return null;
-  const raw = value as { weekly?: unknown; closedDates?: unknown; closed_dates?: unknown };
+  const raw = value as { weekly?: unknown; closedDates?: unknown; closed_dates?: unknown; specialHours?: unknown; special_hours?: unknown };
   const weekly = Array.isArray(raw.weekly) ? raw.weekly.filter((b): b is WorkBlock => block.safeParse(b).success) : [];
   const closedDates = parseClosedDates(raw.closedDates ?? raw.closed_dates);
-  return weekly.length ? { weekly, closedDates } : null;
+  const specialHours = parseSpecialHours(raw.specialHours ?? raw.special_hours);
+  return weekly.length ? { weekly, closedDates, ...(specialHours.length ? { specialHours } : {}) } : null;
 }
+export const parseSpecialHours = (value: unknown): SpecialHours[] =>
+  Array.isArray(value) ? value.filter((s): s is SpecialHours => special.safeParse(s).success) : [];
 export const parseClosedDates = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((d): d is string => typeof d === "string" && date.safeParse(d).success) : [];
 
@@ -65,9 +77,11 @@ export function crNow(nowMs = Date.now()) {
 }
 const addDays = (isoDate: string, days: number) => new Date(Date.parse(`${isoDate}T12:00:00Z`) + days * 86400_000).toISOString().slice(0, 10);
 
-/** Franjas de una fecha concreta (vacío si es día libre), ordenadas. */
+/** Franjas de una fecha concreta, ordenadas: vacío si es día libre; el horario especial si la fecha lo tiene. */
 export function blocksOn(hours: WorkHours, isoDate: string, weekday: number): WorkBlock[] {
   if (hours.closedDates.includes(isoDate)) return [];
+  const own = hours.specialHours?.find((s) => s.date === isoDate);
+  if (own) return [{ weekday, start: own.start, end: own.end }];
   return hours.weekly.filter((b) => b.weekday === weekday).sort((a, b) => a.start.localeCompare(b.start));
 }
 
@@ -180,7 +194,27 @@ export function weekSummary(hours: WorkHours, en: boolean): { days: string; hour
   });
 }
 
+export type SpecialDateRow = { date: string; day: string; hours: string; closed: boolean };
+/** «Sábado, 20 de diciembre» (con el año cuando no es el actual). */
+export function specialDateLabel(isoDate: string, en: boolean, today = crNow().date) {
+  const text = new Intl.DateTimeFormat(en ? "en-US" : "es-CR", {
+    weekday: "long", day: "numeric", month: "long", timeZone: "UTC",
+    ...(isoDate.slice(0, 4) === today.slice(0, 4) ? {} : { year: "numeric" as const }),
+  }).format(new Date(`${isoDate}T12:00:00Z`));
+  return text.charAt(0).toLocaleUpperCase(en ? "en-US" : "es-CR") + text.slice(1);
+}
+/** Días libres y horarios especiales de hoy en adelante, en orden de fecha. */
+export function specialDateRows(hours: Pick<WorkHours, "closedDates" | "specialHours">, en: boolean, nowMs = Date.now()): SpecialDateRow[] {
+  const today = crNow(nowMs).date;
+  const closed = hours.closedDates.map((date) => ({ date, hours: en ? "Closed" : "No atiende", closed: true }));
+  const open = (hours.specialHours ?? []).filter((s) => !hours.closedDates.includes(s.date))
+    .map((s) => ({ date: s.date, hours: `${shortTime(s.start)} ${en ? "to" : "a"} ${shortTime(s.end)}`, closed: false }));
+  return [...closed, ...open].filter((r) => r.date >= today).sort((a, b) => a.date.localeCompare(b.date))
+    .map((r) => ({ ...r, day: specialDateLabel(r.date, en, today) }));
+}
+
 /** Atajos del editor. */
+export const HALF_DAY = { start: "08:00", end: "12:00" } as const;
 export const PRESET_WEEKDAYS: WorkBlock[] = [1, 2, 3, 4, 5].map((weekday) => ({ weekday, start: "08:00", end: "17:00" }));
 export const PRESET_SATURDAY_MORNING: WorkBlock = { weekday: 6, start: "08:00", end: "12:00" };
 
