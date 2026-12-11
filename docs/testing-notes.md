@@ -1770,10 +1770,11 @@ Revisar en celular; en computadora no debe cambiar nada.
 - Probar: buscar «EBAIS», «Delegación Policial», «Supervisión Escolar», «Maxi Palí», «Starbucks» y una municipalidad; el logo se ve completo y es el de esa institución o negocio.
 
 ## 2026-12-11 · Quinta ronda de logos (solo test)
-- 235 negocios más con logo (total 7098). Oficinas con el logo de su institución: MINAE, INDER, IMAS, Registro Nacional, INS (centros de salud y avalúos); sedes y recintos de UCR, UNA, TEC y UTN (por nombre o por operador en OSM); EBAIS y clínicas que opera Coopesana con el logo de Coopesana. También Best Brands, Decavisa, La Fabbrica, Matsuri, El Novillo Alegre, Universidad Hispanoamericana y cajeros escritos de otra forma («Cajero BCR», «Cajero ATM Bac»).
+- 201 negocios más con logo (total 7064). Oficinas con el logo de su institución: MINAE, IMAS, Registro Nacional, INS (centros de salud y avalúos); sedes y recintos de UCR, UNA, TEC y UTN (por nombre o por operador en OSM); EBAIS y clínicas que opera Coopesana con el logo de Coopesana. También Best Brands, Decavisa, La Fabbrica, Matsuri, El Novillo Alegre, Universidad Hispanoamericana y cajeros escritos de otra forma («Cajero BCR», «Cajero ATM Bac»).
+- INDER se retiró (34): el logo de Commons es el anterior y el sitio oficial, con el nuevo, tiene el certificado roto. También descartados a ojo: UCA (solo se veían los arcos) y FUNDATEC.
 - Las escuelas y colegios públicos no llevan el logo del MEP (solo su propio logo, si lo tienen). FUNDATEC queda sin el logo del TEC.
-- Sin logo todavía (bloqueo de bots, certificado roto o sitio caído): Palí, Musmanni, Pops, Pollolandia, Súper Salón, Delta, Artelec, Coopealianza, TSE, PANI, COSEVI, Vindi, Peri, Mucap, Farmacia Chavarría.
-- Probar: buscar «MINAE», «INDER», «IMAS», «Registro Nacional», «UCR», «UTN», «Coopesana» y «Best Brands»; el logo se ve completo y es el de esa institución o negocio.
+- Sin logo todavía (bloqueo de bots, certificado roto o sitio caído): INDER, Palí, Musmanni, Pops, Pollolandia, Súper Salón, Delta, Artelec, Coopealianza, TSE, PANI, COSEVI, Vindi, Peri, Mucap, Farmacia Chavarría.
+- Probar: buscar «MINAE», «IMAS», «Registro Nacional», «UCR», «UTN», «Coopesana» y «Best Brands»; el logo se ve completo y es el de esa institución o negocio.
 
 ## Horario de atención: fechas especiales (2026-12-11, migración 740)
 Requiere aplicar la 740 en test (workflow «Supabase migrations», target test). Sin ella la sección sigue como «Días libres y feriados».
