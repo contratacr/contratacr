@@ -132,7 +132,7 @@ let slot=0;
 async function turn(ms=500){const now=Date.now(),at=Math.max(now,slot);slot=at+ms;if(at>now)await new Promise(r=>setTimeout(r,at-now));}
 function once(url,max,accept){
  return new Promise((resolve,reject)=>{
-  const req=request(url,{method:'GET',lookup:safeLookup,headers:{'User-Agent':USER_AGENT,Accept:accept,'Accept-Encoding':'gzip, deflate, br','Accept-Language':'es-CR,es;q=0.9,en;q=0.5'},agent:false},res=>{
+  const req=request(url,{method:'GET',maxHeaderSize:65536,lookup:safeLookup,headers:{'User-Agent':USER_AGENT,Accept:accept,'Accept-Encoding':'gzip, deflate, br','Accept-Language':'es-CR,es;q=0.9,en;q=0.5'},agent:false},res=>{
    const chunks=[];let n=0;
    res.on('data',c=>{n+=c.length;if(n>max){req.destroy(new Error('too big'));return;}chunks.push(c);});
    res.on('end',()=>{
@@ -283,8 +283,9 @@ async function fromCommons(file,{cache}){
 
 // ── Plan ───────────────────────────────────────────────────────────────────────────────────────────────────
 const nameKey=n=>fold(n);
-/** Which logo source each place would use: chain by brand:wikidata or exact name, else its own website. */
-export function planPlaces(places){
+/** Which logo source each place would use: chain by brand:wikidata or exact name, else its own website.
+ *  `research` (logo-research.json): {sites:{slug:url}, commons:{slug:'File name'}} found by hand, per place. */
+export function planPlaces(places,research={}){
  const byName=new Map();for(const c of CHAINS)for(const n of c.names)byName.set(n,c);
  const byQid=new Map(CHAINS.filter(c=>c.qid).map(c=>[c.qid,c]));
  // A brand:wikidata outside the curated list: learn the exact names its tagged branches use, per section.
@@ -299,6 +300,8 @@ export function planPlaces(places){
  const plan=[];
  for(const p of places){
   const name=nameKey(p.name),q=p.tags?.['brand:wikidata'];
+  const file=research.commons?.[p.slug];
+  if(file){plan.push({p,key:'file:'+file,file,via:'research'});continue;}
   let chain=byName.get(name);if(chain&&!chain.v.includes(p.vertical_id))chain=null;
   if(!chain&&q&&byQid.has(q)&&byQid.get(q).v.includes(p.vertical_id))chain=byQid.get(q);
   if(chain){plan.push({p,key:'chain:'+chain.id,chain,via:byName.get(name)===chain?'name':'brand'});continue;}
@@ -306,6 +309,8 @@ export function planPlaces(places){
   if(!qid){const m=learned.get(name+'|'+p.vertical_id);if(m&&m.size===1&&[...m.values()][0]>=2)qid=[...m.keys()][0];}
   if(qid){plan.push({p,key:'qid:'+qid,qid,via:tagged.has(p.id)?'brand':'name'});continue;}
   const sites=[[p.website,'website'],[p.tags?.['contact:website'],'osm'],[p.tags?.website,'osm'],[p.tags?.url,'osm'],[p.email??p.tags?.email??p.tags?.['contact:email'],'email']];
+  // A website found by research (web search or Wikidata, name and location checked) wins over the e-mail domain.
+  if(research.sites?.[p.slug])sites.unshift([research.sites[p.slug],'research']);
   for(const [v,from] of sites){
    const s=from==='email'?siteFromEmail(v):ownSite(v);if(!s)continue;
    plan.push({p,key:'site:'+s.host,site:s,from});break;
@@ -372,9 +377,10 @@ async function main(){
  const tags=new Map(osm.map(e=>[`${e.type}/${e.id}`,e.tags??{}])),placeById=new Map(places.map(p=>[p.id,p]));
  for(const r of refs){const p=placeById.get(r.place_id),t=tags.get(r.source_ref);if(p&&t)p.tags={...p.tags,...t};}
  const only=val('--only');
- let plan=planPlaces(places);
- if(only==='chains')plan=plan.filter(x=>x.chain||x.qid);if(only==='websites')plan=plan.filter(x=>x.site);
- const isChain=x=>!!(x.chain||x.qid);
+ const research=JSON.parse(readFileSync(new URL('./logo-research.json',import.meta.url),'utf8'));
+ let plan=planPlaces(places,research);
+ if(only==='chains')plan=plan.filter(x=>x.chain||x.qid||x.file);if(only==='websites')plan=plan.filter(x=>x.site);
+ const isChain=x=>!!(x.chain||x.qid||x.file);
  console.log(`Publicados: ${places.length} · candidatos de cadena: ${plan.filter(isChain).length} · con sitio propio: ${plan.filter(x=>x.site).length}`);
 
  // 1. Fetch one logo per source key (cached in <cache>/results.jsonl: re-runs only fetch what is missing).
@@ -390,7 +396,8 @@ async function main(){
   const p154=await wikidataLogos([...new Set(chainTodo.map(x=>x.chain?.qid??x.qid).filter(Boolean))]);
   for(const x of chainTodo){
    const q=x.chain?.qid??x.qid;let r={reason:'no P154'};
-   for(const name of x.chain?.ownSiteOnly?[]:p154.get(q)??[]){try{r=await fromCommons(name,{cache});}catch(e){r={reason:'commons '+e.message};}if(r.sha256)break;}
+   const own=x.file??x.chain?.file;
+   for(const name of own?[own]:x.chain?.ownSiteOnly?[]:p154.get(q)??[]){try{r=await fromCommons(name,{cache});}catch(e){r={reason:'commons '+e.message};}if(r.sha256)break;}
    if(!r.sha256&&x.chain?.site){const w=await fromWebsite({host:x.chain.site},{chain:true,cache});if(w.sha256)r=w;else r={reason:`${r.reason}; site ${w.reason}`};}
    save(x.key,{...r,qid:q??null,chain:x.chain?.id??null});console.log(' ',x.key,r.sha256?r.method:r.reason);
   }
@@ -423,7 +430,9 @@ async function main(){
    // The website must be about THIS business (not its mall, hotel, franchise holder or a directory).
    const byDomain=domainMatchesName(x.p.name,x.site.host)||(r.final&&domainMatchesName(x.p.name,r.final));
    const root=x.site.path.replace(/\/(es|en|inicio|home|index\.(html?|php))?\/?$/i,'')==='';
-   if(!byDomain&&!(root&&titleMatchesName(x.p.name,r.title??''))){no('name does not match the site');continue;}
+   // For a researched site one distinctive word in the title is enough: the search already matched name and location.
+   const byResearch=x.from==='research'&&distinctive(x.p.name).some(w=>w.length>=4&&fold(r.title??'').includes(w));
+   if(!byDomain&&!byResearch&&!(root&&titleMatchesName(x.p.name,r.title??''))){no('name does not match the site');continue;}
   }
   if(!['imported','unverified'].includes(x.p.verification_level)){no('claimed: the owner decides');continue;}
   accepted.push({...x,r});

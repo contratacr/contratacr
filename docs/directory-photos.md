@@ -81,6 +81,7 @@ Aprobado por Isaac el 2026-12-10 (consultado con su abogado): se puede usar el l
 
 - **Fuentes**: (1) logos de cadenas: Wikidata P154 en Wikimedia Commons, o el sitio propio de la cadena (lista en `scripts/directory/logo-chains.mjs`; un local entra por nombre exacto y sección, o por `brand:wikidata`); (2) el sitio propio del negocio (campo `website`, etiqueta OSM `contact:website`/`url` o el dominio de su correo si no es gratuito): `apple-touch-icon`, logo declarado o ícono grande. Nunca Google, redes sociales ni agregadores; nunca fotos ni `og:image`.
 - **Ante la duda, nada**: el sitio debe nombrar al negocio (dominio o título), se descartan íconos genéricos repetidos entre sitios, imágenes en blanco, fotos y tamaños menores de 96 px. Los que se descartan a ojo van en `scripts/directory/logo-rejects.json`.
+- **Sitios hallados a mano** (búsqueda web y Wikidata, con nombre y lugar comprobados): van en `scripts/directory/logo-research.json` (`sites` por slug, `commons` = archivo de Commons por slug) y pasan los mismos filtros.
 - **Guardado**: fila `dir_place_media` con `kind='logo'`, `origin='seed'`, `sort=100`, `attribution.source='logo-import'` (método, página e imagen de origen); PNG de 256 px sobre blanco en el bucket público `dir-logos`. No es una foto: no sale en la galería, la portada ni el conteo. Un logo del dueño (sort 0) siempre gana. Sin migración.
 - **Sin logo**: la app dibuja un monograma (iniciales sobre el color de la categoría, `src/lib/directory/monogram.ts`). Los pines del mapa conservan el ícono de la categoría.
 

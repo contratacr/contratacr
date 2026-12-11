@@ -1,7 +1,7 @@
 // National chains whose branches get ONE logo (scripts/directory/logos.mjs). A place joins a chain only when its
 // normalized name is EXACTLY one of `names` and its section is one of `v` (or its OSM brand:wikidata is `qid`).
 // `qid`: the logo is Wikidata P154 (Wikimedia Commons). `site`: the chain's own website, used when there is no P154
-// (always, with `ownSiteOnly`).
+// (always, with `ownSiteOnly`). `file`: a Commons file picked by hand.
 // Every chain logo is checked by eye before applying; a wrong one goes to logo-rejects.json.
 export const CHAINS=[
  // Banks and finance
@@ -11,7 +11,7 @@ export const CHAINS=[
  {id:'banco-popular',site:'bancopopular.fi.cr',v:['banking'],names:['banco popular','banco popular y de desarrollo comunal','cajero automatico banco popular']},
  {id:'promerica',site:'promerica.fi.cr',v:['banking'],names:['banco promerica','promerica','banco promerica de costa rica','cajero automatico banco promerica de costa rica s a','cajero automatico banco promerica']},
  {id:'davivienda',qid:'Q5242054',site:'davivienda.cr',v:['banking'],names:['davivienda','banco davivienda']},
- {id:'scotiabank',qid:'Q451476',site:'scotiabankcr.com',ownSiteOnly:true /* its Commons file is the French logo */,v:['banking'],names:['scotiabank']},
+ {id:'scotiabank',qid:'Q451476',file:'Scotiabank logo.svg' /* its Wikidata P154 is the French logo */,v:['banking'],names:['scotiabank']},
  {id:'lafise',site:'lafise.com',v:['banking'],names:['banco lafise','lafise']},
  {id:'bct',site:'bancobct.com',v:['banking'],names:['banco bct']},
  {id:'improsa',site:'grupoimprosa.com',v:['banking'],names:['banco improsa']},
@@ -36,12 +36,12 @@ export const CHAINS=[
  {id:'fresh-market',site:'freshmarket.co.cr',v:['grocery','convenience','food_shop'],names:['fresh market']},
  {id:'ampm',qid:'Q306960',site:'ampm.cr',v:['grocery','convenience'],names:['am pm','ampm']},
  {id:'vindi',site:'vindi.cr',v:['grocery','convenience'],names:['vindi']},
- {id:'perimercados',site:'perimercados.cr',v:['grocery','convenience'],names:['peri','perimercado','perimercados']},
+ {id:'perimercados',site:'peri.cr',v:['grocery','convenience'],names:['peri','perimercado','perimercados']},
  {id:'pequeno-mundo',site:'pequenomundo.com',v:['retail','grocery'],names:['pequeno mundo']},
  {id:'mayca',site:'mayca.com',v:['grocery','convenience','food_shop'],names:['mayca','autoservicio mayca']},
  // Pharmacies, opticians, labs
  {id:'fischel',site:'fischelenlinea.com',v:['pharmacy'],names:['fischel','farmacia fischel','farmacias fischel']},
- {id:'sucre',site:'fsucre.com',v:['pharmacy'],names:['sucre','farmacia sucre']},
+ {id:'sucre',site:'sucreenlinea.com',v:['pharmacy'],names:['sucre','farmacia sucre']},
  {id:'la-bomba',site:'farmacialabomba.com',v:['pharmacy'],names:['la bomba','farmacia la bomba']},
  {id:'chavarria',site:'farmaciachavarria.com',v:['pharmacy'],names:['farmacia chavarria']},
  {id:'farmavalue',site:'farmavalue.com',v:['pharmacy'],names:['farmavalue','farmacia farmavalue']},
@@ -58,7 +58,7 @@ export const CHAINS=[
  {id:'pops',qid:'Q119104181',site:'heladospops.com',v:['cafe_bar','restaurant','food_shop'],names:['pops']},
  {id:'pollolandia',qid:'Q134611065',site:'pollolandiacr.com',v:['restaurant'],names:['pollolandia']},
  {id:'ready-pizza',site:'readypizza.com',v:['restaurant'],names:['ready pizza']},
- {id:'rosti',site:'rostipolloscr.net',v:['restaurant'],names:['rosti']},
+ {id:'rosti',site:'rosti.cr',v:['restaurant'],names:['rosti']},
  {id:'spoon',site:'spooncr.com',v:['restaurant','cafe_bar'],names:['spoon']},
  {id:'cosechas',qid:'Q128305751',v:['restaurant','cafe_bar'],names:['cosechas']},
  {id:'mcdonalds',qid:'Q38076',v:['restaurant'],names:['mcdonald s','mcdonalds']},
@@ -76,7 +76,7 @@ export const CHAINS=[
  {id:'dunkin',qid:'Q847743',v:['cafe_bar','restaurant'],names:['dunkin','dunkin donuts']},
  // Stores, telecom, services
  {id:'gollo',site:'gollo.com',v:['retail'],names:['gollo','tiendas gollo','almacenes gollo']},
- {id:'monge',site:'grupomonge.com',v:['retail'],names:['monge','importadora monge','tienda monge']},
+ {id:'monge',site:'tiendamonge.com',v:['retail'],names:['monge','importadora monge','tienda monge']},
  {id:'ekono',site:'tiendasekono.com',v:['retail'],names:['ekono','tiendas ekono']},
  {id:'artelec',site:'artelec.cr',v:['retail'],names:['artelec']},
  {id:'curacao',site:'lacuracaonline.com',v:['retail'],names:['la curacao']},
@@ -96,6 +96,14 @@ export const CHAINS=[
  {id:'correos',qid:'Q5172894',site:'correos.go.cr',v:['government','retail'],names:['correos de costa rica']},
  {id:'aya',site:'aya.go.cr',v:['government'],names:['agencia aya','aya']},
  {id:'dekra',site:'dekra.cr',v:['auto_services'],names:['dekra']},
+ // Found by web search (2026-12-10 second round)
+ {id:'opticas-jimenez',site:'opticasjimenez.com',v:['health','retail'],names:['opticas jimenez']},
+ {id:'banco-general',site:'bgeneral.fi.cr',v:['banking'],names:['banco general']},
+ {id:'repuestos-gigante',site:'repuestosgigante.com',v:['auto_services','retail'],names:['repuestos gigante']},
+ {id:'colono-agropecuario',site:'colonoagropecuario.com',v:['retail','hardware','vet_pets'],names:['colono agropecuario']},
+ {id:'adoc',site:'cr.tiendasadoc.com',v:['retail'],names:['adoc']},
+ {id:'ishop',site:'cr.tiendasishop.com',v:['retail'],names:['ishop']},
+ {id:'lanco',site:'lancopaints.com',v:['hardware','retail'],names:['lanco']},
 ];
 /** Brand Q-ids seen in OSM that are never applied (mistagged in Costa Rica). */
 export const QID_DENY=new Set(['Q27618271' /* BW-Bank, a German bank */]);
