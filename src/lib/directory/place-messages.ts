@@ -19,4 +19,6 @@ export type PlaceThreadSummary={threadId:string;kind:'message'|'quote'|'review';
  lastMessageAt:string;requestGroup:string|null;unread:boolean;last:{sender:'customer'|'business';body:string}|null};
 export type PlaceThread={threadId:string;kind:'message'|'quote'|'review';subject:string|null;side:'customer'|'business';placeSlug:string;placeName:string;
  customerName:string|null;review:{rating:number;comment:string}|null;messages:{id:string;sender:'customer'|'business';body:string;at:string}[]};
+/** A row of the single inbox (/mensajes, owner 2026-12-11): a conversation with a business, from either side. */
+export type PlaceInboxThread=PlaceThreadSummary&{side:'customer'|'business';placeVertical:string;placeLogo:string|null};
 export type QuoteCandidate={slug:string;name:string;area:string|null;distanceKm:number|null};

@@ -119,8 +119,8 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
    <Row href={`${prefix}/registro/profesional`} icon={Building2} label={t('Negocios agregados','Added businesses')} right={<span className="ml-auto mr-1 text-slate-600">{counts.added??0}</span>}/></section>
 
   <section data-me-community aria-labelledby="me-community"><h2 id="me-community" className={h2}>{t('Comunidad','Community')}</h2>
+   {/* One inbox (owner 2026-12-11): professionals and businesses together, so no separate «Mensajes con negocios» row. */}
    <Row href={`${prefix}/mensajes`} icon={MessageSquareText} label={t('Mensajes','Messages')} right={<Badge n={mensajes}/>}/>
-   {/* Yelp parity (581): conversations with businesses of the directory. */}<Row href={`${prefix}/dashboard/profesional?tab=mis_mensajes`} icon={Store} label={t('Mensajes con negocios','Messages with businesses')}/>
    <Row href={`${prefix}/eventos`} icon={Calendar} label={t('Eventos','Events')}/>
    <Row href={`${prefix}/notificaciones`} icon={Activity} label={t('Actividad','Activity')}/></section>
 

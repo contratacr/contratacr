@@ -41,6 +41,10 @@ import { readCachedConversations, storeConversations } from "@/lib/direct-chat/c
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
+import { useSiteFeatures } from "@/components/site-features";
+import { BusinessAvatar } from "@/components/directory/business-avatar";
+import { PlaceThreadView } from "@/components/directory/place-threads";
+import type { PlaceInboxThread } from "@/lib/directory/place-messages";
 
 type Person = { id?: string; full_name?: string | null; avatar_url?: string | null };
 type Conversation = {
@@ -275,6 +279,18 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const userId = user?.id ?? null;
   const initialPendingDraft = useMemo(() => buildPendingDraft(searchParams, user?.id, isEn), [isEn, searchParams, user?.id]);
   const [showArchived, setShowArchived] = useState(searchParams.get("chatStatus") === "archived");
+  // UNA SOLA BANDEJA (dueño, 2026-12-11), como Yelp: con el directorio encendido
+  // las conversaciones con negocios (migración 581, de cliente o de dueño) van
+  // en esta misma lista, mezcladas por la última actividad. Viven aparte de
+  // `conversations`: archivar, bloquear, borrar y el tiempo real son del chat
+  // con profesionales y no aplican a ellas. Directorio apagado (producción):
+  // ni se piden, y la bandeja es la de siempre. `?conversacion=<id>` abre una
+  // (el aviso de la app y el viejo /mis-mensajes llegan así).
+  const directorio = useSiteFeatures().directorySections.length > 0;
+  const [negocios, setNegocios] = useState<PlaceInboxThread[] | null>(directorio ? null : []);
+  const [negocioAbierto, setNegocioAbierto] = useState<string | null>(directorio ? searchParams.get("conversacion") : null);
+  const negocioAbiertoRef = useRef(negocioAbierto);
+  useEffect(() => { negocioAbiertoRef.current = negocioAbierto; }, [negocioAbierto]);
   // State of the chat's Realtime channel, for tests and diagnostics (data-realtime on the shell).
   const [realtimeState, setRealtimeState] = useState("idle");
   useEffect(() => {
@@ -509,7 +525,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const [reportMessageId,setReportMessageId]=useState<string|null>(null);
   const [reportReason, setReportReason] = useState("");
   const [reportBusy, setReportBusy] = useState(false);
-  const [mobileThread, setMobileThread] = useState(!!searchParams.get("conversation"));
+  const [mobileThread, setMobileThread] = useState(!!searchParams.get("conversation") || !!negocioAbierto);
   const [storedDrafts, setStoredDrafts] = useState<Record<string, string>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -624,6 +640,38 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     return displayedConversations.filter((item) => `${personFor(item).name} ${contextSummaryFor(item)} ${item.last_message ?? ""}`.toLocaleLowerCase(locale).includes(needle));
   }, [contextSummaryFor, displayedConversations, locale, personFor, query]);
 
+  // El estado se pone en la respuesta, nunca de golpe dentro del efecto.
+  const cargarNegocios = useCallback(() => {
+    if (!directorio || !userId) return Promise.resolve();
+    return fetch("/api/mis-mensajes?bandeja=1", { cache: "no-store" }).catch(() => null)
+      .then((res) => res?.ok ? res.json().catch(() => null) as Promise<{ threads?: PlaceInboxThread[] } | null> : null)
+      // Si falla, la bandeja sigue con los chats: no se queda cargando.
+      .then((json) => setNegocios((actuales) => json?.threads ?? actuales ?? []));
+  }, [directorio, userId]);
+  useEffect(() => { void cargarNegocios(); }, [cargarNegocios]);
+  // Las de negocios solo van en la bandeja principal, no en Archivados.
+  const negociosVisibles = useMemo(() => {
+    if (showArchived || !negocios) return [];
+    const needle = query.trim().toLocaleLowerCase(locale);
+    if (!needle) return negocios;
+    return negocios.filter((h) => `${h.placeName} ${h.customerName ?? ""} ${h.subject ?? ""} ${h.last?.body ?? ""}`.toLocaleLowerCase(locale).includes(needle));
+  }, [locale, negocios, query, showArchived]);
+  // Las dos listas ya vienen de la más reciente a la más vieja: se intercalan
+  // sin tocar el orden de los chats (el borrador sigue arriba).
+  const mezcla = useMemo(() => {
+    const filas: ({ tipo: "chat"; item: Conversation } | { tipo: "negocio"; hilo: PlaceInboxThread })[] = [];
+    let n = 0;
+    for (const item of filtered) {
+      if (item.id !== DRAFT_CONVERSATION_ID) {
+        const fecha = item.last_message_at ?? "";
+        while (n < negociosVisibles.length && negociosVisibles[n].lastMessageAt > fecha) filas.push({ tipo: "negocio", hilo: negociosVisibles[n++] });
+      }
+      filas.push({ tipo: "chat", item });
+    }
+    while (n < negociosVisibles.length) filas.push({ tipo: "negocio", hilo: negociosVisibles[n++] });
+    return filas;
+  }, [filtered, negociosVisibles]);
+
   // ¿La lista termina antes del final de la pantalla? Se vuelve a medir cuando
   // cambia el alto —al filtrar, al llegar una conversación, al aparecer o
   // esconderse la barra de abajo—, no solo al montar.
@@ -637,7 +685,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (nodo.firstElementChild) observador.observe(nodo.firstElementChild);
     window.addEventListener("resize", medir);
     return () => { observador.disconnect(); window.removeEventListener("resize", medir); };
-  }, [filtered.length, showArchived]);
+  }, [mezcla.length, showArchived]);
 
   // La vista previa de una conversación es una línea y una fecha: cuando el
   // mensaje acaba de salir de aquí, se sabe sin preguntarle al servidor. La fila
@@ -704,7 +752,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         // primera. En el teléfono NO: ahí solo se ve la lista, y abrirla por
         // detrás la marcaba como leída (y «vista» para el otro) sin que nadie
         // la hubiera abierto.
-        setActiveId((current) => current || (pendingDraft ? DRAFT_CONVERSATION_ID : conversacionAlLado(rows[0]?.id)));
+        setActiveId((current) => current || (pendingDraft ? DRAFT_CONVERSATION_ID : negocioAbiertoRef.current ? null : conversacionAlLado(rows[0]?.id)));
       }
       if (showArchived) {
         setArchivedCount(json.conversations?.length ?? 0);
@@ -1050,6 +1098,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     setPendingDraft(null);
     setPendingDraftPayload(null);
     setActiveId(nextConversationId ?? null);
+    setNegocioAbierto(null);
     setMobileThread(false);
 
     const params = new URLSearchParams(searchParams.toString());
@@ -1075,9 +1124,21 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   function selectConversation(id: string) {
     backHrefRef.current = "";
     if (editando) cancelarEdicion();
+    setNegocioAbierto(null);
     setActiveId(id); setMobileThread(true); setError("");
     if (id === DRAFT_CONVERSATION_ID) return;
     sincronizarUrl(`${showArchived ? "chatStatus=archived&" : ""}conversation=${id}`, false);
+  }
+
+  function abrirNegocio(id: string) {
+    backHrefRef.current = "";
+    if (editando) cancelarEdicion();
+    setActiveId(null); setNegocioAbierto(id); setMobileThread(true); setError("");
+    sincronizarUrl(`conversacion=${id}`, false);
+  }
+  function cerrarNegocio() {
+    setNegocioAbierto(null); setMobileThread(false);
+    sincronizarUrl("", false);
   }
 
   function openActiveProfile() {
@@ -1468,7 +1529,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     </div>
   );
 
-  if (loading && !pendingDraft) return (
+  if ((loading || (negocios === null && !!userId && !negocioAbierto)) && !pendingDraft) return (
     <div className="ccr-delayed-loading min-h-[calc(100dvh-153px)] bg-white sm:min-h-[520px]" aria-busy="true" role="status">
       <span className="sr-only">{tChat("loadingConversations")}</span>
       <div className="border-b border-[#e5e7eb] p-3"><Skeleton className="h-10 w-full rounded-full" /></div>
@@ -1489,7 +1550,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
 
   // Archivados vacío NO reemplaza la pantalla: se queda con su encabezado
   // «← Archivados» y el vacío va dentro de la lista (más abajo).
-  if (!displayedConversations.length && !showArchived) return (
+  if (!displayedConversations.length && !showArchived && !negociosVisibles.length && !negocioAbierto && !query) return (
     <PanelEmptyState
       plano
       icon={MessageSquareMore}
@@ -1510,9 +1571,123 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const conversacionesSinLeer = displayedConversations.filter((item) => {
     if (item.id === activeId) return false;
     return (user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count) ?? 0;
-  }).length;
+  }).length + negociosVisibles.filter((h) => h.unread && h.threadId !== negocioAbierto).length;
 
   const activePersonName = activePerson?.name || "";
+  const filaDeChat = (item: Conversation) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
+            <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
+              <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="font-bold">{getInitials(person.name)}</AvatarFallback></Avatar>
+              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
+            </button>);
+            if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
+            const desktopActions = [
+              { label: !!unread ? (isEn ? "Mark as read" : "Marcar como leído") : (isEn ? "Mark as unread" : "Marcar como no leído"), icon: <MessageSquareText className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void marcarLeida(item.id, !!unread); } },
+              { label: showArchived ? tChat("unarchive") : tChat("archive"), icon: showArchived ? <ArchiveRestore className="h-4 w-4 text-[#009FD9]" /> : <Archive className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void archivarFila(item.id, !showArchived); } },
+              ...(!showArchived ? [{ label: tChat("reportAndBlock"), icon: <Flag className="h-4 w-4" />, destructive: true, onClick: () => { setActiveId(item.id);setReportMessageId(null); setReportOpen(true); } }] : []),
+              { label: tChat("delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, onClick: () => void preguntarYBorrarFila(item.id) },
+            ];
+            return (
+              <div key={item.id}>
+                <div className="ccr-desktop-conversation-row relative hidden lg:block [&>button]:pr-14" onContextMenu={(event) => { event.preventDefault(); event.currentTarget.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.click(); }}>
+                  {fila}
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                    <CardActionsMenu label={`${isEn ? "More" : "Más"}: ${person.name}`} placement="down" actions={desktopActions} triggerClassName="h-8 w-8 border-transparent hover:border-transparent hover:bg-[#e5f1f8]" menuClassName="min-w-[245px]" />
+                  </div>
+                  <SeparadorDeChat />
+                </div>
+              <FilaDeslizable
+                key={item.id}
+                className="ccr-fila-chat lg:hidden"
+                separador={(offset, completing) => {
+                  // Blue actions own their surface. The list rules meet their
+                  // visible edge, including while the finger is moving.
+                  const actionWidth = offset < 0 ? Math.min(-offset, completing ? -offset : 88) : 0;
+                  const ruleStyle = { right: Math.max(16, actionWidth), left: offset > 0 ? Math.max(72, offset) : 72 };
+                  return <>
+                    {offset !== 0 && <span aria-hidden className="pointer-events-none absolute top-0 h-px bg-[#e9eef3]" style={ruleStyle} />}
+                    <span aria-hidden className="ccr-separador-chat pointer-events-none absolute bottom-0 h-px bg-[#e9eef3]" style={ruleStyle} />
+                  </>;
+                }}
+                onContextMenu={(event) => { event.preventDefault(); setHojaDeFila(item.id); }}
+                abierta={filaAbierta === item.id}
+                ancho={showArchived ? 176 : 176}
+                anchoIzquierda={88}
+                onEstado={(abrir) => { setFilaAbierta(abrir ? item.id : null); if (!abrir) setConfirmaEliminar(null); }}
+                onPulsacionLarga={() => setHojaDeFila(item.id)}
+                resaltada={hojaDeFila === item.id}
+                onCompletarDerecha={() => void archivarFila(item.id, !showArchived)}
+                onCompletarIzquierda={() => void marcarLeida(item.id, !!unread)}
+                accionesIzquierda={(completando) => (
+                  <button type="button" onClick={() => void marcarLeida(item.id, !!unread)} className="relative min-w-[88px] flex-1 shrink-0 bg-[#009FD9] text-white">
+                    <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "right")}>
+                      {unread ? <MessageSquareText className="h-5 w-5" /> : <IconoNoLeido />}
+                      <span className="text-[11px] font-extrabold">{unread ? (isEn ? "Read" : "Leído") : (isEn ? "Unread" : "No leído")}</span>
+                    </span>
+                  </button>
+                )}
+                acciones={(completando) => showArchived ? (
+                  <>
+                    {/* En Archivados también «Más», no «Eliminar»: borrar es irreversible y
+                        vive solo dentro de la hoja, con su doble confirmación. */}
+                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
+                      <MoreHorizontal className="h-5 w-5" />
+                      <span className="text-[11px] font-extrabold">{isEn ? "More" : "Más"}</span>
+                    </button>
+                    <button type="button" onClick={() => void archivarFila(item.id, false)} className="relative flex-1 shrink-0 bg-[#009FD9] text-white">
+                      <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "left")}>
+                      <ArchiveRestore className="h-5 w-5" />
+                      <span className="text-[11px] font-extrabold">{tChat("unarchive")}</span>
+                      </span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    {/* «Más» a la par de «Archivar», como WhatsApp: abre la misma
+                        hoja de abajo que la pulsación larga. */}
+                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
+                      <MoreHorizontal className="h-5 w-5" />
+                      <span className="text-[11px] font-extrabold">{isEn ? "More" : "Más"}</span>
+                    </button>
+                    <button type="button" onClick={() => void archivarFila(item.id, true)} className="relative flex-1 shrink-0 bg-[#009FD9] text-white">
+                      <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "left")}>
+                      <Archive className="h-5 w-5" />
+                      <span className="text-[11px] font-extrabold">{tChat("archive")}</span>
+                      </span>
+                    </button>
+                  </>
+                )}
+              >
+                {fila}
+              </FilaDeslizable>
+              </div>
+            ); };
+  // Una conversación con un negocio: quién es (el negocio, o el cliente si
+  // usted es el dueño), de qué se trata, la última línea y si hay algo nuevo.
+  // Sin deslizar ni menú: archivar o bloquear no existen para estas.
+  const filaDeNegocio = (h: PlaceInboxThread) => {
+    const comoDueno = h.side === "business";
+    const nombre = comoDueno ? (h.customerName ?? (isEn ? "Customer" : "Cliente")) : h.placeName;
+    const tipo = h.kind === "quote" ? (isEn ? "Quote request" : "Solicitud de cotización") : h.kind === "review" ? (isEn ? "About a review" : "Sobre una reseña") : (isEn ? "Message" : "Mensaje");
+    const sobre = comoDueno ? `${isEn ? "For" : "Para"} ${h.placeName} · ${tipo}` : `${isEn ? "Business" : "Negocio"} · ${tipo}`;
+    return (
+      <div key={`${h.side}:${h.threadId}`} className="ccr-fila-chat relative">
+        <button type="button" data-place-inbox-row={h.threadId} data-place-inbox-side={h.side} data-unread={h.unread || undefined} onClick={() => abrirNegocio(h.threadId)} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", h.threadId === negocioAbierto && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
+          {comoDueno
+            ? <Avatar className="h-11 w-11"><AvatarFallback className="font-bold">{getInitials(nombre)}</AvatarFallback></Avatar>
+            : <BusinessAvatar name={h.placeName} verticalId={h.placeVertical} logo={h.placeLogo} className="h-11 w-11" />}
+          <span className="min-w-0 flex-1">
+            <span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{nombre}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(h.lastMessageAt, locale)}</time></span>
+            <span className="mt-0.5 block break-words text-[11px] font-semibold text-[#52627a]">{sobre}{h.subject ? `: ${h.subject}` : ""}</span>
+            <span className="mt-1 flex items-center gap-2">
+              <span className="min-w-0 flex-1 break-words text-xs text-[#6b7a90]">{h.last ? `${h.last.sender === h.side ? `${tChat("you")}: ` : ""}${h.last.body}` : ""}</span>
+              {h.unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white"><span aria-hidden>1</span><span className="sr-only">{isEn ? "Unread" : "Sin leer"}</span></span>}
+            </span>
+          </span>
+        </button>
+        <SeparadorDeChat />
+      </div>
+    );
+  };
   // Cómo se nombra un mensaje citado: quién lo escribió y una línea de lo que
   // decía (o «Foto», «Archivo», «Mensaje eliminado»).
   const autorDeMensaje = (m: DirectMessage | null | undefined) => !m ? "" : m.sender_id === user?.id ? tChat("you") : activePersonName;
@@ -1624,100 +1799,32 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               <SeparadorDeChat />
             </button>
           )}
-          {!vistaBloqueados && filtered.map((item) => { const person = personFor(item); const unread = user?.id === item.client_id ? item.client_unread_count : item.professional_unread_count; const fila = (
-            <button type="button" onClick={() => { if (filaAbierta) { setFilaAbierta(null); setConfirmaEliminar(null); return; } selectConversation(item.id); }} className={cn("flex w-full gap-3 bg-white p-4 text-left transition hover:bg-[#f7fafc]", item.id === activeId && "lg:bg-[#f2f9fd] lg:shadow-[inset_3px_0_0_#009FD9]")}>
-              <Avatar className="h-11 w-11"><AvatarImage src={person.avatar ?? undefined} /><AvatarFallback className="font-bold">{getInitials(person.name)}</AvatarFallback></Avatar>
-              <span className="min-w-0 flex-1"><span className="flex items-center gap-2"><strong className="min-w-0 flex-1 break-words text-sm text-[#162543]">{person.name}</strong><time className="shrink-0 text-[11px] text-[#8492a5]">{timeLabel(item.last_message_at, locale)}</time></span><span className="mt-1 flex items-center gap-2"><span className={cn("min-w-0 flex-1 break-words text-xs", storedDrafts[item.id] ? "italic text-[#8a94a6]" : "text-[#6b7a90]")}>{storedDrafts[item.id] ? `${tChat("draft")}: ${storedDrafts[item.id]}` : item.last_message || tChat("started")}</span>{!!unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white">{unread}</span>}</span></span>
-            </button>);
-            if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
-            const desktopActions = [
-              { label: !!unread ? (isEn ? "Mark as read" : "Marcar como leído") : (isEn ? "Mark as unread" : "Marcar como no leído"), icon: <MessageSquareText className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void marcarLeida(item.id, !!unread); } },
-              { label: showArchived ? tChat("unarchive") : tChat("archive"), icon: showArchived ? <ArchiveRestore className="h-4 w-4 text-[#009FD9]" /> : <Archive className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void archivarFila(item.id, !showArchived); } },
-              ...(!showArchived ? [{ label: tChat("reportAndBlock"), icon: <Flag className="h-4 w-4" />, destructive: true, onClick: () => { setActiveId(item.id);setReportMessageId(null); setReportOpen(true); } }] : []),
-              { label: tChat("delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, onClick: () => void preguntarYBorrarFila(item.id) },
-            ];
-            return (
-              <div key={item.id}>
-                <div className="ccr-desktop-conversation-row relative hidden lg:block [&>button]:pr-14" onContextMenu={(event) => { event.preventDefault(); event.currentTarget.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.click(); }}>
-                  {fila}
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <CardActionsMenu label={`${isEn ? "More" : "Más"}: ${person.name}`} placement="down" actions={desktopActions} triggerClassName="h-8 w-8 border-transparent hover:border-transparent hover:bg-[#e5f1f8]" menuClassName="min-w-[245px]" />
-                  </div>
-                  <SeparadorDeChat />
-                </div>
-              <FilaDeslizable
-                key={item.id}
-                className="ccr-fila-chat lg:hidden"
-                separador={(offset, completing) => {
-                  // Blue actions own their surface. The list rules meet their
-                  // visible edge, including while the finger is moving.
-                  const actionWidth = offset < 0 ? Math.min(-offset, completing ? -offset : 88) : 0;
-                  const ruleStyle = { right: Math.max(16, actionWidth), left: offset > 0 ? Math.max(72, offset) : 72 };
-                  return <>
-                    {offset !== 0 && <span aria-hidden className="pointer-events-none absolute top-0 h-px bg-[#e9eef3]" style={ruleStyle} />}
-                    <span aria-hidden className="ccr-separador-chat pointer-events-none absolute bottom-0 h-px bg-[#e9eef3]" style={ruleStyle} />
-                  </>;
-                }}
-                onContextMenu={(event) => { event.preventDefault(); setHojaDeFila(item.id); }}
-                abierta={filaAbierta === item.id}
-                ancho={showArchived ? 176 : 176}
-                anchoIzquierda={88}
-                onEstado={(abrir) => { setFilaAbierta(abrir ? item.id : null); if (!abrir) setConfirmaEliminar(null); }}
-                onPulsacionLarga={() => setHojaDeFila(item.id)}
-                resaltada={hojaDeFila === item.id}
-                onCompletarDerecha={() => void archivarFila(item.id, !showArchived)}
-                onCompletarIzquierda={() => void marcarLeida(item.id, !!unread)}
-                accionesIzquierda={(completando) => (
-                  <button type="button" onClick={() => void marcarLeida(item.id, !!unread)} className="relative min-w-[88px] flex-1 shrink-0 bg-[#009FD9] text-white">
-                    <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "right")}>
-                      {unread ? <MessageSquareText className="h-5 w-5" /> : <IconoNoLeido />}
-                      <span className="text-[11px] font-extrabold">{unread ? (isEn ? "Read" : "Leído") : (isEn ? "Unread" : "No leído")}</span>
-                    </span>
-                  </button>
-                )}
-                acciones={(completando) => showArchived ? (
-                  <>
-                    {/* En Archivados también «Más», no «Eliminar»: borrar es irreversible y
-                        vive solo dentro de la hoja, con su doble confirmación. */}
-                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
-                      <MoreHorizontal className="h-5 w-5" />
-                      <span className="text-[11px] font-extrabold">{isEn ? "More" : "Más"}</span>
-                    </button>
-                    <button type="button" onClick={() => void archivarFila(item.id, false)} className="relative flex-1 shrink-0 bg-[#009FD9] text-white">
-                      <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "left")}>
-                      <ArchiveRestore className="h-5 w-5" />
-                      <span className="text-[11px] font-extrabold">{tChat("unarchive")}</span>
-                      </span>
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    {/* «Más» a la par de «Archivar», como WhatsApp: abre la misma
-                        hoja de abajo que la pulsación larga. */}
-                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
-                      <MoreHorizontal className="h-5 w-5" />
-                      <span className="text-[11px] font-extrabold">{isEn ? "More" : "Más"}</span>
-                    </button>
-                    <button type="button" onClick={() => void archivarFila(item.id, true)} className="relative flex-1 shrink-0 bg-[#009FD9] text-white">
-                      <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "left")}>
-                      <Archive className="h-5 w-5" />
-                      <span className="text-[11px] font-extrabold">{tChat("archive")}</span>
-                      </span>
-                    </button>
-                  </>
-                )}
-              >
-                {fila}
-              </FilaDeslizable>
-              </div>
-            ); })}
+          {!vistaBloqueados && mezcla.map((fila) => fila.tipo === "negocio" ? filaDeNegocio(fila.hilo) : filaDeChat(fila.item))}
           {!vistaBloqueados && showArchived && !displayedConversations.length ? (
             <PanelEmptyState plano icon={Archive} title={tChat("archivedEmptyTitle")} description={tChat("archivedEmptyHint")} />
-          ) : !filtered.length && <p className="p-6 text-center text-sm text-[#6b7a90]">{isEn ? "No matching conversations." : "No hay conversaciones que coincidan."}</p>}
+          ) : !mezcla.length && <p className="p-6 text-center text-sm text-[#6b7a90]">{isEn ? "No matching conversations." : "No hay conversaciones que coincidan."}</p>}
         </div>
       </aside>
 
-      <section className={cn("min-h-0 flex-col", mobileThread ? "flex" : "hidden lg:flex")}>
+      {negocioAbierto && (
+        <section data-place-inbox-thread className={cn("min-h-0 flex-col overflow-y-auto overscroll-contain bg-white", mobileThread ? "flex" : "hidden lg:flex")}>
+          <PlaceThreadView
+            key={negocioAbierto}
+            locale={locale}
+            threadId={negocioAbierto}
+            expectedActor={userId ?? undefined}
+            onBack={cerrarNegocio}
+            backLabel={isEn ? "← Messages" : "← Mensajes"}
+            className="px-4 py-4 text-[#162543] sm:px-6"
+            onRead={() => {
+              setNegocios((lista) => lista?.map((h) => h.threadId === negocioAbierto ? { ...h, unread: false } : h) ?? lista);
+              window.dispatchEvent(new Event("directMessagesChanged"));
+            }}
+            onReplied={() => void cargarNegocios()}
+          />
+        </section>
+      )}
+      <section className={cn("min-h-0 flex-col", mobileThread ? "flex" : "hidden lg:flex", negocioAbierto && "!hidden")}>
         <header className="ccr-direct-chat-thread-header flex min-h-[65px] shrink-0 items-center gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-2.5 shadow-[0_8px_22px_-24px_rgba(15,23,42,0.45)] sm:gap-3 sm:px-5 sm:py-3">
           <button type="button" data-native-back="conversations" onClick={closeThread} className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full pl-1 pr-1.5 text-[#162543] transition active:bg-[#eef6fb] lg:hidden" aria-label={isEn ? "Back to conversations" : "Volver a conversaciones"}>
             <ArrowLeft className="h-5 w-5 shrink-0" />

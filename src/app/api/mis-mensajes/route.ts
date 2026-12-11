@@ -4,20 +4,53 @@ import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
-import {MESSAGE_REFUSED,messageTextOk,placeMessageReplySchema} from '@/lib/directory/place-messages';
+import {MESSAGE_REFUSED,messageTextOk,placeMessageReplySchema,type PlaceInboxThread,type PlaceThreadSummary} from '@/lib/directory/place-messages';
+import {businessPlaces} from '@/lib/directory/business-access';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Yelp parity Y20 (migration 581): conversations with businesses, for both sides. The SQL decides the side: the
 // customer of the conversation or an active manager of its place; anybody else gets 403 not_party.
 //  GET                  → {threads} of the signed-in person as a customer
+//  GET ?bandeja=1       → {threads} for the single inbox /mensajes (owner 2026-12-11): as a customer AND as manager of each
+//                         claimed place, with side, category and logo, newest first
+//  GET ?conteo=1        → {unread} count of the same rows (badges of the bottom bar, header and panel)
 //  GET ?conversacion=id → the conversation with its messages (marks it read for the reader's side)
 //  POST {actionId, threadId, body} → reply (idempotent by actionId); an in-app notice for the other side only.
 const uuid=z.string().uuid();
+type Db=ReturnType<typeof createAdminClient>;
+/** Every conversation with a business the person is part of: as the customer, and as manager of each claimed place. */
+async function inboxThreads(db:Db,actor:string):Promise<PlaceInboxThread[]|null>{
+ const places=await businessPlaces(db,actor);
+ const lists=await Promise.all([
+  db.rpc('dir_place_threads_list',{p_actor:actor,p_side:'customer',p_place:null}).then(r=>r.error?null:((r.data??[]) as PlaceThreadSummary[]).map(t=>({...t,side:'customer' as const}))),
+  ...places.map(p=>db.rpc('dir_place_threads_list',{p_actor:actor,p_side:'business',p_place:p.id}).then(r=>r.error?null:((r.data??[]) as PlaceThreadSummary[]).map(t=>({...t,side:'business' as const})))),
+ ]);
+ if(lists.some(l=>l===null))return null;
+ const rows=lists.flat() as (PlaceThreadSummary&{side:'customer'|'business'})[];
+ const slugs=[...new Set(rows.map(r=>r.placeSlug))];
+ const meta=new Map<string,{id:string;vertical:string}>(),logos=new Map<string,string>();
+ if(slugs.length){
+  const ps=(await db.from('dir_places').select('id,slug,vertical_id').in('slug',slugs)).data??[];
+  for(const p of ps)meta.set(p.slug as string,{id:p.id as string,vertical:p.vertical_id as string});
+  const ids=[...meta.values()].map(m=>m.id);
+  // Same rule as the result cards: the owner's upload (lowest sort) wins over an imported logo.
+  const ls=ids.length?(await db.from('dir_place_media').select('place_id,url').in('place_id',ids).eq('kind','logo').eq('status','active').order('sort',{ascending:true}).order('created_at',{ascending:false})).data??[]:[];
+  for(const l of ls)if(!logos.has(l.place_id as string))logos.set(l.place_id as string,String(l.url));
+ }
+ return rows.map(r=>{const m=meta.get(r.placeSlug);return {...r,placeVertical:m?.vertical??'',placeLogo:m?logos.get(m.id)??null:null};})
+  .sort((a,b)=>b.lastMessageAt.localeCompare(a.lastMessageAt));
+}
 export async function GET(req:Request){
  const off=dirEnabledOnly();if(off)return off;
  const user=await safeGetUser(await createClient());if(!user)return dirFail(401,'login','Inicie sesión.');
- const limited=await enforceRateLimit(req,'dir-messages-read-'+user.id,120,60_000);if(limited)return limited;
- const id=new URL(req.url).searchParams.get('conversacion'),db=createAdminClient();
+ const q=new URL(req.url).searchParams;
+ // The badge count runs on every screen change: its own, wider limit so it never eats the inbox's.
+ const limited=q.get('conteo')?await enforceRateLimit(req,'dir-messages-count-'+user.id,240,60_000):await enforceRateLimit(req,'dir-messages-read-'+user.id,120,60_000);if(limited)return limited;
+ const id=q.get('conversacion'),db=createAdminClient();
+ if(q.get('bandeja')||q.get('conteo')){
+  const threads=await inboxThreads(db,user.id);if(!threads)return dirFail(500,'db','No se pudieron cargar los mensajes.');
+  return q.get('conteo')?dirOk({unread:threads.filter(t=>t.unread).length}):dirOk({threads});
+ }
  if(id){
   if(!uuid.safeParse(id).success)return dirFail(400,'invalid');
   const r=await db.rpc('dir_place_thread_read',{p_actor:user.id,p_thread:id});

@@ -1801,3 +1801,12 @@ Probar en iPhone (Safari), en test:
 
 ## Cómo se ofrece Pro (2026-12-11)
 - En Herramientas la fila dice «Administrar mi negocio» · «Clientes, cotizaciones, facturas y citas. Gratis con ContrataCR Pro.» Adentro se sigue llamando ContrataCR Pro.
+## Un solo «Mensajes» (2026-12-11, directorio encendido)
+Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, mezcladas con los chats con profesionales por la última actividad. Ya no existe «Mensajes con negocios» en Mi panel ni en «Yo».
+- [ ] Cliente con chats y mensajes a negocios: /mensajes muestra todo en una lista; las filas de negocio llevan logo (o iniciales), «Negocio · Mensaje/Solicitud de cotización», la última línea, la hora y el «1» azul si hay respuesta sin leer.
+- [ ] Tocar una fila de negocio abre la conversación dentro de /mensajes (?conversacion=…); «← Mensajes» vuelve a la lista; responder funciona y el «1» desaparece al abrirla.
+- [ ] Dueño de un negocio reclamado: en /mensajes aparecen los mensajes de sus clientes («Para <negocio> · …») y puede responder ahí. «Mi negocio › Mensajes» sigue igual.
+- [ ] La burbuja de mensajes (barra de abajo, cabecera, «Yo», panel) cuenta también las conversaciones con negocios sin leer.
+- [ ] Enlaces viejos: /mis-mensajes y el aviso /mis-mensajes?conversacion=… llevan a /mensajes en esa conversación; /dashboard/profesional?tab=mis_mensajes lleva a /mensajes.
+- [ ] Sin directorio (configuración de producción): /mensajes igual que antes y sin pedidos a /api/mis-mensajes.
+- [ ] 360 y 390 px: sin desplazamiento lateral, textos completos.

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { useSiteFeatures } from "@/components/site-features";
 
 type ConversationUnread = {
   client_id?: string;
@@ -20,6 +21,9 @@ let ultimoConteo: { userId: string; total: number } | null = null;
 
 export function useDirectMessageUnread(enabled = true) {
   const { user } = useAuth();
+  // One inbox (owner 2026-12-11): with the directory on, conversations with businesses count too. Off (production):
+  // only the direct chat is asked, exactly as before.
+  const directorio = useSiteFeatures().directorySections.length > 0;
   const [unread, setUnread] = useState(() => (
     user && ultimoConteo?.userId === user.id ? ultimoConteo.total : 0
   ));
@@ -35,16 +39,21 @@ export function useDirectMessageUnread(enabled = true) {
       setUnread(0);
       return;
     }
-    const response = await fetch("/api/direct-chat", { cache: "no-store" }).catch(() => null);
+    const [response, negocios] = await Promise.all([
+      fetch("/api/direct-chat", { cache: "no-store" }).catch(() => null),
+      directorio ? fetch("/api/mis-mensajes?conteo=1", { cache: "no-store" }).catch(() => null) : null,
+    ]);
     if (!response?.ok) return;
     const payload = await response.json().catch(() => ({ conversations: [] }));
+    // A failed business count adds nothing rather than hiding the chat's.
+    const conNegocios = negocios?.ok ? Number((await negocios.json().catch(() => null) as { unread?: number } | null)?.unread ?? 0) : 0;
     const total = (payload.conversations ?? []).reduce((sum: number, conversation: ConversationUnread) => (
       sum + (conversation.client_id === user.id
         ? Number(conversation.client_unread_count ?? 0)
         : Number(conversation.professional_unread_count ?? 0))
     ), 0);
-    recordar(Math.max(0, total));
-  }, [enabled, recordar, user]);
+    recordar(Math.max(0, total + conNegocios));
+  }, [directorio, enabled, recordar, user]);
 
   useEffect(() => {
     if (!enabled || !user) {

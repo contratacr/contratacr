@@ -4,7 +4,6 @@ import { useLocale } from "next-intl";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import { MyListsTabs, type ListSuggestion } from "@/components/directory/my-lists-tabs";
 import { MyReservationsList } from "@/components/directory/my-reservations-list";
-import { PlaceThreads } from "@/components/directory/place-threads";
 import { SavedListingsSection } from "@/components/directory/saved-listings-section";
 import type { SavedList } from "@/lib/directory/place-features";
 import type { MyReservationRow } from "@/lib/directory/my-reservations";
@@ -60,14 +59,3 @@ export function PanelMisReservas() {
   );
 }
 
-// Yelp parity (2026-11-28, migration 581): «Mensajes con negocios», the same conversations as /mis-mensajes.
-export function PanelMisMensajes() {
-  const locale = useLocale();
-  const en = locale === "en";
-  return (
-    <div data-panel-my-messages className="space-y-4 text-[#162543]">
-      <p className="text-[15px] text-slate-700">{en ? "Your messages and quote requests to businesses of the directory, and their replies." : "Sus mensajes y solicitudes de cotización a negocios del directorio, y sus respuestas."}</p>
-      <PlaceThreads locale={locale} side="customer" listUrl="/api/mis-mensajes" />
-    </div>
-  );
-}
