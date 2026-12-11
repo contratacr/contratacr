@@ -119,14 +119,14 @@ for(const language of ['es','en'] as const)test(`Bid requests: numbering, invita
   const mobile=(page.viewportSize()?.width??1366)<1024;let failFirst=true;
   await page.route('**/api/pro/bids?**',async route=>{if(failFirst&&route.request().method()==='GET'&&route.request().url().includes('view=list')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'bids'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const planning=nav.locator(`[data-job-workspace-group="${en?'Planning':'Planificación'}"]`);
-  await expect(planning.getByRole('button',{name:en?'Bid requests':'Licitaciones',exact:true})).toHaveAttribute('aria-current','page');
+  await expect(planning.getByRole('button',{name:en?'Bid requests':'Solicitudes de precio',exact:true})).toHaveAttribute('aria-current','page');
   const view=page.locator('[data-work-bids]');const loadError=view.locator('[data-bids-load-error]');await expect(loadError).toBeVisible({timeout:60000});
   await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
-  await expect(view.locator('[data-bids-empty]')).toContainText(en?'There are no bid requests for this project yet.':'Este proyecto todavía no tiene licitaciones.');
+  await expect(view.locator('[data-bids-empty]')).toContainText(en?'There are no bid requests for this project yet.':'Este proyecto todavía no tiene solicitudes de precio.');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`bids-empty-${language}${mobile?'-mobile':''}.png`),fullPage:true});
-  await view.getByRole('button',{name:en?'New bid request':'Nueva licitación'}).click();
+  await view.getByRole('button',{name:en?'New bid request':'Nueva solicitud de precio'}).click();
   const form=view.locator('[data-bid-form="create"]');await expect(form).toBeVisible();
   await form.getByLabel(en?'Title':'Título',{exact:true}).fill(en?'Bathroom tile':'Enchape del baño');
   await form.getByLabel(en?'Due date for offers':'Fecha límite para ofertas').fill(due);
@@ -134,8 +134,8 @@ for(const language of ['es','en'] as const)test(`Bid requests: numbering, invita
   await form.getByLabel(en?'Quantity':'Cantidad',{exact:true}).fill(en?'12.5':'12,5');
   await form.getByLabel(en?'Unit':'Unidad',{exact:true}).fill('m²');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`bids-form-${language}${mobile?'-mobile':''}.png`),fullPage:true});
-  await form.getByRole('button',{name:en?'Save bid request':'Guardar licitación'}).click();
-  await expect(view.getByRole('status').filter({hasText:en?'Bid request saved.':'Licitación guardada.'})).toBeVisible();// the detail may still show its own loading status
+  await form.getByRole('button',{name:en?'Save bid request':'Guardar solicitud de precio'}).click();
+  await expect(view.getByRole('status').filter({hasText:en?'Bid request saved.':'Solicitud de precio guardada.'})).toBeVisible();// the detail may still show its own loading status
   const detail=view.locator('[data-bid-detail="LIC-0002"]');await expect(detail).toBeVisible();
   // Reload: the package persisted with its number and line.
   // Round 2: the open package is kept in the URL, so the reload reopens it directly.

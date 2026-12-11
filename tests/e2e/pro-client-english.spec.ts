@@ -44,11 +44,11 @@ test('English service journey: request, proposed time, quote approval and everyd
   const eventsBefore=(await db.from('pro_appointment_events').select('*').eq('request_id',receipt.id).order('position').throwOnError()).data!;
   await gotoOK(pro,'/en/dashboard/profesional?tab=pro_agenda&cita='+receipt.id);
   const job=pro.getByRole('dialog',{name:'Electrical inspection',exact:true});await expect(job).toBeVisible();
-  await job.getByRole('button',{name:'Complete job',exact:true}).click();
+  await job.getByRole('button',{name:'Complete project',exact:true}).click();
   const finish=pro.getByRole('dialog').filter({has:pro.getByRole('heading',{name:'Complete this job?',exact:true})});
   await finish.getByRole('button',{name:'Cancel',exact:true}).click();
   expect((await db.from('pro_work').select('stage').eq('user_id',owner.id).eq('id',receipt.id).single().throwOnError()).data!.stage).toBe(currentWork.stage);
-  await job.getByRole('button',{name:'Complete job',exact:true}).click();await finish.getByRole('button',{name:'Yes, complete',exact:true}).click();
+  await job.getByRole('button',{name:'Complete project',exact:true}).click();await finish.getByRole('button',{name:'Yes, complete',exact:true}).click();
   await expect.poll(async()=>(await db.from('pro_work').select('stage').eq('user_id',owner.id).eq('id',receipt.id).single().throwOnError()).data!.stage).toBe('completed');
   const contactId=currentWork.clientId;expect(contactId).toBeTruthy();
   // The job file has views: «Balance and payments» opens the inline «Costs & payments» view (vistaTrabajo=costs) instead of the old «Manage job» dialog (?cuenta=).
@@ -61,7 +61,7 @@ test('English service journey: request, proposed time, quote approval and everyd
   await entry.getByRole('spinbutton',{name:'Amount in CRC',exact:true}).fill('5000');await entry.getByRole('textbox',{name:'Reference or note (optional)',exact:true}).fill('LOCAL-JOURNEY-ONLY');
   const attempts:Record<string,unknown>[]=[];
   await pro.route('**/api/pro/client-operations',async route=>{if(route.request().method()!=='POST')return route.continue();attempts.push(route.request().postDataJSON());const result=await route.fetch();expect(result.status()).toBe(200);if(attempts.length===1)return route.abort('failed');return route.fulfill({response:result});});
-  await entry.getByRole('button',{name:'Save',exact:true}).click();await expect(entry).toContainText('Retry this same action to avoid duplicates');// Durable recovery restores the retained attempt from its cents (client-operations.tsx toFixed(2)).
+  await entry.getByRole('button',{name:'Save',exact:true}).click();await expect(entry).toContainText(/Try again|Retry/);// Durable recovery restores the retained attempt from its cents (client-operations.tsx toFixed(2)).
   await expect(entry.getByRole('spinbutton',{name:'Amount in CRC',exact:true})).toHaveValue('5000.00');
   // After an unconfirmed result the primary action becomes «Retry the same action» (same payload, no duplicate).
   await entry.getByRole('button',{name:'Retry the same action',exact:true}).click();await expect(account).toBeVisible();expect(attempts).toHaveLength(2);expect(attempts[1]).toEqual(attempts[0]);

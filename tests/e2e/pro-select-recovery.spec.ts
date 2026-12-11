@@ -19,7 +19,7 @@ test('Pro selectors: retry the selected record outside the first page and announ
   await expect(chosen.locator('option')).toHaveCount(22); // Selected fallback plus the first twenty rows and placeholder.
 
   const failed=page.getByRole('alert').filter({hasText:'El registro seleccionado no está disponible.'});await expect(failed).toBeVisible();const failedRequests=detailRequests;detailAvailable=true;await failed.getByRole('button',{name:'Reintentar',exact:true}).click();
-  await expect(chosen.locator('option:checked')).toHaveText('Cotización aceptada 024');expect(detailRequests).toBe(failedRequests+1);await expect(page.getByLabel('Trabajo',{exact:true})).toHaveValue('Cotización aceptada 024');
+  await expect(chosen.locator('option:checked')).toHaveText('Cotización aceptada 024');expect(detailRequests).toBe(failedRequests+1);await expect(page.getByLabel('Proyecto',{exact:true})).toHaveValue('Cotización aceptada 024');
   await page.getByLabel('Buscar cotizaciones aceptadas',{exact:true}).fill('sin coincidencias 999');await expect(page.getByRole('status').filter({hasText:'No hay opciones que coincidan con la búsqueda.'})).toBeVisible();await expect(chosen).toHaveValue('q-024');
   expect((await db.from('pro_workspaces').select('document,revision').eq('user_id',owner.id).single().throwOnError()).data).toEqual({document:doc,revision:1});
  }finally{await page.goto('about:blank');await cleanupDisposableAccount(owner);}

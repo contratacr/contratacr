@@ -19,7 +19,7 @@ const crToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'
 const addDays=(day:string,n:number)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
- const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
+ const failed=page.getByText(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.');
  const ready=page.locator('[data-independent-pro]');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -144,7 +144,7 @@ for(const language of ['es','en'] as const)test(`Payables, cash flow and income 
   await expect(income.locator('[data-pro-income-line-income]')).toContainText(money(2000));
   await expect(income.locator('[data-pro-income-line-expenses]')).toContainText(money(1500));
   await expect(income.locator(`[data-pro-income-job="${f.workId}"]`)).toContainText('Remodelación de cocina '+id);
-  await expect(income.locator('[data-pro-income-job="none"]')).toContainText(tr('Sin trabajo asignado','No job assigned'));
+  await expect(income.locator('[data-pro-income-job="none"]')).toContainText(tr('Sin proyecto asignado','No job assigned'));
   await expectNoHorizontalOverflow(page);await shot(page,`income-${language}`,project);
   const isCsv=await csvOf(page,()=>income.locator('[data-pro-income-export]').click());expect(isCsv.text).toContain(tr('Reporte de gestión','Management report'));expect(isCsv.text).toContain('2000.00');
 

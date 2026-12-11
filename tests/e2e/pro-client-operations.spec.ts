@@ -35,9 +35,9 @@ test('Pro ficha integrada: trabajo, materiales, abonos, reversión e historial c
   await page.goto('/es/dashboard/profesional?tab=pro_clients&cliente='+client.id);
   const recovery=page.locator('[data-session-recovery]');await expect(page.locator('[data-client-operations], [data-session-recovery]').first()).toBeVisible();
   if(await recovery.isVisible()){await recovery.getByRole('button',{name:'Reintentar',exact:true}).click();await expect(recovery).toHaveCount(0);}
-  let operations=page.locator('[data-client-operations]');await expect(operations).toContainText('2 trabajos sin importe acordado');
+  let operations=page.locator('[data-client-operations]');await expect(operations).toContainText('2 proyectos sin importe acordado');
   await operations.getByRole('button',{name:/Pintar habitación/}).click();
-  const account=()=>page.getByRole('dialog',{name:'Gestionar trabajo',exact:true});
+  const account=()=>page.getByRole('dialog',{name:'Gestionar proyecto',exact:true});
   await expect(account()).toContainText('Sin definir');await expect(page).toHaveURL(/cuenta=work/);
   await account().getByRole('button',{name:'Ver cotización asociada'}).click();await expect(page.getByRole('dialog').last()).toContainText('Presupuesto asociado');
   expect(new URL(page.url()).searchParams.get('volverCliente')).toContain('cuenta=work');

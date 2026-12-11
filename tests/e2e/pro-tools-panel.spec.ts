@@ -69,7 +69,7 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await page.goto(origin+'/');
    await page.goto(origin+'/herramientas?grupo=work');
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools&grupo=work$/);
-   if(pro){await expect(page.locator('[data-tools-group="work"]')).toBeVisible();await expect(barTitle(page)).toHaveText('Trabajos y proyectos');}
+   if(pro){await expect(page.locator('[data-tools-group="work"]')).toBeVisible();await expect(barTitle(page)).toHaveText('Proyectos y trabajo');}
    // A client account has no Pro groups: a Pro group address shows its plain list.
    else{await expect(page.locator('[data-tools-group-tile="free"]')).toBeVisible();await expect(page.locator('[data-tools-group]')).toHaveCount(0);await expect(barTitle(page)).toHaveText('Herramientas');}
    await page.goBack();await expect.poll(()=>new URL(page.url()).pathname).toBe('/');

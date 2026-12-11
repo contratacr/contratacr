@@ -88,7 +88,7 @@ for(const language of ['es','en'] as const) {
    await gotoOK(page,url(target.workId));
    await expect(page.locator('[data-schedule-templates-trigger]')).toBeEnabled();
    await page.locator('[data-schedule-templates-trigger]').click();
-   await card.getByRole('button',{name:en?'Apply to this job':'Aplicar a este trabajo',exact:true}).click();
+   await card.getByRole('button',{name:en?'Apply to this job':'Aplicar a este proyecto',exact:true}).click();
    await modal.getByLabel(en?'Start date':'Fecha de inicio',{exact:true}).fill('2025-02-28');
    await modal.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
    const preview=modal.locator('[data-schedule-template-preview]');

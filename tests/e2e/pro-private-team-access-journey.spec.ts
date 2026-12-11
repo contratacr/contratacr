@@ -93,7 +93,7 @@ for (const language of ['es','en'] as const) {
    expect(accepts).toEqual([exact]);
    const shared = freeTeam.locator('[data-team-grant]');
    await expect(shared).toHaveCount(1);
-   await shared.getByRole('button',{name:en?'View job':'Ver trabajo',exact:true}).click();
+   await shared.getByRole('button',{name:en?'View job':'Ver proyecto',exact:true}).click();
    const board = freeTeam.locator('[data-team-board]');
    await expect(board.getByText(task.title,{exact:true})).toBeVisible();
    await expect(board).not.toContainText(task.details);

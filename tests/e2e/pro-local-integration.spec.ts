@@ -308,13 +308,13 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
       page.getByLabel("Cotización aceptada (opcional)", { exact: true }),
     ).toHaveValue("quote:" + canonical.id);
     await page
-      .getByLabel("Trabajo", { exact: true })
+      .getByLabel("Proyecto", { exact: true })
       .fill("Trabajo desde cotización");
     await page.getByLabel("Inicio · Costa Rica").fill(appointmentDay + "T09:00");
     await page.getByLabel("Final · Costa Rica").fill(appointmentDay + "T10:00");
     // Draft survives reload without clearing the real authenticated session.
     await page.reload();
-    await expect(page.getByLabel("Trabajo", { exact: true })).toHaveValue(
+    await expect(page.getByLabel("Proyecto", { exact: true })).toHaveValue(
       "Trabajo desde cotización",
     );
     await page.getByRole("button", { name: "Guardar", exact: true }).click();
@@ -356,7 +356,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await page
       .getByLabel("Cliente", { exact: true })
       .selectOption({ label: "Cliente del administrador" });
-    await page.getByLabel("Trabajo", { exact: true }).fill("Reparación");
+    await page.getByLabel("Proyecto", { exact: true }).fill("Reparación");
     const repairDay = new Date(Date.parse(crTodayISO() + "T12:00:00Z") + 4 * 86400000).toISOString().slice(0, 10);
     await page.getByLabel("Inicio · Costa Rica").fill(repairDay + "T09:00");
     await page.getByLabel("Final · Costa Rica").fill(repairDay + "T10:00");

@@ -69,10 +69,10 @@ for(const language of ['es','en'] as const)test(`schedule template apply: choose
   await page.locator('[data-schedule-templates-trigger]').click();
   const modal=page.locator('[data-schedule-templates-modal]'),card=modal.locator(`[data-schedule-template="${s.templateId}"]`);
   await expect(card).toBeVisible({timeout:60000});
-  await card.getByRole('button',{name:en?'Apply to this job':'Aplicar a este trabajo',exact:true}).click();
+  await card.getByRole('button',{name:en?'Apply to this job':'Aplicar a este proyecto',exact:true}).click();
   await modal.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
   const mapping=modal.locator('[data-task-template-mapping]');await expect(mapping).toBeVisible();
-  await expect(mapping).toContainText(en?'Assignees on this job':'Responsables en este trabajo');
+  await expect(mapping).toContainText(en?'Assignees on this job':'Responsables en este proyecto');
   const boss=mapping.locator('[data-task-template-map="Maestro de obras"]');
   await expect(boss.locator('option',{hasText:'Ana Maestra '+tag})).toHaveCount(1);
   await boss.selectOption('Ana Maestra '+tag);
@@ -81,7 +81,7 @@ for(const language of ['es','en'] as const)test(`schedule template apply: choose
   const preview=modal.locator('[data-schedule-template-preview]');
   await preview.getByRole('button',{name:en?'Apply plan template':'Aplicar plantilla del plan',exact:true}).click();
   await page.getByRole('dialog').last().getByRole('button',{name:en?'Apply plan template':'Aplicar plantilla del plan',exact:true}).click();
-  await expect(page.getByText(en?'New plan items were added to this job with the chosen assignees.':'Se agregaron elementos nuevos al plan de este trabajo con los responsables elegidos.')).toBeVisible({timeout:30000});
+  await expect(page.getByText(en?'New plan items were added to this job with the chosen assignees.':'Se agregaron elementos nuevos al plan de este proyecto con los responsables elegidos.')).toBeVisible({timeout:30000});
   const tasks=await workTasks(f);
   expect(tasks.find(t=>t.title==='Demoler muros')!.assignee).toBe('Ana Maestra '+tag);
   expect(tasks.find(t=>t.title==='Cableado nuevo')!.assignee).toBe('');

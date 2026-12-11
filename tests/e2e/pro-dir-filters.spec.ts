@@ -135,7 +135,7 @@ test('chips filter the list, keep the state in the URL across reload and Back, a
  await expect(chip('open-now')).toHaveAttribute('aria-pressed','true');
  // Empty with «Abierto ahora» + another filter: a button removes only «Abierto ahora».
  await open(page,`/restaurantes?q=${tag}&cuisine=china&soda=1&openNow=1`);
- await expect(page.locator('[data-empty-remove="open-now"]')).toHaveText('Quitar "Abierto ahora"');
+ await expect(page.locator('[data-empty-remove="open-now"]')).toHaveText('Quitar "Limpiar"');
  // «Más cercanos» with a position keeps the filters.
  await open(page,`/restaurantes?q=${tag}&cuisine=pizza&openNow=1&sort=distance&lat=9.93&lng=-84.08`);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(0);

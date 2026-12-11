@@ -16,7 +16,7 @@ async function shot(page:Page,name:string,project:string,fullPage=false){if(!sho
 const label=(language:string)=>language+randomBytes(3).toString('hex');
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
- const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
+ const failed=page.getByText(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.');
  const ready=page.locator('[data-independent-pro]');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -108,7 +108,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   await expect(conv.locator('[data-lead-conversion-row="unspecified"] [data-col="lost"]')).toHaveText('1');
   await shot(page,`r10-conversion-${language}`,project);
   const csvReport=await page.request.get('/api/pro/lead-board?'+new URLSearchParams({view:'conversion',from:today,to:today,group:'channel',format:'csv',lang:language}));expect(csvReport.status()).toBe(200);
-  expect((await csvReport.text()).replace(/^﻿/,'').split('\r\n')[0]).toBe(tr('"Canal";"Recibidas";"Llegaron a reunión";"Llegaron a cotización";"Ganadas";"Perdidas";"Convertidas en trabajo";"Conversión %"','"Channel";"Received";"Reached meeting";"Reached quote";"Won";"Lost";"Converted to job";"Conversion %"'));
+  expect((await csvReport.text()).replace(/^﻿/,'').split('\r\n')[0]).toBe(tr('"Canal";"Recibidas";"Llegaron a reunión";"Llegaron a cotización";"Ganadas";"Perdidas";"Convertidas en proyecto";"Conversión %"','"Channel";"Received";"Reached meeting";"Reached quote";"Won";"Lost";"Converted to job";"Conversion %"'));
   expect(runtime).toEqual([]);
  }finally{await f.cleanup();}
 });
@@ -169,12 +169,12 @@ for(const language of ['es','en'] as const)test(`Round 10: schedule dependencies
   const tpl=page.locator('[data-task-templates-catalogue]');await expect(tpl).toContainText(tr('Pintura interior','Interior painting'),{timeout:60000});
   const saved=(await f.db.from('pro_task_templates').select('id,name').eq('owner_id',owner)).data!;expect(saved).toHaveLength(1);
   await tpl.getByRole('button',{name:tr('Aplicar a trabajo','Apply to job'),exact:true}).first().click();
-  await page.locator(`[data-task-template-job="${f.workId}"]`).getByRole('button',{name:tr('Usar este trabajo','Use this job'),exact:true}).click({timeout:60000});
+  await page.locator(`[data-task-template-job="${f.workId}"]`).getByRole('button',{name:tr('Usar este proyecto','Use this job'),exact:true}).click({timeout:60000});
   await page.getByRole('button',{name:tr('Vista previa','Preview'),exact:true}).click();
   const map=page.locator(`[data-task-template-map="${tr('Pintor','Painter')}"]`);await expect(map).toBeVisible({timeout:60000});await map.selectOption('');
   await shot(page,`r10-template-mapping-${language}`,project);
   await page.getByRole('button',{name:tr('Aplicar plantilla','Apply template'),exact:true}).first().click();await page.getByRole('button',{name:tr('Aplicar plantilla','Apply template'),exact:true}).last().click();
-  await expect(page.getByText(tr('Se agregaron las tareas al trabajo con los responsables elegidos.','Tasks added to the job with the chosen assignees.'))).toBeVisible({timeout:60000});
+  await expect(page.getByText(tr('Se agregaron las tareas al proyecto con los responsables elegidos.','Tasks added to the job with the chosen assignees.'))).toBeVisible({timeout:60000});
   const applied=(await f.db.from('pro_work_tasks').select('title,assignee').eq('work_id',f.workId).eq('owner_id',owner)).data!;
   expect(applied.filter(r=>r.assignee===tr('Pintor','Painter'))).toHaveLength(0);expect(applied.some(r=>r.title===tr('Preparar superficies','Prepare surfaces')&&r.assignee==='')).toBe(true);
   expect(runtime).toEqual([]);

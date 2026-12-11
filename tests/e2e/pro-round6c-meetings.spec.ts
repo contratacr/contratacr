@@ -54,7 +54,7 @@ for(const language of ['es','en'] as const)test(`Round 6C: meeting recording →
   // (2) Transcribe + summarize → editable suggestion; nothing is kept until «Guardar en el trabajo».
   await recording.locator('[data-meeting-transcribe]').click();
   const editor=panel.locator('[data-meeting-editor="create"]');await expect(editor).toBeVisible({timeout:60000});
-  await expect(editor.locator('[data-ai-label]')).toContainText(en?'AI-generated':'Generado con IA');
+  await expect(editor.locator('[data-ai-label]')).toContainText(en?'Suggested text':'Texto sugerido automáticamente');
   await expect(editor.locator('[data-meeting-field="summary"]')).toHaveValue(en?/^Site meeting about Remodelación de cocina/:/^Reunión en sitio sobre Remodelación de cocina/);
   await expect(editor.locator('[data-meeting-item]')).toHaveCount(3);
   expect(await meetings()).toEqual([]);

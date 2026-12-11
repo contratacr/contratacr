@@ -86,7 +86,7 @@ for(const language of ['es','en'] as const)test(`Projects hub: derived status, c
   await hub.locator('[data-projects-search]').fill('cocina');
   await (mobile?entry('p-progress').getByRole('button',{name:/^(Abrir proyecto|Open project):/}):entry('p-progress').getByRole('button',{name:'Remodelación de cocina',exact:true})).click();
   await expect(page).toHaveURL(/tab=pro_agenda|\/dashboard\/pro\/trabajo\//);expect((new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe('p-progress');
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   // Planning was added after Overview (project-planning-local.md): four groups.
   await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(4);
   await expect(nav.locator(`[data-job-workspace-group="${en?'Planning':'Planificación'}"]`)).toContainText(en?'Quotes':'Cotizaciones');

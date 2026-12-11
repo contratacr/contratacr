@@ -105,7 +105,7 @@ for(const language of ['es','en'] as const)test(`Round 4B portal: vendor attachm
   await expect(notice).toContainText(en?'You were awarded 1 of 2 items.':'Se le adjudicaron 1 de 2 partidas.');await expect(notice).toContainText('Cerámica de pared');
   await expect(notice.locator('[data-bid-portal-outcome-total]')).toHaveText(proMoney(150000,en));await expect(notice).not.toContainText('Mano de obra');
   await expect(notice).toContainText(en?'ContrataCR sends no e-mail or payment.':'ContrataCR no envía correos ni procesa pagos.');
-  await expect(section).toContainText(en?'The bid no longer accepts attachments. Your files are kept.':'La licitación ya no recibe adjuntos. Sus archivos se conservan.');
+  await expect(section).toContainText(en?'The bid no longer accepts attachments.':'La solicitud de precio ya no recibe adjuntos.');
   await expect(section.getByLabel(en?'Add attachment':'Agregar adjunto')).toHaveCount(0);await expect(section.getByRole('button',{name:(en?'Remove':'Quitar')+': cotización-ferretería.pdf'})).toHaveCount(0);
   expect((await v1Context.request.post(origin+files,{headers:{Origin:origin},data:{action:'upload',fileId:crypto.randomUUID(),name:'tarde.pdf',data:PDF.toString('base64')}})).status()).toBe(409);
   await expectNoHorizontalOverflow(vendorPage);await shot(vendorPage,'vendor-award-'+language,project);

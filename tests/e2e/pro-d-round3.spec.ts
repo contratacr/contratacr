@@ -55,7 +55,7 @@ for(const language of ['es','en'] as const)test(`Quote from a file and the AI st
  try{
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   const bar=page.locator('[data-quote-start-options]');await expect(bar).toBeVisible({timeout:90000});
-  await expect(bar.getByRole('button',{name:tr('Crear con IA','Create with AI')})).toBeVisible();
+  await expect(bar.getByRole('button',{name:tr('Crear','Create'),exact:true})).toBeVisible();
   await bar.locator('[data-quote-import-file]').setInputFiles({name:'Cocina '+id+'.csv',mimeType:'text/csv',buffer:Buffer.from('Descripción,Cantidad,Precio\nGabinetes,3,150000\nMesa de granito,1,"₡320.000"\n')});
   const editor=page.getByRole('dialog').last();
   await expect(editor.locator('[data-private-estimate-line]')).toHaveCount(2,{timeout:90000});
@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Quote from a file and the AI st
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   await bar.locator('[data-quote-import-file]').setInputFiles({name:'vacio.csv',mimeType:'text/csv',buffer:Buffer.from('\n\n')});
   await expect(page.locator('[data-quote-start-error]')).toBeVisible();
-  await bar.getByRole('button',{name:tr('Crear con IA','Create with AI')}).click();
+  await bar.getByRole('button',{name:tr('Crear','Create'),exact:true}).click();
   const ai=page.locator('[data-quote-ai]');await expect(ai).toBeVisible();
   await expect(page.locator('[data-quote-ai-continue]')).toBeDisabled();
   await ai.locator('[data-quote-ai-title]').fill('Baño '+id);await ai.locator('[data-quote-ai-scope]').fill('Incluye mano de obra');

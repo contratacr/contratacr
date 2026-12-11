@@ -216,7 +216,7 @@ for(const language of ['es','en'] as const)test(`Project schedule and punch list
   await pForm.locator('[data-punchlist-field="title"]').fill(en?'Touch up door paint':'Retocar pintura de puerta');
   await pForm.getByRole('button',{name:en?'Save':'Guardar',exact:true}).click();await expect(punchUi.getByRole('status')).toContainText(en?'Punch item saved.':'Pendiente guardado.');
   await expect(punchUi.locator('[data-punchlist-counter]')).toHaveText(en?'0 of 1 completed':'0 de 1 completados');
-  await punchUi.locator('[data-punchlist-move-open]').click();await punchUi.locator('[data-punchlist-move]').getByRole('button',{name:en?'Add to punch list':'Agregar a pendientes finales'}).click();
+  await punchUi.locator('[data-punchlist-move-open]').click();await punchUi.locator('[data-punchlist-move]').getByRole('button',{name:en?'Add to punch list':'Agregar a detalles por terminar'}).click();
   await expect(punchUi.locator('[data-punch-item]')).toHaveCount(2);
   await punchUi.locator('[data-punch-item]').first().locator('[data-punch-toggle]').click();
   await expect(punchUi.locator('[data-punchlist-counter]')).toHaveText(en?'1 of 2 completed':'1 de 2 completados');
@@ -229,7 +229,7 @@ for(const language of ['es','en'] as const)test(`Project schedule and punch list
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:emptyWorkId,vistaTrabajo:'tasks',vistaTareas:'list'}));
   const listUi=page.locator('[data-work-tasks]');await expect(listUi).toBeVisible({timeout:60000});
   await listUi.locator(`[data-work-task="${photoTask.taskId}"]`).getByRole('button',{name:en?'Complete':'Completar',exact:true}).click();
-  await expect(listUi.getByRole('alert')).toHaveText(en?'This item requires a photo. Add it in Punch list before completing it.':'Este pendiente exige una foto. Agréguela en Pendientes finales antes de completarlo.');
+  await expect(listUi.getByRole('alert')).toHaveText(en?'This item requires a photo. Add it in Punch list before completing it.':'Este pendiente exige una foto. Agréguela en Detalles por terminar antes de completarlo.');
   const stillOpen=await page.request.get(origin+tasksApi+'?'+new URLSearchParams({workId:emptyWorkId,taskId:photoTask.taskId}),{headers:{'X-Pro-Expected-Actor':owner.id}});expect((await stillOpen.json()).task.status).toBe('open');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`tasks-photo-required-${suffix}.png`),fullPage:true});
 

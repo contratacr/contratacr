@@ -49,7 +49,7 @@ for(const language of ['es','en'] as const)test(`Idea boards panel: built-in and
   const runtime:string[]=[];onAppPageError(page,message=>runtime.push(message));
   const mobile=(page.viewportSize()?.width??1366)<1024,suffix=`${language}${mobile?'-mobile':''}`;
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'moodboards'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const boards=page.locator('[data-mood-boards]');await expect(boards.getByRole('button',{name:en?'New board':'Nuevo tablero'})).toBeVisible({timeout:60000});
 
   // ---- (a) Built-in template: the first page starts with the Kitchen layout ----

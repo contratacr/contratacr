@@ -1721,3 +1721,7 @@ Revisar en celular; en computadora no debe cambiar nada.
 - Proyectos: filas cortas, el resto con «…». Facturación y Gastos: menos líneas por fila.
 - Solicitudes, Clientes y Facturación: la bandeja y «Activos/Archivados» pasaron al botón de filtros.
 - Probar guardando de verdad (la demo no guarda) y correr las e2e de teléfono, en especial solicitudes, proyectos, facturas y tareas.
+## 2026-12-11 · Pro: revisión nocturna de pruebas
+- Dos textos que aún decían «trabajo»: «Con proyecto asociado» (al copiar una cotización) y la columna «Convertidas en proyecto» del reporte CSV de solicitudes.
+- Prueba nueva `tests/e2e/pro-first-day.spec.ts`: un negocio nuevo y real (sin acceso interno) crea cliente, producto, cita, cotización que el cliente acepta, proyecto, tarea, horas, gasto, factura visible al cliente, abono, estadísticas, invitación de equipo y plan de pagos.
+- Pruebas actualizadas a los textos vigentes. Para revisar a mano: al anotar un abono en el proyecto, Estadísticas sigue mostrando «Cobrado ₡0» y la factura conserva el saldo completo.

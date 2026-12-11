@@ -65,17 +65,17 @@ for(const language of ['es','en'] as const)test(`Round 2 job: modal stays put, p
 
   // (3)+(7) Bids: the error appears next to the button and in view; the open package stays in the URL; vendor added inline.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'bids'}));
-  const bids=page.locator('[data-work-bids]');await bids.getByRole('button',{name:en?'New bid request':'Nueva licitación'}).click({timeout:90000});
+  const bids=page.locator('[data-work-bids]');await bids.getByRole('button',{name:en?'New bid request':'Nueva solicitud de precio'}).click({timeout:90000});
   const form=bids.locator('[data-bid-form="create"]');
   await form.getByLabel(en?'Title':'Título',{exact:true}).fill(en?'Kitchen tile':'Enchape de cocina');
   await form.getByLabel(en?'Due date for offers':'Fecha límite para ofertas').fill('2020-01-01');
   await form.getByLabel(en?'Description':'Descripción',{exact:true}).fill(en?'Floor tile':'Piso de porcelanato');
   await form.getByLabel(en?'Quantity':'Cantidad',{exact:true}).fill('12');await form.getByLabel(en?'Unit':'Unidad',{exact:true}).fill('m²');
-  await form.getByRole('button',{name:en?'Save bid request':'Guardar licitación'}).click();
+  await form.getByRole('button',{name:en?'Save bid request':'Guardar solicitud de precio'}).click();
   const error=form.locator('[data-bid-message="error"]');await expect(error).toContainText(en?'cannot be in the past':'no puede estar en el pasado');await expect(error).toBeInViewport();
-  const saveBox=(await form.getByRole('button',{name:en?'Save bid request':'Guardar licitación'}).boundingBox())!,errorBox=(await error.boundingBox())!;expect(Math.abs(saveBox.y-(errorBox.y+errorBox.height))).toBeLessThan(80);
+  const saveBox=(await form.getByRole('button',{name:en?'Save bid request':'Guardar solicitud de precio'}).boundingBox())!,errorBox=(await error.boundingBox())!;expect(Math.abs(saveBox.y-(errorBox.y+errorBox.height))).toBeLessThan(80);
   await shot(page,`r2-bid-error-${language}`,project);
-  await form.getByLabel(en?'Due date for offers':'Fecha límite para ofertas').fill('2030-12-31');await form.getByRole('button',{name:en?'Save bid request':'Guardar licitación'}).click();
+  await form.getByLabel(en?'Due date for offers':'Fecha límite para ofertas').fill('2030-12-31');await form.getByRole('button',{name:en?'Save bid request':'Guardar solicitud de precio'}).click();
   const detail=bids.locator('[data-bid-detail]');await expect(detail).toBeVisible({timeout:60000});await expect(page).toHaveURL(/[?&]licitacion=[0-9a-f-]{36}/);
   await page.reload();await expect(detail).toContainText(en?'Floor tile':'Piso de porcelanato',{timeout:90000});
   await detail.getByRole('button',{name:en?'Invite vendors':'Invitar proveedores'}).click();

@@ -17,7 +17,7 @@ export function privateEstimateDestinationCopyHint(row:{date?:string|null;hasLin
  const date=typeof row.date==='string'?privateEstimateDestinationCopyDate(row.date,english,kind==='work'):null;
  if(kind==='work')return row.date===null?(english?'No date':'Sin fecha'):date;
  const parts:string[]=[];
- if(row.hasLinkedWork===true)parts.push(english?'Linked job':'Con trabajo asociado');
+ if(row.hasLinkedWork===true)parts.push(english?'Linked job':'Con proyecto asociado');
  else if(row.hasLinkedWork===false)parts.push(english?'No linked job':'Sin proyecto asociado');
  if(date)parts.push((english?'Created ':'Creada el ')+date);
  return parts.length?parts.join(' · '):null;

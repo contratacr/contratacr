@@ -67,7 +67,7 @@ for(const language of ['es','en'] as const)test(`Round 6C: AI drafts, plan readi
   await editor.fill(en?'Tiles installed in the shower':'Se instaló el azulejo de la ducha');
   const assist=form.locator('[data-ai-assist="client_update"]');await assist.locator('[data-ai-suggest]').click();
   const box=assist.locator('[data-ai-suggestion]');await expect(box).toBeVisible({timeout:60000});
-  await expect(box.locator('[data-ai-label]')).toContainText(en?'AI-generated':'Generado con IA');
+  await expect(box.locator('[data-ai-label]')).toContainText(en?'Suggested text':'Texto sugerido automáticamente');
   const draft=box.locator('[data-ai-suggestion-text]');await expect(draft).toHaveValue(en?/^Hello Cliente, here is an update on Remodelación de cocina/:/^Hola Cliente, le compartimos el avance de Remodelación de cocina/);
   await draft.fill((await draft.inputValue())+(en?' (reviewed)':' (revisado)'));
   await expectNoHorizontalOverflow(page);await box.scrollIntoViewIfNeeded();await shot(page,`r6c-ai-update-suggestion-${language}`,project);

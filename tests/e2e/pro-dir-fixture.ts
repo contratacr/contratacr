@@ -163,7 +163,10 @@ export const visibleHtml=(page:Page)=>page.evaluate(()=>document.body.innerText)
 
 /** Opens a tab of the place page («info», «location», «offer», «reviews», «photos», «questions»). The tab bar is hydrated by then. */
 export async function openPlaceTab(page:Page,id:'info'|'location'|'offer'|'reviews'|'photos'|'questions'){
- const tab=page.locator(`[data-place-tab="${id}"]`);
+ const tab=page.locator(`[data-place-tab="${id}"]`),flat=page.locator('[data-place-sections]');
+ // Business pages are flat sections since 2026-12-10 (no tab bar): everything is already on the page once it is hydrated.
+ await expect(flat.or(tab).first()).toBeVisible({timeout:30000});
+ if(await flat.count()){await page.waitForLoadState('networkidle').catch(()=>{});return;}
  await expect(async()=>{
   await tab.click({timeout:2000});
   await expect(tab).toHaveAttribute('aria-selected','true',{timeout:1000});

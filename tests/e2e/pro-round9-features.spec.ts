@@ -18,7 +18,7 @@ const pdf=(text:string)=>Buffer.from(`%PDF-1.4\n% ${text}\n1 0 obj<<>>endobj\ntr
 async function png(color:string){return sharp({create:{width:96,height:64,channels:3,background:color}}).png().toBuffer();}
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
- const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
+ const failed=page.getByText(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.');
  const ready=page.locator('[data-independent-pro]');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -45,19 +45,19 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_hours`,en);const hours=page.locator('[data-time-report]');
   await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h 45 min',{timeout:90000});
   await expect(hours.locator('[data-time-report-row]')).toHaveCount(2);await expect(hours.locator('[data-time-report-group="work"] li')).toHaveCount(2);
-  await hours.getByLabel(tr('Trabajo','Job'),{exact:true}).selectOption(secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);
-  await hours.getByLabel(tr('Trabajo','Job'),{exact:true}).selectOption('');await hours.getByLabel(tr('Facturable','Billable'),{exact:true}).selectOption('billable');await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h',{timeout:30000});
+  await hours.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption(secondWork);await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('45 min',{timeout:30000});await expect(hours.locator('[data-time-report-row]')).toHaveCount(1);
+  await hours.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption('');await hours.getByLabel(tr('Facturable','Billable'),{exact:true}).selectOption('billable');await expect(hours.locator('[data-time-report-total="minutes"]')).toContainText('2 h',{timeout:30000});
   await expect(hours.locator('[data-time-report-total="amount"]')).toContainText('30');
   const csv=await page.request.get('/api/pro/time-report?'+new URLSearchParams({from:today,to:today,billable:'billable',format:'csv',lang:language}));expect(csv.status()).toBe(200);expect(csv.headers()['content-type']).toContain('text/csv');
-  const text=(await csv.text()).replace(/^﻿/,'');expect(text.split('\r\n')[0]).toBe(tr('Fecha;Trabajo;Persona;Actividad;Minutos;Horas;Facturable;Monto facturable (CRC);Costo (CRC);Origen;Nota','Date;Job;Person;Activity;Minutes;Hours;Billable;Billable amount (CRC);Cost (CRC);Source;Note'));expect(text).toContain('Remodelación de cocina '+id);expect(text).not.toContain('Techo '+id);expect(text).toContain('30000.00');
+  const text=(await csv.text()).replace(/^﻿/,'');expect(text.split('\r\n')[0]).toBe(tr('Fecha;Proyecto;Persona;Actividad;Minutos;Horas;Facturable;Monto facturable (CRC);Costo (CRC);Origen;Nota','Date;Job;Person;Activity;Minutes;Hours;Billable;Billable amount (CRC);Cost (CRC);Source;Note'));expect(text).toContain('Remodelación de cocina '+id);expect(text).not.toContain('Techo '+id);expect(text).toContain('30000.00');
   expect((await page.request.get('/api/pro/time-report?from=2020-01-01&to=2022-01-01')).status()).toBe(400);
   await expectNoHorizontalOverflow(page);await shot(page,`r9-hours-${language}`,project);
   // (2) Task center: filter by job and responsible, overdue highlight, bulk reassign through the task writer.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_tasks`,en);const center=page.locator('section').filter({has:page.getByRole('group',{name:tr('Estado de tareas','Task status'),exact:true})}).first();
   const overdueRow=page.locator(`[data-task-center-item="${t1}"]`).filter({visible:true});await expect(overdueRow).toHaveAttribute('data-task-center-overdue','',{timeout:90000});
   await expect(page.locator(`[data-task-center-item="${t2}"]`).filter({visible:true})).not.toHaveAttribute('data-task-center-overdue','');
-  await center.getByLabel(tr('Trabajo','Job'),{exact:true}).selectOption(secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
-  await center.getByLabel(tr('Trabajo','Job'),{exact:true}).selectOption('');await center.getByLabel(tr('Responsable','Assignee'),{exact:true}).selectOption('~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
+  await center.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption(secondWork);await expect(page).toHaveURL(/taskJob=/);await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(1,{timeout:30000});
+  await center.getByLabel(tr('Proyecto','Job'),{exact:true}).selectOption('');await center.getByLabel(tr('Responsable','Assignee'),{exact:true}).selectOption('~none');await expect(page.locator('[data-task-center-item]').filter({visible:true})).toHaveCount(2,{timeout:30000});
   for(const task of [t1,t2])await page.locator(`[data-task-center-item="${task}"]`).filter({visible:true}).getByRole('checkbox').check();
   await shot(page,`r9-task-center-${language}`,project);
   await page.locator('[data-task-center-reassign]').selectOption(ownerName);

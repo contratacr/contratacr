@@ -155,7 +155,7 @@ for(const language of ['es','en'] as const)test(`Contracts: templates, merge fie
   let failFirst=true;
   await page.route('**/api/pro/contracts?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')&&!url.searchParams.has('contractId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'contracts'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const planning=nav.locator('[data-job-workspace-group]').nth(1);await expect(planning).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
   await expect(planning.getByRole('button',{name:en?'Contracts':'Contratos',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-contracts-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();

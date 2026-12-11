@@ -102,7 +102,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   await expect(entry(f.workId)).toBeVisible({timeout:60000});
   await (mobile?entry(f.workId).getByRole('button',{name:/^(Abrir proyecto|Open project):/}):entry(f.workId).getByRole('button',{name:'Trabajo existente sin programar',exact:true})).click();
   await expect.poll(()=>(new URL(page.url()).searchParams.get('cita')??(decodeURIComponent(new URL(page.url()).pathname.split('/trabajo/')[1]?.split('/')[0]??'')||null))).toBe(f.workId);expect(new URL(page.url()).searchParams.get('volverProyectos')).toContain('tab=pro_projects');
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   await expect(nav.locator('[data-job-workspace-group]')).toHaveCount(4);
   await expect(nav.locator('[data-job-workspace-group]').nth(1)).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
   await nav.getByRole('button',{name:en?'Quotes':'Cotizaciones',exact:true}).click();
@@ -164,7 +164,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   await nav.getByRole('button',{name:en?'Quotes':'Cotizaciones',exact:true}).click();
   await expect(projectList.getByRole('alert')).toContainText(en?'Could not load the quotes.':'No se pudieron cargar las cotizaciones.');
   await projectList.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
-  await expect(projectList.locator('[data-project-estimates-empty]')).toHaveText(en?'This project has no quotes yet. Create one to price the work.':'Este proyecto aún no tiene cotizaciones. Cree una para presupuestar el trabajo.');
+  await expect(projectList.locator('[data-project-estimates-empty]')).toHaveText(en?'This project has no quotes yet. Create one to price the work.':'Este proyecto aún no tiene cotizaciones. Cree una para presupuestar el proyecto.');
   await expect(clientList.locator('[data-project-estimate]')).toHaveCount(2);
   await page.unroute('**/api/pro/project-planning**');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`planning-empty-${language}.png`),fullPage:true});

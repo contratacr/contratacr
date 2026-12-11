@@ -24,7 +24,7 @@ const crToday=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'
 const addDays=(day:string,n:number)=>{const d=new Date(day+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
- const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
+ const failed=page.getByText(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.');
  const ready=page.locator('[data-independent-pro]');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -81,7 +81,7 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   await rule.scrollIntoViewIfNeeded();await expectNoHorizontalOverflow(page);await shot(page,`f14-gantt-rules-${language}`,project);
   // Plan list in date order; editing a task shows its form in place of its card (no second copy).
   await openPro(page,`${prefix}/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/tasks`,en);
-  await page.getByRole('button',{name:tr('Plan del trabajo','Job plan'),exact:true}).or(page.getByRole('tab',{name:tr('Plan del trabajo','Job plan'),exact:true})).first().click({timeout:90000});
+  await page.getByRole('button',{name:tr('Plan del proyecto','Job plan'),exact:true}).or(page.getByRole('tab',{name:tr('Plan del proyecto','Job plan'),exact:true})).first().click({timeout:90000});
   const plan=page.locator('[data-work-plan]');await expect(plan.locator(`[data-work-plan-task="${t3}"]`)).toBeVisible({timeout:90000});
   expect(await plan.locator('[data-work-plan-task]').evaluateAll(els=>els.map(e=>(e as HTMLElement).dataset.workPlanTask))).toEqual([t1,t2,t3]);
   await plan.locator(`[data-work-plan-task="${t2}"]`).getByRole('button',{name:tr('Editar plan','Edit plan'),exact:true}).click();

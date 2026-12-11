@@ -18,7 +18,7 @@ async function shot(page:Page,name:string,project:string,fullPage=false){if(!sho
 const label=(language:string)=>language+randomBytes(3).toString('hex');
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
- const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
+ const failed=page.getByText(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.');
  const ready=page.locator('[data-independent-pro]');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -163,7 +163,7 @@ for(const language of ['es','en'] as const)test(`Round 11: task file rename, tra
   const up=await memberContext.request.post(origin+'/api/pro/team-task-discussion',{headers:{Origin:origin,'X-Pro-Expected-Actor':member.id},data:{action:'upload',fileId,grantId:grant.id,taskId,name:'foto.png',data:png.toString('base64')}});expect(up.status(),await up.text()).toBe(200);
   const memberPage=await memberContext.newPage();const runtime:string[]=[];onAppPageError(memberPage,message=>runtime.push(message));
   await gotoOK(memberPage,`/${language}/dashboard/pro/equipo`);const team=memberPage.locator('[data-team-space]');
-  await team.locator(`[data-team-grant="${grant.id}"]`).getByRole('button',{name:tr('Ver trabajo','View job'),exact:true}).click({timeout:90000});
+  await team.locator(`[data-team-grant="${grant.id}"]`).getByRole('button',{name:tr('Ver proyecto','View job'),exact:true}).click({timeout:90000});
   await team.locator(`[data-team-task="${taskId}"]`).getByRole('button',{name:tr('Ver tarea','View task'),exact:true}).click({timeout:60000});
   const file=team.locator(`[data-team-task-file="${fileId}"]`);await expect(file).toBeVisible({timeout:60000});
   // Rename the shown name (the stored file keeps its name).

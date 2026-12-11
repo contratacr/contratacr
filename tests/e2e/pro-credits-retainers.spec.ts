@@ -142,7 +142,7 @@ for(const language of ['es','en'] as const)test(`Credits & retainers: ledger reu
   let failFirst=true;
   await page.route('**/api/pro/credits-retainers?**',async route=>{if(failFirst&&route.request().method()==='GET'&&!route.request().url().includes('view=')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'credits'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   await expect(nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`).getByRole('button',{name:en?'Credits & retainers':'Créditos y anticipos',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-credits-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();
   const view=page.locator('[data-credits]');await expect(view.locator('[data-credits-empty]')).toContainText(en?'There are no retainers for this project yet.':'Todavía no hay anticipos en este proyecto.');

@@ -99,7 +99,7 @@ for(const language of ['es','en'] as const)test(`Round 5: payment plan — creat
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'client'}));
   const dashboard=page.locator('[data-client-dashboard-editor]');await expect(dashboard).toBeVisible({timeout:90000});
   const planSwitch=dashboard.locator('[data-client-dashboard-section="showPaymentPlan"]');await expect(planSwitch).not.toBeChecked();
-  await expect(dashboard).toContainText(en?'Off by default. Shows your payment plan for this job':'Apagada por defecto. Muestra su plan de pagos de este trabajo');
+  await expect(dashboard).toContainText(en?'Off by default. Shows your payment plan for this job':'Apagada por defecto. Muestra su plan de pagos de este proyecto');
   await planSwitch.check();await dashboard.getByRole('button',{name:en?'Save customer view':'Guardar vista del cliente'}).click();
   await expect(dashboard.getByRole('status').first()).toContainText(en?'Customer view saved.':'Vista del cliente guardada.',{timeout:60000});
   await dashboard.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();

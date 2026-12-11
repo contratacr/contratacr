@@ -72,7 +72,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
    return route.continue();
   });
   await gotoOK(page,path);
-  const workspace=page.locator('[data-job-workspace]'),nav=workspace.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});
+  const workspace=page.locator('[data-job-workspace]'),nav=workspace.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});
   await expect(workspace).toBeVisible();
   // Eight views: customer view (family 33) and Planning > Estimates (project planning), grouped like a project menu.
   // Estimates exist only in the independent Pro space (the private estimate editor lives there);
@@ -100,7 +100,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await expect(nav.getByRole('button',{name:en?'Quotes':'Cotizaciones',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Contracts':'Contratos',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Allowances':'Montos previstos',exact:true})).toHaveCount(independent?1:0);
-  await expect(nav.getByRole('button',{name:en?'Bid requests':'Licitaciones',exact:true})).toHaveCount(independent?1:0);
+  await expect(nav.getByRole('button',{name:en?'Bid requests':'Solicitudes de precio',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Selections':'Selecciones',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Idea boards':'Tableros de ideas',exact:true})).toHaveCount(independent?1:0);
   await expect(nav.getByRole('button',{name:en?'Purchase orders':'Órdenes de compra',exact:true})).toHaveCount(independent?1:0);
@@ -172,7 +172,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await nav.getByRole('button',{name:en?'Costs & payments':'Costos y pagos',exact:true}).click();await expect(costs).toBeVisible();
   await page.goBack();await expect(workspace.locator('[data-work-delivery]')).toBeVisible();
   await expectNoHorizontalOverflow(page);
-  await expect(page.getByRole('dialog').last().getByRole('button',{name:en?'Edit job':'Editar trabajo',exact:true})).toBeEnabled();
+  await expect(page.getByRole('dialog').last().getByRole('button',{name:en?'Edit job':'Editar proyecto',exact:true})).toBeEnabled();
   await page.screenshot({path:info.outputPath('job-workspace-'+language+'.png'),fullPage:false});
   // An unresolved entry for another job must remain reachable, with the exact
   // original context/bytes and no automatic POST from this workspace.

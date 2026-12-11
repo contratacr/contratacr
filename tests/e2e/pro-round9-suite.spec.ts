@@ -27,7 +27,7 @@ for(const language of ['es','en'] as const)test(`Round 9: job route, header and 
   await expect(page.getByRole('heading',{level:1,name:service,exact:true})).toBeVisible();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await expect(page.getByRole('heading',{level:1,name:tr('Citas','Appointments'),exact:true})).toHaveCount(0);
-  const nav=page.getByRole('navigation',{name:tr('Gestión del trabajo','Job workspace'),exact:true});
+  const nav=page.getByRole('navigation',{name:tr('Gestión del proyecto','Job workspace'),exact:true});
   await expect(nav.getByRole('button',{name:tr('Tareas','Tasks'),exact:true})).toHaveAttribute('aria-current','page');
   // (2) One header line: customer · phase · dates.
   const line=route.locator('[data-job-header-line]');await expect(line).toContainText('Cliente ronda '+id);await expect(line.locator('[data-work-stage]')).toBeVisible();await expect(line.locator('[data-work-period]')).toContainText(tr('Sin programar','Not scheduled'));

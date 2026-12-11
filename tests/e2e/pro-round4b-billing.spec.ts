@@ -54,7 +54,7 @@ for(const language of ['es','en'] as const)test(`Round 4B billing: quote lines w
   // UI: the job's Costs & payments → Bill from job.
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:workId,vistaTrabajo:'costs'}));
   await page.locator('[data-work-billing-open]').first().click();
-  const dialog=page.getByRole('dialog',{name:en?'Bill from job':'Facturar desde el trabajo'});await expect(dialog).toBeVisible();
+  const dialog=page.getByRole('dialog',{name:en?'Bill from job':'Facturar desde el proyecto'});await expect(dialog).toBeVisible();
   await expect(dialog.locator('[data-work-billing-agreed]')).toHaveText(en?'₡282,500':'₡282.500');
   await expect(dialog.locator('[data-work-billing-line]')).toHaveCount(2);
   const first=dialog.locator('[data-work-billing-line]').nth(0),second=dialog.locator('[data-work-billing-line]').nth(1);

@@ -170,7 +170,7 @@ for(const language of ['es','en'] as const)test(`Idea boards: pages, elements, h
   let failFirst=true;
   await page.route('**/api/pro/mood-boards?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')&&!url.searchParams.has('boardId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'moodboards'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const planning=nav.locator('[data-job-workspace-group]').nth(1);await expect(planning).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
   await expect(planning.getByRole('button',{name:en?'Idea boards':'Tableros de ideas',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-mood-boards-load-error]');await expect(loadError).toBeVisible({timeout:60000});

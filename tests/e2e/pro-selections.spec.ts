@@ -180,7 +180,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   let failFirst=true;
   await page.route('**/api/pro/selections?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'selections'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const planning=nav.locator('[data-job-workspace-group]').nth(1);await expect(planning).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
   await expect(planning.getByRole('button',{name:en?'Selections':'Selecciones',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-selections-load-error]');await expect(loadError).toBeVisible({timeout:60000});
@@ -196,12 +196,12 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   const area=view.locator('[data-selection-area]').first();await expect(area).toContainText(en?'Main bathroom':'Baño principal');
   await expect(nav.getByRole('button',{name:en?'Overview':'Resumen',exact:true})).toBeEnabled();
   // Item with deadline, internal notes and linked allowance.
-  await area.getByRole('button',{name:en?'New item':'Nuevo ítem'}).click();
+  await area.getByRole('button',{name:en?'New item':'Nuevo artículo'}).click();
   const itemForm=view.locator('[data-selection-form="item"]');
-  await itemForm.getByRole('button',{name:en?'Save item':'Guardar ítem'}).click();await expect(itemForm).toBeVisible();// required name
+  await itemForm.getByRole('button',{name:en?'Save item':'Guardar artículo'}).click();await expect(itemForm).toBeVisible();// required name
   await itemForm.locator('[data-selection-field="itemName"]').fill(en?'Sink faucet':'Grifería del lavamanos');await itemForm.locator('[data-selection-field="due"]').fill(yesterday);
   await itemForm.locator('[data-selection-field="notes"]').fill('UI_NOTA_INTERNA');await itemForm.locator('[data-selection-field="allowance"]').selectOption(uiAllowance);
-  await itemForm.getByRole('button',{name:en?'Save item':'Guardar ítem'}).click();
+  await itemForm.getByRole('button',{name:en?'Save item':'Guardar artículo'}).click();
   const card=view.locator('[data-selection-item]').first();await expect(card.locator('[data-selection-state]')).toHaveAttribute('data-selection-state','no_options');
   await expect(card.locator('[data-selection-overdue]')).toBeVisible();await expect(card.locator('[data-selection-allowance]')).toContainText(en?'Faucet allowance':'Grifería prevista');
   await expect(card.getByRole('button',{name:en?'Publish to customer':'Publicar al cliente'})).toBeDisabled();
@@ -231,7 +231,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   await card.getByRole('button',{name:en?'Publish to customer':'Publicar al cliente'}).click();
   const publishDialog=page.getByRole('dialog').last();await expect(publishDialog).toContainText(en?'No notification is sent.':'No se envía ninguna notificación.');
   // QA: publishing serves the option photos to the customer without Share with customer, so the dialog says it.
-  await expect(publishDialog).toContainText(en?'even if you have not shared them in Job files':'aunque no las haya compartido en Archivos del trabajo');
+  await expect(publishDialog).toContainText(en?'even if you have not shared them in Job files':'aunque no las haya compartido en Archivos del proyecto');
   await publishDialog.getByRole('button',{name:en?'Publish to customer':'Publicar al cliente'}).click();
   await expect(card.locator('[data-selection-state]')).toHaveAttribute('data-selection-state','pending_client');
   await expect(view.locator('[data-selections-client-off]')).toBeVisible();// section still off in the customer view
@@ -266,7 +266,7 @@ for(const language of ['es','en'] as const)test(`Selections: board, publication,
   let uiItem=(await read(uiWorkId)).items[0];await post({action:'unpublish',actionId:uuid(),workId:uiWorkId,id:uiItem.id,revision:uiItem.revision});
   await section.locator('[data-client-selection-item] [data-selection-option]').first().getByRole('button',{name:en?'Approve this option':'Aprobar esta opción'}).click();
   await customerPage.getByRole('dialog').last().getByRole('button',{name:en?'Approve this option':'Aprobar esta opción'}).click();
-  await expect(section.locator('[data-client-selection-error]')).toContainText(en?'This item changed':'Este ítem cambió');
+  await expect(section.locator('[data-client-selection-error]')).toContainText(en?'This item changed':'Este artículo cambió');
   await expect(section.locator('[data-client-selection-item]')).toHaveCount(0);await expect(section).toContainText(en?'There are no selections to review yet.':'Todavía no hay selecciones para revisar.');
   uiItem=(await read(uiWorkId)).items[0];expect(uiItem).toMatchObject({state:'draft',approvedOptionId:null});
   await post({action:'publish',actionId:uuid(),workId:uiWorkId,id:uiItem.id,revision:uiItem.revision});

@@ -47,7 +47,7 @@ test('Pro navigation: standard panel plus everyday destinations, optional tools 
   // Independent Pro space: own header with h1 «Inicio» instead of the navbar section title.
   await expect(page.locator('[data-pro-tools]')).toBeVisible();await expect(proSpaceTitle(page)).toHaveText('Inicio');await expect(proHubButton(page,'Preparar visitas')).toBeVisible();await expect(page.locator('[data-visit-preparation-settings]')).toHaveCount(0);await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('pro-tools.png'),fullPage:true});
   // The Pro space titles «Gastos» as «Gastos» (pro-space.tsx labels).
-  for(const [label,tab,title] of [['Productos y servicios','pro_inventory','Productos y servicios'],['Gastos','pro_expenses','Gastos'],['Pagos','pro_payments','Pagos'],['Borradores de facturación','pro_billing','Borradores de facturación']]){
+  for(const [label,tab,title] of [['Productos y servicios','pro_inventory','Productos y servicios'],['Gastos','pro_expenses','Gastos'],['Pagos','pro_payments','Pagos'],['Facturación','pro_billing','Facturación']]){
    /* A click before hydration is lost: retry it until the section opens. */await expect(async()=>{if(proSpaceUrl(tab).test(page.url()))return;await proHubButton(page,label).click({timeout:10000});await expect(page).toHaveURL(proSpaceUrl(tab),{timeout:5000});}).toPass({timeout:60000});
    await expect(proSpaceTitle(page)).toHaveText(title);await expectNoHorizontalOverflow(page);
    await expect(page.getByRole('button',{name:'Volver a herramientas',exact:true})).toHaveCount(0);await proSpaceBack(page);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await expect(proSpaceTitle(page)).toHaveText('Inicio');
@@ -61,7 +61,7 @@ test('Pro navigation: standard panel plus everyday destinations, optional tools 
   // global navbar bell, matching main's lg:flex NotificationBell contract.
   const sectionBellCount=(page.viewportSize()?.width??0)>=1024?1:0;
   const bell=page.getByRole('banner').getByRole('button',{name:'Notificaciones',exact:true});
-  for(const [tab,title] of [['sent_projects','Mis solicitudes'],['jobs','Empleos'],['offers','Promociones'],['pro_agenda','Citas'],['pro_clients','Clientes'],['pro_quotes','Cotizaciones'],['pro_inventory','Productos y servicios'],['pro_expenses','Gastos'],['pro_payments','Pagos'],['pro_billing','Borradores de facturación']]){
+  for(const [tab,title] of [['sent_projects','Mis solicitudes'],['jobs','Empleos'],['offers','Promociones'],['pro_agenda','Citas'],['pro_clients','Clientes'],['pro_quotes','Cotizaciones'],['pro_inventory','Productos y servicios'],['pro_expenses','Gastos'],['pro_payments','Pagos'],['pro_billing','Facturación']]){
    await gotoOK(page,'/es/dashboard/profesional?tab='+tab);await expect(sectionTitle(title)).toBeVisible();await expect(bell).toHaveCount(sectionBellCount);
    const primaryLabels:Record<string,string>={pro_agenda:'Nueva cita',pro_clients:'Nuevo cliente',pro_inventory:'Nuevo producto o servicio',pro_quotes:'Nueva cotización',pro_expenses:'Nuevo gasto',pro_billing:'Nuevo borrador'};
    if(primaryLabels[tab])await expect(page.getByRole('button',{name:primaryLabels[tab],exact:true})).toBeEnabled();

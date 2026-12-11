@@ -202,7 +202,7 @@ for(const language of ['es','en'] as const)test(`Purchase orders: numbering, lin
   let failFirst=true;
   await page.route('**/api/pro/purchase-orders?**',async route=>{if(failFirst&&route.request().method()==='GET'&&!route.request().url().includes('view=')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'orders'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const finance=nav.locator(`[data-job-workspace-group="${en?'Finance':'Finanzas'}"]`);
   await expect(finance.getByRole('button',{name:en?'Purchase orders':'Órdenes de compra',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-purchase-orders-load-error]');await expect(loadError).toBeVisible({timeout:60000});

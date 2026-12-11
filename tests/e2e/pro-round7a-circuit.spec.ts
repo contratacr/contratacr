@@ -91,7 +91,7 @@ for(const language of ['es','en'] as const)test(`Round 7A: quote → job → cus
   await expect(detail).toContainText(en?'Accepted':'Aceptada',{timeout:90000});
   // (3/8) Already linked: no «join the job» prompt, only «open the job».
   const consent=clientPage.locator('[data-project-link-consent]');await expect(consent).toBeVisible({timeout:60000});
-  await expect(consent.locator('[data-project-link-consent-check]')).toHaveCount(0);await expect(consent).toContainText(en?'You joined this job.':'Ya se unió a este trabajo.');
+  await expect(consent.locator('[data-project-link-consent-check]')).toHaveCount(0);await expect(consent).toContainText(en?'You joined this job.':'Ya se unió a este proyecto.');
   await consent.scrollIntoViewIfNeeded();await shot(clientPage,`r7a-client-accepted-${language}`,project);
 
   // (3) Acceptance drives the job: agreed amount, phase, next step, customer card, lead/billing lines.

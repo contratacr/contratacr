@@ -18,7 +18,7 @@ const label=(language:string)=>language+randomBytes(3).toString('hex');
  * «Could not verify Pro access» with Retry (existing behavior) — retry once, as a user would. */
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
- const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
+ const failed=page.getByText(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.');
  const ready=page.locator('[data-independent-pro]');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
@@ -53,7 +53,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   await shot(page,`r7b-reports-jobs-${language}`,project);
   const [download]=await Promise.all([page.waitForEvent('download'),reports.locator('[data-pro-report-export]').click()]);
   expect(download.suggestedFilename()).toMatch(/^reporte-trabajos-\d{4}-\d{2}-\d{2}\.csv$/);
-  const csv=readFileSync(await download.path(),'utf8');expect(csv.charCodeAt(0)).toBe(0xfeff);expect(csv).toContain(tr('Trabajo,Cliente,Etapa','Job,Customer,Stage'));expect(csv).toContain('100000.00');
+  const csv=readFileSync(await download.path(),'utf8');expect(csv.charCodeAt(0)).toBe(0xfeff);expect(csv).toContain(tr('Proyecto,Cliente,Etapa','Job,Customer,Stage'));expect(csv).toContain('100000.00');
   expect(proCsv([['=1+1','a,b']])).toBe("﻿'=1+1,\"a,b\"\r\n");
 
   // (2) Hub → Statistics → Team: Team stays inside the Pro shell (header + side menu).

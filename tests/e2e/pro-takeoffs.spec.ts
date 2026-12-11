@@ -166,7 +166,7 @@ for(const language of ['es','en'] as const)test(`Plan measurements: plans, scale
   let failFirst=true;
   await page.route('**/api/pro/takeoffs?**',async route=>{const url=new URL(route.request().url());if(failFirst&&route.request().method()==='GET'&&url.searchParams.has('workId')){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'takeoffs'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const planningGroup=nav.locator('[data-job-workspace-group]').nth(1);await expect(planningGroup).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
   await expect(planningGroup.getByRole('button',{name:en?'Measurements':'Mediciones',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-takeoffs-load-error]');await expect(loadError).toBeVisible({timeout:60000});await loadError.getByRole('button',{name:en?'Retry':'Reintentar'}).click();

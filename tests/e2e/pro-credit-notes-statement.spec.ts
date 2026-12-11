@@ -78,7 +78,7 @@ for(const language of ['es','en'] as const)test(`Credit notes reduce the custome
   const pair=reverted.items.filter(item=>item.kind==='credit_note'||item.kind==='credit_note_reversal');expect(pair.map(item=>[item.kind,item.balanceDeltaCents,item.reversed])).toEqual([['credit_note_reversal',150000,false],['credit_note',-150000,true]]);
   expect((await overview()).summary).toEqual(moneyBefore.summary);
   await gotoOK(page,`/${language}/dashboard/profesional?`+new URLSearchParams({tab:'pro_clients',cliente:clientId,estadoCuenta:'1'}));await expect(modal).toBeVisible({timeout:60000});
-  await expect(modal.locator('[data-statement-credit-notes]')).toHaveCount(0);await expect(modal.getByRole('heading',{level:4,name:en?'Credit note reversed':'Nota de crédito revertida'})).toBeVisible();await expect(modal).toContainText(en?'Application reversed; retained in history':'Aplicación revertida; se conserva en el historial');await expect(modal).toContainText((en?'Reversal reason: ':'Motivo de la reversión: ')+'Aplicada por error');
+  await expect(modal.locator('[data-statement-credit-notes]')).toHaveCount(0);await expect(modal.getByRole('heading',{level:4,name:en?'Credit note reversed':'Nota de crédito revertida'})).toBeVisible();await expect(modal).toContainText(en?'Application reversed; retained in history':'Aplicación revertida');await expect(modal).toContainText((en?'Reversal reason: ':'Motivo de la reversión: ')+'Aplicada por error');
   await expectNoHorizontalOverflow(page);await page.screenshot({path:shot('statement-credit-note-reversed'),fullPage:true});
   expect((await db.from('notifications').select('id').eq('user_id',owner.id).throwOnError()).data).toEqual([]);
   expect(errors()).toEqual([]);

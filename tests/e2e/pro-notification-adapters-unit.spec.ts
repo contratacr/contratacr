@@ -46,7 +46,7 @@ test('schedule save schema rejects equal quiet hours and unknown fields',()=>{
 test('task CSV: bilingual header, escaping and formula neutralisation',()=>{
  const rows=[{title:'=SUM(A1)',job:'Cocina; "norte"',customer:'Ana',dueDate:'2026-12-01',status:'open' as const,assignee:'',phase:'Obra gris',plannedStart:'2026-11-25',plannedEnd:'2026-11-30'}];
  const es=taskRowsCsv(rows,false),en=taskRowsCsv(rows,true);
- expect(es.startsWith('﻿Tarea;Trabajo;Cliente;Fecha límite;Estado;Responsable;Fase;Inicio previsto;Fin previsto\r\n')).toBe(true);
+ expect(es.startsWith('﻿Tarea;Proyecto;Cliente;Fecha límite;Estado;Responsable;Fase;Inicio previsto;Fin previsto\r\n')).toBe(true);
  expect(en.split('\r\n')[0]).toBe('﻿Task;Job;Customer;Due date;Status;Assignee;Phase;Planned start;Planned end');
  expect(es).toContain("\r\n'=SUM(A1);");
  expect(es).toContain('"Cocina; ""norte"""');expect(es).toContain(';Pendiente;');expect(en).toContain(';Pending;');

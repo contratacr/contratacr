@@ -8,9 +8,9 @@ import {gotoOK,expectNoHorizontalOverflow} from './helpers';
 
 type Language='es'|'en';
 const copyFor=(language:Language)=>language==='en'?{
- prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete job',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',
+ prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',
 }: {
- prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar trabajo',finishTitle:'¿Finalizar este trabajo?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',
+ prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar proyecto',finishTitle:'¿Finalizar este proyecto?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',
 };
 
 function deviceFor(testInfo:TestInfo){const {viewport,isMobile,hasTouch,userAgent,deviceScaleFactor}=testInfo.project.use;return {viewport,isMobile,hasTouch,userAgent,deviceScaleFactor};}
@@ -129,7 +129,7 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   expect(await(await page.request.get(accountUrl)).json()).toEqual(derivedAccount);
   expect((await f.db.from('pro_client_entries').select('*').eq('user_id',f.owner.id).throwOnError()).data).toEqual([]);
   await requestDialog().getByRole('button',{name:appointment.work,exact:true}).click();const job=page.getByRole('dialog',{name:f.service,exact:true});
-  const workNavigation=job.getByRole('navigation',{name:language==='en'?'Job workspace':'Gestión del trabajo',exact:true});await workNavigation.getByRole('button',{name:language==='en'?'Changes':'Extras y cambios',exact:true}).click();
+  const workNavigation=job.getByRole('navigation',{name:language==='en'?'Job workspace':'Gestión del proyecto',exact:true});await workNavigation.getByRole('button',{name:language==='en'?'Changes':'Extras y cambios',exact:true}).click();
   const agreement=job.locator('[data-work-changes]');await expect(agreement.locator('dl > div').filter({has:page.getByText(language==='en'?'Agreed amount':'Importe acordado',{exact:true})}).locator('dd')).toContainText(/12[.,]500/);
   await expect(agreement).not.toContainText(language==='en'?'Not set':'Sin definir');
   await workNavigation.getByRole('button',{name:language==='en'?'Overview':'Resumen',exact:true}).click();

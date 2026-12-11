@@ -126,7 +126,7 @@ for(const language of ['es','en'] as const)test(`Allowances: planned vs. chosen,
   let failFirst=true;
   await page.route('**/api/pro/allowances?**',async route=>{if(failFirst&&route.request().method()==='GET'){failFirst=false;return route.fulfill({status:503,json:{error:'LOCAL failure'}});}return route.continue();});
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:uiWorkId,vistaTrabajo:'allowances'}));
-  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del trabajo'});await expect(nav).toBeVisible({timeout:60000});
+  const nav=page.getByRole('navigation',{name:en?'Job workspace':'Gestión del proyecto'});await expect(nav).toBeVisible({timeout:60000});
   const planningGroup=nav.locator('[data-job-workspace-group]').nth(1);await expect(planningGroup).toHaveAttribute('data-job-workspace-group',en?'Planning':'Planificación');
   await expect(planningGroup.getByRole('button',{name:en?'Allowances':'Montos previstos',exact:true})).toHaveAttribute('aria-current','page');
   const loadError=page.locator('[data-allowances-load-error]');await expect(loadError).toBeVisible({timeout:60000});

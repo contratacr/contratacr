@@ -28,7 +28,7 @@ for(const language of ['es','en'] as const)test(`Task center export: selected ta
   const text=await readFile((await csv.path())!,'utf8');
   expect(text.charCodeAt(0)).toBe(0xfeff);
   const lines=text.slice(1).trim().split('\r\n');
-  expect(lines[0]).toBe(en?'Task;Job;Customer;Due date;Status;Assignee;Phase;Planned start;Planned end':'Tarea;Trabajo;Cliente;Fecha límite;Estado;Responsable;Fase;Inicio previsto;Fin previsto');
+  expect(lines[0]).toBe(en?'Task;Job;Customer;Due date;Status;Assignee;Phase;Planned start;Planned end':'Tarea;Proyecto;Cliente;Fecha límite;Estado;Responsable;Fase;Inicio previsto;Fin previsto');
   expect(lines).toHaveLength(3);expect(text).not.toContain('EXPORT_SKIPPED');
   expect(lines.find(l=>l.startsWith('EXPORT_A'))).toContain(';2030-03-11;'+(en?'Pending':'Pendiente')+';Ana;');
   expect(lines.some(l=>l.startsWith(`"'=HYPERLINK(""x"") ${tag}"`))).toBe(true);// neutralised and quoted
