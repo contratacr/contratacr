@@ -227,8 +227,8 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // Each group keeps its usefulness rule (openNowUseful, MIN_VALUE_PLACES…): a group without data is not offered.
  const hours=openNowUseful(stats)||on('openNow')||on('open24h')?[
   {key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')},
-  // One hours check (owner 2026-12-10). «24 horas» only shows if it came in the address, so it can be removed.
-  ...(on('open24h')?[{key:'open-24h',label:t('Abierto 24 horas','Open 24 hours'),href:link({open24h:undefined}),active:true}]:[])]:[];
+  // Two different needs (owner 2026-12-10): open at this moment, or open any time of day or night.
+  {key:'open-24h',label:t('Abierto 24/7','Open 24/7'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[];
  const PANEL_ORDER=['sort','hours','distance','kind','price-level','rating','brand','cuisine','province','options'];
  const panelGroups:PanelGroup[]=[
   ...menus.filter(m=>m.key!=='province'||m.active).map(m=>({key:m.key,title:groupTitles[m.key]??(m.key==='province'?t('Provincia','Province'):m.label),menu:m})),

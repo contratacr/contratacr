@@ -1482,4 +1482,4 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Filtros: marcar es inmediato
 - Al tocar un filtro el check sale al instante, y tocar varios seguidos los deja todos marcados.
-- Horario queda con un solo check, «Abierto ahora».
+- Horario tiene dos checks: «Abierto ahora» y «Abierto 24/7».
