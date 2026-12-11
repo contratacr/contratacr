@@ -1897,3 +1897,11 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Salir sin rojo (2026-12-11)
 - «Salir» usa el mismo icono mejorado azul que las demás filas (menú de la cuenta y pantalla Yo). El rojo queda para borrar.
+## Pantallas con sesión: computadora igual que el teléfono (2026-12-11)
+- [ ] Mi perfil (profesional y cliente), en computadora y en el teléfono: la lista son filas-tarjeta con flecha (sin lápices ni descripciones) y título «Mi perfil». Al tocar una, la sección queda sola; en computadora con «← nombre de la sección» arriba, que vuelve a la lista. Una sola abierta a la vez. Probar Datos básicos, Horario de atención (con Fechas especiales), Privacidad y Cuenta y seguridad, y que el aviso de cambios sin guardar siga saliendo al volver con cambios.
+- [ ] Mi panel › Notificaciones en computadora: un solo título «Notificaciones» y sin tarjeta dentro de la tarjeta.
+- [ ] «Salir» debajo del menú lateral de Mi panel en computadora (cierra sesión y lleva al inicio), igual que debajo de la lista del teléfono.
+- [ ] Publicar promoción en computadora: flecha y título como en Publicar empleo, sin la barra con «Volver a promociones».
+- [ ] Textos: «Describa la oportunidad…» en Publicar empleo; «Nombre comercial o de su negocio» al registrarse como profesional.
+- [ ] Primer ingreso (/onboarding) y /registro: tarjetas sin la flecha que solo salía en computadora; en el paso «¿Cómo ofrece sus servicios?» la computadora muestra «← Ofrezco servicios» como la barra del teléfono.
+- [ ] /registro/cliente con sesión, en computadora: se ve el título «Crear cuenta de cliente» (antes no salía).

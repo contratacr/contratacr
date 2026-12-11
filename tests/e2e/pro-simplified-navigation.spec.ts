@@ -38,7 +38,8 @@ test('Pro navigation: standard panel plus everyday destinations, optional tools 
   for(const [tab,label] of [['pro_agenda','Citas'],['pro_tools','ContrataCR Pro']]){
    const entry=page.getByTestId('panel-tab-'+tab).filter({visible:true});await expect(entry).toHaveCount(1);await expect(entry).toHaveText(label);
   }
-  await expect(page.getByTestId('panel-tab-home').filter({visible:true})).toHaveCount((page.viewportSize()?.width??0)<640?0:1);
+  // No «Inicio» row at any width (owner 2026-12-11): on the phone the list is the home; on a computer it opened an empty area.
+  await expect(page.getByTestId('panel-tab-home').filter({visible:true})).toHaveCount(0);
   for(const tab of ['sent_projects','jobs','offers','profile','saved','soporte'])await expect(page.getByTestId('panel-tab-'+tab).filter({visible:true})).toHaveCount(1);
   for(const tab of ['pro_inventory','pro_expenses','pro_payments','pro_billing'])await expect(page.getByTestId('panel-tab-'+tab)).toHaveCount(0);
   const identity=page.locator('[data-dashboard-identity-card]');await expect(identity).toBeVisible();await expect(identity).toContainText('Navegación Pro local');const mobile=(page.viewportSize()?.width??0)<640;await expect(page.getByTestId(mobile?'dashboard-mobile-view-profile':'panel-ver-perfil')).toBeVisible();await expect(page.getByTestId(mobile?'dashboard-mobile-share-profile':'panel-compartir-perfil')).toBeVisible();

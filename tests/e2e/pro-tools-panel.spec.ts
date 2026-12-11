@@ -143,9 +143,13 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
   let actor:DisposableAccount|undefined;
   try{
    actor=await createDisposableAccount({prefix:'lists-panel'});await login(context,actor);
-   // Panel menu: Mis reservas is a row right after Guardados; the drawer does not repeat panel items.
+   // Panel menu: a new account has no reservations, so «Mis reservas» is not in the menu (owner 2026-12-11);
+   // its old link still opens the section with the empty state that explains what it is for.
    await page.goto(origin+'/dashboard/profesional');
-   await expect(page.locator('[data-testid="panel-tab-mis_reservas"]').filter({visible:true})).toBeVisible();
+   await expect(page.locator('[data-testid="panel-tab-saved"]').filter({visible:true})).toBeVisible();
+   await expect(page.locator('[data-testid="panel-tab-mis_reservas"]').filter({visible:true})).toHaveCount(0);
+   await page.goto(origin+'/dashboard/profesional?tab=mis_reservas');
+   await expect(page.locator('[data-panel-reservations]').getByText('Reservas de mesa y listas de espera que hizo en restaurantes de ContrataCR.',{exact:true})).toBeVisible();
    await page.goto(origin+'/');
    await page.getByRole('button',{name:/menú|menu/i}).first().click();
    const drawer=page.locator('[data-menu-cortina], [role="dialog"]').filter({visible:true}).first();
@@ -173,7 +177,7 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    // /mis-reservas → its panel section.
    await page.goto(origin+'/mis-reservas');
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=mis_reservas$/);
-   await expect(page.locator('[data-panel-reservations] [data-my-reservations-empty]')).toBeVisible({timeout:30_000});
+   await expect(page.locator('[data-panel-reservations][data-my-reservations-empty]')).toBeVisible({timeout:30_000});
    await expect(barTitle(page)).toHaveText('Mis reservas');
    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth)).toBe(true);
    await page.screenshot({path:join(out,'panel-mis-reservas-390.png'),fullPage:true});

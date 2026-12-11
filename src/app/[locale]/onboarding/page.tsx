@@ -11,7 +11,7 @@ import { useSearchParams } from "next/navigation";
 import { abrirPasoProfesional, cerrarPasoProfesional } from "@/lib/navigation/paso-profesional";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useLocale, useTranslations } from "next-intl";
-import { UserRoundSearch, BriefcaseBusiness, ArrowRight, UserRound, ChevronLeft, HardHat, Store } from "lucide-react";
+import { UserRoundSearch, BriefcaseBusiness, ArrowLeft, UserRound, HardHat, Store } from "lucide-react";
 import { useSiteFeatures } from "@/components/site-features";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -223,8 +223,10 @@ export default function OnboardingPage() {
           {directoryOn && proStep ? (
           <div data-onboarding-pro-kind>
             <div className="mb-4 text-center">
-              <button type="button" onClick={cerrarPaso} disabled={!!selecting} data-onboarding-kind-back className="hidden lg:inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-[#009FD9] hover:underline">
-                <ChevronLeft className="h-4 w-4" aria-hidden />{tc("back")}
+              {/* En computadora no hay barra de trámite: la misma flecha y el mismo
+                  nombre que el teléfono muestra arriba («← Ofrezco servicios»). */}
+              <button type="button" onClick={cerrarPaso} disabled={!!selecting} data-onboarding-kind-back aria-label={tc("back")} className="hidden lg:inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-base font-bold text-[#162543] transition-colors hover:bg-[#f1f9fc]">
+                <ArrowLeft className="h-5 w-5" aria-hidden />{tc("proTitle")}
               </button>
               <h2 ref={kindHeading} tabIndex={-1} data-pro-kind-heading className="mt-1 text-xl font-bold text-[#162543] outline-none">{tc("proKindTitle")}</h2>
             </div>
@@ -239,7 +241,6 @@ export default function OnboardingPage() {
                   </span>
                   <span className="mt-4 block text-center text-[17px] font-bold leading-tight text-[#162543] sm:text-[22px]">
                     {title}
-                    <ArrowRight className="ccr-tarjeta-rol-flecha ml-1.5 hidden h-6 w-6 align-[-4px] sm:inline-block" strokeWidth={2.4} />
                   </span>
                   <span className="mt-1 block text-center text-[13px] font-semibold text-[#009FD9] sm:text-[15px]">{role}</span>
                 </button>
@@ -265,7 +266,6 @@ export default function OnboardingPage() {
               </span>
               <span className="mt-4 block text-center text-[17px] font-bold leading-tight text-[#162543] sm:text-[22px]">
                 {tc("clientTitle")}
-                <ArrowRight className="ccr-tarjeta-rol-flecha ml-1.5 hidden h-6 w-6 align-[-4px] sm:inline-block" strokeWidth={2.4} />
               </span>
               <span className="mt-1 block text-center text-[13px] font-semibold text-[#009FD9] sm:text-[15px]">{tc("clientRole")}</span>
             </button>
@@ -285,7 +285,6 @@ export default function OnboardingPage() {
               </span>
               <span className="mt-4 block text-center text-[17px] font-bold leading-tight text-[#162543] sm:text-[22px]">
                 {tc("proTitle")}
-                <ArrowRight className="ccr-tarjeta-rol-flecha ml-1.5 hidden h-6 w-6 align-[-4px] sm:inline-block" strokeWidth={2.4} />
               </span>
               <span className="mt-1 block text-center text-[13px] font-semibold text-[#009FD9] sm:text-[15px]">{tc("proRole")}</span>
             </button>

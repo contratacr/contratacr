@@ -264,9 +264,11 @@ export default function RegisterClientPage() {
             {/* Sin icono arriba: el formulario del profesional tampoco lo lleva
                 (ahí manda el indicador de pasos), y el símbolo repetía el de la
                 tarjeta que la persona acaba de tocar. */}
-            {/* Con sesión el título va en la cabecera; aquí solo el apoyo. */}
+            {/* En el teléfono el título va en la cabecera; en computadora la
+                cabecera de trámite no existe (va la barra del sitio), así que
+                aquí, con o sin sesión. Antes con sesión no salía en ningún lado. */}
             <div className="text-center mb-6">
-              {!user && <h1 className="text-2xl font-bold text-[#162543] max-lg:sr-only">{t("title")}</h1>}
+              <h1 className="text-2xl font-bold text-[#162543] max-lg:sr-only">{t("title")}</h1>
               <p className="text-sm text-[#6b7280] mt-1">{t("subtitle")}</p>
             </div>
 

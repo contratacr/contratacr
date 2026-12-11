@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
+import { CalendarCheck } from "lucide-react";
 import { useLocale } from "next-intl";
-import { PanelListSkeleton } from "@/components/ui/content-loading";
+import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
 import { MyListsTabs, type ListSuggestion } from "@/components/directory/my-lists-tabs";
 import { MyReservationsList } from "@/components/directory/my-reservations-list";
 import { SavedListingsSection } from "@/components/directory/saved-listings-section";
@@ -44,6 +45,11 @@ export function PanelMisListas() {
   );
 }
 
+const EXPLICACION_RESERVAS = {
+  es: "Reservas de mesa y listas de espera que hizo en restaurantes de ContrataCR.",
+  en: "Table reservations and waitlist entries you made at restaurants on ContrataCR.",
+};
+
 export function PanelMisReservas() {
   const locale = useLocale();
   const en = locale === "en";
@@ -51,11 +57,51 @@ export function PanelMisReservas() {
     const v = j as { items?: MyReservationRow[] } | null;
     return Array.isArray(v?.items) ? v.items : null;
   });
+  // Sin reservas (un enlace viejo a ?tab=mis_reservas): el vacío del app con la
+  // frase que dice para qué es, no un «Todavía no tiene reservas» suelto.
+  if (carga.estado === "listo" && carga.datos.length === 0) {
+    return (
+      <div data-my-reservations data-panel-reservations data-my-reservations-empty className="text-[#162543]">
+        <PanelEmptyState icon={CalendarCheck} title={en ? "You have no reservations yet" : "Todavía no tiene reservas"} description={en ? EXPLICACION_RESERVAS.en : EXPLICACION_RESERVAS.es} />
+      </div>
+    );
+  }
   return (
     <div data-my-reservations data-panel-reservations className="space-y-4 text-[#162543]">
-      <p className="text-[15px] text-slate-700">{en ? "Table reservations and waitlist entries you made with your account. Open one to see its status or cancel it." : "Reservas de mesa y listas de espera que pidió con su cuenta. Abra una para ver su estado o cancelarla."}</p>
+      <p className="text-[15px] text-slate-700">{en ? EXPLICACION_RESERVAS.en : EXPLICACION_RESERVAS.es}</p>
       {carga.estado === "cargando" ? <PanelListSkeleton rows={2} /> : <MyReservationsList rows={carga.estado === "listo" ? carga.datos : null} failed={carga.estado === "error"} en={en} />}
     </div>
   );
+}
+
+/**
+ * ¿Tiene esta cuenta alguna reserva o lista de espera? «Mis reservas» solo sale
+ * en el menú del panel cuando sí (Isaac, 2026-12-11: vacía no se entendía para
+ * qué era). La respuesta se guarda en el navegador y se lee antes de pintar, así
+ * que la fila no aparece y desaparece en cada visita; la consulta se repite
+ * detrás para la próxima vez y solo cambia algo si la cuenta cambió.
+ */
+export function useTieneReservas(userId: string | null | undefined, activo: boolean): boolean {
+  const [tiene, setTiene] = useState(false);
+  const clave = userId ? `ccr:tiene-reservas:${userId}` : null;
+  useLayoutEffect(() => {
+    if (!clave) return;
+    try { setTiene(window.localStorage.getItem(clave) === "1"); } catch { /* sin almacenamiento */ }
+  }, [clave]);
+  useEffect(() => {
+    if (!clave || !activo) return;
+    let vivo = true;
+    fetch("/api/mis-reservas?locale=es", { cache: "no-store" })
+      .then(async (r) => (r.ok ? ((await r.json().catch(() => null)) as { items?: unknown[] } | null) : null))
+      .then((j) => {
+        if (!vivo || !Array.isArray(j?.items)) return;
+        const si = j.items.length > 0;
+        try { window.localStorage.setItem(clave, si ? "1" : "0"); } catch { /* sin almacenamiento */ }
+        setTiene(si);
+      })
+      .catch(() => {});
+    return () => { vivo = false; };
+  }, [clave, activo]);
+  return tiene;
 }
 

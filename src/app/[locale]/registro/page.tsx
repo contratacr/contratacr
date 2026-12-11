@@ -5,7 +5,7 @@ import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { abrirPasoProfesional, cerrarPasoProfesional } from "@/lib/navigation/paso-profesional";
-import { UserRoundSearch, BriefcaseBusiness, ArrowRight, ChevronLeft, HardHat, Store } from "lucide-react";
+import { UserRoundSearch, BriefcaseBusiness, ChevronLeft, HardHat, Store } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { CabeceraDeEntrada } from "@/components/auth/cabecera-de-entrada";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
@@ -70,7 +70,6 @@ export default function RegisterPage() {
                   </span>
                   <span className="mt-4 block text-center text-[17px] font-bold leading-tight text-[#162543] sm:text-[22px]">
                     {title}
-                    <ArrowRight className="ccr-tarjeta-rol-flecha ml-1.5 hidden h-6 w-6 align-[-4px] sm:inline-block" strokeWidth={2.4} />
                   </span>
                   <span className="mt-1 block text-center text-[13px] font-semibold text-[#009FD9] sm:text-[15px]">{role}</span>
                 </Link>
@@ -96,7 +95,6 @@ export default function RegisterPage() {
           iba sola a una segunda línea y la tarjeta ya se ve pulsable. */}
       <span className="mt-4 block text-center text-[17px] font-bold leading-tight text-[#162543] sm:text-[22px]">
         {t("proTitle")}
-        <ArrowRight className="ccr-tarjeta-rol-flecha ml-1.5 hidden h-6 w-6 align-[-4px] sm:inline-block" strokeWidth={2.4} />
       </span>
       <span className="mt-1 block text-center text-[13px] font-semibold text-[#009FD9] sm:text-[15px]">{t("proRole")}</span>
     </>
@@ -144,7 +142,6 @@ export default function RegisterPage() {
               </span>
               <span className="mt-4 block text-center text-[17px] font-bold leading-tight text-[#162543] sm:text-[22px]">
                 {t("clientTitle")}
-                <ArrowRight className="ccr-tarjeta-rol-flecha ml-1.5 hidden h-6 w-6 align-[-4px] sm:inline-block" strokeWidth={2.4} />
               </span>
               <span className="mt-1 block text-center text-[13px] font-semibold text-[#009FD9] sm:text-[15px]">{t("clientRole")}</span>
             </Link>

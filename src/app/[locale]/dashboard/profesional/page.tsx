@@ -39,7 +39,7 @@ import { SectionBoundary } from "@/components/dashboard/section-boundary";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { Herramientas } from "@/components/dashboard/herramientas";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
-import { PanelMisListas, PanelMisReservas } from "@/components/dashboard/panel-directorio";
+import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
 import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
@@ -568,6 +568,7 @@ export default function DashboardPage() {
   const {enabled:proEnabled,ready:proAccessReady,error:proAccessError,retry:retryProAccess}=useLocalProAccess(user?.id);
   const simpleCopy=useTranslations("ProSimple");
   const directoryOn = useSiteFeatures().directorySections.length > 0;
+  const tieneReservas = useTieneReservas(user?.id, directoryOn);
   // Directory on (owner, 2026-11-27: texts are never cut): titles and row names wrap instead of «…». Production keeps «…».
   const tituloCabecera = directoryOn ? CABECERA_TITULO.replace(/\btruncate\b/, "whitespace-normal break-words") : CABECERA_TITULO;
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
@@ -800,7 +801,10 @@ export default function DashboardPage() {
   // Citas salieron del menú: el panel abre en lo que sí se usa —Oportunidades
   // para el profesional, Mis proyectos para el cliente.
   const proFocused = proEnabled && mode === "offer";
-  const defaultTab: Tab = proEnabled ? "home" : "sent_projects";
+  // En computadora no existe «Inicio»: la portada del panel ES el menú de la
+  // izquierda, y «home» abría un área vacía (Isaac, 2026-12-11: «¿por qué mi
+  // perfil profesional tiene Inicio?»). Se abre la primera sección de verdad.
+  const defaultTab: Tab = proFocused ? "pro_agenda" : "sent_projects";
   const activeTab: Tab = allowedRequestedTab ?? (preferMobileMenuDefault ? "home" : defaultTab);
   useEffect(() => {
     if (reviewShareLinkHandled.current || searchParams.get("share") !== "reviews" || !pro?.slug || mode !== "offer") return;
@@ -972,7 +976,7 @@ export default function DashboardPage() {
       const frame = requestAnimationFrame(() => setMobilePanelOpen(false));
       return () => cancelAnimationFrame(frame);
     }
-    if (!proAccessReady || defaultTab === "home") return;
+    if (!proAccessReady) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
@@ -982,7 +986,7 @@ export default function DashboardPage() {
   useEffect(() => {
     if (requestedTab || activeTab !== "home") return;
     if (typeof window === "undefined" || window.innerWidth < 1024) return;
-    if (!proAccessReady || defaultTab === "home") return;
+    if (!proAccessReady) return;
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
@@ -1872,7 +1876,9 @@ export default function DashboardPage() {
   // notifications and support stay routable from the navbar or direct links
   // instead of competing with the core panel tasks.
   // Directory on: «Mis reservas» goes right after Guardados (the old /mis-reservas page, owner 2026-11-27).
-  const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn ? ["saved", "mis_reservas"] : [tab]);
+  // «Mis reservas» solo con alguna reserva o lista de espera (o si se llegó por su enlace).
+  const conReservas = tieneReservas || activeTab === "mis_reservas";
+  const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn && conReservas ? ["saved", "mis_reservas"] : [tab]);
   const proCoreTabs:Tab[]=["home","pro_agenda"];
   // «ContrataCR Pro» first, right after the panel home (owner 2026-12-10).
   const proRemainingTabs=modeTabs.filter(tab=>!["quotes","statistics","photos","services"].includes(tab)&&!proCoreTabs.includes(tab));
@@ -1920,7 +1926,9 @@ export default function DashboardPage() {
       />
     </Modal>
   ) : null;
-  const desktopSidebarTabs = sidebarTabs.filter((tab) => tab !== "guides");
+  // Sin «Inicio» en el menú de computadora: en el teléfono esa fila no existe
+  // (la lista misma es el inicio) y aquí abría un área vacía.
+  const desktopSidebarTabs = sidebarTabs.filter((tab) => tab !== "guides" && tab !== "home");
   // En el teléfono Guías vuelve a la lista de opciones, al final, junto a
   // Soporte: arriba, como texto bajo el nombre, no se encontraba. En computadora
   // sigue en el renglón del nombre.

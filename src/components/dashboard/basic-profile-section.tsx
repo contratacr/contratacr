@@ -5,14 +5,14 @@ import { AvatarFileInput } from "@/components/ui/avatar-file-input";
 import { irAlInicio } from "@/lib/ir-al-inicio";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { Lock, Camera, X, ChevronDown, ChevronLeft, Pencil, Loader2 } from "lucide-react";
+import { Lock, Camera, X, ChevronRight, ArrowLeft, Loader2 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Link } from "@/i18n/navigation";
 import { detectIdType } from "@/lib/cedula";
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog";
 import { createClient } from "@/lib/supabase/client";
 import type { DashboardProfileData } from "@/lib/dashboard-bootstrap-cache";
-import { PANEL_SECTION_SURFACE, PROFILE_FIELD_GROUPS, PROFILE_SECTION_FOOTER } from "@/components/dashboard/profile-section-layout";
+import { PROFILE_FIELD_GROUPS, PROFILE_SECTION_FOOTER } from "@/components/dashboard/profile-section-layout";
 import { useAuth } from "@/hooks/use-auth";
 import { cn, getInitials } from "@/lib/utils";
 import { PhoneInput, hasPhoneNumber, isPhoneComplete } from "@/components/ui/phone-input";
@@ -42,35 +42,34 @@ function ProfileSection({
   footer,
 }: ExtraProfileSection & { open: boolean; mobileFocused?: boolean; onToggle: (id: string) => void; onActivate?: (id: string) => void }) {
   return (
-    <div id={`sec-${id}`} className={cn("scroll-mt-24", mobileFocused && !open && "max-sm:hidden", open && "max-sm:bg-white")}>
+    // La misma fila que «Mi perfil» del profesional, en todo ancho: tarjeta con
+    // flecha cerrada; abierta, la sección sola con su cabecera de volver (la
+    // cabecera solo en computadora; debajo de 1024 la pone la barra de arriba).
+    <div id={`sec-${id}`} className={cn("scroll-mt-24", mobileFocused && !open && "hidden", open && "bg-white")}>
       <button
         type="button"
         onClick={() => onToggle(id)}
-        // EL COLOR DEL BORDE VA SIEMPRE, ABIERTA O CERRADA.
-        //
-        // Cerrada no se ve, porque el ancho es cero. Pero si el color apareciera
-        // solo al abrir, `transition-colors` lo animaría DESDE el valor por
-        // defecto de Tailwind v4 —`currentColor`, o sea el azul marino del
-        // texto— hasta el gris: medido, el borde nacía en rgb(17,24,39) y
-        // tardaba 136 ms en llegar a rgb(238,242,246). Eso se veía como un
-        // subrayado oscuro que aparece y se borra solo al abrir la sección.
-        // Con el color fijo no hay nada que animar: solo cambia el ancho, y el
-        // ancho no entra en `transition-colors`.
-        className={cn("w-full items-center justify-between gap-3 border-[#eef2f6] px-4 py-4 text-left transition-colors sm:flex sm:px-5", open ? "hidden bg-white sm:flex sm:border-b" : "flex hover:bg-[#fafafa]")}
+        // EL COLOR DEL BORDE VA SIEMPRE, ABIERTA O CERRADA: si apareciera solo
+        // al abrir, `transition-colors` lo animaba desde `currentColor` y se
+        // veía un subrayado oscuro que aparece y se borra solo.
+        className={cn(
+          "w-full items-center gap-3 border-[#eef2f6] text-left transition-colors",
+          open
+            ? "hidden justify-start bg-white px-4 py-3 sm:px-5 lg:flex lg:border-b"
+            : "flex min-h-[60px] justify-between rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 hover:bg-[#f8fbfd]",
+        )}
         aria-expanded={open}
       >
         {open && (
-          <span className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#162543] max-sm:flex" aria-hidden="true">
-            <ChevronLeft className="h-5 w-5" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#009FD9]" aria-hidden="true">
+            <ArrowLeft className="h-5 w-5" />
           </span>
         )}
         <div className="min-w-0">
-          <p className={cn("text-[15px] font-semibold text-[#162543] leading-tight", open && "max-sm:text-base")}>{title}</p>
-          {desc && <p className={cn("text-xs text-[#6b7280] mt-1", open && "max-sm:hidden")}>{desc}</p>}
+          <p className={cn("text-[15px] font-semibold text-[#162543] leading-tight", open && "text-[17px] font-bold")}>{title}</p>
+          {desc && <p className="sr-only">{desc}</p>}
         </div>
-        <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#009FD9]", open && "max-sm:hidden")} aria-hidden="true">
-          {open ? <ChevronDown className="h-[18px] w-[18px] rotate-180" /> : <Pencil className="h-[18px] w-[18px]" />}
-        </span>
+        {!open && <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden="true" />}
       </button>
       {open && (
         <div className="px-4 pb-6 pt-5 sm:px-5 sm:pt-6" onFocusCapture={() => onActivate?.(id)} onPointerDownCapture={() => onActivate?.(id)}>
@@ -131,18 +130,12 @@ export function BasicProfileSection({
   const [openSections, setOpenSections] = useState<Set<string>>(new Set());
   const applySectionToggle = (id: string) =>
     setOpenSections((prev) => {
-      if (typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) {
-        return prev.has(id) ? new Set() : new Set([id]);
-      }
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
+      // Una sección abierta a la vez en todo ancho, como en el teléfono.
+      return prev.has(id) ? new Set() : new Set([id]);
     });
   const toggleSection = (id: string) => {
     const isClosingDirtySection = openSections.has(id) && activeDirtySection === id;
     const isLeavingDirtySection =
-      typeof window !== "undefined" &&
-      window.matchMedia("(max-width: 639px)").matches &&
       !!activeDirtySection &&
       activeDirtySection !== id;
     if (profileDirty && (isClosingDirtySection || isLeavingDirtySection)) {
@@ -343,7 +336,7 @@ export function BasicProfileSection({
   // En el teléfono cada sección es un paso a pantalla completa: se abre desde
   // arriba. Entrar, salir y volver dejaba la pantalla donde estaba.
   useEffect(() => {
-    if (typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches) irAlInicio();
+    if (openSections.size > 0) irAlInicio();
   }, [openSections]);
 
   const mobileSectionFocused = openSections.size > 0;
@@ -375,21 +368,15 @@ export function BasicProfileSection({
           profesional sí puede prescindir del marco en su LISTA del teléfono,
           porque allí cada fila es una tarjeta con su propio borde; acá las filas
           son planas, así que el marco es lo único que las contiene.) */}
-      <div className={PANEL_SECTION_SURFACE}>
       <div className={cn(
-        "divide-y divide-[#eef2f6]",
-        mobileSectionFocused && "max-sm:divide-y-0",
+        mobileSectionFocused
+          ? "overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)]"
+          : "bg-transparent",
       )}>
-      <div className="hidden px-4 pb-4 pt-5 sm:block sm:px-5 sm:pt-6">
-        <div className="min-w-0">
-          <h2 className="text-xl font-bold text-[#162543]">{locale === "en" ? "Profile" : "Perfil"}</h2>
-          <p className="mt-1 text-sm text-[#6b7280]">
-            {locale === "en"
-              ? "Complete your basic information and keep your account up to date."
-              : "Complete su información básica y mantenga su cuenta al día."}
-          </p>
-        </div>
-      </div>
+      <div className={cn(!mobileSectionFocused && "flex flex-col gap-2.5")}>
+      {!mobileSectionFocused && (
+        <h2 className="hidden pb-1.5 text-[19px] font-extrabold leading-6 text-[#162543] lg:block">{locale === "en" ? "My profile" : "Mi perfil"}</h2>
+      )}
       <ProfileSection id="basic" title={t("secBasic")} desc={t("secBasicDesc")} open={openSections.has("basic")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection} footer={makeProfileFooter("basic")}>
       {/* Datos — foto + nombre + teléfono */}
       <div className={PROFILE_FIELD_GROUPS}>

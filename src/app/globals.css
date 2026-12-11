@@ -2140,11 +2140,9 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   color: #162543;
   box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
 }
-.ccr-tarjeta-rol-flecha { transition: transform 0.25s ease; }
-@media (hover: hover) and (pointer: fine) { .ccr-tarjeta-rol:hover .ccr-tarjeta-rol-flecha { transform: translateX(4px); } }
 @media (prefers-reduced-motion: reduce) {
   .ccr-entrada { animation: none; }
-  .ccr-tarjeta-rol, .ccr-tarjeta-rol-mosaico > svg, .ccr-tarjeta-rol-flecha { transition: none; }
+  .ccr-tarjeta-rol, .ccr-tarjeta-rol-mosaico > svg { transition: none; }
 }
 
 /* ---- Permiso de notificaciones (app): hoja desde abajo con la pantalla
