@@ -1,4 +1,4 @@
-import {BarChart3,Bell,Boxes,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Repeat,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
+import {BarChart3,Bell,Boxes,Calculator,CalendarCheck,CalendarClock,CalendarDays,ClipboardList,Clock,CreditCard,FileCheck,FileSignature,FileSpreadsheet,FolderOpen,Globe,GraduationCap,Headset,House,IdCard,Images,Inbox,Layers,LayoutTemplate,LifeBuoy,ListChecks,Mail,MapPinned,Megaphone,MessageSquareText,Palette,Plug,Receipt,ReceiptText,Repeat,Sparkles,Store,Tags,TrendingUp,Truck,UserRound,Users,UtensilsCrossed,Video,Wallet,Workflow,type LucideIcon} from 'lucide-react';
 import {proDirectoryItems,type ProHubItem,type ProPlaceHub} from './hub-sections';
 
 /**
@@ -25,6 +25,8 @@ export function proMenuGroups(en:boolean,placeHub?:ProPlaceHub|null):ProMenuGrou
    {key:'payments',label:l('Pagos','Payments'),tab:'pro_payments',icon:Wallet},
   ]},
   {key:'work',label:l('Trabajo','Work'),items:[
+   // Asistente (2026-12-11): write what happened, it proposes the changes and saves them only after «Confirmar».
+   {key:'assistant',label:l('Asistente','Assistant'),tab:'',href:(en?'/en':'')+'/dashboard/pro/asistente',icon:Sparkles},
    {key:'projects',label:l('Proyectos','Projects'),tab:'pro_projects',icon:ClipboardList},
    {key:'tasks',label:l('Tareas','Tasks'),tab:'pro_tasks',icon:ListChecks},
    {key:'hours',label:l('Horas','Timesheets'),tab:'pro_hours',icon:Clock},
