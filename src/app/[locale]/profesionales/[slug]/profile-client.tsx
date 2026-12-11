@@ -1,4 +1,6 @@
 "use client";
+import { ContactButton } from "@/components/professionals/contact-button";
+import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { useSiteFeatures } from "@/components/site-features";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
@@ -911,6 +913,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     </ProfileQuickActions>
   ) : null;
 
+  const puedeLlamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
+  const tieneWhatsapp = (professional.whatsapp ?? "").replace(/\D/g, "").length > 0;
+  /** A contact button drawn as a row of the list. */
+  const FILA_DE_CONTACTO = cn(INFO_ROW, "!h-auto !min-h-14 !justify-start !gap-3.5 !rounded-none !border-0 !bg-transparent !px-0 !text-[15px] !font-semibold !text-[#162543] !shadow-none [&>svg]:!h-5 [&>svg]:!w-5 [&>svg]:!text-[#007fae]");
+
   // «Información», phones and the one-page profile: description and facts → Ubicación → Horario → Contacto.
   const informacionUnaPagina = () => {
     const ids = professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [];
@@ -967,10 +974,15 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             <ProfileHoursBlock hours={horario.hours} renderedAt={horario.renderedAt} />
           </section>
         )}
-        {redesDelProfesional.length > 0 && (
+        {/* Like Yelp (owner 2026-12-10): Llamar and WhatsApp first, then web and networks. The number is not printed:
+            many are personal, and the tap goes through the same buttons that register the contact. */}
+        {(redesDelProfesional.length > 0 || puedeLlamar || tieneWhatsapp) && (
           <section id="perfil-contacto-redes" className="scroll-mt-32 lg:hidden" data-profile-contact>
             <h2 className={cn(PROFILE_H2, "mb-2")}>{enLocale ? "Contact" : "Contacto"}</h2>
-            <ContactRows rows={redesDelProfesional.map(({ k, href, Icon }) => ({
+            <ContactRows lead={<>
+              {puedeLlamar && <li data-profile-contact-call><ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Call" : "Llamar"} className={FILA_DE_CONTACTO} /></li>}
+              {tieneWhatsapp && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={FILA_DE_CONTACTO} /></li>}
+            </>} rows={redesDelProfesional.map(({ k, href, Icon }) => ({
               key: k,
               label: k === "website" ? (enLocale ? "Website" : "Sitio web") : ({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k,
               href: href as string,

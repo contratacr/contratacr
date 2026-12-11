@@ -1567,3 +1567,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Teléfono y WhatsApp en «Contacto» (negocios)
 - En teléfono, «Contacto» del negocio muestra el número de teléfono y el de WhatsApp, además de la web y las redes.
+
+## 2026-12-10 · Llamar y WhatsApp en «Contacto» (profesionales)
+- En el perfil profesional, «Contacto» tiene Llamar y WhatsApp antes de la web y las redes (sin mostrar el número).
