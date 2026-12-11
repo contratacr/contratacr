@@ -30,7 +30,7 @@ export const CHAINS=[
  {id:'western-union',qid:'Q861042',v:['banking'],names:['western union']},
  // Supermarkets and convenience
  {id:'pali',qid:'Q1064887',ownSiteOnly:true /* its Commons file is Walmart's corporate logo */,site:'pali.co.cr',v:['grocery','convenience','retail'],names:['pali']},
- {id:'maxi-pali',image:'https://bodegacr.vtexassets.com/assets/vtex.file-manager-graphql/images/a0702460-0ef6-4229-a043-205b7e14d9b1___e839333af8652e1fb779b647b5e69d82.svg',qid:'Q3365858',site:'maxipali.co.cr',v:['grocery','convenience','retail'],names:['maxi pali','maxipali']},
+ {id:'maxi-pali',image:'https://www.maxipali.co.cr/arquivos/maxipali-logo.svg',bg:'#43b02a' /* white logo on its green header */,qid:'Q3365858',site:'maxipali.co.cr',v:['grocery','convenience','retail'],names:['maxi pali','maxipali']},
  {id:'masxmenos',site:'masxmenos.cr',v:['grocery','convenience'],names:['mas x menos','masxmenos']},
  {id:'walmart',qid:'Q483551',site:'walmart.co.cr',v:['grocery','retail'],names:['walmart']},
  {id:'megasuper',site:'megasuper.com',v:['grocery','convenience'],names:['mega super','megasuper']},
@@ -74,7 +74,7 @@ export const CHAINS=[
  {id:'little-caesars',qid:'Q1393809',v:['restaurant'],names:['little caesars']},
  {id:'dominos',qid:'Q839466',v:['restaurant'],names:['domino s','dominos','domino s pizza']},
  {id:'popeyes',file:'Logo of Popeyes Louisiana Kitchen.svg',qid:'Q1330910',v:['restaurant'],names:['popeyes']},
- {id:'starbucks',qid:'Q37158',site:'starbucks.co.cr',v:['cafe_bar','restaurant'],names:['starbucks']},
+ {id:'starbucks',image:'https://www.starbucks.com/assets/icons/siren.svg' /* P154 is not on Commons */,qid:'Q37158',site:'starbucks.co.cr',v:['cafe_bar','restaurant'],names:['starbucks']},
  {id:'dunkin',qid:'Q847743',v:['cafe_bar','restaurant'],names:['dunkin','dunkin donuts']},
  // Stores, telecom, services
  {id:'gollo',site:'gollo.com',v:['retail'],names:['gollo','tiendas gollo','almacenes gollo']},
@@ -144,9 +144,18 @@ export const CHAINS=[
  {id:'bath-body-works',qid:'Q810773',file:'Bath & Body Works stacked logo.svg',v:['retail','beauty'],names:['bath body works']},
  {id:'puma',qid:'Q7203029',file:'Puma-logo-(text).svg',v:['retail'],names:['puma']},
  {id:'outback',qid:'Q1064893',file:'OutbackLogo.png',v:['restaurant'],names:['outback steakhouse','outback']},
+ // Fourth round (2026-12-11): public institutions whose offices carry the institution's own logo. `prefixes`: name starts
+ // of its offices; `operator`: the OSM operator, when present, must be this institution.
+ {id:'ccss',qid:'Q5174896',image:'https://www.ccss.sa.cr/assets/img/favicon/apple-touch-icon.png',v:['health','government','pharmacy'],operator:/^(ccss|caja costarricense del? seguro social)$/,names:['ccss','caja costarricense de seguro social'],prefixes:['ebais','ccss','caja costarricense de seguro social','sucursal ccss']},
+ {id:'fuerza-publica',file:'Fuerza Pública de Costa Rica.png',v:['government'],operator:/^(msp|public force of costa rica|fuerza publica( de costa rica)?|ministerio de seguridad publica)$/,names:['fuerza publica','delegacion policial'],prefixes:['delegacion policial','delegacion cantonal','delegacion distrital','fuerza publica','policia turistica','policia montada']},
+ {id:'mep',image:'https://www.mep.go.cr/themes/custom/mep/images/logo.svg',v:['government','education'],operator:/^(mep|ministerio de educacion publica)$/,names:['ministerio de educacion publica'],prefixes:['supervision escolar','direccion regional de educacion','mep']},
+ {id:'mag',image:'https://mag.go.cr/wp-content/uploads/2026/05/Logo-MAG-DORADO-Transparente-scaled.png',v:['government'],operator:/^(mag|ministerio de agricultura y ganaderia)$/,names:['ministerio de agricultura y ganaderia','mag'],prefixes:['mag','agencia mag','agencia de extension agropecuaria']},
+ {id:'ina',qid:'Q21573160',image:'https://www.ina.ac.cr/SiteAssets/img/INA_Logo_Facebook1.png',v:['education'],operator:/^(ina|instituto nacional de aprendizaje)$/,names:['ina','instituto nacional de aprendizaje'],prefixes:['ina','instituto nacional de aprendizaje']},
+ {id:'mopt',image:'https://www.mopt.go.cr/sites/default/files/tema/logo_portal.png',v:['government'],operator:/^(mopt|ministerio de obras publicas y transportes)$/,names:['mopt','ministerio de obras publicas y transportes'],prefixes:['mopt']},
+ {id:'juzgados',file:'Logo Poder Judicial Costa Rica.svg',v:['government'],operator:/^poder judicial$/,names:[],prefixes:['juzgado']},
 ];
 /** Chains whose branches are also named «<chain> <town>» in OSM («Gollo Liberia»): for these, in their own section,
  *  a name that STARTS with one of the chain's names joins too. Only distinctive names. */
-export const PREFIX=new Set(['banco-nacional','banco-popular','bac','scotiabank','coopealianza','coopenae','pali','maxi-pali','masxmenos','megasuper','auto-mercado','fresh-market','ampm','fischel','sucre','la-bomba','chavarria','opticas-vision','delta','pops','pollolandia','cosechas','subway','pizza-hut','starbucks','gollo','monge','ekono','artelec','el-lagar','colono','colono-agropecuario','pinturas-sur','correos','dekra','adoc','cen-cinai','poder-judicial','mtss','verdugo','fraiche']);
+export const PREFIX=new Set(['banco-nacional','banco-popular','bac','scotiabank','coopealianza','coopenae','pali','maxi-pali','masxmenos','megasuper','auto-mercado','fresh-market','ampm','fischel','sucre','la-bomba','chavarria','opticas-vision','delta','pops','pollolandia','cosechas','subway','pizza-hut','starbucks','gollo','monge','ekono','artelec','el-lagar','colono','colono-agropecuario','pinturas-sur','correos','dekra','adoc','cen-cinai','poder-judicial','mtss','verdugo','fraiche','bcr','rosti','mayca','lanco','ice','aya','instacredit','kfc','curacao','libreria-internacional','giacomin','ferromax','echandi','steren','grupo-mutual','asembis','uno','ready-pizza','pequeno-mundo']);
 /** Brand Q-ids seen in OSM that are never applied (mistagged in Costa Rica). */
 export const QID_DENY=new Set(['Q27618271' /* BW-Bank, a German bank */]);

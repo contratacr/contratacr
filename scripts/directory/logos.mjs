@@ -337,11 +337,14 @@ export function planPlaces(places,research={}){
   const name=nameKey(p.name),q=p.tags?.['brand:wikidata'];
   const file=research.commons?.[p.slug];
   if(file){plan.push({p,key:'file:'+file,file,via:'research'});continue;}
-  let chain=byName.get(name);if(chain&&!chain.v.includes(p.vertical_id))chain=null;
-  if(!chain&&q&&byQid.has(q)&&byQid.get(q).v.includes(p.vertical_id))chain=byQid.get(q);
+  // `operator`: an institution's offices join only when OSM names no other operator (an EBAIS run by a cooperative does not).
+  const fits=c=>c.v.includes(p.vertical_id)&&!(c.operator&&p.tags?.operator&&!c.operator.test(fold(p.tags.operator)));
+  let chain=byName.get(name);if(chain&&!fits(chain))chain=null;
+  if(!chain&&q&&byQid.has(q)&&fits(byQid.get(q)))chain=byQid.get(q);
   // «Gollo Liberia»: the longest chain name the place's name starts with («colono agropecuario» before «el colono»).
+  // `prefixes`: name starts of an institution's offices («ebais», «supervision escolar»), any length.
   let branch=false;
-  if(!chain){let best=0;for(const c of CHAINS){if(!PREFIX.has(c.id)||!c.v.includes(p.vertical_id))continue;for(const n of c.names)if(n.length>=4&&n.length>best&&name.startsWith(n+' ')){best=n.length;chain=c;branch=true;}}}
+  if(!chain){let best=0;for(const c of CHAINS){if(!fits(c))continue;for(const n of [...(PREFIX.has(c.id)?c.names.filter(n=>n.length>=4):[]),...(c.prefixes??[])])if(n.length>best&&name.startsWith(n+' ')){best=n.length;chain=c;branch=true;}}}
   if(chain){plan.push({p,key:'chain:'+chain.id,chain,via:branch||byName.get(name)===chain?'name':'brand'});continue;}
   let qid=tagged.get(p.id);
   if(!qid){const m=learned.get(name+'|'+p.vertical_id);if(m&&m.size===1&&[...m.values()][0]>=2)qid=[...m.keys()][0];}

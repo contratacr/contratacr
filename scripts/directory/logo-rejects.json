@@ -48,7 +48,6 @@
   "site:todomascotascr.com": "texto recortado",
   "site:villaitaliacr.com": "es una foto",
   "site:ylangylangbeachresort.com": "es una foto",
-  "chain:maxi-pali": "mascota sin nombre de la marca",
   "site:adventure-inn.com": "casi invisible",
   "site:lagunavistavillas.com": "logo de otra empresa",
   "site:mangomono.com": "texto incompleto",
@@ -69,7 +68,8 @@
   "293c2a92261faffd86f5b3fd50ed2af0231fbfab7a63265998aef8105a118e8b": "logo de otra marca (Cocobolo) (chain:ekono)",
   "7284bb55270c037e2375c313351cb71b93ecfa32fc71975fd7b6cf8dc52a2b2b": "logo de otra marca (Lanco) (chain:epa)",
   "b6f95d4fe137912d1223de4f0899918b254f33e2081d4014663a4d482d12fc11": "mascota sin nombre de la marca (chain:maxi-pali)",
-  "0aa47fe9f02e13be678dd1d732c36b9dd333bfaf514398c44ea39718bdf2ad90": "logo de un colegio, no de la operadora (chain:liberty)"
+  "0aa47fe9f02e13be678dd1d732c36b9dd333bfaf514398c44ea39718bdf2ad90": "logo de un colegio, no de la operadora (chain:liberty)",
+  "96b3fcfafcee2b7febcfb6666f53266bb2abec3ad82d08faca608779195443f5": "mascota sin nombre de la marca (chain:maxi-pali)"
  },
  "slugs": {
   "bmw-6f94a5": "puede ser un taller independiente",
