@@ -27,9 +27,9 @@ export const WORKERS_AI_NEURONS:Record<string,{input:number;output:number}>={
 /** Workers AI daily allocation included in every plan (10,000 neurons, reset 00:00 UTC). */
 export const WORKERS_AI_FREE_NEURONS_PER_DAY=10000;
 /** Default global cap of assistant messages per UTC day (env PRO_ASSISTANT_DAILY_CAP overrides; 0 = no real model calls).
- *  500 × ~9 neurons ≈ 4,500 neurons: under half of the free allocation, the rest stays for the public assistant
- *  and the CV tools, which share the same account. */
-export const ASSISTANT_DAILY_CAP_DEFAULT=500;
+ *  300 × ~9 neurons (typical) ≈ 2,700 neurons; even at the worst case (~30 neurons with max_tokens 600) it stays under
+ *  the 10,000 free neurons, which the public assistant and the CV tools share (usage 2026-12-04..10: ~0). */
+export const ASSISTANT_DAILY_CAP_DEFAULT=300;
 export function assistantDailyCap(env:string|undefined){const n=Number(env);return Number.isInteger(n)&&n>=0&&n<=100000?n:ASSISTANT_DAILY_CAP_DEFAULT;}
 export const utcDay=(now=new Date())=>now.toISOString().slice(0,10);
 
@@ -113,7 +113,7 @@ export function estimateNeurons(model:string,usage:{inputTokens:number;outputTok
 const allocationExhausted=(error:unknown)=>/4006|daily free allocation|neurons/i.test(error instanceof Error?error.message:String(error));
 export async function workersAiAssistant(text:string,today:{date:string;weekday:string},run:AiRunner,model=WORKERS_AI_ASSISTANT_MODEL,timeoutMs=30000):Promise<ExtractResult>{
  const started=Date.now();
- const inputs={messages:[{role:'system',content:assistantSystemPrompt(today)},{role:'user',content:text}],tools:workersAiTools,max_tokens:1200,temperature:0.1,...WORKERS_AI_EXTRA[model]};
+ const inputs={messages:[{role:'system',content:assistantSystemPrompt(today)},{role:'user',content:text}],tools:workersAiTools,max_tokens:600,temperature:0.1,...WORKERS_AI_EXTRA[model]};
  let timer:ReturnType<typeof setTimeout>|undefined;
  try{
   const result=await Promise.race([run(model,inputs),new Promise<'timeout'>(resolve=>{timer=setTimeout(()=>resolve('timeout'),timeoutMs);})]);
