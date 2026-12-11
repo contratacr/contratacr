@@ -150,14 +150,14 @@ for(const language of ['es','en'] as const)test(`Round 2 company: same hub secti
  try{
   // (9) Sidebar and cards list the same sections in the same order; card columns line up.
   await gotoOK(page,`/${language}/dashboard/pro`);const tools=page.locator('[data-pro-tools]');await expect(tools).toBeVisible({timeout:90000});
-  const cards=await tools.locator('[data-pro-hub-card]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-card')));
-  expect(cards).toEqual(/* 2026-12-11: one grouped menu of Pro (lib/pro/pro-menu), «Próximamente» last */['leads','customers','agenda','quotes','billing','payments','projects','tasks','hours','preparation','catalog','services','expenses','suppliers','files','team','statistics','profile','contact_form','website','portfolio','insights','branding','templates','categories','imports','meetings','notifications','editions','help_center','training','support','einvoice','online_payments','campaigns','ads','connectors','integrations','automation','accounting']);
-  const sidebar=page.getByRole('navigation',{name:en?'Business navigation':'Navegación del negocio',exact:true});
-  if(await sidebar.isVisible()){while(await sidebar.locator('button[aria-expanded="false"]:enabled').count())await sidebar.locator('button[aria-expanded="false"]:enabled').first().click();
-   expect(await sidebar.locator('[data-pro-hub-entry]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-entry')))).toEqual(['home',...cards]);}
+  // 2026-12-11 (like Mi panel): Inicio lists only the groups, in this order; each opens a screen with its sections.
+  const groups=await tools.locator('[data-pro-hub-group]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-group')));
+  expect(groups).toEqual(['sales','work','business','marketing','settings','help','soon']);
+  await tools.locator('[data-pro-hub-group="business"]').click();
+  expect(await tools.locator('[data-pro-hub-card]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-card')))).toEqual(['catalog','services','expenses','suppliers','files','team','statistics']);
   await shot(page,`r2-hub-${language}`,project,true);
   // (8) «Proveedores» opens the supplier/subcontractor directory with its own empty state.
-  if(await sidebar.isVisible())await sidebar.locator('[data-pro-hub-entry="suppliers"]').click();else await tools.locator('[data-pro-hub-card="suppliers"]').click();
+  await tools.locator('[data-pro-hub-card="suppliers"]').click();
   await expect(page).toHaveURL(/tab=pro_company&empresa=proveedores/,{timeout:90000});/* Closing round: «Opening section…» waits for the section's first dev compile. */
   await expect(page.locator('[data-company-vendors-empty]')).toContainText(en?'You have no suppliers yet.':'Todavía no tiene proveedores.',{timeout:90000});
   await shot(page,`r2-suppliers-${language}`,project);

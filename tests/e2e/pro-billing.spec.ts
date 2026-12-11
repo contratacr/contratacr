@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow,gotoOK,openProSpaceFromPanel,proHubButton,proSpaceUrl} from './helpers';
+import {expectNoHorizontalOverflow,gotoOK,openProSpaceFromPanel,proHubButton,proSpaceUrl,proOpenFromHome} from './helpers';
 
 test('Pro billing: bounded discovery, contextual search, saved editing, history and retry without operational mutations',async({page,browser,baseURL})=>{
  test.setTimeout(180000);expect(process.env.NEXT_PUBLIC_SUPABASE_URL).toBe('http://127.0.0.1:54321');
@@ -45,7 +45,7 @@ test('Pro billing: bounded discovery, contextual search, saved editing, history 
   let failed=false;await page.route('**/api/pro/invoice-management?*',route=>{const url=new URL(route.request().url());if(url.searchParams.get('q')==='retry'&&!failed){failed=true;return route.fulfill({status:503,json:{error:'local test failure'}});}return route.continue();});
   await search.fill('retry');await expect(list().getByRole('alert')).toContainText('No se pudieron cargar');await list().getByRole('button',{name:'Reintentar',exact:true}).click();await expect(list()).toContainText('No hay borradores para esta búsqueda.');await search.fill('');await expect(cards()).toHaveCount(20);
   // «Ventas y cobros» left Inicio: sales are reached through ContrataCR Pro → Pagos → Borradores.
-  await gotoOK(page,'/es/dashboard/profesional?tab=home');await openProSpaceFromPanel(page);await proHubButton(page,'Pagos').click();await expect(page).toHaveURL(proSpaceUrl('pro_payments'));await page.getByRole('navigation',{name:'Secciones de ventas y cobros',exact:true}).getByRole('button',{name:'Borradores',exact:true}).click();await expect(page).toHaveURL(proSpaceUrl('pro_billing'));await expect(cards()).toHaveCount(20);
+  await gotoOK(page,'/es/dashboard/profesional?tab=home');await openProSpaceFromPanel(page);await proOpenFromHome(page,'Pagos');await expect(page).toHaveURL(proSpaceUrl('pro_payments'));await page.getByRole('navigation',{name:'Secciones de ventas y cobros',exact:true}).getByRole('button',{name:'Borradores',exact:true}).click();await expect(page).toHaveURL(proSpaceUrl('pro_billing'));await expect(cards()).toHaveCount(20);
   await expectNoHorizontalOverflow(page);expect(fullDownloads).toEqual([]);expect(await snapshot()).toEqual(before);
   const after=(await db.from('pro_invoice_drafts').select('*').eq('user_id',owner.id).order('id').throwOnError()).data!;expect(after.filter(row=>row.id!==ids[0])).toEqual(original.filter(row=>row.id!==ids[0]));expect(after.find(row=>row.id===ids[0])?.total_cents).toBe(10000);
  }finally{await foreign?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}

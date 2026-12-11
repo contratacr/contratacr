@@ -1,4 +1,5 @@
 import { completeAdminMfa } from "./admin-mfa-helper";
+import { proMenuGroups } from "../../src/lib/pro/pro-menu";
 import { expect, type APIRequestContext, type Locator, type Page, type TestInfo } from "playwright/test";
 
 const runtimeIssues = new WeakMap<Page, string[]>();
@@ -596,15 +597,28 @@ export function proHubButton(page: Page, name: string) {
   return page.locator("[data-pro-tools]").getByRole("button", { name, exact: true });
 }
 
-/** Header back of the independent Pro space: section → Inicio de Pro, Inicio → Mi panel («← ContrataCR»). */
+/**
+ * Back in the independent Pro space, as Mi panel (2026-12-11): from a section or a group screen it returns to Pro Inicio
+ * (phones: «←» one level at a time — section → group → Inicio; desktop: «Inicio de Pro» in the side menu); from Inicio
+ * it leaves to Mi panel («← ContrataCR» on phones, «Volver a ContrataCR» in the identity card on desktop).
+ */
 export async function proSpaceBack(page: Page, en = false) {
-  const tab = new URL(page.url()).searchParams.get("tab") ?? "pro_tools";
-  if (tab === "pro_tools") return proSpace(page).getByRole("button", { name: en ? "Back to ContrataCR" : "Volver a ContrataCR", exact: true }).click();
-  // Phones: an arrow named «Volver»; desktop: «← Inicio de Pro» above the title.
-  await proSpace(page).locator("[data-pro-space-back]").filter({ visible: true }).first().click();
+  const params = () => new URL(page.url()).searchParams;
+  const atHome = () => (params().get("tab") ?? "pro_tools") === "pro_tools" && !params().get("grupo");
+  const phone = (page.viewportSize()?.width ?? 0) < 1024;
+  if (atHome()) {
+    if (phone) return proSpace(page).locator("[data-pro-space-back]").click();
+    return proSpace(page).locator("[data-pro-identity-card]").getByRole("link", { name: en ? "Back to ContrataCR" : "Volver a ContrataCR", exact: true }).click();
+  }
+  if (!phone) return page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true }).locator('[data-pro-hub-entry="home"]').click();
+  for (let step = 0; step < 2 && !atHome(); step++) {
+    const before = page.url();
+    await proSpace(page).locator("[data-pro-space-back]").click();
+    await expect.poll(() => page.url()).not.toBe(before);
+  }
 }
 
-/** Sections in the Pro app's floating bar (installed app only); the mobile web has no bar since 2026-12-11. */
+/** Sections in the Pro app's floating bar (installed app only); the mobile web has no bar. */
 const PRO_TAB_BAR_TABS = ["pro_tools", "pro_projects", "pro_clients"];
 
 /** The Pro bottom bar of the installed app (`[data-pro-tab-bar]`, below 1024 px). */
@@ -612,11 +626,26 @@ export function proTabBar(page: Page) {
   return page.locator("[data-pro-tab-bar]");
 }
 
+/** The group of Pro Inicio that holds a section (`label` is its menu name). */
+function proGroupOf(label: string, en: boolean) {
+  return proMenuGroups(en, { menu: true, reservations: true, place: true }).find((group) => group.items.some((item) => item.label === label))?.key ?? null;
+}
+
+/** From Pro Inicio or a group screen: open the group that holds `label`, then the section (Mi panel's two levels). */
+export async function proOpenFromHome(page: Page, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
+  const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
+  const group = proGroupOf(label, !!options.en), tools = page.locator("[data-pro-tools]");
+  if (group && !(await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) {
+    if (await page.locator("[data-pro-group-screen]").isVisible()) await proSpaceBack(page, !!options.en);
+    await tools.locator(`[data-pro-hub-group="${group}"]`).click();
+  }
+  return press(tools.getByRole("button", { name: label, exact: true }));
+}
+
 /**
- * Opens a Pro section the way a person does at this width. Below 1024 px: the app's bar (or «Más»), else the Inicio list
- * or «Menú» in a section's header (the same grouped list). Desktop: the side menu («Navegación del negocio»), unfolding
- * its groups. `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise navigation guards
- * under a dialog).
+ * Opens a Pro section the way a person does at this width. Below 1024 px: the app's bar (or «Más»), else «←» up to Pro
+ * Inicio, the group, then the section. Desktop: the side menu («Navegación del negocio»), unfolding the section's group.
+ * `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise navigation guards under a dialog).
  */
 export async function proGoToSection(page: Page, tab: string, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   const en = !!options.en;
@@ -625,17 +654,20 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
     if (await proTabBar(page).isVisible()) {
       if (PRO_TAB_BAR_TABS.includes(tab)) return press(proTabBar(page).locator(`[data-pro-tab="${tab}"]`));
       await press(proTabBar(page).locator('[data-pro-tab="more"]'));
-      return press(page.locator("[data-pro-more-sections]").getByRole("button", { name: label, exact: true }));
+      const sheet = page.locator("[data-pro-more-sections]"), group = proGroupOf(label, en);
+      if (group && (await sheet.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]:enabled`).count())) await sheet.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]`).click();
+      return press(sheet.getByRole("button", { name: label, exact: true }));
     }
-    if (tab === "pro_tools") return press(page.locator("[data-pro-space-back]").filter({ visible: true }).first());
-    const home = page.locator("[data-pro-home] [data-pro-tools]");
-    if (await home.isVisible()) return press(home.getByRole("button", { name: label, exact: true }));
-    await press(page.locator("[data-pro-menu-button]"));
-    return press(page.locator("[data-pro-more-sections]").getByRole("button", { name: label, exact: true }));
+    const back = page.locator("[data-pro-space-back]");
+    if (tab === "pro_tools") return press(back);
+    if (!(await page.locator("[data-pro-tools]").isVisible())) { await press(back); if (options.dispatch) return; }
+    if (!(await page.locator("[data-pro-tools]").isVisible())) await press(back);
+    return proOpenFromHome(page, label, options);
   }
   const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
   if (tab === "pro_tools") return press(nav.locator('[data-pro-hub-entry="home"]'));
-  while (await nav.locator('button[aria-expanded="false"]:enabled').count()) await nav.locator('button[aria-expanded="false"]:enabled').first().click();
+  const group = proGroupOf(label, en);
+  if (group && (await nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]:enabled`).count())) await nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]`).click();
   return press(nav.getByRole("button", { name: label, exact: true }));
 }
 

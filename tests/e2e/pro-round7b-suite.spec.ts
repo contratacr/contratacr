@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome} from './helpers';
 import {ownerFixture,local,headersFor,origin,isMobile} from './pro-round2-fixture';
 import {proReportSchema,proCsv} from '../../src/lib/pro/reports';
 import {proMoney} from '../../src/lib/pro/money';
@@ -58,7 +58,7 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
 
   // (2) Hub → Statistics → Team: Team stays inside the Pro shell (header + side menu).
   await openPro(page,`/${language}/dashboard/pro`,en);await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});
-  await page.locator('[data-pro-tools]').getByRole('button',{name:tr('Estadísticas','Statistics'),exact:true}).click();
+  await proOpenFromHome(page,tr('Estadísticas','Statistics'));
   await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-transition]')).toHaveCount(0,{timeout:45000});
   await gotoOK(page,`/${language}/dashboard/pro/equipo`);
   await expect(page.locator('[data-pro-team-shell]')).toBeVisible({timeout:90000});await expect(page.locator('[data-team-space]')).toBeVisible({timeout:60000});

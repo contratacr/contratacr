@@ -7,7 +7,7 @@ import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
 import {detectCsvDelimiter,parseCatalogCsv,previewCatalogImport} from '../../src/lib/pro/catalog-import';
 import {parseLeadImportCsv} from '../../src/lib/pro/lead-inboxes';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,proGoToSection,proOpenFromHome} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {CompanyVendor,CompanyVendorPage,CompanyVendorDetail} from '../../src/lib/pro/company-vendors';
 
@@ -45,13 +45,10 @@ async function openHub(page:Page,language:'es'|'en',view:string,extra:Record<str
  for(let attempt=0;attempt<3;attempt++){await expect.poll(async()=>await ready.isVisible()||await temporary.isVisible(),{timeout:45000}).toBe(true);if(!await temporary.isVisible())break;await page.locator('main').getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();await expect.poll(async()=>await ready.isVisible()||!await temporary.isVisible(),{timeout:20000}).toBe(true).catch(()=>{});}
  await expect(ready).toBeVisible({timeout:45000});
 }
-// 2026-12-11: every company view is an entry of the Pro menu (desktop side menu; «Menú» in the phone header).
-const MENU_ENTRY:Record<string,string>={catalogos:'imports',categorias:'categories',correo:'campaigns',formulario:'contact_form',plantillas:'templates',proveedores:'suppliers'};
+// 2026-12-11: every company view is an entry of the Pro menu (desktop side menu; phones: «←» to Inicio, its group, the view).
 async function goView(page:Page,en:boolean,label:string,view:string){
- const key=MENU_ENTRY[view];
- if(!key)await openHub(page,en?'en':'es',view);
- else if(desktop(page)){const nav=page.getByRole('navigation',{name:en?'Business navigation':'Navegación del negocio',exact:true});while(await nav.locator('button[aria-expanded="false"]:enabled').count())await nav.locator('button[aria-expanded="false"]:enabled').first().click();await nav.locator(`[data-pro-hub-entry="${key}"]`).click();}
- else{await page.locator('[data-pro-menu-button]').click();await page.locator(`[data-pro-more-sections] [data-pro-hub-entry="${key}"]`).click();}
+ if(view==='contactos')await openHub(page,en?'en':'es',view);
+ else await proGoToSection(page,'pro_company',label,{en});
  await expect(page.getByRole('heading',{level:1,name:label,exact:true}).filter({visible:true})).toHaveCount(1);
  await expect(page.locator(`[data-company-hub="${view}"]`)).toBeVisible({timeout:45000});
 }
@@ -271,7 +268,7 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await expect(page.locator('[data-company-contact-form]').getByRole('link',{name:tr('Ver el formulario en mi perfil','See the form on my profile')})).toHaveAttribute('href',(en?'/en':'')+'/profesionales/'+(await db.from('professionals').select('slug').eq('profile_id',owner.id).single().throwOnError()).data!.slug);// assign_business_profile_slug (migration 256) derives the slug from the business name
   await expectNoHorizontalOverflow(page);await shot(page,info,'contact-form-'+language);
   // Overview entry exists in the independent Pro space.
-  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);if(desktop(page))await page.getByRole('navigation',{name:tr('Navegación del negocio','Business navigation'),exact:true}).locator('[data-pro-hub-entry="suppliers"]').click();else await page.locator('[data-pro-tools] [data-pro-hub-card="suppliers"]').click();await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible({timeout:45000});
+  await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);await proOpenFromHome(page,tr('Proveedores','Suppliers'),{en});await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible({timeout:45000});
   // An unknown section in the link falls back to Contacts (marked as current), never to an empty view.
   await openHub(page,language,'contactos',{empresa:'no-existe'});
   await expect(page.getByRole('heading',{level:1,name:tr('Clientes','Customers'),exact:true}).filter({visible:true})).toBeVisible();

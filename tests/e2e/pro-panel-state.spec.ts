@@ -101,13 +101,13 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
       // Independent Pro space: a single own header (banner) with h1 «Inicio» and
       // «Volver a Mi panel», instead of the navbar's [data-ccr-section-title]/«Volver».
       await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
-      await expect(proSpaceTitle(page)).toHaveText(locale==='en'?'Overview':'Inicio');
+      await expect(proSpaceTitle(page)).toHaveText('ContrataCR Pro');
       await expect(page.getByRole('banner').filter({visible:true})).toHaveCount(1);
       await expect(page.locator('.ccr-cabecera-pegada:not(.ccr-app-header)').filter({visible:true})).toHaveCount(0);
       await proSpaceBack(page,locale==='en');
       await expectEmptyDay();
       await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();
-      await expect(proSpaceTitle(page)).toHaveText(locale==='en'?'Overview':'Inicio');
+      await expect(proSpaceTitle(page)).toHaveText('ContrataCR Pro');
     }
     await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('panel-header-'+locale+'.png'),fullPage:true});
 

@@ -35,11 +35,13 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(await hub()).toEqual({menu:true,reservations:true,place:true});
   for(const language of ['es','en'] as const){
    const en=language==='en',prefix=en?'/en':'/es';
+   // 2026-12-11: Pro Inicio lists the groups (as Mi panel); the directory group opens its own screen with the entries.
    await gotoOK(page,`${prefix}/dashboard/pro`);
-   const group=page.locator('[data-pro-hub-group="directory"]');
-   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
+   await expect(page.locator('[data-pro-tools] [data-pro-hub-group="directory"]')).toBeVisible({timeout:60000});
+   await page.locator('[data-pro-tools] [data-pro-hub-group="directory"]').click();
+   const group=page.locator('[data-pro-group-screen="directory"]');
    await expect(group).toBeVisible({timeout:60000});
-   await expect(group.getByRole('heading',{name:en?'My business in the directory':'Mi negocio en el directorio'})).toBeVisible();
+   await expect(page.getByRole('heading',{level:1,name:en?'My business in the directory':'Mi negocio en el directorio'}).filter({visible:true})).toBeVisible();
    await expect(group.locator('[data-pro-hub-card]')).toHaveCount(3);
    for(const key of ['table_reservations','menu','place'])await expect(group.locator(`[data-pro-hub-card="${key}"]`)).toBeVisible();
    await expect(group.locator('[data-pro-hub-card="table_reservations"]')).toContainText(en?'Table reservations':'Reservas de mesa');
@@ -50,13 +52,14 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   // Desktop sidebar (lg+) lists the same entries on the other Pro sections.
   if((page.viewportSize()?.width??0)>=1024){
    await gotoOK(page,'/es/dashboard/pro?tab=pro_clients');
-   await expect(page.locator('[data-pro-hub-entry="table_reservations"]')).toBeVisible({timeout:60000});
-   await expect(page.locator('[data-pro-hub-entry="menu"]')).toBeVisible();await expect(page.locator('[data-pro-hub-entry="place"]')).toBeVisible();
+   const side=page.locator('[data-pro-side-nav]');await expect(side.locator('[data-pro-side-group="directory"]')).toBeVisible({timeout:60000});
+   await side.locator('[data-pro-menu-group="directory"] button[aria-expanded="false"]').click();
+   await expect(side.locator('[data-pro-hub-entry="table_reservations"]')).toBeVisible();await expect(side.locator('[data-pro-hub-entry="menu"]')).toBeVisible();await expect(side.locator('[data-pro-hub-entry="place"]')).toBeVisible();
   }
   // The card opens the module page; the module pages link to each other and back to Pro.
-  await gotoOK(page,'/es/dashboard/pro');
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=directory');
   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
-  await page.locator('[data-pro-hub-group="directory"] [data-pro-hub-card="table_reservations"]').click();
+  await page.locator('[data-pro-group-screen="directory"] [data-pro-hub-card="table_reservations"]').click();
   await expect(page).toHaveURL(/\/dashboard\/pro\/reservas-mesa$/,{timeout:60000});
   const nav=page.locator('[data-place-module-nav]');
   await expect(nav.locator('[data-place-module-link="table_reservations"]')).toHaveAttribute('aria-current','page');
@@ -81,8 +84,8 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   // Another edition: the restaurant modules disappear, «Mi lugar» stays (any claimed place).
   await chooseEdition(db,f.owner.id,'servicios');
   expect(await hub()).toEqual({menu:false,reservations:false,place:true});
-  await gotoOK(page,'/es/dashboard/pro');
-  const group=page.locator('[data-pro-hub-group="directory"]');
+  await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=directory');
+  const group=page.locator('[data-pro-group-screen="directory"]');
   await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:60000});
   await expect(group.locator('[data-pro-hub-card="place"]')).toBeVisible({timeout:60000});
   await expect(group.locator('[data-pro-hub-card]')).toHaveCount(1);

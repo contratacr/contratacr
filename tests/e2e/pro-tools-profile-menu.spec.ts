@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,PRO_SPACE_HOME_URL,proSpaceUrl,proSpaceBack,proOpenFromHome} from './helpers';
 
 for(const language of ['es','en'] as const)test(`Tools uses profile menu rows and keeps preparation edits and back paths [${language}]`,async({page,baseURL},testInfo)=>{
  test.skip((page.viewportSize()?.width ?? 1366)>=1024,'Mobile header contract; desktop brand covered separately.');
@@ -30,19 +30,16 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   // Gaps round (2026-11-17): «Edición de Pro» joins Empresa → 5/3/11 = 19.
   const tools=page.locator('[data-pro-tools]'),nav=tools.getByRole('navigation');
   await expect(tools).toBeVisible({timeout:90000});
-  // 2026-12-11 (owner: «como Mi panel, ordenado, con todo lo extra»): one grouped menu of every Pro section and
-  // company view (lib/pro/pro-menu), «Próximamente» last: 6 + 4 + 7 + 5 + 7 + 3 + 8 = 40.
-  await expect(nav.getByRole('button')).toHaveCount(40);
-  for(const [name,count] of language==='en'?[['Customers and sales',6],['Work',4],['Business',7],['Marketing',5],['Settings',7],['Help',3],['Coming soon',8]] as const:[['Clientes y ventas',6],['Trabajo',4],['Negocio',7],['Marketing',5],['Configuración',7],['Ayuda',3],['Próximamente',8]] as const){
-   await expect(nav.getByRole('heading',{name,exact:true})).toBeVisible();
-   await expect(nav.getByRole('region',{name,exact:true}).getByRole('button')).toHaveCount(count);
-  }
+  // 2026-12-11 (owner: «visiones grandes que pasen a visiones más pequeñas, como el panel normal»): Inicio lists only
+  // the seven groups, each with a one-line hint; a group opens its own screen with its sections.
+  await expect(nav.getByRole('button')).toHaveCount(7);
+  for(const name of language==='en'?['Customers and sales','Work','Business','Marketing','Settings','Help','Coming soon']:['Clientes y ventas','Trabajo','Negocio','Marketing','Configuración','Ayuda','Próximamente'])await expect(nav.getByRole('button',{name:new RegExp('^'+name)})).toBeVisible();
   await expect(tools.locator('[data-pro-record-card]')).toHaveCount(0);
   await expect(page.locator('[data-visit-preparation-settings]')).toHaveCount(0);
   const preparation=language==='en'?'Visit preparation':'Preparar visitas';
   for(const button of await nav.getByRole('button').all()) {await expect(button).toBeVisible();await expect.poll(async()=>(await button.boundingBox())?.height??0).toBeGreaterThanOrEqual(60);}
   await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('tools-menu-'+language+'.png')});
-  await nav.getByRole('button',{name:preparation,exact:true}).click();
+  await proOpenFromHome(page,preparation,{en:language==='en'});
   const dialog=page.getByRole('dialog',{name:preparation,exact:true}),back=dialog.getByRole('button',{name:language==='en'?'Back':'Volver',exact:true});
   await expect(dialog).toBeVisible();await expect(page).toHaveURL(/prepararVisita=1/);
   const spacing=dialog.getByLabel(language==='en'?'Time between visits':'Tiempo entre visitas',{exact:true});
@@ -57,10 +54,10 @@ for(const language of ['es','en'] as const)test(`Tools uses profile menu rows an
   await page.goForward();await expect(dialog).toBeVisible();await expect(spacing).toHaveValue(original);
   await page.reload();await expect(dialog).toBeVisible();await expect(spacing).toHaveValue(original);await back.click();await expect(dialog).toHaveCount(0);
   for(const [label,tab] of [[language==='en'?'Customers':'Clientes','pro_clients'],[language==='en'?'Statistics':'Estadísticas','statistics'],[language==='en'?'Quotes':'Cotizaciones','quotes'],[language==='en'?'Products and services':'Productos y servicios','pro_inventory'],[language==='en'?'Expenses':'Gastos','pro_expenses'],[language==='en'?'Payments':'Pagos','pro_payments']]) {
-   await nav.getByRole('button',{name:label,exact:true}).click();await expect(page).toHaveURL(proSpaceUrl(tab));if(tab==='pro_payments'){const totals=page.locator('[data-pro-sales-workspace] details').filter({has:page.getByText(language==='en'?'View totals':'Ver totales',{exact:true})});await expect(totals).toBeVisible();await expect(totals).not.toHaveAttribute('open');await totals.locator(':scope > summary').click();await expect(totals).toHaveAttribute('open');}
+   await proOpenFromHome(page,label,{en:language==='en'});await expect(page).toHaveURL(proSpaceUrl(tab));if(tab==='pro_payments'){const totals=page.locator('[data-pro-sales-workspace] details').filter({has:page.getByText(language==='en'?'View totals':'Ver totales',{exact:true})});await expect(totals).toBeVisible();await expect(totals).not.toHaveAttribute('open');await totals.locator(':scope > summary').click();await expect(totals).toHaveAttribute('open');}
    await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();
   }
-  await nav.getByRole('button',{name:language==='en'?'Suppliers':'Proveedores',exact:true}).click();
+  await proOpenFromHome(page,language==='en'?'Suppliers':'Proveedores',{en:language==='en'});
   await expect(page).toHaveURL(/tab=pro_company&empresa=proveedores/);await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible();
   await proSpaceBack(page,language==='en');await expect(tools).toBeVisible();
   await nav.getByRole('button',{name:language==='en'?'Frequent services':'Servicios frecuentes',exact:true}).click();

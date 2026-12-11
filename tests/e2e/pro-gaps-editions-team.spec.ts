@@ -1,6 +1,6 @@
 import {mkdirSync} from 'node:fs';
 import {test,expect,type BrowserContext,type Page} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,proOpenFromHome} from './helpers';
 import {local,login,origin,ownerFixture} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {chooseEdition,claimByEmail,hideSeededPlaces,label,postJson,seedPlace,uid} from './pro-dir-fixture';
@@ -95,14 +95,14 @@ test('Equipo is a section of the Pro space (same document and chrome)',async({pa
    const en=language==='en',prefix=en?'/en':'/es';
    await gotoOK(page,`${prefix}/dashboard/pro`);await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});
    await page.evaluate(()=>{(window as unknown as {gapsMarker?:number}).gapsMarker=1;});
-   await page.locator('[data-pro-tools] [data-pro-hub-card="team"]').click();
+   await proOpenFromHome(page,en?'Team':'Equipo');
    await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_team$/,{timeout:90000});
    await expect(page.locator('[data-pro-team-shell]')).toBeVisible({timeout:90000});await expect(page.locator('[data-team-space]')).toBeVisible({timeout:90000});
    expect(await page.evaluate(()=>(window as unknown as {gapsMarker?:number}).gapsMarker)).toBe(1);// never left the Pro document
    await expect(page.getByRole('heading',{level:1,name:en?'Team':'Equipo',exact:true})).toBeVisible();
    await expect(page.getByRole('button',{name:en?'Back to Pro':'Volver a Pro',exact:true})).toHaveCount(0);
    // One way back (2026-11-26): a section shows «Volver» next to its title; «Volver a Mi panel» belongs to Inicio.
-   await expect(page.locator('[data-pro-space-back]')).toHaveText(en?'Back':'Volver');await expect(page.getByRole('button',{name:en?'Back to My panel':'Volver a Mi panel',exact:true})).toHaveCount(0);
+   if((page.viewportSize()?.width??0)<1024)await expect(page.locator('[data-pro-space-back]')).toHaveAccessibleName(en?'Back':'Volver');await expect(page.getByRole('button',{name:en?'Back to My panel':'Volver a Mi panel',exact:true})).toHaveCount(0);
    if((page.viewportSize()?.width??0)>=1024)await expect(page.locator('[data-pro-hub-entry="team"]')).toHaveAttribute('aria-current','page');
    await shots(page,`team-${language}`);
    // The team page keeps working (invitation links) with the same chrome.

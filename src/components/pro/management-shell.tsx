@@ -49,7 +49,7 @@ function savedOpenGroups():string[]{
  */
 export function ProHubNav({label,activeTab,taskCenter,placeHub,onPick,variant='sidebar',home=true}:{label:string;activeTab:string;taskCenter:boolean;placeHub:ProPlaceHub|null|undefined;onPick?:()=>void;variant?:'sidebar'|'list';home?:boolean}){
  const en=useLocale()==='en',params=useProSearchParams();
- const groups:ProMenuGroup[]=taskCenter?proMenuGroups(en,placeHub):proHubGroups(en,false,placeHub).map(group=>({...group,items:group.items.map(item=>({...item,icon:PRO_TOOL_ICONS[item.key]}))}));
+ const groups:Pick<ProMenuGroup,'key'|'label'|'items'>[]=taskCenter?proMenuGroups(en,placeHub):proHubGroups(en,false,placeHub).map(group=>({...group,items:group.items.map(item=>({...item,icon:PRO_TOOL_ICONS[item.key]}))}));
  const all=groups.flatMap(group=>group.items);
  const activeGroup=groups.find(group=>group.items.some(item=>proHubItemActive(item,all,activeTab,params)))?.key;
  // The menu renders only after the session is known (client), so the saved choice is read once, without a flash.

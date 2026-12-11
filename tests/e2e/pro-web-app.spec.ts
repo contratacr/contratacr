@@ -39,8 +39,8 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tasks');
     await expect(page.locator('[data-independent-pro]')).toBeVisible({timeout:60000});
     await expectNoHorizontalOverflow(page);
-    // Below lg, in the mobile web (2026-12-11): no bar of its own nor the directory's; a section has «Menú» in its header.
-    if(size.width<1024){await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);await expect(page.locator('[data-directory-tabs]')).toHaveCount(0);await expect(page.locator('[data-pro-menu-button]')).toBeVisible();}
+    // Below lg, in the mobile web (2026-12-11): no bar of its own nor the directory's; a section goes back one level with «←».
+    if(size.width<1024){await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);await expect(page.locator('[data-directory-tabs]')).toHaveCount(0);await expect(page.locator('[data-pro-space-back]')).toBeVisible();}
     else await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);
     // From 390 px the header is one row: the title (the logo on desktop), search and the bell.
     if(size.width>=390){const brand=await page.locator(size.width<1024?'[data-independent-pro] header h1':'[data-independent-pro] header img').filter({visible:true}).first().boundingBox(),bell=await page.locator('[data-pro-notification-bell]').boundingBox();expect(Math.abs((bell!.y+bell!.height/2)-(brand!.y+brand!.height/2))).toBeLessThan(12);}

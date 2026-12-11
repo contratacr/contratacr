@@ -197,3 +197,12 @@ export function openProSection(tab:string,extra:Record<string,string>={},en=fals
  if(/^\/(?:es\/|en\/)?dashboard\/pro$/.test(window.location.pathname)||proJobRoute(window.location.pathname)){navigatePro(tab,extra);return;}
  pushProPath((en?'/en':'')+'/dashboard/pro?'+new URLSearchParams({tab,...extra}));
 }
+/** «←» of the Pro space (owner 2026-12-11, like «Mi panel»): one level up — a section to its group's screen, a group to
+ * Inicio. When that screen is the entry this one was opened from, it is a history step back (no loop); else it opens it. */
+export function proUp(group:string|null){
+ const entry=window.history.state?.[key] as Entry|undefined;
+ const parent=entry?.account===account&&account?proDashboardPath(entry.parent):null;
+ if(parent){const url=new URL(proCanonicalPath(parent),window.location.origin),params=url.searchParams;
+  if(/\/dashboard\/pro$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===group&&[...params.keys()].every(name=>name==='tab'||name==='grupo')){window.history.back();return;}}
+ navigatePro('pro_tools',group?{grupo:group}:{});
+}

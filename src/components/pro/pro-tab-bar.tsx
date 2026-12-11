@@ -6,9 +6,8 @@ import {ArrowUpRight,ClipboardList,House,Menu,Plus,UsersRound,type LucideIcon} f
 import {Modal} from '@/components/ui/modal';
 import {CAPA_BARRA_ABAJO} from '@/lib/capas';
 import {navigatePro} from '@/lib/pro/navigation';
-import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {cn} from '@/lib/utils';
-import {ProHubNav} from './management-shell';
+import {ProSideNav} from './pro-panel-nav';
 import {ProCreate} from './pro-create';
 import {ProQuickMenus} from './pro-quick-menus';
 import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
@@ -48,26 +47,16 @@ export function ProTabBar({tab,navigating}:{tab:string;navigating:boolean}){
  </>;
 }
 
-/** «Menú» in the phone header of a section (mobile web): opens the full grouped list. */
-export function ProMenuButton({tab,navigating}:{tab:string;navigating:boolean}){
- const en=useLocale()==='en',[open,setOpen]=useState(false),label=en?'Menu':'Menú';
- return <>
-  <button type="button" data-pro-menu-button aria-haspopup="dialog" aria-expanded={open} aria-label={label} disabled={navigating} onClick={()=>setOpen(true)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-[#162543] disabled:opacity-60"><Menu aria-hidden className="h-6 w-6"/></button>
-  {open&&<ProMenuSheet tab={tab} close={()=>setOpen(false)}/>}
- </>;
-}
-
 function ProMenuSheet({tab,close}:{tab:string;close:()=>void}){
  const en=useLocale()==='en',title=en?'All sections':'Todas las secciones';
  return <Modal manageFocus open title={title} closeLabel={en?'Close':'Cerrar'} onClose={close} mobilePresentation="fullscreen"><ProMoreSections tab={tab} close={close}/></Modal>;
 }
 
 function ProMoreSections({tab,close}:{tab:string;close:()=>void}){
- const en=useLocale()==='en',placeHub=useProPlaceHub(true);
+ const en=useLocale()==='en';
  return <div data-pro-more-sections className="space-y-6">
-  <ProHubNav label={en?'All Pro sections':'Todas las secciones de Pro'} activeTab={tab} taskCenter placeHub={placeHub} onPick={close} variant="list"/>
+  <div className="overflow-hidden rounded-[22px] border border-[#e5e7eb] bg-white"><ProSideNav activeTab={tab} onPick={close}/></div>
   <section aria-label={en?'Messages and exit':'Mensajes y salida'} className="space-y-2.5">
-   <h2 className="px-1 text-[13px] font-bold uppercase tracking-wide text-[#68778d]">{en?'More':'Más'}</h2>
    <ProQuickMenus menu onPick={close}/>
    <a href={en?'/en':'/'} data-pro-leave className={TOOLS_ROW}><span aria-hidden className={ROW_ICON}><ArrowUpRight/></span><span className="min-w-0 flex-1 break-words">{en?'Go to ContrataCR':'Volver a ContrataCR'}</span></a>
   </section>

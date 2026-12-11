@@ -5,7 +5,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow,openProSpaceFromPanel,proHubButton,proSpaceUrl} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,openProSpaceFromPanel,proHubButton,proSpaceUrl,proOpenFromHome} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 test('Pro sales workspace: standalone quotes, optional billing and payments, compatible deep links and preserved private records',async({page,browser,baseURL},testInfo)=>{
@@ -43,7 +43,7 @@ test('Pro sales workspace: standalone quotes, optional billing and payments, com
   for(const api of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(api)).status()).toBe(200);
   await gotoOK(page,'/es/dashboard/profesional?tab=home');
   // Quotes left Mi panel on purpose (also asserted in pro-simplified-navigation): enter through ContrataCR Pro → Cotizaciones.
-  await expect(page.getByTestId('panel-tab-quotes').filter({visible:true})).toHaveCount(0);await expect(page.getByTestId('panel-tab-pro_billing')).toHaveCount(0);await expect(page.getByTestId('panel-tab-pro_payments')).toHaveCount(0);await openProSpaceFromPanel(page);await proHubButton(page,'Cotizaciones').click();await expect(page).toHaveURL(proSpaceUrl('quotes'));
+  await expect(page.getByTestId('panel-tab-quotes').filter({visible:true})).toHaveCount(0);await expect(page.getByTestId('panel-tab-pro_billing')).toHaveCount(0);await expect(page.getByTestId('panel-tab-pro_payments')).toHaveCount(0);await openProSpaceFromPanel(page);await proOpenFromHome(page,'Cotizaciones');await expect(page).toHaveURL(proSpaceUrl('quotes'));
   // Wait for the lazily loaded sales section before a full navigation away (an aborted chunk load triggers the error-boundary reload in WebKit).
   await expect(page.locator('[data-pro-sales-workspace]')).toBeVisible({timeout:30000});
   const hub=page.locator('[data-pro-sales-workspace]'),nav=()=>hub.getByRole('navigation',{name:'Secciones de ventas y cobros',exact:true});await expect(nav()).toHaveCount(0);

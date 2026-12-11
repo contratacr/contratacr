@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,proSpaceBack,proOpenFromHome} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {commentEvents,notificationTabOf,inNotificationTab} from '../../src/lib/pro/notification-tabs';
 import {notificationEvents} from '../../src/lib/pro/round9';
@@ -36,12 +36,15 @@ for(const language of ['es','en'] as const)test(`Notification tabs and Messages 
   await expectNoHorizontalOverflow(page);
   // Flyout in the header: only customer messages, with a link to the Comments tab.
   const mobile=(page.viewportSize()?.width??1366)<640;
-  if((page.viewportSize()?.width??1366)<1024)await page.locator('[data-pro-menu-button]').click();
+  // Phones (2026-12-11, like Mi panel): «Mensajes» is a row of «Clientes y ventas»; desktop keeps the header flyout.
+  if((page.viewportSize()?.width??1366)<1024){await proSpaceBack(page,language==='en');await proOpenFromHome(page,tr('Mensajes','Messages'),{en:language==='en'});}
+  else{
   await page.locator('[data-pro-quick="messages"]').click();
   const flyout=page.locator('[data-messages-flyout]');await expect(flyout).toBeVisible();
   await expect(flyout.locator('[data-message-item]')).toHaveCount(2);await expect(flyout).toContainText('Mensaje de Ana');await expect(flyout).not.toContainText('Tarea vencida');
   if(!mobile)await expect(page.locator('[data-pro-quick="messages"]')).toContainText(tr('Mensajes','Messages'));
   await flyout.locator('[data-messages-all]').click();
+  }
   await expect(page).toHaveURL(/pestana=comments/);await expect(page.locator('[data-notification-tab="comments"]')).toHaveAttribute('aria-pressed','true',{timeout:30000});
   await page.screenshot({path:info.outputPath(`notification-tabs-${language}.png`)});
  }finally{await cleanupDisposableAccount(owner);}

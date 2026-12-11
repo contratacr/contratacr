@@ -3,7 +3,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createDisposableAccount,cleanupDisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,proSpaceBack,PRO_SPACE_HOME_URL,proGoToSection} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,proSpaceBack,PRO_SPACE_HOME_URL,proGoToSection,proOpenFromHome} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 for(const language of ['es','en'] as const)test(`Independent Pro entry, draft guard, exit and access [${language}]`,async({page,browser,baseURL},info)=>{
@@ -32,7 +32,7 @@ for(const language of ['es','en'] as const)test(`Independent Pro entry, draft gu
   // Phones and tablets have a one-row title header (2026-12-10); the logo stays in the desktop header.
   if((page.viewportSize()?.width??1366)>=1024)await expect(space.locator('header img[src="/brand/wordmark-light.svg"]')).toHaveCount(1);
   else await expect(space.locator('[data-pro-phone-header] h1')).toBeVisible();
-  await space.locator('[data-pro-tools]').getByRole('button',{name:en?'Customers':'Clientes',exact:true}).click();
+  await proOpenFromHome(page,en?'Customers':'Clientes');
   await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_clients/);
   await page.getByRole('button',{name:en?'New customer':'Nuevo cliente',exact:true}).click();
   const form=page.getByRole('dialog',{name:en?'New customer':'Nuevo cliente',exact:true});
@@ -45,7 +45,7 @@ for(const language of ['es','en'] as const)test(`Independent Pro entry, draft gu
   const discard=page.getByRole('dialog').last().getByRole('button',{name:en?'Discard changes':'Descartar cambios',exact:true});await expect(discard).toBeVisible();await discard.click();await expect(form).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('independent-pro-'+language+'.png'),fullPage:false});
-  await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);await expect(space.locator('[data-pro-space-back]')).toHaveAccessibleName(en?'Back to ContrataCR':'Volver a ContrataCR');
+  await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);if((page.viewportSize()?.width??1366)<1024)await expect(space.locator('[data-pro-space-back]')).toHaveAccessibleName(en?'Back to ContrataCR':'Volver a ContrataCR');
   await proSpaceBack(page,en);
   await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);await expect(space).toHaveCount(0);
   expect(writes).toEqual([]);expect(errors).toEqual([]);
