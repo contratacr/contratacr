@@ -265,10 +265,11 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
   }}/>{published&&!managesHere&&<PlaceActivityBeacon slug={slug}/>}</DirectoryShell>;
 }
 
-/** «Más restaurantes cerca»: plural section names read as they are; the rest («Belleza», «Lavacar») as «Más opciones de…». */
+/** «Restaurantes similares» (owner 2026-12-10, same wording as «Profesionales similares»): plural section names read as
+ *  they are; the rest («Belleza», «Lavacar») as «Negocios similares». */
 function similarTitle(name:string,en:boolean){
  const n=name.toLowerCase(),plural=/s$/.test(n.split(/[\s,]+/)[0]??"");
- return en?(plural?`More ${n} nearby`:`More ${n} options nearby`):(plural?`Más ${n} cerca`:`Más opciones de ${n} cerca`);
+ return en?(plural?`Similar ${n}`:'Similar businesses'):(plural?`${name} similares`:'Negocios similares');
 }
 
 /** «Negocios similares cerca», streamed: the same section search (edge-cached 10 min, keyed only by the place) and the

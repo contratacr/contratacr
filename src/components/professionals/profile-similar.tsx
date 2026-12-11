@@ -4,6 +4,7 @@ import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { r2Thumb } from "@/lib/r2-image-url";
 import { ScrollRow } from "@/components/landing/scroll-row";
 import { categoryIcon } from "@/lib/visuals/section-visuals";
+import { IconBadge } from "@/lib/visuals/section-icon";
 
 /**
  * «Profesionales similares» at the end of the professional profile (directory on only, 2026-11-26 redesign; the
@@ -27,7 +28,7 @@ export function ProfileSimilar({ pros, en, flush = false }: { pros: SimilarPro[]
   if (!pros.length) return null;
   return (
     <section aria-labelledby="pro-similar" data-pro-similar={pros.length} className={flush ? "-mx-4" : "-mx-4 mt-10"}>
-      <ScrollRow center title={<h2 id="pro-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{en ? "Similar nearby" : "Similares cerca"}</h2>} prevLabel={en ? "Previous" : "Anteriores"} nextLabel={en ? "Next" : "Siguientes"}>
+      <ScrollRow center title={<h2 id="pro-similar" className="pr-24 text-xl font-extrabold tracking-tight text-[#162543] sm:text-2xl">{en ? "Similar professionals" : "Profesionales similares"}</h2>} prevLabel={en ? "Previous" : "Anteriores"} nextLabel={en ? "Next" : "Siguientes"}>
         {pros.map((p) => {
           const Icon = categoryIcon(p.categoryId ?? "");
           return (
@@ -41,8 +42,8 @@ export function ProfileSimilar({ pros, en, flush = false }: { pros: SimilarPro[]
                     <img src={r2Thumb(p.avatarUrl, 640)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />
                   </span>
                 ) : (
-                  <span aria-hidden="true" className="grid aspect-[16/10] place-items-center bg-[#f1f7fb]">
-                    <span className="grid h-20 w-20 place-items-center rounded-full bg-white text-[#009FD9]"><Icon className="h-9 w-9" /></span>
+                  <span aria-hidden="true" className="grid aspect-[16/10] place-items-center bg-[#f4f8fb]">
+                    <IconBadge icon={Icon} className="!h-20 !w-20" glyphClassName="!h-9 !w-9" />
                   </span>
                 )}
                 <span className="flex flex-col gap-1 p-3.5">

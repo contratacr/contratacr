@@ -1585,3 +1585,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 - La portada del perfil es más alta y, si hay varias fotos, dice «Ver N fotos».
 - Al tocar una foto se abre a pantalla completa, fondo negro, con flechas o deslizando, sin recortar.
 - En los trabajos del profesional, la foto se ve completa y tiene flechas.
+
+## 2026-12-10 · «Similares» iguales en profesionales y negocios
+- Títulos «Profesionales similares» y «Restaurantes similares» (o «Negocios similares»). Sin foto ni logo, el icono en círculo del resto de la app.
