@@ -39,31 +39,31 @@ export function WorkplaceDirections({ places, english = false }: { places?: Publ
  */
 export function WorkplaceDirectionsButton({ places, english = false, className }: { places?: PublicWorkplace[]; english?: boolean; /** Replaces the chip look (computer side card). */ className?: string }) {
   const locations = publicWorkplaces(places);
-  const [open, setOpen] = useState<number | null>(null);
+  const [open, setOpen] = useState<{ i: number; el: HTMLElement } | null>(null);
   if (!locations.length) return null;
   const label = english ? 'Directions' : 'Cómo llegar';
-  const current = open === null ? null : locations[open];
+  const current = open === null ? null : locations[open.i];
   return <>
     {locations.map((w, i) => (
-      <button key={`${w.lat},${w.lng}`} type="button" data-pro-directions onClick={() => setOpen(i)} className={className ?? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 py-2 text-sm font-bold text-[#162543] hover:border-[#009FD9]"}>
+      <button key={`${w.lat},${w.lng}`} type="button" data-pro-directions aria-haspopup="dialog" aria-expanded={open?.i === i} onClick={(e) => { const el = e.currentTarget; setOpen((o) => (o?.i === i ? null : { i, el })); }} className={className ?? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 py-2 text-sm font-bold text-[#162543] hover:border-[#009FD9]"}>
         <DirectionsIcon className="h-4 w-4 shrink-0" aria-hidden />
         <span className="break-words">{locations.length > 1 && w.name ? `${label}: ${w.name}` : label}</span>
       </button>
     ))}
-    {current && <DirectionsSheet name={current.name || label} maps={{ google: directionsUrl(current)!, waze: wazeUrl(current)! }} en={english} withMap={false} onClose={() => setOpen(null)} />}
+    {current && open && <DirectionsSheet key={open.i} name={current.name || label} maps={{ google: directionsUrl(current)!, waze: wazeUrl(current)! }} en={english} withMap={false} anchor={open.el} onClose={() => setOpen(null)} />}
   </>;
 }
 
 /** «Cómo llegar» tile of the phone quick actions: one place opens the app chooser; several jump to «Ubicación». */
 export function WorkplaceQuickDirections({ places, english = false, className, listHref }: { places?: PublicWorkplace[]; english?: boolean; className: string; listHref: string }) {
   const locations = publicWorkplaces(places);
-  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   if (!locations.length) return null;
   const label = english ? 'Directions' : 'Cómo llegar';
   const face = <><DirectionsIcon aria-hidden /><span>{label}</span></>;
   if (locations.length > 1) return <a href={listHref} data-pro-quick-directions className={className} onClick={(e) => { e.preventDefault(); document.querySelector(listHref)?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }}>{face}</a>;
   return <>
-    <button type="button" data-pro-quick-directions className={className} onClick={() => setOpen(true)}>{face}</button>
-    {open && <DirectionsSheet name={locations[0]!.name || label} maps={{ google: directionsUrl(locations[0]!)!, waze: wazeUrl(locations[0]!)! }} en={english} withMap={false} onClose={() => setOpen(false)} />}
+    <button type="button" data-pro-quick-directions aria-haspopup="dialog" aria-expanded={!!anchor} className={className} onClick={(e) => { const el = e.currentTarget; setAnchor((a) => (a ? null : el)); }}>{face}</button>
+    {anchor && <DirectionsSheet name={locations[0]!.name || label} maps={{ google: directionsUrl(locations[0]!)!, waze: wazeUrl(locations[0]!)! }} en={english} withMap={false} anchor={anchor} onClose={() => setAnchor(null)} />}
   </>;
 }

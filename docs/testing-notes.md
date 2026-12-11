@@ -1868,3 +1868,8 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Computadora: Explorar › Herramientas (2026-12-11)
 - «Administrar mi negocio» (ContrataCR Pro) va junto a Cotizaciones, Currículum y Carta en Explorar; se quitó de «Sobre ContrataCR».
+## Perfiles: sello de verificado, currículum y «Cómo llegar» en computadora (2026-12-11)
+- [ ] Sello de verificado: el mismo sello azul con check blanco y del mismo tamaño relativo (1em, a la altura de las mayúsculas del nombre) en tarjetas de búsqueda de profesionales y negocios, similares, ficha del mapa, nombre del perfil, portada del teléfono (ahora sí lo muestra) y portada de computadora (sin aro blanco). Sin círculo de fondo al pasar el mouse. Pegado a la última palabra del nombre, nunca solo en otro renglón. En «Destacados» del negocio verificado va el mismo sello (antes otro check).
+- [ ] Currículum: un ícono por bloque en el título (maletín = Experiencia laboral, birrete = Estudios y certificaciones, llave = Habilidades); las filas ya no repiten el ícono y quedan alineadas con el texto del título. Revisar en 390 y 1280.
+- [ ] «Cómo llegar» en computadora (≥1024): menú pequeño debajo del botón con «Google Maps» y «Waze» (pestaña nueva) y, en tarjetas de resultados con mapa, «Ver en el mapa». Sin oscurecer la página; cierra con clic afuera, Escape, al elegir o si el botón sale de la pantalla. Probar en el negocio, la tarjeta lateral del profesional, «Ubicación» del profesional y las tarjetas de /restaurantes. En el teléfono sigue la hoja de abajo igual que antes.
+- En test no hay negocios verificados: el sello en tarjetas y portada de negocios queda por revisar con datos reales.

@@ -3,7 +3,7 @@ import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
 import {cn} from '@/lib/utils';
 import {RecordRecentVisit} from '@/components/mobile/record-recent-visit';
 import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
-import {Accessibility,ArrowLeftRight,BadgeCheck,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
+import {Accessibility,ArrowLeftRight,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
 import {VERIFICATION_LABELS,WEEKDAYS,type PublicPlace} from '@/lib/directory/types';
 import {PlaceReportForm} from './place-report-form';
 import {DIRECTORY_LISTINGS_ENABLED,placeSectionPath} from '@/lib/directory/feature-flags';
@@ -262,7 +262,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // From lg «Ubicación» still comes first (lg:-order-1).
  // «Destacados»: what the place really has (its own amenities, community-confirmed ones, the verification), as icons.
  const highlights:Highlight[]=[
-  ...(trusted?[{key:'verified',icon:<BadgeCheck/>,label:verification}]:[]),
+  ...(trusted?[{key:'verified',icon:<VerifiedSeal/>,label:verification}]:[]),
   ...amenities.map(a=>({key:a.key,icon:createElement(iconOf(a.icon)),label:en?a.en:a.es,...(a.community?{note:t('Según clientes','According to customers')}:{})})),
  ];
  // Only to a signed-in person (owner 2026-12-10, Google Maps model): answering needs a session (anti-spam), so a visitor
@@ -337,7 +337,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  ];
 
  // ── Identity card (the classic professional profile card) ──
- const nameBadge=trusted?<span data-place-verification={place.verificationLevel} className="inline-flex text-[#009FD9]"><VerifiedSeal className="h-5 w-5 sm:h-6 sm:w-6" label={verification}/></span>:null;
+ const nameBadge=trusted?<span data-place-verification={place.verificationLevel} className="inline-flex text-[#009FD9]"><VerifiedSeal label={verification}/></span>:null;
  const hasPhotos=photos.length>0;
  // Owner 2026-12-10: the business's logo; without one, its first real photo; without either, its monogram. Never a stock
  // photo or street view. A logo is not a photo: it never joins the gallery, the cover or the photo count (kind 'logo').
@@ -407,12 +407,12 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name and rating; tapping it opens
       the photos large; the bar shows the name once the cover is gone. */}
   {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
-   alt={coverPhoto.caption??place.name} name={place.name} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
+   alt={coverPhoto.caption??place.name} name={place.name} badge={trusted?<VerifiedSeal/>:null} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
    meta={[kind||vertical,...kindLine.slice(1),cuisines.slice(0,2).join(', ')].filter(x=>typeof x==='string'&&x).join(' · ')}
 />
   <DesktopCover en={en} src={placePhotoSrc(coverPhoto.url,1600)} alt={coverPhoto.caption??place.name} name={place.name}
-   badge={trusted?<VerifiedSeal className="h-7 w-7" label={verification}/>:null}
+   badge={trusted?<VerifiedSeal/>:null}
    photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
    meta={[kind||vertical,...kindLine.slice(1),cuisines.slice(0,2).join(', ')].filter(x=>typeof x==='string'&&x).join(' · ')}/></>}

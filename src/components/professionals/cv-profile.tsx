@@ -1,10 +1,10 @@
 'use client';
 import { useState, type ReactNode } from 'react';
-import { BriefcaseBusiness, FileText, GraduationCap } from 'lucide-react';
+import { BriefcaseBusiness, FileText, GraduationCap, Wrench, type LucideIcon } from 'lucide-react';
 import { enlacePerfil } from '@/lib/profile-url';
 import { normalizeCv, sameCvEntry, type CvEntry, type CvProfile } from '@/lib/cv/model';
 import { formatCvDates, parseCvDates } from '@/lib/cv/dates';
-import { ROW_ICON } from '@/lib/visuals/row-icon';
+import { IconBadge } from '@/lib/visuals/icon-badge';
 function Description({ text, english }: { text: string; english: boolean }) {
   const [expanded, setExpanded] = useState(false);
   const long = text.length > 180 || text.split('\n').length > 3;
@@ -17,7 +17,12 @@ function Description({ text, english }: { text: string; english: boolean }) {
  * Estudios con la misma fila que los estudios del CV —antes eran tarjetas con
  * otra forma y parecían otra sección— y si ya están en el CV salen una vez.
  * «Ver PDF» va en el encabezado, al lado del título.
+ * Íconos (dueño 2026-12-11, «en currículum los íconos se repiten»): uno por bloque, en el título —maletín, birrete,
+ * llave— y las filas sin ícono, alineadas con el texto del título; antes cada fila repetía el del bloque.
  */
+function SectionTitle({ icon, children, className = '' }: { icon: LucideIcon; children: ReactNode; className?: string }) {
+  return <h3 className={`flex items-center gap-3 text-base font-semibold text-[#162543] ${className}`}><IconBadge icon={icon} size="sm" />{children}</h3>;
+}
 export function CvProfileDetails({ value, english = false, professionalId, slug, hasFile = false, legacyEducation = [], title }: { value?: CvProfile; english?: boolean; professionalId?: string; slug?: string; hasFile?: boolean; legacyEducation?: CvEntry[]; title?: ReactNode }) {
   const cv = normalizeCv(value);
   const education = [...cv.education, ...legacyEducation.filter(old => old.title.trim() && !cv.education.some(entry => sameCvEntry(entry, old)))];
@@ -35,10 +40,9 @@ export function CvProfileDetails({ value, english = false, professionalId, slug,
   return <div className="space-y-7" data-cv-public>
     {(title || fileLink) && <div className="flex flex-wrap items-center justify-between gap-3">{title ?? <span/>}{fileLink}</div>}
     {(['experience', 'education'] as const).map(section => sections[section].length > 0 && <section key={section} data-cv-section={section}>
-      <h3 className="text-base font-semibold text-[#162543]">{section === 'education' ? (english ? 'Education and certifications' : 'Estudios y certificaciones') : (english ? 'Work experience' : 'Experiencia laboral')}</h3>
-      <div className="divide-y divide-[#eef2f6]">{sections[section].map((entry, index) => <div key={`${index}-${entry.title}`} className="flex gap-3 py-4">
-        <div className={ROW_ICON}>{section === 'experience' ? <BriefcaseBusiness size={20}/> : <GraduationCap size={20}/>}</div>
-        <div className="min-w-0 flex-1">
+      <SectionTitle icon={section === 'experience' ? BriefcaseBusiness : GraduationCap}>{section === 'education' ? (english ? 'Education and certifications' : 'Estudios y certificaciones') : (english ? 'Work experience' : 'Experiencia laboral')}</SectionTitle>
+      <div className="ml-11 divide-y divide-[#eef2f6]">{sections[section].map((entry, index) => <div key={`${index}-${entry.title}`} className="py-4">
+        <div className="min-w-0">
           <div className="flex flex-wrap items-start gap-2"><h4 className="min-w-0 break-words text-sm font-semibold text-[#162543]">{entry.title}</h4>{parseCvDates(entry.period)?.current && <span className="rounded-md bg-[#e8f8fc] px-2 py-0.5 text-xs font-medium text-[#007da8]">{english ? 'Current' : 'Actual'}</span>}</div>
           {entry.organization && <p className="mt-0.5 break-words text-sm text-[#52627a]">{entry.organization}</p>}
           {entry.period && <p className="mt-0.5 break-words text-xs leading-5 text-[#68778d]">{formatCvDates(entry.period, english, section === 'experience')}</p>}
@@ -46,6 +50,6 @@ export function CvProfileDetails({ value, english = false, professionalId, slug,
         </div>
       </div>)}</div>
     </section>)}
-    {cv.skills.length > 0 && <section data-cv-section="skills"><h3 className="mb-3 text-base font-semibold text-[#162543]">{english ? 'Skills' : 'Habilidades'}</h3><ul className="flex flex-wrap gap-2">{cv.skills.map(skill => <li key={skill} className="max-w-full break-words rounded-xl bg-[#f1f8fb] px-3 py-2 text-sm text-[#162543]">{skill}</li>)}</ul></section>}
+    {cv.skills.length > 0 && <section data-cv-section="skills"><SectionTitle icon={Wrench} className="mb-3">{english ? 'Skills' : 'Habilidades'}</SectionTitle><ul className="ml-11 flex flex-wrap gap-2">{cv.skills.map(skill => <li key={skill} className="max-w-full break-words rounded-xl bg-[#f1f8fb] px-3 py-2 text-sm text-[#162543]">{skill}</li>)}</ul></section>}
   </div>;
 }

@@ -8,7 +8,7 @@ import {openStatus,openStatusText} from '@/lib/directory/open-status';
 import {PlaceCardButtons} from './place-card-buttons';
 import {PlaceSaveBookmark} from './place-save-bookmark';
 import {BusinessAvatar} from './business-avatar';
-import {VerifiedSeal} from '@/components/ui/verified-seal';
+import {SEAL_BESIDE_NAME,VerifiedSeal} from '@/components/ui/verified-seal';
 import {RatingLine} from './biz-ui';
 import {RESULT_CARD,ResultPhotoStrip,resultChip} from '@/components/search/result-card-parts';
 import {placePriceLevel} from '@/lib/directory/place-amenities';
@@ -116,7 +116,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    <div className={showAvatar?'min-w-0 flex-1 space-y-1':'contents'}>
   <H className="min-w-0 pr-9 text-[15px] font-bold leading-[1.2] text-[#111827]">
    {/* No space or break between the name and its check (owner 2026-12-11). */}
-   <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{verified?item.name.trim().replace(/\S+$/,''):item.name}{verified&&<span className="whitespace-nowrap">{item.name.trim().match(/\S+$/)?.[0]}<VerifiedSeal className="ml-1 h-4 w-4 -translate-y-px align-middle" label={VERIFICATION_LABELS[level][en?'en':'es']}/></span>}</PlaceLink>
+   <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{verified?item.name.trim().replace(/\S+$/,''):item.name}{verified&&<span className="whitespace-nowrap">{item.name.trim().match(/\S+$/)?.[0]}<VerifiedSeal className={`ml-[0.3em] ${SEAL_BESIDE_NAME} relative -top-[0.07em] inline-block align-middle`} label={VERIFICATION_LABELS[level][en?'en':'es']}/></span>}</PlaceLink>
    {priceLevel&&<span className="ml-1.5 text-[13px] font-bold text-[#009FD9]" aria-label={t(`Nivel de precio ${priceLevel.length} de 4`,`Price level ${priceLevel.length} of 4`)}>{priceLevel}</span>}
   </H>
   <p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280]" data-place-tags>{tags.map((x,i)=>i===1&&kind?<span key={x} data-place-kind={String(item.attributes.kind)}>{i?' · ':''}{x}</span>:<span key={x}>{i?' · ':''}{x}</span>)}</p>

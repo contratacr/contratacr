@@ -1104,6 +1104,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryDesktop}
+                badge={professional.verificationStatus === "verified" ? <VerifiedSeal /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
@@ -1114,7 +1115,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 src={r2Large(portada, 1600)}
                 alt={displayName.primaryMobile}
                 name={displayName.primaryDesktop}
-                badge={professional.verificationStatus === "verified" ? <VerifiedSeal className="h-7 w-7" /> : null}
+                badge={professional.verificationStatus === "verified" ? <VerifiedSeal /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}

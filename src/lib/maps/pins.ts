@@ -57,8 +57,9 @@ export const PIN_CSS =
   ".ccr-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}" +
   ".ccr-pop-name{font-weight:700;color:#111827;font-size:14px;line-height:1.2;padding-right:18px;display:flex;align-items:center;gap:4px;min-width:0;}" +
   ".ccr-pop-name-text{min-width:0;overflow-wrap:anywhere;}" +
-  ".ccr-ver{display:inline-flex;flex:none;width:24px;height:24px;color:#009FD9;border:0;background:transparent;align-items:center;justify-content:center;cursor:pointer;}" +
-  ".ccr-ver svg{display:block;width:14px;height:14px;}" +
+  ".ccr-ver{display:inline-flex;flex:none;width:24px;height:24px;margin:-5px -5px -5px -1px;color:#009FD9;border:0;background:transparent;align-items:center;justify-content:center;cursor:pointer;}" +
+  // Same seal and size as beside every other name: 1em of the 14px name (owner 2026-12-11).
+  ".ccr-ver svg{display:block;width:1em;height:1em;}" +
   ".ccr-pop-prof{display:flex;align-items:center;gap:4px;color:#6b7280;font-size:12px;margin-top:2px;line-height:1.3;}" +
   ".ccr-pop-more{display:inline-flex;align-items:center;font-size:10px;font-weight:800;color:#526277;line-height:1;}" +
   ".ccr-pop-rate{display:flex;align-items:center;gap:3px;font-size:12px;margin-top:4px;color:#5f6f86;font-weight:600;line-height:1;}" +

@@ -3,7 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import { useTranslations } from "next-intl";
 import { Modal } from "@/components/ui/modal";
-import { VerifiedSeal } from "@/components/ui/verified-seal";
+import { SEAL_BESIDE_NAME, VerifiedSeal } from "@/components/ui/verified-seal";
 
 export function VerificationExplanation({ open, onClose, audience = "professional" }: { open: boolean; onClose: () => void; audience?: "client" | "professional" }) {
   const t = useTranslations("verificationBadge");
@@ -21,8 +21,9 @@ export function VerificationInfo({ educational = false, audience = "professional
   const t = useTranslations("verificationBadge");
   const [open, setOpen] = useState(false);
   return <span className="contents" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-    <button type="button" disabled={!ready} data-verification-badge aria-label={t(educational ? "educationAction" : "action")} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className="relative z-10 inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#009FD9] pointer-events-auto hover:bg-[#eaf7fc] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
-      <VerifiedSeal className="h-4 w-4" />
+    <button type="button" disabled={!ready} data-verification-badge aria-label={t(educational ? "educationAction" : "action")} aria-haspopup="dialog" onClick={(e) => { e.preventDefault(); e.stopPropagation(); setOpen(true); }} className="relative z-10 inline-flex shrink-0 items-center justify-center rounded-full text-[#009FD9] pointer-events-auto focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+      {/* Only the seal, no circle behind it (owner 2026-12-11): the same mark as the cards, covers and map. */}
+      <VerifiedSeal className={SEAL_BESIDE_NAME} />
     </button>
     <VerificationExplanation open={open} onClose={() => setOpen(false)} audience={audience} />
   </span>;
@@ -31,7 +32,7 @@ export function VerificationInfo({ educational = false, audience = "professional
 export function VerificationBadgeEducation({ panel = false, verified = false }: { panel?: boolean; verified?: boolean } = {}) {
   const t = useTranslations("verificationBadge");
   return <div data-verification-education className={`flex items-start gap-2 text-xs leading-5 text-[#68778d] ${panel ? "pb-2" : ""}`}>
-    <VerificationInfo educational />
+    <span className="mt-0.5 text-base leading-none"><VerificationInfo educational /></span>
     <div className="min-w-0">
       {panel && <p className="mb-1 text-sm font-semibold text-[#374151]">{t("educationAction")}</p>}
       <p>{t(verified ? "verifiedHelp" : "help")}</p>
