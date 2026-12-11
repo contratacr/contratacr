@@ -25,6 +25,8 @@ export function TapFeedback() {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const a = (e.target as HTMLElement | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
       if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
+      // Filters are not a trip to another screen: they only tick (owner 2026-12-10: no shrinking or bar).
+      if (a.hasAttribute("data-chip") || a.closest("[data-filter-group]")) return;
       const to = new URL(a.href, window.location.href);
       // Only another screen of this site: not a phone/WhatsApp link, not an anchor or the same page.
       if (to.origin !== window.location.origin || to.pathname.startsWith("/api/")) return;

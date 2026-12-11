@@ -1493,3 +1493,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 - Siguen deslizándose a propósito: carruseles y fotos, pestañas de los perfiles, secciones de la portada, filtros del buscador, «Sitio web / redes» del perfil y las pastillas de servicios.
 - Probar también que, con una ventana o un panel abierto (filtros, fotos, mapa, menú), la página de atrás no se mueva.
 - Revisar en un iPhone real; los cambios no se han probado todavía en el sitio de pruebas.
+
+## 2026-12-10 · Filtros sin movimiento
+- Al marcar un filtro solo aparece el check: la fila ya no se encoge ni se atenúa, y no sale la barra de carga.
