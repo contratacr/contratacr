@@ -10,14 +10,14 @@ export function ProDemoEntry({ en, error = false }: { en: boolean; error?: boole
       </p>
       {error ? (
         <p role="alert" className="mt-2 break-words text-[14px] leading-5 text-[#b42318]">
-          {en ? "The demo could not be opened. Please try again in a moment." : "No se pudo abrir la demostración. Intente de nuevo en un momento."}
+          {en ? "The demo could not be opened. Please try again in a moment." : "No se pudo abrir la demo. Intente de nuevo en un momento."}
         </p>
       ) : null}
       <form method="post" action="/api/pro/demo" className="mt-3">
         <input type="hidden" name="accion" value="entrar" />
         <input type="hidden" name="idioma" value={en ? "en" : "es"} />
         <button type="submit" data-pro-demo-enter className="min-h-11 w-full rounded-full bg-[#0083b0] px-4 py-2 text-[15px] font-bold leading-5 text-white">
-          {en ? "View the Pro demo" : "Ver la versión Pro de demostración"}
+          {en ? "View the Pro demo" : "Ver demo"}
         </button>
       </form>
     </section>

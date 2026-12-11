@@ -1602,3 +1602,8 @@ Revisar:
 
 ## 2026-12-10 · Sin sombra cortada bajo la foto de perfil
 - Las iniciales (negocios y profesionales sin foto) ya no tienen la sombra que se veía como una línea debajo.
+
+## 2026-12-10 · Demo de Pro
+- Al salir de Pro hacia ContrataCR, la sesión de la demo se cierra sola.
+- En «Mi panel» (cuenta Pro), «ContrataCR Pro» sale de primero y con icono de maletín.
+- Dice «Demo» en lugar de «Demostración».

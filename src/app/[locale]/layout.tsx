@@ -40,6 +40,7 @@ import { ProApiErrorLocalizer } from "@/components/pro/api-error-localizer";
 import { SiteFeaturesProvider } from "@/components/site-features";
 import { pricesComparable } from "@/lib/directory/price-availability-server";
 import { TapFeedback } from "@/components/layout/tap-feedback";
+import { ProDemoAutoExit } from "@/components/pro/pro-demo-auto-exit";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { SombrasAlDesplazar } from "@/components/util/sombras-al-desplazar";
 import { GlobalActionLoading } from "@/components/global-action-loading";
@@ -212,6 +213,7 @@ export default async function LocaleLayout({
       <SiteFeaturesProvider value={{ directorySections: sitemapSections().map((s) => s.section), prices }}>
       <GlobalActionLoading />
       <TapFeedback />
+      <ProDemoAutoExit />
       <GlobalDataRefresh />
       <RouteScrollReset />
       <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys}>

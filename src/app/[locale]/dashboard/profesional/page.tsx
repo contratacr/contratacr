@@ -136,7 +136,8 @@ const PRO_SALES_TABS = new Set<Tab>(["quotes","pro_billing","pro_payments"]);
 const LOCAL_APPOINTMENT_TABS=PRO_UI_ENABLED?['appointments']:[];
 
 const TAB_ICONS: Record<Tab, React.ReactNode> = {
-  pro_tools: <Wrench className="h-4 w-4" />,
+  // Its own icon, not the wrench of «Herramientas» (owner 2026-12-10).
+  pro_tools: <BriefcaseBusiness className="h-4 w-4" />,
   pro_payments: <ReceiptText className="h-4 w-4" />,
   pro_agenda: <ClipboardList className="h-4 w-4" />,
   pro_expenses: <ReceiptText className="h-4 w-4" />,
@@ -1874,9 +1875,9 @@ export default function DashboardPage() {
   // Directory on: «Mis reservas» goes right after Guardados (the old /mis-reservas page, owner 2026-11-27).
   const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn ? ["saved", "mis_reservas", "mis_mensajes"] : [tab]);
   const proCoreTabs:Tab[]=["home","pro_agenda"];
-  // Keep the existing publication order and place tools immediately before profile.
+  // «ContrataCR Pro» first, right after the panel home (owner 2026-12-10).
   const proRemainingTabs=modeTabs.filter(tab=>!["quotes","statistics","photos","services"].includes(tab)&&!proCoreTabs.includes(tab));
-  const businessTabs:Tab[] = proFocused?[...proCoreTabs,...proRemainingTabs.flatMap(tab=>tab==="profile"?["pro_tools" as Tab,tab]:[tab])]:modeTabs;
+  const businessTabs:Tab[] = proFocused?["home","pro_tools","pro_agenda",...proRemainingTabs.filter(tab=>tab!=="pro_tools")]:modeTabs;
   const sidebarTabs:Tab[] = LOCAL_APPOINTMENT_TABS.length&&!proFocused?[...businessTabs.slice(0,1),'appointments',...businessTabs.slice(1)]:businessTabs;
   // Guías también en escritorio. Estaba fuera de la columna y no había ningún
   // otro sitio donde entrar: en computadora la sección solo se alcanzaba
