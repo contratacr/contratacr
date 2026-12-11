@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { AvatarFileInput } from "@/components/ui/avatar-file-input";
 
 import { useEffect, useRef, useState } from "react";
@@ -146,7 +147,7 @@ export default function CompleteProfilePage() {
     });
 
     const dest = next.startsWith("/") ? next.replace(/^\/[a-z]{2}(?=\/)/, "") : `/${next}`;
-    router.push(dest);
+    router.push(withBar(dest));
   }
 
   if (authLoading || !user || checking) {

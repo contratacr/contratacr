@@ -1,4 +1,5 @@
 'use client';
+import { withBar } from "@/components/layout/tap-feedback";
 import {rutaConIdioma} from '@/lib/prefijo-de-idioma';
 import {useEffect} from 'react';
 import {useRouter} from 'next/navigation';
@@ -13,7 +14,7 @@ import type {DeclaredFinancing,PublicListing} from '@/lib/directory/listing-publ
 // and /inmuebles/i/[slug].
 export function ListingClient({listing,locale,path,financing}:{listing:PublicListing;locale:string;path:string;financing:DeclaredFinancing|null}){
  const router=useRouter();
- const go=(action:'interes'|'prueba'|'visita')=>router.push(`${path}/solicitar?accion=${action}`);
+ const go=(action:'interes'|'prueba'|'visita')=>router.push(withBar(`${path}/solicitar?accion=${action}`));
  const reportHref=rutaConIdioma(locale,`/ayuda?tema=reportar-anuncio&codigo=${listing.code}`);
  // V7: one view per page load from a real browser (the route also refuses bots and counts once per device and day).
  useEffect(()=>{if(esNavegadorAutomatizado())return;void fetch(`/api/anuncios/${encodeURIComponent(listing.code)}/vista`,{method:'POST'}).catch(()=>{});},[listing.code]);

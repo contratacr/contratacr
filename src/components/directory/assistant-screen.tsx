@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
@@ -185,7 +186,7 @@ function AssistantScreenContent() {
   function navegar(href: string) {
     const destino = localizedDestination(href, lang);
     if (/^https?:\/\//.test(destino)) { window.location.assign(destino); return; }
-    router.push(destino);
+    router.push(withBar(destino));
   }
 
   function cerrar() {

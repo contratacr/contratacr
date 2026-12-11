@@ -1,4 +1,5 @@
 "use client";
+import { withBar } from "@/components/layout/tap-feedback";
 import { SEARCH_SHEET_ROW, SEARCH_SHEET_LEADING, SEARCH_SHEET_INPUT } from "@/components/search/search-field-layout";
 
 import { SectionBrand } from "@/components/layout/section-brand";
@@ -1505,7 +1506,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       closeNativeSearch();
       return;
     }
-    router.push(destination);
+    router.push(withBar(destination));
   }
 
   function handleCompactSearch(e: React.FormEvent) {

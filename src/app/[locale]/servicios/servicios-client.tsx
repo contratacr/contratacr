@@ -1,4 +1,5 @@
 "use client";
+import { withBar } from "@/components/layout/tap-feedback";
 import { SectionBrand } from "@/components/layout/section-brand";
 
 import { startTransition, useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -211,12 +212,12 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   function submitSearch(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!query.trim()) {
-      router.push("/profesionales");
+      router.push(withBar("/profesionales"));
       return;
     }
     const first = searchResults[0]?.id;
-    if (first) router.push(enlace(first));
-    else router.push("/profesionales");
+    if (first) router.push(withBar(enlace(first)));
+    else router.push(withBar("/profesionales"));
   }
 
   function clearMobileSearch() {

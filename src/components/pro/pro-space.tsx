@@ -53,6 +53,7 @@ import {ProQuickMenus} from './pro-quick-menus';
 import {ProBlockedNavigationNotice} from './pro-blocked-navigation-notice';
 import {ProTabBar} from './pro-tab-bar';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {ProSkeleton} from '@/components/ui/section-skeletons';
 /** Titles of the Pro space sections (also the mobile section picker). */
 export function proSectionLabels(en:boolean):Record<string,string>{return en?{pro_tools:'Overview',pro_company:'Company',pro_projects:'Projects',pro_files:'Company files',pro_tasks:'Tasks',pro_hours:'Timesheets',pro_notifications:'Notifications',pro_leads:'Leads',pro_agenda:'Appointments',pro_clients:'Customers',quotes:'Quotes',pro_inventory:'Products and services',pro_expenses:'Expenses',pro_payments:'Payments',statistics:'Statistics',pro_billing:'Invoice drafts',pro_team:'Team',pro_editions:'Pro edition'}:{pro_tools:'Inicio',pro_company:'Empresa',pro_projects:'Proyectos',pro_files:'Archivos de la empresa',pro_tasks:'Tareas',pro_hours:'Horas',pro_notifications:'Avisos',pro_leads:'Solicitudes',pro_agenda:'Citas',pro_clients:'Clientes',quotes:'Cotizaciones',pro_inventory:'Productos y servicios',pro_expenses:'Gastos',pro_payments:'Pagos',statistics:'Estadísticas',pro_billing:'Facturación',pro_team:'Equipo',pro_editions:'Edición de Pro'};}
 export type ProSpaceProfile={actorId:string;name:string;slug:string|null;professional:boolean;callsEnabled:boolean;memberId?:string|null};
@@ -70,7 +71,7 @@ export function ProSpace({profile}:{profile:ProSpaceProfile}){
  useEffect(()=>{const first=firstSection.current;firstSection.current=false;if(first&&documentoRecienAbierto())return;iniciarSeccionArriba();},[tab]);
 
  // It always takes over from the route skeleton (loading.tsx), so it shows at once: one skeleton, not skeleton, blank, skeleton.
- if(loading||sameAccount&&!access.ready&&!access.error)return <main className="p-6" aria-busy="true"><PanelListSkeleton compacto rows={3} inmediato /></main>;
+ if(loading||sameAccount&&!access.ready&&!access.error)return <main aria-busy="true"><ProSkeleton inmediato/></main>;
  if(!sameAccount||!access.enabled)return <main className="space-y-4 p-6"><p role="alert">{access.error?(en?'Could not verify Pro access.':'No se pudo comprobar el acceso a Pro.'):(en?'Pro access is unavailable for this session.':'Pro no está disponible para esta sesión.')}</p>{access.error&&<Button onClick={access.retry}>{en?'Retry':'Reintentar'}</Button>}<Button variant="secondary" onClick={()=>window.location.assign((en?'/en':'')+'/dashboard/profesional')}>{en?'Back to My panel':'Volver a Inicio'}</Button></main>;
  return <ProFrame tab={tab} labels={labels} subtitle={profile.name} navigating={navigating} jobRoute={jobRoute}>
     {(tab==='pro_leads'||tab==='pro_clients')&&<div role="tablist" aria-label={en?'Leads and customers':'Solicitudes y clientes'} data-pro-sales-switch className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-[#e9eff5] p-1 sm:hidden">{(['pro_leads','pro_clients'] as const).map(key=><button key={key} type="button" role="tab" aria-selected={tab===key} onClick={()=>{if(tab!==key)navigatePro(key);}} className={'min-h-11 min-w-0 rounded-xl px-2 text-sm font-semibold '+(tab===key?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]')}>{labels[key]}</button>)}</div>}

@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { Fragment, useEffect, useId, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
 import { useLocale } from "next-intl";
 import { AlertCircle, ArrowDown, ArrowUp, Bold, Palette, Check, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste, Cloud, CloudOff, Copy, CopyPlus, Download, Eye, EyeOff, FileText, FileUp, Globe, Lightbulb, Link2, List, Mail, Pencil, Plus, RefreshCw, RotateCcw, Search, Trash2, UserRound } from "lucide-react";
@@ -784,7 +785,7 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     // Una dirección nueva cada vez: la postulación se pide otra vez al
     // servidor (con el CV recién guardado) en vez de salir de la caché del
     // navegador con lo de antes.
-    router.push(`${rutaPostular(postulacion)}?vuelta=${Date.now()}`);
+    router.push(withBar(`${rutaPostular(postulacion)}?vuelta=${Date.now()}`));
   };
   const avisoPostulacion = postulacion ? (
     <div data-testid="cv-volver-postulacion" className="mb-4 flex min-w-0 flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#d9e8f2] bg-[#f5fafd] px-4 py-3">

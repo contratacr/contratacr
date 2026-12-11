@@ -8,6 +8,7 @@
 // MapLibre itself is imported on demand (src/lib/maps/maplibre.ts), so it never
 // weighs on the first paint of the result list, and Google is not loaded here.
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { VERIFIED_SEAL_SVG } from "@/lib/verified-seal";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -278,7 +279,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         `</div>` +
       `</div>`;
     wrap.querySelector(".ccr-pop-x")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); hidePopup(); });
-    wrap.querySelector(".ccr-pop")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); hidePopup(); router.push(href); });
+    wrap.querySelector(".ccr-pop")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); hidePopup(); router.push(withBar(href)); });
     wrap.querySelector(".ccr-ver")?.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); setVerificationOpen(true); });
     const popup = new lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([pos.lng, pos.lat]).addTo(map);
     popup.getElement().style.zIndex = "100000";
@@ -496,7 +497,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         el.addEventListener("click", (e) => {
           e.stopPropagation();
           if (isPhone()) selectCard(proId);
-          else if (pro.href) router.push(pro.href);
+          else if (pro.href) router.push(withBar(pro.href));
         });
         markers.push(marker);
         continue;
@@ -523,7 +524,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
           selectCard(proId);
         } else if (canHover) {
           hidePopup();
-          router.push(profileHref(pro));
+          router.push(withBar(profileHref(pro)));
         } else {
           // Touch screens wider than a phone: the stable mini-card (tap the card to open the profile).
           showPinPopup();

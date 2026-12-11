@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { sinPrefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useState } from "react";
 import { Loader2, MessageSquareText } from "lucide-react";
@@ -106,7 +107,7 @@ export function MessageLauncher(props: MessageLauncherProps) {
     // the conversation is created/reused only when the user presses Send.
     const href = buildDraftHref({ ...props, initialMessage: texto });
     if (props.onNavigate) props.onNavigate(href);
-    else router.push(href);
+    else router.push(withBar(href));
   }
 
   async function openMessage() {

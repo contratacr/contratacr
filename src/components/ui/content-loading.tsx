@@ -74,19 +74,18 @@ export function PanelListSkeleton({
       )}
       <div className="space-y-3">
         {Array.from({ length: rows }).map((_, index) => (
-          // La misma tarjeta que Citas, Proyectos y Empleos ya cargadas: ícono a
-          // la izquierda, título y dos líneas de detalle, y la flecha de abrir a
-          // la derecha. En escritorio las líneas son más cortas porque la fila
-          // es ancha; la forma es la misma.
-          <div key={index} className="rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5">
+          // La misma tarjeta que las listas ya cargadas: círculo a la izquierda
+          // (las de dos líneas, como Cotizaciones, no llevan), el texto y la
+          // flecha de abrir. En escritorio las líneas son más cortas.
+          <div key={index} className={cn("rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:p-5", compacto && "min-h-[76px]")}>
             <div className="flex items-start gap-3 lg:gap-4">
-              <Skeleton immediate={sinEspera} className="h-11 w-11 shrink-0 rounded-xl" />
+              {!compacto && <Skeleton immediate={sinEspera} className="h-11 w-11 shrink-0 rounded-full" />}
               <div className="min-w-0 flex-1 space-y-2.5">
                 <Skeleton immediate={sinEspera} className="h-4 w-2/3 rounded-full lg:w-1/4" />
                 <Skeleton immediate={sinEspera} className="h-3 w-1/2 rounded-full lg:w-1/3" />
                 {!compacto && <Skeleton immediate={sinEspera} className="h-3 w-5/6 rounded-full lg:w-1/4" />}
               </div>
-              <Skeleton immediate={sinEspera} className="h-6 w-6 shrink-0 rounded-full" />
+              <Skeleton immediate={sinEspera} className="h-5 w-3 shrink-0 self-center rounded-full" />
             </div>
           </div>
         ))}

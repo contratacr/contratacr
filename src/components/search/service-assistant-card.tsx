@@ -1,4 +1,5 @@
 'use client';
+import { withBar } from "@/components/layout/tap-feedback";
 import {useState} from 'react';
 import {useLocale} from 'next-intl';
 import {ArrowUp,Sparkles} from 'lucide-react';
@@ -15,7 +16,7 @@ export function ServiceAssistantCard({firstName,category,auto}:{firstName?:strin
  const chips=auto
   ?[t('Necesito un cambio de aceite','I need an oil change'),t('Mi carro no enciende','My car will not start'),t('Necesito un diagnóstico','I need a diagnostic')]
   :[category?t(`Necesito ${category.toLowerCase()}`,`I need ${category.toLowerCase()}`):t('Necesito un profesional','I need a professional'),t('Quiero una cotización','I want a quote'),t('Es una urgencia','It is urgent')];
- const go=(v:string)=>{const q=v.trim();if(q)router.push(`/asistente?q=${encodeURIComponent(q)}`);};
+ const go=(v:string)=>{const q=v.trim();if(q)router.push(withBar(`/asistente?q=${encodeURIComponent(q)}`));};
  return <section data-service-assistant aria-label={t('Asistente','Assistant')} className="mx-0 my-3 rounded-3xl border border-[#cfe9f5] bg-gradient-to-br from-[#EBF5FB] to-white p-4 text-[#162543]">
   <p className="flex items-start gap-2 text-[16px] font-extrabold leading-snug"><Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-[#009FD9]" aria-hidden="true"/>{firstName?t(`Hola ${firstName}, ¿en qué le podemos ayudar hoy?`,`Hi ${firstName}, how can we help you today?`):t('Hola, ¿en qué le podemos ayudar hoy?','Hi, how can we help you today?')}</p>
   <div className="mt-3 flex flex-wrap gap-2">{chips.map(c=><button key={c} type="button" onClick={()=>go(c)} className="inline-flex min-h-9 items-center rounded-full border border-[#bfe3f3] bg-white px-3 text-[13px] font-bold text-[#00688f]">{c}</button>)}</div>

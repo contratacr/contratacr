@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
@@ -6,7 +5,6 @@ import { LandingNavbar } from "@/components/landing/landing-navbar";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { getLocale } from "next-intl/server";
 import { OffersManager } from "@/components/offers/offers-manager";
-import { LienzoNeutro } from "@/components/ui/section-skeletons";
 import { type ProfessionalOffer } from "@/lib/offers";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { createClient } from "@/lib/supabase/server";
@@ -14,15 +12,8 @@ import { repairVisibleText } from "@/lib/text/repair-visible-text";
 
 export const dynamic = "force-dynamic";
 
-export default function MyOffersPage() {
-  return (
-    <Suspense fallback={<LienzoNeutro />}>
-      <MyOffersContent />
-    </Suspense>
-  );
-}
-
-async function MyOffersContent() {
+// No loading screen of its own (2026-12-10): the previous screen stays with the top bar until this one is ready.
+export default async function MyOffersPage() {
   const tSecciones = await getTranslations("sectionTitles");
   const locale = await getLocale();
   const supabase = await createClient();

@@ -19,14 +19,14 @@ const TITLE_KEYS = { solicitudes: "requests", promociones: "promotions", empleos
  * marketplace skeleton (MarketplaceRowSkeleton). The rows only show after 180 ms (ccr-delayed-loading), so a fast
  * answer shows no skeleton at all.
  * Detail, publish and edit pages under these sections keep their own behaviour: nothing here.
- * 2026-12-10: /solicitudes now has the same header as /empleos (search, chips, buttons), so it paints the same frame.
+ * 2026-12-10: the three boards share the header (search + filters, publish button); Promociones rows have a square photo.
  */
 export function MarketplaceListLoading({ section }: { section: keyof typeof TITLE_KEYS }) {
   const pathname = usePathname();
   const t = useTranslations("header");
-  if (!new RegExp(`^(?:/en)?/${section}/?$`).test(pathname)) return null;
+  if (!new RegExp(`^(?:/(?:es|en))?/${section}/?$`).test(pathname)) return null;
   const title = t(TITLE_KEYS[section]);
-  const rows = Array.from({ length: 6 }, (_, i) => <MarketplaceRowSkeleton key={i} />);
+  const rows = Array.from({ length: 6 }, (_, i) => <MarketplaceRowSkeleton key={i} square={section === "promociones"} />);
   return (
     // A <div>, not <main>: while the list streams in, the real <main> and this fallback are both in the document for a
     // moment, and two <main> landmarks broke specs (and screen readers) that look for "the" main.
@@ -37,9 +37,10 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
           <SectionBrand title={title} />
           <span className="ml-auto" />
         </div>
-        <div className="px-4 pb-3"><Skeleton className="h-11 w-full rounded-full" /></div>
-        <div className="px-4 pb-3"><Skeleton className="h-9 w-full rounded-full" /></div>
-        <div className="border-t border-[#e5e7eb]">{rows}</div>
+        {/* Search with the filters button beside it, then the publish button. */}
+        <div className="flex h-12 items-center gap-2 px-4"><Skeleton className="h-11 min-w-0 flex-1 rounded-xl" /><Skeleton className="h-12 w-12 shrink-0 rounded-xl" /></div>
+        <div className="px-4 py-3"><Skeleton className="h-9 w-full rounded-full" /></div>
+        <div className="ccr-delayed-loading border-t border-[#e5e7eb]">{rows}</div>
       </section>
       <div className="relative z-30 hidden shrink-0 border-b border-[#e5e7eb] bg-white lg:block">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-2.5">
@@ -49,7 +50,7 @@ export function MarketplaceListLoading({ section }: { section: keyof typeof TITL
       </div>
       <div className="mx-auto hidden w-full max-w-7xl lg:block lg:min-h-0 lg:flex-1 lg:px-6">
         <div className="lg:grid lg:h-full lg:grid-cols-[minmax(340px,440px)_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
-          <section className="min-w-0 border-x border-[#e5e7eb] bg-white">{rows}</section>
+          <section className="ccr-delayed-loading min-w-0 border-x border-[#e5e7eb] bg-white">{rows}</section>
           <section className="hidden min-w-0 space-y-4 p-8 lg:block">
             <Skeleton className="h-60 w-full rounded-2xl" />
             <Skeleton className="h-7 w-2/3 rounded-full" />

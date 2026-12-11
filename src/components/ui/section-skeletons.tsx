@@ -1,61 +1,82 @@
+"use client";
+
+import { usePathname, useSearchParams } from "next/navigation";
 import { Navbar } from "@/components/layout/navbar";
+import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
 import { cn } from "@/lib/utils";
-import { MarcaDeEsqueleto } from "./skeleton-continuity";
+import { useEsqueletoInmediato } from "./skeleton-continuity";
 
 // El esqueleto del panel: lo usa la propia pantalla mientras resuelve sesión y
-// datos, no una frontera de ruta. Las rutas ya no tienen pantalla de carga —
-// al navegar se mantiene la pantalla actual hasta que la nueva está lista.
+// datos. Cada forma es la de la pantalla de HOY (revisado el 10-dic-2026).
 
 function Hueso({ className }: { className: string }) {
-  return <span aria-hidden className={cn("ccr-delayed-loading ccr-skeleton-shimmer block", className)} />;
+  return <span aria-hidden className={cn("ccr-skeleton-shimmer block", className)} />;
+}
+
+/** La espera de 180 ms va en el contenedor; si releva a otro esqueleto se ve en el acto (sin parpadeo). */
+function useEspera(inmediato?: boolean) {
+  return useEsqueletoInmediato(inmediato) ? "" : "ccr-delayed-loading";
 }
 
 // Barra superior a la altura del encabezado real, para que no salte al llegar.
-function BarraSuperior() {
+// Teléfono: el inicio del panel lleva marca y título a la izquierda, campana y ☰
+// a la derecha; una sección lleva flecha, título centrado y «···».
+function BarraSuperior({ seccion = false }: { seccion?: boolean }) {
   return (
-    // En computadora la barra real vive en un contenedor centrado (logo a la
-    // izquierda del contenedor, no del borde); el esqueleto tenía siempre la
-    // forma del teléfono y el logo saltaba de x=16 al centro al llegar.
-    <div className="bg-white">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 lg:px-8">
-        <Hueso className="h-9 w-9 rounded-xl lg:hidden" />
-        <Hueso className="h-5 w-36 rounded-full lg:h-7 lg:w-40" />
+    <div className="border-b border-[#e5e7eb] bg-white">
+      {seccion ? (
+        <div className="flex h-16 items-center justify-between px-6 lg:hidden">
+          <Hueso className="h-5 w-6 rounded-md" />
+          <Hueso className="h-5 w-36 rounded-full" />
+          <Hueso className="h-2 w-6 rounded-full" />
+        </div>
+      ) : (
+        <div className="flex h-16 items-center gap-2 px-5 lg:hidden">
+          <Hueso className="h-6 w-6 rounded-full" />
+          <Hueso className="h-5 w-20 rounded-full" />
+          <span className="flex-1" />
+          <Hueso className="mr-6 h-5 w-5 rounded-full" />
+          <Hueso className="h-4 w-5 rounded" />
+        </div>
+      )}
+      {/* En computadora la barra real vive en un contenedor centrado. */}
+      <div className="mx-auto hidden h-16 max-w-7xl items-center gap-3 px-8 lg:flex">
+        <Hueso className="h-7 w-40 rounded-full" />
         <span className="flex-1" />
-        <Hueso className="hidden h-11 w-96 rounded-full lg:block" />
-        <span className="hidden flex-1 lg:block" />
+        <Hueso className="h-11 w-96 rounded-full" />
+        <span className="flex-1" />
         <Hueso className="h-9 w-9 rounded-full" />
-        <Hueso className="hidden h-9 w-9 rounded-full lg:block" />
+        <Hueso className="h-9 w-9 rounded-full" />
       </div>
     </div>
   );
 }
 
-// Panel: la tarjeta de perfil y la lista de tarjetas de sección.
+// Panel: la tarjeta de perfil y las filas de sección, cada una con su círculo.
 /**
  * `seccion`: se entra DIRECTO a una sección del panel (Cotizaciones, Mis
- * proyectos…), no a su inicio. Esperar con la tarjeta de perfil del inicio y
- * que llegue una lista se leía como «contenedor blanco que parpadea y cambia»:
- * la espera tiene la forma de lo que viene, una lista.
+ * solicitudes…), no a su inicio. La espera tiene la forma de lo que viene: la
+ * cabecera de sección, el botón principal y una lista.
  */
 export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
+  const espera = useEspera();
   if (seccion) {
     // En computadora una sección abierta se ve igual que el panel (cabecera,
     // menú de la izquierda y tarjeta): la lista suelta de abajo es la forma del
-    // TELÉFONO, y en la computadora el acomodo saltaba al llegar los datos.
+    // TELÉFONO.
     return (
       <>
       <div className="hidden lg:block"><PanelSkeleton /></div>
-      <div className="min-h-screen bg-white lg:hidden" aria-busy="true" role="status">
-        <MarcaDeEsqueleto />
-        <BarraSuperior />
-        <div className="mx-auto w-full max-w-xl space-y-3 px-4 pt-6 lg:max-w-4xl lg:px-8 lg:pt-8">
+      <div className={cn("min-h-screen bg-white lg:hidden", espera)} aria-busy="true" role="status">
+        <BarraSuperior seccion />
+        <div className="mx-auto w-full max-w-xl space-y-3 px-4 pt-14">
+          <Hueso className="h-11 w-full rounded-full" />
+          <Hueso className="h-11 w-full rounded-2xl" />
           {[0, 1, 2, 3].map((fila) => (
-            <div key={fila} className="flex items-start gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
-              <Hueso className="h-11 w-11 shrink-0 rounded-xl" />
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <Hueso className="h-4 w-2/3 rounded-full" />
-                <Hueso className="h-3 w-1/2 rounded-full" />
-              </div>
+            <div key={fila} className="space-y-2.5 rounded-3xl border border-[#e5e7eb] bg-white p-4">
+              <Hueso className="h-4 w-2/3 rounded-full" />
+              <Hueso className="h-3 w-1/2 rounded-full" />
+              <Hueso className="h-3 w-1/4 rounded-full" />
             </div>
           ))}
         </div>
@@ -64,37 +85,32 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
     );
   }
   return (
-    <div className="min-h-screen bg-white" aria-busy="true" role="status">
-      <MarcaDeEsqueleto />
+    <div className={cn("min-h-screen bg-white", espera)} aria-busy="true" role="status">
       <BarraSuperior />
       {/* Hasta 1023px: la forma del teléfono (una columna). De 1024px en
-          adelante: la forma REAL del panel de escritorio —tarjeta de cabecera
-          a lo ancho, columna de navegación de 260px y la tarjeta de contenido—.
-          Antes el esqueleto era siempre el del teléfono, y en la computadora
-          aparecía una columna angosta que luego saltaba al acomodo ancho. */}
-      {/* Mismo relleno superior que la página real (pt-6 / lg:pt-8): con pt-4
-          todo el contenido bajaba 8px al llegar y el pie saltaba con él. */}
-      <div className="mx-auto w-full max-w-xl space-y-4 px-4 pt-6 lg:max-w-7xl lg:px-8 lg:pt-8">
-        <div className="rounded-[22px] border border-[#e5e7eb] bg-white p-5 shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:max-w-[71.5rem]">
-          <div className="flex items-center gap-4">
-            <Hueso className="h-16 w-16 shrink-0 rounded-full" />
+          adelante: tarjeta de cabecera a lo ancho, columna de navegación de
+          260px y la tarjeta de contenido. */}
+      <div className="mx-auto w-full max-w-xl space-y-6 px-4 pt-16 lg:max-w-7xl lg:space-y-4 lg:px-8 lg:pt-8">
+        <div className="rounded-3xl border border-[#e5e7eb] bg-white p-4 shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] lg:max-w-[71.5rem] lg:p-5">
+          <div className="flex items-center gap-3">
+            <Hueso className="h-[72px] w-[72px] shrink-0 rounded-full" />
             <div className="min-w-0 flex-1 space-y-2.5">
-              <Hueso className="h-5 w-40 rounded-full" />
-              <Hueso className="h-3.5 w-32 rounded-full" />
+              <Hueso className="h-5 w-44 max-w-full rounded-full" />
+              <Hueso className="h-5 w-32 rounded-full" />
             </div>
             <Hueso className="hidden h-11 w-40 rounded-full lg:block" />
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 lg:hidden">
+          <div className="mt-4 grid grid-cols-2 gap-2 lg:hidden">
             <Hueso className="h-11 rounded-full" />
             <Hueso className="h-11 rounded-full" />
           </div>
         </div>
         <div className="lg:flex lg:items-start lg:gap-5">
-          <div className="space-y-2.5 lg:w-[260px] lg:shrink-0 lg:rounded-[22px] lg:border lg:border-[#e5e7eb] lg:bg-white lg:p-3 lg:space-y-1">
+          <div className="space-y-3 lg:w-[260px] lg:shrink-0 lg:space-y-1 lg:rounded-[22px] lg:border lg:border-[#e5e7eb] lg:bg-white lg:p-3">
             {[0, 1, 2, 3, 4, 5].map((fila) => (
-              <div key={fila} className="flex min-h-[60px] items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 lg:min-h-[44px] lg:border-0 lg:px-3 lg:shadow-none">
-                <Hueso className="h-8 w-8 shrink-0 rounded-full lg:h-5 lg:w-5" />
-                <Hueso className={cn("h-4 rounded-full", ["w-40", "w-32", "w-44", "w-36", "w-40", "w-32"][fila])} />
+              <div key={fila} className="flex min-h-[62px] items-center gap-3 rounded-3xl border border-[#e5e7eb] bg-white px-4 lg:min-h-[44px] lg:border-0 lg:px-3">
+                <Hueso className="h-10 w-10 shrink-0 rounded-full lg:h-7 lg:w-7" />
+                <Hueso className={cn("h-4 rounded-full", ["w-36", "w-16", "w-32", "w-20", "w-28", "w-28"][fila])} />
               </div>
             ))}
           </div>
@@ -104,13 +120,12 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
               <div className="space-y-3 p-6">
                 {[0, 1, 2].map((fila) => (
                   <div key={fila} className="flex items-start gap-3 rounded-2xl border border-[#e5e7eb] p-5">
-                    <Hueso className="h-11 w-11 shrink-0 rounded-xl" />
+                    <Hueso className="h-11 w-11 shrink-0 rounded-full" />
                     <div className="min-w-0 flex-1 space-y-2.5">
                       <Hueso className="h-4 w-2/3 rounded-full" />
                       <Hueso className="h-3 w-1/2 rounded-full" />
                       <Hueso className="h-3 w-5/6 rounded-full" />
                     </div>
-                    <Hueso className="h-9 w-9 shrink-0 rounded-full" />
                   </div>
                 ))}
               </div>
@@ -122,7 +137,80 @@ export function PanelSkeleton({ seccion = false }: { seccion?: boolean } = {}) {
   );
 }
 
-// Detalle de una publicación (oferta, empleo): imagen grande, título, precio
+/** El panel según la dirección: inicio o una sección (lo usa la guarda de registro, antes que la propia pantalla). */
+export function PanelRouteSkeleton() {
+  const params = useSearchParams();
+  const tab = params.get("tab");
+  if (tab === "soporte" && params.get("ticket")) return <SupportThreadSkeleton fullPage />;
+  return <PanelSkeleton seccion={!!tab && tab !== "home"} />;
+}
+
+/**
+ * ContrataCR Pro (/dashboard/pro). El MISMO dibujo en las tres esperas seguidas (ruta, sesión y permiso de Pro), para
+ * que se vea un solo esqueleto: cabecera de Pro, «Crear» con sus ocho círculos en el inicio (una lista en las demás
+ * secciones) y la barra de abajo.
+ */
+export function ProSkeleton({ label, inmediato }: { label?: string; /** It takes over from the route skeleton: show at once. */ inmediato?: boolean } = {}) {
+  const espera = useEspera(inmediato);
+  const pathname = usePathname() ?? "";
+  const tab = useSearchParams()?.get("tab");
+  const inicio = /\/dashboard\/pro\/?$/.test(pathname) && (!tab || tab === "pro_tools");
+  return (
+    <div data-pro-skeleton data-panel-loading="" className={cn("min-h-screen bg-white", espera)} aria-busy="true" role="status" aria-label={label}>
+      <div className="flex min-h-[57px] items-center gap-3 border-b border-[#e5e7eb] px-5">
+        <Hueso className="h-5 w-6 rounded-md" />
+        <div className="min-w-0 flex-1 space-y-1.5">
+          {inicio && <Hueso className="h-3 w-40 rounded-full" />}
+          <Hueso className="h-5 w-24 rounded-full" />
+        </div>
+        <Hueso className="h-5 w-5 rounded-full" />
+        <Hueso className="ml-3 h-11 w-11 rounded-xl" />
+      </div>
+      <div className="mx-auto w-full max-w-3xl">
+        {inicio ? (
+          <>
+            <div className="px-4 pb-6 pt-5">
+              <Hueso className="h-5 w-16 rounded-full" />
+              <div className="mt-4 grid grid-cols-4 gap-y-4">
+                {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
+                  <div key={n} className="flex flex-col items-center gap-2">
+                    <Hueso className="h-14 w-14 rounded-full" />
+                    <Hueso className="h-3 w-14 rounded-full" />
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="h-2 bg-[#f1f4f7]" />
+            <div className="space-y-3 px-4 pt-5">
+              <Hueso className="h-5 w-40 rounded-full" />
+              <Hueso className="mt-5 h-4 w-3/4 rounded-full" />
+              <Hueso className="h-3 w-1/2 rounded-full" />
+              <Hueso className="mt-4 h-10 w-52 rounded-full" />
+            </div>
+          </>
+        ) : (
+          <div className="space-y-3 p-4">
+            <Hueso className="h-11 w-full rounded-full" />
+            {[0, 1, 2, 3].map((fila) => (
+              <div key={fila} className="space-y-2.5 rounded-2xl border border-[#e5e7eb] p-4">
+                <Hueso className="h-4 w-2/3 rounded-full" />
+                <Hueso className="h-3 w-1/2 rounded-full" />
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className="fixed inset-x-0 bottom-0 grid grid-cols-5 border-t border-[#e5e7eb] bg-white pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 lg:hidden">
+        {[0, 1, 2, 3, 4].map((n) => (
+          <div key={n} className="flex flex-col items-center gap-1.5">
+            <Hueso className="h-5 w-5 rounded-full" />
+            <Hueso className="h-2.5 w-10 rounded-full" />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // Lienzo neutro: el fondo de la app con la franja de la cabecera. Lo usan las
 // pantallas que resuelven datos por su cuenta y antes pintaban la marca de

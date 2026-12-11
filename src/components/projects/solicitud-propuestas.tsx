@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { CheckCircle2, MessageSquare, Star } from "lucide-react";
@@ -222,7 +223,7 @@ function Comparar({ vista, t, locale }: { vista: SolicitudVista; t: Copy; locale
       const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; whatsappHref?: string | null; error?: string; code?: string };
       if (!res.ok) { await showMessage({ title: p.proName, description: data.code === "cerrada" ? t.cerrada : data.error || t.errorElegir }); router.refresh(); return; }
       // Elegir abre la conversación con ese profesional (o su WhatsApp si no hay chat).
-      if (data.conversationId) { router.push(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`); return; }
+      if (data.conversationId) { router.push(withBar(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`)); return; }
       if (data.whatsappHref) window.open(data.whatsappHref, "_blank", "noopener,noreferrer");
       router.refresh();
     } finally {
@@ -297,7 +298,7 @@ function Elegido({ p, projectId, title, t, locale }: { p: ProposalView; projectI
     try {
       const res = await fetch("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ professionalId: p.professionalId, projectId, openConversation: true }) });
       const data = (await res.json().catch(() => ({}))) as { conversationId?: string };
-      if (data.conversationId) router.push(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`);
+      if (data.conversationId) router.push(withBar(`/mensajes?conversation=${encodeURIComponent(data.conversationId)}`));
     } finally { setBusy(null); }
   }
   async function wa() {

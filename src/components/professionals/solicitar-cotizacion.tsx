@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, FileText } from "lucide-react";
@@ -179,7 +180,7 @@ function Formulario({ onClose, professionalId, professionalName, saludo, categor
         const data = (await res.json().catch(() => ({}))) as { conversationId?: string | null; id?: string; error?: string };
         if (!res.ok) { setError(data.error || t.error); return; }
         trackInteraction({ type: "service_request_created", professionalId, source: "profile", locale, categoryId, metadata: { channel: "app" } });
-        router.push(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`);
+        router.push(withBar(data.conversationId ? `/mensajes?conversation=${encodeURIComponent(data.conversationId)}` : `/solicitudes/${data.id}`));
         return;
       }
       // WhatsApp: el mensaje prellenado. La persona lo envía desde WhatsApp.

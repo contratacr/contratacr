@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 
 import { flushSync } from "react-dom";
@@ -582,7 +583,7 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
       }
       const returnToPanel = backHref.includes("/dashboard/profesional");
       setConCambios(false);
-      router.replace(`${rutaPromocion({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`);
+      router.replace(withBar(`${rutaPromocion({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`));
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "";

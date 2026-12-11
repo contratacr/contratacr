@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 
 import { flushSync } from "react-dom";
@@ -649,7 +650,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
       }
       setConCambios(false);
       const returnToPanel = backHref.includes("/dashboard/profesional");
-      router.replace(`${rutaEmpleo({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`);
+      router.replace(withBar(`${rutaEmpleo({ id: data.id, title })}${returnToPanel ? "?from=panel" : ""}`));
       router.refresh();
     } catch (submitError) {
       const message = submitError instanceof Error ? submitError.message : "";

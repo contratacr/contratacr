@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { useEffect, useState } from "react";
 import { useRouter } from "@/i18n/navigation";
@@ -32,10 +33,10 @@ export function VerificationCta({ className }: { className?: string }) {
   }, [user, loading]);
 
   function go() {
-    if (!user) { router.push("/login"); return; }
-    if (hasPro) { router.push("/dashboard/profesional?tab=profile&mode=offer&focus=verification"); return; }
+    if (!user) { router.push(withBar("/login")); return; }
+    if (hasPro) { router.push(withBar("/dashboard/profesional?tab=profile&mode=offer&focus=verification")); return; }
     // Logged-in client without a pro record → they must become a professional first.
-    router.push("/dashboard/profesional?tab=profile&mode=use");
+    router.push(withBar("/dashboard/profesional?tab=profile&mode=use"));
   }
 
   return (

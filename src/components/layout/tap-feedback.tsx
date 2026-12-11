@@ -10,6 +10,19 @@ import { useSiteFeatures } from "@/components/site-features";
  */
 export const NAVIGATING = "ccr:navigating";
 
+/**
+ * Turns the bar on for a screen change made by code instead of a tap on a link. It returns the destination, so it wraps
+ * the call: `router.push(withBar(href))`, `window.location.assign(withBar(href))`. Nothing shows when the destination is
+ * this same screen or another site (the bar would run with nothing arriving).
+ */
+export function withBar(href: string): string {
+  if (typeof window !== "undefined") {
+    const to = new URL(href, window.location.href);
+    if (to.origin === window.location.origin && to.pathname + to.search !== window.location.pathname + window.location.search) window.dispatchEvent(new Event(NAVIGATING));
+  }
+  return href;
+}
+
 export function TapFeedback() {
   const on = useSiteFeatures().directorySections.length > 0;
   const [busy, setBusy] = useState(false);

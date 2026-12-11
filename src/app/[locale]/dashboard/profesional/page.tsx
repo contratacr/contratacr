@@ -1,4 +1,5 @@
 "use client";
+import { withBar } from "@/components/layout/tap-feedback";
 import { GuideVisualWalkthrough, hasVisualGuide } from "@/components/dashboard/guide-visual-walkthrough";
 import {useLocalProAccess} from "@/components/pro/use-local-pro-access";
 import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-entry";
@@ -1810,7 +1811,7 @@ export default function DashboardPage() {
   if (authLoading || loading || !user || professionalRecordResolving) {
     return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
         en el servidor y romper la hidratación rehacía toda la página. */}
-      {requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={allowedRequestedTab !== null && allowedRequestedTab !== "home"} />}</>;
+      {requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} />}</>;
   }
 
   const proProfile = Array.isArray(pro?.profiles) ? pro?.profiles[0] : pro?.profiles;
@@ -1905,11 +1906,11 @@ export default function DashboardPage() {
         onGo={(guide) => {
           requestUnsavedAction(() => {
             if (!isProvider && guide.section === "professional") {
-              router.push("/registro/profesional");
+              router.push(withBar("/registro/profesional"));
               return;
             }
             if (guide.href) {
-              router.push(guide.href);
+              router.push(withBar(guide.href));
               return;
             }
             if (guide.targetMode) setMode(guide.targetMode);
@@ -2335,7 +2336,7 @@ export default function DashboardPage() {
                 <BrandIconBadge icon={Sparkles} size={64} className="mb-5" />
                 <h2 className="text-xl font-bold text-[#162543] mb-2">{t("offerGateTitle")}</h2>
                 <p className="text-sm text-[#6b7280] max-w-md mb-6 leading-relaxed">{t("offerGateBody")}</p>
-                <Button onClick={() => router.push("/registro/profesional")}>
+                <Button onClick={() => router.push(withBar("/registro/profesional"))}>
                   {t("offerGateCta")} <ArrowRight className="h-4 w-4" />
                 </Button>
               </CardContent>
@@ -2356,7 +2357,7 @@ export default function DashboardPage() {
                         const chatReturn = chatReturnRef.current;
                         if (chatReturn) {
                           chatReturnRef.current = null;
-                          router.push(chatReturn);
+                          router.push(withBar(chatReturn));
                           return;
                         }
                         if (hasActiveCompletionFlow()) {
@@ -2374,7 +2375,7 @@ export default function DashboardPage() {
                         if((activeTab==='appointments'&&LOCAL_APPOINTMENT_TABS.length||proEnabled&&["pro_agenda","pro_clients","pro_inventory","pro_billing","pro_payments","pro_expenses","pro_tools","quotes","statistics","services","photos"].includes(activeTab))&&backPro())return;
                         const volverA = externalReturnTo ?? returnToRef.current;
                         if (volverA && (activeTab === "offers" || activeTab === "jobs" || activeTab === "sent_projects" || volverA.startsWith("/mensajes") || volverA === "/notificaciones")) {
-                          router.push(volverA);
+                          router.push(withBar(volverA));
                           return;
                         }
                         if ((activeTab === "cv" || activeTab === "carta") && cvEditorAbierto) {

@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { suscribirseAAvisos } from "@/lib/notifications-live";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
@@ -343,7 +344,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
         <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
           <button type="button" onClick={() => {
             cerrarResumen();
-            router.push(targetHref);
+            router.push(withBar(targetHref));
           }} className="flex w-full items-center gap-3 px-4 py-3 pr-10 text-left">
             <IconBadge icon={Bell} />
             <span className="min-w-0 flex-1">
@@ -391,7 +392,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
   function openToast() {
     if (!toast) return;
     setToast(null);
-    if (toastTargetHref) router.push(toastTargetHref);
+    if (toastTargetHref) router.push(withBar(toastTargetHref));
     if (user) void prefetchDashboardDataForNotification(user.id, latest.type).catch(() => {});
     if (!grouped) {
       void createClient().from("notifications").update({ read: true }).eq("id", latest.id).then(() => {

@@ -1,4 +1,5 @@
 "use client";
+import { withBar } from "@/components/layout/tap-feedback";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { ChatProjectCard, isProjectChatCard } from "@/components/projects/chat-project-card";
 
@@ -1083,7 +1084,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (!activePerson?.profileHref) return;
     const path = window.location.pathname.replace(/^\/(?:es|en)(?=\/|$)/u, "") || "/";
     const from = encodeURIComponent(path + window.location.search);
-    router.push(`${activePerson.profileHref}?from=${from}`);
+    router.push(withBar(`${activePerson.profileHref}?from=${from}`));
   }
 
   function closeThread() {
@@ -1093,7 +1094,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     if (backHrefRef.current) {
       const target = backHrefRef.current;
       backHrefRef.current = "";
-      router.push(target);
+      router.push(withBar(target));
       return;
     }
     // Leaving an empty draft chat drops it from the list; typed text keeps it.

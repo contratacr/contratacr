@@ -9,7 +9,7 @@ import {ProFrame,proSectionLabels} from './pro-space';
 import {ProTeamSection} from './pro-team-section';
 import {TeamSpace} from './team-space';
 import {CompanyTeamPanel} from './company-team';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {ProSkeleton} from '@/components/ui/section-skeletons';
 
 /** Round 7B (walkthrough 89): «Equipo» stays inside the Pro shell (same header and
  * side menu) for an account with Pro. A collaborator without a Pro plan keeps the
@@ -25,7 +25,7 @@ export function TeamShell({accountId}:{accountId:string}){
  // Fix 13: while the session loads, show a visible loading state instead of an empty frame.
  // Same gate as ProSpace (2026-12-01): it takes over from the route skeleton (loading.tsx), so it shows at once and
  // sits in <main> like the page that follows; the section skeleton after it then continues it (one skeleton, no blank).
- if(loading||user&&user.id===accountId&&!access.ready&&!access.error)return <main className="p-6" aria-busy="true"><PanelListSkeleton compacto rows={3} inmediato/></main>;
+ if(loading||user&&user.id===accountId&&!access.ready&&!access.error)return <main aria-busy="true"><ProSkeleton inmediato/></main>;
  if(!user||user.id!==accountId||!access.enabled)return space;
  // Gaps round (2026-11-17): same Pro chrome as every other section (no «Volver a Pro», no second header).
  return <ProFrame tab="pro_team" labels={proSectionLabels(en)} navigating={false}><ProTeamSection accountId={accountId}/></ProFrame>;

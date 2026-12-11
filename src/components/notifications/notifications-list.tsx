@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { suscribirseAAvisos } from "@/lib/notifications-live";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -382,7 +383,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
       return;
     }
     if (!href) return;
-    router.push(conRegresoANotificaciones(href));
+    router.push(withBar(conRegresoANotificaciones(href)));
   }
 
   // BORRAR CON RED: la fila sale al instante, pero la base la borra a los
@@ -895,7 +896,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
                     {enIngles ? "Leave a Google review" : "Dejar reseña en Google"}
                   </a>
                 ) : destino && actionLabel ? (
-                  <button type="button" onClick={() => { setEnTarjeta(null); router.push(conRegresoANotificaciones(destino)); }} className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
+                  <button type="button" onClick={() => { setEnTarjeta(null); router.push(withBar(conRegresoANotificaciones(destino))); }} className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
                     {actionLabel}
                   </button>
                 ) : null}

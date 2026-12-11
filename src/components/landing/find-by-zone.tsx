@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "@/i18n/navigation";
@@ -38,7 +39,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
   }
 
   function goToProvince() {
-    router.push(rutaDeBusqueda({ provincia: activeId }));
+    router.push(withBar(rutaDeBusqueda({ provincia: activeId })));
   }
 
   function useMyLocation() {
@@ -52,7 +53,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
       (pos) => {
         const { latitude, longitude } = pos.coords;
         setGeoLoading(false);
-        router.push(`/profesionales?lat=${latitude.toFixed(5)}&lng=${longitude.toFixed(5)}`);
+        router.push(withBar(`/profesionales?lat=${latitude.toFixed(5)}&lng=${longitude.toFixed(5)}`));
       },
       () => {
         setGeoLoading(false);
@@ -157,7 +158,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                     <button
                       key={c.id}
                       type="button"
-                      onClick={() => router.push(rutaDeBusqueda({ provincia: activeId, canton: c.id }))}
+                      onClick={() => router.push(withBar(rutaDeBusqueda({ provincia: activeId, canton: c.id })))}
                       className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2 text-left text-sm font-medium leading-tight text-[#374151] hover:border-[#009FD9] hover:bg-[#EBF5FB] hover:text-[#0089bb] transition-colors"
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" />

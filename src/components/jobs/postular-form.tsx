@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, CheckCircle2, FileText, FileUp, Mail, MessageSquareText, PenLine } from "lucide-react";
@@ -125,7 +126,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
       window.sessionStorage.setItem(VACANTE_PARA_CURRICULUM, JSON.stringify(vacante));
     } catch { /* sin almacenamiento: el generador abre igual */ }
     await guardar({ fueA: tipo });
-    router.push(rutaGenerador(tipo, job.id));
+    router.push(withBar(rutaGenerador(tipo, job.id)));
   };
 
   const textoWhatsApp = useMemo(() => {

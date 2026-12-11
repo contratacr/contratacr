@@ -3,8 +3,9 @@ import type { ReactNode } from "react";
 import { ContactAvailabilityProvider, ResolvedContactAvailabilityProvider, useProfesionalConApp, type InitialAvailability } from "@/hooks/use-profesional-con-app";
 import { useLocale } from "next-intl";
 import { Skeleton } from "@/components/ui/content-loading";
-export function MarketplaceRowSkeleton(){
-  return <div aria-hidden className="flex gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-3 sm:gap-3 sm:px-4"><Skeleton immediate className="h-11 w-11 shrink-0 rounded-full sm:h-12 sm:w-12"/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-5 w-4/5 rounded"/><Skeleton immediate className="h-4 w-3/5 rounded"/><Skeleton immediate className="h-4 w-1/2 rounded"/><Skeleton immediate className="h-3 w-1/3 rounded"/></div></div>;
+/** `square`: Promociones rows carry the offer photo (rounded square); Empleos and Solicitudes a circle. */
+export function MarketplaceRowSkeleton({square=false}:{square?:boolean}={}){
+  return <div aria-hidden className="flex gap-2.5 border-b border-[#e5e7eb] bg-white px-3 py-3 sm:gap-3 sm:px-4"><Skeleton immediate className={`h-11 w-11 shrink-0 sm:h-12 sm:w-12 ${square?"rounded-xl":"rounded-full"}`}/><div className="min-w-0 flex-1 space-y-2"><Skeleton immediate className="h-5 w-4/5 rounded"/><Skeleton immediate className="h-4 w-3/5 rounded"/><Skeleton immediate className="h-4 w-1/2 rounded"/><Skeleton immediate className="h-3 w-1/3 rounded"/></div></div>;
 }
 export function MarketplaceFeedFeedback({feed:{enabled,loading,showSkeleton,error,sentinel,retry,hasMore}}:{feed:{enabled:boolean;loading:boolean;showSkeleton:boolean;error:boolean;hasMore:boolean;sentinel:(node:HTMLDivElement|null)=>void;retry:()=>void}}){
   const en=useLocale()==="en";

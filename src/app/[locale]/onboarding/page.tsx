@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { nombreDeSaludo } from "@/lib/nombres";
 
 import { pendingRegistrationPath, registrationComplete } from "@/lib/auth/registration-state";
@@ -96,7 +97,7 @@ export default function OnboardingPage() {
       if (cancelled) return;
       if (done) {
         if ((role === "professional" || user.user_metadata?.intended_role === "professional") && !hasProfessionalProfile) {
-          window.location.assign(`${prefijoDeIdioma(locale)}/registro/profesional`);
+          window.location.assign(withBar(`${prefijoDeIdioma(locale)}/registro/profesional`));
           return;
         }
         // Heal the metadata flag (best-effort) so the proxy stops sending this account
@@ -109,7 +110,7 @@ export default function OnboardingPage() {
         // Directo al panel único: /dashboard/cliente solo redirige (otra carga
         // de documento y un salto más en JS) y la cuenta existente miraba el
         // lienzo en blanco todo ese tiempo. Misma pestaña que elige esa ruta.
-        window.location.assign(`${prefijoDeIdioma(locale)}/dashboard/profesional${role === "professional" ? "" : "?tab=sent_projects"}`);
+        window.location.assign(withBar(`${prefijoDeIdioma(locale)}/dashboard/profesional${role === "professional" ? "" : "?tab=sent_projects"}`));
         return;
       }
       const pendingPath = pendingRegistrationPath(user.user_metadata);
@@ -162,9 +163,9 @@ export default function OnboardingPage() {
 
     // Google and Apple verify identity, not a contact number. Both roles finish
     // the existing registration form before the account is marked complete.
-    window.location.assign(role === "professional" ? `${prefijoDeIdioma(locale)}/registro/profesional`
+    window.location.assign(withBar(role === "professional" ? `${prefijoDeIdioma(locale)}/registro/profesional`
       : business ? `${prefijoDeIdioma(locale)}/registro/cliente?redirect=${encodeURIComponent(`${prefijoDeIdioma(locale)}/registro/empresa`)}`
-      : `${prefijoDeIdioma(locale)}/registro/cliente`);
+      : `${prefijoDeIdioma(locale)}/registro/cliente`));
   }
 
   // Loader until we KNOW this is a new user (existing users are redirected above) —

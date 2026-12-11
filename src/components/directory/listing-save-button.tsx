@@ -1,4 +1,5 @@
 'use client';
+import { withBar } from "@/components/layout/tap-feedback";
 import {useEffect,useState} from 'react';
 import {useRouter} from 'next/navigation';
 import {Bookmark,BookmarkCheck} from 'lucide-react';
@@ -16,12 +17,12 @@ export function ListingSaveButton({code,locale,path}:{code:string;locale:string;
   .then(j=>{if(alive&&j)setState({saved:j.saved===true,signedIn:j.signedIn===true});}).catch(()=>{});return()=>{alive=false;};},[code]);
  async function toggle(){
   if(busy)return;
-  if(state&&!state.signedIn){router.push(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(path)}`);return;}
+  if(state&&!state.signedIn){router.push(withBar(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(path)}`));return;}
   const next=!state?.saved;setBusy(true);setError('');
   try{
    const r=await fetch(`/api/anuncios/${encodeURIComponent(code)}/guardar`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({saved:next})});
    const j=await r.json().catch(()=>({})) as {saved?:boolean;reason?:string};
-   if(r.status===401){router.push(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(path)}`);return;}
+   if(r.status===401){router.push(withBar(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(path)}`));return;}
    if(!r.ok){setError(j.reason==='own_listing'?t('Este anuncio es suyo.','This is your own listing.'):t('No se pudo guardar. Intente de nuevo.','It could not be saved. Please try again.'));return;}
    setState({saved:j.saved===true,signedIn:true});
   }catch{setError(t('No se pudo guardar. Intente de nuevo.','It could not be saved. Please try again.'));}

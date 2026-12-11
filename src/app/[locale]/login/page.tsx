@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { rememberSignIn, readLastSignIn } from "@/lib/auth/last-sign-in";
 import { useTranslations, useLocale } from "next-intl";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
@@ -234,8 +235,8 @@ export default function LoginPage() {
     // había forma de llegar a su propio panel sin terminarlo.
     if (redirect && redirect !== "projects") {
       const dest = /^\/(es|en)(\/|$)/.test(redirect) ? redirect : rutaConIdioma(locale, redirect);
-      if (directoryOn) window.location.replace(withPostLoginActivity(dest));
-      else window.location.assign(withPostLoginActivity(dest));
+      if (directoryOn) window.location.replace(withBar(withPostLoginActivity(dest)));
+      else window.location.assign(withBar(withPostLoginActivity(dest)));
       return;
     }
 
@@ -246,7 +247,7 @@ export default function LoginPage() {
         // lista, y conserva de dónde venía para la flecha de atrás.
         ? `/dashboard/profesional?tab=sent_projects&openPublish=1${desde === "proyectos" ? "&returnTo=/solicitudes" : ""}`
         : "/dashboard/profesional";
-    window.location.assign(withPostLoginActivity(rutaConIdioma(locale, dest)));
+    window.location.assign(withBar(withPostLoginActivity(rutaConIdioma(locale, dest))));
   }
 
   async function onSubmit(data: FormData) {

@@ -25,5 +25,6 @@ export function useProPlaceHub(enabled=true){
 /** Opens a Pro module page outside the Pro space, asking the open editors' navigation guard first. */
 export function openProModulePage(href:string){
  if(!window.dispatchEvent(new CustomEvent(PRO_BEFORE_PATH_CHANGE,{cancelable:true,detail:{path:href}})))return;
+ window.dispatchEvent(new Event("ccr:navigating"));
  window.location.assign(href);
 }

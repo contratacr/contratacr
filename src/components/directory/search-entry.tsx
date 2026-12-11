@@ -1,4 +1,5 @@
 "use client";
+import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, ChevronRight, Clock, MapPin, Search, Store, TrendingUp, Wrench, X } from "lucide-react";
@@ -80,7 +81,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
     const params = new URLSearchParams({ q: value });
     if (place.trim()) params.set("ubicacion", place.trim());
     if (mod) params.set("mod", mod);
-    router.push(`/buscar?${params.toString()}`);
+    router.push(withBar(`/buscar?${params.toString()}`));
     onClose();
   };
 

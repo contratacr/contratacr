@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { createPortal } from "react-dom";
@@ -179,7 +180,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
 
   const openNotifications = () => {
     setMenuOpen(false);
-    router.push(`${prefijoDeIdioma(locale)}/notificaciones`);
+    router.push(withBar(`${prefijoDeIdioma(locale)}/notificaciones`));
   };
 
   const { markRead, readError, retryRead, retrying } = useNotificationRead(user?.id, (operation) => {
@@ -191,7 +192,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   function openNotification(item: Notification) {
     setMenuOpen(false);
     if (!item.read) void markRead({ ids: [item.id] });
-    router.push(notificationActionHref(item, undefined, locale) ?? `${prefijoDeIdioma(locale)}/notificaciones`);
+    router.push(withBar(notificationActionHref(item, undefined, locale) ?? `${prefijoDeIdioma(locale)}/notificaciones`));
   }
 
   function markAllRead() {

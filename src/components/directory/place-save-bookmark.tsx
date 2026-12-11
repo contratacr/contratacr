@@ -1,4 +1,5 @@
 "use client";
+import { withBar } from "@/components/layout/tap-feedback";
 import { useState } from "react";
 import { Bookmark, X } from "lucide-react";
 import { useRouter, usePathname } from "@/i18n/navigation";
@@ -19,7 +20,7 @@ export function PlaceSaveBookmark({ slug, name, locale, className = "" }: { slug
     setBusy(true);
     try {
       const r = await fetch(`/api/listas?slug=${encodeURIComponent(slug)}`, { cache: "no-store" });
-      if (r.status === 401) { router.push(`/login?redirect=${encodeURIComponent(pathname + (typeof location !== "undefined" ? location.search : ""))}`); return; }
+      if (r.status === 401) { router.push(withBar(`/login?redirect=${encodeURIComponent(pathname + (typeof location !== "undefined" ? location.search : ""))}`)); return; }
       setOpen(true);
     } catch { setOpen(true); } finally { setBusy(false); }
   };

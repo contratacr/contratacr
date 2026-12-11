@@ -1,5 +1,6 @@
 "use client";
 
+import { withBar } from "@/components/layout/tap-feedback";
 import { useState, useRef, useEffect } from "react";
 import { useLocale } from "next-intl";
 import { AlertCircle, RotateCcw } from "lucide-react";
@@ -105,7 +106,7 @@ export function OtpVerification({ email, onVerified, autoResendOnMount = false }
       const role = data.user?.user_metadata?.role as string | undefined;
       const isProfessional = role === "professional";
       writeStoredMode(isProfessional ? "offer" : "use");
-      router.push(isProfessional ? "/dashboard/profesional?mode=offer" : "/dashboard/profesional?mode=use");
+      router.push(withBar(isProfessional ? "/dashboard/profesional?mode=offer" : "/dashboard/profesional?mode=use"));
     }
   }
 

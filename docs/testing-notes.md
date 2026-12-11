@@ -1671,3 +1671,11 @@ Con una cuenta normal (y con la demo) debe verse «Próximamente» y el servidor
 - Escaneo de habitación en USDZ binario (inventaba un cuarto): «Próximamente»; JSON y OBJ sí funcionan.
 - Cotización compartida: ahora también tiene «Enviar por WhatsApp».
 - Ayuda de Pro: los artículos de funciones no disponibles dicen «Próximamente».
+
+## 2026-12-11 · Pantallas de carga al día y barra de arriba
+Probar en celular, con conexión lenta:
+- Empleos, Promociones y Solicitudes: la espera tiene el buscador con el botón de filtros, el botón de publicar y las filas (cuadradas en Promociones, redondas en las otras).
+- «Yo», «Publicar solicitud», Mi panel (inicio y una sección) y ContrataCR Pro: la espera tiene la forma de la pantalla que llega.
+- ContrataCR Pro: se ve una sola pantalla de espera, sin cambiar de dibujo ni quedar en blanco.
+- «Mis promociones» ya no muestra una pantalla en blanco: se queda en la pantalla anterior con la barra de arriba.
+- La barra de arriba aparece también al buscar, tocar una notificación, tocar la tarjeta del mapa, abrir un chat, entrar a la cuenta y después de publicar o enviar una solicitud. No aparece al usar filtros.
