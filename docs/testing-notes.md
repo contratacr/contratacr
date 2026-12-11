@@ -1479,3 +1479,7 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Títulos centrados en la barra
 - En teléfono, el título de cada pantalla con flecha queda centrado (por ejemplo «Clientes y ventas»). En esas pantallas, sin sesión ya no sale el acceso a la cuenta a la derecha.
+
+## 2026-12-10 · Filtros: marcar es inmediato
+- Al tocar un filtro el check sale al instante, y tocar varios seguidos los deja todos marcados.
+- Horario queda con un solo check, «Abierto ahora».

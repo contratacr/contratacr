@@ -1,4 +1,6 @@
 'use client';
+import {useSearchParams} from 'next/navigation';
+import {usePendingQuery} from '@/lib/ui/pending-query';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {Check,ChevronDown,Navigation,SlidersHorizontal,X} from 'lucide-react';
@@ -126,27 +128,57 @@ export type PhonePanel={groups:PanelGroup[];priceRange?:PriceRange|null;
 /** Phones (owner 2026-12-10, Yelp/Airbnb): one «Filtros» button with the active count; its sheet holds every useful group
  *  in a fixed order. A tap applies at once (the URL is replaced in place, so the list, the pins and the count behind
  *  update) and the sheet stays open; «Ver N resultados» closes it, «Limpiar» removes every filter. */
+/** Applies to `target` what going from `from` to `to` changes. «priceLevel» is a list: only the level tapped moves. */
+function applyChange(target:URLSearchParams,from:URLSearchParams,to:URLSearchParams){
+ for(const k of new Set([...from.keys(),...to.keys()])){
+  const a=from.get(k),b=to.get(k);
+  if(a===b)continue;
+  if(k==='priceLevel'){
+   const list=(v:string|null)=>(v??'').split(',').filter(Boolean),old=list(a),next=list(b);
+   const out=new Set(list(target.get(k)).filter(x=>!old.includes(x)||next.includes(x)));
+   for(const x of next)if(!old.includes(x))out.add(x);
+   if(out.size)target.set(k,[...out].sort().join(','));else target.delete(k);
+  }else if(b==null)target.delete(k);else target.set(k,b);
+ }
+}
+
 function PhoneFilters({panel,title,count,clear,en,go,onClick}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void}){
  const t=(es:string,e:string)=>en?e:es;
  const [open,setOpen]=useState(false);
  const [failed,setFailed]=useState<string|null>(null);
+ const current=useSearchParams().toString();
+ const {query,ask}=usePendingQuery(current);
+ const [marks,setMarks]=useState<Record<string,boolean>>({});
+ if(query===current&&Object.keys(marks).length)setMarks({});
+ const isOn=(key:string,applied:boolean)=>marks[key]??applied;
+ /** Marks the option at once and asks for the page with every filter tapped so far. `others`: a one-choice group. */
+ const tap=(key:string,applied:boolean,href:string,others?:{value:string}[])=>(e:React.MouseEvent)=>{
+  e.preventDefault();
+  const server=new URLSearchParams(current),{pathname,searchParams:wanted}=new URL(href,location.href),target=new URLSearchParams(query);
+  const undo=key in marks&&marks[key]!==applied&&!others;
+  applyChange(target,undo?wanted:server,undo?server:wanted);
+  setMarks(m=>({...m,...Object.fromEntries((others??[]).map(o=>[o.value,false])),[key]:others?true:!isOn(key,applied)}));
+  const qs=target.toString();
+  ask(qs);
+  go(qs?`${pathname}?${qs}`:pathname);
+ };
  return <>
   <FiltersButton kind="places" count={count} label={title} onOpen={()=>setOpen(true)}/>
   {open&&<ChipSheet title={title} onClose={()=>setOpen(false)}
-   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={clear?()=>go(clear.href):undefined} seeLabel={panel.seeLabel??t('Ver resultados','Show results')} onSee={()=>setOpen(false)}/>}>
+   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={clear?()=>{setMarks({});ask(null);go(clear.href);}:undefined} seeLabel={panel.seeLabel??t('Ver resultados','Show results')} onSee={()=>setOpen(false)}/>}>
    {/* onClick: links to this same page are replaced in place (the sheet stays mounted and open). */}
    <div onClick={onClick} data-filter-groups>
     {panel.groups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
      {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
      {g.key==='price-level'&&g.menu?<div className={priceRow}>
-      {g.menu.options.filter(o=>o.value!=='price-level-all').map((o,i)=><a key={o.value} href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined} aria-label={o.label} className={priceCell(o.current)}><PriceCellContent level={i+1} hint={o.hint}/></a>)}
+      {g.menu.options.filter(o=>o.value!=='price-level-all').map((o,i)=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined} aria-label={o.label} onClick={tap(o.value,o.current,o.href)} className={priceCell(isOn(o.value,o.current))}><PriceCellContent level={i+1} hint={o.hint}/></a>)}
      </div>
-     :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={o.current?'true':undefined}
-      onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:undefined}
-      className={sheetOption(o.current)}><OptionContent checked={o.current}>{o.label}</OptionContent></a>)}
-     {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active}
-      onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:undefined}
-      className={sheetOption(x.active)}><OptionContent multi checked={x.active}>{x.label}</OptionContent></a>)}
+     :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined}
+      onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:tap(o.value,o.current,o.href,g.menu!.options)}
+      className={sheetOption(isOn(o.value,o.current))}><OptionContent checked={isOn(o.value,o.current)}>{o.label}</OptionContent></a>)}
+     {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={isOn(x.key,x.active)}
+      onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:tap(x.key,x.active,x.href)}
+      className={sheetOption(isOn(x.key,x.active))}><OptionContent multi checked={isOn(x.key,x.active)}>{x.label}</OptionContent></a>)}
      {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
     </SheetGroup>)}
    </div>

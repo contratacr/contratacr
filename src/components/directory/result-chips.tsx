@@ -7,6 +7,7 @@ import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 import {SHEET_EXIT_MS} from '@/lib/ui/sheet-exit';
+import {usePendingQuery} from '@/lib/ui/pending-query';
 
 /**
  * Chips of the app results (phones, inside the draggable sheet header). Two modes:
@@ -25,12 +26,14 @@ const on=`${pill} border-[#009FD9] bg-[#EBF5FB] text-[#00688f]`;
 
 function useParamWriter(){
  const sp=useSearchParams(),router=useRouter(),pathname=usePathname();
- const get=(k:string)=>sp.get(k);
+ const {query,ask}=usePendingQuery(sp.toString());
+ const get=(k:string)=>new URLSearchParams(query).get(k);
  const write=(patch:Record<string,string|null>)=>{
-  const p=new URLSearchParams(sp.toString());
+  const p=new URLSearchParams(query);
   for(const [k,v] of Object.entries(patch)){if(v==null||v==='')p.delete(k);else p.set(k,v);}
   p.delete('page');
   const qs=p.toString();
+  ask(qs);
   router.replace(qs?`${pathname}?${qs}`:pathname,{scroll:false});
  };
  return {get,write};
