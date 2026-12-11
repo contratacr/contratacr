@@ -261,12 +261,28 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Phones (owner 2026-12-10): every block of «Información» is a section like the others, split by the same grey band, in
  // the order shared with the professional profile: description → Ubicación → Horario → Contacto → the business extras.
  // From lg «Ubicación» still comes first (lg:-order-1).
+ // «Destacados»: what the place really has (its own amenities, community-confirmed ones, the verification), as icons.
+ const highlights:Highlight[]=[
+  ...(trusted?[{key:'verified',icon:<BadgeCheck/>,label:verification}]:[]),
+  ...amenities.map(a=>({key:a.key,icon:createElement(iconOf(a.icon)),label:en?a.en:a.es,...(a.community?{note:t('Según clientes','According to customers')}:{})})),
+ ];
+ // Only to a signed-in person (owner 2026-12-10, Google Maps model): answering needs a session (anti-spam), so a visitor
+ // who cannot answer is not shown the question at all.
+ const attrAsk=published&&viewer&&viewer.signedIn&&!viewer.isManager&&attrQueue.length>0?<PlaceAttributeQuestion slug={place.slug} locale={locale} keys={attrQueue} signedIn={viewer.signedIn} loginHref={viewer.loginHref} where="info"/>:null;
+ // «Comodidades» (with the «¿Sabe si este lugar…?» question, which feeds it) is a block of «Información», after the
+ // hours (owner 2026-12-10); the menu / price list, promotions and photos have their own sections.
+ const amenitiesSection=highlights.length||attrAsk?<section id="comodidades" aria-labelledby="place-amenities-h" data-place-highlights data-place-amenities={amenities.length} className="scroll-mt-32 space-y-5">
+  <h2 id="place-amenities-h" className={H2}>{t('Comodidades','Amenities')}</h2>
+  {highlights.length>0&&<HighlightsGrid id="place-amenities" items={highlights}/>}
+  {attrAsk}
+ </section>:null;
  const infoTab=<div className={PROFILE_BLOCKS}>
   {slots.top&&<div className="space-y-4">{slots.top}</div>}
   {about}
   {slots.ownerAbout}
   {locationTab}
   {hoursTable&&<section id="horario" aria-label={t('Horario','Opening hours')} className="scroll-mt-32">{hoursTable}</section>}
+  {amenitiesSection}
   {contactRows}
   {slots.message}
   {slots.checkin}
@@ -298,26 +314,11 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const menuFallback=published&&!hasMenu&&!menuPhotos.length&&!(slots.offer&&!menuSectionOf(place.vertical.id,place.attributes.kind))
   ?placeMenuLink({vertical:place.vertical.id,kind:place.attributes.kind,name:place.name,area:joinPlaceParts([place.address.locality??place.address.adminArea3,place.address.adminArea1])||null,website:place.website,attributes:place.attributes}):null;
  const hasOffer=!!(slots.offer||menuPhotos.length>0||menuFallback);
- // «Destacados»: what the place really has (its own amenities, community-confirmed ones, the verification), as icons.
- const highlights:Highlight[]=[
-  ...(trusted?[{key:'verified',icon:<BadgeCheck/>,label:verification}]:[]),
-  ...amenities.map(a=>({key:a.key,icon:createElement(iconOf(a.icon)),label:en?a.en:a.es,...(a.community?{note:t('Según clientes','According to customers')}:{})})),
- ];
  const photosBlock=published&&viewer?<PlacePhotosTab mapsHref={mapsSearchUrl(place.name,place.address.adminArea2??place.address.adminArea1??null)} photos={photos} placeName={place.name} slug={place.slug} vertical={photoVertical} locale={locale} viewer={viewer}/>
   :photos.length>0?<section id="fotos" aria-labelledby="place-photos" data-place-photos className="scroll-mt-32 space-y-4">
    <h2 id="place-photos" className={H2}>{t('Fotos','Photos')} <span className="font-semibold text-[#94a3b8]">{photos.length}</span></h2>
    {/* 2+ photos: shown like the production professional's «Casos de éxito» (owner 2026-11-27); one photo keeps the grid. */}
    <PlacePhotoGallery en={en} placeName={place.name} photos={photos} variant={photos.length>1?'cases':'grid'}/></section>:null;
- // Only to a signed-in person (owner 2026-12-10, Google Maps model): answering needs a session (anti-spam), so a visitor
- // who cannot answer is not shown the question at all.
- const attrAsk=published&&viewer&&viewer.signedIn&&!viewer.isManager&&attrQueue.length>0?<PlaceAttributeQuestion slug={place.slug} locale={locale} keys={attrQueue} signedIn={viewer.signedIn} loginHref={viewer.loginHref} where="info"/>:null;
- // Owner 2026-12-09: no «Destacados» grab-bag; each thing in its own section with its own title and tab: Comodidades
- // (with the «¿Sabe si este lugar…?» question, which feeds it), the menu / price list, promotions and photos.
- const amenitiesSection=highlights.length||attrAsk?<section id="comodidades" aria-labelledby="place-amenities-h" data-place-highlights data-place-amenities={amenities.length} className="scroll-mt-32 space-y-5">
-  <h2 id="place-amenities-h" className={H2}>{t('Comodidades','Amenities')}</h2>
-  {highlights.length>0&&<HighlightsGrid id="place-amenities" items={highlights}/>}
-  {attrAsk}
- </section>:null;
  // Its blocks carry their own titles (Menú, Precios…), so the wrapper adds none.
  const offerSection=hasOffer?<div id="precios" className="scroll-mt-32 space-y-6" data-place-offer={offerLabel}>
   {slots.offer}
@@ -330,7 +331,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Información first (owner 2026-12-10): hours, location and contact are what most people open a place for.
  const spyTabs:SpyTab[]=[
   {id:'informacion',label:t('Información','Information')},
-  ...(amenitiesSection?[{id:'comodidades',label:t('Comodidades','Amenities')}]:[]),
   ...(offerSection?[{id:'precios',label:offerLabel}]:[]),
   ...(offersSection?[{id:'promociones',label:t('Promociones','Promotions')}]:[]),
   ...(photosSection?[{id:'seccion-fotos',label:t('Fotos','Photos')}]:[]),
@@ -467,7 +467,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
       {/* Places without a description still name the section for screen readers (after it, so it adds no gap). */}
       {!about&&<h2 className={cn(H2,'sr-only')}>{t('Información','Information')}</h2>}
      </div>
-     {amenitiesSection}
      {offerSection}
      {offersSection}
      {photosSection}

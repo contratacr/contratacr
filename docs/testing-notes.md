@@ -1555,3 +1555,6 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · Iconos de las invitaciones
 - «¿Ofrece este servicio?» y la tarjeta para publicar una solicitud usan el mismo icono en círculo del resto de la app.
+
+## 2026-12-10 · Comodidades dentro de Información
+- Ya no es una pestaña: sale en Información, después del horario.
