@@ -139,7 +139,7 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
    <Row href={`${prefix}${dashboardHref}`} icon={ShieldCheck} label={t('Seguridad','Security')}/>
    <Row href={`${prefix}/privacidad`} icon={Lock} label={t('Privacidad','Privacy')}/>
    <Row href={`${prefix}/ayuda`} icon={HelpCircle} label={t('Ayuda','Help')}/>
-   <Row icon={LogOut} danger label={t('Salir','Sign out')} onClick={()=>void signOutToHome(locale)}/></section>
+   <Row icon={LogOut} label={t('Salir','Sign out')} onClick={()=>void signOutToHome(locale)}/></section>
 
   <MeShareSheet open={shareOpen} onClose={()=>setShareOpen(false)} url={shareUrl} locale={locale}/>
   <MeQrSheet open={qrOpen} onClose={()=>setQrOpen(false)} url={shareUrl} name={name} avatarUrl={shownAvatar} locale={locale} onShareFallback={()=>{setQrOpen(false);setShareOpen(true);}}/>

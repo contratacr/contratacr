@@ -438,9 +438,10 @@ function AccountMenu({
 
           <button
             onClick={onSignOut}
-            className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-1.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50"
+            className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-1.5 text-sm font-semibold text-[#162543] transition-colors hover:bg-gray-50"
           >
-            <span className={rowIcon("danger", "sm")} aria-hidden="true"><LogOut /></span>
+            {/* Signing out is not destructive: the same improved icon as the rows above, no red (owner 2026-12-11). */}
+            <span className={rowIcon("brand", "sm")} aria-hidden="true"><LogOut /></span>
             {locale === "en" ? "Sign out" : "Salir"}
           </button>
         </div>

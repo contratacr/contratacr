@@ -1894,3 +1894,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Pantalla de logo con círculo girando (2026-12-11)
 - Ya no tapa la página al volver a revisar la sesión: la página se queda visible. Solo el área de administración espera detrás de esa pantalla.
+
+## Salir sin rojo (2026-12-11)
+- «Salir» usa el mismo icono mejorado azul que las demás filas (menú de la cuenta y pantalla Yo). El rojo queda para borrar.
