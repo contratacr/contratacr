@@ -1768,3 +1768,6 @@ Requiere aplicar la 740 en test (workflow «Supabase migrations», target test).
 - [ ] Se puede abrir un día que normalmente está cerrado (un domingo).
 - [ ] Ficha pública: «Fechas especiales» (próximos 60 días, hasta 5) junto al horario; ese día «Atiende hoy/ahora» y la búsqueda usan el horario especial.
 - [ ] Citas Pro: en esa fecha solo se ofrecen horas dentro del horario especial. Guardar «Horario semanal» en Citas no borra las fechas especiales.
+
+## Verificado (2026-12-11)
+- Vuelve el sello azul de producción (con el check blanco), siempre a la derecha del nombre.
