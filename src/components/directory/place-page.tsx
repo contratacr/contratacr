@@ -442,7 +442,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
         cuisines.length>0?cuisines.slice(0,2).join(', '):null,
        ]}/>
        {place.status==='closed_permanently'&&<p data-place-closed className="mt-2 inline-flex w-fit rounded-full bg-red-600 px-3 py-1 text-[12.5px] font-bold text-white">{t('Cerrado definitivamente','Permanently closed')}</p>}
-       {statusText&&<ProfileStatusLine open={statusText.open} label={statusText.label} detail={statusText.detail} hoursHref="#horario" hoursLabel={t('Ver horario','See hours')} data-place-open-status={status!.state} data-open={statusText.open?'open':'closed'}/>}
+       {statusText&&<ProfileStatusLine className="lg:hidden" open={statusText.open} label={statusText.label} detail={statusText.detail} hoursHref="#horario" hoursLabel={t('Ver horario','See hours')} data-place-open-status={status!.state} data-open={statusText.open?'open':'closed'}/>}
       </div>
      </div>
      {/* Lower part of the card, like the production professional profile (professional-schedule.tsx + profile-client.tsx

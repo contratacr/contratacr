@@ -1822,10 +1822,23 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                       {/* With the cover the name is on the photo, so the profile's «···» lives here (computers). */}
                       {portada && <MenuFicha className="-my-1.5 shrink-0" opciones={opcionesDeLaFicha} />}
                     </div>
-                    {horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" />}
+                    {horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" className="" />}
                     <div className="mt-3">
                       <ProfessionalSchedule stacked soloFranja pinBar={false} professional={professional} activeCategory={activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
                     </div>
+                    {/* Sitio web and Cómo llegar, the same full-width buttons as a business card (owner 2026-12-11). */}
+                    {(() => {
+                      const web = redesDelProfesional.find((x) => x.k === "website")?.href;
+                      const lado = "inline-flex h-12 w-full items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]";
+                      return (
+                        <div className="mt-2 flex flex-col gap-2 empty:hidden">
+                          {web && <a href={web} target="_blank" rel="noopener noreferrer" data-profile-side-website className={lado}
+                            onClick={() => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: "website" } })}>
+                            <Globe className="h-5 w-5 shrink-0" aria-hidden />{enLocale ? "Website" : "Sitio web"}</a>}
+                          <WorkplaceDirectionsButton places={professional.workplaces} english={enLocale} className={lado} />
+                        </div>
+                      );
+                    })()}
                   </div>
                 ) : bloqueContacto(false)}
               </div>

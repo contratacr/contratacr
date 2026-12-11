@@ -37,7 +37,7 @@ export function WorkplaceDirections({ places, english = false }: { places?: Publ
  * networks. It opens the same sheet as the business pages. Only for a professional with a fixed public place on the map
  * (publicWorkplaces): someone who only works at the client's place shows nothing.
  */
-export function WorkplaceDirectionsButton({ places, english = false }: { places?: PublicWorkplace[]; english?: boolean }) {
+export function WorkplaceDirectionsButton({ places, english = false, className }: { places?: PublicWorkplace[]; english?: boolean; /** Replaces the chip look (computer side card). */ className?: string }) {
   const locations = publicWorkplaces(places);
   const [open, setOpen] = useState<number | null>(null);
   if (!locations.length) return null;
@@ -45,7 +45,7 @@ export function WorkplaceDirectionsButton({ places, english = false }: { places?
   const current = open === null ? null : locations[open];
   return <>
     {locations.map((w, i) => (
-      <button key={`${w.lat},${w.lng}`} type="button" data-pro-directions onClick={() => setOpen(i)} className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 py-2 text-sm font-bold text-[#162543] hover:border-[#009FD9]">
+      <button key={`${w.lat},${w.lng}`} type="button" data-pro-directions onClick={() => setOpen(i)} className={className ?? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 py-2 text-sm font-bold text-[#162543] hover:border-[#009FD9]"}>
         <DirectionsIcon className="h-4 w-4 shrink-0" aria-hidden />
         <span className="break-words">{locations.length > 1 && w.name ? `${label}: ${w.name}` : label}</span>
       </button>

@@ -64,12 +64,13 @@ function useLiveStatus(hours: WorkHours, renderedAt: number) {
 }
 
 /** Phone profile header (directory on): the same open-status line as a business, with «Ver horario». */
-export function ProfileHeaderStatus({ hours, renderedAt, href }: { hours: WorkHours; renderedAt: number; href: string }) {
+/** Header line on phones (`lg:hidden` by default); the computer side card passes its own `className`. */
+export function ProfileHeaderStatus({ hours, renderedAt, href, className = "lg:hidden" }: { hours: WorkHours; renderedAt: number; href: string; className?: string }) {
   const en = useLocale() === "en";
   const status = useLiveStatus(hours, renderedAt);
   if (!status) return null;
   const { label, detail, open } = workStatusText(status, en);
-  return <ProfileStatusLine open={open} label={label} detail={detail} hoursHref={href} hoursLabel={en ? "See hours" : "Ver horario"} className="lg:hidden" data-pro-header-status={status.state} />;
+  return <ProfileStatusLine open={open} label={label} detail={detail} hoursHref={href} hoursLabel={en ? "See hours" : "Ver horario"} className={className} data-pro-header-status={status.state} />;
 }
 
 /** Phone profile «Horario» block (directory on): the week as day rows, like a business. */
