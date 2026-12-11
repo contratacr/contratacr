@@ -2739,6 +2739,11 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 /* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header
    drops its own bottom line and scroll shadow while the bar is stuck. */
 html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !important; box-shadow: none !important; }
+/* Phones (owner 2026-12-10, «en veces salen las dos»): a page with section tabs never draws the header's line, from the
+   first paint. Waiting for the scroll to say the tabs had stuck was late while Safari was still gliding. */
+@media (max-width: 1023px) {
+  html:has([data-spy-tabs]) .ccr-app-header { border-bottom-color: transparent !important; box-shadow: none !important; transition: none !important; }
+}
 
 /* Tap feedback (tap-feedback.tsx): the link answers at once while the next screen loads. */
 [data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms ease-out, opacity 80ms ease-out; }

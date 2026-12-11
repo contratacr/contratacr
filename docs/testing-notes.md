@@ -1496,3 +1496,6 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Filtros sin movimiento
 - Al marcar un filtro solo aparece el check: la fila ya no se encoge ni se atenúa, y no sale la barra de carga.
+
+## 2026-12-10 · Pestañas del perfil sin doble línea
+- En teléfono, en perfiles y negocios la barra de arriba ya no dibuja su línea, así que al bajar las pestañas se pegan sin doble raya ni retraso.
