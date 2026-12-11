@@ -143,7 +143,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const hasPoint=!!values.lat&&!!values.lng,radius=values.radiusKm;
  const kmLabel=(n:string|number)=>`${t('Hasta','Within')} ${n} km`;
  const yelpMenus:ChipMenu[]=[{key:'distance',label:radius&&hasPoint?kmLabel(radius):t('Distancia','Distance'),active:!!radius&&hasPoint,
-  ...(hasPoint?{}:{note:t('Para filtrar por distancia necesitamos su ubicación; se la pediremos al elegir una opción.','To filter by distance we need your location; we will ask for it when you pick an option.')}),
+  
   options:[{value:'distance-all',label:t('Cualquier distancia','Any distance'),href:link({radiusKm:undefined}),current:!radius},
    ...RADIUS_KM_OPTIONS.map(n=>({value:`distance-${n}`,label:kmLabel(n),href:link({radiusKm:String(n),bbox:undefined}),current:radius===String(n),...(hasPoint?{}:{needsLocation:true})}))]}];
  // Sections whose places take no reviews (sectionRatingSort false) get no rating filter.

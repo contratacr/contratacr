@@ -1775,3 +1775,6 @@ Requiere aplicar la 740 en test (workflow «Supabase migrations», target test).
 ## Reseñas: el número coincide con la lista (2026-12-11)
 - El resumen del perfil («5.0 · 1 reseña») sale de las reseñas publicadas que se muestran; ya no puede decir «1 reseña» y abajo «Aún no hay reseñas».
 - En test había 12 perfiles con el número copiado sin la reseña (datos de prueba); se corrigió el número a 0.
+
+## Filtro de distancia (2026-12-11)
+- Se quitó la nota «Para filtrar por distancia necesitamos su ubicación…»; la ubicación se pide igual al elegir una distancia.
