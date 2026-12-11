@@ -5,7 +5,7 @@ import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {useRouter} from 'next/navigation';
 import {Check,ChevronDown,Navigation,SlidersHorizontal,X} from 'lucide-react';
 import {CAPA_HOJA} from '@/lib/capas';
-import {ChipSheet,FiltersButton,OptionContent,PriceCellContent,SheetFooter,SheetGroup,priceCell,priceRow,sheetOption} from './result-chips';
+import {ChipSheet,FiltersButton,FiltersSidebar,OptionContent,PriceCellContent,SheetFooter,SheetGroup,priceCell,priceRow,sheetOption} from './result-chips';
 
 /**
  * Filter chips + filters drawer of the places sections (/restaurantes, /farmacias…), 2026-11-19: the same row of pills
@@ -145,8 +145,9 @@ function applyChange(target:URLSearchParams,from:URLSearchParams,to:URLSearchPar
  }
 }
 
-function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void;
- /** Computers: no button of its own, the title row's «Filtros» pill opens it (OPEN_DIR_FILTERS). */bar?:boolean}){
+function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=false}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean;go:Go;onClick:(e:React.MouseEvent)=>void;
+ /** Computers: no button of its own, the title row's «Filtros» pill opens it (OPEN_DIR_FILTERS). */bar?:boolean;
+ /** Computers (owner 2026-12-11): the same groups in the always-open left sidebar instead of a sheet. */inline?:boolean}){
  const t=(es:string,e:string)=>en?e:es;
  const [open,setOpen]=useState(false);
  useEffect(()=>{
@@ -172,31 +173,41 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false}:{panel:P
   ask(qs);
   go(qs?`${pathname}?${qs}`:pathname);
  };
+ const clearAll=clear?()=>{setMarks({});ask(null);go(clear.href);}:undefined;
+ // onClick: links to this same page are replaced in place (the sheet / sidebar stays mounted).
+ const groups=<div onClick={onClick} data-filter-groups>
+  {panel.groups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
+   {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
+   {g.key==='price-level'&&g.menu?<div className={priceRow}>
+    {g.menu.options.filter(o=>o.value!=='price-level-all').map((o,i)=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined} aria-label={o.label} onClick={tap(o.value,o.current,o.href)} className={priceCell(isOn(o.value,o.current))}><PriceCellContent level={i+1} hint={o.hint}/></a>)}
+   </div>
+   :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined}
+    onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:tap(o.value,o.current,o.href,g.menu!.options)}
+    className={sheetOption(isOn(o.value,o.current))}><OptionContent checked={isOn(o.value,o.current)}>{o.label}</OptionContent></a>)}
+   {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={isOn(x.key,x.active)}
+    onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:tap(x.key,x.active,x.href)}
+    className={sheetOption(isOn(x.key,x.active))}><OptionContent multi checked={isOn(x.key,x.active)}>{x.label}</OptionContent></a>)}
+   {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
+  </SheetGroup>)}
+  {/* Menu prices are covered by the ₡ levels; only «precio de un producto» keeps its own fields. The page passes it
+      only for sections with enough current prices (price-availability-server.ts). */}
+  {panel.priceRange?.mode==='product'&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
+ </div>;
+ if(inline)return <FiltersSidebar title={title} clear={clearAll&&count>0?<button type="button" onClick={clearAll} data-filters-clear className="text-[13px] font-bold text-[#007fae] hover:underline">{t('Limpiar','Clear')} ({count})</button>:undefined}>{groups}</FiltersSidebar>;
  return <>
   {!bar&&<FiltersButton kind="places" count={count} label={title} onOpen={()=>setOpen(true)}/>}
   {open&&<ChipSheet title={title} onClose={()=>setOpen(false)}
-   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={clear?()=>{setMarks({});ask(null);go(clear.href);}:undefined} seeLabel={panel.seeLabel??t('Ver resultados','Show results')} onSee={()=>setOpen(false)}/>}>
-   {/* onClick: links to this same page are replaced in place (the sheet stays mounted and open). */}
-   <div onClick={onClick} data-filter-groups>
-    {panel.groups.map(g=><SheetGroup key={g.key} id={g.key} title={g.title}>
-     {g.menu?.note&&<p className="w-full text-[13px] font-medium leading-snug text-[#526277]" data-chip-note={g.key}>{g.menu.note}</p>}
-     {g.key==='price-level'&&g.menu?<div className={priceRow}>
-      {g.menu.options.filter(o=>o.value!=='price-level-all').map((o,i)=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined} aria-label={o.label} onClick={tap(o.value,o.current,o.href)} className={priceCell(isOn(o.value,o.current))}><PriceCellContent level={i+1} hint={o.hint}/></a>)}
-     </div>
-     :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined}
-      onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:tap(o.value,o.current,o.href,g.menu!.options)}
-      className={sheetOption(isOn(o.value,o.current))}><OptionContent checked={isOn(o.value,o.current)}>{o.label}</OptionContent></a>)}
-     {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={isOn(x.key,x.active)}
-      onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:tap(x.key,x.active,x.href)}
-      className={sheetOption(isOn(x.key,x.active))}><OptionContent multi checked={isOn(x.key,x.active)}>{x.label}</OptionContent></a>)}
-     {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}
-    </SheetGroup>)}
-    {/* Menu prices are covered by the ₡ levels; only «precio de un producto» keeps its own fields. The page passes it
-        only for sections with enough current prices (price-availability-server.ts). */}
-    {panel.priceRange?.mode==='product'&&<PriceRangeGroup range={panel.priceRange} en={en} go={go}/>}
-   </div>
+   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={clearAll} seeLabel={panel.seeLabel??t('Ver resultados','Show results')} onSee={()=>setOpen(false)}/>}>
+   {groups}
   </ChipSheet>}
  </>;
+}
+
+/** Computers (owner 2026-12-11, Yelp): the places filters as the always-open left sidebar of the results. The very same
+ *  groups, labels, order and taps as the phone sheet (PhoneFilters), so the two sizes cannot drift. */
+export function PlacesFiltersSidebar({panel,title,count,clear,en}:{panel:PhonePanel;title:string;count:number;clear?:{href:string;label:string};en:boolean}){
+ const {go,onClick}=useInPlace();
+ return <PhoneFilters inline panel={panel} title={title} count={count} clear={clear} en={en} go={go} onClick={onClick}/>;
 }
 
 /** Price range (menu prices, or a product's price in pharmacies / supermarkets…): a small form inside the filters sheet. */

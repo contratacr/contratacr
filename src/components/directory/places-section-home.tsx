@@ -1,6 +1,5 @@
 import {Fragment,type ReactNode} from 'react';
 import {DirectoryQuickNav} from '@/components/landing/directory-nav';
-import {Check} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {placeSection,sectionRatingSort} from '@/lib/directory/place-verticals';
 import {encodeCursor,parseBbox,placePriceMode,RADIUS_KM_OPTIONS,RATING_MIN_VALUES,type SearchSort} from '@/lib/directory/search-schemas';
@@ -19,7 +18,7 @@ import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
-import {PlacesFilterChips,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
+import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,type PanelGroup} from './places-search-controls';
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {loadSectionFilterStats} from '@/lib/directory/section-filters-server';
 import {sectionHasProductPrices} from '@/lib/directory/price-availability-server';
@@ -186,8 +185,6 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
   // mostly led to an empty page, e.g. in Bancos). Bring it back per section once there are places with promotions.
   ...(on('offers')?[{key:'offers',label:t('Promociones','Promotions'),href:link({offers:undefined}),active:true}]:[]),
  ];
- // The map's floating pill is «Abierto ahora» (not the first chip: «Cerca de mí» needs the position flow of the chip row).
- const openNowToggle=toggles.find(x=>x.key==='open-now');
  // «Cafés y bares» is shown as two tiles (owner 2026-11-26): with the kind filter the title says which one.
  const kindsOn=String(values.kind??'').split(',');
  // Taxonomy step 1 (2026-12-09): a page filtered to exactly one subcategory (Moda, Pizza, Bares...) carries its name.
@@ -264,15 +261,17 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
       <h1 className="break-words text-lg font-bold leading-tight text-[#162543]">{c.title[i]}</h1>
       {count&&<p className="shrink-0 whitespace-nowrap text-[13px] leading-tight text-[#6b7280]" data-places-count={total}>· {titleCount}</p>}
      </div>
-     <div className="ml-4 min-w-0 flex-1">{chips('bar')}</div>
+     {/* No chips here (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
     </div>
    </div>
   </div>
   {/* No «Ver también profesionales de este rubro» link (owner 2026-11-27). */}
   <main id="contenido" className="flex-1 bg-white">
    <div className="mx-auto max-w-[1920px] px-0 py-0 lg:px-8 lg:pb-0 lg:pt-0">
-    <SearchResultsLayout locale={locale} filters={null} map={map} countLabel={count??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)} floatingFilters={openNowToggle&&<a href={openNowToggle.href} data-chip="open-now" aria-pressed={openNowToggle.active} className={`inline-flex h-8 items-center gap-1.5 rounded-full border px-3.5 text-[12.5px] font-bold shadow-sm ${openNowToggle.active?"border-[#009FD9] bg-[#009FD9] text-white":"border-[#d7dde3] bg-white text-[#162543]"}`}>{openNowToggle.active&&<Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden="true"/>}{openNowToggle.label}</a>}
+    <SearchResultsLayout locale={locale} filters={null} map={map} countLabel={count??undefined} mapaPrimero={points.length>0&&MAP_FIRST_SECTIONS.has(section)}
      limpiar={clear} resetKey={JSON.stringify(values)} sinResultados={items.length===0}
+     // Phones: only «Filtros» (owner 2026-12-11: no filters outside Filtros, so no «Abierto ahora» chip over the map).
+     sidebar={<PlacesFiltersSidebar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en}/>}
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
       {picker}

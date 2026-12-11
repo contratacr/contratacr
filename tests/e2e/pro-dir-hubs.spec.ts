@@ -71,26 +71,24 @@ test("desktop navbar: Servicios is a link to the service categories; the directo
   await expectNoHorizontalOverflow(page);
 });
 
-test("quick links row under the navbar: sections, Profesionales and Más, active state, keyboard", async ({ page }, testInfo) => {
+test("group menus under the navbar (Yelp desktop): groups of the tree, dropdown with icons, «Más» with the rest", async ({ page }, testInfo) => {
   test.skip(isMobileProject(testInfo), "Desktop layout of the row");
   await page.setViewportSize({ width: 1280, height: 900 });
   await gotoOK(page, "/restaurantes");
-  const row = page.getByRole("navigation", { name: /Accesos rápidos|Quick links/ });
+  const row = page.locator("[data-group-menus]");
   await expect(row).toBeVisible();
-  await expect(row.locator('[data-quick-nav-link="restaurantes"]')).toHaveAttribute("aria-current", "page");
-  await expect(row.locator('[data-quick-nav-link="farmacias"]')).toHaveAttribute("href", "/farmacias");
-  await expect(row.locator('[data-quick-nav-link="pros"]')).toHaveAttribute("href", "/profesionales");
-  await expect(row.locator('[data-quick-nav-link="more"]')).toHaveAttribute("href", "/categorias");
-  await row.locator('[data-quick-nav-link="farmacias"]').focus();
-  await expect(row.locator('[data-quick-nav-link="farmacias"]')).toBeFocused();
-  // The row is in flow: the fixed bar keeps its height (64px) and the row starts right below it.
+  // Owner 2026-12-11: the old quick links (Categorías · Restaurantes · …) are phone-only now.
+  await expect(page.locator("[data-quick-nav-link]").filter({ visible: true })).toHaveCount(0);
+  await row.locator('[data-group-menu="comer"]').click();
+  await expect(row.locator('[data-group-menu-row]').filter({ visible: true }).first()).toBeVisible();
+  await expect(row.locator('a[href="/restaurantes"]').filter({ visible: true })).toHaveCount(1);
+  await row.locator('[data-group-menu="mas"]').click();
+  await expect(row.locator("[data-group-menu-section]").filter({ visible: true }).first()).toBeVisible();
+  // The row sits right below the fixed bar and never wraps.
   const bar = await page.getByTestId("landing-navbar").filter({ visible: true }).boundingBox();
   const strip = await page.locator("[data-quick-nav]").boundingBox();
-  expect(bar!.height).toBeLessThanOrEqual(65);
   expect(Math.abs(strip!.y - (bar!.y + bar!.height))).toBeLessThanOrEqual(1);
-  // "Más" leads to the single Servicios section (the old /categorias address moves there).
-  await row.locator('[data-quick-nav-link="more"]').click();
-  await expect(page).toHaveURL(/\/servicios$/);
+  expect((await row.boundingBox())!.height).toBeLessThanOrEqual(52);
   await expectNoHorizontalOverflow(page);
 });
 

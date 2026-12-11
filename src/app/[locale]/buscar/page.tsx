@@ -241,7 +241,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const allResults = resolvedSearch.ordered;
   // Horario de atención (630): the chips exist only when enough of the unfiltered results published hours.
   const workHours = resolvedSearch.workHours;
-  const workHoursChips = workHours.useful ? <WorkHoursChips /> : undefined;
   const viewerProfileId = viewer?.id;
 
   // Lo de un usuario bloqueado no se muestra (6-oct-2026, regla 1.2 de Apple).
@@ -741,16 +740,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                 {hayFiltrosDePastilla && <> · <Link href={sinFiltrosHref} className="font-semibold text-[#007fae] hover:underline">{t("filters.clearAll")}</Link></>}
               </p>
             </div>
-            {/* LOS FILTROS, EN LA MISMA FILA DEL TÍTULO, como en Empleos,
-                Promociones y Proyectos: nombre de la pantalla a la izquierda y
-                las pastillas a su derecha. Debajo de la lista quedaban en un
-                renglón propio que solo servía para empujar los resultados. */}
-            <div className="ml-4 min-w-0 flex-1">
-              {/* A place search (pizza, farmacia…) gets the phones' place filters, not the professionals' ones (2026-12-11). */}
-              {placeResults
-                ? <Suspense fallback={null}><ResultChips bar section={placeResults.section} total={sectionTotal} /></Suspense>
-                : <Suspense fallback={null}><SearchFilters variant="chips" panelButton workNow={workHours.useful} initialValues={filterInitialValues} trailingChips={workHoursChips} /></Suspense>}
-            </div>
+            {/* No chips beside the title (owner 2026-12-11): every filter lives in the «Filtros» sidebar on the left. */}
           </div>
         </div>
       </div>
@@ -775,6 +765,9 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             sinResultados={allResults.length === 0 && !businessMix && !hasSectionList}
             hojaAbiertaAlInicio={enLaApp}
             filters={<Suspense fallback={null}><SearchFilters initialValues={filterInitialValues} /></Suspense>}
+            sidebar={placeResults
+              ? <Suspense fallback={null}><ResultChips sidebar section={placeResults.section} total={sectionTotal} /></Suspense>
+              : <Suspense fallback={null}><SearchFilters sidebar initialValues={filterInitialValues} panelExtras={workHours.useful ? <WorkHoursChips panel /> : undefined} /></Suspense>}
             // Professionals (owner 2026-11-26): exactly production's sheet (its chips, no title row, no assistant card);
             // only the place search keeps the directory chips and title row.
             quickFilters={placeResults

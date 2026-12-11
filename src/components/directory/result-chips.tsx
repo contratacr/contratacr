@@ -104,6 +104,18 @@ export function FiltersButton({count,label,onOpen,kind,compact=false}:{count:num
  </div>;
 }
 
+/** Computers (owner 2026-12-11, Yelp): the filters live in a left sidebar that is always open. Inside it the SAME groups
+ *  render as compact rows with their checkbox / radio on the left (styles in globals.css, [data-filters-sidebar]) and a
+ *  long group folds behind «Ver todas» at every width. */
+export const FilterSidebarContext=createContext(false);
+export function FiltersSidebar({title,clear,children}:{title:string;clear?:ReactNode;children:ReactNode}){
+ return <FilterSidebarContext.Provider value={true}>
+  <div data-filters-sidebar className="pb-6">
+   <div className="flex items-baseline justify-between gap-2 pb-2"><h2 className="text-[18px] font-extrabold text-[#162543]">{title}</h2>{clear}</div>
+   {children}
+  </div>
+ </FilterSidebarContext.Provider>;
+}
 /** A group with more than LONG_GROUP options shows the first SHORT_GROUP on phones, until «Ver todas». */
 const SHORT_GROUP=5,LONG_GROUP=6;
 type OptionProps={className?:string;'aria-pressed'?:boolean|'true'|'false';'aria-current'?:string|boolean};
@@ -115,6 +127,7 @@ const isChosen=(c:ReactElement<OptionProps>)=>[c.props['aria-pressed'],c.props['
  *  in place and turns into «Ver menos». Computers: pills. */
 export function SheetGroup({id,title,children,className=''}:{id:string;title:string;children:ReactNode;className?:string}){
  const en=useLocale()==='en';
+ const sidebar=useContext(FilterSidebarContext);
  const [all,setAll]=useState(false);
  const items=Children.toArray(children),options=items.filter(isOption);
  const long=options.length>LONG_GROUP,collapsed=long&&!all;
@@ -122,8 +135,8 @@ export function SheetGroup({id,title,children,className=''}:{id:string;title:str
  return <section data-filter-group={id} aria-label={title} className={`border-b border-[#eef2f6] py-4 first:pt-1 last:border-0 max-lg:border-[#d5dde5] max-lg:pb-5 max-lg:pt-7 max-lg:first:pt-5 max-lg:last:pb-2 ${className}`}>
   <h3 className="mb-2.5 text-[15px] font-extrabold text-[#162543] max-lg:mb-2 max-lg:text-[22px] max-lg:leading-tight">{title}</h3>
   <div className="flex flex-wrap gap-2 max-lg:flex-col max-lg:flex-nowrap max-lg:gap-0">
-   {items.map(c=>isOption(c)&&hidden.has(c)?cloneElement(c,{className:`${c.props.className??''} max-lg:!hidden`}):c)}
-   {long&&<button type="button" data-filter-more={id} aria-expanded={all} onClick={()=>setAll(!all)} className="flex min-h-[52px] w-full items-center justify-center gap-2 py-3 text-center text-[16px] font-bold text-[#007fae] lg:hidden">
+   {items.map(c=>isOption(c)&&hidden.has(c)?cloneElement(c,{className:`${c.props.className??''} ${sidebar?'!hidden':'max-lg:!hidden'}`}):c)}
+   {long&&<button type="button" data-filter-more={id} aria-expanded={all} onClick={()=>setAll(!all)} className={`flex min-h-[52px] w-full items-center justify-center gap-2 py-3 text-center text-[16px] font-bold text-[#007fae] ${sidebar?'lg:min-h-9 lg:justify-start lg:py-1.5 lg:text-[14px]':'lg:hidden'}`}>
     {all?(en?'See less':'Ver menos'):(en?`See all (${options.length})`:`Ver ${id==='language'?'todos':'todas'} (${options.length})`)}<ChevronDown className={`h-4 w-4 shrink-0 ${all?'rotate-180':''}`} strokeWidth={2.5} aria-hidden="true"/></button>}
   </div>
  </section>;
@@ -148,6 +161,8 @@ function OptionMark({checked,multi}:{checked:boolean;multi:boolean}){
 /** Inside an option: the label and, on phones, its mark on the right. Computers keep the check before the label of a
  *  chosen pill. */
 export function OptionContent({checked,multi=false,children}:{checked:boolean;multi?:boolean;children:ReactNode}){
+ // Computer sidebar: the checkbox / radio first, then the label (Yelp).
+ if(useContext(FilterSidebarContext))return <><span className="shrink-0"><OptionMark checked={checked} multi={multi}/></span><span className="min-w-0 flex-1 break-words">{children}</span></>;
  return <>
   {checked&&<Check className="h-3.5 w-3.5 shrink-0 max-lg:hidden" strokeWidth={3} aria-hidden="true"/>}
   <span className="min-w-0 break-words max-lg:flex-1">{children}</span>
@@ -167,7 +182,8 @@ export function SheetFooter({clear,onClear,seeLabel,onSee}:{clear:string;onClear
 /** Place results of the app search (owner 2026-12-10, Yelp/Airbnb): on phones ONE «Filtros» button with the active count;
  *  its sheet holds every group (Ordenar, Horario, Precio, Opciones). This search has no 24-hours, rating or delivery
  *  parameter, so those groups are not offered. Every tap writes the URL in place; «Ver resultados» closes the sheet. */
-export function ResultChips({section,total,bar=false}:{section?:string;
+export function ResultChips({section,total,bar=false,sidebar=false}:{section?:string;
+ /** Computers (owner 2026-12-11): the same groups in the always-open left sidebar (no button, no sheet). */sidebar?:boolean;
  /** Places of this search, for «Ver N resultados» (re-rendered by the server page after each change). */total?:number;
  /** Computers (owner 2026-12-11): a «Filtros» pill of the title row that opens this same panel. */bar?:boolean}={}){
  const locale=useLocale(),en=locale==='en',t=(es:string,e:string)=>en?e:es;
@@ -194,14 +210,7 @@ export function ResultChips({section,total,bar=false}:{section?:string;
  const count=(abierto?1:0)+(llevar?1:0)+(niveles.length?1:0);
  const anything=count>0||placeSort!=='relevance';
  const title=t('Filtros','Filters');
- return <>
-  {bar
-   ?<button type="button" data-chip="filters" aria-haspopup="dialog" onClick={()=>setOpen(true)} className={`${count>0?on:idle} gap-1.5 !text-[12px] shadow-sm`}>
-    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span>{title}{count>0?` (${count})`:''}</span></button>
-   :<FiltersButton kind="place" count={count} label={title} onOpen={()=>setOpen(true)}/>}
-  {open&&<Sheet title={title} onClose={()=>setOpen(false)}
-   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={anything?()=>write({orden:null,abierto:null,llevar:null,nivel:null,mod:null}):undefined}
-    seeLabel={total==null?t('Ver resultados','Show results'):t(`Ver ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} ${total===1?'resultado':'resultados'}`,`Show ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,',')} ${total===1?'result':'results'}`)} onSee={()=>setOpen(false)}/>}>
+ const groups=<>
    <SheetGroup id="sort" title={t('Ordenar','Sort')}>
     {options.map(o=><button key={o.v} type="button" data-sort-option={o.label} aria-pressed={placeSort===o.v} className={sheetOption(placeSort===o.v)}
      onClick={()=>{const apply=(extra:Record<string,string|null>={})=>write({orden:o.v==='relevance'?null:o.v,...extra});if(o.v==='distance')withLocation((lat,lng)=>apply({lat,lng}));else apply();}}>
@@ -217,6 +226,17 @@ export function ResultChips({section,total,bar=false}:{section?:string;
    {food&&<SheetGroup id="options" title={t('Comodidades','Amenities')}>
     <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}><OptionContent multi checked={llevar}>{t('Para llevar','Takeout')}</OptionContent></button>
    </SheetGroup>}
+</>;
+ if(sidebar)return <FiltersSidebar title={title} clear={anything?<button type="button" data-filters-clear onClick={()=>write({orden:null,abierto:null,llevar:null,nivel:null,mod:null})} className="text-[13px] font-bold text-[#007fae] hover:underline">{t('Limpiar','Clear')}{count>0?` (${count})`:''}</button>:undefined}>{groups}</FiltersSidebar>;
+ return <>
+  {bar
+   ?<button type="button" data-chip="filters" aria-haspopup="dialog" onClick={()=>setOpen(true)} className={`${count>0?on:idle} gap-1.5 !text-[12px] shadow-sm`}>
+    <SlidersHorizontal className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/><span>{title}{count>0?` (${count})`:''}</span></button>
+   :<FiltersButton kind="place" count={count} label={title} onOpen={()=>setOpen(true)}/>}
+  {open&&<Sheet title={title} onClose={()=>setOpen(false)}
+   footer={<SheetFooter clear={t('Limpiar','Clear')} onClear={anything?()=>write({orden:null,abierto:null,llevar:null,nivel:null,mod:null}):undefined}
+    seeLabel={total==null?t('Ver resultados','Show results'):t(`Ver ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,'.')} ${total===1?'resultado':'resultados'}`,`Show ${String(total).replace(/\B(?=(\d{3})+(?!\d))/g,',')} ${total===1?'result':'results'}`)} onSee={()=>setOpen(false)}/>}>
+   {groups}
   </Sheet>}
  </>;
 }

@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Compass, LayoutGrid, MoreHorizontal, Search, LayoutList, ArrowLeft, Map as MapIcon, type LucideIcon } from "lucide-react";
 import { Link, usePathname, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { DesktopGroupMenus } from "./desktop-group-menus";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
 import { DIRECTORY_SECTION_ICONS, groupPlaces, pick } from "@/lib/directory/directory-groups";
@@ -248,7 +249,9 @@ export function DirectoryQuickNav({ className, spacer, floating }: { className?:
       // transparent box reaching y=0 made it pixel-sample the map + veil into one solid near-white colour.
       ? "max-lg:fixed max-lg:left-4 max-lg:right-4 max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:bg-transparent"
       : "max-lg:sticky max-lg:top-0 max-lg:pt-[env(safe-area-inset-top)] max-lg:shadow-[0_6px_12px_-10px_rgba(22,37,67,0.35)]", className)}>
-      <ul data-quick-nav-collapsed={collapsed ? "" : undefined} className={cn(floating && "max-lg:!hidden", "mx-auto grid w-full max-w-[1920px] grid-cols-5 overflow-hidden px-1 pb-1.5 transition-[max-height,opacity,padding] duration-200 max-lg:max-h-24", collapsed && "max-lg:max-h-0 max-lg:pb-0 max-lg:opacity-0", "sm:flex sm:items-center sm:gap-0.5 sm:px-6 sm:py-1.5 lg:px-8")}>
+      <DesktopGroupMenus />
+      {/* Computers (owner 2026-12-11, Yelp): the group menus above replace these quick links; they stay for phones. */}
+      <ul data-quick-nav-collapsed={collapsed ? "" : undefined} className={cn(floating && "max-lg:!hidden", "lg:!hidden", "mx-auto grid w-full max-w-[1920px] grid-cols-5 overflow-hidden px-1 pb-1.5 transition-[max-height,opacity,padding] duration-200 max-lg:max-h-24", collapsed && "max-lg:max-h-0 max-lg:pb-0 max-lg:opacity-0", "sm:flex sm:items-center sm:gap-0.5 sm:px-6 sm:py-1.5 lg:px-8")}>
         {items.map(({ key, href, label, icon: Icon, active }) => (
           <li key={key} className="min-w-0 sm:shrink-0">
             <Link

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { AppDownloadSection } from "@/components/landing/app-download";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
+import { DirectoryQuickNav } from "@/components/landing/directory-nav";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { LandingHero } from "@/components/landing/landing-hero";
 import { HOME_HERO_SLIDES } from "@/components/landing/home-hero-photos";
@@ -121,6 +122,8 @@ export default async function HomePage({
     <div className="min-h-screen flex flex-col bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATOS_ESTRUCTURADOS(locale) }} />
       <LandingNavbar />
+      {/* Sections row on computers (owner 2026-12-11, Yelp desktop): only on the home and the result/section lists. */}
+      <DirectoryQuickNav spacer className="max-lg:!hidden" />
 
       <main className="ccr-portada flex-1">
         {deletionStatus && (

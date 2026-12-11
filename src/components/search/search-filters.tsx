@@ -4,7 +4,7 @@ import { resolveSearchSort } from "@/lib/search/sort";
 
 import { useRouter, usePathname } from "@/i18n/navigation";
 import { Carril } from "@/components/ui/carril";
-import { FiltersButton, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
+import { FiltersButton, FiltersSidebar, OptionContent, SheetGroup, sheetOption } from "@/components/directory/result-chips";
 import { useToquePropio } from "@/hooks/use-toque-propio";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -391,6 +391,9 @@ type SearchFiltersProps = {
   /** Chips variant, computers (owner 2026-12-11): a «Filtros» pill at the end of the row that opens the same panel as
    *  the phones' «Filtros» button (every group, same labels and order). */
   panelButton?: boolean;
+  /** Computers (owner 2026-12-11, Yelp): the panel's groups (same as the phones' «Filtros») as the always-open left sidebar
+   *  of the results; no close button, a «Limpiar» link instead. */
+  sidebar?: boolean;
 };
 
 // «Cerca de mí» sin preguntar, solo si la persona YA dio permiso de ubicación
@@ -408,7 +411,10 @@ function cercaAutomaticaYaIntentada() {
   try { return sessionStorage.getItem(CERCA_AUTOMATICA) === "1"; } catch { return false; }
 }
 
-export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader = false, closable = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras, panelButton = false }: SearchFiltersProps = {}) {
+export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHeader: hideHeaderProp = false, closable: closableProp = false, initialValues, leadingChips, trailingChips, single = false, workNow = false, panelExtras, panelButton = false, sidebar = false }: SearchFiltersProps = {}) {
+  // The sidebar shows the panel's groups (closable content) with its own heading (FiltersSidebar).
+  const closable = closableProp || sidebar;
+  const hideHeader = hideHeaderProp || sidebar;
   const router = useRouter();
   const pathname = usePathname();
   const params = useParametrosDeBusqueda();
@@ -1166,7 +1172,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   // `hideHeader` = rendered inside the mobile filter sheet, which supplies its own
   // chrome (title bar / padding) - so drop the card border/rounding/padding here.
   const inDrawer = hideHeader;
-  return (
+  const panelBody = (
     <div className={cn(!inDrawer && !closable && "rounded-2xl border border-[#e5e7eb] bg-white p-4", closable && "bg-white")}>
       {/* Header - "Filtros" + a live active-count (inline clear when any are on) + an
           optional close X. `closable` is set ONLY for the mobile drawer instance, so the
@@ -1206,7 +1212,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
           control is the FIRST field - a search INPUT, but boxed + padded to match the
           Select triggers EXACTLY (it used to be a label-less, icon-indented `pl-9` input,
           which read as a different size next to the px-4 dropdowns). */}
-      <div className={cn("flex flex-col gap-3", closable && "gap-0 px-5 pb-4")}>
+      <div className={cn("flex flex-col gap-3", closable && (sidebar ? "gap-0" : "gap-0 px-5 pb-4"))}>
         {closable && phoneRows("sort", t("filters.sortBy"), [sortBy], selectableSortOptions.map((option) => ({ value: option, label: t(`sort.${option}`) })), chooseSort)}
         {panelExtras && <div data-panel-extras className={cn("flex flex-wrap gap-2", closable && "block")}>{panelExtras}</div>}
         {/* Ordenar no es filtrar: no quita ni un resultado, solo los acomoda.
@@ -1465,4 +1471,15 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
       </div>
     </div>
   );
+  if (sidebar) {
+    return (
+      <FiltersSidebar
+        title={t("filters.title")}
+        clear={activeCount > 0 ? <button type="button" onClick={clearAll} data-filters-clear className="text-[13px] font-bold text-[#007fae] hover:underline">{t("filters.clearAll")} ({activeCount})</button> : undefined}
+      >
+        {panelBody}
+      </FiltersSidebar>
+    );
+  }
+  return panelBody;
 }

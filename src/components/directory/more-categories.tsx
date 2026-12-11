@@ -19,10 +19,10 @@ import { IconBadge } from "@/lib/visuals/section-icon";
  * view (/cafes?kind=bar,pub, /salud?kind=optician) or the professional search of its first service. A category whose place
  * section is off and that has no visible service is left out; an empty group is hidden.
  */
-type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string };
-type Group = { id: string; label: Bilingual; rows: Row[] };
+export type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string };
+export type Group = { id: string; label: Bilingual; rows: Row[] };
 
-function treeGroups(enabled: readonly string[], visible: ReadonlySet<string>): Group[] {
+export function treeGroups(enabled: readonly string[], visible: ReadonlySet<string>): Group[] {
   return GROUP_TREE.map((g) => ({
     id: g.id,
     label: { es: g.es, en: g.en },

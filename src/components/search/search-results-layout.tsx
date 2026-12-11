@@ -20,6 +20,8 @@ interface SearchResultsLayoutProps {
   drawerFilters?: React.ReactNode;
   /** Mobile-only "<N> profesionales en <área>" count shown in the sheet header. */
   countLabel?: string;
+  /** Computers (owner 2026-12-11, Yelp): the always-open filters sidebar on the left of the results. */
+  sidebar?: React.ReactNode;
   /** La salida de los filtros, junto al conteo. */
   limpiar?: { href: string; label: string };
   /** Phones (2026-12-10): results behind the filters panel, for its «Ver N resultados» button. */
@@ -200,7 +202,7 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  *  DESKTOP is unchanged (same `lg:` classes). The bottom-sheet wrapper is `lg:contents`, so on
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
-export function SearchResultsLayout({ children, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
+export function SearchResultsLayout({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const filtersSheet = useSheetExit(showFilters);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -648,6 +650,12 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
       {/* ONE flex container: mobile = the map fills the remaining height (the sheet floats
           over it); desktop = the 3-column shell (filters · cards · map) via `lg:order-*`. */}
       <div className="relative flex min-h-0 flex-1 flex-col gap-0 bg-white lg:flex-row lg:gap-5 lg:bg-transparent">
+        {/* Filters sidebar, computers only (owner 2026-12-11, Yelp): always open, its own scroll; phones keep «Filtros». */}
+        {sidebar && (
+          <aside data-results-sidebar className="hidden min-h-0 min-w-0 shrink-0 lg:order-1 lg:block lg:w-[220px] lg:overflow-y-auto lg:overscroll-contain lg:pr-1 xl:w-[250px]">
+            {sidebar}
+          </aside>
+        )}
         {/* SIN PANEL LATERAL DE FILTROS. Se llevaba 256 px fijos de 1280 en
             adelante y, encima, repetía el buscador que ya está en la barra de
             arriba: dos campos que hacen lo mismo a 250 px de distancia. Son
@@ -662,7 +670,9 @@ export function SearchResultsLayout({ children, filters, quickFilters, drawerFil
             se vino a ver. Con 3:2 la lista crece con la pantalla y se detiene en
             max-w-4xl: más ancha que eso, una tarjeta de profesional deja el
             nombre a un lado y los botones al otro con un desierto en medio. */}
-        <aside className="max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2]">
+        {/* With the filters sidebar, between 1024 and 1279 px there is no room for three columns (the cards broke their names
+            letter by letter): the map shows from 1280 px; below that the list and the filters share the width. */}
+        <aside className={`max-lg:fixed max-lg:inset-0 max-lg:z-0 min-h-0 min-w-0 flex-1 lg:order-3 lg:flex-[2] ${sidebar ? "lg:hidden xl:block" : ""}`}>
           <div className="relative isolate h-full w-full overflow-hidden bg-[#eef2f6] lg:sticky lg:top-20 lg:h-[calc(100vh-104px)] lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:bg-transparent">
             {map ?? <SearchMapPanel apiKey={apiKey} professionals={mapData} locale={locale} numbering={numbering} focusTarget={mapFocusTarget} pinIcon={mapPinIcon} />}
           </div>
