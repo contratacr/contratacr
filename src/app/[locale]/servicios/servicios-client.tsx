@@ -35,6 +35,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { subcategoryByKey, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
+import { IconBadge } from "@/lib/visuals/icon-badge";
 
 /**
  * Services first (owner 2026-12-02). Directory on: the groups and their rows are the group tree
@@ -528,9 +529,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                               active ? "bg-white text-[#162543] shadow-sm" : "text-[#526173] hover:bg-white/80 hover:text-[#162543]"
                             }`}
                           >
-                            <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${active ? "bg-[#EAF7FD] text-[#0089bb]" : "bg-white text-[#8a94a6] group-hover:text-[#0089bb]"}`}>
-                              <Icon className="h-4 w-4" />
-                            </span>
+                            <IconBadge icon={Icon} size="sm" active={active} />
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">
@@ -568,9 +567,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                             className="group flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
                           >
                             {IconoFila && (
-                              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EAF7FD] text-[#0089bb]">
-                                <IconoFila className="h-4 w-4" aria-hidden />
-                              </span>
+                              <IconBadge icon={IconoFila} size="sm" />
                             )}
                             <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
                               {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}

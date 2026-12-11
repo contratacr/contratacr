@@ -157,7 +157,7 @@ export function ResenaInvitacion() {
       }
     >
       <div className="flex flex-col items-center gap-3 pt-2 text-center" data-resena-invitacion="ventana">
-        <span className="ccr-caja-icono grid h-14 w-14 place-items-center rounded-2xl">
+        <span className="ccr-caja-icono grid h-14 w-14 place-items-center rounded-full">
           <Star className="h-7 w-7" />
         </span>
         <h2 className="text-xl font-black leading-7 text-[#162543]">{copia.titulo}</h2>

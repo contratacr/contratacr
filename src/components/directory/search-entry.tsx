@@ -156,7 +156,7 @@ export function SearchEntry({ onClose, initialText = "", autoVoice = false }: { 
                     <li key={v.id}>
                       <Link href={v.href} onClick={onClose} className="flex min-h-14 items-center gap-3 rounded-xl py-1.5 hover:bg-[#f4f7fa]">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
-                        {v.imagen ? <img src={v.imagen} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" /> : <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EBF5FB] text-[13px] font-extrabold text-[#007fae]">{v.iniciales ?? <Store className="h-5 w-5" aria-hidden />}</span>}
+                        {v.imagen ? <img src={v.imagen} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" /> : <span className="ccr-caja-icono inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold">{v.iniciales ?? <Store className="h-5 w-5" aria-hidden />}</span>}
                         <span className="min-w-0 flex-1"><span className="block break-words text-[15px] font-bold">{v.titulo}</span>{v.subtitulo && <span className="block break-words text-[13px] text-[#5b6b82]">{v.subtitulo}</span>}</span>
                       </Link>
                     </li>

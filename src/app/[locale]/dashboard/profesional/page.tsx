@@ -2139,7 +2139,7 @@ export default function DashboardPage() {
                 >
                   <Avatar className={`bg-transparent ${profileIdentityAvatarClass}`}>
                     <AvatarImage src={headerAvatar ?? undefined} />
-                    <AvatarFallback className="bg-[#EBF5FB] text-lg font-bold text-[#009FD9]">
+                    <AvatarFallback className="text-lg font-bold">
                       {getInitials(compactHeaderName || displayName || "?")}
                     </AvatarFallback>
                   </Avatar>
@@ -2315,7 +2315,7 @@ export default function DashboardPage() {
           {proLoadError ? (
             <Card>
               <CardContent className="px-6 py-12 flex flex-col items-center text-center">
-                <div className="ccr-caja-icono mb-4 flex h-14 w-14 items-center justify-center rounded-2xl">
+                <div className="ccr-caja-icono mb-4 flex h-14 w-14 items-center justify-center rounded-full">
                   <AlertCircle className="h-7 w-7" />
                 </div>
                 <h2 className="text-xl font-bold text-[#162543] mb-2">

@@ -32,7 +32,7 @@ export function ErrorScreen({
       </a>
 
       {icon && (
-        <div className="ccr-caja-icono mb-5 flex h-16 w-16 items-center justify-center rounded-2xl">
+        <div className="ccr-caja-icono mb-5 flex h-16 w-16 items-center justify-center rounded-full">
           {icon}
         </div>
       )}

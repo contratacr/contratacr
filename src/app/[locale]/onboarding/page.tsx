@@ -199,7 +199,7 @@ export default function OnboardingPage() {
                 className="h-20 w-20 rounded-full object-cover border-4 border-white shadow-md mb-4"
               />
             ) : (
-              <div className="h-20 w-20 rounded-full bg-[#009FD9] flex items-center justify-center text-white text-2xl font-bold shadow-md mb-4">
+              <div className="h-20 w-20 ccr-caja-icono rounded-full flex items-center justify-center text-2xl font-bold mb-4">
                 {displayName ? displayName.charAt(0).toUpperCase() : <UserRound className="h-9 w-9" aria-hidden="true" />}
               </div>
             )}

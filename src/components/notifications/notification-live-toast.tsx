@@ -9,7 +9,8 @@ import { createClient } from "@/lib/supabase/client";
 import { useAuth } from "@/hooks/use-auth";
 import { notificationActionHref, notificationInMode, notificationsCenterHref } from "@/lib/notification-link";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
-import { NotificationSourceIcon } from "@/components/notifications/notification-source-icon";
+import { NotificationBadge } from "@/components/notifications/notification-source-icon";
+import { IconBadge } from "@/lib/visuals/icon-badge";
 import { prefetchDashboardDataForNotification } from "@/lib/dashboard-notification-prefetch";
 
 type Notification = {
@@ -344,9 +345,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
             cerrarResumen();
             router.push(targetHref);
           }} className="flex w-full items-center gap-3 px-4 py-3 pr-10 text-left">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ccr-caja-icono-plana">
-              <Bell className="h-4 w-4" />
-            </span>
+            <IconBadge icon={Bell} />
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-[#162543]">{title}</span>
               <span className="mt-0.5 block text-xs font-medium text-[#526277]">
@@ -407,9 +406,7 @@ export function NotificationLiveToast({ scope = "all" }: { scope?: NotificationS
     <div className="fixed left-3 right-3 top-[calc(var(--ccr-native-header-height,4rem)+0.75rem)] z-[180] sm:left-auto sm:right-5 sm:top-20 sm:w-[360px]">
       <div className="rounded-2xl border border-[#d8e8f1] bg-white shadow-[0_18px_45px_-20px_rgba(15,23,42,0.35)]">
         <button type="button" onClick={openToast} className="flex w-full items-center gap-3 px-4 py-3 pr-10 text-left">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full ccr-caja-icono-plana">
-            <NotificationSourceIcon type={latest.type} className="h-4 w-4" />
-          </span>
+          <NotificationBadge type={latest.type} />
           <span className="min-w-0 flex-1">
             <span className="block text-sm font-semibold text-[#162543]">{title}</span>
             <span className="mt-0.5 inline-flex items-center text-xs font-bold text-[#009FD9]">

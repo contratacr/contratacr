@@ -373,7 +373,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
                 <AvatarImage src={professional.avatarUrl} alt={professional.fullName} />
                 <AvatarFallback
                   delayMs={0}
-                  className="rounded-full bg-[#EBF5FB] font-bold text-[#009FD9] data-[delayed-open]:animate-pulse"
+                  className="rounded-full font-bold data-[delayed-open]:animate-pulse"
                 >
                   {getInitials(professional.fullName)}
                 </AvatarFallback>

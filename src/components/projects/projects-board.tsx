@@ -197,7 +197,7 @@ function BotonEscribir({ proyecto, className = "", tienePropia = false }: { proy
         <button type="button" onClick={() => setPideCuenta(false)} aria-label={copy.cerrar} className="absolute right-3 top-3 grid h-10 w-10 place-items-center rounded-full text-[#526277] hover:bg-[#f1f5f9]">
           <X className="h-5 w-5" />
         </button>
-        <span className="ccr-caja-icono mx-auto grid h-16 w-16 place-items-center rounded-2xl"><ClipboardList className="h-8 w-8" strokeWidth={1.6} /></span>
+        <span className="ccr-caja-icono mx-auto grid h-16 w-16 place-items-center rounded-full"><ClipboardList className="h-8 w-8" strokeWidth={1.6} /></span>
         <h2 id="pide-cuenta-titulo" className="mt-4 text-xl font-extrabold text-[#162543]">{copy.pideCuentaTitulo}</h2>
         <p className="mt-2 text-[15px] leading-relaxed text-[#526277]">{proyecto.allow_phone_contact ? copy.necesitaCuentaConLlamada : copy.necesitaCuentaSoloWhatsapp}</p>
         <div className="mt-6 grid grid-cols-2 gap-3">
@@ -324,14 +324,14 @@ function FotoDeQuienPublica({ proyecto, grande = false }: { proyecto: ProyectoPu
   const letras = iniciales(proyecto.client_name);
   if (letras) {
     return (
-      <span aria-hidden className={cn("grid shrink-0 place-items-center rounded-full bg-[#eaf7fc] font-extrabold text-[#0089bb]", medida, grande ? "text-lg" : "text-base")}>
+      <span aria-hidden className={cn("ccr-caja-icono grid shrink-0 place-items-center rounded-full font-extrabold", medida, grande ? "text-lg" : "text-base")}>
         {letras}
       </span>
     );
   }
   const Icono = proyecto.category_id ? categoryIcon(proyecto.category_id) : getCategoryGroupIcon(null);
   return (
-    <span aria-hidden className={cn("ccr-caja-icono-plana grid shrink-0 place-items-center rounded-full", medida)}>
+    <span aria-hidden className={cn("ccr-caja-icono grid shrink-0 place-items-center rounded-full", medida)}>
       {createElement(Icono,{className:grande?"h-6 w-6":"h-5 w-5",strokeWidth:1.8})}
     </span>
   );

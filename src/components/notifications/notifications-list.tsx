@@ -16,7 +16,7 @@ import { notificationActionHref, notificationActionLabel, notificationInMode } f
 import { localizedNotificationCopy } from "@/lib/localized-notification";
 import { useMode } from "@/hooks/use-mode";
 import { canOffer } from "@/lib/auth/capabilities";
-import { NotificationSourceIcon } from "@/components/notifications/notification-source-icon";
+import { NotificationBadge } from "@/components/notifications/notification-source-icon";
 import { Modal } from "@/components/ui/modal";
 import { ENLACE_RESENA_GOOGLE } from "@/lib/notifications/resena-google-enlace";
 
@@ -63,14 +63,6 @@ type Notification = {
 // su regreso con un parámetro propio —el panel `returnTo`, el chat `back`, las
 // fichas `from`— y sin él caía en la lista general de su sección: se abría una
 // promoción desde una notificación y la flecha llevaba a Promociones.
-// Color del cuadro de icono por familia de aviso (paleta propia: cian, azul marino, verde y ámbar).
-function colorDeCategoria(type: string): string {
-  if (type === "review_received" || type === "resena_google" || type === "pide_resenas") return "bg-[#fff4d6] text-[#a16207]";
-  if (type.startsWith("verification") || type.startsWith("suggestion")) return "bg-[#e3f4ee] text-[#17795a]";
-  if (type === "direct_message" || type === "support_reply") return "bg-[#e8ecf4] text-[#162543]";
-  return "bg-[#e6f6fc] text-[#0089bb]";
-}
-
 function conRegresoANotificaciones(href: string) {
   const ruta = href.replace(/^\/(?:es|en)(?=\/|$)/u, "");
   const clave = ruta.startsWith("/dashboard/") ? "returnTo"
@@ -758,16 +750,14 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
                     notificationActionHref(n, role, locale) ? "cursor-pointer hover:bg-[#f9fafb]" : "cursor-default",
                   )}
                 >
-                  {/* Fila al estilo de la app: cuadro de color por categoría, título en negrita, mensaje de 1-2 líneas
+                  {/* Fila al estilo de la app: icono en el círculo del app, título en negrita, mensaje de 1-2 líneas
                       y la antigüedad a la derecha. Lo no leído va con un punto azul. */}
                   <div className="flex items-start gap-3" data-notification-row={n.type}>
                     {fotoDe(n) ? (
                       // eslint-disable-next-line @next/next/no-img-element -- miniatura fija; el optimizador no actúa en Cloudflare
-                      <img src={fotoDe(n) as string} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                      <img src={fotoDe(n) as string} alt="" className="h-11 w-11 shrink-0 rounded-full object-cover" />
                     ) : (
-                      <span className={cn("flex h-11 w-11 shrink-0 items-center justify-center rounded-xl", colorDeCategoria(n.type))}>
-                        {notificationActorInitials(n) ? <span className="text-sm font-extrabold">{notificationActorInitials(n)}</span> : <NotificationSourceIcon type={n.type} className="h-5 w-5" />}
-                      </span>
+                      <NotificationBadge type={n.type} initials={notificationActorInitials(n)} size="lg" className="text-sm" glyphClassName="h-[22px] w-[22px]" />
                     )}
                     <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-2">
@@ -913,9 +903,7 @@ export function NotificationsList({ scope = "mode", titulo }: { scope?: "mode" |
             }
           >
             <div className="flex flex-col items-center gap-3 text-center" data-aviso-en-tarjeta={enTarjeta.type}>
-              <span className="flex h-12 w-12 items-center justify-center rounded-full ccr-caja-icono-plana">
-                <NotificationSourceIcon type={enTarjeta.type} className="h-5 w-5" />
-              </span>
+              <NotificationBadge type={enTarjeta.type} className="h-12 w-12" glyphClassName="h-[22px] w-[22px]" />
               <p className="text-[15px] leading-6 text-[#4b5b70]">{copia.message}</p>
               {readError && <div role="alert" className="text-sm text-red-700">
                 <p>{t("markReadError")}</p>

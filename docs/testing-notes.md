@@ -1588,3 +1588,14 @@ Revisar a 390 y 360 px; en computadora debe verse casi igual.
 
 ## 2026-12-10 · «Similares» iguales en profesionales y negocios
 - Títulos «Profesionales similares» y «Restaurantes similares» (o «Negocios similares»). Sin foto ni logo, el icono en círculo del resto de la app.
+
+## Iconos mejorados en toda la app (10-dic-2026)
+
+Regla: círculo celeste con trazo marino donde el icono representa algo (aviso, vacío, categoría, invitación, avatar sin foto). Botones, filas de ajustes, pestañas, campos, chips y encabezados siguen con icono de línea.
+
+Revisar:
+- Notificaciones (página, campana, aviso flotante y tarjeta): todas con el mismo círculo; ya no hay cuadros amarillos o verdes por categoría. Las fotos ahora son redondas. Sin leer se sigue marcando con el punto azul.
+- Estados vacíos (mensajes, empleos, promociones, solicitudes, guardados, soporte, Pro) y diálogos de confirmación: círculo; rojo, ámbar y verde se conservan donde significan algo.
+- /servicios (grupos y servicios; el grupo elegido se ve en azul lleno), comparador de precios, «Guardar en lista», horario de un negocio (computadora), destacados de un perfil (en teléfono siguen sin círculo), buscar negocio para reclamar.
+- Iniciales de quien no tiene foto (tarjetas de búsqueda, chat, perfil, reseñas): círculo celeste con letras marino.
+- Cómo funciona, Ayuda, Mejorar mi perfil, Verificación de identidad, Soporte.

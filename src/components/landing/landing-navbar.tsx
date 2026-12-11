@@ -2626,7 +2626,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 // eslint-disable-next-line @next/next/no-img-element -- miniatura fija; el optimizador no actúa en Cloudflare
                                 <img src={reciente.visita!.imagen} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
                               ) : (
-                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-extrabold ccr-caja-icono-plana">
+                                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-extrabold ccr-caja-icono">
                                   {reciente.visita!.iniciales ?? reciente.visita!.titulo.slice(0, 2).toUpperCase()}
                                 </span>
                               )}

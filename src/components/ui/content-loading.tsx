@@ -4,6 +4,7 @@ import type { ElementType, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { useTranslations } from "next-intl";
 import { useEsqueletoInmediato } from "./skeleton-continuity";
+import { IconBadge } from "@/lib/visuals/icon-badge";
 
 export function Skeleton({ className, immediate = false }: { className: string; immediate?: boolean }) {
   return <span aria-hidden className={`${immediate ? "" : "ccr-delayed-loading "}ccr-skeleton-shimmer block ${className}`} />;
@@ -124,12 +125,10 @@ export function PanelFilterEmpty({
       !plano && "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm",
       className,
     )}>
-      {/* Versión compacta del mismo vacío: mismo mosaico, misma tipografía. La
+      {/* Versión compacta del mismo vacío: mismo círculo, misma tipografía. La
           caja punteada sobraba —el vacío ya se entiende— y hacía que esta
           pantalla no se pareciera a las demás. */}
-      <span className="ccr-icono-mosaico h-14 w-14">
-        <Icon className="h-6 w-6" strokeWidth={1.6} />
-      </span>
+      <IconBadge icon={Icon} size="xl" glyphClassName="h-6 w-6" />
       <p className="mt-3.5 text-base font-extrabold text-[#162543]">{title}</p>
       {description && <p className="mt-1.5 max-w-xs text-[13px] leading-6 text-[#68778d]">{description}</p>}
       {action && (
@@ -171,10 +170,8 @@ export function PanelEmptyState({
       className,
     )}>
       {/* El mismo lenguaje que las tarjetas de crear cuenta: el icono a línea
-          dentro de un mosaico azul, título marino y una línea de apoyo. */}
-      <span className={cn("ccr-icono-mosaico", compacto ? "h-12 w-12" : "h-16 w-16")}>
-        <Icon className={compacto ? "h-5 w-5" : "h-7 w-7"} strokeWidth={1.6} />
-      </span>
+          dentro del círculo del app, título marino y una línea de apoyo. */}
+      <IconBadge icon={Icon} size="xl" className={compacto ? "h-12 w-12" : "h-16 w-16"} glyphClassName={compacto ? "h-5 w-5" : "h-7 w-7"} />
       <h2 className={cn("font-extrabold text-[#162543]", compacto ? "mt-3 text-base" : "mt-4 text-lg")}>{title}</h2>
       {description && <p className={cn("max-w-sm text-[#68778d]", compacto ? "mt-1 text-[13px] leading-5" : "mt-1.5 text-sm leading-6")}>{description}</p>}
       {/* En un estado vacío la acción ES la pantalla: ancha, centrada y con

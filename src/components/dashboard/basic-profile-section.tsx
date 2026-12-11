@@ -410,7 +410,7 @@ export function BasicProfileSection({
           >
             <Avatar className="h-16 w-16 shrink-0 bg-transparent">
               <AvatarImage src={profileAvatar ?? undefined} alt="" />
-              <AvatarFallback className="bg-[#EBF5FB] text-lg font-bold text-[#009FD9]">{getInitials(displayName)}</AvatarFallback>
+              <AvatarFallback className="text-lg font-bold">{getInitials(displayName)}</AvatarFallback>
             </Avatar>
           </ImagePreviewDialog>
 

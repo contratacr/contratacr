@@ -2,8 +2,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * La caja de icono de la marca: un cuadrado redondeado con degradado suave y el
- * icono dibujado a línea encima. Es la misma pieza de las tarjetas de «¿Cómo
+ * La caja de icono de la marca: un círculo con degradado suave y el icono
+ * dibujado a línea encima (el mismo icono mejorado de lib/visuals/section-icon). Es la misma pieza de las tarjetas de «¿Cómo
  * quieres empezar?», en pequeño, y por eso la usan por igual los estados
  * vacíos, los avisos y los diálogos: un solo lenguaje en toda la app.
  *
@@ -48,13 +48,13 @@ export function BrandIconBadge({
     <span
       aria-hidden
       className={cn(
-        "relative inline-grid shrink-0 place-items-center shadow-[0_12px_26px_-18px_rgba(15,23,42,0.55)]",
+        "relative inline-grid shrink-0 place-items-center rounded-full shadow-[0_12px_26px_-18px_rgba(15,23,42,0.55)]",
         tones[tone],
         className,
       )}
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.3) }}
+      style={{ width: size, height: size }}
     >
-      <Icon style={{ width: Math.round(size * 0.46), height: Math.round(size * 0.46) }} strokeWidth={1.6} />
+      <Icon style={{ width: Math.round(size * 0.46), height: Math.round(size * 0.46) }} strokeWidth={1.8} />
     </span>
   );
 }

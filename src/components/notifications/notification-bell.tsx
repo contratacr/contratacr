@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { notificationActionHref, notificationInMode } from "@/lib/notification-link";
 import { localizedNotificationCopy } from "@/lib/localized-notification";
 import { cacheNotifications, readCachedNotifications, uniqueNotifications } from "@/lib/notifications-cache";
-import { NotificationSourceIcon } from "@/components/notifications/notification-source-icon";
+import { NotificationBadge } from "@/components/notifications/notification-source-icon";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { notificationActorInitials, useActorPhotos } from "@/lib/notifications/use-actor-photos";
 import { pedirAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
@@ -251,9 +251,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
           // eslint-disable-next-line @next/next/no-img-element -- miniatura fija; el optimizador no actúa en Cloudflare
           <img src={fotoDe(item) as string} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
         ) : (
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full ccr-caja-icono-plana">
-            {notificationActorInitials(item) || <NotificationSourceIcon type={item.type} className="h-[18px] w-[18px]" />}
-          </span>
+          <NotificationBadge type={item.type} initials={notificationActorInitials(item)} className="h-10 w-10" />
         )}
         <span className="min-w-0 flex-1">
           <span className={cn("block text-[13.5px] leading-snug", item.read ? "font-medium text-[#374151]" : "font-semibold text-[#162543]")}>

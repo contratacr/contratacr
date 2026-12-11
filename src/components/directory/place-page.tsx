@@ -39,6 +39,7 @@ import {joinPlaceParts} from '@/lib/directory/place-address';
 import {PlaceSocialLinks,SOCIAL_ICONS} from './place-social-links';
 import {ContactRows,InfoRowBody,INFO_ROW,MapAppButtons,PROFILE_BLOCKS,PROFILE_H2,PROFILE_HEADER_FLAT,PROFILE_NAME_PHONE,PROFILE_SECTIONS,PROFILE_SIMILAR_BAND,PROFILE_TEXT,ProfileMetaLine,ProfileQuickActions,ProfileRatingLine,ProfileRatingValue,ProfileStatusLine,QUICK_ACTION,profileHeaderSpacing,shortUrl} from '@/components/profile-page/profile-layout';
 import {readableText} from '@/lib/readable-text';
+import {IconBadge} from '@/lib/visuals/icon-badge';
 
 /**
  * Canonical page of a place, /negocios/<slug> (owner 2026-11-26: «que se vea como el perfil del profesional de
@@ -160,7 +161,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // ── Hours card: Maps-like status on top, the week below with today highlighted ──
  const hoursTable=place.hours.length>0&&<section aria-labelledby="place-hours" className="overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent">
   <div className="flex items-center gap-3 border-b border-[#eef2f6] px-4 py-3.5 max-lg:mb-2 max-lg:border-0 max-lg:p-0">
-   <span aria-hidden="true" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0] max-lg:hidden"><Clock className="h-[18px] w-[18px]"/></span>
+   <IconBadge icon={Clock} className="max-lg:hidden"/>
    <div className="min-w-0">
     <h3 id="place-hours" className="text-[15px] font-extrabold text-[#162543] max-lg:text-xl max-lg:tracking-tight">{t('Horario','Opening hours')}</h3>
     {statusText&&<p className="text-[13px] font-semibold leading-snug max-lg:mt-1 max-lg:text-sm"><span className={statusText.open?'text-[#047857]':'text-[#b91c1c]'}>{statusText.label}</span>{statusText.detail&&<span className="text-[#526277]"> · {statusText.detail}</span>}</p>}

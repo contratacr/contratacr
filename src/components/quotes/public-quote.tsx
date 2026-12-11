@@ -62,7 +62,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
         <div className="flex items-center gap-4 border-b border-[#eef2f6] px-6 py-5">
           <Avatar className="h-16 w-16 shrink-0">
             <AvatarImage src={pro.avatarUrl ? r2Thumb(pro.avatarUrl, 160) : undefined} alt={pro.name} className="object-cover" />
-            <AvatarFallback className="bg-[#EBF5FB] text-lg font-bold text-[#009FD9]">{getInitials(pro.name)}</AvatarFallback>
+            <AvatarFallback className="text-lg font-bold">{getInitials(pro.name)}</AvatarFallback>
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#68778d]">{t("publicFrom")}</p>

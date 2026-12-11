@@ -697,7 +697,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     return (
       <div className="w-full h-full flex flex-col items-center justify-center gap-4 text-center p-6">
         <div className="w-14 h-14 rounded-full flex items-center justify-center ccr-caja-icono">
-          <MapPin className="h-7 w-7 text-[#009FD9]" />
+          <MapPin className="h-7 w-7" strokeWidth={1.8} />
         </div>
         <div>
           <p className="font-semibold text-[#1a2744] mb-1">{en ? "Map unavailable" : "Mapa no disponible"}</p>

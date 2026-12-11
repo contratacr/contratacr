@@ -249,7 +249,7 @@ export function UnsavedChangesGuard({
         >
           <div className="px-5 pb-5 pt-5 sm:px-6 sm:pb-6">
             <div className="flex flex-col items-center text-center">
-              <div className="ccr-caja-icono flex h-12 w-12 items-center justify-center rounded-2xl">
+              <div className="ccr-caja-icono flex h-12 w-12 items-center justify-center rounded-full">
                 <AlertTriangle className="h-5 w-5 text-[#d97706]" />
               </div>
               <div className="mt-3 min-w-0">

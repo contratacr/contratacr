@@ -99,7 +99,7 @@ export function ClientConnections() {
           <article key={item.professionalId} className="grid grid-cols-[56px_minmax(0,1fr)] gap-x-3 gap-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-4 sm:flex sm:items-center sm:gap-4">
             <Avatar className="h-14 w-14 rounded-2xl">
               <AvatarImage src={item.avatarUrl ?? undefined} />
-              <AvatarFallback className="rounded-2xl bg-[#EBF5FB] text-sm font-bold text-[#009FD9]">{getInitials(item.name)}</AvatarFallback>
+              <AvatarFallback className="rounded-2xl text-sm font-bold">{getInitials(item.name)}</AvatarFallback>
             </Avatar>
             <div className="min-w-0 flex-1">
               {/* Sin etiqueta de estado: esta lista existe para volver a contratar,

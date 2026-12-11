@@ -154,7 +154,7 @@ export function useAppDialog() {
             barra aparte y el texto quedaba pegado a la izquierda del ícono. */}
         <div className="flex flex-col items-center px-1 pt-1 text-center">
           {descarta ? (
-            <div className="ccr-caja-icono flex h-12 w-12 items-center justify-center rounded-2xl">
+            <div className="ccr-caja-icono flex h-12 w-12 items-center justify-center rounded-full">
               <AlertTriangle className="h-5 w-5 text-[#d97706]" />
             </div>
           ) : dialog.tone === "success" ? (

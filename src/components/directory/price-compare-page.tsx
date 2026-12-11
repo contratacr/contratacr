@@ -8,6 +8,7 @@ import type {PublicPriceCurrent,PublicPriceObservation} from '@/lib/directory/pr
 import {hrefWith} from './listing-home-parts';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu} from './places-search-controls';
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
+import {IconBadge,IconCircle} from '@/lib/visuals/icon-badge';
 
 /**
  * LOCAL PRO ONLY (multivertical P3): public price comparison /precios (/en/precios). Server component, plain GET
@@ -185,7 +186,7 @@ function ProductCard({item,href,t,en,searchItem}:{item:PriceSearchItem|PriceOver
  const min='minPrice' in item?item.minPrice:null;
  return <a href={href} data-price-search-item={searchItem?item.slug:undefined} data-price-product-card={item.slug}
   className={`group flex h-full min-h-[88px] items-center gap-3 ${card} p-3.5 transition-colors hover:border-[#009FD9] ${ring}`}>
-  <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EBF5FB] text-[#009FD9]"><KindIcon kind={item.kind} className="h-6 w-6"/></span>
+  <IconCircle className="h-12 w-12"><KindIcon kind={item.kind} className="h-6 w-6"/></IconCircle>
   <span className="min-w-0 flex-1">
    <span className="block break-words text-[15px] font-bold leading-tight">{item.name}</span>
    <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{[item.presentation,item.brand].filter(Boolean).join(' · ')||categoryLabel(item.category,en)}</span>
@@ -202,20 +203,20 @@ function ProductCard({item,href,t,en,searchItem}:{item:PriceSearchItem|PriceOver
 function Invitation({t,prefix,reportHref,title,hint,empty}:{t:T;prefix:string;reportHref:string;title?:string;hint?:string;empty?:boolean}){
  return <div className={`${card} overflow-hidden`} data-price-empty={empty?'':undefined} data-price-invite role={empty?'status':undefined}>
   {title&&<div className="flex flex-col items-center gap-2 px-5 pb-5 pt-7 text-center">
-   <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#EBF5FB] text-[#009FD9]"><PackageSearch className="h-7 w-7" aria-hidden/></span>
+   <IconBadge icon={PackageSearch} size="xl"/>
    <p className="text-base font-bold">{title}</p>
    {hint&&<p className="text-sm text-[#526277]">{hint}</p>}
   </div>}
   <div className={`grid grid-cols-1 sm:grid-cols-2 ${title?'border-t border-[#eef2f6]':''}`}>
    <div className="flex items-start gap-3 p-5 sm:border-r sm:border-[#eef2f6]">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#162543] text-white"><Store className="h-5 w-5" aria-hidden/></span>
+    <IconBadge icon={Store} className="h-10 w-10" glyphClassName="h-5 w-5"/>
     <div className="min-w-0 space-y-2.5">
      <p className="text-[15px] font-bold leading-tight">{t('¿Tiene un comercio? Publique sus precios gratis','Own a store? Publish your prices for free')}</p>
      <a href={`${prefix}/dashboard/negocio`} data-price-invite-business className={primaryBtn}>{t('Publicar precios','Publish prices')}</a>
     </div>
    </div>
    <div className="flex items-start gap-3 border-t border-[#eef2f6] p-5 sm:border-t-0">
-    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#EBF5FB] text-[#009FD9]"><MessageSquarePlus className="h-5 w-5" aria-hidden/></span>
+    <IconBadge icon={MessageSquarePlus} className="h-10 w-10" glyphClassName="h-5 w-5"/>
     <div className="min-w-0 space-y-2.5">
      <p className="text-[15px] font-bold leading-tight">{t('¿Vio un precio en un comercio?','Saw a price at a store?')}</p>
      <a href={reportHref} data-price-invite-report className={ghostBtn}>{t('Reporte un precio','Report a price')}</a>
@@ -243,7 +244,7 @@ function Landing({noProducts,overview,fuel,landing,link,t,en,prefix,reportHref}:
     <SectionTitle id="price-categories">{t('Categorías','Categories')}</SectionTitle>
     <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">{departments.map(d=><li key={d.key}>
      <a href={d.n>0?link({tipo:d.key,q:undefined}):d.stores} data-price-department={d.key} className={`group flex items-center gap-3 ${card} p-4 hover:border-[#009FD9] ${ring}`}>
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#EBF5FB] text-[#009FD9]">{d.icon}</span>
+      <IconCircle className="h-12 w-12">{d.icon}</IconCircle>
       <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold leading-tight">{d.label}</span>
        <span className="mt-0.5 block text-[13px] text-[#6b7280]">{d.n>0?(d.n===1?t('1 producto','1 product'):t(`${fmtInt(d.n,en)} productos`,`${fmtInt(d.n,en)} products`)):t('Ver comercios','See stores')}</span></span>
       <ChevronRight className="h-5 w-5 shrink-0 text-[#9aa6b5] group-hover:text-[#009FD9]" aria-hidden/>
@@ -315,7 +316,7 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
   {/* Product header: identity on the left, best price / 30-day low / history on the right. */}
   <div className={`${card} grid grid-cols-1 gap-0 overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]`}>
    <div className="flex items-start gap-4 p-4 sm:p-5">
-    <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[#EBF5FB] text-[#009FD9]"><KindIcon kind={c.item.kind} className="h-8 w-8"/></span>
+    <IconCircle className="h-16 w-16"><KindIcon kind={c.item.kind} className="h-8 w-8"/></IconCircle>
     <div className="min-w-0 space-y-1">
      <h2 id="price-compare-title" className="text-xl font-bold leading-tight sm:text-2xl">{c.item.name}</h2>
      <p className="text-[14px] text-[#526277]">{[c.item.presentation,c.item.brand,categoryLabel(c.item.category,en)].filter(Boolean).join(' · ')}</p>

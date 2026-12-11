@@ -13,7 +13,7 @@ export function WorkHoursNudge({ onAdd }: { onAdd: () => void }) {
   const en = useLocale() === "en";
   return (
     <div data-work-hours-nudge className="flex flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-white p-4 sm:flex-row sm:items-center">
-      <span className="ccr-caja-icono inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"><Clock className="h-5 w-5" aria-hidden /></span>
+      <span className="ccr-caja-icono inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full"><Clock className="h-5 w-5" aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <p className="break-words text-[15px] font-bold text-[#162543]">
           {en ? "Add your working hours to show up when people look for someone available today" : "Agregue su horario para aparecer cuando buscan quién atiende hoy"}

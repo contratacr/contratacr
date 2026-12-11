@@ -280,7 +280,7 @@ export default function RegisterClientPage() {
                   <img src={oauthPhoto} alt="" className="h-10 w-10 rounded-full object-cover shrink-0" />
                 ) : (
                   <Avatar className="h-10 w-10 shrink-0">
-                    <AvatarFallback className="bg-[#009FD9] text-white text-sm font-semibold">
+                    <AvatarFallback>
                       {getInitials(fullName)}
                     </AvatarFallback>
                   </Avatar>

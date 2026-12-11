@@ -50,7 +50,7 @@ export function PrepararCurriculum({ job, className }: { job: Vacante; className
   return (
     <section className={cn("mt-7 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 rounded-2xl border border-[#d9e8f2] bg-white p-4 sm:p-5", className)} data-testid="preparar-postulacion">
       <div className="flex min-w-0 gap-3">
-        <span className="ccr-caja-icono grid h-10 w-10 shrink-0 place-items-center rounded-xl"><FileUser className="h-5 w-5" /></span>
+        <span className="ccr-caja-icono grid h-10 w-10 shrink-0 place-items-center rounded-full"><FileUser className="h-5 w-5" /></span>
         <div className="min-w-0">
           <p className="text-[15px] font-black leading-6 text-[#162543]">{en ? "Get your application ready for this job" : "Prepare su postulación a este empleo"}</p>
           <p className="mt-0.5 text-[13px] leading-5 text-[#52627a]">

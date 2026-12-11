@@ -11,6 +11,7 @@ import {OwnerPhoneVerify} from './owner-phone-verify';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {PROVINCES,getCantonsByProvince} from '@/lib/data/cr-geography';
 import {DISTRICTS} from '@/lib/data/cr-districts';
+import {IconBadge} from '@/lib/visuals/icon-badge';
 
 // The map (MapLibre) loads only when the person opens «Marcar en el mapa»: never on first paint.
 const PinPicker=dynamic(()=>import('./place-pin-picker'),{ssr:false});
@@ -104,7 +105,7 @@ function HitList({hits,prefix,t,action}:{hits:Hit[];prefix:string;t:(es:string,e
  return <ul className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e9ee]" data-business-results>
   {hits.map(h=><li key={h.slug}>
    <a href={`${prefix}/negocios/${h.slug}/reclamar`} data-business-claim={h.slug} className={`flex min-h-16 items-center gap-3 px-4 py-3 hover:bg-[#f7fafc] ${ring}`}>
-    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-[#eaf7fd] text-[#0083b0]"><Store aria-hidden className="h-5 w-5"/></span>
+    <IconBadge icon={Store} className="h-10 w-10" glyphClassName="h-5 w-5"/>
     <span className="min-w-0 flex-1">
      <span className="block break-words text-[15px] font-bold">{h.name}</span>
      <span className="flex flex-wrap items-center gap-1 break-words text-[13px] text-[#68778d]">{h.section}{h.area&&<><span aria-hidden>·</span><MapPin aria-hidden className="h-3.5 w-3.5 shrink-0"/>{h.area}</>}</span>

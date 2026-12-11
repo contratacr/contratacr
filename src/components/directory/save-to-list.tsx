@@ -5,6 +5,7 @@ import {featureReasonText,type SavedList} from '@/lib/directory/place-features';
 import {PANEL_MIS_LISTAS} from '@/lib/directory/panel-links';
 import {BEEN_NAME,WANT_NAME,announceListsChanged,fetchLists,isSystemList,postListChange,rememberBeenHereCount,setSystemList} from '@/components/saved/lists-client';
 import {rememberViewedPlace} from '@/components/saved/recently-viewed';
+import {IconBadge} from '@/lib/visuals/icon-badge';
 
 /**
  * «Guardar» on a place page or card. Opens the sheet «Guardar en» with three kinds of destination: "He estado", "Quiero ir"
@@ -71,11 +72,11 @@ export function SaveToList({slug,locale,signedIn,loginHref,name,area,image,varia
     {lists===null?<p role="status">{t('Cargando…','Loading…')}</p>:<>
      <ul className="space-y-1">
       {sysRows.map(({n,label,icon:Icon})=>{const l=byName(n);return <li key={n}><label className="flex min-h-12 items-center gap-3 rounded-xl px-2 hover:bg-slate-50">
-       <span className="grid h-9 w-9 place-items-center rounded-full bg-[#eaf6fb] text-[#0089bb]"><Icon aria-hidden="true" className="h-4 w-4"/></span>
+       <IconBadge icon={Icon} glyphClassName="h-4 w-4"/>
        <span className="flex-1 font-semibold">{label}</span>
        <input type="checkbox" className="h-5 w-5 accent-[#009FD9]" data-save-list={n} checked={!!l?.hasPlace} disabled={busy} onChange={()=>toggleSystem(n,!l?.hasPlace)}/></label></li>;})}
       {custom.map(l=><li key={l.listId}><label className="flex min-h-12 items-center gap-3 rounded-xl px-2 hover:bg-slate-50">
-       <span className="grid h-9 w-9 place-items-center rounded-full bg-slate-100 text-slate-600"><Bookmark aria-hidden="true" className="h-4 w-4"/></span>
+       <IconBadge icon={Bookmark} glyphClassName="h-4 w-4"/>
        <span className="flex-1">{l.name} <span className="text-xs text-slate-700">({l.count})</span></span>
        <input type="checkbox" className="h-5 w-5 accent-[#009FD9]" data-save-list={l.name} checked={!!l.hasPlace} disabled={busy} onChange={()=>toggleCustom(l)}/></label></li>)}
      </ul>
