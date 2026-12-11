@@ -40,7 +40,9 @@ export function CookiePreferences() {
   useEffect(() => {
     const el = banner.current;
     if (!showBanner || !el) return;
-    const measure = () => setReserve(Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top)));
+    // Only on phones, where the notice spans the whole width. From 640 px it is a small floating card in a corner: a
+    // reserved block there left a white band across the page (owner 2026-12-11).
+    const measure = () => setReserve(window.matchMedia("(min-width: 640px)").matches ? 0 : Math.max(0, Math.ceil(window.innerHeight - el.getBoundingClientRect().top)));
     const frame = requestAnimationFrame(measure);
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
     observer?.observe(el);

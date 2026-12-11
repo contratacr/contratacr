@@ -1951,3 +1951,6 @@ Un solo menú de Pro (`src/lib/pro/pro-menu.ts`) para el Inicio del teléfono, l
 - [ ] En test.contratacr.com, con una cuenta interna de prueba y la autorización nueva: escribir la frase de Juan Pérez de arriba; la respuesta NO muestra «Modo simulado» y salen las tres tarjetas. En Integraciones › registro de salida aparece «ai_assistant» con conteos y sin el texto.
 - [ ] Con una autorización vieja (versión 2026-11-13): el Asistente pide aceptar el texto actualizado; el botón «Aceptar el texto actualizado» lo resuelve.
 - [ ] Con PRO_ASSISTANT_DAILY_CAP=1 en test: el segundo mensaje del día dice «El asistente llegó al límite de hoy, intente mañana.» (quitar la variable al terminar).
+
+## Aviso de cookies en computadora (2026-12-11)
+- Ya no deja una franja blanca en la página: el espacio de reserva solo se usa en el teléfono, donde el aviso ocupa todo el ancho.
