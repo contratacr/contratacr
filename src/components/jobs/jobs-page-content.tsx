@@ -16,9 +16,12 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   const user = await safeGetUser(supabase);
   // Los empleos, si quien mira puede publicar y, desde el 30-nov-2026, si ya
   // tiene CV y a qué empleos se postuló (para «Postularme» y los accesos).
+  // Visitors without an account have no permission on job_applications (migration 660): asking for the count made the
+  // whole query fail and a shared job link opened an empty screen.
+  const empleador="professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))";
   let jobQuery=supabase
       .from("job_posts")
-      .select("*, job_applications(count), professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))")
+      .select((user?`*, job_applications(count), ${empleador}`:`*, ${empleador}`) as "*")
       .eq("status", "published")
       .order("created_at", { ascending: false })
       .limit(detailOnly ? 1 : 100);
@@ -46,8 +49,12 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
     const employer = row.professionals as { slug?: string; business_name?: string; verification_status?: string | null; profiles?: { full_name?: string; avatar_url?: string | null } | null } | null;
     const applicationCountRow = Array.isArray(row.job_applications) ? row.job_applications[0] as { count?: number | string } | undefined : undefined;
     const applicationCount = Number(applicationCountRow?.count ?? 0);
+    // Same rule as the list (feed-server): the number never travels and a hidden salary stays hidden, except to the owner.
+    const esMio = !!user && (employer as { profile_id?: string } | null)?.profile_id === user.id;
     return {
       ...row,
+      ...(esMio ? {} : { contact_whatsapp: undefined }),
+      ...(esMio || row.show_salary ? {} : { salary_min: null, salary_max: null }),
       title: repairVisibleText(String(row.title ?? "")),
       description: repairVisibleText(String(row.description ?? "")),
       employer_name: repairVisibleText(getProfessionalDisplayName(employer?.profiles?.full_name || "", employer?.business_name).primaryDesktop || "Profesional en ContrataCR"),

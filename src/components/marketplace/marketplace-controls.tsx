@@ -354,7 +354,7 @@ export function MarketplaceSearch({
             onKeyDown={(event) => {
               if (!event.nativeEvent.isComposing && event.key === "Enter") { event.preventDefault(); introDesdePrincipal(); }
             }}
-            className="h-11 w-full min-w-0 bg-transparent pr-9 text-[15px] font-semibold text-[#162543] outline-none placeholder:text-[#8f9aaa] lg:text-base lg:font-normal lg:text-gray-700 lg:placeholder:text-gray-400"
+            className={`h-11 w-full min-w-0 bg-transparent text-[15px] font-semibold text-[#162543] outline-none placeholder:text-[#8f9aaa] lg:text-base lg:font-normal lg:text-gray-700 lg:placeholder:text-gray-400 ${value ? "pr-9" : ""}`} /* room for the X only when there is one: «¿Qué promoción busca?» was cut at 360 */
           />
           {value && <button type="button" onClick={() => onChange("")} aria-label={copy.clearSearch} className="absolute right-0 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-[#8b96a5] hover:bg-[#edf3f7]"><X className="h-4 w-4" /></button>}
           {desktopField === "primary" && ((cleanValue && visibleSuggestions.length > 0) || (!cleanValue && recents.length > 0)) && (

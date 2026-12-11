@@ -1679,3 +1679,11 @@ Probar en celular, con conexión lenta:
 - ContrataCR Pro: se ve una sola pantalla de espera, sin cambiar de dibujo ni quedar en blanco.
 - «Mis promociones» ya no muestra una pantalla en blanco: se queda en la pantalla anterior con la barra de arriba.
 - La barra de arriba aparece también al buscar, tocar una notificación, tocar la tarjeta del mapa, abrir un chat, entrar a la cuenta y después de publicar o enviar una solicitud. No aparece al usar filtros.
+## 2026-12-11 · Revisión nocturna en teléfono
+- Sin sesión, un empleo abierto por su enlace salía en blanco. Ahora muestra la ficha completa. Probar sin ingresar (y con cuenta).
+- Solicitudes con más de una semana: ya no queda un punto suelto después del lugar.
+- Ayuda, Cómo funciona y Mejorar mi perfil: el icono de verificación ya no sale como un círculo dentro de otro.
+- Filtros de profesionales: «Ver todos» en idiomas (decía «Ver todas»).
+- Textos en usted: «invite al cliente» y «escriba un comentario».
+- A 360 px, el buscador de Promociones ya no corta «¿Qué promoción busca?».
+- Profesionales: error de consola al cargar la barra de secciones, corregido.

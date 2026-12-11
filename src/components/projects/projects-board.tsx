@@ -398,8 +398,10 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
           {/* TELÉFONO: dónde y cuándo, como la línea de un empleo. */}
           <p className="mt-0.5 break-words text-sm text-[#52627a] lg:hidden">
             {proyecto.location_label || copy.todoElPais}
-            <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
-            {cuandoSePublico(proyecto.created_at, en, ahora)}
+            {cuandoSePublico(proyecto.created_at, en, ahora) && <>
+              <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
+              {cuandoSePublico(proyecto.created_at, en, ahora)}
+            </>}
           </p>
           {/* COMPUTADORA: dónde y de qué servicio (si el título no lo dice ya) en una línea; la fecha va a la derecha. */}
           <div className="mt-0.5 hidden items-baseline justify-between gap-3 lg:flex">
@@ -964,8 +966,10 @@ export function ProjectsBoard({
                               that also repeated the service). */}
                           <p data-solicitud-donde-cuando className="mt-1 break-words text-sm text-[#52627a]">
                             {ficha.location_label || copy.todoElPais}
-                            <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
-                            {cuandoSePublico(ficha.created_at, en, ahora)}
+                            {cuandoSePublico(ficha.created_at, en, ahora) && <>
+                              <span aria-hidden="true" className="mx-1.5 text-[#9aa8b8]">&middot;</span>
+                              {cuandoSePublico(ficha.created_at, en, ahora)}
+                            </>}
                           </p>
                         </div>
                       </div>

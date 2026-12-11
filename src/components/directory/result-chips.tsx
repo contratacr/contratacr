@@ -124,7 +124,7 @@ export function SheetGroup({id,title,children,className=''}:{id:string;title:str
   <div className="flex flex-wrap gap-2 max-lg:flex-col max-lg:flex-nowrap max-lg:gap-0">
    {items.map(c=>isOption(c)&&hidden.has(c)?cloneElement(c,{className:`${c.props.className??''} max-lg:!hidden`}):c)}
    {long&&<button type="button" data-filter-more={id} aria-expanded={all} onClick={()=>setAll(!all)} className="flex min-h-[52px] w-full items-center justify-center gap-2 py-3 text-center text-[16px] font-bold text-[#007fae] lg:hidden">
-    {all?(en?'See less':'Ver menos'):(en?`See all (${options.length})`:`Ver todas (${options.length})`)}<ChevronDown className={`h-4 w-4 shrink-0 ${all?'rotate-180':''}`} strokeWidth={2.5} aria-hidden="true"/></button>}
+    {all?(en?'See less':'Ver menos'):(en?`See all (${options.length})`:`Ver ${id==='language'?'todos':'todas'} (${options.length})`)}<ChevronDown className={`h-4 w-4 shrink-0 ${all?'rotate-180':''}`} strokeWidth={2.5} aria-hidden="true"/></button>}
   </div>
  </section>;
 }

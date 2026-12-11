@@ -11,17 +11,17 @@ import {
   BriefcaseBusiness,
   CalendarDays,
   Camera,
+  Check,
   CheckCircle2,
   Images,
   MapPin,
   Star,
   Tags,
 } from "lucide-react";
-import { VerifiedSeal } from "@/components/ui/verified-seal";
 
 const PROFILE_ACTIONS = [
   { index: 0, icon: Camera },
-  { index: 1, icon: VerifiedSeal },
+  { index: 1, icon: Check },
   { index: 2, icon: Images },
   { index: 4, icon: Star },
   { index: 5, icon: MapPin },
@@ -58,7 +58,7 @@ export default function AtraerClientesPage() {
             <div className="divide-y divide-[#e5e7eb] rounded-lg border border-[#e5e7eb] bg-white px-5 sm:px-7">
               {PROFILE_ACTIONS.map(({ index, icon: Icon }) => (
                 <article key={index} className="grid gap-3 py-6 sm:grid-cols-[2.5rem_minmax(0,1fr)]">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full ccr-caja-icono"><Icon className={`h-5 w-5${Icon === VerifiedSeal ? " text-[#009FD9]" : ""}`} /></div>
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full ccr-caja-icono"><Icon className="h-5 w-5" /></div>
                   <div>
                     <h3 className="text-sm font-bold text-[#162543]">{t(`tip${index}Title`)}</h3>
                     <p className="mt-1 text-sm leading-6 text-[#6b7280]">{t(`tip${index}Body`)}</p>

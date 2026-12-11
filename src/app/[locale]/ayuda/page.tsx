@@ -15,6 +15,7 @@ import {
   Headset,
   MessageCircle,
   ReceiptText,
+  Check,
   Search,
   ShieldCheck,
   Smartphone,
@@ -22,14 +23,13 @@ import {
   Tags,
   UserCheck,
 } from "lucide-react";
-import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { rowIcon } from "@/lib/visuals/row-icon";
 
 // `cat` es el índice del texto (cat0Title…), fijo aunque se esconda un tema.
 const TOPICS = [
   { icon: UserCheck, faq: 1, cat: 0 },
   { icon: Search, faq: 3, cat: 1 },
-  { icon: VerifiedSeal, faq: 2, cat: 2 },
+  { icon: Check, faq: 2, cat: 2 }, // inside the circle this reads as the verified seal
   { icon: FileText, faq: 6, cat: 3 },
   { icon: Star, faq: 5, cat: 4 },
   { icon: Smartphone, faq: 8, cat: 5 },
@@ -99,7 +99,7 @@ export default function AyudaPage() {
               <nav className="mt-5 space-y-2" aria-label={t("topicsTitle")}>
                 {TOPICS.map(({ icon: Icon, faq, cat }) => (
                   <button key={cat} type="button" onClick={() => selectTopic(faq)} className={`${faq === 8 ? "ccr-solo-web " : ""}flex w-full items-center gap-3 rounded-lg border px-4 py-3 text-left transition-colors ${openFaq === faq ? "border-[#9bd8ef] bg-[#eaf7fd] text-[#0089bb]" : "border-[#e5e7eb] bg-white text-[#162543] hover:border-[#b8dcea]"}`}>
-                    <span className={rowIcon(openFaq === faq ? "active" : "brand", "sm")}><Icon className={Icon === VerifiedSeal && openFaq !== faq ? "text-[#009FD9]" : undefined} /></span>
+                    <span className={rowIcon(openFaq === faq ? "active" : "brand", "sm")}><Icon /></span>
                     <span className="text-sm font-bold">{t(`cat${cat}Title`)}</span>
                   </button>
                 ))}
