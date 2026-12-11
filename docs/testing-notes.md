@@ -1510,3 +1510,7 @@ Pruebas relacionadas con el orden o el diálogo (buscan los botones por nombre, 
 
 ## 2026-12-10 · Guardar y Compartir solo en el «…»
 - Los perfiles ya no tienen botones de Guardar y Compartir bajo el encabezado; están en el «…» de arriba.
+
+## 2026-12-10 · Tarjetas del mapa completas y con los mismos botones
+- Al tocar un pin, la tarjeta queda entera por encima del panel de resultados.
+- Botones: «Cotizar» y «Llamar» (o «Solicitar cotización» solo; o WhatsApp donde el servicio no usa cotización).

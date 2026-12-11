@@ -345,6 +345,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       provinceName: pro.provinceName,
       // Phone pin card (owner 2026-12-09): the WhatsApp FLAG only (never the number), a real photo, the zone.
       hasWhatsapp: (pro.whatsapp ?? "").replace(/\D/g, "").length > 0,
+      canCall: pro.hasCallPhone ?? (!!pro.allowPhoneCall && !!(pro.callPhone || pro.whatsapp)),
+      serviceIds: pro.professions ?? [],
       photoUrl: pro.casePhotos?.[0] ?? pro.avatarUrl ?? null,
       zone: [pro.cantonName, pro.provinceName].filter(Boolean).join(", ") || undefined,
       categoryId: pro.categoryId || null,

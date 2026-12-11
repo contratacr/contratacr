@@ -28,6 +28,11 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
 import { MapResultCarousel, PlaceActionButton, isMapCardOpen, type MapCardItem } from "@/components/maps/map-result-carousel";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
+import { ContactButton } from "@/components/professionals/contact-button";
+import { SolicitarCotizacion } from "@/components/professionals/solicitar-cotizacion";
+import { acceptsRequests } from "@/lib/data/accepts-requests";
+import { useSiteFeatures } from "@/components/site-features";
+import { getCategoryLabel } from "@/lib/data/categories";
 import { attachUserLocation } from "@/lib/maps/user-location";
 // Type only: the icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
@@ -59,6 +64,9 @@ export interface MapProfessional {
   /** "business" = a directory business mixed into the results (opens its page). */
   kind?: "business";
   href?: string;
+  /** Phone pin card: calls are allowed (the flag only), and the services of the profile. */
+  canCall?: boolean;
+  serviceIds?: string[];
   /** Phone pin card: a WhatsApp number exists (the flag only, never the number), a real photo, «distance • zone». */
   hasWhatsapp?: boolean;
   photoUrl?: string | null;
@@ -537,6 +545,27 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     labelsRef.current.schedule();
   }
 
+  const directoryOn = useSiteFeatures().directorySections.length > 0;
+  // The same buttons as the result card and the profile (owner 2026-12-10): «Cotizar» + «Llamar» where the service takes
+  // requests, WhatsApp + «Llamar» elsewhere; one alone spans the card.
+  const proCardButtons = (pro: MapProfessional, proId: string, name: string, href: string) => {
+    const services = (pro.serviceIds?.length ? pro.serviceIds : pro.categoryId ? [pro.categoryId] : [])
+      .filter((id, i, all) => all.indexOf(id) === i && acceptsRequests(id))
+      .map((id) => ({ id, label: getCategoryLabel(id, locale) || id }));
+    const quote = directoryOn && pro.categoryId && acceptsRequests(pro.categoryId) ? pro.categoryId : null;
+    const call = directoryOn && pro.canCall;
+    const main = quote
+      ? <SolicitarCotizacion professionalId={proId} professionalName={name} categoryId={quote} categoryName={getCategoryLabel(quote, locale) || name} services={services} corto={call} className="!min-h-10 !text-[14px] !font-extrabold" />
+      : pro.hasWhatsapp
+        ? <DirectChatLauncher professionalId={proId} professionalName={name} categoryId={pro.categoryId ?? null} analyticsSource="search" className="h-10 w-full rounded-full text-[14px] font-extrabold" />
+        : null;
+    const phone = call
+      ? <ContactButton method="phone" professionalId={proId} professionalName={name} categoryId={pro.categoryId ?? null} source="search" label={en ? "Call" : "Llamar"} className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white py-0 text-[14px] font-extrabold text-[#162543]" />
+      : null;
+    if (!main && !phone) return <a href={href} className="flex h-10 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View profile" : "Ver perfil"}</a>;
+    return <div className={main && phone ? "grid grid-cols-2 gap-2" : "grid grid-cols-1"} data-map-card-actions>{main}{phone}</div>;
+  };
+
   // One card per result (a professional with several workplace pins appears once), in the list's order.
   const cardItems = useMemo<MapCardItem[]>(() => {
     const seen = new Set<string>();
@@ -560,9 +589,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
         // Businesses: their most useful direct action (tapping the card already opens the page).
         const cta = business
           ? (pro.primaryAction ? <PlaceActionButton action={pro.primaryAction} /> : undefined)
-          : pro.hasWhatsapp
-            ? <DirectChatLauncher professionalId={proId} professionalName={name} categoryId={pro.categoryId ?? null} analyticsSource="search" className="h-9 w-full rounded-full text-[14px] font-extrabold" />
-            : <a href={href} className="flex h-9 w-full items-center justify-center rounded-full bg-[#009FD9] px-4 text-[14px] font-extrabold text-white">{en ? "View profile" : "Ver perfil"}</a>;
+          : proCardButtons(pro, proId, name, href);
         return {
           id: proId,
           name,

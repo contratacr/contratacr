@@ -132,6 +132,9 @@ export function MapResultCarousel({
   const measureBottom = (top: number | undefined) => {
     const box = containerRef.current?.getBoundingClientRect();
     if (!box || typeof top !== "number") return 12;
+    // The panel as it is really drawn, when higher than reported: on Safari the card's buttons ended up behind it.
+    const panel = document.querySelector<HTMLElement>(".ccr-search-bottom-sheet")?.getBoundingClientRect();
+    if (panel && panel.height > 0 && panel.top < top) top = panel.top;
     return Math.max(12, Math.round(box.bottom - Math.min(top, box.bottom)) + 12) - SHADOW_PAD;
   };
   const measureRef = useRef(measureBottom);
@@ -175,6 +178,13 @@ export function MapResultCarousel({
   }, [open]);
 
   useEffect(() => () => { cardOpen = false; }, []);
+
+  // Measured again once the panel has finished moving.
+  useEffect(() => {
+    if (!open || !shown) return;
+    const ids = [120, 450, 900].map((ms) => window.setTimeout(() => setBottom(measureRef.current(lastTopRef.current)), ms));
+    return () => ids.forEach((id) => window.clearTimeout(id));
+  }, [open, shown, activeId]);
 
   // The labels under the pins avoid the card (pins.ts reads [data-map-cover]): re-run them when it shows, hides or moves.
   useEffect(() => {
