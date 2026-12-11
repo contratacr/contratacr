@@ -1169,7 +1169,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   // Navigation uses the same semibold weight as the panel, with a modest size hierarchy.
   const mobileDrawerItemClass =
-    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[62px] py-[11px] text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
+    "ccr-menu-fila flex w-full items-center gap-3 border-b border-[#e5e9ee] min-h-[56px] py-2 text-left text-[16px] font-semibold leading-snug text-[#162543] transition-colors hover:text-[#009FD9]";
   const mobileDrawerTextClass = "min-w-0 flex-1 whitespace-normal break-words";
 
   // Una sola barra superior: si la pantalla actual publica un título de sección
@@ -2977,18 +2977,18 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   de la lista. shrink-0: el cajón es columna flexible y al abrir
                   «Ayuda y soporte» los botones se encogían. */}
               {!user && (
-                <div className="mt-7 grid shrink-0 gap-3">
-                  <Link href={loginHref} prefetch={false} onClick={cerrarCajon} className="flex h-12 w-full items-center justify-center rounded-full bg-[#009FD9] text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
-                    {t("login")}
-                  </Link>
-                  <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="flex h-12 w-full items-center justify-center rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
+                <div className="mt-5 grid shrink-0 grid-cols-2 gap-3">
+                  <Link href="/registro" prefetch={false} onClick={cerrarCajon} className="order-1 flex h-12 w-full items-center justify-center rounded-full border border-[#d6dde5] bg-white text-[15px] font-bold text-[#162543] transition-colors hover:bg-[#f8fafc]">
                     {t("signUp")}
+                  </Link>
+                  <Link href={loginHref} prefetch={false} onClick={cerrarCajon} className="order-2 flex h-12 w-full items-center justify-center rounded-full bg-[#009FD9] text-[15px] font-bold text-white transition-colors hover:bg-[#0089bb]">
+                    {t("login")}
                   </Link>
                 </div>
               )}
 
-              <div data-mobile-menu-footer className={cn("mt-2 shrink-0 bg-white pb-2", !user && "flex items-center justify-between gap-2")}>
-                <div data-mobile-menu-account-actions className={cn("flex min-h-12 items-center gap-4 bg-white", user ? "justify-between" : "shrink-0")}>
+              <div data-mobile-menu-footer className="mt-2 flex shrink-0 items-center justify-between gap-1 bg-white pb-2">
+                <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"
                   onPointerDown={(e) => { e.stopPropagation(); switchLang.precargar(); }}
@@ -2997,7 +2997,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     switchLang(alternateLocale);
                     setMobileOpen(false);
                   }}
-                  className="inline-flex min-h-11 items-center gap-2 bg-white pr-3 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                  className="order-1 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white pr-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                 >
                   <Globe2 className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 break-words">{alternateLanguageLabel}</span>
@@ -3010,14 +3010,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       cerrarCajon();
                       void handleSignOut();
                     }}
-                    className="inline-flex min-h-11 items-center gap-2 bg-white pl-3 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#b4232a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                    className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#b4232a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
-                    <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Cerrar sesión"}</span>
+                    <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Salir"}</span>
                   </button>
                 )}
                 </div>
-                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" className={cn("flex items-center gap-3 bg-white", user ? "mt-3 justify-center" : "shrink-0 justify-end")} />
+                <SocialLinks compact showLabel={false} testId="mobile-menu-social-links" className={cn("order-2 flex items-center bg-white", user ? "justify-center gap-0" : "justify-end gap-1")} />
               </div>
             </div>
           </div>

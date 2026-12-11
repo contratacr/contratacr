@@ -1846,3 +1846,6 @@ Las conversaciones con negocios (migración 581) ahora van dentro de /mensajes, 
 
 ## Menú: Categorías primero (2026-12-11)
 - Se quitó «Buscar servicios» del menú (la búsqueda ya está arriba); «Categorías» pasa a ser la primera fila.
+
+## Menú en una sola pantalla (2026-12-11)
+- Abajo del menú: English, redes sociales y «Salir» en una sola línea. «Salir» se llama igual en el menú y en Mi panel.

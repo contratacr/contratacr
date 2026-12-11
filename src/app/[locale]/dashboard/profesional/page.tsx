@@ -2501,7 +2501,7 @@ export default function DashboardPage() {
                                       className="inline-flex min-h-11 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-[#52627a] transition-colors hover:bg-[#fef2f2] hover:text-[#b4232a]"
                                     >
                                       <LogOut className="h-4 w-4 shrink-0" />
-                                      <span>{locale === "en" ? "Sign out" : "Cerrar sesión"}</span>
+                                      <span>{pc("signOut")}</span>
                                     </button>
                                   </div>
                                 </div>
