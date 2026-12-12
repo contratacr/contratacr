@@ -33,7 +33,7 @@ const REQUIRED_DYNAMIC_MESSAGE_PATHS = [
   ...["sent_projects", "saved", "connections"]
     .map((key) => `proPanel.subtitles.${key}`),
 ];
-const GUIDE_SOURCE_FILE = path.normalize("src/app/[locale]/dashboard/profesional/page.tsx");
+const GUIDE_SOURCE_FILE = path.normalize("src/app/[locale]/dashboard/profesional/mi-panel.tsx");
 const GUIDE_ROUTE_ROOT = path.normalize("src/app/[locale]");
 
 function checkGuideContracts(failures) {

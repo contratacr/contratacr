@@ -27,7 +27,7 @@ test('suspension notice: ES uses «usted», EN is English, the reason is appende
  assert.ok(!bare.body.includes('Motivo'));assert.ok(!suspensionNoticeCopy('es','   ').body.includes('Motivo'));
 });
 test('suspension notice is outside the section card (that card is lg:hidden on the home tab)',()=>{
- const page=read('src/app/[locale]/dashboard/profesional/page.tsx');
+ const page=read('src/app/[locale]/dashboard/profesional/mi-panel.tsx');
  const notice=page.indexOf('data-pro-suspended-notice'),row=page.indexOf('<div className="flex flex-col gap-5 lg:flex-row lg:items-stretch">'),card=page.indexOf('<SaveStatusProvider>');
  assert.ok(notice>0&&row>0&&card>0,'markers found');assert.ok(notice<row&&notice<card,'rendered before the content row/card');
  const block=page.slice(page.lastIndexOf('{pro?.is_banned === true',notice),page.indexOf('})()}',notice));

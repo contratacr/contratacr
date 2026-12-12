@@ -70,7 +70,7 @@ const items = sourceFiles.map(file=>{
  const strategy=kind==='API / handler'?'API + integración BD + autorización/propiedad + idempotencia; smoke solo lectura':kind==='Hook'?'Contrato/integración + carreras, limpieza y navegación': 'Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN';
  return {file,kind,group,route:kind==='Página'||kind==='API / handler'?file.replace(/^src\/app/,'').replace(/\/(page.tsx|route.ts)$/,'')||'/':null,exports,methods,controls,testIds,relatedSpecs:related,directReferences:references,evidence:references.length?'Referencia estática detectada; verificar assertions':'Sin referencia directa detectada; no implica ausencia de cobertura E2E',strategy,coverage:'Alcance detallado pendiente de revisión; no certificado',priority:/auth|admin|verification|upload|chat|account/.test(file)?'P0':'P1'};
 });
-const dashboard=fs.readFileSync('src/app/[locale]/dashboard/profesional/page.tsx','utf8');
+const dashboard=fs.readFileSync('src/app/[locale]/dashboard/profesional/mi-panel.tsx','utf8');
 const tabs=[...(dashboard.match(/const ALL_TABS = new Set<Tab>\(\[([\s\S]*?)\]\)/)?.[1]||'').matchAll(/"([^"]+)"/g)].map(m=>m[1]);
 const testCases=specs.map(file=>{
  const ast=ts.createSourceFile(file,textSpecs.get(file),ts.ScriptTarget.Latest,true); const cases=[];
