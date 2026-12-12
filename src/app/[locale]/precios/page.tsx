@@ -40,7 +40,9 @@ export default async function PricesRoute({params,searchParams}:{params:Promise<
  // Instant paint (2026-12-12): the bar paints at once and the data streams in behind a skeleton of the same screen.
  const kind=query.item?'product':query.list!=null?'list':query.q||query.category?'results':'landing';
  return <DirectoryShell section={child?{title:child.title,centrado:true}:undefined}>{child&&<SectionHeaderTitle title={child.title} fallbackHref={child.parent} tambienEnLaWeb centrado/>}
-  <Suspense key={new URLSearchParams(Object.entries(sp).flatMap(([k,v])=>typeof v==='string'?[[k,v]]:[])).toString()} fallback={<PriceCompareSkeleton kind={kind}/>}>
+  {/* Keyed by screen kind only: a quantity change in «Mi lista» keeps the current list on screen while the new totals
+      stream in (no skeleton flash); links are plain GET loads anyway. */}
+  <Suspense key={kind} fallback={<PriceCompareSkeleton kind={kind}/>}>
    <PricesData locale={locale} query={query} invalid={!parsed.ok}/>
   </Suspense>
  </DirectoryShell>;

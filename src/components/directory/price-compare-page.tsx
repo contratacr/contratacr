@@ -158,7 +158,7 @@ function SearchHero({query,keep,base,t,en,compact,overview}:{query:PriceQuery;ke
     <Search className="h-5 w-5 shrink-0 text-[#6b7280]" aria-hidden/>
     <label className="min-w-0 flex-1"><span className="sr-only">{t('Producto o código de barras','Product or barcode')}</span>
      <input type="search" name="q" maxLength={100} defaultValue={query.q??''} enterKeyHint="search" autoComplete="off"
-      placeholder={t('Arroz, leche, acetaminofén…','Rice, milk, acetaminophen…')}
+      placeholder={t('Buscar un producto','Search for a product')}
       className="h-10 w-full min-w-0 bg-transparent text-base text-[#162543] placeholder:text-[#8a96a8] focus:outline-none"/></label>
     <button type="submit" className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] sm:px-6 ${ring}`}>{t('Buscar','Search')}</button>
    </form>
@@ -211,11 +211,11 @@ function ProductCard({item,href,t,en,searchItem}:{item:PriceSearchItem|PriceOver
  const min=item.minPrice??null,max=item.maxPrice??null,unit=item.minUnitPrice??null;
  const save=min!=null&&max!=null&&item.offers>1&&max>min?max-min:0;
  const showUnit=unit!=null&&min!=null&&Math.round(unit)!==Math.round(min);
- return <div data-price-product-card={item.slug} className={`group relative flex h-full flex-col gap-3 ${card} p-4 transition-colors hover:border-[#009FD9] focus-within:border-[#009FD9]`}>
+ return <div data-price-product-card={item.slug} data-price-search-item={searchItem?item.slug:undefined} className={`group relative flex h-full flex-col gap-3 ${card} p-4 transition-colors hover:border-[#009FD9] focus-within:border-[#009FD9]`}>
   <div className="flex items-start gap-3">
    <IconCircle className="h-11 w-11"><KindIcon kind={item.kind} className="h-[22px] w-[22px]"/></IconCircle>
    <div className="min-w-0 flex-1">
-    <a href={href} data-price-search-item={searchItem?item.slug:undefined} className={`block break-words text-[15px] font-bold leading-snug text-[#162543] after:absolute after:inset-0 after:rounded-2xl after:content-[''] ${ring}`}>{item.name}</a>
+    <a href={href} className={`block break-words text-[15px] font-bold leading-snug text-[#162543] after:absolute after:inset-0 after:rounded-2xl after:content-[''] ${ring}`}>{item.name}</a>
     <p className="mt-0.5 break-words text-[13px] text-[#6b7280]">{[item.presentation,item.brand].filter(Boolean).join(' · ')||categoryLabel(item.category,en)}</p>
    </div>
   </div>
@@ -271,7 +271,7 @@ function Landing({noProducts,overview,fuel,landing,link,t,en,prefix,reportHref}:
  const count=(v:'grocery'|'pharmacy')=>cats.filter(c=>c.vertical===v||c.vertical==='mixed').reduce((s,c)=>s+c.items,0);
  const departments=[
   {key:'supermercados' as const,label:t('Supermercado','Supermarket'),n:count('grocery'),stores:`${prefix}/supermercados`},
-  {key:'farmacias' as const,label:t('Farmacia','Pharmacy'),n:count('pharmacy'),stores:`${prefix}/farmacias`},
+  {key:'farmacias' as const,label:t('Farmacia (venta libre)','Pharmacy (over the counter)'),n:count('pharmacy'),stores:`${prefix}/farmacias`},
  ];
  // No invitations here: without a catalogue there is nothing to publish or report yet.
  if(noProducts)return <div className="mx-auto max-w-2xl" data-price-fuel-only>
@@ -507,6 +507,8 @@ function BasketView({b,base,t,en}:{b:Basket;base:string;t:T;en:boolean}){
  const names=new Map(b.items.map(i=>[i.slug,i.name])),storeName=new Map(b.stores.map(s=>[s.id,s.name]));
  const unpriced=b.items.filter(i=>i.minPrice==null);
  const mixSaves=best&&b.mix&&b.mix.stores>1&&b.mix.total<best.total?best.total-b.mix.total:0;
+ // No store has everything: the useful answer is buying each product where it is cheapest.
+ const mixOnly=!best&&b.mix&&b.mix.total>0?b.mix:null;
  const count=(k:number)=>k===1?t('1 producto','1 product'):t(`${k} productos`,`${k} products`);
  return <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start" data-price-list>
   {/* Recommendation and totals: first on phones, the right column on computers. */}
@@ -519,7 +521,11 @@ function BasketView({b,base,t,en}:{b:Basket;base:string;t:T;en:boolean}){
       <p className="text-[15px]"><span className="text-[26px] font-extrabold leading-tight" data-price-list-total={best.total}>{money(best.total,'CRC',en)}</span> <span className="text-[#526277]">{t('por ','for ')}{count(n)}</span></p>
       {dear&&dear.total>best.total&&<p className="inline-flex items-center gap-1.5 rounded-full bg-[#E7F6EE] px-2.5 py-1 text-[13px] font-bold text-[#0f7a45]" data-price-list-save={dear.total-best.total}>
        <TrendingDown className="h-4 w-4" aria-hidden/>{t(`Ahorra ${money(dear.total-best.total,'CRC',en)} frente a ${dear.name}`,`Save ${money(dear.total-best.total,'CRC',en)} compared with ${dear.name}`)}</p>}
-     </>:<h2 id="price-list-best" className="text-[15px] font-semibold leading-snug text-[#162543]">{t('Vea abajo cuánto suma cada tienda con lo que tiene de su lista.','See below what each store adds up to with what it carries from your list.')}</h2>}
+     </>:mixOnly?<>
+      <h2 id="price-list-best" className="text-[15px] font-semibold leading-snug text-[#162543]">{t('Comprando cada producto donde está más barato:','Buying each product where it is cheapest:')}</h2>
+      <p className="text-[15px]" data-price-list-mix={mixOnly.total}><span className="text-[26px] font-extrabold leading-tight">{money(mixOnly.total,'CRC',en)}</span> <span className="text-[#526277]">{mixOnly.stores===1?t('en 1 tienda','at 1 store'):t(`en ${mixOnly.stores} tiendas`,`across ${mixOnly.stores} stores`)}</span></p>
+      <p className="text-[13px] text-[#526277]">{t('Cada producto muestra abajo dónde está más barato.','Each product below shows where it is cheapest.')}</p>
+     </>:<h2 id="price-list-best" className="text-[15px] font-semibold leading-snug text-[#162543]">{t('Ninguno de sus productos tiene precios en línea hoy.','None of your products has online prices today.')}</h2>}
     </div>
     {mixSaves>0&&b.mix&&<p className="border-t border-[#cfe3ef] bg-white px-4 py-3 text-[13px] leading-snug text-[#162543] sm:px-5" data-price-list-mix={b.mix.total}>
      {t(`Si compra cada producto donde está más barato, paga ${money(b.mix.total,'CRC',en)} en ${b.mix.stores} tiendas: ${money(mixSaves,'CRC',en)} menos.`,
@@ -588,8 +594,9 @@ export function PriceCompareSkeleton({kind}:{kind:'landing'|'results'|'product'|
   {kind==='landing'&&<>
    {strip(true)}
    <div className="space-y-4 rounded-3xl bg-[#F5FBFE] px-4 py-6 sm:px-8 sm:py-9">
-    <div className="mx-auto max-w-md space-y-2">{bone('mx-auto h-7 w-64 rounded-full')}{bone('mx-auto h-4 w-56 rounded-full')}</div>
-    <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">{bone('h-[52px] flex-1 rounded-full')}{bone('mx-auto h-11 w-36 rounded-full')}</div>
+    <div className="mx-auto max-w-md space-y-2">{bone('mx-auto h-7 w-64 max-w-full rounded-full')}{bone('mx-auto h-4 w-72 max-w-full rounded-full')}{bone('mx-auto h-4 w-40 rounded-full sm:hidden')}</div>
+    <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">{bone('h-[52px] w-full rounded-full sm:w-auto sm:flex-1')}{bone('mx-auto h-11 w-36 rounded-full')}</div>
+    <div className="mx-auto flex max-w-md flex-wrap justify-center gap-1.5">{['w-16','w-20','w-16','w-20','w-14','w-28'].map((w,i)=><span key={i}>{bone(`h-8 rounded-full ${w}`)}</span>)}</div>
    </div>
    {bone('h-5 w-28 rounded-full')}
    <div className="flex flex-wrap gap-2">{['w-40','w-32','w-36','w-28','w-44','w-32','w-36','w-40'].map((w,i)=><span key={i}>{bone(`h-10 rounded-full ${w}`)}</span>)}</div>
@@ -600,14 +607,15 @@ export function PriceCompareSkeleton({kind}:{kind:'landing'|'results'|'product'|
   </>}
   {kind==='results'&&<>
    {strip(true)}
-   <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">{bone('h-[52px] flex-1 rounded-full')}{bone('mx-auto h-11 w-36 rounded-full')}</div>
+   <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">{bone('h-[52px] w-full rounded-full sm:w-auto sm:flex-1')}{bone('mx-auto h-11 w-36 rounded-full')}</div>
    {bone('h-5 w-48 rounded-full')}
    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0,1,2,3,4,5].map(cardBone)}</div>
   </>}
   {kind==='product'&&<>
    {strip(false)}
+   {bone('h-4 w-24 rounded-full max-lg:hidden')}
    <div className={`${card} grid grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]`}>
-    <div className="flex items-start gap-4 p-4 sm:p-5">{bone('h-16 w-16 shrink-0 rounded-full')}<div className="flex-1 space-y-2.5">{bone('h-6 w-3/4 rounded-full')}{bone('h-4 w-1/2 rounded-full')}{bone('h-11 w-48 rounded-full')}</div></div>
+    <div className="flex items-start gap-4 p-4 sm:p-5">{bone('h-16 w-16 shrink-0 rounded-full')}<div className="flex-1 space-y-2.5">{bone('h-6 w-3/4 rounded-full')}{bone('h-6 w-1/2 rounded-full lg:hidden')}{bone('h-4 w-1/2 rounded-full')}{bone('h-4 w-1/3 rounded-full')}{bone('h-11 w-48 rounded-full')}</div></div>
     <div className="grid grid-cols-2 gap-px border-t border-[#eef2f6] bg-[#eef2f6] lg:border-l lg:border-t-0">
      {[0,1].map(i=><div key={i} className="space-y-2 bg-white p-4">{bone('h-3 w-20 rounded-full')}{bone('h-7 w-28 rounded-full')}{bone('h-3 w-16 rounded-full')}</div>)}
     </div>

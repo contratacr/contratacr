@@ -46,6 +46,7 @@ const BLOCKS:Block[]=[
  {id:'precios',title:['Precios','Prices'],body:[
   ['Cada precio muestra de dónde viene (precio oficial, informado por el negocio o reportado por personas) y su fecha. Un precio viejo se muestra como desactualizado.','Every price shows where it comes from (official, reported by the business or by people) and its date. An old price is shown as out of date.'],
   ['El combustible tiene un precio nacional regulado por ARESEP, igual en todas las estaciones.','Fuel has a national price regulated by ARESEP, the same at every station.'],
+  ['En Comparar precios, cada producto lista sus tiendas del precio más bajo al más alto. En la portada van primero los productos con más diferencia entre tiendas. Ningún comercio paga por aparecer primero.','In Compare prices, each product lists its stores from the lowest price to the highest. On the main page, the products with the biggest difference between stores come first. No store pays to appear first.'],
  ]},
  {id:'reportar',title:['¿Ve algo incorrecto?','See something wrong?'],body:[
   ['Use "Reportar un problema" en la ficha. Revisamos los reportes y corregimos o retiramos la información cuando corresponde.','Use "Report a problem" on the business page. We review reports and correct or remove information when appropriate.'],
