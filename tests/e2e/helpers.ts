@@ -577,7 +577,8 @@ export async function firstProfessionalHref(page: Page) {
 // navbar's `[data-ccr-section-title]` / `[data-ccr-section-back]`.
 // Shared so specs follow the same contract as `headerBack` in pro-navigation.
 // ---------------------------------------------------------------------------
-export const PRO_SPACE_HOME_URL = /\/dashboard\/pro(?:\?(?!.*\btab=)|$)/;
+// Pro Inicio: no tab, or tab=pro_tools (desktop side menu «Inicio de Pro», 2026-12-11), and no group screen.
+export const PRO_SPACE_HOME_URL = /\/dashboard\/pro(?:\?(?!.*\bgrupo=)(?!.*\btab=(?!pro_tools(?:&|$)))|$)/;
 
 export function proSpaceUrl(tab: string) {
   return new RegExp(`/dashboard/pro\\?(?:.*&)?tab=${tab}(?:&|$)`);
@@ -611,7 +612,13 @@ export async function proSpaceBack(page: Page, en = false) {
     if (phone) return proSpace(page).locator("[data-pro-space-back]").click();
     return proSpace(page).locator("[data-pro-identity-card]").getByRole("link", { name: en ? "Back to ContrataCR" : "Volver a ContrataCR", exact: true }).click();
   }
-  if (!phone) return page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true }).locator('[data-pro-hub-entry="home"]').click();
+  if (!phone) {
+    await page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true }).locator('[data-pro-hub-entry="home"]').click();
+    // Wait until Inicio has drawn its group rows: a click on «Volver a ContrataCR» while the section change is still
+    // pending was taken over by that change (landed back on the previous section).
+    await expect(proSpace(page).locator("[data-pro-groups]")).toBeVisible({ timeout: 30_000 });
+    return;
+  }
   for (let step = 0; step < 2 && !atHome(); step++) {
     const before = page.url();
     await proSpace(page).locator("[data-pro-space-back]").click();
@@ -629,7 +636,9 @@ export function proTabBar(page: Page) {
 
 /** The group of Pro Inicio that holds a section (`label` is its menu name). */
 function proGroupOf(label: string, en: boolean) {
-  return proMenuGroups(en, { menu: true, reservations: true, place: true }).find((group) => group.items.some((item) => item.label === label))?.key ?? null;
+  const find = (english: boolean) => proMenuGroups(english, { menu: true, reservations: true, place: true }).find((group) => group.items.some((item) => item.label === label))?.key ?? null;
+  // 2026-12-11: some specs pass the English label without `en` (e.g. «Team»); look it up in the other language too.
+  return find(en) ?? find(!en);
 }
 
 /** From Pro Inicio or a group screen: open the group that holds `label`, then the section (Mi panel's two levels). */
@@ -676,7 +685,7 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
   const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
   if (tab === "pro_tools") return press(nav.locator('[data-pro-hub-entry="home"]'));
   const group = proGroupOf(label, en);
-  if (group && (await nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]:enabled`).count())) await nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]`).click();
+  if (group && (await nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]:enabled`).count())) await press(nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]`));
   return press(nav.getByRole("button", { name: label, exact: true }));
 }
 

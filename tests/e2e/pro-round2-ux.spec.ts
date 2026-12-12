@@ -151,10 +151,14 @@ for(const language of ['es','en'] as const)test(`Round 2 company: same hub secti
   // (9) Sidebar and cards list the same sections in the same order; card columns line up.
   await gotoOK(page,`/${language}/dashboard/pro`);const tools=page.locator('[data-pro-tools]');await expect(tools).toBeVisible({timeout:90000});
   // 2026-12-11 (like Mi panel): Inicio lists only the groups, in this order; each opens a screen with its sections.
-  const groups=await tools.locator('[data-pro-hub-group]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-group')));
-  expect(groups).toEqual(['sales','work','business','marketing','settings','help','soon']);
+  // 2026-12-11: the group click is a client navigation; the one-shot evaluateAll read the screen before the group
+  // rendered (got []). Poll both lists and wait for the «Negocio» group screen (no section rows on Inicio).
+  const attrs=(selector:string,name:string)=>tools.locator(selector).evaluateAll((nodes,name)=>nodes.map(node=>node.getAttribute(name)),name);
+  await expect.poll(()=>attrs('[data-pro-groups] [data-pro-hub-group]','data-pro-hub-group'),{timeout:60000}).toEqual(['sales','work','business','marketing','settings','help','soon']);
+  await expect(tools.locator('[data-pro-hub-card]')).toHaveCount(0);
   await tools.locator('[data-pro-hub-group="business"]').click();
-  expect(await tools.locator('[data-pro-hub-card]').evaluateAll(nodes=>nodes.map(node=>node.getAttribute('data-pro-hub-card')))).toEqual(['catalog','services','expenses','suppliers','files','team','statistics']);
+  await expect(tools.locator('[data-pro-group-screen="business"]')).toBeVisible({timeout:60000});expect(new URL(page.url()).searchParams.get('grupo')).toBe('business');
+  await expect.poll(()=>attrs('[data-pro-group-screen="business"] [data-pro-hub-card]','data-pro-hub-card'),{timeout:30000}).toEqual(['catalog','services','expenses','suppliers','files','team','statistics']);
   await shot(page,`r2-hub-${language}`,project,true);
   // (8) «Proveedores» opens the supplier/subcontractor directory with its own empty state.
   await tools.locator('[data-pro-hub-card="suppliers"]').click();

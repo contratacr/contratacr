@@ -101,8 +101,15 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   // (1) «Primeros pasos» on Inicio: derived from the account's own records; each step explains and opens its place.
   const guide=await page.request.get('/api/pro/getting-started');expect(guide.status()).toBe(200);const body=await guide.json() as {steps:{key:string;done:boolean}[];done:number;total:number};
   expect(body.total).toBe(9);expect(body.steps.find(s=>s.key==='job')?.done).toBe(true);expect(body.steps.find(s=>s.key==='quote')?.done).toBe(false);
+  // 2026-12-11 (Pro like «Mi panel»): Inicio lists only the big groups; «Primeros pasos» sits at the end of the
+  // «Ayuda» group screen (?tab=pro_tools&grupo=help), under its section rows.
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);
-  const card=page.locator('[data-getting-started]');await expect(card).toBeVisible({timeout:90000});
+  const helpGroup=page.locator('[data-pro-groups] [data-pro-hub-group="help"]');await expect(helpGroup).toBeVisible({timeout:90000});
+  await expect(page.locator('[data-getting-started]')).toHaveCount(0);
+  await helpGroup.click();await expect.poll(()=>new URL(page.url()).searchParams.get('grupo'),{timeout:30000}).toBe('help');
+  const helpScreen=page.locator('[data-pro-group-screen="help"]');await expect(helpScreen).toBeVisible({timeout:90000});
+  await expect(helpScreen.locator('[data-pro-hub-card]')).toHaveCount(3);
+  const card=helpScreen.locator('[data-getting-started]');await expect(card).toBeVisible({timeout:90000});
   await expect(card.locator('[data-getting-started-progress]')).toContainText(tr(`${body.done} de 9 pasos listos`,`${body.done} of 9 steps done`));
   await expect(card.locator('[data-getting-started-step="job"]')).toHaveAttribute('data-done','true');
   await openIfCollapsed(page,'[data-getting-started-toggle]');
@@ -187,7 +194,10 @@ for(const language of ['es','en'] as const)test(`Round 12: customer walkthrough 
   // Payment plan: accept it in its section; the overview then drops the approval.
   const planSection=cust.locator('[data-client-section="payment-plan"]');await planSection.scrollIntoViewIfNeeded();
   await planSection.locator('[data-client-payment-plan-accept]').click();await planSection.locator('[data-client-payment-plan-confirm]').click();
-  await expect(planSection.locator('[data-client-payment-plan-accept]')).toHaveCount(0,{timeout:60000});await shot(cust,`r12-walk-plan-${language}`,project);
+  // 2026-12-11: «Aceptar» already hides when the confirmation opens, so its absence did not prove the POST had
+  // finished; a «Actualizar» sent before the write returned the old overview (mobile run: refresh GET started
+  // 50 ms after the POST). Wait for the section's own «Usted aceptó este plan» before refreshing.
+  await expect(planSection.locator('[data-client-payment-plan-accept]')).toHaveCount(0,{timeout:60000});await expect(planSection.locator('[data-client-payment-plan-accepted]')).toBeVisible({timeout:60000});await shot(cust,`r12-walk-plan-${language}`,project);
   await overview.getByRole('button',{name:tr('Actualizar','Refresh')}).click();
   await expect(overview.locator('[data-client-overview-approval="payment_plan"]')).toHaveCount(0,{timeout:60000});
   await expect(messages.locator('[data-client-messages-summary]')).toContainText(tr('No tiene mensajes sin leer','No unread messages'));

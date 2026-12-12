@@ -47,7 +47,8 @@ for(const language of ['es','en'] as const)test(`Independent Pro entry, draft gu
   await page.screenshot({path:info.outputPath('independent-pro-'+language+'.png'),fullPage:false});
   await proSpaceBack(page,en);await expect(page).toHaveURL(PRO_SPACE_HOME_URL);if((page.viewportSize()?.width??1366)<1024)await expect(space.locator('[data-pro-space-back]')).toHaveAccessibleName(en?'Back to ContrataCR':'Volver a ContrataCR');
   await proSpaceBack(page,en);
-  await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);await expect(space).toHaveCount(0);
+  // 2026-12-11: desktop Mi panel has no «Inicio»; ?tab=home is replaced by its first section (Citas, tab=pro_agenda).
+  await expect(page).toHaveURL((page.viewportSize()?.width??1366)<1024?/\/dashboard\/profesional\?tab=home/:/\/dashboard\/profesional\?tab=pro_agenda/);await expect(space).toHaveCount(0);
   expect(writes).toEqual([]);expect(errors).toEqual([]);
   // Server-side access, including a preserved post-login destination.
   const anon=await browser.newContext({baseURL});others.push(anon);const anonymousPage=await anon.newPage();
