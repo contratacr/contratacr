@@ -76,7 +76,7 @@ test('Closing round: internal costs, accounting export and line decisions by com
   // UI: the Read-only person sees why, not an error or ₡0 (job costs and overview).
   const view=await readOnly.newPage();
   await gotoOK(view,`/es/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}/costs`);
-  await expect(view.locator('[data-pro-cost-denied]').first()).toContainText('Su rol en esta empresa no permite ver costos internos',{timeout:90000});
+  await expect(view.locator('[data-pro-cost-denied]').first()).toContainText('Su rol en este negocio no permite ver costos internos',{timeout:90000});
   await expect(view.getByText('No se pudieron cargar los costos del trabajo.',{exact:true})).toHaveCount(0);
   await expectNoHorizontalOverflow(view);if(shots){mkdirSync(shots,{recursive:true});await view.screenshot({path:join(shots,`costs-read-only-${info.project.name}.png`),fullPage:true});}
   await gotoOK(view,`/en/dashboard/pro/trabajo/${encodeURIComponent(f.workId)}`);

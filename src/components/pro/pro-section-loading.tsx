@@ -13,6 +13,8 @@ export function proSectionLoadingShape(tab:string,params:{get:(key:string)=>stri
  if(['pro_leads','pro_clients','pro_inventory','pro_expenses','pro_files','pro_projects'].includes(tab))return {withSearch:true};
  if(tab==='pro_estimates'||tab==='pro_tasks')return {withSearch:true,withTabs:true};
  if(tab==='pro_billing'||tab==='pro_notifications')return {withTabs:true};
+ if(tab==='pro_company'&&params.get('empresa')==='ayuda')return {withSearch:true,withTabs:true};
+ if(tab==='pro_company'&&params.get('empresa')==='proveedores')return {withSearch:true};
  return {};
 }
 

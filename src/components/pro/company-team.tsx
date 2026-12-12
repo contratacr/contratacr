@@ -24,12 +24,12 @@ export function useCompanyTeam(){
 async function post(input:CompanyTeamMutation){const response=await fetch('/api/pro/team-roles',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(input)});const body=await response.json().catch(()=>({}));if(!response.ok)throw Object.assign(Error(typeof body.error==='string'?body.error:'error'),{status:response.status});return body;}
 
 /**
- * Round 7C: «Roles de la empresa» in Equipo. Owner (Administrator implicitly) or an Administrator
+ * Round 7C: «Roles del negocio» in Equipo. Owner (Administrator implicitly) or an Administrator
  * member: members with role, invitations by email (a draft that is never sent + a code), the
  * permission matrix and what members changed. Any account: companies it belongs to (enter / leave)
- * and «Unirse a una empresa» with a code.
+ * and «Unirse a un negocio» with a code.
  */
-/** `proShell`: inside the Pro space an owner sees «Integrantes» and «Invitar por correo» first and «Unirse a una empresa» last, collapsed. */
+/** `proShell`: inside the Pro space an owner sees «Integrantes» and «Invitar por correo» first and «Unirse a un negocio» last, collapsed. */
 export function CompanyTeamPanel({proShell=false}:{proShell?:boolean}={}){
  const en=useLocale()==='en',{team,loading,error,load}=useCompanyTeam(),{confirm,showMessage,dialogNode}=useAppDialog();
  const [busy,setBusy]=useState(false),[email,setEmail]=useState(''),[role,setRole]=useState<CompanyRole>('member'),[code,setCode]=useState(''),[issued,setIssued]=useState<{code:string;email:string;subject:string;body:string;mail:TransactionalEmailView|null}|null>(null),[message,setMessage]=useState('');
@@ -37,13 +37,13 @@ export function CompanyTeamPanel({proShell=false}:{proShell?:boolean}={}){
  function invite(event:FormEvent){event.preventDefault();const value=newCompanyInviteCode(),target=email.trim().toLowerCase();void run({action:'invite',actionId:crypto.randomUUID(),email:target,role,code:value,locale:en?'en':'es'},body=>{const draft=(body.invite as {draft:{subject:string;body:string}}).draft;setIssued({code:value,email:target,subject:draft.subject,body:draft.body,mail:parseTransactionalEmailView(body.email)});setEmail('');});}
  async function enter(ownerId:string){await run({action:'enter',ownerId},()=>window.location.assign((en?'/en':'')+'/dashboard/pro'));}
  async function copy(text:string){try{await navigator.clipboard.writeText(text);setMessage(en?'Copied.':'Copiado.');}catch{setMessage(en?'Could not copy; select the text instead.':'No se pudo copiar; seleccione el texto.');}}
-  // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): plain «Cargando roles de la empresa…» text → panel list skeleton.
+  // Carga inmediata (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): plain «Cargando roles del negocio…» text → panel list skeleton.
  if(loading&&!team)return <PanelListSkeleton compacto rows={3}/>;
- if(error||!team)return <p role="alert">{en?'Could not load company roles.':'No se pudieron cargar los roles de la empresa.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>;
+ if(error||!team)return <p role="alert">{en?'Could not load company roles.':'No se pudieron cargar los roles del negocio.'} <Button variant="outline" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></p>;
  const manages=team.isOwner&&(!team.workspace||team.workspace.role==='admin');
- const joinForm=<form data-company-join className={card} onSubmit={event=>{event.preventDefault();void run({action:'accept',actionId:crypto.randomUUID(),code},()=>{setCode('');void showMessage({title:en?'You joined the business':'Se unió al negocio',description:en?'Choose "Work in this business" to open it.':'Elija "Trabajar en este negocio" para abrirlo.',tone:'success'});});}}><h3 className="font-semibold">{en?'Join a company':'Unirse a una empresa'}</h3><p className="text-sm text-[#52627a]">{en?'Use this code only if a company invited you to its whole team. For access to a single job, use "Use code" in Team.':'Use este código solo si una empresa le invitó a todo su equipo. Para el acceso a un solo trabajo, use "Usar código" en Equipo.'}</p><label className="block text-sm font-semibold">{en?'Invitation code':'Código de invitación'}<input aria-label={en?'Company invitation code':'Código de invitación de la empresa'} className={control+' font-mono uppercase'} value={code} maxLength={24} onChange={event=>setCode(event.target.value)} autoComplete="off"/></label><Button disabled={busy||code.trim().length<16}>{en?'Join':'Unirme'}</Button></form>;
+ const joinForm=<form data-company-join className={card} onSubmit={event=>{event.preventDefault();void run({action:'accept',actionId:crypto.randomUUID(),code},()=>{setCode('');void showMessage({title:en?'You joined the business':'Se unió al negocio',description:en?'Choose "Work in this business" to open it.':'Elija "Trabajar en este negocio" para abrirlo.',tone:'success'});});}}><h3 className="font-semibold">{en?'Join a company':'Unirse a un negocio'}</h3><p className="text-sm text-[#52627a]">{en?'Use this code only if a company invited you to its whole team. For access to a single job, use "Use code" in Team.':'Use este código solo si un negocio le invitó a todo su equipo. Para el acceso a un solo trabajo, use "Usar código" en Equipo.'}</p><label className="block text-sm font-semibold">{en?'Invitation code':'Código de invitación'}<input aria-label={en?'Company invitation code':'Código de invitación del negocio'} className={control+' font-mono uppercase'} value={code} maxLength={24} onChange={event=>setCode(event.target.value)} autoComplete="off"/></label><Button disabled={busy||code.trim().length<16}>{en?'Join':'Unirme'}</Button></form>;
  return <section data-company-team className="min-w-0 space-y-4">{dialogNode}
-  <h2 className="text-lg font-semibold">{en?'Company roles':'Roles de la empresa'}</h2>
+  <h2 className="text-lg font-semibold">{en?'Company roles':'Roles del negocio'}</h2>
   {message&&<p role="status" className="rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3 text-sm">{message}</p>}
   {team.workspace&&<div data-company-workspace className={card+' border-[#008fb8]'}><p><strong>{en?'You are working in ':'Está trabajando en '}{team.workspace.ownerName}</strong>{' · '+roleLabel(team.workspace.role,en)}</p><Button variant="outline" disabled={busy} onClick={()=>void run({action:'exit'},()=>window.location.reload())}>{en?'Back to my account':'Volver a mi cuenta'}</Button></div>}
   {team.memberships.length>0&&<div data-company-memberships className={card}><h3 className="font-semibold">{en?'Businesses you belong to':'Negocios donde participa'}</h3>{team.memberships.map(m=><div key={m.memberId} className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eef2f6] pt-2"><p className="min-w-0 break-words">{m.ownerName}<span className="ml-2 rounded-lg bg-[#eaf7fb] px-2 py-0.5 text-xs font-semibold text-[#00739a]">{roleLabel(m.role,en)}</span></p><div className="flex flex-wrap gap-2"><Button disabled={busy||team.workspace?.ownerId===m.ownerId} onClick={()=>void enter(m.ownerId)}>{en?'Work in this business':'Trabajar en este negocio'}</Button><Button variant="ghost" disabled={busy} onClick={async()=>{const answer=await confirm({title:en?'Leave this business?':'¿Salir de este negocio?',description:en?'You will lose access until you are invited again.':'Perderá el acceso hasta que lo inviten de nuevo.',confirmLabel:en?'Leave':'Salir',cancelLabel:en?'Cancel':'Cancelar',tone:'danger'});if(answer.confirmed)await run({action:'leave',actionId:crypto.randomUUID(),ownerId:m.ownerId,memberId:m.memberId,revision:m.revision});}}>{en?'Leave':'Salir'}</Button></div></div>)}</div>}
@@ -59,7 +59,7 @@ export function CompanyTeamPanel({proShell=false}:{proShell?:boolean}={}){
    <ModulePermissionsPanel/>
    {team.activity.length>0&&<details data-company-activity className={card}><summary className="cursor-pointer font-semibold">{en?'Changes made by members':'Cambios hechos por integrantes'}</summary>{team.activity.map((a,n)=><p key={n} className="border-t border-[#eef2f6] pt-2 text-sm">{stamp(a.at,en)} · {a.memberName} ({roleLabel(a.role,en)}) · {capabilityLabel(a.capability,en)}</p>)}</details>}
   </>}
-  {proShell&&manages&&<details data-company-join-more className={card}><summary className="cursor-pointer font-semibold">{en?'Join another company':'Unirse a otra empresa'}</summary>{joinForm}</details>}
+  {proShell&&manages&&<details data-company-join-more className={card}><summary className="cursor-pointer font-semibold">{en?'Join another company':'Unirse a otro negocio'}</summary>{joinForm}</details>}
  </section>;
 }
 
@@ -83,7 +83,7 @@ export function useProInternalFinance(){
 }
 export function ProRoleCostNotice(){
  const en=useLocale()==='en';
- return <p role="status" data-pro-cost-denied className="rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3 text-sm text-[#52627a]">{en?'Your role in this company does not allow viewing internal costs, margins or purchase orders. Ask an Administrator for access.':'Su rol en esta empresa no permite ver costos internos, márgenes ni órdenes de compra. Pídale acceso a un Administrador.'}</p>;
+ return <p role="status" data-pro-cost-denied className="rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3 text-sm text-[#52627a]">{en?'Your role in this company does not allow viewing internal costs, margins or purchase orders. Ask an Administrator for access.':'Su rol en este negocio no permite ver costos internos, márgenes ni órdenes de compra. Pídale acceso a un Administrador.'}</p>;
 }
 /** Capability check for hiding/disabling writes in the UI (the server enforces it anyway). One request per page load. */
 export function useProCapability(capability:string){

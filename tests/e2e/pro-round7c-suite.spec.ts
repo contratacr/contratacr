@@ -52,7 +52,7 @@ for(const language of ['es','en'] as const)test(`Round 7C: company roles, invita
   // (2) The member joins with the code and works in the company.
   await gotoOK(memberPage,`/${language}/dashboard/pro/equipo`);
   const join=memberPage.locator('[data-company-join]');await expect(join).toBeVisible({timeout:90000});
-  await join.getByLabel(tr('Código de invitación de la empresa','Company invitation code'),{exact:true}).fill(code.toLowerCase());
+  await join.getByLabel(tr('Código de invitación del negocio','Company invitation code'),{exact:true}).fill(code.toLowerCase());
   await join.getByRole('button',{name:tr('Unirme','Join'),exact:true}).click();
   await memberPage.getByRole('button',{name:tr('Aceptar','OK')}).or(memberPage.getByRole('button',{name:tr('Entendido','Got it')})).first().click({timeout:20000}).catch(()=>{});
   const memberships=memberPage.locator('[data-company-memberships]');await expect(memberships).toContainText('Remodelaciones '+id,{timeout:60000});
