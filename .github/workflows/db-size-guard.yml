@@ -1,0 +1,47 @@
+name: Database size guard
+
+# Read-only: reports the database size and fails (GitHub emails the owner)
+# when it passes 80% of the plan limit, before Supabase restricts the project.
+on:
+  schedule:
+    - cron: "0 14 * * *" # Daily, 8:00 AM Costa Rica time (production).
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Environment to check."
+        required: true
+        type: choice
+        options:
+          - test
+          - production
+
+jobs:
+  size:
+    name: Database size ${{ github.event_name == 'schedule' && 'production' || inputs.target }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ github.event_name == 'schedule' && 'production' || inputs.target }}
+    permissions:
+      contents: read
+    env:
+      TARGET: ${{ github.event_name == 'schedule' && 'production' || inputs.target }}
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      # Plan limits in MB. Test is on the Free plan (500 MB). Production can be
+      # overridden with the DB_SIZE_LIMIT_MB variable in its GitHub Environment.
+      LIMIT_MB: ${{ vars.DB_SIZE_LIMIT_MB || (github.event_name != 'schedule' && inputs.target == 'test' && '500') || '8192' }}
+      PGSSLMODE: require
+    steps:
+      - name: Check size
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::Missing SUPABASE_DB_URL in $TARGET."; exit 1; fi
+          size_mb=$(psql "$SUPABASE_DB_URL" -At -v ON_ERROR_STOP=1 -c "select (pg_database_size(current_database())/1048576)::int")
+          echo "Top tables:"
+          psql "$SUPABASE_DB_URL" -At -F ' ' -c "select relname, pg_total_relation_size(oid)/1048576 || ' MB' from pg_class where relkind='r' and relnamespace='public'::regnamespace order by pg_total_relation_size(oid) desc limit 10"
+          pct=$(( size_mb * 100 / LIMIT_MB ))
+          echo "## $TARGET: ${size_mb} MB of ${LIMIT_MB} MB (${pct}%)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$TARGET: ${size_mb} MB of ${LIMIT_MB} MB (${pct}%)"
+          if [ "$pct" -ge 80 ]; then
+            echo "::error::Database $TARGET is at ${pct}% of its ${LIMIT_MB} MB limit. Clean up or upgrade before Supabase restricts it."
+            exit 1
+          fi

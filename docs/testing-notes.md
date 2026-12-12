@@ -1972,3 +1972,9 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Pro › Equipo en computadora (/dashboard/pro/equipo): «Volver a ContrataCR» de la tarjeta de arriba ahora sí sale a Mi panel (antes no hacía nada).
 - Teléfono, proyecto › Tareas con el formulario de tarea abierto: los avisos («Responsable asignado», errores), «Reintentar asignación» y «Comprobar guardado» se ven dentro del formulario (antes quedaban tapados detrás del formulario a pantalla completa y no se podía recuperar un guardado pendiente). En computadora salen dentro de la tarjeta del formulario mientras está abierto.
 - Menú del teléfono: «Salir» ya no se pone rojo al pasar el puntero (regla «Salir sin rojo»).
+
+## 2026-12-12 · Base de test sin espacio y vigilancia del tamaño
+- La base de test llegó a 618 MB (el plan gratis permite 500 MB) y Supabase la dejó sin responder: toda la app mostraba «No pudimos cargar esta información». Se reinició y se vació `user_action_audit` solo en test (180 MB). Quedó en 438 MB; usuarios intactos.
+- Nuevo flujo «Database size guard» (`.github/workflows/db-size-guard.yml`): solo lectura, falla y avisa por correo cuando la base pasa el 80 % de su límite. Diario en producción cuando llegue a main; en test se corre a mano.
+- En test, la auditoría de acciones se recorta sola: solo guarda 14 días (tarea `test-audit-prune` de pg_cron, solo en la base de test).
+- Probar: Actions › Database size guard › Run workflow › test → debe decir ~440 MB de 500 MB y pasar en verde.
