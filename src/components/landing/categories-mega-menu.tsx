@@ -8,7 +8,6 @@ import { getAllCategories } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { pick } from "@/lib/directory/directory-groups";
 import { IconBadge } from "@/lib/visuals/icon-badge";
-import { treeGroupIcon } from "@/lib/visuals/section-visuals";
 import { treeGroups } from "@/components/directory/more-categories";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { cn } from "@/lib/utils";
@@ -202,8 +201,8 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
                 })}
               </ul>
               <section className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4" onPointerEnter={stopSwitch} aria-labelledby="ccr-mega-titulo">
-                <div className="mb-3 flex items-center gap-3 px-1">
-                  <IconBadge icon={treeGroupIcon(current.id)} size="md" className="!shadow-none" />
+                {/* Title as plain text (like Yelp): the group's icon would repeat the first row's. */}
+                <div className="mb-3 px-3 pt-1">
                   <h2 id="ccr-mega-titulo" className="min-w-0 break-words text-[16px] font-extrabold leading-snug text-[#162543]">{pick(current.label, locale)}</h2>
                 </div>
                 <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 xl:grid-cols-3">
