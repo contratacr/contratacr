@@ -56,15 +56,24 @@ for(const locale of ['es','en'] as const){
    expect((await db.from('professionals').select('work_hours').eq('id',owner.professionalId!).single().throwOnError()).data!.work_hours).toBeNull();
    await signInPage(page,baseURL!,owner);
    await expectInstantLoad(page,`/${locale}/dashboard/profesional?mode=offer`);
-   const nudge=page.locator('[data-completion-step="hours"]').filter({visible:true});
-   await expect(nudge).toBeVisible();
-   await expect(nudge).toContainText(en?'Add your working hours to show up when people look for someone available today':'Agregue su horario para aparecer cuando buscan quién atiende hoy');
+   // 2026-12-11 («Horario de atención: orden»): «Agregue su horario» is one more step of «Le faltan pasos», not a card of
+   // its own. The panel home only shows the «Le faltan N pasos» strip; the step lives in the checklist (tab=completion).
+   const stepsLeft=page.getByRole('button',{name:en?/^\d+ steps? left$/:/^Le faltan? \d+ pasos?$/}).filter({visible:true}).first();
+   await expect(stepsLeft).toBeVisible();
+   await expect(page.locator('[data-completion-step="hours"]').filter({visible:true})).toHaveCount(0);
    await page.screenshot({path:info.outputPath(`panel-nudge-${locale}.png`)});
-   // Right after registration people land on the checklist (tab=completion): the card is there too, once, on every width.
+   await stepsLeft.click();
+   await expect(page).toHaveURL(/tab=completion/);
+   const nudge=page.locator('[data-completion-step="hours"]').filter({visible:true});
+   await expect(nudge).toHaveCount(1);
+   await expect(nudge).toContainText(en?'Add your working hours':'Agregue su horario de atención');
+   await expect(nudge).toContainText(en?'So you show up when people look for someone available today.':'Así aparece cuando buscan quién atiende hoy.');
+   // Right after registration people land on the checklist (tab=completion): the step is there too, once, on every width.
    await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
-   await expect(page.locator('[data-completion-step="hours"]').filter({visible:true})).toHaveCount(1);
+   await expect(nudge).toHaveCount(1);
    await page.screenshot({path:info.outputPath(`panel-completion-nudge-${locale}.png`)});
-   await nudge.getByRole('button',{name:en?'Set my hours':'Publicar mi horario',exact:true}).click();
+   // The step row itself is the button (no «Publicar mi horario» any more).
+   await nudge.click();
    const editor=page.locator('[data-work-hours-editor]').filter({visible:true});
    await expect(editor).toBeVisible();await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
    await editor.locator('[data-preset="weekdays"]').click();await editor.locator('[data-preset="saturday"]').click();
@@ -77,14 +86,19 @@ for(const locale of ['es','en'] as const){
    await friday.getByLabel(en?'Friday: from':'Viernes: desde',{exact:true}).nth(1).selectOption('14:00');
    await friday.getByLabel(en?'Friday: until':'Viernes: hasta',{exact:true}).nth(1).selectOption('18:00');
    const dayOff=new Date(Date.parse(crNow().date+'T12:00:00Z')+10*86400000).toISOString().slice(0,10);
-   await editor.getByLabel(en?/^(Date|Day off)$/:/^(Fecha|Día libre)$/).fill(dayOff);
-   await editor.getByRole('button',{name:en?/^Add (date|day off)$/:/^Agregar (fecha|día libre)$/}).click();
+   // 2026-12-11 «Fechas especiales, más ordenadas»: «+ Agregar fecha especial» opens a card (fecha, «Ese día», Agregar).
+   await editor.locator('[data-special-add]').click();const card=editor.locator('[data-special-form]');
+   await card.getByLabel(en?/^(Date|Day off)$/:/^(Fecha|Día libre)$/).fill(dayOff);
+   const closed=card.getByRole('radio',{name:en?'Day off':'No atiendo',exact:true});if(await closed.count())await closed.click();
+   await card.getByRole('button',{name:en?'Add':'Agregar',exact:true}).click();
    await expect(editor.locator(`[data-closed-date="${dayOff}"]`)).toBeVisible();
    await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`panel-editor-${locale}.png`),fullPage:true});
    const saved=page.waitForResponse(r=>r.url().includes('/api/horario-de-atencion')&&r.request().method()==='POST');
    await editor.getByRole('button',{name:en?'Save hours':'Guardar horario',exact:true}).click();
    expect((await saved).status()).toBe(200);
-   await expect(editor.getByRole('status')).toContainText(en?'Hours saved':'Horario guardado');
+   // 2026-12-11: opened from a «Le faltan pasos» step, saving returns to that checklist (handleSaved → goToCompletionChecklist);
+   // opened on its own it stays with «Horario guardado».
+   await expect(page).toHaveURL(/[?&]tab=completion/);
    const expected=[1,2,3,4].map(weekday=>({weekday,start:'08:00',end:'17:00'})).concat([{weekday:5,start:'08:00',end:'12:00'},{weekday:5,start:'14:00',end:'18:00'},{weekday:6,start:'08:00',end:'12:00'}]);
    // The canonical row (what clients book from) and the derived search copy are the same hours.
    const row=(await db.from('pro_appointment_schedules').select('weekly,closed_dates,duration_minutes,revision').eq('owner_id',owner.id).single().throwOnError()).data!;
@@ -97,9 +111,9 @@ for(const locale of ['es','en'] as const){
    expect((await page.request.post('/api/horario-de-atencion',{headers:{origin:'https://invalid.example'},data:{revision:1,weekly:[],closedDates:[]}})).status()).toBe(403);
    expect((await page.request.post('/api/horario-de-atencion',{headers:{origin:baseURL!},data:{revision:1,weekly:[{weekday:1,start:'08:00',end:'12:00'},{weekday:1,start:'11:00',end:'13:00'}],closedDates:[]}})).status()).toBe(400);
    expect((await page.request.post('/api/horario-de-atencion',{headers:{origin:baseURL!},data:{revision:0,weekly:[],closedDates:[]}})).status()).toBe(409);
-   // With hours the nudge is gone for good.
-   await page.goto(`/${locale}/dashboard/profesional?mode=offer`);
-   await expect(page.getByRole('main').getByRole('heading',{level:1}).filter({visible:true}).first()).toBeVisible();
+   // With hours the step is gone for good (2026-12-11: checked in the checklist, where the other steps still show).
+   await page.goto(`/${locale}/dashboard/profesional?mode=offer&tab=completion`);
+   await expect(page.locator('[data-completion-step]').filter({visible:true}).first()).toBeVisible();
    await expect(page.locator('[data-completion-step="hours"]')).toHaveCount(0);
 
    // Public profile: the status line like places, in Costa Rica time, painted with the page.
@@ -134,22 +148,22 @@ for(const locale of ['es','en'] as const){
    const cards=page.locator('[data-pro-id]');
    await expect(cards).toHaveCount(4);
    const order=await cards.evaluateAll(els=>els.map(e=>e.getAttribute('data-pro-id')));
-   const today=page.locator('[data-chip="works-today"]').filter({visible:true}).first(),now=page.locator('[data-chip="works-now"]').filter({visible:true}).first();
-   await expect(today).toBeVisible();await expect(now).toBeVisible();
+   // 2026-12-11: on phones the «Atiende hoy / ahora» options live in the «Filtros» sheet (desktop: the filter sidebar).
+   const chip=async(key:string)=>{const c=page.locator(`[data-chip="${key}"]`).filter({visible:true}).first();if(!(await c.isVisible().catch(()=>false)))await page.locator('[data-chip="filters"]').filter({visible:true}).first().click();await expect(c).toBeVisible();return c;};
    await expect(page.locator(`#pro-card-${pros[0].professionalId} [data-work-status="now"]`).filter({visible:true}).first()).toBeVisible();
    await expect(page.locator(`#pro-card-${pros[2].professionalId} [data-work-status="off"]`).filter({visible:true}).first()).toBeVisible();
    await expect(page.locator(`#pro-card-${pros[3].professionalId} [data-work-status]`)).toHaveCount(0);
    await page.screenshot({path:info.outputPath(`search-chips-${locale}.png`),fullPage:true});
    const expectedNow=order.filter(id=>id===pros[0].professionalId||id===pros[1].professionalId);
-   await now.click();await expect(page).toHaveURL(/atiende=ahora/);
+   await (await chip('works-today'));await (await chip('works-now')).click();await expect(page).toHaveURL(/atiende=ahora/);
    await expect(cards).toHaveCount(2);
    expect(await cards.evaluateAll(els=>els.map(e=>e.getAttribute('data-pro-id')))).toEqual(expectedNow);
-   await expect(page.locator('[data-chip="works-now"]').filter({visible:true}).first()).toHaveAttribute('aria-pressed','true');
+   await expect(await chip('works-now')).toHaveAttribute('aria-pressed','true');
    await page.screenshot({path:info.outputPath(`search-now-${locale}.png`),fullPage:true});
-   await page.locator('[data-chip="works-today"]').filter({visible:true}).first().click();await expect(page).toHaveURL(/atiende=hoy/);
+   await (await chip('works-today')).click();await expect(page).toHaveURL(/atiende=hoy/);
    await expect(cards).toHaveCount(2);
    expect(await cards.evaluateAll(els=>els.map(e=>e.getAttribute('data-pro-id')))).toEqual(expectedNow);
-   await page.locator('[data-chip="works-today"]').filter({visible:true}).first().click();await expect(page).not.toHaveURL(/atiende=/);
+   await (await chip('works-today')).click();await expect(page).not.toHaveURL(/atiende=/);
    await expect(cards).toHaveCount(4);
    // The «load more» endpoint applies the same filter.
    const more=await (await page.request.get(`/api/buscar/results?q=${encodeURIComponent(token)}&regression=1&atiende=ahora&offset=0`)).json();
@@ -227,7 +241,7 @@ for(const locale of ['es','en'] as const){
    const flags=body.professionals.map(p=>p.hoursConfirmed);
    expect(flags).toEqual([...flags].sort((a,b)=>Number(b)-Number(a)));
    const mine=body.professionals.find(p=>p.id===open.professionalId)!;
-   expect(mine.hoursConfirmed).toBe(true);expect(mine.hours).toMatch(en?/^Available now · closes at 23:45$/:/^Atiende ahora · cierra a las 23:45$/);
+   expect(mine.hoursConfirmed).toBe(true);/* 2026-12-11 «Horas en formato 12 horas» */expect(mine.hours).toMatch(en?/^Available now · closes at 11:45 pm$/:/^Atiende ahora · cierra a las 11:45 pm$/);
    for(const p of body.professionals.filter(p=>!p.hoursConfirmed))expect(p.hours).toBe(en?'Hours not confirmed':'Horario sin confirmar');
    expect(body.answer).toMatch(en?/available today, with confirmed hours/:/atiende(n)? hoy con horario confirmado/);
    expect(body.searchHref).toContain('atiende=hoy');

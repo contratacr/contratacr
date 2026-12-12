@@ -10,14 +10,14 @@ import {directoryActiveTab} from '../../src/components/mobile/directory-tabs-mod
 // section of «Mi panel» (/dashboard/profesional?tab=tools[&grupo=]). Group screens have no second header on phones: the
 // bar itself reads «← <group>» and goes back to the list. Phone width 390 px, no cut text. Loopback only.
 const out=process.env.TOOLS_SHOTS_DIR??join(homedir(),'dl','out-tools');
-const GROUPS=['sales','work','money','company','free'];
+const PRO_GROUPS=['sales','work','money','company'];
 const back=(page:Page)=>page.locator('[data-ccr-section-back], [data-native-back="dashboard-section"]').filter({visible:true}).first();
 const barTitle=(page:Page)=>page.locator('[data-ccr-section-title]').filter({visible:true}).first();
 const hydrated=(page:Page)=>page.waitForFunction(()=>{try{return (JSON.parse(sessionStorage.getItem('ccr:pila-rutas')??'[]') as string[]).some(r=>r.split('?')[0]===(location.pathname.replace(/\/$/,'')||'/'));}catch{return false;}},null,{timeout:30_000});
 const search=(page:Page)=>new URL(page.url()).searchParams;
 /** Every row label wraps instead of being cut: no ellipsis, nothing wider than its box. */
 async function noCutText(page:Page,scope:string){
- const bad=await page.locator(scope).evaluateAll(nodes=>nodes.flatMap(node=>[...node.querySelectorAll('[data-tools-entry] span, [data-tools-group-tile] span')].filter(el=>{
+ const bad=await page.locator(scope).evaluateAll(nodes=>nodes.flatMap(node=>[...node.querySelectorAll('[data-tools-entry] span, [data-tools-group-tile] span, [data-tools-pro-row] span')].filter(el=>{
   const s=getComputedStyle(el);return s.textOverflow==='ellipsis'||el.scrollWidth>el.clientWidth+1||el.getBoundingClientRect().right>window.innerWidth;
  }).map(el=>el.textContent)));
  expect(bad).toEqual([]);
@@ -28,12 +28,27 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
  test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true,navigationTimeout:120_000});
  test.beforeAll(()=>{mkdirSync(out,{recursive:true});});
 
- test('signed out: five groups, «← group» bar, back to the list, a tool asks to sign in',async({page,baseURL})=>{
+ // 2026-12-11 («Herramientas: ContrataCR Pro en una sola fila», «Cómo se ofrece Pro», «Herramientas: «Administrar mi
+ // negocio» como las demás»): the root is ONE list — the free tools (Cotizaciones, Currículum, Carta) and the row
+ // «Administrar mi negocio». That row opens its own screen (?vista=pro) with the entry button and the four Pro groups;
+ // a Pro group's arrow returns to that screen. There is no «free» group tile any more.
+ test('signed out: free tools and «Administrar mi negocio», its Pro groups, «← group» bar, a tool asks to sign in',async({page,baseURL})=>{
   test.setTimeout(120_000);local(baseURL);
   await page.goto(origin+'/herramientas');
-  for(const id of GROUPS)await expect(page.locator(`[data-tools-group-tile="${id}"]`)).toBeVisible();
+  for(const key of ['quotes-free','cv','letter'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
+  const proRow=page.locator('[data-tools-pro-row]');
+  await expect(proRow).toHaveText('Administrar mi negocio');
+  await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
   await noCutText(page,'main');
   await expect(page.locator('footer').filter({visible:true})).toHaveCount(0);
+  await hydrated(page);
+  await proRow.click();
+  await expect(page).toHaveURL(/\/herramientas\?vista=pro$/);
+  await expect(barTitle(page)).toHaveText('ContrataCR Pro');
+  expect(decodeURIComponent(await page.locator('[data-pro-open]').getAttribute('href')??'')).toMatch(/\/login\?redirect=\/dashboard\/pro$/);
+  for(const id of PRO_GROUPS)await expect(page.locator(`[data-tools-group-tile="${id}"]`)).toBeVisible();
+  await expect(page.locator('[data-tools-group-tile]')).toHaveCount(PRO_GROUPS.length);
+  await noCutText(page,'main');
   await hydrated(page);
   await page.locator('[data-tools-group-tile="sales"]').click();
   await expect(page).toHaveURL(/\/herramientas\?grupo=sales$/);
@@ -44,13 +59,15 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
   await expect(page.locator('[data-tools-entry]')).toHaveCount(4);
   await noCutText(page,'main');
   await back(page).click();
-  await expect(page).toHaveURL(/\/herramientas$/);
+  await expect(page).toHaveURL(/\/herramientas\?vista=pro$/);
   await expect(page.locator('[data-tools-group-tile="sales"]')).toBeVisible();
-  // Opened directly, the arrow still lands on the list.
+  await back(page).click();
+  await expect(page).toHaveURL(/\/herramientas$/);
+  // Opened directly, the arrow lands on the previous screen or, with none, on «ContrataCR Pro» (fallback ?vista=pro).
   await page.goto(origin+'/herramientas?grupo=money');await hydrated(page);
   await expect(barTitle(page)).toHaveText('Finanzas');
   await back(page).click();
-  await expect(page).toHaveURL(/\/herramientas$/);
+  await expect(page).toHaveURL(/\/herramientas(\?vista=pro)?$/);
   await page.goto(origin+'/herramientas?grupo=sales');
   await page.locator('[data-tools-entry="customers"]').click();
   await expect(page).toHaveURL(/\/login\?/);
@@ -58,7 +75,7 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
  });
 
  // A plain account moves with history.pushState; a Pro member through the Pro navigation (pushProPath / backPro).
- for(const who of ['client','pro member'] as const)test(`signed in (${who}): /herramientas opens the panel section; group → tool → back; CV comes back to its group`,async({page,baseURL,context})=>{
+ for(const who of ['client','pro member'] as const)test(`signed in (${who}): /herramientas opens the panel section; one list, «Administrar mi negocio» enters Pro; CV comes back to the list`,async({page,baseURL,context})=>{
   test.setTimeout(360_000);local(baseURL);
   let actor:DisposableAccount|undefined,cleanup=async()=>{await cleanupDisposableAccount(actor);};
   try{
@@ -70,58 +87,49 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await page.goto(origin+'/herramientas?grupo=work');
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools&grupo=work$/);
    if(pro){await expect(page.locator('[data-tools-group="work"]')).toBeVisible();await expect(barTitle(page)).toHaveText('Proyectos y trabajo');}
-   // A client account has no Pro groups: a Pro group address shows its plain list.
-   else{await expect(page.locator('[data-tools-group-tile="free"]')).toBeVisible();await expect(page.locator('[data-tools-group]')).toHaveCount(0);await expect(barTitle(page)).toHaveText('Herramientas');}
+   // A client account has no Pro groups: a Pro group address shows its plain list (2026-12-11: the free rows, no tiles).
+   else{await expect(page.locator('[data-tools-free] [data-tools-entry="cv"]')).toBeVisible();await expect(page.locator('[data-tools-group]')).toHaveCount(0);await expect(barTitle(page)).toHaveText('Herramientas');}
    await page.goBack();await expect.poll(()=>new URL(page.url()).pathname).toBe('/');
    await page.goto(origin+'/herramientas?grupo=nada');
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
-   await expect(page.locator('[data-tools-group-tile="free"]')).toBeVisible();
-   // Clients keep only what they can use (CV and letter, like the old list); nothing opens the Pro space.
-   await expect(page.locator('[data-tools-group-tile]')).toHaveCount(pro?GROUPS.length:1);
+   // 2026-12-11 («Herramientas en el panel», «Administrar mi negocio» como las demás): one list — Cotizaciones (only for
+   // who offers services), Currículum, Carta and, for professionals, ONE row «Administrar mi negocio» straight into Pro.
+   // No group tiles any more. Clients keep only what they can use (CV and letter); nothing opens the Pro space.
+   const freeRows=page.locator('[data-tools-free] [data-tools-entry]');
+   await expect(freeRows).toHaveCount(pro?3:2);
+   for(const key of pro?['quotes-free','cv','letter']:['cv','letter'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
+   await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
+   await expect(page.locator('[data-tools-pro-row]')).toHaveCount(pro?1:0);
+   if(pro)await expect(page.locator('[data-tools-pro-row]')).toHaveText('Administrar mi negocio');
+   else expect(await page.locator('[data-tools-panel] a[href*="/dashboard/pro"]').count()).toBe(0);
    await expect(barTitle(page)).toHaveText('Herramientas');
    await noCutText(page,'[data-tools-panel]');
    await expect(page.locator('.ccr-dashboard-footer footer').filter({visible:true})).toHaveCount(0);
    await page.screenshot({path:join(out,`panel-herramientas-${pro?'pro':'cliente'}-390.png`),fullPage:true});
    if(pro){
-    // Group: own screen, «← group» bar, no second header.
-    await page.locator('[data-tools-group-tile="sales"]').click();
-    await expect(page).toHaveURL(/tab=tools&grupo=sales$/);
-    await expect(barTitle(page)).toHaveText('Clientes y ventas');
-    await expect(page.locator('[data-tools-back]')).toBeHidden();
-    await expect(page.locator('[data-tools-group-heading]')).toBeHidden();
-    await noCutText(page,'[data-tools-panel]');
-    await page.screenshot({path:join(out,'panel-herramientas-ventas-390.png'),fullPage:true});
-    // Pro tool → the Pro space; Back returns to the group.
-    await page.locator('[data-tools-entry="customers"]').click();
+    // «Administrar mi negocio» → the Pro space (its sections live inside Pro); Back returns to the list.
+    await page.locator('[data-tools-pro-row]').click();
     await expect.poll(()=>new URL(page.url()).pathname,{timeout:30_000}).toBe('/dashboard/pro');
-    expect(search(page).get('tab')).toBe('pro_clients');
     await page.goBack();
-    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools&grupo=sales$/);
-    await expect(page.locator('[data-tools-group="sales"]')).toBeVisible();
-    // A professional keeps Cotizaciones as a panel section: it opens there and its arrow returns to the group.
-    await page.locator('[data-tools-entry="quotes"]').click();
+    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
+    await expect(page.locator('[data-tools-pro-row]')).toBeVisible();
+    // A professional keeps Cotizaciones as a panel section: it opens there and its arrow returns to the list.
+    await page.locator('[data-tools-entry="quotes-free"]').click();
     await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=quotes/);
     await back(page).click();
-    await expect(page).toHaveURL(/tab=tools&grupo=sales$/);
-    await expect(page.locator('[data-tools-group="sales"]')).toBeVisible();
-    // The bar's arrow goes back to the list.
-    await back(page).click();
     await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
+    await expect(page.locator('[data-tools-pro-row]')).toBeVisible();
    }
-   // Free group → CV (panel section) → arrow → the group, not the list.
-   await page.locator('[data-tools-group-tile="free"]').click();
-   await expect(barTitle(page)).toHaveText('Búsqueda de empleo');
-   if(!pro)expect(await page.locator('[data-tools-panel] a[href*="/dashboard/pro"]').count()).toBe(0);
-   await page.screenshot({path:join(out,`panel-herramientas-empleo-${pro?'pro':'cliente'}-390.png`),fullPage:true});
-   await page.locator('[data-tools-entry="cv"]').click();
+   // Free row CV (panel section) → arrow → the list it was opened from.
+   await page.locator('[data-tools-free] [data-tools-entry="cv"]').click();
    await expect(page).toHaveURL(/tab=cv/);
    // A new account gets a first CV opened in its editor: the first arrow closes the editor (existing behaviour).
    await back(page).click();
    if(search(page).get('tab')==='cv'){await expect(page.locator('[data-tools-group]')).toHaveCount(0);await back(page).click();}
-   await expect(page).toHaveURL(/tab=tools&grupo=free$/);
-   await expect(page.locator('[data-tools-group="free"]')).toBeVisible();
-   await back(page).click();
-   await expect(page).toHaveURL(/tab=tools$/);
+   // Usually history (the list); if the editor's own entry consumed it, the old fallback is the «Búsqueda de empleo» group.
+   await expect(page).toHaveURL(/tab=tools(&grupo=free)?$/);
+   if(search(page).get('grupo')==='free'){await expect(barTitle(page)).toHaveText('Búsqueda de empleo');await back(page).click();await expect(page).toHaveURL(/tab=tools$/);}
+   await expect(page.locator('[data-tools-free]')).toBeVisible();
    await back(page).click();
    await expect.poll(()=>search(page).get('tab')).not.toBe('tools');
    // Services first (owner 2026-12-02): the drawer Herramientas is the same accordion as the computer menu (Cotizaciones,
@@ -129,7 +137,9 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await page.goto(origin+'/');
    await page.getByRole('button',{name:/menú|menu/i}).first().click();
    await page.locator('[data-testid="menu-herramientas"]').filter({visible:true}).first().click();
-   await expect(page.locator('.ccr-menu-sub a[href$="/dashboard/profesional?tab=cv"]').filter({visible:true}).first()).toBeVisible();
+   // 2026-12-10 (owner, Pro on): the menu's «Herramientas» opens its own page (the panel section when signed in),
+   // no longer an unfolding list.
+   await expect(page).toHaveURL(/\/herramientas|[?&]tab=tools/);await expect(page.locator('[data-tools-free]')).toBeVisible();
   }finally{await cleanup();}
  });
 
@@ -197,10 +207,17 @@ test('desktop 1280: a group keeps its in-page back link and heading; the sidebar
   await page.screenshot({path:join(out,'panel-herramientas-empleo-1280.png')});
   await page.getByTestId('panel-tab-tools').filter({visible:true}).click();
   await expect(page).toHaveURL(/tab=tools$/);
-  await expect(page.locator('[data-tools-group-tile="free"]')).toBeVisible();
-  await page.locator('[data-tools-group-tile="free"]').click();
+  // 2026-12-11: the list is the free rows (a client: CV and letter), no group tiles and no Pro row.
+  await expect(page.locator('[data-tools-free] [data-tools-entry="cv"]')).toBeVisible();
+  await expect(page.locator('[data-tools-free] [data-tools-entry="letter"]')).toBeVisible();
+  await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
+  await expect(page.locator('[data-tools-pro-row]')).toHaveCount(0);
+  // The group is still reachable by its address (old links); its in-page back link returns to the list.
+  await page.goto(origin+'/dashboard/profesional?tab=tools&grupo=free',{timeout:120_000});
+  await expect(page.locator('[data-tools-group-heading]')).toHaveText('Búsqueda de empleo');
   await page.locator('[data-tools-back]').click();
   await expect(page).toHaveURL(/tab=tools$/);
+  await expect(page.locator('[data-tools-free] [data-tools-entry="cv"]')).toBeVisible();
  }finally{await cleanupDisposableAccount(actor);}
 });
 });

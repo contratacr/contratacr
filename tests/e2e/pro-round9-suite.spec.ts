@@ -48,7 +48,11 @@ for(const language of ['es','en'] as const)test(`Round 9: job route, header and 
   await expectNoHorizontalOverflow(page);await shot(page,`r9-job-route-files-${language}`,project);
   // (4) Phones: the 20 sections are one compact strip (not the whole first screen).
   const navBox=await nav.boundingBox(),viewport=page.viewportSize()!;
-  if(viewport.width<1024){expect(navBox!.height).toBeLessThan(90);await nav.getByRole('button',{name:tr('Extras y cambios','Changes'),exact:true}).click();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/changes$`));}
+  // 2026-12-11 (Pro on phones: no sideways strip): below 640 px a section keeps the other sections behind ONE compact
+  // «Sección del proyecto · <name> · Cambiar» button; opened, they are a two-column list that never scrolls sideways.
+  if(viewport.width<640){const picker=page.locator('[data-job-sections-toggle]').filter({visible:true}).first();await expect(picker).toContainText(tr('Sección del proyecto','Project section'));expect((await picker.boundingBox())!.height).toBeLessThan(90);expect(await nav.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);}
+  else if(viewport.width<1024)expect(navBox!.height).toBeLessThan(90);
+  if(viewport.width<1024){await nav.getByRole('button',{name:tr('Extras y cambios','Changes'),exact:true}).click();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/changes$`));}
   // (5) Deep link + reload keep the section; the back arrow leaves the job (a new document), browser Back returns.
   await gotoOK(page,`${prefix}/dashboard/pro/trabajo/${job}/schedule`);await expect(route).toBeVisible({timeout:90000});
   await expect(nav.getByRole('button',{name:tr('Cronograma','Schedule'),exact:true})).toHaveAttribute('aria-current','page');

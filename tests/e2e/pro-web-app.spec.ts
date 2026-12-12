@@ -42,8 +42,19 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
     // Below lg, in the mobile web (2026-12-11): no bar of its own nor the directory's; a section goes back one level with «←».
     if(size.width<1024){await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);await expect(page.locator('[data-directory-tabs]')).toHaveCount(0);await expect(page.locator('[data-pro-space-back]')).toBeVisible();}
     else await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);
-    // From 390 px the header is one row: the title (the logo on desktop), search and the bell.
-    if(size.width>=390){const brand=await page.locator(size.width<1024?'[data-independent-pro] header h1':'[data-independent-pro] header img').filter({visible:true}).first().boundingBox(),bell=await page.locator('[data-pro-notification-bell]').boundingBox();expect(Math.abs((bell!.y+bell!.height/2)-(brand!.y+brand!.height/2))).toBeLessThan(12);}
+    // Desktop: one header row with the logo and the bell. Phone (2026-12-11, Pro like «Mi panel»): a section's header is
+    // one row «← title» without the bell; the bell is only on Pro Inicio (?tab=pro_tools), in the same row as its title.
+    const middle=(b:{y:number;height:number}|null)=>b!.y+b!.height/2;
+    if(size.width>=1024){const brand=await page.locator('[data-independent-pro] header img').filter({visible:true}).first().boundingBox(),bell=await page.locator('[data-pro-notification-bell]').boundingBox();expect(Math.abs(middle(bell)-middle(brand))).toBeLessThan(12);}
+    else{
+     const title=page.locator('[data-pro-phone-header] h1');await expect(title).toHaveText(language==='en'?'Tasks':'Tareas');
+     await expect(page.locator('[data-pro-phone-header] [data-pro-notification-bell]')).toHaveCount(0);
+     expect(Math.abs(middle(await page.locator('[data-pro-space-back]').boundingBox())-middle(await title.boundingBox()))).toBeLessThan(12);
+     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tools');
+     await expect(title).toHaveText('ContrataCR Pro');await expectNoHorizontalOverflow(page);
+     const bell=page.locator('[data-pro-phone-header] [data-pro-notification-bell]');await expect(bell).toBeVisible();
+     expect(Math.abs(middle(await bell.boundingBox())-middle(await title.boundingBox()))).toBeLessThan(12);
+    }
     const box=await page.locator('[data-independent-pro] header').boundingBox();expect(box!.width).toBeLessThanOrEqual(size.width+1);
    }
   }
