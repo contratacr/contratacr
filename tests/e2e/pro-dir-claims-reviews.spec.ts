@@ -145,22 +145,42 @@ for(const language of ['es','en'] as const)test(`F5: reviews with account, and g
   // Links are refused by the shared review rules.
   const bad=await postJson(context,`/api/lugar/${slug}/resenas`,{actionId:uid(),rating:5,comment:'Vean https://ejemplo.com'});expect(bad.status).toBe(400);
  }finally{await cleanupDisposableAccount(user);}
- // Guest: refused until this device contacted the business through ContrataCR.
+ // Guest (2026-12-11, testing-notes 2026-12-10 «Reseñas sin crear cuenta (código por correo)» and «Reseñas: Google, Apple o
+ // correo»): the review is written first; «Enviar reseña» offers Google, Apple, «Usar mi correo» and «Iniciar sesión». With
+ // the e-mail, a device that never contacted the business gets the 6-digit code step (no more «contacte primero al
+ // negocio»); after a contact through ContrataCR, «Enviar código» publishes at once, as before, shown as «Nombre I.».
  const guest=await browser.newContext({baseURL:origin});const g=await guest.newPage();
+ // The code e-mail itself is Supabase's (signInWithOtp): answered here so no mail or account is created by this spec.
+ let otpSent=0;await g.route('**/auth/v1/otp*',route=>{otpSent++;return route.fulfill({status:200,contentType:'application/json',body:'{}'});});
  try{
   await gotoOK(g,`${prefix}/negocios/${slug}`);await openPlaceTab(g,'reviews');
   const gform=g.locator('[data-place-review-form][data-ready]');
   await gform.getByRole('button',{name:t('5 estrellas','5 stars'),exact:true}).click({timeout:45000});
   await gform.locator('textarea').fill(t('Buen servicio.','Good service.'));
-  await gform.locator('input[autocomplete="name"]').fill('Lucía Mora');
+  await expect(gform.locator('[data-review-first-name], [data-review-email]')).toHaveCount(0);// no name or e-mail asked yet
   await gform.getByRole('button',{name:t('Enviar reseña','Submit review')}).click();
-  await expect(gform).toContainText(t('contacte primero al negocio','first contact the business'));
+  const choice=gform.locator('[data-review-sign-in-choice]');
+  await expect(choice).toContainText(t('¿Cómo quiere publicar su reseña?','How would you like to post your review?'));
+  await expect(choice.locator('[data-review-log-in]')).toBeVisible();
+  await choice.locator('[data-review-use-email]').click();
+  await gform.locator('[data-review-first-name]').fill('Lucía');
+  await gform.locator('[data-review-last-name]').fill('Mora');
+  await gform.locator('[data-review-email]').fill(`resena-${tag}@example.com`);
+  await gform.getByRole('button',{name:t('Enviar código','Send code'),exact:true}).click();
+  const code=gform.locator('[data-review-code-step]');
+  await expect(code).toBeVisible();await expect(code).toContainText(`resena-${tag}@example.com`);
+  expect(otpSent).toBe(1);
+  // «Cambiar correo» returns to the card with everything still written; after a contact the same button publishes.
+  await code.locator('[data-review-code-change-email]').click();
+  await expect(gform.locator('[data-review-first-name]')).toHaveValue('Lucía');
   const contact=await postJson(g,`/api/lugar/${slug}/contacto`,{channel:'call'});expect(contact.status).toBe(200);
-  await gform.getByRole('button',{name:t('Enviar reseña','Submit review')}).click();
+  await gform.getByRole('button',{name:t('Enviar código','Send code'),exact:true}).click();
   await expect(gform).toContainText(t('¡Gracias por su reseña!','Thanks for your review!'));
+  expect(otpSent,'published without a code').toBe(1);
   await g.reload();await openPlaceTab(g,'reviews');
   await expect(g.locator('[data-place-review]')).toHaveCount(2);
   await expect(g.locator('[data-place-reviews]')).toContainText(t('Sin cuenta, contactó al negocio','No account, contacted the business'));
+  await expect(g.locator('[data-place-reviews]')).toContainText('Lucía M.');await expect(g.locator('[data-place-reviews]')).not.toContainText('Lucía Mora');
  }finally{await guest.close();}
  expect(errors()).toEqual([]);
 });

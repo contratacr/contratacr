@@ -48,7 +48,7 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
   await expect(a.locator('[data-place-menu-host="facebook"] [data-place-menu-external]')).toHaveText('See the menu on Facebook');
   await gotoOK(a,`/negocios/${bakery}`);await openPlaceTab(a,'offer');
   await expect(a.locator('[data-place-menu-fallback="instagram"] [data-place-menu-external]')).toHaveText('Ver menú en Instagram');
-  // Empty Fotos tab: «Sea el primero en agregar fotos» + «Agregar foto del menú»; the Menú tab only has the Google Maps link.
+  // The Menú section without a menu: «Ver menú en Google Maps» and «Agregar foto del menú».
   await gotoOK(a,`/negocios/${slug}`);await openPlaceTab(a,'offer');
   const fb=a.locator('[data-place-menu-fallback="maps"]');
   await expect(fb).toContainText('Este negocio aún no tiene su menú en ContrataCR');
@@ -57,10 +57,17 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
   await expect(fb.locator('[data-place-photo-add]')).toContainText('Agregar foto del menú');
   await expectNoCutText(fb);await expectNoHorizontalOverflow(a);await shot(a,'menu-ver-en-maps-390');
   await openPlaceTab(a,'photos');
+  // 2026-12-11 (testing-notes 2026-12-10 «Ver fotos en Google Maps» and «Botones de Menú y Fotos»): an empty «Fotos» says
+  // «Todavía no hay fotos…», then the link out (Google Maps, new tab) and ONE «Agregar fotos»; «Agregar foto del menú»
+  // lives only in «Menú» (checked above).
   const empty=a.locator('[data-place-photos-empty]');
-  await expect(empty).toContainText('Sea el primero en agregar fotos');
-  await expect(empty.locator('[data-place-photo-add]')).toHaveCount(2);
-  await expect(empty).toContainText('Agregar foto del menú');
+  await expect(empty).toContainText('Todavía no hay fotos. La primera ayuda a otras personas a decidir.');
+  const maps=empty.locator('[data-place-photos-maps]');
+  await expect(maps).toHaveText('Ver fotos en Google Maps');await expect(maps).toHaveAttribute('target','_blank');
+  expect(await maps.getAttribute('href')).toMatch(/^https:\/\/www\.google\.com\/maps\//);
+  await expect(empty.locator('[data-place-photo-add]')).toHaveCount(1);
+  await expect(empty.locator('[data-place-photo-add]')).toHaveText('Agregar fotos');
+  await expect(empty).not.toContainText('Agregar foto del menú');
   await expectNoCutText(empty);await expectNoHorizontalOverflow(a);await shot(a,'fotos-vacio-390');
   // A bank has no «Menú» category or CTA.
   await gotoOK(a,`/negocios/${bank}`);await openPlaceTab(a,'photos');
@@ -73,8 +80,9 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
   try{
    await login(c,customer);
    await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'photos');
-   // «Agregar foto del menú» opens the panel with Menú already chosen; the rights checkbox is required.
-   await p.locator('[data-place-photos-empty] [data-place-photo-open]').filter({hasText:'Agregar foto del menú'}).click();
+   // «Agregar foto del menú» (in «Menú», 2026-12-11) opens the panel with Menú already chosen; the rights checkbox is required.
+   await openPlaceTab(p,'offer');
+   await p.locator('[data-place-menu-fallback] [data-place-photo-open][data-ready]').filter({hasText:'Agregar foto del menú'}).click();
    let panel=p.locator('[data-place-photo-panel]').filter({visible:true});
    await expect(panel.locator('[data-place-photo-category-option="menu"]')).toBeChecked();
    await expect(panel.locator('[data-place-photo-category]')).toContainText('Comida y bebida');
@@ -86,7 +94,7 @@ test('customer photos + Ver menú fallback: category + rights → pending → ap
    await expect(p.locator('[data-place-photo-pending]').filter({visible:true})).toContainText('pendiente de revisión',{timeout:45000});
    // Second photo from the general button: a category must be chosen before uploading.
    await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'photos');
-   await p.locator('[data-place-photos-empty] [data-place-photo-open]').filter({hasText:'Agregar fotos'}).click();
+   await p.locator('[data-place-photos-empty] [data-place-photo-open][data-ready]').filter({hasText:'Agregar fotos'}).click();
    panel=p.locator('[data-place-photo-panel]').filter({visible:true});
    await panel.locator('[data-photo-input]').setInputFiles({name:'salon.jpg',mimeType:'image/jpeg',buffer:await jpeg('#e9c46a')});
    await panel.locator('[data-place-photo-rights] input').check();
@@ -186,23 +194,26 @@ test('«¿Sabe si este lugar…?»: one question at a time, never a known key; 3
  const user=await createDisposableAccount({prefix:'dir-attr'});
  const c=await browser.newContext({baseURL:origin,viewport:{width:360,height:780},extraHTTPHeaders:randomIp()});const p=await c.newPage();const errors=collectPageErrors(p);
  try{
-  // Without a session the card is there, its buttons lead to the login.
+  // 2026-12-11 (owner 2026-12-10, Google Maps model; place-page.tsx attrAsk): only a signed-in person is asked, since
+  // answering needs a session; without one the question is not shown at all.
   await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'info');
-  let card=p.locator('[data-place-attr-question][data-where="info"]');
+  await expect(p.locator('[data-place-info]')).toBeVisible();
+  await expect(p.locator('[data-place-attr-question]')).toHaveCount(0);
+  await login(c,user);
+  await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'info');
+  const card=p.locator('[data-place-attr-question][data-where="info"]');
   // reservations is already on the place (business/import value wins): the first question is delivery.
   await expect(card).toHaveAttribute('data-place-attr-question','delivery');
   await expect(card).toContainText('¿Sabe si este lugar tiene servicio a domicilio (exprés)?');
   await expectNoCutText(card);await expectNoHorizontalOverflow(p);await shot(p,'pregunta-info-360');
-  await login(c,user);
-  await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'info');
-  card=p.locator('[data-place-attr-question][data-where="info"]');
   await card.locator('[data-attr-answer="yes"]').click();
   await expect(card.locator('[data-place-attr-thanks]')).toBeVisible();
   await expect(card).toHaveAttribute('data-place-attr-question','takeaway');
   // Third matching answer → confirmed: «Servicio a domicilio» with «Según clientes»; never asked again.
   await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'info');
-  const row=p.locator('[data-place-amenity="community:delivery"]');
-  await expect(row).toContainText('Servicio a domicilio');await expect(row.locator('[data-place-amenity-community]')).toHaveText('Según clientes');
+  // 2026-12-11: «Comodidades» inside «Información», drawn with the shared highlights grid; the note «Según clientes» under it.
+  const row=p.locator('[data-place-info] [data-place-amenities] [data-highlight="community:delivery"]');
+  await expect(row).toContainText('Servicio a domicilio');await expect(row).toContainText('Según clientes');
   await expect(p.locator('[data-place-attr-question="delivery"]')).toHaveCount(0);
   await expectNoCutText(p.locator('#comodidades'));await shot(p,'segun-clientes-360');
   const rows=(await db.from('dir_place_attribute_answers').select('key,answer').eq('place_id',placeId).eq('user_id',user.id)).data;

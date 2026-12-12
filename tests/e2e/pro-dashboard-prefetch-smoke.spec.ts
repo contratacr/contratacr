@@ -30,9 +30,11 @@ for(const provider of [false,true])test(`Visible dashboard prefetch and soft nav
   expect(await page.evaluate(()=>(window as Window&{__prefetchSmoke?:string}).__prefetchSmoke)).toBe('same-document');await expectHealthyPage(page);
   if(provider){// Quotes live under the «Tools» hub (the sidebar has no quotes tab of its own).
    await page.getByTestId('panel-tab-tools').filter({visible:true}).click();
-   // Pro on (2026-11-27): Herramientas lists five groups; Cotizaciones is in «Clientes y ventas» and stays a panel section for a professional.
-   await expect(page.locator('[data-tools-group-tile="sales"], [data-testid="herramienta-quotes"]').first()).toBeVisible();
-   if(await page.locator('[data-tools-group-tile="sales"]').count()){await page.locator('[data-tools-group-tile="sales"]').click();await page.locator('[data-tools-entry="quotes"]').click();}else await page.getByTestId('herramienta-quotes').click();await expect(page).toHaveURL(/tab=quotes/);await expect(page.getByText('No quotes yet',{exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as Window&{__prefetchSmoke?:string}).__prefetchSmoke)).toBe('same-document');await expectHealthyPage(page);}
+   // 2026-12-11 («Herramientas en el panel»): Herramientas is ONE list (no group tiles); Cotizaciones is its first free row
+   // and stays a panel section for a professional.
+   const quotesRow=page.locator('[data-tools-free] [data-tools-entry="quotes-free"]');
+   await expect(quotesRow).toBeVisible();await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
+   await quotesRow.click();await expect(page).toHaveURL(/tab=quotes/);await expect(page.getByText('No quotes yet',{exact:true})).toBeVisible();expect(await page.evaluate(()=>(window as Window&{__prefetchSmoke?:string}).__prefetchSmoke)).toBe('same-document');await expectHealthyPage(page);}
   expect(writes).toEqual([]);expect(await business()).toEqual(before);await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(provider?'prefetch-non-pro-provider.png':'prefetch-client.png'),fullPage:true});expect(errors).toEqual([]);
  }catch(error){bodyError=error;await page.screenshot({path:info.outputPath('failure-before-cleanup.png'),fullPage:true}).catch(()=>{});throw error;}finally{await page.goto('about:blank').catch(()=>{});try{await cleanupDisposableAccount(actor);}catch(cleanupError){throw new AggregateError(bodyError?[bodyError,cleanupError]:[cleanupError],'Dashboard smoke cleanup failed',{cause:bodyError});}}
 });

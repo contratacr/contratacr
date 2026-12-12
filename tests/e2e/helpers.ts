@@ -529,7 +529,8 @@ export async function apiJson<T = unknown>(
  */
 let directoryFlag: Promise<boolean> | undefined;
 export function directoryEnabled(request: APIRequestContext) {
-  directoryFlag ??= request.get("/categorias", { maxRedirects: 0 }).then(response => response.status() === 200);
+  // /categorias redirects to /servicios with the directory on or off (2026-12-02); a section page exists only when on.
+  directoryFlag ??= request.get("/restaurantes", { maxRedirects: 0 }).then(response => response.status() === 200);
   return directoryFlag;
 }
 

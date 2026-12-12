@@ -10,7 +10,7 @@ import {randomIp} from './pro-dir-features-fixture';
 // section (shown in «Comodidades y más», CAS, only the section's keys); a new table reservation is an in-app notice for
 // the business (push suppressed); «Mi negocio › Fotos» uploads a real photo (published at once), removes the business's
 // own photo, and only reports a customer's photo; anyone reports a photo from the lightbox; the public review guidelines
-// page; «Mensajes con negocios» in «Yo» and in «Mi panel». Owner of /dashboard/negocio/fotos and /pautas-de-resenas.
+// page; business conversations inside the single «Mensajes» (2026-12-11). Owner of /dashboard/negocio/fotos and /pautas-de-resenas.
 test.afterEach(()=>hideSeededPlaces());
 const jpeg=(color:string)=>sharp({create:{width:1200,height:900,channels:3,background:color}}).jpeg().toBuffer();
 const crDay=(plus:number)=>new Date(Date.now()+plus*86400000).toLocaleDateString('en-CA',{timeZone:'America/Costa_Rica'});
@@ -50,10 +50,13 @@ for(const language of ['es','en'] as const)test(`Mi negocio extras: amenities, r
   await expectNoHorizontalOverflow(page);
   const guest=await browser.newContext({baseURL:origin,extraHTTPHeaders:randomIp()});const g=await guest.newPage();
   await gotoOK(g,`${prefix}/negocios/${slug}`);await openPlaceTab(g,'info');
-  const amen=g.locator('[data-place-amenities]');
-  await expect(amen.locator('[data-place-amenity="wifi"]')).toContainText(t('Wifi','Wi-Fi'));
-  await expect(amen.locator('[data-place-amenity="terrace"]')).toContainText(t('Terraza o mesas afuera','Outdoor seating'));
-  await expect(amen.locator('[data-place-amenity="pay:sinpe"]')).toContainText('SINPE');
+  // 2026-12-11 (testing-notes 2026-12-10 «Comodidades dentro de Información»): «Comodidades» is a block of «Información»
+  // after the hours, drawn with the shared highlights grid (one [data-highlight=<key>] per amenity).
+  const amen=g.locator('[data-place-info] [data-place-amenities]');
+  await expect(amen.getByRole('heading',{name:t('Comodidades','Amenities'),exact:true})).toBeVisible();
+  await expect(amen.locator('[data-highlight="wifi"]')).toContainText(t('Wifi','Wi-Fi'));
+  await expect(amen.locator('[data-highlight="terrace"]')).toContainText(t('Terraza o mesas afuera','Outdoor seating'));
+  await expect(amen.locator('[data-highlight="pay:sinpe"]')).toContainText('SINPE');
 
   // Y40: a reservation is an in-app notice for the business (push suppressed).
   const slots=[0,1,2,3,4,5,6].map(weekday=>({weekday,time:'19:00',capacity:10}));
@@ -120,15 +123,24 @@ for(const language of ['es','en'] as const)test(`Mi negocio extras: amenities, r
   await expect(g.locator('[data-guideline-section]')).toHaveCount(4);
   await expectNoHorizontalOverflow(g);await guest.close();
 
-  // «Mensajes con negocios» from «Yo» and in «Mi panel».
+  // 2026-12-11 (testing-notes «Un solo «Mensajes»»): conversations with businesses live inside /mensajes, mixed with the
+  // chats with professionals; «Yo» and «Mi panel» no longer have «Mensajes con negocios», and the old address
+  // ?tab=mis_mensajes opens /mensajes. This customer has no business conversation yet: no business row there.
   const cp=await cc.newPage();
   await gotoOK(cp,`${prefix}/yo`);
-  const row=cp.locator('a[href$="/dashboard/profesional?tab=mis_mensajes"]');await expect(row).toContainText(t('Mensajes con negocios','Messages with businesses'));
+  await expect(cp.locator('a[href$="/dashboard/profesional?tab=mis_mensajes"]')).toHaveCount(0);
+  await expect(cp.getByText(t('Mensajes con negocios','Messages with businesses'))).toHaveCount(0);
+  const row=cp.locator(`a[href="${prefix}/mensajes"]`).filter({hasText:t('Mensajes','Messages')}).filter({visible:true}).first();
+  await expect(row).toBeVisible({timeout:45000});
   await row.click();
-  await expect(cp.locator('[data-panel-my-messages]')).toBeVisible({timeout:45000});
-  await expect(cp.locator('[data-panel-my-messages] [data-place-threads-empty]')).toBeVisible({timeout:30000});
+  await expect(cp).toHaveURL(new RegExp(`${prefix}/mensajes(\\?|$)`),{timeout:45000});
+  await expect(cp.locator('[data-place-inbox-row]')).toHaveCount(0);
+  await gotoOK(cp,`${prefix}/dashboard/profesional?tab=mis_mensajes`);
+  await expect(cp).toHaveURL(new RegExp(`${prefix}/mensajes(\\?|$)`),{timeout:45000});
   await gotoOK(cp,`${prefix}/dashboard/profesional`);
-  await expect(cp.locator('[data-testid="panel-tab-mis_mensajes"]').filter({visible:true})).toContainText(t('Mensajes con negocios','Messages with businesses'),{timeout:45000});
+  // Computers list the panel sections in the sidebar (phones open the panel home): wait for it before checking the absence.
+  if((cp.viewportSize()?.width??1366)>=1024)await expect(cp.getByTestId('panel-tab-sent_projects').filter({visible:true})).toBeVisible({timeout:45000});
+  await expect(cp.locator('[data-testid="panel-tab-mis_mensajes"]')).toHaveCount(0);
   await cc.close();
   expect(errors()).toEqual([]);
  }finally{

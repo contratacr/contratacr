@@ -68,11 +68,13 @@ for(const language of ['es','en'] as const)test(`offers and check-in [${language
   expect((await db.from('dir_place_checkins').select('id').eq('place_id',placeId).eq('user_id',customer.id)).data!.length).toBe(1);
   await expect.poll(async()=>{const l=await cc.request.get(`${origin}/api/listas?slug=${slug}`);const j=await l.json();return (j.items as {name:string;hasPlace:boolean|null}[]).find(x=>x.name==='He estado')?.hasPlace??false;},{timeout:20000}).toBe(true);
   await cp.reload();await openPlaceTab(cp,'info');await expect(cp.locator('[data-place-checkin-done]')).toBeVisible({timeout:30000});
-  // Far away → not verified (another place, the location is 5 km off).
+  // 2026-12-11 (testing-notes 2026-12-10 «Check-in solo donde sirve»): a place without a «al hacer check-in» offer shows no
+  // check-in box at all, signed in or not. Far away → not verified is still checked there, through the same API the box uses
+  // (the location is 5 km off).
   await gotoOK(cp,`${prefix}/negocios/${other}`);await openPlaceTab(cp,'info');
-  await cc.setGeolocation({latitude:lat+0.05,longitude:lng});
-  const box2=cp.locator('[data-place-checkin][data-ready]');await box2.locator('[data-place-checkin-location]').check();await box2.locator('[data-place-checkin-button]').click();
-  await expect(box2.locator('[data-place-checkin-done="unverified"]')).toBeVisible({timeout:30000});
+  await expect(cp.locator('[data-place-info]')).toBeVisible();await expect(cp.locator('[data-place-checkin]')).toHaveCount(0);
+  const far=await postJson(cc,`/api/lugar/${other}/checkin`,{lat:lat+0.05,lng});
+  expect(far.status).toBe(200);expect(far.body?.verified).toBe(false);
   expect(cErrors()).toEqual([]);
 
   // Ending the everyday offer removes it from the page.

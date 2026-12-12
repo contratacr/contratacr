@@ -46,7 +46,8 @@ for(const language of ['es','en'] as const)test(`F2 extras: OSM hours note, webs
  await gotoOK(page,`${prefix}/negocios/${openNow}`);
  await expect(page.locator('[data-place-open-status="open"]')).toContainText(t('Abierto ahora · cierra a las ','Open now · closes at '));
  await gotoOK(page,`${prefix}/negocios/${closed}`);
- await expect(page.locator('[data-place-open-status="closed"]')).toContainText(en?/Closed · opens (today|tomorrow) at \d\d:\d\d/:/Cerrado · abre (hoy|mañana) a las \d\d:\d\d/);
+ // 2026-12-11 (testing-notes «Horas en formato 12 horas»): «8 am», «5 pm», with minutes only when not on the hour («2:24 am»).
+ await expect(page.locator('[data-place-open-status="closed"]')).toContainText(en?/Closed · opens (today|tomorrow) at \d{1,2}(:\d\d)? (am|pm)\b/:/Cerrado · abre (hoy|mañana) a las \d{1,2}(:\d\d)? (am|pm)\b/);
  await gotoOK(page,`${prefix}/negocios/${owner}`);
  await openPlaceTab(page,'info');
  await expect(page.locator('section[aria-labelledby="place-hours"]')).not.toContainText(t('Confirme el horario','Please confirm the hours'));// 2026-11-19: moved to the Terms (13.1)

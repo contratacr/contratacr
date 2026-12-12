@@ -7,7 +7,7 @@ import {openPlaceTab,claimByEmail,dirDb,hideSeededPlaces,label,postJson,seedPlac
 // Yelp parity Y20/Y21/Y33 (migration 581): a signed-in person writes to a claimed business and asks for a quote that
 // also goes to another business THEY tick (same section, nearest first, none ticked by default, an unclaimed place is
 // never offered); each business sees only its own conversation in «Mi negocio › Mensajes» and replies; the person reads
-// it in «Mis mensajes»; the business writes once in private to the author of a review. In-app notices only (push
+// it in the single «Mensajes» inbox (2026-12-11); the business writes once in private to the author of a review. In-app notices only (push
 // suppressed). Idempotent sends, links and offensive text refused, strangers refused. Owner of /dashboard/negocio/
 // mensajes, /mis-mensajes, /api/lugar/[slug]/mensajes, /api/mis-mensajes and /api/negocio/mensajes.
 test.afterEach(()=>hideSeededPlaces());
@@ -96,21 +96,31 @@ for(const language of ['es','en'] as const)test(`messages and quote requests bet
   expect((await bc.request.get(`/api/mis-mensajes?conversacion=${threadId}`)).status()).toBe(403);
   expect((await postJson(bc,'/api/mis-mensajes',{actionId:uid(),threadId,body:'Hola'})).status).toBe(403);
 
-  // The customer reads the reply in «Mis mensajes» (notice link) and answers.
+  // The customer reads the reply and answers. 2026-12-11 (testing-notes «Un solo «Mensajes»»): business conversations live in
+  // the single inbox /mensajes, mixed with the chats; the notice link /mis-mensajes?conversacion=<id> lands there on the
+  // same conversation; opening one replaces the address (no history step) and «← Mensajes» returns to the list.
   const linkC=(await noticeFor(db,customer.id,'dir_message_received',1))[0]!.link;expect(linkC).toBe(`/mis-mensajes?conversacion=${threadId}`);
-  await gotoOK(cp,`${prefix}/mis-mensajes`);
-  await expect(cp.locator('[data-place-threads="3"]')).toBeVisible({timeout:30000});
-  await expect(cp.locator(`[data-place-thread-row="${threadId}"]`)).toHaveAttribute('data-unread','true');
-  await cp.locator(`[data-place-thread-row="${threadId}"]`).click();
-  const mine=cp.locator(`[data-place-thread="${threadId}"][data-place-thread-side="customer"]`);await expect(mine).toBeVisible();
+  await gotoOK(cp,`${prefix}/mensajes`);
+  const rows=cp.locator('[data-place-inbox-row]').filter({visible:true});
+  await expect(rows).toHaveCount(3,{timeout:30000});
+  const rowC=cp.locator(`[data-place-inbox-row="${threadId}"]`);
+  await expect(rowC).toHaveAttribute('data-unread','true');
+  await rowC.click();
+  await expect(cp).toHaveURL(new RegExp(`/mensajes\\?conversacion=${threadId}$`));
+  const mine=cp.locator(`[data-place-inbox-thread] [data-place-thread="${threadId}"][data-place-thread-side="customer"]`);await expect(mine).toBeVisible({timeout:30000});
   await expect(mine.locator('[data-place-message="business"]')).toContainText(t('de 8:00 a 14:00','from 8:00 to 14:00'));
   await mine.getByLabel(t('Su respuesta','Your reply')).fill(t('Perfecto, gracias.','Great, thanks.'));
   await mine.getByRole('button',{name:t('Enviar','Send')}).click();
   await expect(mine.locator('[data-place-message="customer"]')).toHaveCount(2);
-  // Back to the list (history step), then the conversation is read.
-  await cp.goBack();await expect(cp.locator(`[data-place-thread-row="${threadId}"]`)).toBeVisible();
-  await expect(cp.locator(`[data-place-thread-row="${threadId}"]`)).not.toHaveAttribute('data-unread','true');
+  // «← Mensajes» back to the list; the conversation is read.
+  await mine.locator('[data-place-thread-back]').click();
+  await expect(rowC).toBeVisible();
+  await expect(rowC).not.toHaveAttribute('data-unread','true');
   await expectNoHorizontalOverflow(cp);
+  // The old notice link opens the same conversation inside /mensajes.
+  await gotoOK(cp,`${prefix}${linkC}`);
+  await expect(cp).toHaveURL(new RegExp(`/mensajes\\?conversacion=${threadId}$`));
+  await expect(cp.locator(`[data-place-inbox-thread] [data-place-thread="${threadId}"]`)).toBeVisible({timeout:30000});
   await noticeFor(db,ownerA.id,'dir_message_received',2);
 
   // Private message to the author of a review, once until they answer.
@@ -127,10 +137,10 @@ for(const language of ['es','en'] as const)test(`messages and quote requests bet
   const reviewThread=(await db.from('dir_place_threads').select('id,kind,created_by').eq('review_id',reviewId).single()).data!;
   expect([reviewThread.kind,reviewThread.created_by]).toEqual(['review','business']);
   expect((await postJson(bc,'/api/negocio/mensajes',{actionId:uid(),reviewId,body:'No soy el negocio'})).status).toBe(403);
-  await gotoOK(cp,`${prefix}/mis-mensajes?conversacion=${reviewThread.id}`);
-  await expect(cp.locator(`[data-place-thread="${reviewThread.id}"] [data-place-thread-review]`)).toContainText(t('la atención lenta','service was slow'));
+  await gotoOK(cp,`${prefix}/mensajes?conversacion=${reviewThread.id}`);
+  await expect(cp.locator(`[data-place-inbox-thread] [data-place-thread="${reviewThread.id}"] [data-place-thread-review]`)).toContainText(t('la atención lenta','service was slow'));
 
-  // Signed out, «Mis mensajes» goes to sign in; the API answers 401.
+  // Signed out, the old «Mis mensajes» address (now /mensajes) goes to sign in; the API answers 401.
   {const guest=await browser.newContext({baseURL:origin});const g=await guest.newPage();await g.goto(`${prefix}/mis-mensajes`);await expect(g).toHaveURL(/\/login\?redirect=/);
    expect((await guest.request.get('/api/mis-mensajes')).status()).toBe(401);await guest.close();}
   expect(errors()).toEqual([]);expect(cpErrors()).toEqual([]);

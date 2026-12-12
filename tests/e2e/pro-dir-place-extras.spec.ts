@@ -17,12 +17,16 @@ for(const language of ['es','en'] as const)test(`place page extras: similar busi
  await seedPlace(db,{slug:c,vertical:'restaurant',name:`Soda Similar C ${tag}`,lat:10.621,lng:-85.44},{publish:false});
  const errors=collectPageErrors(page);
  await gotoOK(page,`${prefix}/negocios/${a}`);
- const similar=page.locator('[data-similar-places]');await expect(similar).toBeVisible({timeout:30000});
+ // 2026-12-11: two runs briefly found a second, hidden copy of this section (not reachable by role; probably the
+ // streamed Suspense content before it is swapped in), so only the shown one is read.
+ const similar=page.locator('[data-similar-places]').filter({visible:true});await expect(similar).toBeVisible({timeout:30000});
  await expect(similar.locator(`[data-similar-place="${b}"]`)).toHaveAttribute('href',`${prefix}/negocios/${b}`);
  await expect(similar.locator(`[data-similar-place="${a}"]`)).toHaveCount(0);
  await expect(similar.locator(`[data-similar-place="${c}"]`)).toHaveCount(0);
  await expect(similar.locator(`[data-similar-place="${b}"]`)).toContainText(`Soda Similar B ${tag}`);
- await expect(similar).toContainText(t('Negocios similares cerca','Similar businesses nearby'));
+ // Owner 2026-12-10: titled after the section («Restaurantes similares», like «Profesionales similares»), not the generic
+ // «Negocios similares cerca» (negocios/[slug]/page.tsx similarTitle).
+ await expect(similar.getByRole('heading',{level:2})).toHaveText(t('Restaurantes similares','Similar restaurants'));
  // «Compartir»: inline from lg (computers); on phones it lives in the «…» menu of the bar.
  if((page.viewportSize()?.width??1366)>=1024){
   await page.locator('[data-place-header] [data-share-button]').click();

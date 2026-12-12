@@ -1,4 +1,5 @@
 import {test,expect,type Page} from 'playwright/test';
+import {readFileSync} from 'node:fs';
 import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
 import {local,login,origin} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
@@ -10,6 +11,10 @@ import {openPlaceTab,dirDb,hideSeededPlaces,label,postJson,seedPlace,uid} from '
 // signed-in person per review, toggled on/off and kept across reloads; never on one's own review (403 vote_own);
 // signed out the button leads to sign in. Owner of /api/lugar/[slug]/resenas/votos and /api/reviews/votos.
 test.afterEach(()=>hideSeededPlaces());
+// 2026-12-11 (owner 2026-12-10 «demasiada cosa», testing-notes «Reseñas … Se ocultaron ordenar, buscar en reseñas, filtro
+// por estrellas, «Útil» y las reacciones (REVIEW_EXTRAS)»): with the switch off, the pages show no sort and no «Útil»
+// button, and these tests check that plus the vote and sort APIs, which stay. With it back on, the full UI flow runs.
+const EXTRAS=/export const REVIEW_EXTRAS = true\b/.test(readFileSync('src/components/professionals/review-section.tsx','utf8'));
 
 const order=(page:Page)=>page.locator('[data-review-list] [data-review-helpful]').evaluateAll(els=>els.map(e=>e.getAttribute('data-review-helpful')??''));
 const button=(page:Page,id:string)=>page.locator(`[data-review-list] [data-review-helpful="${id}"]`);
@@ -44,6 +49,29 @@ for(const language of ['es','en'] as const)test(`Y12/Y13: place reviews sort and
   const own=await submit(voter.id,4,'Buen lugar para almorzar.','Cuenta Votante');
   await login(context,voter);
   await gotoOK(page,`${prefix}/negocios/${slug}`);await openPlaceTab(page,'reviews');
+  if(!EXTRAS){
+   // Newest first, as in production; no sort control, no «Útil».
+   await expect.poll(()=>page.locator('[data-review-list] [data-place-review]').evaluateAll(els=>els.map(e=>e.getAttribute('data-place-review'))),{timeout:45000}).toEqual([own,worst,best]);
+   await expect(page.locator('[data-review-sort], [data-review-helpful], [data-review-actions]')).toHaveCount(0);
+   await expectNoHorizontalOverflow(page);
+   const mine=await postJson(context,`/api/lugar/${slug}/resenas/votos`,{reviewId:own,helpful:true});
+   expect([mine.status,mine.body?.reason]).toEqual([403,'vote_own']);
+   const vote=await postJson(context,`/api/lugar/${slug}/resenas/votos`,{reviewId:worst,helpful:true});
+   expect([vote.status,vote.body?.helpful,vote.body?.votedByMe]).toEqual([200,1,true]);
+   const again=await postJson(context,`/api/lugar/${slug}/resenas/votos`,{reviewId:worst,helpful:true});
+   expect([again.status,again.body?.helpful,again.body?.votedByMe]).toEqual([200,1,true]);
+   const off=await postJson(context,`/api/lugar/${slug}/resenas/votos`,{reviewId:worst,helpful:false});
+   expect([off.status,off.body?.helpful,off.body?.votedByMe]).toEqual([200,0,false]);
+   expect((await db.from('dir_review_helpful_votes').select('active').eq('review_id',worst)).data).toEqual([{active:false}]);
+   for(const orden of ['recientes','mejor','peor','utiles'])expect((await context.request.get(`${origin}/api/lugar/${slug}/resenas?orden=${orden}`)).status(),orden).toBe(200);
+   expect((await postJson(context,`/api/lugar/${slug}/resenas/votos`,{reviewId:'x',helpful:true})).status).toBe(400);
+   expect((await context.request.get(`${origin}/api/lugar/${slug}/resenas?orden=otro`)).status()).toBe(400);
+   const guest=await browser.newContext({baseURL:origin});
+   try{const anon=await postJson(guest,`/api/lugar/${slug}/resenas/votos`,{reviewId:best,helpful:true});expect([anon.status,anon.body?.reason]).toEqual([401,'vote_login']);}
+   finally{await guest.close();}
+   expect(errors()).toEqual([]);
+   return;
+  }
   await expect(page.locator('[data-review-list] [data-review-helpful][data-ready]')).toHaveCount(3,{timeout:45000});
   await expectSortLabels(page,en);
   expect(await order(page)).toEqual([own,worst,best]);
@@ -105,6 +133,24 @@ for(const language of ['es','en'] as const)test(`Y12/Y13: professional profile r
   const own=await insert({client_id:voter.id,rating:4,comment:'Buen trabajo en general.',created_at:day(2)});
   await login(context,voter);
   await gotoOK(page,`${prefix}/profesionales/${slug}?tab=resenas`);
+  if(!EXTRAS){
+   const list=page.locator('[data-review-list]');
+   for(const c of ['Excelente trabajo y muy puntual.','No terminó a tiempo.','Buen trabajo en general.'])await expect(list.getByText(c,{exact:true})).toBeVisible({timeout:45000});
+   await expect(page.locator('[data-review-sort], [data-review-helpful]')).toHaveCount(0);
+   await expectNoHorizontalOverflow(page);
+   const mine=await postJson(context,'/api/reviews/votos',{reviewId:own,helpful:true});
+   expect([mine.status,mine.body?.reason]).toEqual([403,'vote_own']);
+   expect((await postJson(context,'/api/reviews/votos',{reviewId:worst,helpful:true})).status).toBe(200);
+   expect((await postJson(context,'/api/reviews/votos',{reviewId:worst,helpful:false})).status).toBe(200);
+   const oc=await browser.newContext({baseURL:origin});
+   try{await login(oc,owner);const self=await postJson(oc,'/api/reviews/votos',{reviewId:best,helpful:true});expect([self.status,self.body?.reason]).toEqual([403,'vote_self']);}
+   finally{await oc.close();}
+   const guest=await browser.newContext({baseURL:origin});
+   try{const anon=await postJson(guest,'/api/reviews/votos',{reviewId:best,helpful:true});expect([anon.status,anon.body?.reason]).toEqual([401,'vote_login']);}
+   finally{await guest.close();}
+   expect(errors()).toEqual([]);
+   return;
+  }
   await expect(page.locator('[data-review-list] [data-review-helpful][data-ready]')).toHaveCount(3,{timeout:45000});
   await expectSortLabels(page,en);
   // "Más recientes" keeps the list exactly as the profile loads it.
