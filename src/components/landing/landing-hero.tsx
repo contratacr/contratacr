@@ -636,6 +636,11 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
     | { kind: "address"; provinceId?: string; cantonId?: string; lat?: number; lng?: number }
     | { kind: "nearMe"; lat: number; lng: number };
   function runSearch(serviceOverride?: SearchSuggestion, locationOverride?: LocOverride) {
+    // Owner 2026-12-12: an empty search (no service, no place) stays on the field with its suggestions instead of listing everything.
+    if (!serviceOverride && !locationOverride && !serviceSel && !service.trim() && !location.trim() && !nearMeRef.current) {
+      enfocarVisible(servicioInputRef, servicioMobileRef);
+      return;
+    }
     const params = new URLSearchParams();
     // `serviceOverride` (from Enter) resolves a partial term to the best service
     // suggestion. Otherwise we infer the service from the typed text or send q.

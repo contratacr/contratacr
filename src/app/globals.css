@@ -2721,10 +2721,6 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
 }
 
 
-/* Los mejor calificados (portada con directorio): fila con flechas (scroll-row.tsx), los 10 primeros. */
-.best-rated-card { display: flex; height: 100%; flex-direction: column; overflow: hidden; border-radius: 1rem; border: 1px solid #e5e9ee; background: #fff; }
-.best-rated-photo { aspect-ratio: 1 / 1; width: 100%; object-fit: cover; background: #eef6fa; }
-
 /* A profile's section bar pinned under the app bar (spy-tabs.tsx, owner 2026-12-10): one block, one line — the header
    drops its own bottom line and scroll shadow while the bar is stuck. */
 html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !important; box-shadow: none !important; }

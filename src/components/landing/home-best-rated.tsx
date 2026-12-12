@@ -1,4 +1,4 @@
-import { Star } from "lucide-react";
+import { MapPin, Star } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ScrollRow } from "@/components/landing/scroll-row";
@@ -77,20 +77,21 @@ export async function HomeBestRated() {
   // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <ScrollRow title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+      <ScrollRow center title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
         {items.map((i) => (
-          <li key={i.key} className="w-[168px] shrink-0 snap-start sm:w-[190px]">
-            <Link href={i.href} prefetch={false} data-home-best-rated-item className="best-rated-card">
-              {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
-              <img src={i.photo} alt="" width={176} height={176} loading="eager" decoding="async" draggable={false} className="best-rated-photo" />
-              <span className="flex flex-1 flex-col gap-0.5 p-2.5">
-                <span className="break-words text-[14px] font-extrabold leading-tight text-[#162543]">{i.name}</span>
-                <span className="flex flex-wrap items-center gap-1 text-[12px]">
-                  <Star className="h-3.5 w-3.5 fill-[#f59e0b] text-[#f59e0b]" aria-hidden />
-                  <span className="font-bold text-[#162543]">{i.avg.toFixed(1)}</span>
-                  <span className="text-[#6b7a8f]">({i.count} {t(i.count === 1 ? "review" : "reviews")})</span>
-                </span>
-                <span className="text-[11.5px] leading-snug text-[#6b7a8f]">{[i.category, i.area].filter(Boolean).join(" · ")}</span>
+          <li key={i.key} className="w-[72%] max-w-[260px] shrink-0 snap-start">
+            {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
+            <Link href={i.href} prefetch={false} data-home-best-rated-item
+              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+              <span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
+                <img src={i.photo} alt="" loading="eager" decoding="async" draggable={false} className="h-full w-full object-cover" />
+              </span>
+              <span className="flex flex-col gap-1 p-3.5">
+                <span className="break-words text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{i.name}</span>
+                <span className="flex items-center gap-1 text-[12.5px] text-[#68778d]"><Star aria-hidden className="h-3.5 w-3.5 fill-[#ff9b32] text-[#ff9b32]" /><span className="font-bold text-[#162543]">{i.avg.toFixed(1)}</span>({i.count} {t(i.count === 1 ? "review" : "reviews")})</span>
+                {i.category && <span className="text-[12.5px] font-semibold text-[#6b7280]">{i.category}</span>}
+                {i.area && <span className="flex min-w-0 items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden className="h-3.5 w-3.5 shrink-0" /><span>{i.area}</span></span>}
               </span>
             </Link>
           </li>

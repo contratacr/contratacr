@@ -1445,6 +1445,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     } = {},
   ) {
     const svc = repairVisibleText(overrides.servicio ?? searchQuery).trim();
+    // Owner 2026-12-12: an empty search (no service, no place) does not dump «everything»; it stays on the field with its
+    // suggestions open, so the person picks what they need.
+    const sinNada = !svc && !overrides.categoria && !("location" in overrides) && !overrides.coords && !navLocation.trim();
+    if (sinNada) { setSearchFocused(true); return; }
     if (nativeSearchOpen) irSinParpadeo();
     const params = new URLSearchParams();
     const categoriaElegida = "categoria" in overrides ? overrides.categoria : searchCategoryId;

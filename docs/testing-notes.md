@@ -2008,3 +2008,5 @@ Solo computadora (1024 px o más). En el teléfono las tarjetas quedan igual que
 - Profesionales: no hay fragmento de reseña porque la búsqueda no trae el texto de las reseñas. Se muestra solo cuando el dato exista.
 - Revisar: 1024, 1280 y 1440 px con el mapa abierto, y que el nombre no se corte (sin «…»). En 390 px, comparar con el teléfono de antes: debe verse igual.
 - Portada «Mejor calificados»: ya no es una cinta que avanza sola. Son los 10 primeros en una fila con flechas «‹ ›» junto al título (deslizar en el teléfono). Sin «Ver más» (llevaba a Categorías, no a una lista de mejor calificados). Los nombres ya no se cortan.
+- Búsqueda vacía (sin servicio ni lugar) desde la portada o la barra de arriba: ya no abre una lista de todo; se queda en el campo con las sugerencias abiertas. Con solo un lugar escrito sí busca en ese lugar.
+- «Mejor calificados» usa la misma tarjeta que «Profesionales similares» y «negocios cerca»: foto 16:10 arriba, nombre, estrellas, categoría y lugar; mismo ancho en las dos filas.
