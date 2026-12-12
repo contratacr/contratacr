@@ -23,8 +23,15 @@ const comparable=cleanCache(async():Promise<boolean>=>{
  const {data,error}=await createAdminClient({timeoutMs:1500}).rpc('public_price_overview',{p_vertical:null,p_category:null,p_limit:1});
  if(error){console.error('[precios] availability failed',(error as {code?:string}).code);throw new Error('public_price_overview');}
  // Products come ordered by number of stores: there is something to compare once the first one has two.
- return ((data as {items?:{offers:number}[]}|null)?.items?.[0]?.offers??0)>=2;
-},['price-comparable-v1'],{revalidate:600});
+ if(((data as {items?:{offers:number}[]}|null)?.items?.[0]?.offers??0)>=2)return true;
+ // Or a catalogued product priced today by two online stores (price_offers_current: one row per item × store).
+ const now=new Date().toISOString();
+ const web=await createAdminClient({timeoutMs:1500}).from('price_offers_current').select('item_id,price_items!inner(price_catalog!inner(item_id))')
+  .gt('stale_after',now).order('item_id').limit(1000);
+ if(web.error)return false;
+ const ids=(web.data as {item_id:string}[]).map(r=>r.item_id);
+ return ids.some((id,i)=>i>0&&ids[i-1]===id);
+},['price-comparable-v2'],{revalidate:600});
 
 /** Whether menus link to «Comparar precios»: at least one product with a current price in two stores. National fuel
  *  prices do not count (they are the same everywhere; /gasolineras shows them). */

@@ -2068,3 +2068,14 @@ Solo test (nunca producción sin el visto bueno de Isaac). Precios que cada tien
 - [ ] `public_price_store_offers('<producto>')` devuelve las ofertas en línea: la más barata primero, con precio regular si está en oferta, IVA y enlace a la tienda. La página «Comparar precios» todavía NO lee esta tabla.
 - [ ] Canasta: `scripts/directory/prices/basket.json` tiene 300 productos (273 con GTIN). Se regenera con `discover-basket.mjs` y luego `build-basket.mjs`.
 - [ ] Gasolineras: `node scripts/directory/fuel-stations-gap.mjs <overpass.json> --env <.env.test>` solo lee. Hoy hay 418 en test (todas publicadas y con precio ARESEP nacional), contra 439 en OpenStreetMap: 7 cercanas para revisar (parecen la misma estación) y 14 faltantes (solo 1 con nombre útil para importar). Ninguna tiene foto; 29 tienen logo.
+
+## 2026-12-12 · «Comparar precios» muestra los precios de las tiendas en línea (TEST)
+- /precios ahora lee también `price_offers_current` (Walmart, Más x Menos y MaxiPalí hoy). En la ficha de un producto cada tienda sale en la misma lista que los negocios, ordenada igual (precio por unidad, precio o nombre); la más barata lleva «Mejor precio» y también sale arriba en «Mejor precio».
+- Cada fila en línea muestra el precio, el precio por kg / litro / unidad, el precio regular tachado si está en oferta y «Precio en línea · <tienda> · <fecha>» con «Ver en la tienda» (abre la página del producto en la tienda). No enlaza a una ficha de negocio: es un precio de toda la cadena.
+- Un precio en línea con más de 3 días sin leerse ya no aparece (ni en la ficha ni en búsquedas ni en categorías).
+- El filtro de provincia no oculta los precios en línea (valen para todo el país); el tipo de comercio y el rango de precio sí los filtran.
+- «Precio más bajo en 30 días»: si todavía no hay historial de negocios, muestra el más barato en línea de hoy.
+- Búsqueda, categorías y «Productos con precios» cuentan las tiendas en línea («3 comercios con precio vigente», «Desde ₡…»). El total de arriba («266 productos con precios») las incluye. El asistente usa las mismas funciones.
+- El enlace del menú a «Comparar precios» aparece cuando un producto del catálogo tiene precio en dos tiendas en línea (se revisa cada 10 minutos).
+- Catálogo cargado en test: `load-prices.mjs … --catalog --apply` ahora también crea la fila de catálogo de los productos que ya existían (cargados antes sin `--catalog`). Hoy: 266 productos. Sin `--apply` solo dice cuántas faltan.
+- Probar en teléfono y PC: /precios, buscar «arroz», una categoría (Café) y un producto; sin desplazamiento horizontal y sin textos cortados. Los productos de ferretería todavía no salen en /precios.

@@ -3,7 +3,7 @@ import {sectionIcon} from '@/lib/visuals/section-visuals';
 import {ArrowLeft,Barcode,ChevronRight,MapPin,MessageSquarePlus,PackageSearch,Search,Store,TrendingDown} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {COMPARE_SORTS,CONFIDENCE_LABEL,bilingual,categoryLabel,crDay,money,perUnitLabel,
- type CompareSort,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult} from '@/lib/directory/price-compare';
+ type CompareSort,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult} from '@/lib/directory/price-compare';
 import type {PublicPriceCurrent,PublicPriceObservation} from '@/lib/directory/price-schemas';
 import {hrefWith} from './listing-home-parts';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu} from './places-search-controls';
@@ -185,7 +185,7 @@ function KindIcon({kind,className}:{kind:string;className?:string}){
 }
 
 function ProductCard({item,href,t,en,searchItem}:{item:PriceSearchItem|PriceOverviewItem;href:string;t:T;en:boolean;searchItem?:boolean}){
- const min='minPrice' in item?item.minPrice:null;
+ const min=item.minPrice??null;
  return <a href={href} data-price-search-item={searchItem?item.slug:undefined} data-price-product-card={item.slug}
   className={`group flex h-full min-h-[88px] items-center gap-3 ${card} p-3.5 transition-colors hover:border-[#009FD9] ${ring}`}>
   <IconCircle className="h-12 w-12"><KindIcon kind={item.kind} className="h-6 w-6"/></IconCircle>
@@ -308,11 +308,21 @@ function validLine(o:PublicPriceObservation,t:T,en:boolean){
  return `${t('Vigente hasta el ','Valid until ')}${crDay(o.validTo&&o.validTo<o.staleAfter?o.validTo:o.staleAfter,en)}`;
 }
 
+/** One row of the store list: a price published by a place, or a store's online price (chain-wide, no place). */
+type Row={key:string;name:string;price:number;currency:string;unitPrice:number;stale:boolean;o?:PriceOffer;w?:OnlineOffer};
+
 function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceComparison;history:PriceHistory|null;en:boolean;t:T;base:string;keep:Record<string,string|undefined>;prefix:string;reportHref:string}){
  const unit=c.item.normalizedUnit;
- const current=c.offers.filter(o=>!o.observation.stale);
- const best=current[0]??null;
- const low30=history?.low30??null;
+ // Places and online stores in one list, sorted like the reader: current first, then the chosen key, then the name.
+ const key=(r:Row)=>c.sort==='price'?r.price:c.sort==='unit_price'?r.unitPrice:0;
+ const rows:Row[]=[...c.offers.map(o=>({key:o.place.slug,name:o.place.name,price:o.observation.price,currency:o.observation.currency,unitPrice:o.unitPrice,stale:o.observation.stale,o})),
+  ...(c.online??[]).map(w=>({key:'web-'+w.storeId,name:w.store,price:w.price,currency:'CRC',unitPrice:w.unitPrice,stale:false,w}))]
+  .sort((a,b)=>Number(a.stale)-Number(b.stale)||key(a)-key(b)||a.name.localeCompare(b.name,'es'));
+ const best=rows.find(r=>!r.stale)??null;
+ // Online prices keep no history in the database (it is archived outside): until a place has a history, the lowest
+ // known price is today's cheapest online one.
+ const web=(c.online??[]).reduce<OnlineOffer|null>((m,w)=>!m||w.price<m.price?w:m,null);
+ const low30=history?.low30??(web?{day:new Intl.DateTimeFormat('en-CA',{timeZone:'America/Costa_Rica'}).format(new Date(web.observedAt)),price:web.price}:null);
  return <section aria-labelledby="price-compare-title" className="space-y-5" data-price-comparison={c.item.slug}>
   <BackLink href={hrefWith(base,{q:keep.q,tipo:keep.tipo,provincia:keep.provincia,precioMin:keep.precioMin,precioMax:keep.precioMax})} t={t}/>
   {/* Product header: identity on the left, best price / 30-day low / history on the right. */}
@@ -320,16 +330,16 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
    <div className="flex items-start gap-4 p-4 sm:p-5">
     <IconCircle className="h-16 w-16"><KindIcon kind={c.item.kind} className="h-8 w-8"/></IconCircle>
     <div className="min-w-0 space-y-1">
-     <h2 id="price-compare-title" className="text-xl font-bold leading-tight sm:text-2xl">{c.item.name}</h2>
-     <p className="text-[14px] text-[#526277]">{[c.item.presentation,c.item.brand,categoryLabel(c.item.category,en)].filter(Boolean).join(' · ')}</p>
+     <h2 id="price-compare-title" className="break-words text-xl font-bold leading-tight sm:text-2xl">{c.item.name}</h2>
+     <p className="text-[14px] text-[#526277]">{[c.item.presentation,c.item.brand,c.item.category&&categoryLabel(c.item.category,en)].filter(Boolean).join(' · ')}</p>
      {c.item.gtin&&<p className="inline-flex items-center gap-1.5 text-[12px] text-[#6b7280]"><Barcode className="h-4 w-4" aria-hidden/>{c.item.gtin}</p>}
     </div>
    </div>
    <div className="grid grid-cols-2 gap-px border-t border-[#eef2f6] bg-[#eef2f6] lg:border-l lg:border-t-0">
     <div className="bg-white p-4" data-price-best>
      <p className="text-[12px] font-semibold text-[#6b7280]">{t('Mejor precio','Best price')}</p>
-     {best?<><p className="mt-0.5 text-2xl font-extrabold leading-tight text-[#162543]">{money(best.observation.price,best.observation.currency,en)}</p>
-      <p className="break-words text-[12px] text-[#526277]">{best.place.name}</p></>
+     {best?<><p className="mt-0.5 text-2xl font-extrabold leading-tight text-[#162543]">{money(best.price,best.currency,en)}</p>
+      <p className="break-words text-[12px] text-[#526277]">{best.name}</p></>
       :<p className="mt-1 text-[13px] text-[#6b7280]">{t('Sin precios vigentes','No current prices')}</p>}
     </div>
     <div className="bg-white p-4" data-price-low30>
@@ -349,17 +359,18 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
 
   <section aria-labelledby="price-offers" className="space-y-3">
    <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-    <h3 id="price-offers" className="text-[17px] font-bold">{t('Precios por comercio','Prices by store')} <span className="font-normal text-[#6b7280]">({c.total})</span></h3>
+    <h3 id="price-offers" className="text-[17px] font-bold">{t('Precios por comercio','Prices by store')} <span className="font-normal text-[#6b7280]">({rows.length})</span></h3>
     <nav aria-label={t('Ordenar por','Sort by')} className="flex items-center gap-1 self-start rounded-full bg-[#f1f5f9] p-1">
      {COMPARE_SORTS.map(s=><a key={s} data-chip={s} href={hrefWith(base,{...keep,producto:c.item.slug,orden:s==='unit_price'?undefined:s})} aria-current={c.sort===s?'true':undefined}
       className={`inline-flex h-8 items-center rounded-full px-3 text-[12px] font-bold ${c.sort===s?'bg-white text-[#007fae] shadow-sm':'text-[#526277] hover:text-[#162543]'} ${ring}`}>{SORT_LABEL[s][en?1:0]}</a>)}
     </nav>
    </div>
-   {c.offers.length===0
+   {rows.length===0
     ?<Invitation t={t} prefix={prefix} reportHref={reportHref} empty title={t('Todavía no hay precios para este producto','No prices for this product yet')}/>
-    :<ol className="space-y-2.5" data-price-offers>{c.offers.map((o,idx)=><OfferRow key={o.place.slug} o={o} idx={idx} best={best?.place.slug===o.place.slug} unit={unit} t={t} en={en} prefix={prefix}/>)}</ol>}
+    :<ol className="space-y-2.5" data-price-offers>{rows.map((r,idx)=>r.o?<OfferRow key={r.key} o={r.o} idx={idx} best={best===r} unit={unit} t={t} en={en} prefix={prefix}/>
+     :<OnlineOfferRow key={r.key} w={r.w!} idx={idx} best={best===r} unit={unit} t={t} en={en}/>)}</ol>}
   </section>
-  {c.offers.length>0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
+  {rows.length>0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
   <p className="text-xs text-[#6b7280]">{t('Consultado el ','Checked on ')}{crDay(c.asOf,en)}</p>
  </section>;
 }
@@ -389,6 +400,33 @@ function OfferRow({o,idx,best,unit,t,en,prefix}:{o:PriceOffer;idx:number;best:bo
      <span aria-hidden>·</span><span data-price-staleness>{validLine(ob,t,en)}</span>
      {ob.sourceKind.startsWith('official')&&<span data-price-confidence className="rounded-full bg-[#EBF5FB] px-2 font-semibold text-[#007fae]">{CONFIDENCE_LABEL[ob.confidence][en?'en':'es']}</span>}
      {o.provenance&&<span data-price-provenance><a href={o.provenance.sourceUrl} rel="noopener noreferrer" target="_blank" className={`inline-flex min-h-6 items-center font-semibold text-[#007fae] underline-offset-2 hover:underline ${ring}`}>{t('Ver fuente','View source')}</a></span>}
+    </div>
+   </div>
+  </div>
+ </li>;
+}
+
+/** A store's online price: no place link (it is chain-wide), «Precio en línea · tienda · fecha» and the source page. */
+function OnlineOfferRow({w,idx,best,unit,t,en}:{w:OnlineOffer;idx:number;best:boolean;unit:string;t:T;en:boolean}){
+ return <li data-price-offer={'web-'+w.storeId} data-price-online={w.storeId} data-price-best-offer={best?'':undefined}
+  className={`rounded-2xl border p-4 ${best?'border-[#009FD9] bg-[#F5FBFE] shadow-[0_8px_24px_-18px_rgba(0,159,217,0.8)]':'border-[#e5e7eb] bg-white'}`}>
+  <div className="flex items-start gap-3">
+   <span className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white ${best?'bg-[#009FD9]':'bg-[#162543]'}`} aria-hidden>{idx+1}</span>
+   <div className="min-w-0 flex-1">
+    <div className="flex items-start justify-between gap-3">
+     <div className="min-w-0">
+      {best&&<span className="mb-1 inline-flex rounded-full bg-[#009FD9] px-2 py-0.5 text-[11px] font-bold text-white" data-price-best-label>{t('Mejor precio','Best price')}</span>}
+      <p className="break-words text-[15px] font-bold leading-snug text-[#162543]"><span className="sr-only">{idx+1}. </span>{w.store}</p>
+      {w.regularPrice!=null&&<p className="mt-0.5 text-[13px] text-[#526277]">{t('Precio regular ','Regular price ')}<s>{money(w.regularPrice,'CRC',en)}</s></p>}
+     </div>
+     <div className="shrink-0 text-right">
+      <p className="text-xl font-extrabold leading-tight text-[#162543]" data-price-value={w.price}>{money(w.price,'CRC',en)}</p>
+      <p className="text-[12px] font-semibold text-[#526277]" data-price-unit>{money(w.unitPrice,'CRC',en)} {perUnitLabel(unit,en)}</p>
+     </div>
+    </div>
+    <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-[#eef2f6] pt-2 text-[12px] leading-5 text-[#526277]">
+     <span data-price-source className="font-semibold text-[#162543]">{t('Precio en línea','Online price')} · {w.store} · {crDay(w.observedAt,en)}</span>
+     <a href={w.sourceUrl} rel="noopener noreferrer nofollow" target="_blank" data-price-provenance className={`inline-flex min-h-6 items-center font-semibold text-[#007fae] underline-offset-2 hover:underline ${ring}`}>{t('Ver en la tienda','View at the store')}</a>
     </div>
    </div>
   </div>

@@ -11,6 +11,8 @@
 //        [--archive <dir>] [--r2 <bucket>] [--limit-mb 500] [--catalog]
 // --catalog also adds the catalogue rows (price_catalog) of new items, which makes them appear in /precios search and
 // category lists. Leave it off until the comparator reads price_offers_current (otherwise ~300 products show no price).
+// price_feed_load only adds the catalogue row of an item it creates, so --catalog also fills the missing rows of the
+// run's items that already exist (loaded earlier without --catalog): brand and category from the basket, source store_web.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { homedir } from 'node:os';
@@ -88,6 +90,10 @@ export function supabaseFrom(env, fetchImpl = globalThis.fetch) {
       const r = await fetchImpl(`${url}/rest/v1/${path}`, { headers: h });
       return r.ok ? r.json() : [];
     },
+    async insert(table, rows) {
+      const r = await fetchImpl(`${url}/rest/v1/${table}`, { method: 'POST', headers: { ...h, prefer: 'resolution=ignore-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+      return { ok: r.ok, status: r.status, text: r.ok ? '' : await r.text() };
+    },
   };
 }
 
@@ -103,7 +109,7 @@ export async function loadRun(run, basket, { db, apply = false, withCatalog = fa
   if (verdict.level === 'warn') log(`AVISO: la base está al ${verdict.pct} % de ${limitMb} MB`);
   if (verdict.level === 'abort') { report.aborted = `la base está al ${verdict.pct} % (≥ 90 %): no se carga`; return report; }
   if (sizeMb !== null && (sizeMb + est.mb) / limitMb >= 0.9) { report.aborted = 'la carga dejaría la base en ≥ 90 %: no se carga'; return report; }
-  if (!apply) return report;
+  if (!apply) { if (withCatalog) report.catalog = await backfillCatalog(payloads, basket, { db }); return report; }
   if (verdict.level === 'unknown') { report.aborted = 'no se pudo leer el tamaño (¿falta ccr_db_size_mb, migración 761?): no se carga'; return report; }
   for (const p of payloads) {
     for (let i = 0; i < Math.max(p.items.length, p.offers.length); i += 500) {
@@ -112,7 +118,44 @@ export async function loadRun(run, basket, { db, apply = false, withCatalog = fa
       report.results.push(r.ok ? r.data : { storeId: p.storeId, error: r.text.slice(0, 300) });
     }
   }
+  if (withCatalog) report.catalog = await backfillCatalog(payloads, basket, { db, apply });
   return report;
+}
+
+/** public.dir_normalize in JS: lower case, accents off, anything else than a-z0-9 → one space. */
+const ACCENTS = 'áàäãéèëêíìïîóòöôõúùüûñçâ', PLAIN = 'aaaaeeeeiiiiooooouuuunca';
+export function dirNormalize(v) {
+  return [...String(v ?? '').toLowerCase()].map((ch) => { const i = ACCENTS.indexOf(ch); return i >= 0 ? PLAIN[i] : ch; }).join('').replace(/[^a-z0-9]+/g, ' ').trim();
+}
+
+/** Catalogue rows (price_catalog) of the run's items that exist without one. Returns {missing, inserted, error?}. */
+export async function backfillCatalog(payloads, basket, { db, apply = false } = {}) {
+  const bySlug = new Map(basket.map((b) => [b.slug, b])), byGtin = new Map(basket.filter((b) => b.gtin).map((b) => [b.gtin, b]));
+  const slugs = [...new Set(payloads.flatMap((p) => p.items.map((i) => i.slug)))];
+  const gtins = [...new Set(payloads.flatMap((p) => p.items.map((i) => i.gtin).filter(Boolean)))];
+  const found = new Map();
+  for (let i = 0; i < Math.max(slugs.length, gtins.length); i += 100) {
+    const s = slugs.slice(i, i + 100).map(encodeURIComponent).join(','), g = gtins.slice(i, i + 100).join(',');
+    const or = [s && `slug.in.(${s})`, g && `gtin.in.(${g})`].filter(Boolean).join(',');
+    for (const it of await db.select(`price_items?select=id,slug,gtin,name,presentation,price_catalog(item_id)&or=(${or})`)) found.set(it.id, it);
+  }
+  const rows = [];
+  for (const it of found.values()) {
+    if (it.price_catalog) continue;
+    const b = bySlug.get(it.slug) ?? byGtin.get(it.gtin);
+    if (!b || !/^[a-z][a-z0-9_]{1,39}$/.test(b.category ?? '')) continue;
+    const norm = dirNormalize([it.name, it.presentation, b.brand].filter(Boolean).join(' ')).slice(0, 2000);
+    if (norm.length < 2) continue;
+    rows.push({ item_id: it.id, brand: b.brand ? String(b.brand).trim().slice(0, 80) : null, category: b.category, aliases: [], search_norm: norm, source_id: 'store_web' });
+  }
+  const out = { missing: rows.length, inserted: 0 };
+  if (!apply) return out;
+  for (let i = 0; i < rows.length; i += 200) {
+    const r = await db.insert('price_catalog', rows.slice(i, i + 200));
+    if (!r.ok) { out.error = `${r.status} ${r.text.slice(0, 300)}`; break; }
+    out.inserted += rows.slice(i, i + 200).length;
+  }
+  return out;
 }
 
 export async function writeHistory(run, { archiveDir = join(homedir(), 'contratacr-archivo', 'precios'), r2Bucket = null } = {}) {

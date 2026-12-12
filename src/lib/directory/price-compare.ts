@@ -42,14 +42,19 @@ export function parsePriceQuery(sp:Record<string,string|string[]|undefined>):{ok
 }
 
 export type PriceSearchItem={slug:string;kind:'grocery'|'medicine'|'generic';name:string;presentation:string|null;brand:string|null;category:string;gtin:string|null;
- unitBase:string;unitQty:number;normalizedUnit:string;offers:number};
+ unitBase:string;unitQty:number;normalizedUnit:string;offers:number;minPrice?:number|null};
+/** Current price a store publishes on its own website (price_offers_current, migration 761): chain-wide, no place.
+ *  Only fresh ones reach the page (stale_after, 3 days after the daily reading); older ones are hidden. */
+export type OnlineOffer={storeId:string;store:string;vertical:string;price:number;regularPrice:number|null;unitPrice:number;sourceUrl:string;observedAt:string};
+/** g → kg and ml → l, like price_norm_qty in SQL. */
+export const normQty=(unitBase:string,qty:number)=>unitBase==='g'||unitBase==='ml'?Number(qty)/1000:Number(qty);
 export type PriceSearchResult={q:string|null;vertical:CompareVertical|null;items:PriceSearchItem[]};
 export type PriceOffer={place:{slug:string;name:string;vertical:string;province:string|null;canton:string|null;locality:string|null};unitPrice:number;
  observation:PublicPriceObservation;provenance:{sourceUrl:string;publicationDate:string;surveyRef:string;fileSha256:string}|null};
 export type PriceRegion={province:string;offers:number;minUnitPrice:number;medianUnitPrice:number;maxUnitPrice:number};
 export type PriceComparison={item:Omit<PriceSearchItem,'offers'>&{normalizedQty:number};asOf:string;province:string|null;vertical:CompareVertical|null;sort:CompareSort;
  priceMin?:number|null;priceMax?:number|null;
- total:number;offers:PriceOffer[];regions:PriceRegion[]};
+ total:number;offers:PriceOffer[];regions:PriceRegion[];online?:OnlineOffer[]};
 
 // ---------------------------------------------------------------- display helpers (ES «usted» / EN)
 // Colones use the app's single ₡ formatter (es «₡1.190», en «₡1,190»); never «CRC 1,190».
@@ -93,7 +98,10 @@ const CATEGORY_LABEL:Record<string,[string,string]>={
  limpieza:['Limpieza','Cleaning'],higiene:['Higiene personal','Personal care'],cuidado_personal:['Cuidado personal','Personal care'],
  bebes:['Bebés','Baby'],mascotas:['Mascotas','Pets'],congelados:['Congelados','Frozen'],enlatados:['Enlatados','Canned food'],
  otc_dolor:['Dolor y fiebre','Pain and fever'],otc_gripe:['Gripe y tos','Cold and cough'],otc_digestivo:['Digestivos','Digestive'],
- otc_alergia:['Alergias','Allergy'],vitaminas:['Vitaminas','Vitamins'],primeros_auxilios:['Primeros auxilios','First aid'],
+ otc_alergia:['Alergias','Allergy'],
+ azucar:['Azúcar','Sugar'],acetaminofen:['Acetaminofén','Acetaminophen'],atun:['Atún','Tuna'],champu:['Champú','Shampoo'],jamon:['Jamón','Ham'],
+ jabon_de_bano:['Jabón de baño','Bath soap'],panales:['Pañales','Diapers'],consome:['Consomé','Bouillon'],papel_higienico:['Papel higiénico','Toilet paper'],
+ ferreteria:['Ferretería','Hardware'],salsa_lizano:['Salsa Lizano','Lizano sauce'],vitaminas:['Vitaminas','Vitamins'],primeros_auxilios:['Primeros auxilios','First aid'],
 };
 export function categoryLabel(slug:string,en:boolean):string{
  const known=CATEGORY_LABEL[slug];if(known)return known[en?1:0];

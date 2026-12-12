@@ -217,3 +217,18 @@ test("gas stations: matched by OSM reference, nearby ones only for review, the r
   assert.equal(g.review[0].ref, "way/2");
   assert.deepEqual(g.missing.map((e) => e.id), [3]);
 });
+
+test("--catalog fills the missing catalogue rows of existing items (dir_normalize in JS)", async () => {
+  assert.equal(loader.dirNormalize("Café TÍO Pelón 95% - 1000 g"), "cafe tio pelon 95 1000 g");
+  const inserted = [];
+  const db = {
+    async select() { return [{ id: "a", slug: "arroz-1", gtin: null, name: "Arroz Ñ", presentation: "1 kg", price_catalog: null }, { id: "b", slug: "cafe-1", gtin: null, name: "Café", presentation: null, price_catalog: { item_id: "b" } }]; },
+    async insert(table, rows) { inserted.push([table, rows]); return { ok: true }; },
+  };
+  const payloads = [{ storeId: "walmart", items: [{ slug: "arroz-1" }, { slug: "cafe-1" }], offers: [] }];
+  const basket = [{ slug: "arroz-1", category: "granos", brand: "Tío" }, { slug: "cafe-1", category: "cafe" }];
+  assert.deepEqual(await loader.backfillCatalog(payloads, basket, { db }), { missing: 1, inserted: 0 });
+  assert.equal(inserted.length, 0);
+  assert.deepEqual(await loader.backfillCatalog(payloads, basket, { db, apply: true }), { missing: 1, inserted: 1 });
+  assert.deepEqual(inserted[0], ["price_catalog", [{ item_id: "a", brand: "Tío", category: "granos", aliases: [], search_norm: "arroz n 1 kg tio", source_id: "store_web" }]]);
+});
