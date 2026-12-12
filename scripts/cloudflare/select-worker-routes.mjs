@@ -14,7 +14,6 @@ if (!process.env.CI && !process.env.CCR_ALLOW_ROUTE_PRUNE) throw new Error("Refu
 const APP = "src/app";
 // Pro Worker paths (keep in sync with PRO_PATH in cloudflare-worker.js).
 const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$)/, /^api\/pro(\/|$)/];
-const KEEP_IN_PRO = "[locale]/dashboard/profesional/page.tsx";
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
 
 const removed = [];
@@ -27,9 +26,7 @@ function walk(dir) {
       walk(full);
       continue;
     }
-    // Mi panel's page module stays in the Pro build: /dashboard/pro renders Mi panel (owner 2026-12-12). Only the Pro
-    // paths are routed to the Pro Worker, so its /dashboard/profesional is never reached there.
-    if (mode === "pro" && ROUTE_FILE.test(name) && !PRO.some((re) => re.test(rel)) && rel !== KEEP_IN_PRO) { rmSync(full); removed.push(rel); }
+    if (mode === "pro" && ROUTE_FILE.test(name) && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
   }
 }
 walk(APP);
