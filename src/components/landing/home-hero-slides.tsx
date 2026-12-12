@@ -1,8 +1,9 @@
 "use client";
-import { useCallback, useEffect, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { preload } from "react-dom";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
 
 /** `key` names the photo too: public/hero/slides/<key>-<p|l>-<width>.<avif|webp> (scripts/generate-home-hero-slides.mjs). */
 /** `title` is the short name on the caption chip; `icon` is drawn by the server (section-visuals.ts). */
@@ -147,8 +148,13 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
     preload(`/hero/slides/${first}-l-1280.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "l", "avif"), imageSizes: SIZES, media: NOT_PHONE });
   }
   const slide = slides[current];
+  const blur = first ? HERO_SLIDE_BLUR[first] : undefined;
   return (
-    <div data-home-hero-slides className="absolute inset-0 isolate z-0 overflow-hidden bg-[#162543]">
+    // A tiny blurred copy of the first photo, inline in the HTML (owner 2026-12-12: on a slow phone the hero stayed an empty
+    // navy box while the photo downloaded). The real photo covers it as soon as it arrives, as in production.
+    <div data-home-hero-slides
+      style={blur ? ({ "--hero-blur-p": `url("${blur.p}")`, "--hero-blur-l": `url("${blur.l}")` } as CSSProperties) : undefined}
+      className="absolute inset-0 isolate z-0 overflow-hidden bg-[#162543] bg-cover bg-center [background-image:var(--hero-blur-p)] sm:[background-image:var(--hero-blur-l)]">
       {slides.map((s, i) => {
         const mounted = i === 0 || i === current || i === previous || ready.has(i) || (auto && i === next && ready.has(current));
         return mounted ? (
