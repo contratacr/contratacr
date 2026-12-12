@@ -1,10 +1,11 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
+import {Suspense} from 'react';
 import {DirectoryShell} from '@/components/directory/directory-shell';
-import {PriceComparePage,type PricePageData} from '@/components/directory/price-compare-page';
+import {PriceComparePage,PriceCompareSkeleton,type PricePageData} from '@/components/directory/price-compare-page';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {categoryLabel,parsePriceQuery,type PriceQuery} from '@/lib/directory/price-compare';
-import {comparePrices,nationalFuelPrices,priceHistory,priceOverview,searchPriceItems} from '@/lib/directory/price-compare-server';
+import {basketPrices,comparePrices,nationalFuelPrices,priceHistory,priceOverview,searchPriceItems} from '@/lib/directory/price-compare-server';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 
 // LOCAL PRO ONLY (multivertical P3, development only like /negocios and the section pages): /precios and /en/precios.
@@ -13,6 +14,7 @@ import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 // (₡, whole colones) limit the price of each offer (2026-11-17), ?orden=unit_price|price|place sorts. Never payment.
 // 2026-11-19 redesign: the landing (no q/producto) shows the categories with product counts, the products with prices,
 // the national ARESEP fuel prices and the business/report invitations; a product adds its 90-day lowest-price history.
+// 2026-12-12: ?lista=slug*2,slug2 is «Mi lista» (totals per store, price-compare-page.tsx BasketView).
 export const dynamic='force-dynamic';
 type SP=Record<string,string|string[]|undefined>;
 export async function generateMetadata({params}:{params:Promise<{locale:string}>}):Promise<Metadata>{
@@ -24,18 +26,40 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
 }
 export default async function PricesRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SP>}){
  if(!DIR_ENABLED)notFound();
- const {locale}=await params,parsed=parsePriceQuery(await searchParams);
- const empty:PriceQuery={q:null,item:null,province:null,vertical:null,verticalParam:null,sort:'unit_price',priceMin:null,priceMax:null,category:null};
+ const {locale}=await params,sp=await searchParams,parsed=parsePriceQuery(sp);
+ const empty:PriceQuery={q:null,item:null,province:null,vertical:null,verticalParam:null,sort:'unit_price',priceMin:null,priceMax:null,category:null,list:null};
  const query=parsed.ok?parsed.query:empty;
- const data:PricePageData={invalid:!parsed.ok,unavailable:false,search:null,comparison:null,history:null,overview:null,fuel:null};
- if(parsed.ok&&query.item){
+ // Phones (owner 2026-11-27): a category or a product is a child screen of /precios, so the bar is «← Lácteos» /
+ // «← Producto» (server-painted) and the arrow returns to the list it came from (with no history: the same address the
+ // desktop back link uses). The landing and the search results keep the site bar. «Mi lista» (2026-12-12) too.
+ const en=locale==='en',p=(k:string,v:string|number|null|undefined)=>v!=null&&v!==''?[[k,String(v)]]:[];
+ const parentOf=(extra:[string,string][])=>{const qs=new URLSearchParams([...p('q',query.q),...p('tipo',query.verticalParam),...p('provincia',query.province),...extra]).toString();return '/precios'+(qs?'?'+qs:'');};
+ const child=!parsed.ok?null:query.item?{title:en?'Product':'Producto',parent:parentOf([...p('precioMin',query.priceMin),...p('precioMax',query.priceMax)] as [string,string][])}
+  :query.list!=null?{title:en?'My list':'Mi lista',parent:'/precios'}
+  :query.category?{title:categoryLabel(query.category,en),parent:parentOf([])}:null;
+ // Instant paint (2026-12-12): the bar paints at once and the data streams in behind a skeleton of the same screen.
+ const kind=query.item?'product':query.list!=null?'list':query.q||query.category?'results':'landing';
+ return <DirectoryShell section={child?{title:child.title,centrado:true}:undefined}>{child&&<SectionHeaderTitle title={child.title} fallbackHref={child.parent} tambienEnLaWeb centrado/>}
+  <Suspense key={new URLSearchParams(Object.entries(sp).flatMap(([k,v])=>typeof v==='string'?[[k,v]]:[])).toString()} fallback={<PriceCompareSkeleton kind={kind}/>}>
+   <PricesData locale={locale} query={query} invalid={!parsed.ok}/>
+  </Suspense>
+ </DirectoryShell>;
+}
+
+async function PricesData({locale,query,invalid}:{locale:string;query:PriceQuery;invalid:boolean}){
+ const data:PricePageData={invalid,unavailable:false,search:null,comparison:null,history:null,overview:null,fuel:null,basket:null};
+ if(!invalid&&query.item){
   const [r,h]=await Promise.all([
    comparePrices(query.item,{province:query.province,vertical:query.vertical,sort:query.sort,priceMin:query.priceMin,priceMax:query.priceMax}),
    priceHistory(query.item,{province:query.province,vertical:query.vertical}),
   ]);
   if(r.ok)data.comparison=r.result;else if(r.reason==='invalid')data.invalid=true;else data.unavailable=true;
   if(h.ok)data.history=h.result;
- }else if(parsed.ok&&query.q){
+ }else if(!invalid&&query.list!=null){
+  const r=await basketPrices(query.list);
+  if(r.ok)data.basket=r.result;else data.unavailable=true;
+  return <PriceComparePage locale={locale} query={query} data={data}/>;
+ }else if(!invalid&&query.q){
   const r=await searchPriceItems(query.q,query.vertical);
   if(r.ok)data.search=r.result;else data.unavailable=true;
  }
@@ -45,12 +69,5 @@ export default async function PricesRoute({params,searchParams}:{params:Promise<
   if(o.ok)data.overview=o.result;
   data.fuel=fuel;
  }
- // Phones (owner 2026-11-27): a category or a product is a child screen of /precios, so the bar is «← Lácteos» /
- // «← Producto» (server-painted) and the arrow returns to the list it came from (with no history: the same address the
- // desktop back link uses). The landing and the search results keep the site bar.
- const en=locale==='en',p=(k:string,v:string|number|null|undefined)=>v!=null&&v!==''?[[k,String(v)]]:[];
- const parentOf=(extra:[string,string][])=>{const qs=new URLSearchParams([...p('q',query.q),...p('tipo',query.verticalParam),...p('provincia',query.province),...extra]).toString();return '/precios'+(qs?'?'+qs:'');};
- const child=!parsed.ok?null:query.item?{title:en?'Product':'Producto',parent:parentOf([...p('precioMin',query.priceMin),...p('precioMax',query.priceMax)] as [string,string][])}
-  :query.category?{title:categoryLabel(query.category,en),parent:parentOf([])}:null;
- return <DirectoryShell section={child?{title:child.title,centrado:true}:undefined}>{child&&<SectionHeaderTitle title={child.title} fallbackHref={child.parent} tambienEnLaWeb centrado/>}<PriceComparePage locale={locale} query={query} data={data}/></DirectoryShell>;
+ return <PriceComparePage locale={locale} query={query} data={data}/>;
 }

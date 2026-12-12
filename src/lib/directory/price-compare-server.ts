@@ -1,6 +1,6 @@
 import 'server-only';
 import {createAdminClient} from '@/lib/supabase/admin';
-import {normQty,type CompareSort,type CompareVertical,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOverview,type PriceOverviewItem,type PriceSearchResult} from './price-compare';
+import {basketTotals,normQty,type Basket,type BasketItem,type CompareSort,type ListEntry,type CompareVertical,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOverview,type PriceOverviewItem,type PriceSearchResult} from './price-compare';
 import type {PublicPriceCurrent} from './price-schemas';
 
 // LOCAL PRO ONLY (multivertical P3): server readers of the price comparison (service role, like every directory
@@ -14,7 +14,7 @@ export async function searchPriceItems(q:string,vertical:CompareVertical|null,li
  const result=(r.data as PriceSearchResult|null)??{q,vertical,items:[]};
  if(result.items.length){
   const agg=aggregate(forVertical(await readOnline(result.items.map(i=>i.slug)),vertical));
-  for(const i of result.items){const a=agg.get(i.slug);if(a){i.offers+=a.stores.size;i.minPrice=a.minPrice;}}
+  for(const i of result.items){const a=agg.get(i.slug);if(a){i.offers+=a.stores.size;i.minPrice=a.minPrice;i.maxPrice=a.maxPrice;i.bestStore=a.bestStore;i.minUnitPrice=a.minUnit;}}
  }
  return {ok:true,result};
 }
@@ -53,15 +53,18 @@ export async function priceOverview(vertical:CompareVertical|null,category:strin
  const rows=forVertical(web,vertical).filter(w=>!vertical||(vertical==='pharmacy')===(w.price_items.kind==='medicine')||w.price_items.kind==='generic'),agg=aggregate(rows);
  const listed=new Map(o.items.map(i=>[i.slug,i]));
  const onlineOnly=[...agg.values()].filter(a=>!(listed.get(a.item.slug)?.offers));
- o.totals.priced+=onlineOnly.length;o.totals.offers+=rows.length;
+ o.totals.priced+=onlineOnly.length;o.totals.offers+=rows.length;o.totals.stores=new Set(rows.map(r=>r.store_id)).size;
  for(const a of onlineOnly){const c=o.categories.find(x=>x.category===a.category);if(c)c.priced++;}
  for(const a of agg.values()){
   if(category&&a.category!==category)continue;
   const i=listed.get(a.item.slug);
-  if(i){i.offers+=a.stores.size;i.minPrice=i.minPrice==null?a.minPrice:Math.min(i.minPrice,a.minPrice);i.minUnitPrice=i.minUnitPrice==null?a.minUnit:Math.min(i.minUnitPrice,a.minUnit);}
-  else o.items.push({...a.item,offers:a.stores.size,minPrice:a.minPrice,minUnitPrice:a.minUnit});
+  if(i){i.offers+=a.stores.size;i.minPrice=i.minPrice==null?a.minPrice:Math.min(i.minPrice,a.minPrice);i.minUnitPrice=i.minUnitPrice==null?a.minUnit:Math.min(i.minUnitPrice,a.minUnit);
+   i.maxPrice=a.maxPrice;i.bestStore=a.minPrice<=i.minPrice?a.bestStore:null;}
+  else o.items.push({...a.item,offers:a.stores.size,minPrice:a.minPrice,minUnitPrice:a.minUnit,maxPrice:a.maxPrice,bestStore:a.bestStore});
  }
- o.items=o.items.sort((a,b)=>b.offers-a.offers||a.name.localeCompare(b.name,'es')).slice(0,limit);
+ // 2026-12-12: the biggest difference between stores first (what a visitor saves), then the most offers, then the name.
+ const gap=(i:PriceOverviewItem)=>i.maxPrice!=null&&i.minPrice!=null?i.maxPrice-i.minPrice:0;
+ o.items=o.items.sort((a,b)=>gap(b)-gap(a)||b.offers-a.offers||a.name.localeCompare(b.name,'es')).slice(0,limit);
  return {ok:true,result:o};
 }
 
@@ -92,14 +95,14 @@ function toOffer(o:OnlineRow):OnlineOffer{
  return {storeId:o.store_id,store:o.price_stores.name,vertical:o.price_stores.vertical_id,price,regularPrice:o.regular_price==null?null:Number(o.regular_price),
   unitPrice:Math.round(price/normQty(i.unit_base,Number(i.unit_qty))*100)/100,sourceUrl:o.source_url,observedAt:o.observed_at};
 }
-type Agg={item:Omit<PriceOverviewItem,'offers'|'minPrice'|'minUnitPrice'>;category:string;stores:Set<string>;minPrice:number;minUnit:number};
+type Agg={item:Omit<PriceOverviewItem,'offers'|'minPrice'|'minUnitPrice'>;category:string;stores:Set<string>;minPrice:number;minUnit:number;maxPrice:number;bestStore:string};
 function aggregate(rows:OnlineRow[]):Map<string,Agg>{
  const m=new Map<string,Agg>();
  for(const o of rows){
   const i=o.price_items,w=toOffer(o);let a=m.get(i.slug);
   if(!a){const c=i.price_catalog;a={item:{slug:i.slug,kind:i.kind as PriceOverviewItem['kind'],name:i.name,presentation:i.presentation,brand:c?.brand??null,category:c?.category??'',gtin:i.gtin,
-   unitBase:i.unit_base,unitQty:Number(i.unit_qty),normalizedUnit:normUnit(i.unit_base)},category:c?.category??'',stores:new Set(),minPrice:w.price,minUnit:w.unitPrice};m.set(i.slug,a);}
-  a.stores.add(o.store_id);a.minPrice=Math.min(a.minPrice,w.price);a.minUnit=Math.min(a.minUnit,w.unitPrice);
+   unitBase:i.unit_base,unitQty:Number(i.unit_qty),normalizedUnit:normUnit(i.unit_base)},category:c?.category??'',stores:new Set(),minPrice:w.price,minUnit:w.unitPrice,maxPrice:w.price,bestStore:w.store};m.set(i.slug,a);}
+  a.stores.add(o.store_id);if(w.price<a.minPrice){a.minPrice=w.price;a.bestStore=w.store;}a.minUnit=Math.min(a.minUnit,w.unitPrice);a.maxPrice=Math.max(a.maxPrice,w.price);
  }
  // Only the kinds the comparator lists (hardware has no /precios page yet).
  for(const [k,a] of m)if(!['grocery','medicine','generic'].includes(a.item.kind))m.delete(k);
@@ -119,4 +122,26 @@ export async function nationalFuelPrices():Promise<PublicPriceCurrent|null>{
  const r=await createAdminClient().rpc('public_price_current',{p_place_slug:null,p_item_slug:null});
  if(r.error){console.error('[precios] fuel failed',(r.error as {code?:string}).code);return null;}
  return r.data as PublicPriceCurrent|null;
+}
+
+/** «Mi lista» (2026-12-12): the stores' current online prices of the listed products, totalled per store. Products
+ *  without online prices stay in the list (named) but count for no store. */
+export async function basketPrices(list:ListEntry[]):Promise<{ok:true;result:Basket}|PriceReadError>{
+ if(!list.length)return {ok:true,result:basketTotals([],{},new Date().toISOString())};
+ const slugs=list.map(e=>e.slug);
+ const [web,meta]=await Promise.all([readOnline(slugs),
+  createAdminClient().from('price_items').select('slug,name,presentation,kind').in('slug',slugs).eq('active',true).eq('rx_required',false)]);
+ if(meta.error){console.error('[precios] list failed',(meta.error as {code?:string}).code);return {ok:false,reason:'unavailable'};}
+ const names:Record<string,string>={},bySlug=new Map((meta.data??[]).map(r=>[r.slug as string,r]));
+ const items:BasketItem[]=[];
+ for(const e of list){
+  const m=bySlug.get(e.slug);if(!m)continue;
+  const it:BasketItem={slug:e.slug,name:m.name,presentation:m.presentation,kind:m.kind,qty:e.qty,prices:{},minPrice:null,minStore:null};
+  for(const o of web)if(o.price_items.slug===e.slug){
+   const p=Number(o.price);names[o.store_id]=o.price_stores.name;it.prices[o.store_id]=p;
+   if(it.minPrice==null||p<it.minPrice){it.minPrice=p;it.minStore=o.store_id;}
+  }
+  items.push(it);
+ }
+ return {ok:true,result:basketTotals(items,names,new Date().toISOString())};
 }

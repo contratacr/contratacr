@@ -1,15 +1,16 @@
 import {createElement,type ReactNode} from 'react';
 import {sectionIcon} from '@/lib/visuals/section-visuals';
-import {ArrowLeft,Barcode,ChevronRight,MapPin,MessageSquarePlus,PackageSearch,Search,Store,TrendingDown} from 'lucide-react';
+import {ArrowLeft,Barcode,ChevronRight,ListChecks,MapPin,MessageSquarePlus,PackageSearch,Search,Store,TrendingDown} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {COMPARE_SORTS,CONFIDENCE_LABEL,bilingual,categoryLabel,crDay,money,perUnitLabel,
- type CompareSort,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult} from '@/lib/directory/price-compare';
+ type Basket,type CompareSort,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult} from '@/lib/directory/price-compare';
 import type {PublicPriceCurrent,PublicPriceObservation} from '@/lib/directory/price-schemas';
 import {hrefWith} from './listing-home-parts';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu} from './places-search-controls';
 import {SELECT_CLASS,SELECT_STYLE} from './select-style';
 import {IconBadge,IconCircle} from '@/lib/visuals/icon-badge';
 import {ROW_ICON} from '@/lib/visuals/row-icon';
+import {AddToListButton,ClearList,ListFloatingBar,ListLink,ListQty} from './price-list-client';
 
 /**
  * LOCAL PRO ONLY (multivertical P3): public price comparison /precios (/en/precios). Server component, plain GET
@@ -22,11 +23,16 @@ import {ROW_ICON} from '@/lib/visuals/row-icon';
  * one row per store from lowest to highest price («Mejor precio» on the first current one), with «Actualizado el»,
  * source label, the lowest price of the last 30 days and a small 90-day history. Filters: chips + drawer like the
  * places sections. No explanatory paragraphs (they live in the Terms, 13.1, and /como-ordenamos).
+ * 2026-12-12 redesign (owner: «la idea de AhorraYa, pero mejor y con nuestro estilo»): search first (with «Mi lista»
+ * beside it), quick categories as wrapping chips (never a sideways scroll), product cards with the cheapest store, the
+ * price per kg/L and «Ahorra ₡X» against the most expensive store (biggest difference first), «Agregar a mi lista» on
+ * cards and product pages, and the list page (?lista=) that totals the same products per store, recommends where to
+ * buy and what splitting the purchase would save. The list lives in the device (price-list-client.tsx).
  */
 // Phone: the landing showed ~60 category chips in a row; the most stocked ones show, the rest behind «Ver todas».
-const CAT_PREVIEW=8;
+const CAT_PREVIEW=10;
 export type PricePageData={invalid:boolean;unavailable:boolean;search:PriceSearchResult|null;comparison:PriceComparison|null;history:PriceHistory|null;
- overview:PriceOverview|null;fuel:PublicPriceCurrent|null};
+ overview:PriceOverview|null;fuel:PublicPriceCurrent|null;basket?:Basket|null};
 type Props={locale:string;query:PriceQuery;data:PricePageData};
 type T=(es:string,english:string)=>string;
 
@@ -43,7 +49,8 @@ const fmtInt=(n:number,en:boolean)=>String(n).replace(/\B(?=(\d{3})+(?!\d))/g,en
 
 export function PriceComparePage({locale,query,data}:Props){
  const en=locale==='en',t:T=(es,english)=>en?english:es,prefix=en?'/en':'',base=prefix+'/precios';
- const {invalid,unavailable,search,comparison,history,overview,fuel}=data;
+ const {invalid,unavailable,search,comparison,history,overview,fuel,basket}=data;
+ const listView=query.list!=null&&!query.item;
  const keep={q:query.q??undefined,tipo:query.verticalParam??undefined,provincia:query.province??undefined,orden:query.sort==='unit_price'?undefined:query.sort,
   precioMin:query.priceMin!=null?String(query.priceMin):undefined,precioMax:query.priceMax!=null?String(query.priceMax):undefined,
   categoria:query.category??undefined,producto:query.item??undefined};
@@ -59,30 +66,30 @@ export function PriceComparePage({locale,query,data}:Props){
  const activeFilters=[query.verticalParam,query.province,query.priceMin,query.priceMax].filter(v=>v!=null).length;
  const clear=activeFilters>0?{href:hrefWith(base,{q:keep.q,producto:keep.producto,categoria:keep.categoria}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const filtersLabel=t('Filtros','Filters');
- const landing=!query.item&&!query.q&&!query.category;
+ const landing=!query.item&&!query.q&&!query.category&&!listView;
  // No product catalogue yet: the search, its suggestions and the departments would all lead to nothing, so the page is
  // just the official fuel prices.
  const noProducts=landing&&!query.verticalParam&&overview?.totals.items===0;
  // Category / product: a child screen whose phone bar is «← Lácteos» / «← Producto» (precios/page.tsx), so the strip's
  // title, the category heading and the in-page back links stay only from lg (owner 2026-11-27).
- const childScreen=!invalid&&!!(query.item||query.category);
+ const childScreen=!invalid&&!!(query.item||query.category||listView);
  const kindOfItem=comparison?.item.kind;
  const reportHref=`${prefix}/${kindOfItem==='medicine'||query.verticalParam==='farmacias'?'farmacias':'supermercados'}`;
- return <main id="contenido" data-price-compare className="mx-auto w-full max-w-6xl space-y-5 px-4 pb-10 pt-3 text-[#162543] sm:px-6 sm:pt-4">
+ return <main id="contenido" data-price-compare className={`mx-auto w-full max-w-6xl space-y-5 px-4 pt-3 text-[#162543] sm:px-6 sm:pt-4 ${listView?'pb-10':'pb-28 lg:pb-10'}`}>
   {/* Title row: the same strip as the places sections (accent bar · H1 · chips). */}
   {/* With only the fuel card (no catalogue yet) the title lines up with that centred card (parity audit 2026-12-11). */}
   <div className={`flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4 ${noProducts?'mx-auto w-full max-w-2xl':''}`}>
    <div className="flex items-center gap-2.5">
     <span className={`h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9] ${childScreen?'max-lg:hidden':''}`} aria-hidden/>
-    <h1 className={`text-lg font-bold leading-tight ${childScreen?'max-lg:sr-only':''}`}>{t('Comparar precios','Compare prices')}</h1>
-    {overview&&overview.totals.priced>0&&<p className="hidden whitespace-nowrap text-[13px] text-[#6b7280] sm:block" data-price-totals>· {fmtInt(overview.totals.priced,en)} {overview.totals.priced===1?t('producto con precios','product with prices'):t('productos con precios','products with prices')}</p>}
+    <h1 className={`text-lg font-bold leading-tight ${childScreen?'max-lg:sr-only':''}`}>{listView?t('Mi lista','My list'):t('Comparar precios','Compare prices')}</h1>
+    {!listView&&overview&&overview.totals.priced>0&&<p className="hidden whitespace-nowrap text-[13px] text-[#6b7280] sm:block" data-price-totals>· {fmtInt(overview.totals.priced,en)} {overview.totals.priced===1?t('producto con precios','product with prices'):t('productos con precios','products with prices')}</p>}
    </div>
-   {!noProducts&&<div className="min-w-0 lg:flex-1" data-price-chips>
+   {!noProducts&&!listView&&<div className="min-w-0 lg:flex-1" data-price-chips>
     <PlacesFilterChips variant="bar" menus={menus} toggles={[]} filtersLabel={filtersLabel} activeFilters={activeFilters} clear={clear} en={en}/>
    </div>}
   </div>
 
-  {!query.item&&!noProducts&&<SearchHero query={query} keep={keep} base={base} t={t} en={en} compact={!landing}/>}
+  {!query.item&&!noProducts&&!listView&&<SearchHero query={query} keep={keep} base={base} t={t} en={en} compact={!landing} overview={overview}/>}
 
   {(query.priceMin!=null||query.priceMax!=null)&&<p className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[#EBF5FB] px-3 py-1.5 text-[13px] font-semibold text-[#007fae]" data-price-range-note>
    {t('Rango de precio del producto: ','Product price range: ')}
@@ -113,8 +120,11 @@ export function PriceComparePage({locale,query,data}:Props){
    <Invitation t={t} prefix={prefix} reportHref={reportHref} empty title={t('Ese producto no está disponible.','That product is not available.')}/>
   </div>}
 
-  {!query.item&&!query.category&&<Landing noProducts={noProducts} overview={overview} fuel={fuel} landing={landing} link={link} t={t} en={en} prefix={prefix} reportHref={reportHref}/>}
+  {listView&&basket&&<BasketView b={basket} base={base} t={t} en={en}/>}
 
+  {!query.item&&!query.category&&!listView&&<Landing noProducts={noProducts} overview={overview} fuel={fuel} landing={landing} link={link} t={t} en={en} prefix={prefix} reportHref={reportHref}/>}
+
+  {!listView&&!noProducts&&<ListFloatingBar base={base} en={en}/>}
   <PlacesFiltersDrawer title={filtersLabel} closeLabel={t('Cerrar','Close')}>
    <FiltersForm query={query} base={base} keep={keep} t={t}/>
   </PlacesFiltersDrawer>
@@ -131,21 +141,29 @@ function BackLink({href,t}:{href:string;t:T}){
  return <a href={href} data-price-back className={`max-lg:hidden lg:inline-flex min-h-9 items-center gap-1 text-[13px] font-semibold text-[#007fae] hover:underline ${ring}`}><ArrowLeft className="h-4 w-4" aria-hidden/>{t('Productos','Products')}</a>;
 }
 
-/** The one prominent product search (plain GET). Keeps the type/province/range filters as hidden fields. */
-function SearchHero({query,keep,base,t,en,compact}:{query:PriceQuery;keep:Record<string,string|undefined>;base:string;t:T;en:boolean;compact:boolean}){
+/** The one prominent product search (plain GET), with «Mi lista» beside it. Keeps the type/province/range filters as
+ *  hidden fields. Landing: a short promise and today's figures above it, frequent searches below. */
+function SearchHero({query,keep,base,t,en,compact,overview}:{query:PriceQuery;keep:Record<string,string|undefined>;base:string;t:T;en:boolean;compact:boolean;overview:PriceOverview|null}){
  const hidden={tipo:keep.tipo,provincia:keep.provincia,precioMin:keep.precioMin,precioMax:keep.precioMax};
- return <section className={compact?'':'rounded-3xl bg-[#EBF5FB] px-4 py-6 sm:px-8 sm:py-9'} data-price-hero={compact?'compact':'full'}>
-  {!compact&&<p className="mb-3 text-center text-xl font-extrabold leading-tight text-[#162543] sm:text-[26px]">{t('Encuentre el mejor precio','Find the best price')}</p>}
-  <form method="get" action={base} role="search" aria-label={t('Buscar un producto','Search for a product')} data-price-search-form
-   className={`mx-auto flex w-full max-w-2xl items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(22,37,67,0.45)] focus-within:border-[#009FD9]`}>
-   {Object.entries(hidden).map(([k,v])=>v?<input key={k} type="hidden" name={k} value={v}/>:null)}
-   <Search className="h-5 w-5 shrink-0 text-[#6b7280]" aria-hidden/>
-   <label className="min-w-0 flex-1"><span className="sr-only">{t('Producto o código de barras','Product or barcode')}</span>
-    <input type="search" name="q" maxLength={100} defaultValue={query.q??''} enterKeyHint="search" autoComplete="off"
-     placeholder={t('Buscar un producto','Search for a product')}
-     className="h-10 w-full min-w-0 bg-transparent text-base text-[#162543] placeholder:text-[#8a96a8] focus:outline-none"/></label>
-   <button type="submit" className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] sm:px-6 ${ring}`}>{t('Buscar','Search')}</button>
-  </form>
+ const priced=overview?.totals.priced??0,stores=overview?.totals.stores??0;
+ return <section className={compact?'':'rounded-3xl bg-[linear-gradient(180deg,#EBF5FB_0%,#F5FBFE_100%)] px-4 py-6 sm:px-8 sm:py-9'} data-price-hero={compact?'compact':'full'}>
+  {!compact&&<div className="mx-auto mb-4 max-w-2xl text-center">
+   <p className="text-[22px] font-extrabold leading-tight text-[#162543] sm:text-[28px]">{t('Compare antes de comprar','Compare before you buy')}</p>
+   {priced>0&&<p className="mt-1.5 text-[14px] text-[#526277]" data-price-hero-stats>{t(`${fmtInt(priced,en)} productos`,`${fmtInt(priced,en)} products`)}{stores>0?t(` · ${stores} ${stores===1?'tienda':'tiendas'} en línea`,` · ${stores} online ${stores===1?'store':'stores'}`):''} · {t('del más barato al más caro','cheapest first')}</p>}
+  </div>}
+  <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 sm:flex-row sm:items-center">
+   <form method="get" action={base} role="search" aria-label={t('Buscar un producto','Search for a product')} data-price-search-form
+    className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white p-1.5 pl-4 shadow-[0_10px_30px_-18px_rgba(22,37,67,0.45)] focus-within:border-[#009FD9]">
+    {Object.entries(hidden).map(([k,v])=>v?<input key={k} type="hidden" name={k} value={v}/>:null)}
+    <Search className="h-5 w-5 shrink-0 text-[#6b7280]" aria-hidden/>
+    <label className="min-w-0 flex-1"><span className="sr-only">{t('Producto o código de barras','Product or barcode')}</span>
+     <input type="search" name="q" maxLength={100} defaultValue={query.q??''} enterKeyHint="search" autoComplete="off"
+      placeholder={t('Arroz, leche, acetaminofén…','Rice, milk, acetaminophen…')}
+      className="h-10 w-full min-w-0 bg-transparent text-base text-[#162543] placeholder:text-[#8a96a8] focus:outline-none"/></label>
+    <button type="submit" className={`inline-flex h-10 shrink-0 items-center justify-center rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white hover:bg-[#0089bb] sm:px-6 ${ring}`}>{t('Buscar','Search')}</button>
+   </form>
+   <div className="flex justify-center"><ListLink base={base} en={en}/></div>
+  </div>
   {!compact&&<ul className="mx-auto mt-3 flex max-w-2xl flex-wrap justify-center gap-1.5" aria-label={t('Búsquedas frecuentes','Popular searches')}>
    {SUGGESTIONS.map(([es,english])=><li key={es}><a href={hrefWith(base,{...hidden,q:en?english:es})} data-price-suggestion
     className={`inline-flex h-8 items-center rounded-full border border-[#cfe3ef] bg-white/80 px-3 text-[12px] font-semibold text-[#162543] hover:border-[#009FD9] ${ring}`}>{en?english:es}</a></li>)}
@@ -186,21 +204,38 @@ function KindIcon({kind,className}:{kind:string;className?:string}){
  return createElement(sectionIcon(kind==='medicine'||kind==='pharmacy'?'farmacias':'supermercados'),{className,'aria-hidden':true});
 }
 
+/** A product: cheapest price (the most expensive one struck through), price per kg / litre / unit, the store where it is
+ *  cheapest and «Ahorra ₡X» against the most expensive store (only with 2+ stores). The name is the link (it covers the
+ *  card); «Agregar a mi lista» sits above it. */
 function ProductCard({item,href,t,en,searchItem}:{item:PriceSearchItem|PriceOverviewItem;href:string;t:T;en:boolean;searchItem?:boolean}){
- const min=item.minPrice??null;
- return <a href={href} data-price-search-item={searchItem?item.slug:undefined} data-price-product-card={item.slug}
-  className={`group flex h-full min-h-[88px] items-center gap-3 ${card} p-3.5 transition-colors hover:border-[#009FD9] ${ring}`}>
-  <IconCircle className="h-12 w-12"><KindIcon kind={item.kind} className="h-6 w-6"/></IconCircle>
-  <span className="min-w-0 flex-1">
-   <span className="block break-words text-[15px] font-bold leading-tight">{item.name}</span>
-   <span className="mt-0.5 block break-words text-[13px] text-[#6b7280]">{[item.presentation,item.brand].filter(Boolean).join(' · ')||categoryLabel(item.category,en)}</span>
-   <span className="mt-1 flex flex-wrap items-baseline gap-x-2 text-[13px]">
-    {min!=null&&<span className="font-bold text-[#162543]">{t('Desde ','From ')}{money(min,'CRC',en)}</span>}
-    <span className={item.offers>0?'font-semibold text-[#007fae]':'text-[#6b7280]'}>{item.offers===0?t('Sin precios todavía','No prices yet'):item.offers===1?t('1 comercio con precio vigente','1 store with a current price'):t(`${item.offers} comercios con precio vigente`,`${item.offers} stores with a current price`)}</span>
-   </span>
-  </span>
-  <ChevronRight className="h-5 w-5 shrink-0 text-[#9aa6b5] group-hover:text-[#009FD9]" aria-hidden/>
- </a>;
+ const min=item.minPrice??null,max=item.maxPrice??null,unit=item.minUnitPrice??null;
+ const save=min!=null&&max!=null&&item.offers>1&&max>min?max-min:0;
+ const showUnit=unit!=null&&min!=null&&Math.round(unit)!==Math.round(min);
+ return <div data-price-product-card={item.slug} className={`group relative flex h-full flex-col gap-3 ${card} p-4 transition-colors hover:border-[#009FD9] focus-within:border-[#009FD9]`}>
+  <div className="flex items-start gap-3">
+   <IconCircle className="h-11 w-11"><KindIcon kind={item.kind} className="h-[22px] w-[22px]"/></IconCircle>
+   <div className="min-w-0 flex-1">
+    <a href={href} data-price-search-item={searchItem?item.slug:undefined} className={`block break-words text-[15px] font-bold leading-snug text-[#162543] after:absolute after:inset-0 after:rounded-2xl after:content-[''] ${ring}`}>{item.name}</a>
+    <p className="mt-0.5 break-words text-[13px] text-[#6b7280]">{[item.presentation,item.brand].filter(Boolean).join(' · ')||categoryLabel(item.category,en)}</p>
+   </div>
+  </div>
+  {min!=null?<div className="flex items-end justify-between gap-3">
+   <div className="min-w-0">
+    <p className="flex flex-wrap items-baseline gap-x-2"><span className="text-[22px] font-extrabold leading-none text-[#162543]" data-price-card-min={min}>{money(min,'CRC',en)}</span>
+     {save>0&&<s className="text-[13px] text-[#8a96a8]">{money(max!,'CRC',en)}</s>}</p>
+    {showUnit&&<p className="mt-1 text-[12px] font-semibold text-[#526277]">{money(Math.round(unit!),'CRC',en)} {perUnitLabel(item.normalizedUnit,en)}</p>}
+   </div>
+   {save>0&&<span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-[#E7F6EE] px-2.5 py-1 text-[12px] font-bold text-[#0f7a45]" data-price-card-save={save}>
+    <TrendingDown className="h-3.5 w-3.5" aria-hidden/>{t('Ahorra ','Save ')}{money(save,'CRC',en)}</span>}
+  </div>:<p className="text-[13px] text-[#6b7280]">{t('Sin precios todavía','No prices yet')}</p>}
+  <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-[#eef2f6] pt-3">
+   <p className="min-w-0 text-[12px] leading-snug text-[#526277]">
+    {item.bestStore&&item.offers>1?<><span className="font-bold text-[#162543]">{t('Más barato en ','Cheapest at ')}{item.bestStore}</span><br/></>:item.bestStore?<><span className="font-bold text-[#162543]">{item.bestStore}</span><br/></>:null}
+    <span className={item.offers>0?'font-semibold text-[#007fae]':''}>{item.offers===0?t('Sin comercios todavía','No stores yet'):item.offers===1?t('1 comercio con precio vigente','1 store with a current price'):t(`${item.offers} comercios con precio vigente`,`${item.offers} stores with a current price`)}</span>
+   </p>
+   {item.offers>0&&<AddToListButton slug={item.slug} en={en}/>}
+  </div>
+ </div>;
 }
 
 /** Polished empty state turned into an invitation: claimed businesses publish their prices; people report them. */
@@ -235,48 +270,46 @@ function Landing({noProducts,overview,fuel,landing,link,t,en,prefix,reportHref}:
  const cats=overview?.categories??[],items=overview?.items??[];
  const count=(v:'grocery'|'pharmacy')=>cats.filter(c=>c.vertical===v||c.vertical==='mixed').reduce((s,c)=>s+c.items,0);
  const departments=[
-  {key:'supermercados' as const,icon:createElement(sectionIcon('supermercados'),{className:'h-6 w-6','aria-hidden':true}),label:t('Supermercado','Supermarket'),n:count('grocery'),stores:`${prefix}/supermercados`},
-  {key:'farmacias' as const,icon:createElement(sectionIcon('farmacias'),{className:'h-6 w-6','aria-hidden':true}),label:t('Farmacia (venta libre)','Pharmacy (over the counter)'),n:count('pharmacy'),stores:`${prefix}/farmacias`},
+  {key:'supermercados' as const,label:t('Supermercado','Supermarket'),n:count('grocery'),stores:`${prefix}/supermercados`},
+  {key:'farmacias' as const,label:t('Farmacia','Pharmacy'),n:count('pharmacy'),stores:`${prefix}/farmacias`},
  ];
  // No invitations here: without a catalogue there is nothing to publish or report yet.
  if(noProducts)return <div className="mx-auto max-w-2xl" data-price-fuel-only>
   {fuel&&<FuelCard fuel={fuel} t={t} en={en} prefix={prefix}/>}
  </div>;
+ // Quick categories: wrapping chips (no sideways scroll), the most stocked first; the rest behind «Ver todas».
+ const ranked=[...cats].sort((a,b)=>b.priced-a.priced||b.items-a.items);
+ const pill=`inline-flex min-h-10 items-center gap-2 rounded-full border border-[#e5e7eb] bg-white py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold leading-tight text-[#162543] hover:border-[#009FD9] ${ring}`;
+ const chip=(c:typeof cats[number])=><li key={c.category} className="max-w-full">
+  <a href={link({categoria:c.category,q:undefined})} data-price-category-chip={c.category} data-price-category-count={c.items} className={pill}>
+   <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#EBF5FB]"><KindIcon kind={c.vertical} className="h-4 w-4 text-[#007fae]"/></span>
+   <span className="break-words">{categoryLabel(c.category,en)}</span><span className="font-semibold text-[#8a96a8]">{fmtInt(c.items,en)}</span></a></li>;
+ const first=ranked.slice(0,CAT_PREVIEW),rest=ranked.slice(CAT_PREVIEW);
  return <div className="space-y-6">
-  <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
-   <section aria-labelledby="price-categories" className="space-y-3" data-price-categories>
-    <SectionTitle id="price-categories">{t('Categorías','Categories')}</SectionTitle>
-    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">{departments.map(d=><li key={d.key}>
-     <a href={d.n>0?link({tipo:d.key,q:undefined}):d.stores} data-price-department={d.key} className={`group flex items-center gap-3 ${card} p-4 hover:border-[#009FD9] ${ring}`}>
-      <IconCircle className="h-12 w-12">{d.icon}</IconCircle>
-      <span className="min-w-0 flex-1"><span className="block text-[15px] font-bold leading-tight">{d.label}</span>
-       <span className="mt-0.5 block text-[13px] text-[#6b7280]">{d.n>0?(d.n===1?t('1 producto','1 product'):t(`${fmtInt(d.n,en)} productos`,`${fmtInt(d.n,en)} products`)):t('Ver comercios','See stores')}</span></span>
-      <ChevronRight className="h-5 w-5 shrink-0 text-[#9aa6b5] group-hover:text-[#009FD9]" aria-hidden/>
-     </a></li>)}</ul>
-    {cats.length>0&&(()=>{const chip=(c:typeof cats[number])=><li key={c.category}>
-     <a href={link({categoria:c.category,q:undefined})} data-price-category-chip={c.category} data-price-category-count={c.items}
-      className={`flex h-full min-h-[60px] items-center gap-2.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2.5 hover:border-[#009FD9] ${ring}`}>
-      <KindIcon kind={c.vertical} className="h-4 w-4 shrink-0 text-[#009FD9]"/>
-      <span className="min-w-0"><span className="block break-words text-[13px] font-bold leading-tight text-[#162543]">{categoryLabel(c.category,en)}</span>
-       <span className="block text-[12px] text-[#6b7280]">{c.items===1?t('1 producto','1 product'):t(`${fmtInt(c.items,en)} productos`,`${fmtInt(c.items,en)} products`)}</span></span></a></li>;
-     const grid="grid grid-cols-2 gap-2 sm:grid-cols-3",first=cats.slice(0,CAT_PREVIEW),rest=cats.slice(CAT_PREVIEW);
-     return <><ul className={grid} aria-label={t('Categorías de productos','Product categories')}>{first.map(chip)}</ul>
-      {rest.length>0&&<details className="group/cats" data-price-categories-more><summary className={`flex min-h-[44px] cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-3 text-[14px] font-bold text-[#009FD9] hover:border-[#009FD9] [&::-webkit-details-marker]:hidden ${ring}`}>
-       <span className="group-open/cats:hidden">{t(`Ver todas las categorías (${fmtInt(cats.length,en)})`,`See all categories (${fmtInt(cats.length,en)})`)}</span><span className="hidden group-open/cats:inline">{t('Ver menos','See less')}</span>
-       <ChevronRight className="h-4 w-4 rotate-90 group-open/cats:-rotate-90" aria-hidden/></summary>
-       <ul className={`${grid} mt-2`}>{rest.map(chip)}</ul></details>}</>;})()}
-    {/* Launch (no catalogue prices yet): the invitations fill the column next to the fuel card. */}
-    {landing&&cats.length===0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
-   </section>
-   {fuel&&<FuelCard fuel={fuel} t={t} en={en} prefix={prefix}/>}
-  </div>
-
-  {items.length>0&&<section aria-labelledby="price-popular" className="space-y-3" data-price-popular>
-   <SectionTitle id="price-popular">{t('Productos con precios','Products with prices')}</SectionTitle>
-   <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map(i=><li key={i.slug}><ProductCard item={i} href={link({producto:i.slug,q:undefined})} t={t} en={en}/></li>)}</ul>
+  {cats.length>0&&<section aria-labelledby="price-categories" className="space-y-3" data-price-categories>
+   <SectionTitle id="price-categories">{t('Categorías','Categories')}</SectionTitle>
+   <ul className="flex flex-wrap gap-2" aria-label={t('Categorías de productos','Product categories')}>
+    {departments.map(d=><li key={d.key} className="max-w-full"><a href={d.n>0?link({tipo:d.key,q:undefined}):d.stores} data-price-department={d.key}
+     className={`inline-flex min-h-10 items-center gap-2 rounded-full bg-[#162543] py-1.5 pl-1.5 pr-3.5 text-[13px] font-bold text-white hover:bg-[#1f3259] ${ring}`}>
+     <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-white/15"><KindIcon kind={d.key==='farmacias'?'pharmacy':'grocery'} className="h-4 w-4"/></span>
+     {d.label}<span className="font-semibold text-[#9fdcf3]">{d.n>0?fmtInt(d.n,en):t('Ver comercios','See stores')}</span></a></li>)}
+    {first.map(chip)}
+   </ul>
+   {rest.length>0&&<details className="group/cats" data-price-categories-more><summary className={`inline-flex min-h-10 cursor-pointer list-none items-center gap-1.5 rounded-full px-1 text-[14px] font-bold text-[#007fae] hover:underline [&::-webkit-details-marker]:hidden ${ring}`}>
+    <span className="group-open/cats:hidden">{t(`Ver todas las categorías (${fmtInt(cats.length,en)})`,`See all categories (${fmtInt(cats.length,en)})`)}</span><span className="hidden group-open/cats:inline">{t('Ver menos','See less')}</span>
+    <ChevronRight className="h-4 w-4 rotate-90 group-open/cats:-rotate-90" aria-hidden/></summary>
+    <ul className="mt-2 flex flex-wrap gap-2">{rest.map(chip)}</ul></details>}
   </section>}
 
-  {landing&&cats.length>0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
+  <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start">
+   {items.length>0?<section aria-labelledby="price-popular" className="space-y-3" data-price-popular>
+    <SectionTitle id="price-popular">{t('Donde más se ahorra hoy','Biggest savings today')}</SectionTitle>
+    <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">{items.map(i=><li key={i.slug}><ProductCard item={i} href={link({producto:i.slug,q:undefined})} t={t} en={en}/></li>)}</ul>
+   </section>:landing&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
+   {fuel&&<div className="lg:sticky lg:top-20"><FuelCard fuel={fuel} t={t} en={en} prefix={prefix}/></div>}
+  </div>
+
+  {landing&&items.length>0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
  </div>;
 }
 
@@ -327,6 +360,10 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
   ...(c.online??[]).map(w=>({key:'web-'+w.storeId,name:w.store,price:w.price,currency:'CRC',unitPrice:w.unitPrice,stale:false,w}))]
   .sort((a,b)=>Number(a.stale)-Number(b.stale)||key(a)-key(b)||a.name.localeCompare(b.name,'es'));
  const best=rows.find(r=>!r.stale)??null;
+ // «Usted ahorra ₡X» against the most expensive current price (same product, same presentation).
+ const current=rows.filter(r=>!r.stale),dear=current.reduce<Row|null>((m,r)=>!m||r.price>m.price?r:m,null);
+ const cheapest=current.reduce<Row|null>((m,r)=>!m||r.price<m.price?r:m,null);
+ const save=cheapest&&dear&&dear.price>cheapest.price?dear.price-cheapest.price:0;
  // Online prices keep no history in the database (it is archived outside): until a place has a history, the lowest
  // known price is today's cheapest online one.
  const web=(c.online??[]).reduce<OnlineOffer|null>((m,w)=>!m||w.price<m.price?w:m,null);
@@ -341,6 +378,7 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
      <h2 id="price-compare-title" className="break-words text-xl font-bold leading-tight sm:text-2xl">{c.item.name}</h2>
      <p className="text-[14px] text-[#526277]">{[c.item.presentation,c.item.brand,c.item.category&&categoryLabel(c.item.category,en)].filter(Boolean).join(' · ')}</p>
      {c.item.gtin&&<p className="inline-flex items-center gap-1.5 text-[12px] text-[#6b7280]"><Barcode className="h-4 w-4" aria-hidden/>{c.item.gtin}</p>}
+     {rows.length>0&&<div className="pt-2"><AddToListButton slug={c.item.slug} en={en} size="lg"/></div>}
     </div>
    </div>
    <div className="grid grid-cols-2 gap-px border-t border-[#eef2f6] bg-[#eef2f6] lg:border-l lg:border-t-0">
@@ -356,6 +394,11 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
       <p className="text-[12px] text-[#526277]">{crDay(low30.day+'T12:00:00-06:00',en)}</p></>
       :<p className="mt-1 text-[13px] text-[#6b7280]">{t('Sin datos todavía','No data yet')}</p>}
     </div>
+    {save>0&&<div className="col-span-2 flex items-start gap-2.5 bg-[#F3FBF6] px-4 py-3" data-price-save={save}>
+     <TrendingDown className="mt-0.5 h-4 w-4 shrink-0 text-[#0f7a45]" aria-hidden/>
+     <p className="text-[13px] leading-snug text-[#162543]"><span className="font-bold text-[#0f7a45]">{t('Usted ahorra ','You save ')}{money(save,'CRC',en)} ({Math.round(save/dear!.price*100)} %)</span>{' '}
+      {t(`comprando en ${cheapest!.name} en lugar de ${dear!.name} (${money(dear!.price,'CRC',en)}).`,`buying at ${cheapest!.name} instead of ${dear!.name} (${money(dear!.price,'CRC',en)}).`)}</p>
+    </div>}
     {history&&history.points.length>=2&&<div className="col-span-2 bg-white px-4 pb-3 pt-2"><Sparkline h={history} t={t} en={en}/></div>}
    </div>
   </div>
@@ -375,15 +418,20 @@ function Comparison({c,history,en,t,base,keep,prefix,reportHref}:{c:PriceCompari
    </div>
    {rows.length===0
     ?<Invitation t={t} prefix={prefix} reportHref={reportHref} empty title={t('Todavía no hay precios para este producto','No prices for this product yet')}/>
-    :<ol className="space-y-2.5" data-price-offers>{rows.map((r,idx)=>r.o?<OfferRow key={r.key} o={r.o} idx={idx} best={best===r} unit={unit} t={t} en={en} prefix={prefix}/>
-     :<OnlineOfferRow key={r.key} w={r.w!} idx={idx} best={best===r} unit={unit} t={t} en={en}/>)}</ol>}
+    :<ol className="space-y-2.5" data-price-offers>{rows.map((r,idx)=>r.o?<OfferRow key={r.key} o={r.o} idx={idx} best={best===r} unit={unit} t={t} en={en} prefix={prefix} more={!r.stale&&cheapest?r.price-cheapest.price:0}/>
+     :<OnlineOfferRow key={r.key} w={r.w!} idx={idx} best={best===r} unit={unit} t={t} en={en} more={cheapest?r.price-cheapest.price:0}/>)}</ol>}
   </section>
   {rows.length>0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
   <p className="text-xs text-[#6b7280]">{t('Consultado el ','Checked on ')}{crDay(c.asOf,en)}</p>
  </section>;
 }
 
-function OfferRow({o,idx,best,unit,t,en,prefix}:{o:PriceOffer;idx:number;best:boolean;unit:string;t:T;en:boolean;prefix:string}){
+/** «+₡70 más que el más barato» under the price of every current row that is not the cheapest. */
+function MoreThan({more,t,en}:{more:number;t:T;en:boolean}){
+ return more>0?<p className="mt-0.5 text-[12px] font-semibold text-[#b45309]" data-price-more={more}>+{money(more,'CRC',en)} {t('más','more')}</p>:null;
+}
+
+function OfferRow({o,idx,best,unit,t,en,prefix,more}:{o:PriceOffer;idx:number;best:boolean;unit:string;t:T;en:boolean;prefix:string;more:number}){
  const ob=o.observation,where=[o.place.locality??o.place.canton,o.place.province].filter(Boolean).join(', ');
  return <li data-price-offer={o.place.slug} data-price-stale={ob.stale?'1':undefined} data-price-best-offer={best?'':undefined}
   className={`rounded-2xl border p-4 ${best?'border-[#009FD9] bg-[#F5FBFE] shadow-[0_8px_24px_-18px_rgba(0,159,217,0.8)]':ob.stale?'border-[#e5e7eb] bg-[#f8fafc]':'border-[#e5e7eb] bg-white'}`}>
@@ -399,6 +447,7 @@ function OfferRow({o,idx,best,unit,t,en,prefix}:{o:PriceOffer;idx:number;best:bo
      <div className="shrink-0 text-right">
       <p className={`text-xl font-extrabold leading-tight ${ob.stale?'text-[#6b7280]':'text-[#162543]'}`} data-price-value={ob.price}>{money(ob.price,ob.currency,en)}</p>
       <p className="text-[12px] font-semibold text-[#526277]" data-price-unit>{money(o.unitPrice,ob.currency,en)} {perUnitLabel(unit,en)}</p>
+      <MoreThan more={more} t={t} en={en}/>
       {ob.stale&&<span className="mt-1 inline-flex rounded-full border border-slate-300 bg-white px-2 py-0.5 text-[11px] font-semibold text-[#526277]">{t('desactualizado','out of date')}</span>}
      </div>
     </div>
@@ -415,7 +464,7 @@ function OfferRow({o,idx,best,unit,t,en,prefix}:{o:PriceOffer;idx:number;best:bo
 }
 
 /** A store's online price: no place link (it is chain-wide), «Precio en línea · tienda · fecha» and the source page. */
-function OnlineOfferRow({w,idx,best,unit,t,en}:{w:OnlineOffer;idx:number;best:boolean;unit:string;t:T;en:boolean}){
+function OnlineOfferRow({w,idx,best,unit,t,en,more}:{w:OnlineOffer;idx:number;best:boolean;unit:string;t:T;en:boolean;more:number}){
  return <li data-price-offer={'web-'+w.storeId} data-price-online={w.storeId} data-price-best-offer={best?'':undefined}
   className={`rounded-2xl border p-4 ${best?'border-[#009FD9] bg-[#F5FBFE] shadow-[0_8px_24px_-18px_rgba(0,159,217,0.8)]':'border-[#e5e7eb] bg-white'}`}>
   <div className="flex items-start gap-3">
@@ -430,6 +479,7 @@ function OnlineOfferRow({w,idx,best,unit,t,en}:{w:OnlineOffer;idx:number;best:bo
      <div className="shrink-0 text-right">
       <p className="text-xl font-extrabold leading-tight text-[#162543]" data-price-value={w.price}>{money(w.price,'CRC',en)}</p>
       <p className="text-[12px] font-semibold text-[#526277]" data-price-unit>{money(w.unitPrice,'CRC',en)} {perUnitLabel(unit,en)}</p>
+      <MoreThan more={more} t={t} en={en}/>
      </div>
     </div>
     <div className="mt-2 flex flex-wrap items-center gap-x-1.5 gap-y-1 border-t border-[#eef2f6] pt-2 text-[12px] leading-5 text-[#526277]">
@@ -439,6 +489,138 @@ function OnlineOfferRow({w,idx,best,unit,t,en}:{w:OnlineOffer;idx:number;best:bo
    </div>
   </div>
  </li>;
+}
+
+/** «Mi lista» (?lista=): where the same products cost least, the totals per store, what splitting the purchase saves
+ *  and the products with their cheapest store. Stores that lack a product are listed apart (never ranked against
+ *  complete ones). */
+function BasketView({b,base,t,en}:{b:Basket;base:string;t:T;en:boolean}){
+ const n=b.items.reduce((s,i)=>s+i.qty,0);
+ if(!b.items.length)return <div className={`${card} mx-auto flex max-w-xl flex-col items-center gap-3 px-5 py-9 text-center`} data-price-list-empty role="status">
+  <IconBadge icon={ListChecks} size="xl"/>
+  <p className="text-lg font-bold">{t('Su lista está vacía','Your list is empty')}</p>
+  <p className="max-w-sm text-sm text-[#526277]">{t('Agregue productos con «Agregar a mi lista» y aquí verá en qué tienda le sale más barata la compra.','Add products with «Add to my list» and here you will see which store has the cheapest total.')}</p>
+  <a href={base} className={primaryBtn}>{t('Buscar productos','Find products')}</a>
+ </div>;
+ const complete=b.stores.filter(s=>s.missing.length===0),partial=b.stores.filter(s=>s.missing.length>0);
+ const best=complete[0]??null,dear=complete.length>1?complete[complete.length-1]!:null;
+ const names=new Map(b.items.map(i=>[i.slug,i.name])),storeName=new Map(b.stores.map(s=>[s.id,s.name]));
+ const unpriced=b.items.filter(i=>i.minPrice==null);
+ const mixSaves=best&&b.mix&&b.mix.stores>1&&b.mix.total<best.total?best.total-b.mix.total:0;
+ const count=(k:number)=>k===1?t('1 producto','1 product'):t(`${k} productos`,`${k} products`);
+ return <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start" data-price-list>
+  {/* Recommendation and totals: first on phones, the right column on computers. */}
+  <div className="space-y-4 lg:sticky lg:top-20 lg:order-2">
+   <section className="overflow-hidden rounded-2xl border border-[#009FD9] bg-[#F5FBFE] shadow-[0_8px_24px_-18px_rgba(0,159,217,0.8)]" data-price-list-best={best?.id??''} aria-labelledby="price-list-best">
+    <div className="space-y-1 p-4 sm:p-5">
+     <p className="text-[12px] font-bold uppercase tracking-wide text-[#007fae]">{best?t('Le conviene comprar en','Your best option'):t('Ninguna tienda tiene todo','No store has everything')}</p>
+     {best?<>
+      <h2 id="price-list-best" className="break-words text-2xl font-extrabold leading-tight">{best.name}</h2>
+      <p className="text-[15px]"><span className="text-[26px] font-extrabold leading-tight" data-price-list-total={best.total}>{money(best.total,'CRC',en)}</span> <span className="text-[#526277]">{t('por ','for ')}{count(n)}</span></p>
+      {dear&&dear.total>best.total&&<p className="inline-flex items-center gap-1.5 rounded-full bg-[#E7F6EE] px-2.5 py-1 text-[13px] font-bold text-[#0f7a45]" data-price-list-save={dear.total-best.total}>
+       <TrendingDown className="h-4 w-4" aria-hidden/>{t(`Ahorra ${money(dear.total-best.total,'CRC',en)} frente a ${dear.name}`,`Save ${money(dear.total-best.total,'CRC',en)} compared with ${dear.name}`)}</p>}
+     </>:<h2 id="price-list-best" className="text-[15px] font-semibold leading-snug text-[#162543]">{t('Vea abajo cuánto suma cada tienda con lo que tiene de su lista.','See below what each store adds up to with what it carries from your list.')}</h2>}
+    </div>
+    {mixSaves>0&&b.mix&&<p className="border-t border-[#cfe3ef] bg-white px-4 py-3 text-[13px] leading-snug text-[#162543] sm:px-5" data-price-list-mix={b.mix.total}>
+     {t(`Si compra cada producto donde está más barato, paga ${money(b.mix.total,'CRC',en)} en ${b.mix.stores} tiendas: ${money(mixSaves,'CRC',en)} menos.`,
+        `Buying each product where it is cheapest costs ${money(b.mix.total,'CRC',en)} across ${b.mix.stores} stores: ${money(mixSaves,'CRC',en)} less.`)}</p>}
+   </section>
+
+   {b.stores.length>0&&<section aria-labelledby="price-list-stores" className={`${card} overflow-hidden`} data-price-list-stores>
+    <h3 id="price-list-stores" className="border-b border-[#eef2f6] px-4 py-3 text-[15px] font-bold">{t('Total por tienda','Total per store')}</h3>
+    <ol className="divide-y divide-[#eef2f6]">
+     {complete.map((st,i)=><li key={st.id} data-price-list-store={st.id} className="flex items-center gap-3 px-4 py-3">
+      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[12px] font-bold text-white ${i===0?'bg-[#009FD9]':'bg-[#162543]'}`} aria-hidden>{i+1}</span>
+      <span className="min-w-0 flex-1"><span className="block break-words text-[14px] font-bold leading-tight">{st.name}</span>
+       <span className="block text-[12px] text-[#526277]">{t('Todos sus productos','All your products')}</span></span>
+      <span className="shrink-0 text-right"><span className="block text-[16px] font-extrabold">{money(st.total,'CRC',en)}</span>
+       {i===0?<span className="block text-[12px] font-bold text-[#007fae]">{t('Más barata','Cheapest')}</span>:<span className="block text-[12px] font-semibold text-[#b45309]">+{money(st.total-complete[0]!.total,'CRC',en)}</span>}</span>
+     </li>)}
+     {partial.map(st=><li key={st.id} data-price-list-store={st.id} data-price-list-partial={st.missing.length} className="flex items-start gap-3 bg-[#f8fafc] px-4 py-3">
+      <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#e5e7eb] text-[12px] font-bold text-[#6b7280]" aria-hidden>–</span>
+      <span className="min-w-0 flex-1"><span className="block break-words text-[14px] font-bold leading-tight">{st.name}</span>
+       <span className="block break-words text-[12px] text-[#526277]">{t(`Le faltan ${st.missing.length}: `,`Missing ${st.missing.length}: `)}{st.missing.map(m=>names.get(m)).join(', ')}</span></span>
+      <span className="shrink-0 text-right"><span className="block text-[15px] font-bold text-[#526277]">{money(st.total,'CRC',en)}</span>
+       <span className="block text-[12px] text-[#6b7280]">{t('sin esos productos','without those')}</span></span>
+     </li>)}
+    </ol>
+   </section>}
+  </div>
+
+  <section aria-labelledby="price-list-items" className="space-y-3 lg:order-1">
+   <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <h2 id="price-list-items" className="text-[17px] font-bold">{t('Sus productos','Your products')} <span className="font-normal text-[#6b7280]">({count(n)})</span></h2>
+    <ClearList base={base} en={en}/>
+   </div>
+   <ul className="space-y-2.5">{b.items.map(i=><li key={i.slug} data-price-list-item={i.slug} className={`${card} flex items-start gap-3 p-4`}>
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+     <IconCircle className="h-10 w-10"><KindIcon kind={i.kind} className="h-5 w-5"/></IconCircle>
+     <div className="min-w-0 flex-1">
+      <a href={hrefWith(base,{producto:i.slug})} className={`block break-words text-[15px] font-bold leading-snug text-[#162543] hover:underline ${ring}`}>{i.name}</a>
+      {i.presentation&&<p className="text-[13px] text-[#6b7280]">{i.presentation}</p>}
+      <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+      <p className="text-[13px] text-[#526277]">{i.minPrice!=null?<><span className="font-bold text-[#162543]">{money(i.minPrice,'CRC',en)}</span>{t(' en ',' at ')}{storeName.get(i.minStore!)}{i.qty>1?<> · {t('subtotal ','subtotal ')}<span className="font-bold text-[#162543]">{money(i.minPrice*i.qty,'CRC',en)}</span></>:null}</>:t('Sin precios en línea hoy','No online prices today')}</p>
+      <ListQty slug={i.slug} qty={i.qty} base={base} en={en}/>
+      </div>
+     </div>
+    </div>
+   </li>)}</ul>
+   {unpriced.length>0&&<p className="text-[13px] text-[#526277]">{t('Los productos sin precios en línea hoy no cuentan en los totales.','Products without online prices today do not count in the totals.')}</p>}
+   <p className="text-xs text-[#6b7280]">{t('Su lista se guarda en este dispositivo. Precios en línea de cada tienda, consultados el ','Your list is saved on this device. Online prices of each store, checked on ')}{crDay(b.asOf,en)}.</p>
+  </section>
+ </div>;
+}
+
+/** Skeletons of /precios (prod style: shimmer bones, shown after 180 ms): the same frame as each final screen. */
+export function PriceCompareSkeleton({kind}:{kind:'landing'|'results'|'product'|'list'}){
+ const bone=(c:string)=><span aria-hidden className={`ccr-skeleton-shimmer block ${c}`}/>;
+ const cardBone=(k:number)=><div key={k} className={`${card} flex flex-col gap-3 p-4`}>
+  <div className="flex items-start gap-3">{bone('h-11 w-11 shrink-0 rounded-full')}<div className="flex-1 space-y-2">{bone('h-4 w-4/5 rounded-full')}{bone('h-3 w-1/2 rounded-full')}</div></div>
+  <div className="flex items-end justify-between">{bone('h-6 w-24 rounded-full')}{bone('h-6 w-24 rounded-full')}</div>
+  <div className="flex items-center justify-between border-t border-[#eef2f6] pt-3">{bone('h-3 w-32 rounded-full')}{bone('h-9 w-36 rounded-full')}</div>
+ </div>;
+ // The title strip: accent bar + title (phones: only on the landing; child screens have the bar) and the filter chips.
+ const strip=(title:boolean)=><div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:gap-4">
+  <div className={`flex items-center gap-2.5 ${title?'':'max-lg:hidden'}`}>{bone('h-5 w-1.5 rounded-full')}{bone('h-5 w-40 rounded-full')}</div>
+  <div className="flex gap-2">{bone('h-10 w-36 rounded-full')}{bone('h-10 w-28 rounded-full')}{bone('h-10 w-24 rounded-full')}</div>
+ </div>;
+ return <div aria-busy="true" data-price-skeleton={kind} className="ccr-delayed-loading mx-auto w-full max-w-6xl space-y-5 px-4 pb-10 pt-3 sm:px-6 sm:pt-4">
+  {kind==='landing'&&<>
+   {strip(true)}
+   <div className="space-y-4 rounded-3xl bg-[#F5FBFE] px-4 py-6 sm:px-8 sm:py-9">
+    <div className="mx-auto max-w-md space-y-2">{bone('mx-auto h-7 w-64 rounded-full')}{bone('mx-auto h-4 w-56 rounded-full')}</div>
+    <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">{bone('h-[52px] flex-1 rounded-full')}{bone('mx-auto h-11 w-36 rounded-full')}</div>
+   </div>
+   {bone('h-5 w-28 rounded-full')}
+   <div className="flex flex-wrap gap-2">{['w-40','w-32','w-36','w-28','w-44','w-32','w-36','w-40'].map((w,i)=><span key={i}>{bone(`h-10 rounded-full ${w}`)}</span>)}</div>
+   <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="space-y-3">{bone('h-5 w-52 rounded-full')}<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">{[0,1,2,3].map(cardBone)}</div></div>
+    {bone('h-72 rounded-2xl max-lg:hidden')}
+   </div>
+  </>}
+  {kind==='results'&&<>
+   {strip(true)}
+   <div className="mx-auto flex max-w-2xl flex-col gap-2 sm:flex-row">{bone('h-[52px] flex-1 rounded-full')}{bone('mx-auto h-11 w-36 rounded-full')}</div>
+   {bone('h-5 w-48 rounded-full')}
+   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">{[0,1,2,3,4,5].map(cardBone)}</div>
+  </>}
+  {kind==='product'&&<>
+   {strip(false)}
+   <div className={`${card} grid grid-cols-1 overflow-hidden lg:grid-cols-[minmax(0,1fr)_380px]`}>
+    <div className="flex items-start gap-4 p-4 sm:p-5">{bone('h-16 w-16 shrink-0 rounded-full')}<div className="flex-1 space-y-2.5">{bone('h-6 w-3/4 rounded-full')}{bone('h-4 w-1/2 rounded-full')}{bone('h-11 w-48 rounded-full')}</div></div>
+    <div className="grid grid-cols-2 gap-px border-t border-[#eef2f6] bg-[#eef2f6] lg:border-l lg:border-t-0">
+     {[0,1].map(i=><div key={i} className="space-y-2 bg-white p-4">{bone('h-3 w-20 rounded-full')}{bone('h-7 w-28 rounded-full')}{bone('h-3 w-16 rounded-full')}</div>)}
+    </div>
+   </div>
+   {bone('h-5 w-48 rounded-full')}
+   <div className="space-y-2.5">{[0,1,2].map(i=><div key={i} className="flex items-start gap-3 rounded-2xl border border-[#e5e7eb] p-4">{bone('h-7 w-7 shrink-0 rounded-full')}<div className="flex-1 space-y-2">{bone('h-4 w-32 rounded-full')}{bone('h-3 w-56 max-w-full rounded-full')}</div>{bone('h-6 w-20 rounded-full')}</div>)}</div>
+  </>}
+  {kind==='list'&&<div className="flex items-center gap-2.5 max-lg:hidden">{bone('h-5 w-1.5 rounded-full')}{bone('h-5 w-28 rounded-full')}</div>}
+  {kind==='list'&&<div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_400px]">
+   <div className="space-y-4 lg:order-2">{bone('h-40 rounded-2xl')}{bone('h-48 rounded-2xl')}</div>
+   <div className="space-y-2.5 lg:order-1">{bone('h-5 w-40 rounded-full')}{[0,1,2].map(i=><div key={i} className={`${card} flex items-start gap-3 p-4`}>{bone('h-10 w-10 shrink-0 rounded-full')}<div className="flex-1 space-y-2">{bone('h-4 w-2/3 rounded-full')}{bone('h-3 w-1/3 rounded-full')}</div>{bone('h-9 w-32 rounded-full')}</div>)}</div>
+  </div>}
+ </div>;
 }
 
 /** 90-day lowest price per day: one 2px line, the last point marked, min/max labels; a compact list for screen readers. */

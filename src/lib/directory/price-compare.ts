@@ -25,24 +25,30 @@ const querySchema=z.object({
  categoria:z.string().regex(/^[a-z][a-z0-9_]{1,39}$/).optional(),
  provincia:z.string().trim().min(1).max(80).optional(),
  tipo:z.enum(['supermercados','farmacias']).optional(),
+ // «Mi lista» (2026-12-12): «slug*cantidad» separated by commas, kept in the visitor's device and sent here to total it.
+ lista:z.string().max(4000).optional(),
  orden:z.enum(COMPARE_SORTS).optional(),
 });
 export type PriceQuery={q:string|null;item:string|null;province:string|null;vertical:CompareVertical|null;verticalParam:CompareVerticalParam|null;sort:CompareSort;
- priceMin:number|null;priceMax:number|null;category:string|null};
+ priceMin:number|null;priceMax:number|null;category:string|null;list?:ListEntry[]|null};
+export {LIST_MAX,parseList,serializeList,type ListEntry} from './price-list';
+import {parseList,type ListEntry} from './price-list';
 
 /** Query string of /precios → validated query. Unknown keys are ignored; an invalid value gives {ok:false}. */
 export function parsePriceQuery(sp:Record<string,string|string[]|undefined>):{ok:true;query:PriceQuery}|{ok:false;field:string}{
- const flat=Object.fromEntries(Object.entries(sp).flatMap(([k,v])=>typeof v==='string'&&v.trim()!==''&&k in querySchema.shape?[[k,v]]:[]));
+ const flat=Object.fromEntries(Object.entries(sp).flatMap(([k,v])=>typeof v==='string'&&(v.trim()!==''||k==='lista')&&k in querySchema.shape?[[k,v]]:[]));
  const parsed=querySchema.safeParse(flat);
  if(!parsed.success)return {ok:false,field:String(parsed.error.issues[0]?.path[0]??'q')};
  const v=parsed.data;
  if(v.precioMin!=null&&v.precioMax!=null&&v.precioMin>v.precioMax)return {ok:false,field:'precioMin'};
  return {ok:true,query:{q:v.q||null,item:v.producto??null,province:v.provincia??null,verticalParam:v.tipo??null,vertical:v.tipo?COMPARE_VERTICALS[v.tipo]:null,sort:v.orden??'unit_price',
-  priceMin:v.precioMin??null,priceMax:v.precioMax??null,category:v.categoria??null}};
+  priceMin:v.precioMin??null,priceMax:v.precioMax??null,category:v.categoria??null,list:v.lista!=null?parseList(v.lista):null}};
 }
 
 export type PriceSearchItem={slug:string;kind:'grocery'|'medicine'|'generic';name:string;presentation:string|null;brand:string|null;category:string;gtin:string|null;
- unitBase:string;unitQty:number;normalizedUnit:string;offers:number;minPrice?:number|null};
+ unitBase:string;unitQty:number;normalizedUnit:string;offers:number;minPrice?:number|null;
+ /** Online prices only (2026-12-12): the highest current price and the store with the lowest one (cards: «Ahorra ₡X»). */
+ maxPrice?:number|null;bestStore?:string|null;minUnitPrice?:number|null};
 /** Current price a store publishes on its own website (price_offers_current, migration 761): chain-wide, no place.
  *  Only fresh ones reach the page (stale_after, 3 days after the daily reading); older ones are hidden. */
 export type OnlineOffer={storeId:string;store:string;vertical:string;price:number;regularPrice:number|null;unitPrice:number;sourceUrl:string;observedAt:string};
@@ -86,7 +92,7 @@ export function stalenessLine(o:PublicPriceObservation,en:boolean):string{
 export type PriceOverviewItem=PriceSearchItem&{minPrice:number|null;minUnitPrice:number|null};
 export type PriceCategory={category:string;vertical:'grocery'|'pharmacy'|'mixed';items:number;priced:number};
 export type PriceOverview={asOf:string;vertical:CompareVertical|null;category:string|null;categories:PriceCategory[];items:PriceOverviewItem[];
- totals:{items:number;priced:number;offers:number}};
+ totals:{items:number;priced:number;offers:number;stores?:number}};
 export type PricePoint={day:string;price:number;unitPrice:number};
 export type PriceHistory={item:string;asOf:string;days:number;points:PricePoint[];low30:PricePoint|null};
 
@@ -107,4 +113,31 @@ export function categoryLabel(slug:string,en:boolean):string{
  const known=CATEGORY_LABEL[slug];if(known)return known[en?1:0];
  const words=slug.replace(/^otc_/,'').replace(/_/g,' ').trim();
  return words.charAt(0).toUpperCase()+words.slice(1);
+}
+
+// ---------------------------------------------------------------- «Mi lista» totals (2026-12-12)
+export type BasketItem={slug:string;name:string;presentation:string|null;kind:string;qty:number;
+ /** storeId → unit price (one piece) at that store, online prices only. */
+ prices:Record<string,number>;minPrice:number|null;minStore:string|null};
+export type BasketStore={id:string;name:string;total:number;missing:string[]};
+export type Basket={items:BasketItem[];stores:BasketStore[];
+ /** Each product at the store where it is cheapest (stores where at least one product is cheapest). */
+ mix:{total:number;stores:number}|null;asOf:string};
+/** Totals per store. A store ranks only with every priced product of the list (fair: the same products, the same
+ *  presentation); the rest are listed apart with what they lack. Cheapest first, ties by name. */
+export function basketTotals(items:BasketItem[],storeNames:Record<string,string>,asOf:string):Basket{
+ const priced=items.filter(i=>Object.keys(i.prices).length>0);
+ const stores:BasketStore[]=Object.entries(storeNames).map(([id,name])=>{
+  let total=0;const missing:string[]=[];
+  for(const i of priced){const p=i.prices[id];if(p==null)missing.push(i.slug);else total+=p*i.qty;}
+  return {id,name,total:Math.round(total),missing};
+ }).filter(s=>s.missing.length<priced.length)
+  .sort((a,b)=>a.missing.length-b.missing.length||a.total-b.total||a.name.localeCompare(b.name,'es'));
+ let mix:Basket['mix']=null;
+ if(priced.length){
+  const used=new Set<string>();let total=0;
+  for(const i of priced){used.add(i.minStore!);total+=i.minPrice!*i.qty;}
+  mix={total:Math.round(total),stores:used.size};
+ }
+ return {items,stores,mix,asOf};
 }

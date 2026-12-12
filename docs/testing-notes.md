@@ -2086,3 +2086,16 @@ Solo test (nunca producción sin el visto bueno de Isaac). Precios que cada tien
 ## 2026-12-12 · Primer lote recolectado cargado en test
 - [ ] Revisar las fichas de las gasolineras del primer lote (por ejemplo AlaGas). Deben tener fotos con el crédito «Foto: <autor> · Google Maps», y teléfono y horario llenados solo donde faltaban. Se cargaron 188 fotos, 23 logos y 86 campos en 38 lugares.
 - El importador acorta la referencia de origen a «gmaps:<id>», porque la base acepta 120 caracteres como máximo.
+
+## 2026-12-12 · Comparar precios rediseñado con «Mi lista» (TEST)
+Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorra, lista con total por tienda), hecha con el estilo de ContrataCR. No se copió su diseño, sus textos ni sus imágenes.
+- [ ] /precios en teléfono y en PC: arriba dice «Compare antes de comprar» con la cantidad de productos y de tiendas en línea. Debajo están el buscador y, al lado, «Mi lista» con su número.
+- [ ] Categorías: son pastillas que bajan de línea, sin deslizar de lado. Las dos oscuras son Supermercado y Farmacia. «Ver todas las categorías (N)» abre el resto.
+- [ ] «Donde más se ahorra hoy»: primero aparecen los productos con más diferencia entre tiendas. Cada tarjeta muestra el precio más bajo, el más caro tachado, el precio por kg, litro o unidad (sin decimales), «Ahorra ₡X» en verde y «Más barato en <tienda>». El ahorro solo aparece si hay 2 tiendas o más. Los nombres largos bajan de línea, nunca se cortan.
+- [ ] «Agregar a mi lista» en una tarjeta cambia a «En su lista». Abajo aparece la pastilla oscura «Mi lista · N productos»: en teléfono flota sobre el contenido, y en PC queda abajo a la derecha. Volver a tocar el botón quita el producto. No hace falta iniciar sesión y la lista queda guardada en el dispositivo.
+- [ ] Ficha de un producto: tiene el botón «Agregar a mi lista». Debajo del mejor precio dice «Usted ahorra ₡X (Y %) comprando en A en lugar de B (₡Z)». Cada tienda que no es la más barata muestra «+₡X más».
+- [ ] Mi lista (/precios?lista=…): «Le conviene comprar en <tienda>» con el total y «Ahorra ₡X frente a <la más cara>». Si comprar cada producto donde está más barato sale menos, dice cuánto y en cuántas tiendas.
+- [ ] «Total por tienda» ordena de la más barata a la más cara con «+₡X». Solo compara tiendas que tienen todos los productos de la lista. Las que no los tienen todos salen aparte, en gris, con «Le faltan N: …».
+- [ ] En Mi lista, «−» y «+» cambian la cantidad y el subtotal, el bote de basura quita el producto y «Vaciar la lista» deja la pantalla vacía con «Buscar productos». En teléfono la barra dice «← Mi lista».
+- [ ] Carga: con la red lenta se ve primero la barra y después un esqueleto con la misma forma de la pantalla (inicio, resultados, producto o lista). Luego entra el contenido sin saltos. Si la carga es rápida, el esqueleto no se ve.
+- [ ] No hay desplazamiento de lado en 375 px ni en PC. Combustibles (ARESEP) sigue apareciendo: en PC a la derecha de los productos y en teléfono debajo.
