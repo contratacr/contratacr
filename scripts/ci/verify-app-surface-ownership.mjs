@@ -94,7 +94,7 @@ const handlerRules = [
   // Yelp parity (603): check-ins and owner offers.
   [/^\/api\/(?:lugar\/\[slug\]\/checkin|negocio\/ofertas)$/, "pro-dir-checkin-offers.spec.ts"],
   [/^\/api\/(?:lugar\/\[slug\]\/mensajes|mis-mensajes|negocio\/mensajes)$/, "pro-dir-messages.spec.ts"],
-  [/^\/api\/negocio\/(?:buscar|solicitud)$/, "pro-dir-business-signup.spec.ts"],
+  [/^\/api\/negocio\/(?:buscar|solicitud|crear)$/, "pro-dir-business-signup.spec.ts"],
   [/^\/api\/directorio\/(?:search|facets)$/, "pro-dir-search.spec.ts"],
   // M1: staff queue (+ private claim documents), claim documents upload, user price reports, review flags, owner replies.
   [/^\/api\/admin\/directorio(?:\/documento)?$/, "pro-dir-admin.spec.ts"],

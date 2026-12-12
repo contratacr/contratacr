@@ -41,6 +41,8 @@ const pageRules: OwnershipRule[] = [
   // Multivertical directory (local Pro): Pro inventory of vehicle/property listings and the restaurant menu editor.
   { match: /^\/\[locale\]\/dashboard\/pro\/inventario(?:\/|$)/, owner: "pro-dir-listings.spec.ts" },
   { match: /^\/\[locale\]\/dashboard\/pro\/menu$/, owner: "pro-dir-menu.spec.ts" },
+  // Asistente de Pro (2026-12-11): page and API, unit-tested without network or database.
+  { match: /^\/\[locale\]\/dashboard\/pro\/asistente$/, owner: "pro-assistant-unit.spec.ts" },
   // Place features round (2026-11-17): owner bookings screen and the place tools (events, «Pedir», brand info).
   { match: /^\/\[locale\]\/dashboard\/pro\/reservas-mesa$/, owner: "pro-dir-reservations.spec.ts" },
   { match: /^\/\[locale\]\/dashboard\/pro\/lugar$/, owner: "pro-dir-events.spec.ts" },
@@ -116,7 +118,7 @@ const handlerRules: OwnershipRule[] = [
   // Yelp parity (603): check-ins and owner offers.
   { match: /^\/api\/(?:lugar\/\[slug\]\/checkin|negocio\/ofertas)$/, owner: "pro-dir-checkin-offers.spec.ts" },
   { match: /^\/api\/(?:lugar\/\[slug\]\/mensajes|mis-mensajes|negocio\/mensajes)$/, owner: "pro-dir-messages.spec.ts" },
-  { match: /^\/api\/negocio\/(?:buscar|solicitud)$/, owner: "pro-dir-business-signup.spec.ts" },
+  { match: /^\/api\/negocio\/(?:buscar|solicitud|crear)$/, owner: "pro-dir-business-signup.spec.ts" },
   { match: /^\/api\/directorio\/(?:search|facets)$/, owner: "pro-dir-search.spec.ts" },
   // M1: staff queue (+ private claim documents), claim documents upload, user price reports, review flags, owner replies.
   { match: /^\/api\/admin\/directorio(?:\/documento)?$/, owner: "pro-dir-admin.spec.ts" },
@@ -132,6 +134,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/pro\/(?:dir-listings|dir-listing-photos|dir-listing-requests|dir-listing-financing|dir-listing-metrics)$/, owner: "pro-dir-listings.spec.ts" },
   { match: /^\/api\/anuncios\/(?:\[code\]\/(?:solicitud|vista|guardar)|foto\/\[id\]|guardados)$/, owner: "pro-dir-listings.spec.ts" },
   { match: /^\/api\/pro\/menu$/, owner: "pro-dir-menu.spec.ts" },
+  { match: /^\/api\/pro\/assistant$/, owner: "pro-assistant-unit.spec.ts" },
   // Place features round (2026-11-17): reservations/waitlist, Q&A, saved lists, events + «Pedir», brands.
   { match: /^\/api\/lugar\/\[slug\]\/reservas$/, owner: "pro-dir-reservations.spec.ts" },
   { match: /^\/api\/pro\/table-reservations$/, owner: "pro-dir-reservations.spec.ts" },
