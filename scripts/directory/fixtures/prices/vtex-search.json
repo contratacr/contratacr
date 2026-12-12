@@ -1,0 +1,8 @@
+[
+ {"productName":"Arroz precocido Tío Pelón 95% grano entero - 1 kg","brand":"Tio Pelon","link":"https://www.walmart.co.cr/arroz-precocido-tio-pelon-95-grano-entero-1-kg/p","categories":["/Abarrotes/Granos/Arroz/"],
+  "items":[{"itemId":"12345","ean":"7441006003092","measurementUnit":"un","unitMultiplier":1,"sellers":[{"commertialOffer":{"Price":1100,"ListPrice":1250,"AvailableQuantity":99}}]}]},
+ {"productName":"Huevo Don Cristóbal marrón","brand":"Don Cristobal","link":"https://www.walmart.co.cr/huevo-don-cristobal-marron/p","categories":["/Huevos/"],
+  "items":[{"itemId":"67890","ean":"2618260000005","measurementUnit":"kg","unitMultiplier":0.9,"sellers":[{"commertialOffer":{"Price":2650,"ListPrice":2650,"AvailableQuantity":10}}]}]},
+ {"productName":"Producto agotado","brand":"X","link":"https://www.walmart.co.cr/agotado/p","categories":[],
+  "items":[{"itemId":"1","ean":"7441001601064","measurementUnit":"un","unitMultiplier":1,"sellers":[{"commertialOffer":{"Price":0,"ListPrice":0,"AvailableQuantity":0}}]}]}
+]

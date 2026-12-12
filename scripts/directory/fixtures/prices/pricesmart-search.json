@@ -1,0 +1,34 @@
+{
+ "response": {
+  "numFound": 3,
+  "docs": [
+   {
+    "pid": "464160",
+    "title": "Dos Pinos Leche con Proteína Delactosada 12 Unidades / 946 mL / 31.98 oz",
+    "brand": "Dos Pinos",
+    "slug": "dos-pinos-leche-con-proteina-delactosada-12-unidades-946-ml-31-98-oz-464160",
+    "price_CR": 1459500,
+    "fractionDigits": 2,
+    "availability_CR": "true"
+   },
+   {
+    "pid": "465641",
+    "title": "Dos Pinos Leche Deslactosada y Descremada 12 Unidades 946 mL / 31.98 oz",
+    "brand": "Dos Pinos",
+    "slug": "dos-pinos-leche-deslactosada-y-descremada-12-unidades-946-ml-31-98-oz-465641",
+    "price_CR": 1379500,
+    "fractionDigits": 2,
+    "availability_CR": "true"
+   },
+   {
+    "pid": "80113",
+    "title": "Dos Pinos Leche Descremada 12 Unidades / 1 L / 33.81 oz",
+    "brand": "Dos Pinos",
+    "slug": "dos-pinos-leche-descremada-12-unidades-1-l-33-81-oz-80113",
+    "price_CR": 1299500,
+    "fractionDigits": 2,
+    "availability_CR": "true"
+   }
+  ]
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "results": [
+  {
+   "hits": [
+    {
+     "productNumber": "136513",
+     "ecomDescription": "ARROZ PRECOCIDO 95% TIO PELON paquete 1000 g",
+     "marca": "TIO PELON",
+     "productPresentation": "paquete 1000 g",
+     "parentProductid_URL": "granosbasicos",
+     "storeDetail": {
+      "10": {
+       "amount": 1345,
+       "basePrice": 1345,
+       "havedDiscount": false,
+       "productAvailable": true,
+       "storeid": "10"
+      },
+      "01": {
+       "amount": 1310,
+       "basePrice": 1310,
+       "havedDiscount": false,
+       "productAvailable": true,
+       "storeid": "01"
+      },
+      "06": {
+       "amount": 1310,
+       "basePrice": 1310,
+       "havedDiscount": false,
+       "productAvailable": true,
+       "storeid": "06"
+      }
+     }
+    },
+    {
+     "productNumber": "185419",
+     "ecomDescription": "ARROZ BLANCO 95% BIO TIO PELON paquete 1800 g",
+     "marca": "TIO PELON",
+     "productPresentation": "paquete 1800 g",
+     "parentProductid_URL": "granosbasicos",
+     "storeDetail": {
+      "10": {
+       "amount": 1430,
+       "basePrice": 1630,
+       "havedDiscount": false,
+       "productAvailable": true,
+       "storeid": "10"
+      },
+      "01": {
+       "amount": 1430,
+       "basePrice": 1630,
+       "havedDiscount": false,
+       "productAvailable": true,
+       "storeid": "01"
+      },
+      "06": {
+       "amount": 1430,
+       "basePrice": 1630,
+       "havedDiscount": false,
+       "productAvailable": true,
+       "storeid": "06"
+      }
+     }
+    }
+   ],
+   "nbHits": 2
+  }
+ ]
+}

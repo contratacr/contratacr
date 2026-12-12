@@ -1,0 +1,608 @@
+{
+ "basket": [
+  {
+   "id": "B01",
+   "product": "Arroz Tío Pelón 95% grano entero",
+   "presentation": "1 kg",
+   "gtin": "7441006003092",
+   "category": "granos",
+   "unit": "kg",
+   "qty": 1,
+   "weighed": false
+  },
+  {
+   "id": "B02",
+   "product": "Frijoles negros Toños enteros",
+   "presentation": "800 g",
+   "gtin": "0796500000403",
+   "category": "granos",
+   "unit": "kg",
+   "qty": 0.8,
+   "weighed": false
+  },
+  {
+   "id": "B03",
+   "product": "Leche Dos Pinos semidescremada",
+   "presentation": "1 L",
+   "gtin": "7441001601064",
+   "category": "lacteos",
+   "unit": "l",
+   "qty": 1,
+   "weighed": false
+  },
+  {
+   "id": "B04",
+   "product": "Huevo Don Cristóbal marrón (precio por kg)",
+   "presentation": "cartón 15 uds",
+   "gtin": null,
+   "category": "huevos",
+   "unit": "kg",
+   "qty": null,
+   "weighed": true
+  },
+  {
+   "id": "B05",
+   "product": "Huevo Marketside blanco (precio por kg)",
+   "presentation": "cartón 30 uds",
+   "gtin": null,
+   "category": "huevos",
+   "unit": "kg",
+   "qty": null,
+   "weighed": true
+  },
+  {
+   "id": "B06",
+   "product": "Aceite de soya Clover",
+   "presentation": "900 ml",
+   "gtin": "0751963311268",
+   "category": "aceites",
+   "unit": "l",
+   "qty": 0.9,
+   "weighed": false
+  },
+  {
+   "id": "B07",
+   "product": "Azúcar Doña María",
+   "presentation": "2 kg",
+   "gtin": "7441042699624",
+   "category": "azucar",
+   "unit": "kg",
+   "qty": 2,
+   "weighed": false
+  },
+  {
+   "id": "B08",
+   "product": "Café Rey Tradicional percolador",
+   "presentation": "500 g",
+   "gtin": "0748366123543",
+   "category": "cafe",
+   "unit": "kg",
+   "qty": 0.5,
+   "weighed": false
+  },
+  {
+   "id": "B09",
+   "product": "Café 1820 clásico molido",
+   "presentation": "500 g",
+   "gtin": "7441006818283",
+   "category": "cafe",
+   "unit": "kg",
+   "qty": 0.5,
+   "weighed": false
+  },
+  {
+   "id": "B10",
+   "product": "Pan cuadrado Bimbo blanco",
+   "presentation": "800 g",
+   "gtin": "7441029500042",
+   "category": "panaderia",
+   "unit": "kg",
+   "qty": 0.8,
+   "weighed": false
+  },
+  {
+   "id": "B11",
+   "product": "Atún Calvo lomo en trocitos en aceite",
+   "presentation": "142 g",
+   "gtin": "7410031392891",
+   "category": "enlatados",
+   "unit": "kg",
+   "qty": 0.142,
+   "weighed": false
+  },
+  {
+   "id": "B12",
+   "product": "Pechuga de pollo entera Don Cristóbal (precio por kg)",
+   "presentation": "por kg",
+   "gtin": null,
+   "category": "carnes",
+   "unit": "kg",
+   "qty": 1,
+   "weighed": true
+  },
+  {
+   "id": "B13",
+   "product": "Papel higiénico Scott Cuidado Completo triple hoja",
+   "presentation": "12 rollos",
+   "gtin": "7441008101963",
+   "category": "hogar",
+   "unit": "unit",
+   "qty": 12,
+   "weighed": false
+  },
+  {
+   "id": "B14",
+   "product": "Papel higiénico Rosal Plus XG doble hoja",
+   "presentation": "12 rollos",
+   "gtin": "0766324310835",
+   "category": "hogar",
+   "unit": "unit",
+   "qty": 12,
+   "weighed": false
+  },
+  {
+   "id": "B15",
+   "product": "Detergente en polvo Ariel Limpieza Profunda",
+   "presentation": "2 kg",
+   "gtin": "7500435222297",
+   "category": "limpieza",
+   "unit": "kg",
+   "qty": 2,
+   "weighed": false
+  },
+  {
+   "id": "B16",
+   "product": "Sal Inglaterra",
+   "presentation": "1 kg",
+   "gtin": "7441000103354",
+   "category": "abarrotes",
+   "unit": "kg",
+   "qty": 1,
+   "weighed": false
+  },
+  {
+   "id": "B17",
+   "product": "Pasta Barilla spaghetti n.º 3",
+   "presentation": "500 g",
+   "gtin": "8076800195033",
+   "category": "abarrotes",
+   "unit": "kg",
+   "qty": 0.5,
+   "weighed": false
+  },
+  {
+   "id": "B18",
+   "product": "Jabón Protex Limpieza Profunda (barra)",
+   "presentation": "180 g",
+   "gtin": "7509546691558",
+   "category": "cuidado_personal",
+   "unit": "kg",
+   "qty": 0.18,
+   "weighed": false
+  },
+  {
+   "id": "B19",
+   "product": "Pasta dental Colgate Triple Acción",
+   "presentation": "150 ml",
+   "gtin": "7509546000350",
+   "category": "cuidado_personal",
+   "unit": "l",
+   "qty": 0.15,
+   "weighed": false
+  },
+  {
+   "id": "B20",
+   "product": "Acetaminofén Bayer 500 mg",
+   "presentation": "caja 20 tabletas",
+   "gtin": "0011418955561",
+   "category": "farmacia",
+   "unit": "unit",
+   "qty": 20,
+   "weighed": false
+  },
+  {
+   "id": "B21",
+   "product": "Ibuprofeno 400 mg",
+   "presentation": "1 tableta",
+   "gtin": "7410002801032",
+   "category": "farmacia",
+   "unit": "unit",
+   "qty": 1,
+   "weighed": false
+  },
+  {
+   "id": "B22",
+   "product": "Alcohol de fricciones 70°",
+   "presentation": "1000 ml",
+   "gtin": "7441141604567",
+   "category": "farmacia",
+   "unit": "l",
+   "qty": 1,
+   "weighed": false
+  },
+  {
+   "id": "B23",
+   "product": "Cemento gris uso general (Holcim fuerte)",
+   "presentation": "saco 50 kg",
+   "gtin": null,
+   "category": "ferreteria",
+   "unit": "kg",
+   "qty": 50,
+   "weighed": false
+  },
+  {
+   "id": "B24",
+   "product": "Varilla corrugada #3 (3/8\")",
+   "presentation": "6 m",
+   "gtin": null,
+   "category": "ferreteria",
+   "unit": "unit",
+   "qty": 1,
+   "weighed": false
+  },
+  {
+   "id": "B25",
+   "product": "Pintura acrílica/látex blanca",
+   "presentation": "1 galón",
+   "gtin": null,
+   "category": "ferreteria",
+   "unit": "l",
+   "qty": 3.785,
+   "weighed": false
+  },
+  {
+   "id": "B26",
+   "product": "Tubo PVC 1/2\" agua potable",
+   "presentation": "6 m",
+   "gtin": null,
+   "category": "ferreteria",
+   "unit": "unit",
+   "qty": 1,
+   "weighed": false
+  }
+ ],
+ "matches": [
+  {
+   "basket_id": "B20",
+   "store": "sucre",
+   "match": "name_exact",
+   "name": "ACETAMINOFEN BAYER 500 MG X 20 TABS",
+   "unit": "unit",
+   "qty": 20,
+   "sku": "0070160",
+   "q": "acetaminofen bayer 500"
+  },
+  {
+   "basket_id": "B22",
+   "store": "sucre",
+   "match": "equivalent",
+   "name": "ALCOHOL DE FRICCIONES 950 ML",
+   "unit": "l",
+   "qty": 0.95,
+   "sku": "1774000",
+   "q": "alcohol 70"
+  },
+  {
+   "basket_id": "B19",
+   "store": "sucre",
+   "match": "equivalent",
+   "name": "CREMA DENTAL COLGATE TRIPLE ACCION 75 ML",
+   "unit": "l",
+   "qty": 0.075,
+   "sku": "0043150",
+   "q": "colgate triple"
+  },
+  {
+   "basket_id": "B18",
+   "store": "sucre",
+   "match": "equivalent",
+   "name": "PROTEX FRESH FAMILIAR 110 GRS",
+   "unit": "kg",
+   "qty": 0.11,
+   "sku": "0045510",
+   "q": "protex"
+  },
+  {
+   "basket_id": "B03",
+   "store": "pricesmart",
+   "match": "equivalent",
+   "name": "Dos Pinos Leche Semidescremada 12 Unidades / 1 L / 33.81 oz",
+   "unit": "l",
+   "qty": 12,
+   "pid": "102379",
+   "q": "leche dos pinos"
+  },
+  {
+   "basket_id": "B07",
+   "store": "pricesmart",
+   "match": "equivalent",
+   "name": "Doña María Azúcar Blanca 6 kg / 13 lb",
+   "unit": "kg",
+   "qty": 6,
+   "pid": "447412",
+   "q": "azucar"
+  },
+  {
+   "basket_id": "B11",
+   "store": "pricesmart",
+   "match": "equivalent",
+   "name": "Calvo Atún en Aceite de Canola 6 Unidades / 142 g / 5 oz",
+   "unit": "kg",
+   "qty": 0.852,
+   "pid": "321789",
+   "q": "atun"
+  },
+  {
+   "basket_id": "B19",
+   "store": "pricesmart",
+   "match": "equivalent",
+   "name": "Colgate Triple Acción Pasta Dental con Fórmula Anticaries Menta 6 Unidades / 125 mL / 4.22 oz",
+   "unit": "l",
+   "qty": 0.75,
+   "pid": "336423",
+   "q": "colgate"
+  },
+  {
+   "basket_id": "B13",
+   "store": "pricesmart",
+   "match": "equivalent",
+   "name": "Scott Papel Higiénico 24 Unidades / 1 100 Hojas ",
+   "unit": "unit",
+   "qty": 24,
+   "pid": "473981",
+   "q": "papel higienico"
+  },
+  {
+   "basket_id": "B01",
+   "store": "pricesmart",
+   "match": "equivalent",
+   "name": "Tío Pelón Arroz Enriquecido con Vitaminas  y Ácido Fólico 2 Unidades / 4 kg",
+   "unit": "kg",
+   "qty": 8,
+   "pid": "457365",
+   "q": "arroz tio pelon"
+  },
+  {
+   "basket_id": "B20",
+   "store": "fischel",
+   "match": "name_exact",
+   "name": "ACETAMINOFEN BAYER TABLETAS 500MG X 20",
+   "unit": "unit",
+   "qty": 20,
+   "slug": "ACETAMINOFEN-BAYER-TABLETAS-500MG-X-20-6115561"
+  },
+  {
+   "basket_id": "B20",
+   "store": "labomba",
+   "match": "name_exact",
+   "name": "ACETAMINOFEN BAYER TABLETAS 500MG X 20",
+   "unit": "unit",
+   "qty": 20,
+   "slug": "ACETAMINOFEN-BAYER-TABLETAS-500MG-X-20-6115561"
+  },
+  {
+   "basket_id": "B21",
+   "store": "fischel",
+   "match": "equivalent",
+   "name": "IBUPROFENO GENFAR TABLETA 400 MG X 100 UNIDADES",
+   "unit": "unit",
+   "qty": 1,
+   "slug": "IBUPROFENO-GENFAR-TABLETA-400-MG-X-100-UNIDADES-1645290"
+  },
+  {
+   "basket_id": "B21",
+   "store": "labomba",
+   "match": "equivalent",
+   "name": "GENFAR IBUPROFENO 400 mg x 100 TABLETAS",
+   "unit": "unit",
+   "qty": 1,
+   "slug": "GENFAR-IBUPROFENO-400-MG-X-100-TABLETAS-1645290"
+  },
+  {
+   "basket_id": "B22",
+   "store": "fischel",
+   "match": "equivalent",
+   "name": "ALCOHOL FRICCIÓN 500 ML",
+   "unit": "l",
+   "qty": 0.5,
+   "slug": "ALCOHOL-FRICCION-500-ML-7484550"
+  },
+  {
+   "basket_id": "B22",
+   "store": "labomba",
+   "match": "equivalent",
+   "name": "ALCOHOL FRICCIÓN 500 ML",
+   "unit": "l",
+   "qty": 0.5,
+   "slug": "ALCOHOL-FRICCION-500-ML-7484550"
+  },
+  {
+   "basket_id": "B19",
+   "store": "fischel",
+   "match": "equivalent",
+   "name": "Colgate crema dental Triple Acción 75ml",
+   "unit": "l",
+   "qty": 0.075,
+   "slug": "COLGATE-CREMA-DENTAL-TRIPLE-ACCION-75ML-4166060"
+  },
+  {
+   "basket_id": "B19",
+   "store": "labomba",
+   "match": "equivalent",
+   "name": "Colgate crema dental Triple Acción 75ml",
+   "unit": "l",
+   "qty": 0.075,
+   "slug": "COLGATE-CREMA-DENTAL-TRIPLE-ACCION-75ML-4166060"
+  },
+  {
+   "basket_id": "B01",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "ARROZ PRECOCIDO 95% TIO PELON paquete 1000 g",
+   "unit": "kg",
+   "qty": 1,
+   "sku": "136513",
+   "q": "arroz tio pelon 95"
+  },
+  {
+   "basket_id": "B02",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "FRIJOL PREPARADO NEGRO TONOS lata 800 g",
+   "unit": "kg",
+   "qty": 0.8,
+   "sku": "128827",
+   "q": "frijoles negros tonos"
+  },
+  {
+   "basket_id": "B03",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "LECHE SEMI DESCREMADA DOS PINOS caja 1000 mL",
+   "unit": "l",
+   "qty": 1,
+   "sku": "592500",
+   "q": "leche dos pinos semidescremada"
+  },
+  {
+   "basket_id": "B04",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "HUEVO ROJO 15 UND CRIOLLO kilogramo · kilogramo  kg",
+   "unit": "kg",
+   "qty": 1,
+   "sku": "578251",
+   "q": "huevo"
+  },
+  {
+   "basket_id": "B06",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "ACEITE SOYA CLOVER · envase 900 mL",
+   "unit": "l",
+   "qty": 0.9,
+   "sku": "900679",
+   "q": "aceite clover"
+  },
+  {
+   "basket_id": "B08",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "CAFE MOLIDO TORREFACTO REY paquete 500 g",
+   "unit": "kg",
+   "qty": 0.5,
+   "sku": "520150",
+   "q": "cafe rey"
+  },
+  {
+   "basket_id": "B09",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "CAFÉ MOLIDO PURO 1820 paquete 500 g",
+   "unit": "kg",
+   "qty": 0.5,
+   "sku": "520208",
+   "q": "cafe 1820"
+  },
+  {
+   "basket_id": "B10",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "PAN EMPACADO BLANCO BIMBO paquete 800 g",
+   "unit": "kg",
+   "qty": 0.8,
+   "sku": "624710",
+   "q": "pan bimbo blanco"
+  },
+  {
+   "basket_id": "B11",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "ATUN LOMO TROCITOS ACEITE SOYA CALVO lata 142 g",
+   "unit": "kg",
+   "qty": 0.142,
+   "sku": "216523",
+   "q": "atun calvo trocitos aceite"
+  },
+  {
+   "basket_id": "B12",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "PECHUGA POLLO ENTERO PASTOREO PIPASA kilogramo · kilogramo  kg",
+   "unit": "kg",
+   "qty": 1,
+   "sku": "908477",
+   "q": "pechuga pollo entera"
+  },
+  {
+   "basket_id": "B13",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "Papel Higiénico Scott Cuidado Completo Triple Hoja 12 Rollos · paquete 1176 g",
+   "unit": "unit",
+   "qty": 12,
+   "sku": "891983",
+   "q": "papel higienico scott"
+  },
+  {
+   "basket_id": "B15",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "DETERGENTE POLVO PODER Y CUIDADO ARIEL · bolsa 2 Kg",
+   "unit": "kg",
+   "qty": 2,
+   "sku": "885515",
+   "q": "detergente ariel polvo"
+  },
+  {
+   "basket_id": "B16",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "SAL REFINADA AUTO SELECCIÓN bolsa 500 g",
+   "unit": "kg",
+   "qty": 0.5,
+   "sku": "884406",
+   "q": "sal inglaterra"
+  },
+  {
+   "basket_id": "B17",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "PASTA ALIMENTICIA SPAGUETTI #3 BARILLA CAJA 500 g · caja 500 g",
+   "unit": "kg",
+   "qty": 0.5,
+   "sku": "182634",
+   "q": "spaghetti barilla"
+  },
+  {
+   "basket_id": "B18",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "JABON ANTIBACTERIAL FRESH 3 u PROTEX paquete 330 g",
+   "unit": "kg",
+   "qty": 0.33,
+   "sku": "110852",
+   "q": "jabon protex"
+  },
+  {
+   "basket_id": "B19",
+   "store": "automercado",
+   "match": "name_exact",
+   "name": "CREMA DENTAL TRIPLE ACCION COLGATE · caja 150 mL",
+   "unit": "l",
+   "qty": 0.15,
+   "sku": "900023",
+   "q": "colgate triple accion"
+  },
+  {
+   "basket_id": "B20",
+   "store": "automercado",
+   "match": "equivalent",
+   "name": "ANALGESICO TABLETA ACETAMINOFEN MK · caja 20 Unid",
+   "unit": "unit",
+   "qty": 20,
+   "sku": "898997",
+   "q": "acetaminofen"
+  }
+ ]
+}

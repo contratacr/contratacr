@@ -1,0 +1,145 @@
+#!/usr/bin/env node
+// Loads a collection run (collect-prices.mjs) into the TEST database: only the CURRENT price per item × store is kept
+// (public.price_offers_current, migration 761, through price_feed_load). The full day (every offer, branch prices,
+// names as listed) goes to a compressed daily history file OUTSIDE the database: a local archive folder by default
+// (~/contratacr-archivo/precios/AAAA/AAAA-MM-DD-<hora>.jsonl.gz), or Cloudflare R2 with --r2 <bucket> (wrangler).
+// Size guard: before loading it reads public.ccr_db_size_mb(); warns at 80 % and ABORTS at 90 % of the limit (test:
+// Free plan, 500 MB; --limit-mb to change). Without the function (migration not applied) --apply refuses to load.
+// Dry run by default (reads the size, prints what would change and the estimated growth); --apply writes.
+// Never production: refuses a Supabase URL of the production project.
+// Usage: node scripts/directory/prices/load-prices.mjs <run.json> [--basket <file>] [--env <.env file>] [--apply]
+//        [--archive <dir>] [--r2 <bucket>] [--limit-mb 500]
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
+import { homedir } from 'node:os';
+import { join, dirname } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { execFileSync } from 'node:child_process';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+export const PROD_REF = 'kskueodxaksxvjrysouw';
+export const LIMIT_MB_TEST = 500;
+// Measured on a local Postgres 15 with migration 761 (row + index entries, toast-free): see docs/testing-notes.md.
+export const BYTES_PER_NEW_ITEM = 1400; // price_items + price_catalog rows and their indexes
+export const BYTES_PER_OFFER = 420; // price_offers_current row + PK + store index
+
+/** ok | warn | abort for a size in MB against the limit. */
+export function sizeVerdict(sizeMb, limitMb = LIMIT_MB_TEST) {
+  if (typeof sizeMb !== 'number' || !Number.isFinite(sizeMb)) return { level: 'unknown', pct: null };
+  const pct = Math.round((sizeMb / limitMb) * 1000) / 10;
+  return { level: pct >= 90 ? 'abort' : pct >= 80 ? 'warn' : 'ok', pct };
+}
+
+/** Builds one price_feed_load payload per store from a run and the basket. Offers without a basket item are dropped. */
+export function buildPayloads(run, basket) {
+  const bySlug = new Map(basket.map((b) => [b.slug, b]));
+  const per = new Map();
+  for (const o of run.offers || []) {
+    const b = bySlug.get(o.itemSlug);
+    if (!b || !o.url || !(o.price > 0)) continue;
+    if (b.kind === 'medicine' && b.otc !== true) continue; // only the curated over-the-counter list
+    if (!per.has(o.store)) per.set(o.store, { storeId: o.store, observedAt: o.observedAt, items: new Map(), offers: new Map() });
+    const p = per.get(o.store);
+    if (o.observedAt > p.observedAt) p.observedAt = o.observedAt;
+    p.items.set(b.slug, { slug: b.slug, kind: b.kind, name: b.name, gtin: b.gtin ?? undefined, brand: b.brand ?? undefined, category: b.category,
+      presentation: b.presentation ?? undefined, unitBase: b.unitBase, unitQty: b.unitQty, groupSlug: b.groupSlug ?? undefined, otc: b.otc === true ? true : undefined });
+    p.offers.set(b.slug, { itemSlug: b.slug, gtin: b.gtin ?? undefined, price: o.price, regularPrice: o.regularPrice ?? undefined, ivaIncluded: o.ivaIncluded ?? undefined,
+      storeSku: o.storeSku ?? undefined, sourceUrl: o.url });
+  }
+  return [...per.values()].map((p) => ({ storeId: p.storeId, observedAt: p.observedAt, items: [...p.items.values()], offers: [...p.offers.values()] }));
+}
+
+/** Estimated database growth in MB when the payloads are loaded on a database that already has `existingItems`. */
+export function estimateMb(payloads, existingItemSlugs = new Set(), existingOfferKeys = new Set()) {
+  const newItems = new Set(); let newOffers = 0;
+  for (const p of payloads) {
+    for (const i of p.items) if (!existingItemSlugs.has(i.slug)) newItems.add(i.slug);
+    for (const o of p.offers) if (!existingOfferKeys.has(`${p.storeId}:${o.itemSlug}`)) newOffers++;
+  }
+  return { newItems: newItems.size, newOffers, mb: Math.round(((newItems.size * BYTES_PER_NEW_ITEM + newOffers * BYTES_PER_OFFER) / 1048576) * 100) / 100 };
+}
+
+/** Compressed JSONL of the whole run (history). */
+export function historyBuffer(run) {
+  const lines = (run.offers || []).map((o) => JSON.stringify({ d: run.crDate, ...o }));
+  return gzipSync(Buffer.from(lines.join('\n') + '\n'));
+}
+
+export function readEnvFile(text) {
+  return Object.fromEntries(String(text).split('\n').filter((l) => /^[A-Z0-9_]+=/.test(l)).map((l) => {
+    const i = l.indexOf('='); return [l.slice(0, i), l.slice(i + 1).trim().replace(/^"|"$/g, '')];
+  }));
+}
+
+export function supabaseFrom(env, fetchImpl = globalThis.fetch) {
+  const url = env.SUPABASE_URL || env.NEXT_PUBLIC_SUPABASE_URL; const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) throw new Error('Faltan SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY');
+  if (url.includes(PROD_REF)) throw new Error('Producción NUNCA: este cargador solo escribe en test');
+  const h = { apikey: key, authorization: `Bearer ${key}`, 'content-type': 'application/json' };
+  return {
+    async rpc(fn, args = {}) {
+      const r = await fetchImpl(`${url}/rest/v1/rpc/${fn}`, { method: 'POST', headers: h, body: JSON.stringify(args) });
+      const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch { /* text */ }
+      return { status: r.status, ok: r.ok, data: j, text: t };
+    },
+    async select(path) {
+      const r = await fetchImpl(`${url}/rest/v1/${path}`, { headers: h });
+      return r.ok ? r.json() : [];
+    },
+  };
+}
+
+export async function loadRun(run, basket, { db, apply = false, limitMb = LIMIT_MB_TEST, log = console.log } = {}) {
+  const payloads = buildPayloads(run, basket);
+  const size = await db.rpc('ccr_db_size_mb');
+  const sizeMb = size.ok ? Number(size.data) : null;
+  const verdict = sizeVerdict(sizeMb, limitMb);
+  const items = await db.select('price_items?select=slug');
+  const offers = await db.select('price_offers_current?select=store_id,price_items(slug)');
+  const est = estimateMb(payloads, new Set(items.map((i) => i.slug)), new Set(offers.map((o) => `${o.store_id}:${o.price_items?.slug}`)));
+  const report = { apply, sizeMb, limitMb, ...verdict, estimate: est, stores: payloads.map((p) => ({ store: p.storeId, items: p.items.length, offers: p.offers.length })), results: [] };
+  if (verdict.level === 'warn') log(`AVISO: la base está al ${verdict.pct} % de ${limitMb} MB`);
+  if (verdict.level === 'abort') { report.aborted = `la base está al ${verdict.pct} % (≥ 90 %): no se carga`; return report; }
+  if (sizeMb !== null && (sizeMb + est.mb) / limitMb >= 0.9) { report.aborted = 'la carga dejaría la base en ≥ 90 %: no se carga'; return report; }
+  if (!apply) return report;
+  if (verdict.level === 'unknown') { report.aborted = 'no se pudo leer el tamaño (¿falta ccr_db_size_mb, migración 761?): no se carga'; return report; }
+  for (const p of payloads) {
+    for (let i = 0; i < Math.max(p.items.length, p.offers.length); i += 500) {
+      const part = { storeId: p.storeId, observedAt: p.observedAt, items: p.items.slice(i, i + 500), offers: p.offers.slice(i, i + 500) };
+      const r = await db.rpc('price_feed_load', { p_input: part });
+      report.results.push(r.ok ? r.data : { storeId: p.storeId, error: r.text.slice(0, 300) });
+    }
+  }
+  return report;
+}
+
+export async function writeHistory(run, { archiveDir = join(homedir(), 'contratacr-archivo', 'precios'), r2Bucket = null } = {}) {
+  const buf = historyBuffer(run);
+  const stamp = new Date(run.startedAt || Date.now()).toISOString().slice(11, 19).replace(/:/g, '');
+  const name = `${run.crDate}-${stamp}.jsonl.gz`;
+  const dir = join(archiveDir, run.crDate.slice(0, 4));
+  await mkdir(dir, { recursive: true });
+  const file = join(dir, name);
+  await writeFile(file, buf);
+  if (r2Bucket) {
+    execFileSync('npx', ['wrangler', 'r2', 'object', 'put', `${r2Bucket}/precios/${run.crDate.slice(0, 4)}/${name}`, '--file', file, '--remote',
+      '--content-type', 'application/gzip'], { stdio: 'inherit' });
+  }
+  return { file, bytes: buf.length, r2: r2Bucket ? `${r2Bucket}/precios/${run.crDate.slice(0, 4)}/${name}` : null };
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const opt = (k) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : null; };
+  const runFile = args.find((a) => a.endsWith('.json') && !a.startsWith('--') && a !== opt('--basket'));
+  if (!runFile) throw new Error('Uso: load-prices.mjs <run.json> [--apply]');
+  const run = JSON.parse(await readFile(runFile, 'utf8'));
+  const basket = JSON.parse(await readFile(opt('--basket') ?? join(HERE, 'basket.json'), 'utf8')).items;
+  const env = opt('--env') ? readEnvFile(await readFile(opt('--env'), 'utf8')) : process.env;
+  const apply = args.includes('--apply');
+  const report = await loadRun(run, basket, { db: supabaseFrom(env), apply, limitMb: Number(opt('--limit-mb') ?? LIMIT_MB_TEST) });
+  if (apply && !report.aborted) report.history = await writeHistory(run, { archiveDir: opt('--archive') ?? undefined, r2Bucket: opt('--r2') });
+  console.log(JSON.stringify(report, null, 1));
+  if (report.aborted) process.exitCode = 3;
+}
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) await main();

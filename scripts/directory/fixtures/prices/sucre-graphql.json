@@ -1,0 +1,53 @@
+{
+ "data": {
+  "products": {
+   "items": [
+    {
+     "name": "ACETAMINOFEN BAYER 500 MG X 1 TAB",
+     "sku": "C0070165",
+     "url_key": "c0070165-acetaminofen-500-mg-x-1-tab-product",
+     "price_range": {
+      "minimum_price": {
+       "regular_price": {
+        "value": 7038
+       },
+       "final_price": {
+        "value": 7038
+       }
+      }
+     }
+    },
+    {
+     "name": "ACETAMINOFEN BAYER 500 MG X 20 TABS",
+     "sku": "0070160",
+     "url_key": "0070160-acetamonifen-500-mg-x-20-tabs-product",
+     "price_range": {
+      "minimum_price": {
+       "regular_price": {
+        "value": 1295
+       },
+       "final_price": {
+        "value": 1295
+       }
+      }
+     }
+    },
+    {
+     "name": "TABLETA ACETAMINOFEN NEWPORT 500 MG",
+     "sku": "C1290650",
+     "url_key": "c1290650-acetaminofen-500-mg-x-100-tabs",
+     "price_range": {
+      "minimum_price": {
+       "regular_price": {
+        "value": 58.14
+       },
+       "final_price": {
+        "value": 58.14
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}
