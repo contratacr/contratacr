@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {clientOperationRecoveryKey} from '../../src/lib/pro/client-operation-recovery';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openProGroupsScreen} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 for(const language of ['es','en'] as const)test(`Job workspace preserves context, edits and data across management panels [${language}]`,async({page,baseURL},info)=>{
@@ -56,7 +56,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
    await businessNav.getByRole('button',{name:en?'Suppliers':'Proveedores',exact:true}).click();
    if(new URL(page.url()).pathname.endsWith('/dashboard/pro')){await expect(page).toHaveURL(/tab=pro_company&empresa=proveedores/);await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible();}
    else await expect(page).toHaveURL(/gastosVista=suppliers/);// the embedded panel has no company hub
-   await businessNav.getByRole('button',{name:en?/^(Tools overview|Pro home)$/:/^(Herramientas|Inicio de Pro)$/}).click();await expect(tools).toBeVisible();
+   /* 2026-12-12: no «Inicio de Pro»; the groups screen is Herramientas › «Administrar mi negocio». */await openProGroupsScreen(page);await expect(tools).toBeVisible();
   }else await expect(businessNav).toBeHidden();
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('tools-groups-'+language+'.png'),fullPage:false});

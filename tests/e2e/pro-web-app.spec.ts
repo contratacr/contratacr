@@ -37,25 +37,15 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
    for(const size of [{width:320,height:640},{width:390,height:844},{width:768,height:1024},{width:1366,height:900}]){
     await page.setViewportSize(size);
     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tasks');
-    await expect(page.locator('[data-independent-pro]')).toBeVisible({timeout:60000});
+    // Owner 2026-12-12: the section opens inside Mi panel (its header and menu); no Pro chrome or Pro bar at any width.
+    const title=page.locator('[data-panel-section-title]').filter({visible:true});await expect(title).toHaveText(language==='en'?'Tasks':'Tareas',{timeout:60000});
     await expectNoHorizontalOverflow(page);
-    // Below lg, in the mobile web (2026-12-11): no bar of its own nor the directory's; a section goes back one level with «←».
-    if(size.width<1024){await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);await expect(page.locator('[data-directory-tabs]')).toHaveCount(0);await expect(page.locator('[data-pro-space-back]')).toBeVisible();}
-    else await expect(page.locator('[data-pro-tab-bar]')).toHaveCount(0);
-    // Desktop: one header row with the logo and the bell. Phone (2026-12-11, Pro like «Mi panel»): a section's header is
-    // one row «← title» without the bell; the bell is only on Pro Inicio (?tab=pro_tools), in the same row as its title.
-    const middle=(b:{y:number;height:number}|null)=>b!.y+b!.height/2;
-    if(size.width>=1024){const brand=await page.locator('[data-independent-pro] header img').filter({visible:true}).first().boundingBox(),bell=await page.locator('[data-pro-notification-bell]').boundingBox();expect(Math.abs(middle(bell)-middle(brand))).toBeLessThan(12);}
-    else{
-     const title=page.locator('[data-pro-phone-header] h1');await expect(title).toHaveText(language==='en'?'Tasks':'Tareas');
-     await expect(page.locator('[data-pro-phone-header] [data-pro-notification-bell]')).toHaveCount(0);
-     expect(Math.abs(middle(await page.locator('[data-pro-space-back]').boundingBox())-middle(await title.boundingBox()))).toBeLessThan(12);
-     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tools');
-     await expect(title).toHaveText('ContrataCR Pro');await expectNoHorizontalOverflow(page);
-     const bell=page.locator('[data-pro-phone-header] [data-pro-notification-bell]');await expect(bell).toBeVisible();
-     expect(Math.abs(middle(await bell.boundingBox())-middle(await title.boundingBox()))).toBeLessThan(12);
-    }
-    const box=await page.locator('[data-independent-pro] header').boundingBox();expect(box!.width).toBeLessThanOrEqual(size.width+1);
+    await expect(page.locator('[data-independent-pro], [data-pro-tab-bar], [data-pro-space-back]')).toHaveCount(0);
+    if(size.width<1024){
+     const middle=(b:{y:number;height:number}|null)=>b!.y+b!.height/2;
+     const back=page.locator('[data-native-back="dashboard-section"]').filter({visible:true});await expect(back).toBeVisible();
+     expect(Math.abs(middle(await back.boundingBox())-middle(await title.boundingBox()))).toBeLessThan(12);
+    }else await expect(page.getByRole('navigation',{name:language==='en'?'Business navigation':'Navegación del negocio',exact:true})).toBeVisible();
    }
   }
   // Manifest link is switched to the Pro manifest while the space is open, and the worker registers.

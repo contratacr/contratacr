@@ -76,7 +76,7 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   // Avisos the unread count is the «Sin leer (N)» filter. Desktop keeps the header bell.
   const phone=(page.viewportSize()?.width??0)<1024,unreadPill=centerN.getByRole('button',{name:new RegExp('^'+tr('Sin leer','Unread')+'( \\(\\d+\\))?$')});
   const unreadCount=async()=>phone?Number(/\((\d+)\)/.exec(await unreadPill.innerText())?.[1]??0):Number(await bell.locator('[data-pro-notification-count]').innerText());
-  if(phone)await expect(page.locator('[data-pro-phone-header] [data-pro-notification-bell]')).toHaveCount(0);
+  if(phone)await expect(page.locator('[data-pro-phone-header]')).toHaveCount(0);
   const before=await unreadCount();expect(before).toBeGreaterThan(0);
   await centerN.locator('[data-notification="task_assigned"]').first().getByRole('button',{name:tr('Marcar como leído','Mark as read'),exact:true}).click();
   if(phone)await expect(unreadPill).toHaveText(before-1?`${tr('Sin leer','Unread')} (${before-1})`:tr('Sin leer','Unread'),{timeout:30000});else await expect(bell.locator('[data-pro-notification-count]')).toHaveText(String(before-1),{timeout:30000});
