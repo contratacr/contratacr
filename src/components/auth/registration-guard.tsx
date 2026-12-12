@@ -29,8 +29,9 @@ export function RegistrationGuard({ children }: { children: ReactNode }) {
   }, [loading, pending, destination, pathname, router]);
   // The same skeleton the screen behind it shows next (2026-12-10): one drawing, never blank or another shape first.
   if (loading || pending) {
-    if (pathname === "/dashboard/pro" || pathname.startsWith("/dashboard/pro/")) return <ProSkeleton label={t("loadingPro")} />;
-    if (pathname === "/dashboard/profesional") return <PanelRouteSkeleton />;
+    // /dashboard/pro is Mi panel too (2026-12-12): the same skeleton as /dashboard/profesional.
+    if (pathname === "/dashboard/profesional" || pathname === "/dashboard/pro") return <PanelRouteSkeleton />;
+    if (pathname.startsWith("/dashboard/pro/")) return <ProSkeleton label={t("loadingPro")} />;
     return <LienzoNeutro />;
   }
   return children;

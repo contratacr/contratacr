@@ -57,7 +57,11 @@ const loadBestRated = cleanCache(
     const strict = pick(proItems, placeItems, 4.5, 5);
     if (strict.length >= 12) return strict;
     const three = pick(proItems, placeItems, 4.5, 3);
-    return three.length >= 8 ? three : pick(proItems, placeItems, 4.5, 1);
+    const items = three.length >= 8 ? three : pick(proItems, placeItems, 4.5, 1);
+    // A slow search (2.5 s cut) returned [] and that short list stayed cached 30 minutes: the section vanished from
+    // the home (owner 2026-12-12). A short list is an error now, so it is not cached and the next visit tries again.
+    if (items.length < 4) throw new Error("home-best-rated: short list");
+    return items;
   },
   ["home-best-rated-v3"],
   { revalidate: 1800, tags: ["public-professionals"] },
