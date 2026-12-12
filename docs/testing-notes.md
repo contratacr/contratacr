@@ -1978,3 +1978,4 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Nuevo flujo «Database size guard» (`.github/workflows/db-size-guard.yml`): solo lectura, falla y avisa por correo cuando la base pasa el 80 % de su límite. Diario en producción cuando llegue a main; en test se corre a mano.
 - En test, la auditoría de acciones se recorta sola: solo guarda 7 días, todos los días a las 3:23 am (tarea `test-audit-prune` de pg_cron, solo en la base de test).
 - Probar: Actions › Database size guard › Run workflow › test → debe decir ~440 MB de 500 MB y pasar en verde.
+- Además se vació `dir_place_history` en test (107 MB, todo generado por importaciones). Base en 330 MB de 500. La protección contra borrado sigue activa; solo la tarea diaria `test-dir-history-prune` (3:33 am, pg_cron, solo test) la quita unos segundos para borrar lo de más de 7 días.
