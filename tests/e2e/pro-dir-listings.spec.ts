@@ -257,7 +257,10 @@ test('V6/R1/R2/R3: private seller without Pro, property visit request and agent 
   // Visit request on the rental.
   await login(bc,buyer);const bp=await bc.newPage();
   await gotoOK(bp,`/inmuebles/i/x-${rental.code}`);
-  await bp.locator('[data-listing-schedule]').click();await expect(bp).toHaveURL(/\/solicitar\?accion=visita$/);
+  // 2026-12-11: «Agendar visita» is a JS button: a tap before hydration does nothing (failed once on the phone project), so
+  // it is repeated until the request page opens (same assertion).
+  await expect(async()=>{if(!/\/solicitar\?accion=visita$/.test(bp.url()))await bp.locator('[data-listing-schedule]').click({timeout:3000});
+   await expect(bp).toHaveURL(/\/solicitar\?accion=visita$/,{timeout:3000});}).toPass({timeout:30000});
   const form=bp.locator('[data-listing-request-form="visit"]');await expect(form.getByRole('heading',{level:1})).toHaveText('Agendar visita');
   await expect(form.locator('[data-listing-safety="warning"]')).toContainText('Nunca pague ni deposite');
   await form.getByLabel('Nombre').fill('Inquilina E2E '+tag);await form.locator('[data-listing-request-slot]').selectOption('afternoon');

@@ -167,11 +167,12 @@ export function retryInterruptedNavigation(page: Page) {
 function openProPhonePanels(page: Page) {
   for (const selector of ["[data-pro-filters-toggle]", "[data-job-sections-toggle]", "[data-pro-more-toggle]", "[data-pro-row-more]"]) {
     const closed = page.locator(`${selector}[aria-expanded="false"]:visible`).first();
-    // The row «…» and «Más opciones» are pressed from the DOM, all at once: a list has many, and a dialog opened over
-    // it must not block them.
+    // Every toggle is pressed from the DOM: the row «…» and «Más opciones» all at once (a list has many), and a
+    // full-screen dialog opened over the list (phones) must not block the press — a pointer click there waits behind
+    // the dialog until the action times out.
     const many = selector === "[data-pro-more-toggle]" || selector === "[data-pro-row-more]";
     void page.addLocatorHandler(closed, async (toggle) => {
-      if (!many) return toggle.click();
+      if (!many) return toggle.evaluate((el) => (el as HTMLElement).click());
       await page.locator(`${selector}[aria-expanded="false"]`).evaluateAll((elements) => elements.forEach((el) => (el as HTMLElement).click()));
     }, { noWaitAfter: true }).catch(() => undefined);
   }
@@ -660,8 +661,16 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
     }
     const back = page.locator("[data-pro-space-back]");
     if (tab === "pro_tools") return press(back);
-    if (!(await page.locator("[data-pro-tools]").isVisible())) { await press(back); if (options.dispatch) return; }
-    if (!(await page.locator("[data-pro-tools]").isVisible())) await press(back);
+    // Each «←» waits for its screen: a second press before the group screen renders went one level too far (Mi panel).
+    const tools = page.locator("[data-pro-tools]");
+    if (!(await tools.isVisible())) {
+      const before = page.url();
+      await press(back);
+      if (options.dispatch) return;
+      await expect.poll(() => page.url()).not.toBe(before);
+      await expect(tools).toBeVisible({ timeout: 5_000 }).catch(() => undefined);
+    }
+    if (!(await tools.isVisible())) await press(back);
     return proOpenFromHome(page, label, options);
   }
   const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
@@ -682,7 +691,9 @@ export async function openProSpaceFromPanel(page: Page, en = false) {
   await page.getByTestId("panel-tab-pro_tools").filter({ visible: true }).click();
   await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
   await expect(page.locator("[data-pro-tools]")).toBeVisible({ timeout: 30_000 });
-  await expect(proSpaceTitle(page)).toHaveText(en ? "Overview" : "Inicio");
+  // Pro home (2026-12-11, like Mi panel): «ContrataCR Pro» centred on the phone, «Inicio de Pro» on desktop.
+  const phone = (page.viewportSize()?.width ?? 0) < 1024;
+  await expect(proSpaceTitle(page)).toHaveText(phone ? "ContrataCR Pro" : en ? "Pro home" : "Inicio de Pro");
 }
 
 /**

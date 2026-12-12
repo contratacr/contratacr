@@ -48,8 +48,10 @@ test('place photos: owner publishes, customer pending → staff approves → vis
   const rows=async()=>(await db.from('dir_place_media').select('id,status,origin,sha256,path_800').eq('place_id',placeId).order('created_at')).data!;
   const [own]=await rows();expect([own!.status,own!.origin]).toEqual(['active','owner']);
   // The stored variant has no EXIF/GPS.
-  const stored=await db.storage.from('dir-place-photos').download(own!.path_800 as string);expect(stored.error).toBeNull();
-  expect((await sharp(Buffer.from(await stored.data!.arrayBuffer())).metadata()).exif).toBeUndefined();
+  // The variant is read through the app's own photo route: it lives in R2 when the server has the PLACE_PHOTOS binding
+  // (also next start with the local wrangler proxy, photo_store='r2') and in the Supabase bucket otherwise.
+  const stored=await page.request.get(`/api/fotos-lugar/${own!.id}?s=800`);expect(stored.status()).toBe(200);
+  expect((await sharp(Buffer.from(await stored.body())).metadata()).exif).toBeUndefined();
 
   // Customer: pending until approved.
   customer=await createDisposableAccount({prefix:'dir-photo-user'});

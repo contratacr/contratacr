@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {mkdirSync} from 'node:fs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,waitForInteractivePage} from './helpers';
 import {local,origin} from './pro-round2-fixture';
 import {dirDb,hideSeededPlaces,label,seedPlace} from './pro-dir-fixture';
 
@@ -23,12 +23,25 @@ async function healthEnabled(page:Page){const status=(await page.request.get(`${
 const sectionsOn=async(page:Page,sections:string[])=>(await healthEnabled(page))?sections:sections.filter(s=>s!=='salud');
 // Section pages are heavy on the dev server: a navigation can be aborted while the previous page still hydrates.
 const open=async(page:Page,path:string)=>expect(async()=>{await gotoOK(page,path);}).toPass({timeout:60000});
-/** Opens a chip menu (after hydration: retried until its options show) and picks one option by its label. */
-async function pick(page:Page,menu:string,option:string){
- const link=page.getByRole('link',{name:option,exact:true}).filter({visible:true}).first();
- await expect(async()=>{if(!(await link.isVisible()))await page.locator(`[data-chip-menu="${menu}"]`).filter({visible:true}).first().click();
-  await expect(link).toBeVisible({timeout:2000});}).toPass({timeout:30000});
- await link.click();
+// 2026-12-11 (owner, testing-notes «Pantallas públicas en computadora iguales al teléfono» › «Filtros … solo Filtros y ya»
+// and 2026-12-10 «Filtros estilo Yelp»): no chips next to the title or over the map any more. Computers (≥ 1024 px) show
+// every filter group in an always-open «Filtros» sidebar left of the results; phones have only the «Filtros» button, whose
+// sheet holds the same groups, names and order. Each tap applies at once by replacing the URL (no extra «Atrás» step).
+const isPhone=(page:Page)=>(page.viewportSize()?.width??1366)<1024;
+/** The panel that holds the filter groups: the sidebar (computers) or the «Filtros» sheet, opened after hydration (phones). */
+async function filtersPanel(page:Page){
+ if(!isPhone(page))return page.locator('[data-results-sidebar] [data-filters-sidebar]');
+ const sheet=page.locator('[data-chip-sheet]');
+ const button=page.locator('[data-chip-row="places"] [data-chip="filters"]').filter({visible:true}).first();
+ await expect(async()=>{if(!(await sheet.isVisible()))await button.click();await expect(sheet).toBeVisible({timeout:2000});}).toPass({timeout:30000});
+ return sheet;
+}
+/** One option of the panel; a long group shows five options until «Ver todas», so it is expanded when needed. */
+async function option(page:Page,group:string,key:string){
+ const panel=await filtersPanel(page),o=panel.locator(`[data-filter-group="${group}"] [data-chip="${key}"]`).first();
+ if(!(await o.isVisible())){const more=panel.locator(`[data-filter-more="${group}"]`);if(await more.count()&&(await more.getAttribute('aria-expanded'))!=='true')await more.click();}
+ await expect(o).toBeVisible();
+ return o;
 }
 
 type Stats={total:number;withHours:number;cuisines:{value:string;count:number}[];brands:{value:string;label:string;count:number}[];soda:number;atm:number;public:number;reservations:number};
@@ -106,41 +119,52 @@ test('chips filter the list, keep the state in the URL across reload and Back, a
  await seedPlace(db,{slug:`e2e-flt-open-${tag}`,vertical:'restaurant',name:`Soda Chip Abierta ${tag}`,attributes:{cuisines:['pizza'],soda:true}},{hours:ALL_DAY});
  await seedPlace(db,{slug:`e2e-flt-other-${tag}`,vertical:'restaurant',name:`Restaurante Chip Otro ${tag}`,attributes:{cuisines:['china']}});
  const item=(s:string)=>page.locator(`[data-search-item="p:e2e-flt-${s}-${tag}"]`).filter({visible:true});
- const chip=(k:string)=>page.locator(`[data-chip="${k}"]`).filter({visible:true}).first();
+ // 2026-12-11: a chosen option of a one-choice group (Ordenar, Tipo de comida…) carries aria-current="true"; an on/off
+ // option (Horario, Comodidades) aria-pressed="true". «Sodas y comida típica» is the first «Tipo de comida» (2026-12-10).
+ const chosen=async(group:string,key:string,attr:'aria-current'|'aria-pressed'='aria-current')=>expect(await option(page,group,key)).toHaveAttribute(attr,'true');
 
  await open(page,`/restaurantes?q=${tag}`);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(1);
  const st=await stats('restaurantes');
- // Toggle «Sodas» (offered with ≥ 5 sodas; a seeded CI database has none: then through the URL, where the chip shows on).
- if(st.soda>=5)await chip('soda').click();else await open(page,`/restaurantes?q=${tag}&soda=1`);
+ // Tap «Sodas y comida típica» (offered with ≥ 5 sodas; a seeded CI database has none: then through the URL, where it shows
+ // chosen). A tap replaces the URL in place: no new history entry (testing-notes 2026-12-11 «Botón atrás en los resultados»).
+ if(st.soda>=5){await waitForInteractivePage(page);const before=await page.evaluate(()=>history.length);await (await option(page,'cuisine','soda')).click();
+  await expect(page).toHaveURL(/[?&]soda=1/);expect(await page.evaluate(()=>history.length),'a filter tap adds no Back step').toBe(before);}
+ else await open(page,`/restaurantes?q=${tag}&soda=1`);
  await expect(page).toHaveURL(/[?&]soda=1/);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(0);
- await expect(chip('soda')).toHaveAttribute('aria-pressed','true');
- // Menu «Tipo de comida» → China: no soda serves Chinese food here → friendly empty state.
- if(cuisineCount(st,'china')>=5)await pick(page,'cuisine','China');else await open(page,`/restaurantes?q=${tag}&soda=1&cuisine=china`);
- await expect(page).toHaveURL(/cuisine=china/);await expect(page).toHaveURL(/soda=1/);
+ await chosen('cuisine','soda');
+ // One type of food at a time (2026-12-10, places-section-home.tsx): picking «China» in the panel replaces «Sodas».
+ if(cuisineCount(st,'china')>=5){await (await option(page,'cuisine','cuisine-china')).click();
+  await expect(page).toHaveURL(/cuisine=china/);await expect(page).not.toHaveURL(/soda=1/);
+  await expect(item('other')).toHaveCount(1);await expect(item('open')).toHaveCount(0);}
+ // Both filters in the URL (a shared link): no soda serves Chinese food here → friendly empty state.
+ await open(page,`/restaurantes?q=${tag}&soda=1`);
+ await open(page,`/restaurantes?q=${tag}&soda=1&cuisine=china`);
  const empty=page.getByRole('status').filter({hasText:'No encontramos resultados con estos filtros.'});
  await expect(empty).toBeVisible();
  await expect(empty).toContainText('Pruebe con menos filtros u otra zona.');
  await expect(empty.getByRole('link',{name:'Limpiar filtros'})).toBeVisible();
- // Reload keeps it; Back returns to the soda-only list with the chip still on.
+ // Reload keeps it; Back (to the previous address opened) returns to the soda-only list with «Sodas» still chosen.
  await page.reload();await expect(page).toHaveURL(/cuisine=china/);await expect(empty).toBeVisible();
  await page.goBack();
  await expect(page).toHaveURL(/soda=1/);await expect(page).not.toHaveURL(/cuisine=/);
- await expect(item('open')).toHaveCount(1);await expect(chip('soda')).toHaveAttribute('aria-pressed','true');
+ await expect(item('open')).toHaveCount(1);await chosen('cuisine','soda');
 
- // «Abierto ahora» from the URL (combination): the 24 h soda stays; the chip shows on to remove it.
+ // «Abierto ahora» from the URL (combination): the 24 h soda stays; the option shows on (Horario) to remove it.
  await open(page,`/restaurantes?q=${tag}&cuisine=pizza&openNow=1`);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(0);
- await expect(chip('open-now')).toHaveAttribute('aria-pressed','true');
+ await chosen('hours','open-now','aria-pressed');
  // Empty with «Abierto ahora» + another filter: a button removes only «Abierto ahora».
+ // 2026-12-11: label restored to the app's text (places-section-home.tsx); an earlier bulk edit had turned it into «Limpiar».
  await open(page,`/restaurantes?q=${tag}&cuisine=china&soda=1&openNow=1`);
- await expect(page.locator('[data-empty-remove="open-now"]')).toHaveText('Quitar "Limpiar"');
- // «Más cercanos» with a position keeps the filters.
+ await expect(page.locator('[data-empty-remove="open-now"]')).toHaveText('Quitar "Abierto ahora"');
+ // «Más cercanos» with a position keeps the filters (Ordenar and Tipo de comida show their choice).
  await open(page,`/restaurantes?q=${tag}&cuisine=pizza&openNow=1&sort=distance&lat=9.93&lng=-84.08`);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(0);
- await expect(page.locator('[data-chip-menu="sort"]').filter({visible:true}).first()).toContainText('Más cercanos');
- await expect(page.locator('[data-chip-menu="cuisine"]').filter({visible:true}).first()).toContainText('Pizza');
+ await chosen('sort','sort-distance');
+ await expect(await option(page,'sort','sort-distance')).toContainText('Más cercanos');
+ await chosen('cuisine','cuisine-pizza');
  // A filter of another section is not one /bancos reads: ignored (2026-11-30, same as an ad tag), the list shows.
  await open(page,`/bancos?cuisine=pizza`);
  await expect(page.locator('[data-search-problem]')).toHaveCount(0);
@@ -156,48 +180,62 @@ test('«Abierto ahora» shows only where enough places have hours; the value lis
  for(const section of await sectionsOn(page,['restaurantes','bancos','gasolineras','supermercados','salud','educacion','hospedaje','tiendas'])){
   const s=await stats(section);const useful=s.withHours>=20&&s.withHours/s.total>=0.3;
   await open(page,`/${section}`);
-  const n=await page.locator('[data-chip="open-now"]').count();
+  const n=await page.locator('[data-results-sidebar] [data-chip="open-now"]').count();
   expect(n>0,`${section}: ${s.withHours}/${s.total} with hours`).toBe(useful);
  }
- // Bancos: «Banco» lists the banks with ≥ 5 places by count; «Con cajero» with ≥ 5; no price chip at fuel stations.
+ // Bancos: «Banco» lists the banks with ≥ 5 places by count; «Con cajero» with ≥ 5; no price filter at fuel stations.
+ // 2026-12-11: read from the «Filtros» groups (the sidebar, server-rendered at every width; on phones the same groups open
+ // in the sheet) instead of the old chip menus next to the title. Hidden «Ver todas» options are still in the DOM.
+ const side=page.locator('[data-results-sidebar] [data-filters-sidebar]');
  const banks=await stats('bancos'),listed=banks.brands.filter(b=>b.count>=5);
  await open(page,'/bancos');
- await expect(page.locator('[data-chip="atm"]').filter({visible:true})).toHaveCount(banks.atm>=5?1:0);
- if(banks.atm>=5)await expect(page.locator('[data-chip="atm"]').filter({visible:true})).toHaveText('Con cajero');
- await expect(page.locator('[data-chip-menu="brand"]').filter({visible:true})).toHaveCount(listed.length?1:0);
+ await expect(side.locator('[data-filter-group="options"] [data-chip="atm"]')).toHaveCount(banks.atm>=5?1:0);
+ if(banks.atm>=5)await expect(side.locator('[data-chip="atm"]')).toHaveText('Con cajero');
+ await expect(side.locator('[data-filter-group="brand"]')).toHaveCount(listed.length?1:0);
  if(listed.length){
- const opener=page.locator('[data-chip-menu="brand"]').filter({visible:true}).first();
- const options=page.locator('[data-chip-sheet="brand"] a, [data-chip-menu="brand"] ul a').filter({visible:true});
- await expect(async()=>{if(!(await options.count()))await opener.click();await expect(options.first()).toHaveText(/^Todos los bancos/,{timeout:2000});}).toPass({timeout:30000});
- const names=await options.allInnerTexts();
- expect(names.slice(1).map(x=>x.replace('✓','').trim())).toEqual(listed.map(b=>b.label));// count order, same labels
+  await expect(side.locator('[data-filter-group="brand"] h3')).toHaveText('Banco');
+  const names=(await side.locator('[data-filter-group="brand"] [data-chip^="brand-"]').allTextContents()).map(x=>x.trim());
+  expect(names[0]).toMatch(/^Todos los bancos/);
+  expect(names.slice(1)).toEqual(listed.map(b=>b.label));// count order, same labels
  }
  const fuel=await stats('gasolineras');
  await open(page,'/gasolineras');
- if(fuel.brands.some(b=>b.count>=5))await expect(page.locator('[data-chip-menu="brand"]').filter({visible:true})).toContainText('Marca');
- await expect(page.locator('[data-chip-menu="price"], [data-chip="price"]')).toHaveCount(0);
+ if(fuel.brands.some(b=>b.count>=5))await expect(side.locator('[data-filter-group="brand"] h3')).toHaveText('Marca');
+ // Fuel prices are national (ARESEP): no price order and no price form in the panel.
+ await expect(page.locator('[data-chip^="sort-price"], [data-price-range-form]')).toHaveCount(0);
  const rest=await stats('restaurantes');
  await open(page,'/en/restaurantes');
- if(rest.cuisines.some(c=>c.count>=5))await expect(page.locator('[data-chip-menu="cuisine"]').filter({visible:true})).toContainText('Cuisine');
- if(rest.reservations>=1)await expect(page.locator('[data-chip="reservations"]').filter({visible:true})).toHaveText('Takes reservations');
+ if(rest.cuisines.some(c=>c.count>=5))await expect(side.locator('[data-filter-group="cuisine"] h3')).toHaveText('Cuisine');
+ if(rest.reservations>=1)await expect(side.locator('[data-chip="reservations"]')).toHaveText('Takes reservations');
 });
 
-for(const width of [390,360])test(`chip rows at ${width} px: whole labels, no ellipsis, no page overflow`,async({page},info)=>{
+// 2026-12-11: phones have no chip rail any more, only the «Filtros» button (testing-notes «Filtros … solo Filtros y ya» and
+// 2026-12-10 «Filtros estilo Yelp»: «que ningún texto salga cortado a 360 px»). Checked: the button and every heading and
+// option of its sheet (long groups expanded with «Ver todas») show whole labels, no ellipsis, nothing wider than the sheet,
+// and the page does not scroll sideways.
+for(const width of [390,360])test(`filters at ${width} px: whole labels, no ellipsis, no page overflow`,async({page},info)=>{
  test.setTimeout(240000);local(info.project.use.baseURL);
  await page.setViewportSize({width,height:844});
+ const clipped=(els:Element[])=>els.flatMap(el=>{const t=(el as HTMLElement).innerText;
+  const cut=el.scrollWidth>el.clientWidth+1||/…|\.\.\./.test(t)||getComputedStyle(el).textOverflow==='ellipsis';return cut?[t]:[];});
  for(const section of await sectionsOn(page,['restaurantes','bancos','hospedaje','gasolineras','supermercados','salud','educacion'])){
   await open(page,`/${section}`);
-  const rail=page.locator('[data-places-home] [role="group"]').filter({visible:true}).first();
-  await expect(rail).toBeVisible();
-  const chips=rail.locator('a, button');
-  expect(await chips.count()).toBeGreaterThan(0);
-  const cut=await chips.evaluateAll(els=>els.flatMap(el=>{const t=(el as HTMLElement).innerText;
-   const clipped=el.scrollWidth>el.clientWidth+1||/…|\.\.\./.test(t)||getComputedStyle(el).textOverflow==='ellipsis';return clipped?[t]:[];}));
-  expect(cut,`${section} at ${width}px`).toEqual([]);
+  const button=page.locator('[data-chip-row="places"] [data-chip="filters"]').filter({visible:true});
+  await expect(button).toHaveCount(1);
+  expect(await button.evaluateAll(clipped),`${section} «Filtros» at ${width}px`).toEqual([]);
+  await expectNoHorizontalOverflow(page);
+  const sheet=await filtersPanel(page);
+  const more=sheet.locator('[data-filter-more][aria-expanded="false"]');
+  while(await more.count())await more.first().click();
+  const options=sheet.locator('[data-filter-group] a, [data-filter-group] button, [data-filter-group] h3, h2');
+  expect(await options.count()).toBeGreaterThan(0);
+  expect(await options.evaluateAll(clipped),`${section} sheet at ${width}px`).toEqual([]);
+  const panel=sheet.locator('[data-filter-groups]').first();
+  expect(await panel.evaluate(el=>{const p=el.parentElement!;return p.scrollWidth-p.clientWidth;}),`${section} sheet scrolls sideways`).toBeLessThanOrEqual(1);
   await expectNoHorizontalOverflow(page);
   if(width===390&&['restaurantes','bancos','hospedaje'].includes(section)){
    mkdirSync(shots,{recursive:true});
-   await rail.screenshot({path:join(shots,`${section}-chips-390-${info.project.name}.png`)});
+   await sheet.screenshot({path:join(shots,`${section}-filters-390-${info.project.name}.png`)});
    await page.screenshot({path:join(shots,`${section}-390-${info.project.name}.png`)});
   }
  }

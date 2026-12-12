@@ -47,7 +47,9 @@ for(const language of ['es','en'] as const)test(`F1/F2: place page, attribution,
  await expect(page.locator('[data-place-contact-buttons] [data-place-contact="call"]')).toHaveAttribute('href','tel:+50622000001');
  await expect(page.locator('[data-place-side-card] [data-place-contact="call"]')).toHaveAttribute('href','tel:+50622000001');
  // 2026-11-27: the claim box and «Sugerir un cambio» sit only at the end of «Información», never in the side card.
- await expect(page.locator('[data-place-panel="info"] [data-place-info-end] [data-place-claim-link]')).toBeVisible();
+ // 2026-12-11: business pages have no tab panels any more (testing-notes «Fichas y perfiles planos» 2026-12-10 and «Perfiles
+ // en computadora iguales al teléfono»): «Información» is the flat [data-place-info] section, still ending with the claim row.
+ await expect(page.locator('[data-place-info] [data-place-info-end] [data-place-claim-link]')).toBeVisible();
  await expect(page.locator('[data-place-side-card] [data-place-claim-link], [data-place-side-card] [data-place-suggest]')).toHaveCount(0);
  await expect(page.locator('[data-place-mobile-bar]')).toHaveCount(0);
  await expectNoHorizontalOverflow(page);
@@ -82,10 +84,12 @@ for(const language of ['es','en'] as const)test(`F1/F2: place page, attribution,
 // Owner 2026-11-27: «al refrescar el navbar se mueve» and «también deberían de salir los iconos de las redes sociales».
 // (1) On a phone the bar of /negocios is «← Sección ···» from the FIRST paint: the server HTML (JavaScript off) already has
 // the back arrow, the centred title and the «…», at the same pixels as after hydration, and never the logo or the ☰.
-// (2) Social links stored in attributes.social (and a «website» that is really a Facebook page) show as icon links, then
-// Waze and Google Maps (owner 2026-11-27, «arriba en lugar de poner waze y maps poner los iconos de redes sociales»):
+// (2) Social links stored in attributes.social (and a «website» that is really a Facebook page) show as links:
 // https only, the network's own host, new tab, rel="noopener noreferrer"; a foreign host is never shown. Synthetic seed.
-test('place header pixel-stable from first paint; social icons from real data only',async({page,browser},info)=>{
+// 2026-12-11: they are rows of «Contacto» inside «Información» (testing-notes 2026-12-10 «Barra de secciones unida a la
+// cabecera, Información primero, redes en una fila» and 2026-12-11 «Perfiles en computadora iguales al teléfono»: the
+// header icon row was removed); Google Maps and Waze live in «Cómo llegar».
+test('place header pixel-stable from first paint; social links from real data only',async({page,browser},info)=>{
  test.setTimeout(240000);local(info.project.use.baseURL);
  const db=regressionAdminClient(),staff=crypto.randomUUID(),label=crypto.randomUUID().slice(0,8),placeId=crypto.randomUUID(),slug='soda-redes-'+label;
  const mutate=async(input:Record<string,unknown>)=>{const r=await db.rpc('dir_place_mutate',{p_actor:staff,p_input:{actionId:crypto.randomUUID(),...input}});if(r.error)throw r.error;return r.data as {revision:number};};
@@ -103,7 +107,9 @@ test('place header pixel-stable from first paint; social icons from real data on
   const ssr=await box(first);
   expect(ssr.back,'server paints the back arrow').not.toBeNull();expect(ssr.menu,'server paints the «…»').not.toBeNull();
   expect(ssr.burger).toBeNull();expect(ssr.logo).toBeNull();
-  await expect(first.locator('[data-ccr-section-title]')).toHaveText('Restaurantes');
+  // 2026-12-11 (testing-notes 2026-12-10 «Parte de arriba de los perfiles»): the bar says «Volver a resultados», centred, the
+  // same on professional and business profiles (was the section name, «Restaurantes»).
+  await expect(first.locator('[data-ccr-section-title]')).toHaveText('Volver a resultados');
   const warm=await browser.newContext(phone);
   try{
    const p=await warm.newPage();
@@ -113,26 +119,27 @@ test('place header pixel-stable from first paint; social icons from real data on
    await expect(p.locator('header[data-testid="landing-navbar"][data-hydrated="true"]')).toHaveCount(1,{timeout:45000});await p.waitForTimeout(500);
    expect(await box(p),'header boxes after hydration = first paint').toEqual(ssr);
    expect(await p.evaluate(()=>(window as unknown as {__ls:number[]}).__ls.reduce((a,b)=>a+b,0)),'header CLS').toBe(0);
-   // Icon row of the card (owner 2026-11-27): Facebook (from the website), Instagram (handle → link), TikTok, then Google
-   // Maps and Waze, in the professional profile's icon style; no Waze/Maps text chips any more.
-   const card=p.locator('[data-place-header] [data-place-social]');await expect(card).toBeVisible();
-   await expect(card.locator('a')).toHaveCount(5);
-   // Production professional profile order: website, social links, Google Maps, Waze; centred under «<name> · <address>».
-   await expect(card.locator('a').nth(3)).toHaveAttribute('data-place-action','maps');await expect(card.locator('a').nth(4)).toHaveAttribute('data-place-action','waze');
+   // Social links (2026-12-11): rows of «Contacto» in «Información» — Facebook (from the website), Instagram (handle → link),
+   // TikTok — each to the network's own https address, in a new tab, without referrer.
+   const contact=p.locator('[data-place-info] [data-place-contact-block]');await expect(contact).toBeVisible();
+   for(const [n,href] of [['facebook','https://www.facebook.com/sodaredes'+label],['instagram','https://www.instagram.com/sodaredes'+label],['tiktok','https://www.tiktok.com/@sodaredes'+label]]){
+    const a=contact.locator(`[data-place-row="${n}"]`);await expect(a).toHaveAttribute('href',href);await expect(a).toHaveAttribute('target','_blank');await expect(a).toHaveAttribute('rel','noopener noreferrer');}
+   await expect(contact.locator('[data-place-row]')).toHaveCount(3);
    // The seed has no street address: the «<name> · <address>» line is omitted (it would repeat the area, 2026-11-27).
    await expect(p.locator('[data-place-address-line]')).toHaveCount(0);
-   await expect(card.locator('[data-place-action="waze"]')).toHaveAttribute('aria-label','Abrir en Waze');
-   await expect(card.locator('[data-place-action="maps"]')).toHaveAttribute('href',/^https:\/\/www\.google\.com\/maps\//);
-   await expect(card.locator('[data-place-social-link]')).toHaveCount(3);
-   for(const [n,href] of [['facebook','https://www.facebook.com/sodaredes'+label],['instagram','https://www.instagram.com/sodaredes'+label],['tiktok','https://www.tiktok.com/@sodaredes'+label]]){
-    const a=card.locator(`[data-place-social-link="${n}"]`);await expect(a).toHaveAttribute('href',href);await expect(a).toHaveAttribute('target','_blank');await expect(a).toHaveAttribute('rel','noopener noreferrer');}
    // The Facebook page is not offered a second time as «Sitio web».
-   await expect(p.locator('[data-place-action="website"], [data-place-contact="website"]')).toHaveCount(0);
+   await expect(p.locator('[data-place-row="website"], [data-place-action="website"], [data-place-contact="website"]')).toHaveCount(0);
+   // Google Maps and Waze (2026-12-11): behind «Cómo llegar» (the phone sheet), no longer icons in the header.
+   const go=p.locator('[data-place-directions-cta]').filter({visible:true}).first(),apps=p.locator('[data-place-directions-options]');
+   await expect(async()=>{if(!(await apps.isVisible()))await go.click();await expect(apps).toBeVisible({timeout:2000});}).toPass({timeout:30000});
+   await expect(apps.locator('[data-directions-app="google"]')).toHaveAttribute('href',/^https:\/\/www\.google\.com\/maps\//);
+   await expect(apps.locator('[data-directions-app="waze"]')).toHaveAttribute('href',/^https:\/\/waze\.com\//);
   }finally{await warm.close();}
  }finally{await cold.close();}
- // Computers: the same row in the identity card.
+ // Computers (2026-12-11: the same page as the phone, bigger): the same «Contacto» rows, and no icon row in the header.
  await page.setViewportSize({width:1280,height:900});await gotoOK(page,'/negocios/'+slug);
- await expect(page.locator('[data-place-header] [data-place-social] a')).toHaveCount(5);
- await expect(page.locator('[data-place-header] [data-place-social]')).toBeVisible();
+ await expect(page.locator('[data-place-info] [data-place-contact-block] [data-place-row]')).toHaveCount(3);
+ await expect(page.locator('[data-place-info] [data-place-contact-block] [data-place-row="instagram"]')).toBeVisible();
+ await expect(page.locator('[data-place-header] [data-place-social]')).toHaveCount(0);
  expect(errors()).toEqual([]);
 });

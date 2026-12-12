@@ -4,18 +4,20 @@ import {local,origin} from './pro-round2-fixture';
 import {dirDb,hideSeededPlaces,label,seedPlace,syntheticFuelSet,uid} from './pro-dir-fixture';
 import {ordenFinal,type SearchFiltersResolved,type SearchResult} from '@/lib/search/query-core';
 
-// 2026-12-11 (owner): computers open the same «Filtros» panel as phones (data-chip-sheet) from the chip next to the title;
-// the old GET-form drawer is gone from the places sections. The place goes in the search's location field (URL here).
-async function openFilters(page:import('playwright/test').Page){const sheet=page.locator('[data-chip-sheet]');if(await sheet.isVisible())return;
- const b=page.locator('[data-dir-filters-button]').filter({visible:true}).first();
- await expect(async()=>{if(!(await sheet.isVisible()))await b.click();await expect(sheet).toBeVisible({timeout:1500});}).toPass({timeout:30000});}
+// 2026-12-11 (owner, testing-notes «Pantallas públicas en computadora iguales al teléfono» › «Filtros … solo Filtros y ya»):
+// computers show the same groups as the phone «Filtros» sheet in an always-open sidebar left of the results (no «Filtros»
+// pill, no window); phones keep only the «Filtros» button. The place goes in the search's location field (URL here).
 
 
 // Multivertical F6 + F0 (LOCAL Pro): public section pages /restaurantes, /farmacias, /supermercados, /gasolineras with
 // the shared search (plain GET filters), the national fuel banner, the search/facets APIs (public data only) and the
 // public «Cómo ordenamos» page. Owner of those pages and of /api/directorio/* in verify-app-surface-ownership.mjs.
-const SECTIONS=[['restaurantes','restaurant','Restaurantes en Costa Rica','Restaurants in Costa Rica'],['supermercados','grocery','Supermercados en Costa Rica','Supermarkets in Costa Rica'],
- ['gasolineras','fuel','Gasolineras en Costa Rica','Fuel stations in Costa Rica'],['farmacias','pharmacy','Farmacias en Costa Rica','Pharmacies in Costa Rica']] as const;
+// 2026-12-11: the visible results heading is ONE line «<N> <noun> en <place>» (testing-notes «Título de resultados en una sola
+// línea»): singular / plural nouns per section; the page's section title stays as the phones' screen-reader h1.
+const SECTIONS=[['restaurantes','restaurant','Restaurantes en Costa Rica','Restaurants in Costa Rica',['restaurante','restaurantes'],['restaurant','restaurants']],
+ ['supermercados','grocery','Supermercados en Costa Rica','Supermarkets in Costa Rica',['supermercado','supermercados'],['supermarket','supermarkets']],
+ ['gasolineras','fuel','Gasolineras en Costa Rica','Fuel stations in Costa Rica',['gasolinera','gasolineras'],['fuel station','fuel stations']],
+ ['farmacias','pharmacy','Farmacias en Costa Rica','Pharmacies in Costa Rica',['farmacia','farmacias'],['pharmacy','pharmacies']]] as const;
 
 test.afterEach(()=>hideSeededPlaces());
 
@@ -28,17 +30,26 @@ for(const language of ['es','en'] as const)test(`F6: section pages, filters and 
   await seedPlace(db,{slug:`e2e-${section}-${tag}`,vertical,name:names[section]!,adminArea1:'Heredia',adminArea2:'Heredia',locality:'Heredia',phone:'+506 2260 0001'},{license:vertical==='pharmacy'});
  }
  await seedPlace(db,{slug:`e2e-farmacia-sin-permiso-${tag}`,vertical:'pharmacy',name:`E2E farmacia sin permiso ${tag}`,adminArea1:'Heredia'});
- for(const [section,,es,english] of SECTIONS){
+ for(const [section,,es,english,nounEs,nounEn] of SECTIONS){
   await gotoOK(page,`${prefix}/${section}?q=${encodeURIComponent('E2E '+section+' '+tag)}&province=Heredia`);
-  await expect(page.getByRole('heading',{level:1})).toHaveText(en?english:es);
+  // 2026-12-11: «1 restaurante en Heredia» (computers: the page h1; phones: the count row of the results sheet, while the
+  // section title stays as the screen-reader h1). The number is the server's own count (data-places-count).
+  const n=Number(await page.locator('h1[data-places-count]').getAttribute('data-places-count'));
+  expect(n,`${section} count`).toBeGreaterThanOrEqual(1);
+  const [one,many]=en?nounEn:nounEs,headline=`${n} ${n===1?one:many} ${en?'in':'en'} Heredia`;
+  if(phone){await expect(page.getByRole('heading',{level:1})).toHaveText(en?english:es);
+   await expect(page.locator('[data-results-count-row]').filter({visible:true}).first()).toContainText(headline);}
+  else await expect(page.getByRole('heading',{level:1})).toHaveText(headline);
   await expect(page.locator(`[data-search-item="p:e2e-${section}-${tag}"]`)).toBeVisible();
   // 2026-11-19: /profesionales layout; no order/disclaimer notes on the results screen (they live in the Terms 13.1).
   await expect(page.locator(`[data-places-home="${section}"]`)).not.toContainText(en?'never depends on payment':'nunca depende de pagos');
   await expect(page.locator('[data-unverified-notice]')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
-  // 0bc09b683 (owner 2026-11-26): phones have no «Filtros» button (the location lives in the search); computers keep it.
-  if(phone)await expect(page.locator('[data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
-  else{await openFilters(page);await expect(page.locator('[data-chip-sheet] [data-filter-group="sort"]')).toBeVisible();}
+  // 2026-12-11: phones have only the «Filtros» button (its sheet starts with «Ordenar»); computers the always-open sidebar
+  // with the same groups, and no «Filtros» pill or window next to the title.
+  await expect(page.locator('[data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
+  if(phone)await expect(page.locator('[data-chip-row="places"] [data-chip="filters"]').filter({visible:true})).toHaveCount(1);
+  else await expect(page.locator('[data-results-sidebar] [data-filters-sidebar] [data-filter-group="sort"]')).toBeVisible();
  }
  // Owner decision 2026-11-17: every pharmacy is shown. Without a verified licence: a neutral note; verified: the badge.
  await gotoOK(page,`${prefix}/farmacias?q=${encodeURIComponent('E2E farmacia sin permiso '+tag)}`);

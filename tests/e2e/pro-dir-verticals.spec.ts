@@ -4,11 +4,15 @@ import {local,origin} from './pro-round2-fixture';
 import {openPlaceTab, dirDb,hideSeededPlaces,label,seedPlace} from './pro-dir-fixture';
 import {PLACE_SECTIONS,claimBenefits} from '@/lib/directory/place-verticals';
 
-// 2026-12-11 (owner): computers open the same «Filtros» panel as phones (data-chip-sheet) from the chip next to the title;
-// the old GET-form drawer is gone from the places sections. The place goes in the search's location field (URL here).
-async function openFilters(page:import('playwright/test').Page){const sheet=page.locator('[data-chip-sheet]');if(await sheet.isVisible())return;
- const b=page.locator('[data-dir-filters-button]').filter({visible:true}).first();
- await expect(async()=>{if(!(await sheet.isVisible()))await b.click();await expect(sheet).toBeVisible({timeout:1500});}).toPass({timeout:30000});}
+// 2026-12-11 (owner, testing-notes «Pantallas públicas en computadora iguales al teléfono» › «Filtros … solo Filtros y ya»):
+// computers show the «Filtros» groups in an always-open sidebar left of the results (no «Filtros» pill, no window); phones
+// have only the «Filtros» button, whose sheet holds the same groups. Returns the panel that holds the groups.
+async function filtersPanel(page:import('playwright/test').Page,phone:boolean){
+ if(!phone)return page.locator('[data-results-sidebar] [data-filters-sidebar]');
+ const sheet=page.locator('[data-chip-sheet]');if(await sheet.isVisible())return sheet;
+ const b=page.locator('[data-chip-row="places"] [data-chip="filters"]').filter({visible:true}).first();
+ await expect(async()=>{if(!(await sheet.isVisible()))await b.click();await expect(sheet).toBeVisible({timeout:1500});}).toPass({timeout:30000});
+ return sheet;}
 
 
 // Owner approval 2026-11-17 (LOCAL Pro): the eleven new place sections /cafes, /pulperias, /ferreterias, /hospedaje,
@@ -36,22 +40,22 @@ for(const language of ['es','en'] as const)test(`new sections: listings, type ch
   await seedPlace(db,{slug:`e2e-${s.section}-${tag}`,vertical:s.id,name:`E2E ${s.section} ${tag}`,adminArea1:'Heredia',adminArea2:'Heredia',locality:'Heredia',attributes:{kind:kind.value}});
   await gotoOK(page,`${prefix}/${s.section}`);
   await expect(page.getByRole('heading',{level:1})).toBeVisible();
-  // 2026-11-19: the kind filter is a «Tipo» chip menu next to the title (desktop) and a field of the filters drawer.
-  const tipo=page.locator('[data-chip-menu="kind"] > button').filter({visible:true});
-  if(await tipo.count()){await expect(async()=>{if((await tipo.getAttribute('aria-expanded'))!=='true')await tipo.click();
-   await expect(page.locator(`[data-chip="kind-${kind.value}"]`)).toBeVisible({timeout:1500});}).toPass({timeout:30000});await page.keyboard.press('Escape');}
-  // 0bc09b683 (owner 2026-11-26): phones have no «Filtros» drawer (Ordenar, toggles and the «Tipo» menu only); the drawer
-  // with the kind field and the price range is checked on computers.
-  if(!phone){
-   await openFilters(page);
-   await expect(page.locator(`[data-chip-sheet] [data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
-  }else await expect(page.locator('[data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
+  // 2026-12-11: the kind filter is the «Tipo» group of «Filtros» (computers: the sidebar; phones: the sheet of the only
+  // «Filtros» button); no «Tipo» chip menu next to the title and no «Filtros» pill any more.
+  await expect(page.locator('[data-chip-menu="kind"], [data-dir-filters-button]').filter({visible:true})).toHaveCount(0);
+  const panel=await filtersPanel(page,phone);
+  await expect(panel.locator(`[data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
   expect(await page.locator('[data-search-item]').count(),`${s.section} lists imported places`).toBeGreaterThan(0);
   await expect(page.locator('[data-search-item] [data-place-kind]').first()).toBeVisible();
   // Price filter only where prices apply (menu: cafes; product: pulperías, ferreterías, veterinarias).
-  if(s.priceMode){if(!phone)await expect(page.locator(`[data-price-filters="${s.priceMode}"]`)).toBeVisible();}
-  else{await expect(page.locator('[data-price-filters]')).toHaveCount(0);
-   await expect(page.locator('select[name="sort"] option[value="price_asc"]')).toHaveCount(0);}
+  // 2026-12-11: the old min/max price fieldset left the panel (testing-notes «Computadora igual que el teléfono: filtros y
+  // nombres»: «Quitado … Precio mínimo/máximo»). Menu prices: «Ordenar» offers the price orders. Product prices: the price
+  // order needs a product, and «Precio de un producto» shows only once the section has enough current prices (data-
+  // dependent, not asserted here). No prices: no price order and no price form.
+  const priceSort=panel.locator('[data-filter-group="sort"] [data-chip="sort-price_asc"]');
+  if(s.priceMode==='menu')await expect(priceSort).toHaveCount(1);
+  else{await expect(priceSort).toHaveCount(0);
+   if(!s.priceMode)await expect(panel.locator('[data-price-range-form]')).toHaveCount(0);}
   await gotoOK(page,`${prefix}/${s.section}?q=${encodeURIComponent(`E2E ${s.section} ${tag}`)}&province=Heredia&kind=${kind.value}`);
   const card=page.locator(`[data-search-item="p:e2e-${s.section}-${tag}"]`);
   await expect(card).toBeVisible();
