@@ -1968,3 +1968,4 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Correo al profesional cuando el cliente acepta o rechaza una cotización (estimación privada): el enlace lleva a Cotizaciones de Pro.
 - Pro › Negocio con una vista desconocida en el enlace (`?tab=pro_company&empresa=…`): muestra Clientes y el título dice «Clientes» (antes «Negocio»).
 - Teléfono, dentro de un proyecto con un formulario sin guardar (p. ej. «Editar plan»): la flecha «←» no sale y ahora muestra el aviso «Tiene cambios sin guardar…» bajo el encabezado (antes no pasaba nada visible).
+- Pro en computadora: después de abrir varias secciones, «Volver a ContrataCR» (tarjeta de arriba) lleva a Mi panel. Antes volvía a la sección Pro anterior porque el atajo de las flechas «volver» usaba el historial.

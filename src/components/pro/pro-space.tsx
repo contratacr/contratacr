@@ -167,7 +167,7 @@ function ProIdentityCard({name,slug}:{name:string;slug:string|null}){
    <div className="min-w-0 flex-1"><p className="text-[13px] font-semibold text-[#526277]">ContrataCR Pro</p><p data-pro-identity-name className="min-w-0 break-words pr-1 text-[17px] font-bold leading-[1.15] text-[#162543] sm:text-2xl sm:leading-tight">{name}</p></div>
    <div className="ml-auto hidden shrink-0 items-center gap-5 pl-4 sm:flex">
     {profile&&<a href={profile} className={IDENTITY_LINK}><ExternalLink aria-hidden className={IDENTITY_ICON}/>{en?'View profile':'Ver perfil'}</a>}
-    <a href={back} onClick={event=>{event.preventDefault();pushProPath(back);}} className={IDENTITY_LINK}><ArrowLeft aria-hidden className={IDENTITY_ICON}/>{en?'Back to ContrataCR':'Volver a ContrataCR'}</a>
+    <a href={back} data-volver-directo onClick={event=>{event.preventDefault();pushProPath(back);}} className={IDENTITY_LINK}><ArrowLeft aria-hidden className={IDENTITY_ICON}/>{en?'Back to ContrataCR':'Volver a ContrataCR'}</a>
     <button type="button" data-pro-create-open onClick={()=>setCreating(true)} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#009FD9] px-5 text-[14px] font-bold text-white hover:bg-[#008fc3]"><Plus aria-hidden className="h-4 w-4"/>{en?'Create':'Crear'}</button>
    </div>
   </div>

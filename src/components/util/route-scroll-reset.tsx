@@ -25,6 +25,9 @@ if (typeof window !== "undefined") {
     if (evento.defaultPrevented || evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
     const enlace = (evento.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
     if (!enlace || enlace.target === "_blank" || enlace.origin !== window.location.origin) return;
+    // A screen that moves with its own pushState (the Pro space) is not in the trail: a step back there would land on
+    // one of its own entries. Such links opt out and navigate to their address.
+    if (enlace.hasAttribute("data-volver-directo")) return;
     const esVolver = !!enlace.querySelector("svg.lucide-arrow-left, svg.lucide-chevron-left") || /^(volver|back)/i.test(enlace.getAttribute("aria-label") ?? "");
     if (!esVolver) return;
     if (volverSiEsLaAnterior(enlace.pathname + enlace.search)) {
