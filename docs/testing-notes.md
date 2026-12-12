@@ -2042,3 +2042,4 @@ Solo computadora (1024 px o más). En el teléfono las tarjetas quedan igual que
 - (2026-12-12) Citas ya no deja un error 404 en la consola: fuera del entorno local los recordatorios responden «no disponible» (sigue diciendo «Recordatorios · Próximamente»).
 - (2026-12-12) Proyectos: la primera carga muestra el esqueleto de la lista en vez del texto «Cargando proyectos…». Tareas: su esqueleto ya trae buscador y pestañas.
 - (2026-12-12) «←» de una sección del negocio funciona aunque el panel todavía no haya confirmado el acceso a Pro (antes un toque temprano mandaba a la lista de Mi panel). Probar en `/dashboard/pro` y `/dashboard/profesional`: Clientes → ← → Clientes y ventas → ← → Administrar mi negocio → ← → de donde vino.
+- (2026-12-12) El título de una sección del negocio ya no muestra «Negocio» mientras se confirma el acceso a Pro (por ejemplo Categorías). Probar: recargar Configuración › Categorías.

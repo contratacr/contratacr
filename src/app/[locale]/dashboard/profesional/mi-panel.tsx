@@ -1769,7 +1769,8 @@ export default function DashboardPage() {
   // A section that puts its own «+» / «…» in the header gets ONE slot, in the header shown at this width.
   const phoneLayout = useIsProPhone();
   const proHeaderSlot = proPanelTab ? PANEL_PRO_HEADER_SLOTS[activeTab] ?? null : null;
-  const proPanelTitle = proPanelTab ? panelProTitle(locale === "en", null, activeTab, searchParams) : null;
+  // The title does not wait for the Pro access check: «Categorías» never shows as «Negocio» while it loads.
+  const proPanelTitle = activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab) ? panelProTitle(locale === "en", null, activeTab, searchParams) : null;
   const mobileSectionHeaderTitle = activeTab === "home"
     ? t("panelHeading")
     : (supportThreadTitle ?? mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab)));
