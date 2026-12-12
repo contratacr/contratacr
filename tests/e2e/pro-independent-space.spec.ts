@@ -29,10 +29,10 @@ for(const language of ['es','en'] as const)test(`Business sections inside Mi pan
   await gotoOK(page,prefix+'/dashboard/profesional?tab=home');
   const phone=(page.viewportSize()?.width??1366)<1024;
   // No separate space: no «ContrataCR Pro» row, no «Inicio de Pro», no «Volver a ContrataCR», no Pro bars.
-  await expect(page.getByTestId('panel-tab-pro_tools')).toHaveCount(0);
-  // «Citas» is a first-level row of Mi panel (owner 2026-12-12); the groups follow it.
-  await expect(page.getByTestId('panel-tab-pro_agenda').filter({visible:true})).toHaveCount(1);
-  await expect(page.locator(phone?'[data-panel-pro-groups] [data-pro-hub-group="sales"]':'[data-pro-side-group="sales"]').filter({visible:true})).toHaveCount(1);
+  // Owner 2026-12-12: Mi panel is production's list plus ONE row «Administrar mi negocio»; no Citas row, no groups in it.
+  await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toHaveText(en?'Run my business':'Administrar mi negocio');
+  await expect(page.getByTestId('panel-tab-pro_agenda')).toHaveCount(0);
+  await expect(page.locator('[data-pro-hub-group]').filter({visible:true})).toHaveCount(0);
   await proOpenFromHome(page,en?'Customers':'Clientes',{en});
   await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=pro_clients/);
   await expect(proSpaceTitle(page)).toHaveText(en?'Customers':'Clientes');
@@ -52,7 +52,8 @@ for(const language of ['es','en'] as const)test(`Business sections inside Mi pan
   // The browser's back returns to the previous Mi panel screen (the group's screen), still in Mi panel.
   await page.goBack();await expect(page).toHaveURL(/\/dashboard\/profesional\?(?:.*&)?grupo=sales/);await expect(page.locator('[data-pro-group-screen="sales"]')).toBeVisible();
   await expect(proSpaceTitle(page)).toHaveText(en?'Customers and sales':'Clientes y ventas');
-  if(phone){await proSpaceBack(page,en);await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);}
+  // Phones: «←» goes group → «Administrar mi negocio» → the panel list it was opened from (owner 2026-12-12).
+  if(phone){await proSpaceBack(page,en);await expect(proSpaceTitle(page)).toHaveText(en?'Run my business':'Administrar mi negocio');await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=home/);}
   // An old Pro address keeps its section, inside Mi panel.
   await gotoOK(page,prefix+'/dashboard/pro?tab=pro_clients');await expect(proSpaceTitle(page)).toHaveText(en?'Customers':'Clientes');await expect(page.locator('[data-independent-pro]')).toHaveCount(0);
   expect(writes).toEqual([]);expect(errors).toEqual([]);

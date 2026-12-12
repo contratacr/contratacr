@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, BriefcaseBusiness, ChevronRight } from "lucide-react";
+import { ArrowLeft, ChevronRight, Store } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { PRO_ROW_TITLE, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
@@ -70,7 +70,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
             groups in the same panel (owner 2026-12-12: no separate Pro space). */}
         {esProfesional && (
           <li>
-            <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(BriefcaseBusiness, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es)}</Link>
+            <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es)}</Link>
           </li>
         )}
       </ul>

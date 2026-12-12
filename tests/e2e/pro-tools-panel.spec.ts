@@ -107,9 +107,9 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await expect(page.locator('.ccr-dashboard-footer footer').filter({visible:true})).toHaveCount(0);
    await page.screenshot({path:join(out,`panel-herramientas-${pro?'pro':'cliente'}-390.png`),fullPage:true});
    if(pro){
-    // «Administrar mi negocio» → the Pro space (its sections live inside Pro); Back returns to the list.
+    // «Administrar mi negocio» → its screen in Mi panel (/dashboard/pro on the split Workers); Back returns to the list.
     await page.locator('[data-tools-pro-row]').click();
-    await expect.poll(()=>new URL(page.url()).pathname,{timeout:30_000}).toBe('/dashboard/pro');
+    await expect(page).toHaveURL(/\/dashboard\/(?:pro|profesional)\?tab=pro_tools$/,{timeout:30_000});
     await page.goBack();
     await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
     await expect(page.locator('[data-tools-pro-row]')).toBeVisible();

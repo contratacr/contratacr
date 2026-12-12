@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {proQuoteDraftKey,proQuoteDraftSchema} from '../../src/lib/pro/quote-draft';
 import {readClientRecord} from '../../src/lib/pro/catalog-records';
 import {emptyBusiness} from '../../src/lib/pro/business';
-import {expectNoHorizontalOverflow} from './helpers';
+import {expectNoHorizontalOverflow,proGoToSection} from './helpers';
 
 async function cleanupJourneyActors(actors:Awaited<ReturnType<typeof createDisposableAccount>>[],bodyError?:unknown){
  const failures:unknown[]=[];
@@ -85,7 +85,7 @@ test('Request quote opens a new private quote for the request customer and prese
   for(const [endpoint,method] of [['/api/direct-chat','GET'],['/api/categories/approved','GET'],['/api/analytics/usage','POST'],['/api/attribution/claim','POST'],['/api/auth/session-mfa','GET'],['/api/auth/registration-state','GET'],['/api/pro/access','GET'],['/api/projects','GET'],['/api/contact/follow-up','GET'],['/api/pro/catalog','GET'],['/api/pro/quotes','GET'],['/api/pro/private-estimates','POST'],['/api/pro/invoice-issuer','GET']]){const ready=await page.request.fetch(endpoint,{method:'OPTIONS',timeout:30000});expect(ready.status()).toBe(204);expect(ready.headers().allow?.split(/,\s*/)).toContain(method);}
   const originalClients=(await db.from('pro_clients').select('*').eq('user_id',owner.id).order('id').throwOnError()).data,originalRequest=(await db.from('pro_appointment_requests').select('*').eq('id',requestId).single().throwOnError()).data;
   const quotePosts:string[]=[],fullDownloads:string[]=[];page.on('request',request=>{if(request.method()==='POST'&&['/api/quotes','/api/pro/quote-create','/api/pro/private-estimates'].includes(new URL(request.url()).pathname))quotePosts.push(request.url());});await page.route('**/api/pro/workspace**',route=>{fullDownloads.push(route.request().url());return route.abort();});
-  await page.goto('/es/dashboard/profesional?tab=home');await expect(page.locator('[data-pro-day]')).toHaveCount(0);await page.getByTestId('panel-tab-pro_agenda').filter({visible:true}).click();await expect(page.locator('[data-appointment-inbox]')).toContainText(service);
+  await page.goto('/es/dashboard/profesional?tab=home');await expect(page.locator('[data-pro-day]')).toHaveCount(0);await proGoToSection(page,'pro_agenda','Citas');await expect(page.locator('[data-appointment-inbox]')).toContainText(service);
   const previous=proQuoteDraftSchema.parse({version:1,savedAt:Date.now(),proClientId:otherClient.id,cedula:'',clientName:otherClient.name,clientPhone:otherClient.phone,clientEmail:otherClient.email,title:'Cotización anterior escrita a mano',notes:'Notas locales que nadie debe reemplazar',validDays:15,taxMode:'exento',rows:[{description:'Línea del cliente anterior',quantity:'2',unit_price:'7500'}]});const key=proQuoteDraftKey(owner.id);await page.evaluate(({key,draft})=>sessionStorage.setItem(key,JSON.stringify(draft)),{key,draft:previous});
   const source='/es/dashboard/pro?'+new URLSearchParams({tab:'quotes',nueva:'1',cliente:targetClientId,solicitudOrigen:requestId,volverSolicitud:'/dashboard/profesional?tab=pro_agenda&citaSolicitud='+requestId});
   // 2026-12-12 (owner decision): request quotes open the Pro space's «Nueva cotización privada» (nueva=1 → nuevaEstimacion);

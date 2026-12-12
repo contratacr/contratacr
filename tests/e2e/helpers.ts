@@ -610,15 +610,15 @@ function panelBack(page: Page) {
 /** Opens the screen with every business group the way a person does: Herramientas › «Administrar mi negocio». */
 export async function openProGroupsScreen(page: Page) {
   const phone = (page.viewportSize()?.width ?? 0) < 1024;
-  const row = page.locator("[data-tools-pro-row]").filter({ visible: true }), entry = page.getByTestId("panel-tab-tools").filter({ visible: true });
+  // «Administrar mi negocio»: its own row of Mi panel (list and side menu) and a row inside Herramientas (owner 2026-12-12).
+  const row = page.locator("[data-tools-pro-row]").filter({ visible: true }), entry = page.getByTestId("panel-tab-pro_tools").filter({ visible: true });
   // Phones: «←» up to Herramientas or the panel list (whichever comes first).
   for (let step = 0; phone && step < 4 && !(await row.count()) && !(await entry.count()) && (await panelBack(page).count()); step++) {
     const before = page.url();
     await panelBack(page).click();
     await expect.poll(() => page.url()).not.toBe(before);
   }
-  if (!(await row.count())) await entry.first().click();
-  await row.click();
+  await (await row.count() ? row : entry.first()).click();
   await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
   await expect(page.locator("[data-pro-groups]")).toBeVisible({ timeout: 30_000 });
 }
@@ -657,57 +657,38 @@ export async function proOpenFromHome(page: Page, label: string, options: { en?:
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
   const group = proGroupOf(label, !!options.en), tools = page.locator("[data-pro-tools]");
   if (group && !(await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) {
-    const entry = page.locator(`[data-pro-hub-group="${group}"], [data-pro-side-group="${group}"]`).filter({ visible: true }).first();
-    if (!(await entry.count())) await proSpaceBack(page, !!options.en);
-    await page.locator(`[data-pro-hub-group="${group}"], [data-pro-side-group="${group}"]`).filter({ visible: true }).first().click();
+    const entry = page.locator(`[data-pro-hub-group="${group}"]`).filter({ visible: true }).first();
+    if (!(await entry.count())) await openProGroupsScreen(page);
+    await entry.click();
     await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({ timeout: 30_000 });
   }
   return press(tools.getByRole("button", { name: label, exact: true }));
 }
 
 /**
- * Opens a business section the way a person does at this width. Below 1024 px: «←» up to the panel list, the group,
- * then the section. Desktop: the group in Mi panel's side menu («Navegación del negocio»), then the section.
+ * Opens a business section the way a person does. Every section (Citas included) is inside «Administrar mi negocio»
+ * (owner 2026-12-12): below 1024 px «←» up to the panel list; then «Administrar mi negocio», the group, the section.
  * `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise navigation guards under a dialog).
  */
 export async function proGoToSection(page: Page, tab: string, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
-  const en = !!options.en;
+  const en = !!options.en, phone = (page.viewportSize()?.width ?? 0) < 1024;
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
   if (tab === "pro_tools") return openProGroupsScreen(page);
-  // «Citas» is a first-level section of Mi panel (owner 2026-12-12): its own row in the menu and the phone list.
-  if (tab === "pro_agenda") {
-    if ((page.viewportSize()?.width ?? 0) < 1024) {
-      for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
-        const before = page.url();
-        await press(panelBack(page));
-        if (options.dispatch) return;
-        await expect.poll(() => page.url()).not.toBe(before);
-      }
-    }
-    return press(page.getByTestId("panel-tab-pro_agenda").filter({ visible: true }).first());
-  }
-  if ((page.viewportSize()?.width ?? 0) < 1024) {
-    const group = proGroupOf(label, en);
-    // Already on the section's group screen: the section is a row there.
-    if (group && (await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) return press(page.locator("[data-pro-tools]").getByRole("button", { name: label, exact: true }));
+  const group = proGroupOf(label, en);
+  // Already on the section's group screen: the section is a row there.
+  if (group && (await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) return press(page.locator("[data-pro-tools]").getByRole("button", { name: label, exact: true }));
+  if (phone) {
     for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
       const before = page.url();
       await press(panelBack(page));
       if (options.dispatch) return;
       await expect.poll(() => page.url()).not.toBe(before);
     }
-    return proOpenFromHome(page, label, options);
+  } else if (options.dispatch) {
+    // A guarded move stays on the section: the side menu's «Administrar mi negocio» is the first step.
+    return press(page.getByTestId("panel-tab-pro_tools").filter({ visible: true }).first());
   }
-  const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
-  const group = proGroupOf(label, en);
-  // The side menu lists a group's sections only while one of them is open; otherwise they open from the group's screen.
-  if (group && !(await nav.getByRole("button", { name: label, exact: true }).count())) {
-    await press(nav.locator(`[data-pro-side-group="${group}"]`));
-    // A guarded move (dispatch) stays on the section: there is no group screen to continue on.
-    if (options.dispatch) return;
-    return press(page.getByRole("main").locator("[data-pro-tools]").getByRole("button", { name: label, exact: true }).first());
-  }
-  return press(nav.getByRole("button", { name: label, exact: true }));
+  return proOpenFromHome(page, label, options);
 }
 
 /** Leads (Solicitudes): secondary actions live in the «…» menu next to the title, as in Houzz Pro. */

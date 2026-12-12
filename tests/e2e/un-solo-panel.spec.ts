@@ -23,6 +23,35 @@ test("la cuenta profesional ve su panel aunque el enlace pida el de cliente", as
   }
 });
 
+// Mi panel es la lista de producción más UNA fila, «Administrar mi negocio» (decisión del dueño, 2026-12-12): ni
+// «Citas» ni los grupos del negocio van en la lista; todo eso está en esa pantalla, y «←» vuelve paso a paso.
+test("Mi panel: la lista de producción y una sola fila «Administrar mi negocio»", async ({ page }, testInfo) => {
+  await loginAs(page, "e2e.pro@contratacr.test", process.env.E2E_TEST_PASSWORD ?? "");
+  const telefono = isMobileProject(testInfo);
+  await gotoOK(page, telefono ? "/dashboard/profesional?tab=home" : "/dashboard/profesional?tab=sent_projects");
+  const filas = page.locator('[data-testid^="panel-tab-"]').filter({ visible: true });
+  await expect(filas.first()).toBeVisible();
+  const ids = await filas.evaluateAll((nodos) => nodos.map((nodo) => nodo.getAttribute("data-testid")!.replace("panel-tab-", "")));
+  // Si Pro está apagado (producción) no aparece; si está encendido es una fila, justo después de Herramientas.
+  const conPro = ids.includes("pro_tools");
+  expect(ids.filter((id) => id.startsWith("pro_") && id !== "pro_tools")).toEqual([]);
+  if (conPro) expect(ids[ids.indexOf("tools") + 1]).toBe("pro_tools");
+  await expect(page.locator("[data-panel-pro-groups], [data-pro-side-nav], [data-pro-hub-group]").filter({ visible: true })).toHaveCount(0);
+  if (!conPro) return;
+  await page.getByTestId("panel-tab-pro_tools").filter({ visible: true }).click();
+  await expect(page).toHaveURL(/tab=pro_tools$/);
+  await page.locator('[data-pro-hub-group="sales"]').filter({ visible: true }).click();
+  await page.locator("[data-pro-tools]").getByRole("button", { name: "Citas", exact: true }).click();
+  await expect(page).toHaveURL(/tab=pro_agenda/);
+  await expect(page.locator("[data-appointment-preferences]").first()).toBeVisible();
+  if (!telefono) return;
+  const volver = page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({ visible: true }).first();
+  for (const destino of [/tab=pro_tools&grupo=sales$/, /tab=pro_tools$/, /tab=home$/]) {
+    await volver.click();
+    await expect(page).toHaveURL(destino);
+  }
+});
+
 test("«Mis proyectos» del tablero de Proyectos no pide el panel de cliente", async ({ page }) => {
   await loginAs(page, "e2e.pro@contratacr.test", process.env.E2E_TEST_PASSWORD ?? "");
   await gotoOK(page, "/solicitudes");

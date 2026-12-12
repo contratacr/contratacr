@@ -9,7 +9,9 @@ import { ReservationCalendar } from './reservation-calendar';
 import { type Business, costaRicaDate } from '@/lib/pro/business';
 import { crTodayISO } from '@/lib/time-cr';
 const slotField = 'mt-1 block min-h-11 w-full min-w-0 max-w-full box-border appearance-none rounded-xl border border-[#e5e7eb] bg-white p-3 text-[#162543] focus:outline-none focus:ring-2 focus:ring-[#009FD9]';
-export function AgendaCalendar({ data, commit, saving, loading = false, day, onDay,remote }: {
+export function AgendaCalendar({ data, commit, saving, loading = false, day, onDay,remote,preferences=true }: {
+    /** Citas draws the «Recibir solicitudes de citas» switch at its top instead (owner 2026-12-12). */
+    preferences?: boolean;
     remote?:import("./agenda-workspace").AgendaControls;
     data: Business;
     commit: (data: Business) => Promise<boolean>;
@@ -44,7 +46,7 @@ export function AgendaCalendar({ data, commit, saving, loading = false, day, onD
     return <>
  <div className="mx-auto w-full max-w-xl bg-white sm:rounded-2xl sm:border sm:border-[#e5e7eb] sm:p-4 md:p-5">
   <div data-public-availability className="mb-4">
-  <div className="mt-3"><AppointmentPreferences/>
+  <div className="mt-3">{preferences&&<AppointmentPreferences/>}
   <div className="flex flex-wrap gap-2"><AppointmentWeeklySchedule/><Button variant="secondary" onClick={()=>{setError('');setEdit(true);}}>{tr('Editar disponibilidad del día','Edit day availability')}</Button></div></div></div>
   <ReservationCalendar compact key={selected.slice(0,7)} selected={selected} onSelect={onDay} marked={remote?.marks??marked} monthValue={remote?.month} onMonth={remote?.setMonth}/>
 

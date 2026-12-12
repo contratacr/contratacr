@@ -49,15 +49,15 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
    await expectNoHorizontalOverflow(page);
    await featureShots(page,`pro-hub-directory-${language}`,info);
   }
-  // Desktop sidebar (lg+) lists the same entries on the other Pro sections.
+  // Desktop (lg+): the side menu's «Administrar mi negocio» opens the groups; the directory group lists its entries
+  // (owner 2026-12-12: the business groups are no longer in Mi panel's side menu).
   if((page.viewportSize()?.width??0)>=1024){
    await gotoOK(page,'/es/dashboard/pro?tab=pro_clients');
-   const side=page.locator('[data-pro-side-nav]');await expect(side.locator('[data-pro-side-group="directory"]')).toBeVisible({timeout:60000});
-   // Owner 2026-12-12: no fold buttons; the group opens its screen, and inside one of its sections the side menu lists them all.
-   await side.locator('[data-pro-side-group="directory"]').click();
+   await expect(page.locator('[data-pro-side-nav], [data-pro-side-group]')).toHaveCount(0);
+   await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();
+   await page.locator('[data-pro-hub-group="directory"]').filter({visible:true}).click();
    await expect(page.locator('[data-pro-group-screen="directory"] [data-pro-hub-card="table_reservations"]')).toBeVisible({timeout:60000});
-   await page.locator('[data-pro-group-screen="directory"] [data-pro-hub-card="table_reservations"]').click();
-   await expect(side.locator('[data-pro-hub-entry="menu"]')).toBeVisible({timeout:60000});await expect(side.locator('[data-pro-hub-entry="place"]')).toBeVisible();
+   for(const key of ['menu','place'])await expect(page.locator(`[data-pro-group-screen="directory"] [data-pro-hub-card="${key}"]`)).toBeVisible();
   }
   // The card opens the module page; the module pages link to each other and back to Pro.
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=directory');

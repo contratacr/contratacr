@@ -138,7 +138,7 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     await expect(cards).toContainText("Empresa ficticia GTI");
     const stored=await db.from("pro_workspaces").select("document").eq("user_id",actor.id).single();
     expect(stored.data?.document.clients.find((c:{name:string})=>c.name==="Empresa ficticia GTI")).toMatchObject({identification:"999999999",tradeName:"Negocio de prueba",group:"Empresas",address:"Dirección ficticia"});
-    await gotoOK(page,"/en/dashboard/profesional?tab=pro_tools");
+    await gotoOK(page,"/en/dashboard/profesional?tab=pro_tools&grupo=business");
     await page.locator("[data-pro-tools]").getByRole("button",{name:"Products and services",exact:true}).click();
     await expect(page).toHaveURL(/tab=pro_inventory/);
     await page

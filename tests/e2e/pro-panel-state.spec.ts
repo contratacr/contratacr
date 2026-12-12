@@ -67,7 +67,7 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     await gotoOK(page,prefix+'/dashboard/profesional?tab=home');
     await expect.poll(()=>heldReads).toBeGreaterThan(0);
     // A warm provider must remain usable while its real revalidation is held.
-    await expect(page.getByTestId('panel-tab-pro_agenda').filter({visible:true})).toBeVisible();
+    await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
     await expectEmptyDay();
     await expect(page.getByText('FOREIGN CACHE MUST NOT APPEAR',{exact:true})).toHaveCount(0);
     release();expect((await currentProfessional).status()).toBe(200);
@@ -118,7 +118,7 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
     // compact layouts resume the panel menu. Pro resumes My panel above.
     await expect.poll(()=>new URL(clientPage.url()).searchParams.get('tab')).toBe((page.viewportSize()?.width??0)>=1024?'sent_projects':'home');
     expect((await clientPage.request.get('/api/pro/access')).status()).toBe(403);
-    await expect(clientPage.getByTestId('panel-tab-pro_agenda')).toHaveCount(0);
+    await expect(clientPage.getByTestId('panel-tab-pro_tools')).toHaveCount(0);
     const clientHome=clientPage.url();
     const openGuides=()=>clientPage.getByRole('button',{name:locale==='en'?'Guides':'Guías',exact:true}).filter({visible:true}).first().click();
     await openGuides();await expect(clientPage.getByRole('dialog')).toBeVisible();
