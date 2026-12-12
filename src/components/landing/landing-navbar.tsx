@@ -21,7 +21,7 @@ import { Sparkles,
   X, Menu, ChevronDown, ChevronRight, Search, MapPin, List, Map as MapIcon, ArrowLeft, Share2,
   Briefcase, LayoutGrid, Wrench,
   UserRound, UserRoundPlus, LogOut, FileText, Settings, MoreHorizontal,
-  HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, ClipboardList, Clock, Bookmark, FileUser } from "lucide-react";
+  HelpCircle, ListChecks, Lightbulb, Headset, Globe2, Shield, Mail, MessageSquareText, ClipboardList, Clock, Bookmark, FileUser } from "lucide-react";
 import { Link, useRouter, usePathname } from "@/i18n/navigation";
 import { readRecentVisits, clearRecentVisits, leerBusquedasRecientesConFecha, guardarBusquedaReciente, olvidarBusquedaReciente, olvidarBusquedasRecientes, removeRecentVisit, type BusquedaReciente, type RecentVisit } from "@/lib/recent-visits";
 import { useLocale, useTranslations } from "next-intl";
@@ -36,6 +36,7 @@ import { AnchoredDropdown } from "@/components/ui/anchored-dropdown";
 import { SearchContextSummary } from "@/components/search/search-context-summary";
 import { SupportLink } from "@/components/support/support-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
+import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { prefetchDashboardBootstrap } from "@/lib/dashboard-bootstrap-cache";
 import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
@@ -414,7 +415,7 @@ function AccountMenu({
               </Link>
             )}
             <Link href="/mensajes" onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={ROW_ICON_SM} aria-hidden="true"><Mail /></span>
+              <span className={ROW_ICON_SM} aria-hidden="true"><MessageSquareText /></span>
               {locale === "en" ? "Messages" : "Mensajes"}
             </Link>
             {managesBusiness && (
@@ -2332,6 +2333,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         </Link>
                       )}
 
+                      <NavMessagesIcon />
                       <NotificationBell scope="all" />
                       <AccountMenu
                         isPro={isPro}
