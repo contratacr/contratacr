@@ -8,9 +8,9 @@ import {gotoOK,expectNoHorizontalOverflow} from './helpers';
 
 type Language='es'|'en';
 const copyFor=(language:Language)=>language==='en'?{
- prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',
+ prepare:'Prepare quote',send:'Send quote',description:'Description',price:'Price (₡)',back:'Back to request',accept:'Accept quote',acceptTitle:'Accept this quote?',backConfirm:'Back',finish:'Complete project',finishTitle:'Complete this job?',finishConfirm:'Yes, complete',close:'Close',review:'Review quote',extra:'Optional visit material',privateQuote:'New private quote',customer:'Customer',estimateTitle:'Service or title',unitPrice:'Unit price',saveDraft:'Save draft',
 }: {
- prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar proyecto',finishTitle:'¿Finalizar este proyecto?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',
+ prepare:'Preparar cotización',send:'Enviar cotización',description:'Descripción',price:'Precio (₡)',back:'Volver a la solicitud',accept:'Aceptar cotización',acceptTitle:'¿Aceptar esta cotización?',backConfirm:'Volver',finish:'Finalizar proyecto',finishTitle:'¿Finalizar este proyecto?',finishConfirm:'Sí, finalizar',close:'Cerrar',review:'Revisar cotización',extra:'Material opcional de la visita',privateQuote:'Nueva cotización privada',customer:'Cliente',estimateTitle:'Servicio o título',unitPrice:'Precio unitario',saveDraft:'Guardar borrador',
 };
 
 function deviceFor(testInfo:TestInfo){const {viewport,isMobile,hasTouch,userAgent,deviceScaleFactor}=testInfo.project.use;return {viewport,isMobile,hasTouch,userAgent,deviceScaleFactor};}
@@ -87,16 +87,27 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   await rejected(await page.request.post('/api/quotes',{headers:f.headers,data:sourcePost(f.requestId,{projectId:crypto.randomUUID()})}),400);
   await rejected(await page.request.post('/api/quotes',{headers:{origin:'https://invalid.test'},data:sourcePost(f.requestId)}),403);
   expect(await quoteSnapshot()).toEqual(beforeRejected);expect((await f.db.from('pro_quote_links').select('*').in('user_id',[f.owner.id,f.outsider.id]).throwOnError()).data).toEqual([]);expect((await f.db.from('pro_work').select('*').eq('user_id',f.owner.id).order('id').throwOnError()).data).toEqual(f.initialWork);
-  const downloads:string[]=[],agendaPatches:{afterAutomaticLink:boolean;body:{work?:{id?:string;externalQuoteId?:string;stage?:string}}}[]=[],createBodies:Record<string,unknown>[]=[];let automaticLinkVerified=false;
+  const downloads:string[]=[],agendaPatches:{afterAutomaticLink:boolean;body:{work?:{id?:string;externalQuoteId?:string;stage?:string}}}[]=[];let automaticLinkVerified=false;const retiredWrites:string[]=[];
   await page.route('**/api/pro/workspace**',route=>{downloads.push(route.request().url());return route.abort();});
-  page.on('request',request=>{const url=new URL(request.url());if(request.method()==='PATCH'&&url.pathname==='/api/pro/agenda')agendaPatches.push({afterAutomaticLink:automaticLinkVerified,body:request.postDataJSON()});if(request.method()==='POST'&&url.pathname==='/api/quotes')createBodies.push(request.postDataJSON());});
+  page.on('request',request=>{const url=new URL(request.url());if(request.method()==='PATCH'&&url.pathname==='/api/pro/agenda')agendaPatches.push({afterAutomaticLink:automaticLinkVerified,body:request.postDataJSON()});if(request.method()==='POST'&&['/api/quotes','/api/pro/quote-create','/api/pro/quote-link'].includes(url.pathname))retiredWrites.push(url.pathname);});
   await gotoOK(page,prefix+'/dashboard/profesional?tab=pro_agenda&citaSolicitud='+f.requestId);const requestPath=page.url();const requestDialog=()=>page.getByRole('dialog',{name:appointment.detailTitle,exact:true});await readyWithRecovery(page,requestDialog(),language);await requestDialog().getByRole('button',{name:copy.prepare,exact:true}).click();
-  await expect(page).toHaveURL(/solicitudOrigen=/);const quoteForm=page.getByRole('dialog');await expect(quoteForm.getByPlaceholder(copy.description,{exact:true})).toHaveValue(f.service);await quoteForm.getByLabel(copy.price,{exact:true}).fill('12500');
-  await page.reload();await readyWithRecovery(page,quoteForm.getByLabel(copy.price,{exact:true}),language);await expect(quoteForm.getByLabel(copy.price,{exact:true})).toHaveValue('12500');expect(new URL(page.url()).searchParams.get('solicitudOrigen')).toBe(f.requestId);
-  const created=page.waitForResponse(response=>response.request().method()==='POST'&&new URL(response.url()).pathname==='/api/quotes');await quoteForm.getByRole('button',{name:copy.send,exact:true}).click();const createdResponse=await created;expect(createdResponse.status()).toBe(200);const quote=(await createdResponse.json()).quote;
+  // 2026-12-12 (owner decision): the Pro «quote with link» editor is retired. «Preparar cotización» on a request opens the Pro space's
+  // «Nueva cotización privada» for the request's customer, and the editor returns to the request (volverEstimacion). The retired
+  // editor's description prefill, price draft across reload and «Enviar cotización» → cotizacion=… detail were deleted, not faked.
+  await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:90000}).toMatch(/^[0-9a-f-]{36}$/);const estimateId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;
+  expect(new URL(page.url()).pathname).toMatch(language==='en'?/^\/en\/dashboard\/pro$/:/^(?:\/es)?\/dashboard\/pro$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(f.contactId);expect(new URL(page.url()).searchParams.get('volverEstimacion')).toContain('citaSolicitud='+f.requestId);
+  const estimateEditor=page.locator('[data-private-estimate-editor]'),estimateForm=estimateEditor.locator('[data-private-estimate-form]');
+  await readyWithRecovery(page,page.getByRole('dialog',{name:copy.privateQuote}),language);await expect(estimateForm.getByRole('combobox',{name:copy.customer,exact:true})).toHaveValue(f.contactId,{timeout:60000});
+  await estimateForm.getByLabel(copy.estimateTitle,{exact:true}).fill(f.service);const estimateLine=estimateForm.locator('[data-private-estimate-line]').first();await estimateLine.getByLabel(copy.description,{exact:true}).fill(f.service);await estimateLine.getByLabel(copy.unitPrice,{exact:true}).fill('12500');
+  await page.locator('[data-private-estimate-actions]').getByRole('button',{name:copy.saveDraft,exact:true}).click();await expect(estimateEditor).toHaveCount(0,{timeout:60000});
+  await expect(page).toHaveURL(requestPath,{timeout:60000});await readyWithRecovery(page,requestDialog(),language);
+  expect((await f.db.from('pro_private_estimates').select('id,client_id,title').eq('owner_id',f.owner.id).throwOnError()).data).toEqual([{id:estimateId,client_id:f.contactId,title:f.service}]);
+  expect(await quoteSnapshot()).toEqual(beforeRejected);expect(retiredWrites).toEqual([]);
+  // The request quote the customer approves below is written through the request quote API (same writer as the extras quote at the end).
+  expect((await page.request.post('/api/pro/appointment-quote-context',{headers:f.headers,data:{requestId:f.requestId}})).status()).toBe(200);
+  const createdResponse=await page.request.post('/api/quotes',{headers:f.headers,data:{sourceRequestId:f.requestId,clientActionId:crypto.randomUUID(),clientName:'Contacto conservado de la solicitud',title:f.service,items:[{description:f.service,quantity:1,unit_price:12500}],taxMode:'exento',validDays:15}});expect(createdResponse.status()).toBe(200);const quote=(await createdResponse.json()).quote;
   await rejected(await f.foreign.request.get('/api/pro/request-quotes?quoteId='+quote.id),404);await rejected(await f.anonymous.request.get('/api/pro/request-quotes?quoteId='+quote.id),401);
-  expect(createBodies).toHaveLength(1);expect(createBodies[0].sourceRequestId).toBe(f.requestId);expect(createBodies[0].clientActionId).toMatch(/^[\da-f-]{36}$/);expect(quote).toMatchObject({client_id:f.client.id,status:'sent',project_id:null,total:12500});
-  await expect.poll(()=>new URL(page.url()).searchParams.get('cotizacion')).toBe(quote.id);await expect(quoteForm.getByRole('button',{name:copy.back,exact:true})).toBeVisible();
+  expect(quote).toMatchObject({client_id:f.client.id,status:'sent',project_id:null,total:12500});
   // Nothing in quote creation books a new time or links an unaccepted document.
   expect((await f.db.from('pro_work').select('*').eq('user_id',f.owner.id).order('id').throwOnError()).data).toEqual(f.initialWork);expect((await f.db.from('pro_appointment_requests').select('*').eq('id',f.requestId).single().throwOnError()).data).toEqual(f.initialRequest);
   const clientPage=await f.customer.newPage();expect(clientPage.viewportSize()).toEqual(page.viewportSize());await gotoOK(clientPage,prefix+'/dashboard/profesional?tab=appointments&citaSolicitud='+f.requestId);
@@ -109,7 +120,7 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
   // The customer approval must be real UI, never a direct status UPDATE.
   expect((await f.db.from('pro_appointment_requests').select('status').eq('id',f.requestId).single().throwOnError()).data!.status).toBe(f.initialRequest.status);
   if(language==='es')expect((await f.db.from('pro_work').select('*').eq('user_id',f.owner.id).order('id').throwOnError()).data).toEqual(f.initialWork);
-  await quoteForm.getByRole('button',{name:copy.back,exact:true}).click();await expect(page).toHaveURL(requestPath);await page.reload();await readyWithRecovery(page,requestDialog(),language);
+  await gotoOK(page,requestPath);await readyWithRecovery(page,requestDialog(),language);
   if(language==='es'){
    await requestDialog().getByRole('button',{name:appointment.confirm,exact:true}).click();const confirmTime=page.getByRole('dialog').filter({has:page.getByRole('heading',{name:appointment.confirmationTitle,exact:true})});await confirmTime.getByRole('button',{name:appointment.confirm,exact:true}).click();
   }
@@ -160,35 +171,7 @@ for(const language of ['es','en'] as const)test(`Ordinary request quote reaches 
  finally{await page.goto('about:blank').catch(()=>{});await f.cleanup(bodyError);}
 });
 
-for(const language of ['es','en'] as const)test(`Request quote lost acknowledgement survives reload and retries one exact creation [${language}]`,async({page,browser,baseURL},testInfo)=>{
- test.setTimeout(180000);const f=await fixture(language,browser,page.context(),baseURL!,deviceFor(testInfo)),copy=copyFor(language),appointment=appointmentCopy[language],prefix='/'+language;let bodyError:unknown;
- try{
-  const attempts:string[]=[];
-  await page.route('**/api/quotes',async route=>{
-   if(route.request().method()!=='POST'){await route.continue();return;}
-   attempts.push(route.request().postData()!);
-   // A session denial on retry says nothing about the first committed write.
-   if(attempts.length===2){await route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({error:'Session expired during recovery'})});return;}
-   const response=await route.fetch();expect(response.status()).toBe(200);
-   if(attempts.length===1){await route.abort('failed');return;}
-   await route.fulfill({response});
-  });
-  await gotoOK(page,prefix+'/dashboard/profesional?tab=pro_agenda&citaSolicitud='+f.requestId);const requestDetail=page.getByRole('dialog',{name:appointment.detailTitle,exact:true});await readyWithRecovery(page,requestDetail,language);await requestDetail.getByRole('button',{name:copy.prepare,exact:true}).click();
-  const editor=()=>page.getByRole('dialog').filter({has:page.getByLabel(copy.price,{exact:true})});await readyWithRecovery(page,editor(),language);await editor().getByLabel(copy.price,{exact:true}).fill('12750');await editor().getByRole('button',{name:copy.send,exact:true}).click();
-  const retry=language==='en'?'Check saved result':'Comprobar guardado';await expect(editor().getByRole('button',{name:retry,exact:true})).toBeVisible();await expect(editor().getByLabel(copy.price,{exact:true})).toBeDisabled();await expect(editor().getByLabel(copy.price,{exact:true})).toHaveValue('12750');expect(attempts).toHaveLength(1);
-  const first=JSON.parse(attempts[0]);expect(first.sourceRequestId).toBe(f.requestId);expect(first.clientActionId).toMatch(/^[\da-f-]{36}$/);
-  const rows=() => f.db.from('quotes').select('*').eq('professional_id',f.professional.id).order('id').throwOnError();const committed=(await rows()).data!;expect(committed).toHaveLength(1);expect(committed[0]).toMatchObject({client_id:f.client.id,status:'sent',total:12750});
-  const draftKey='ccr:pro:quote-draft:'+f.owner.id,saved=JSON.parse((await page.evaluate(key=>sessionStorage.getItem(key),draftKey))!);expect(saved).toMatchObject({sourceRequestId:f.requestId,clientActionId:first.clientActionId,requestPending:true});
-  const editorPath=page.url();await editor().getByRole('button',{name:copy.close,exact:true}).click();await expect(editor()).toBeVisible();await expect(page).toHaveURL(editorPath);
-  await editor().getByRole('button',{name:retry,exact:true}).click();await expect(editor().getByRole('alert').filter({hasText:language==='en'?'Could not send':'No se pudo enviar'})).toBeVisible();await expect(editor().getByLabel(copy.price,{exact:true})).toBeDisabled();await expect(editor().getByRole('button',{name:retry,exact:true})).toBeVisible();expect(attempts).toHaveLength(2);expect(attempts[1]).toBe(attempts[0]);expect((await rows()).data).toEqual(committed);
-  const afterDenied=JSON.parse((await page.evaluate(key=>sessionStorage.getItem(key),draftKey))!);expect(afterDenied).toMatchObject({sourceRequestId:f.requestId,clientActionId:first.clientActionId,requestPending:true});
-  // This deliberately abandons the document without changing its session-local
-  // storage. Hydration must recover the identity, never send automatically.
-  page.once('dialog',dialog=>dialog.accept());await page.reload();await readyWithRecovery(page,editor(),language);await expect(editor().getByRole('button',{name:retry,exact:true})).toBeVisible();await expect(editor().getByLabel(copy.price,{exact:true})).toHaveValue('12750');await expect(editor().getByLabel(copy.price,{exact:true})).toBeDisabled();expect(attempts).toHaveLength(2);
-  const restored=JSON.parse((await page.evaluate(key=>sessionStorage.getItem(key),draftKey))!);expect(restored).toMatchObject({sourceRequestId:f.requestId,clientActionId:first.clientActionId,requestPending:true});
-  await editor().getByRole('button',{name:retry,exact:true}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('cotizacion')).toBe(committed[0].id);expect(attempts).toHaveLength(3);expect(attempts[1]).toBe(attempts[0]);expect(attempts[2]).toBe(attempts[0]);expect((await rows()).data).toEqual(committed);
-  expect((await f.db.from('pro_quote_links').select('quoteId,clientId').eq('user_id',f.owner.id).throwOnError()).data).toEqual([{quoteId:committed[0].id,clientId:f.contactId}]);expect((await f.db.from('pro_appointment_requests').select('*').eq('id',f.requestId).single().throwOnError()).data).toEqual(f.initialRequest);expect((await f.db.from('pro_work').select('*').eq('user_id',f.owner.id).order('id').throwOnError()).data).toEqual(f.initialWork);expect((await f.db.from('pro_clients').select('*').eq('user_id',f.owner.id).eq('id',f.contactId).single().throwOnError()).data).toEqual(f.contactBefore);expect((await f.db.from('notifications').select('*').in('user_id',f.actors.map(actor=>actor.id)).order('id').throwOnError()).data).toEqual(f.notifications);
-  await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('request-quote-recovered-'+language+'.png'),fullPage:true});
- }catch(error){bodyError=error;await page.screenshot({path:testInfo.outputPath('request-quote-recovery-failure-'+language+'.png'),fullPage:true}).catch(()=>{});throw error;}
- finally{await page.close().catch(()=>{});await f.cleanup(bodyError);}
-});
+// 2026-12-12 (owner decision): «Request quote lost acknowledgement survives reload and retries one exact creation» covered only the
+// retired Pro «quote with link» editor (its /api/quotes lost ACK, «Comprobar guardado» replay and ccr:pro:quote-draft session journal).
+// A request now opens «Nueva cotización privada» (asserted above); lost-acknowledgement recovery of private estimate writes is covered by
+// pro-private-estimates-journey.spec.ts. The test was deleted, not faked.

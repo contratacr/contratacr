@@ -19,44 +19,40 @@ test('Pro editor: saved identity, account-scoped recovery and confirmed quote ve
   }
   const doc=emptyBusiness();doc.clients=[{id:'identified',name:'Cliente identificación guardada',identification:'101230456',email:'',phone:'',notes:'Preservar',archived:false},{id:'no-id',name:'Cliente sin identificación',email:'',phone:'',notes:'Preservar',archived:false}];
   await db.from('pro_workspaces').insert({user_id:owner.id,document:doc,revision:1}).throwOnError();
-  let identityLookups=0,postQuotes=0;const conventionalWrites:string[]=[];
+  // 2026-12-12 (owner decision): Mi panel «Cotizaciones» is always the classic section and the Pro «quote with link» editor is retired
+  // (/api/pro/quote-create, «Cliente guardado», its ccr:pro:quote-draft / direct-quote-write recovery and the pro_quote_links it wrote).
+  // The Pro quote editor now lives in the Pro space as a private estimate, so this spec checks the same promises there: the saved
+  // customer from cliente=…, switching customers through the saved-customer search, an account-scoped local draft that survives a
+  // reload, and no external identity lookup or quote write. The retired editor's cédula formatting, «Comprobar guardado» ACK
+  // recovery, quotes/pro_quote_links rows and «Discard draft» assertions were deleted (nothing in the product reaches them anymore).
+  let identityLookups=0;const retiredWrites:string[]=[];
   await page.route('**/api/cedula/**',route=>{identityLookups++;return route.fulfill({status:503,json:{error:'No external lookup allowed in this test'}});});
-  page.on('request',request=>{const path=new URL(request.url()).pathname;if(request.method()!=='POST')return;if(path==='/api/pro/quote-create')postQuotes++;if(path==='/api/quotes'||path==='/api/pro/quote-link')conventionalWrites.push(path);});
+  page.on('request',request=>{const path=new URL(request.url()).pathname;if(request.method()!=='POST')return;if(['/api/pro/quote-create','/api/quotes','/api/pro/quote-link'].includes(path))retiredWrites.push(path);});
+  // A dirty private draft guards unload; accept only that prompt so reloads, account switches and cleanup never hang.
+  page.on('dialog',dialog=>void (dialog.type()==='beforeunload'?dialog.accept():dialog.dismiss()).catch(()=>{}));
   await login(page.context(),owner);
-  await gotoOK(page,'/es/dashboard/profesional?tab=quotes&nueva=1&cliente=identified');
-  const saved=page.getByLabel('Cliente guardado',{exact:true});await expect(saved).toHaveValue('identified');
-  await page.getByText('Identificación y contacto (opcionales)',{exact:true}).click();
-  const identification=page.getByRole('textbox',{name:/identificación|cédula/i}).first();
-  await expect(identification).toHaveValue('1-0123-0456');
-  await page.getByLabel('Buscar clientes guardados').fill('sin identificación');await saved.selectOption('no-id');await expect(identification).toHaveValue('');
-  await page.getByLabel('Buscar clientes guardados').fill('identificación guardada');await saved.selectOption('identified');await expect(identification).toHaveValue('1-0123-0456');
-  await page.getByPlaceholder('Descripción').fill('Servicio que no debe perderse');
-  await page.getByLabel('Precio (₡)',{exact:true}).fill('2000');
-  await expect.poll(()=>page.evaluate(id=>JSON.parse(sessionStorage.getItem('ccr:pro:quote-draft:'+id)||'null')?.rows[0].description,owner.id)).toBe('Servicio que no debe perderse');
-  await page.reload();await expect(page.getByRole('status').filter({hasText:'Se recuperó su borrador'})).toBeVisible();await expect(saved).toHaveValue('identified');await page.getByText('Identificación y contacto (opcionales)',{exact:true}).click();await expect(identification).toHaveValue('1-0123-0456');await expect(page.getByPlaceholder('Descripción')).toHaveValue('Servicio que no debe perderse');expect(identityLookups).toBe(0);expect(postQuotes).toBe(0);
+  await gotoOK(page,'/es/dashboard/pro?'+new URLSearchParams({tab:'quotes',nueva:'1',cliente:'identified'}));
+  await expect(page).toHaveURL(/nuevaEstimacion=/,{timeout:60000});await expect(page).toHaveURL(/cotizacionCliente=identified/);await expect(page).not.toHaveURL(/[?&]nueva=1/);
+  const editor=page.locator('[data-private-estimate-editor]'),form=editor.locator('[data-private-estimate-form]');await expect(editor).toBeVisible({timeout:90000});
+  const customer=form.getByRole('combobox',{name:'Cliente',exact:true});await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
+  await form.getByLabel('Buscar clientes guardados',{exact:true}).fill('sin identificación');await customer.selectOption('no-id');await expect(customer).toHaveValue('no-id');await expect(form).toContainText('Cliente sin identificación');
+  await form.getByLabel('Buscar clientes guardados',{exact:true}).fill('identificación guardada');await customer.selectOption('identified');await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
+  const title=form.getByLabel('Servicio o título',{exact:true}),line=form.locator('[data-private-estimate-line]').first();
+  await title.fill('Servicio que no debe perderse');await line.getByLabel('Descripción',{exact:true}).fill('Alcance que no debe perderse');await line.getByLabel('Precio unitario',{exact:true}).fill('2000');
+  const plannedId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;expect(plannedId).toMatch(/^[a-f0-9-]{36}$/);
+  const draftKey=(actor:string)=>'ccr:pro:private-estimate-draft:v1:'+actor+':'+plannedId;
+  const storedDraft=(actor:string)=>page.evaluate(key=>JSON.parse(sessionStorage.getItem(key)||'null')?.draft??null,draftKey(actor));
+  await expect.poll(async()=>(await storedDraft(owner.id))?.title).toBe('Servicio que no debe perderse');expect(await storedDraft(owner.id)).toMatchObject({clientId:'identified',lines:[{description:'Alcance que no debe perderse',price:'2000'}]});
+  await page.reload();await expect(editor).toBeVisible({timeout:90000});await expect(title).toHaveValue('Servicio que no debe perderse');await expect(line.getByLabel('Descripción',{exact:true})).toHaveValue('Alcance que no debe perderse');await expect(customer).toHaveValue('identified');
+  expect(identityLookups).toBe(0);expect(retiredWrites).toEqual([]);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('quote-recovered-draft.png'),fullPage:true});
-  // Atomic creation already owns its private link. Simulate failed canonical
-  // verification after a successful ACK instead of a separate linking POST.
-  let verifyAttempts=0;const verificationStatuses:number[]=[];
-  page.on('response',response=>{const url=new URL(response.url());if(url.pathname==='/api/pro/quotes'&&url.searchParams.has('id')&&response.request().method()==='GET')verificationStatuses.push(response.status());});
-  await page.route('**/api/pro/quotes?**',route=>{const url=new URL(route.request().url());if(route.request().method()==='GET'&&url.searchParams.has('id')){verifyAttempts++;if(verifyAttempts===1)return route.fulfill({status:503,json:{error:'Temporary canonical read failure'}});}return route.continue();});
-  await page.getByRole('button',{name:'Crear cotización',exact:true}).click();await expect(page.getByRole('button',{name:'Comprobar guardado',exact:true})).toBeEnabled();expect(postQuotes).toBe(1);expect(conventionalWrites).toEqual([]);
-  const writeKey='ccr:pro:direct-quote-write:'+owner.id;
-  const attempt=await page.evaluate(key=>JSON.parse(localStorage.getItem(key)||'null'),writeKey);expect(attempt.phase).toBe('confirmed');expect(attempt.quoteId).toMatch(/^[a-f0-9-]{36}$/);expect(JSON.parse(attempt.body).clientCedula).toBe('101230456');expect(verificationStatuses).toEqual([503]);
-  await page.reload();await expect(page.getByRole('button',{name:'Comprobar guardado',exact:true})).toBeEnabled();expect(postQuotes).toBe(1);expect(verifyAttempts).toBe(1);await expect(page.getByPlaceholder('Descripción')).toHaveValue('Servicio que no debe perderse');await page.getByText('Identificación y contacto (opcionales)',{exact:true}).click();await expect(identification).toHaveValue('1-0123-0456');await expect(identification).toBeDisabled();
-  const verified=page.waitForResponse(response=>{const url=new URL(response.url());return url.pathname==='/api/pro/quotes'&&url.searchParams.get('id')===attempt.quoteId&&response.status()===200;});await page.getByRole('button',{name:'Comprobar guardado',exact:true}).click();expect((await verified).status()).toBe(200);await expect(page.getByRole('dialog')).toContainText('Servicio que no debe perderse');expect(postQuotes).toBe(1);expect(conventionalWrites).toEqual([]);expect(verificationStatuses.slice(0,2)).toEqual([503,200]);expect(identityLookups).toBe(0);
-  const professional=await db.from('professionals').select('id').eq('profile_id',owner.id).single().throwOnError();
-  const quotes=await db.from('quotes').select('id,client_cedula').eq('professional_id',professional.data!.id).throwOnError();expect(quotes.data).toHaveLength(1);expect(quotes.data![0].client_cedula).toBe('101230456');expect(quotes.data![0].id).toBe(attempt.quoteId);expect((await db.from('pro_direct_project_quote_actions').select('action_id').eq('actor_id',owner.id).throwOnError()).data).toHaveLength(1);expect(await page.evaluate(key=>localStorage.getItem(key),writeKey)).toBeNull();expect(await page.evaluate(key=>sessionStorage.getItem(key),writeKey)).toBeNull();
-  expect((await db.from('pro_quote_links').select('quoteId,clientId').eq('user_id',owner.id).throwOnError()).data).toEqual([{quoteId:quotes.data![0].id,clientId:'identified'}]);
-  expect(await page.evaluate(id=>sessionStorage.getItem('ccr:pro:quote-draft:'+id),owner.id)).toBeNull();
-  await gotoOK(page,'/es/dashboard/profesional?tab=quotes&nueva=1');await page.getByPlaceholder('Descripción').fill('Borrador privado de primera cuenta');
-  await expect.poll(()=>page.evaluate(id=>JSON.parse(sessionStorage.getItem('ccr:pro:quote-draft:'+id)||'null')?.rows[0].description,owner.id)).toBe('Borrador privado de primera cuenta');
-  await page.context().clearCookies();await login(page.context(),other);await gotoOK(page,'/en/dashboard/profesional?tab=quotes&nueva=1');
-  await expect(page.getByRole('dialog')).toBeVisible({timeout:60000});await expect(page.getByRole('dialog')).not.toContainText('Borrador privado de primera cuenta');await expect(page.getByPlaceholder('Description')).toHaveValue('');
-  await page.getByText('Identification and contact (optional)',{exact:true}).click();
-  await page.getByRole('textbox',{name:/^Email/}).fill('draft-only@contratacr.test');
-  await page.reload();await page.getByText('Identification and contact (optional)',{exact:true}).click();await expect(page.getByRole('textbox',{name:/^Email/})).toHaveValue('draft-only@contratacr.test');
-  await page.getByPlaceholder('Description').fill('Draft to discard');await page.getByRole('button',{name:'Discard draft',exact:true}).click();await expect(page.getByPlaceholder('Description')).toHaveValue('');await page.reload();await expect(page.getByPlaceholder('Description')).toHaveValue('');
+  // Another account in the same tab never sees the first account's draft, even for the same address.
+  await page.context().clearCookies();await login(page.context(),other);await gotoOK(page,'/en/dashboard/pro?'+new URLSearchParams({tab:'quotes',nuevaEstimacion:plannedId}));
+  await expect(editor).toBeVisible({timeout:90000});const otherTitle=form.getByLabel('Service or title',{exact:true});await expect(otherTitle).toHaveValue('');await expect(editor).not.toContainText('Servicio que no debe perderse');
+  await otherTitle.fill('Draft to discard');await expect.poll(async()=>(await storedDraft(other.id))?.title).toBe('Draft to discard');
+  await page.locator('[data-private-estimate-actions]').getByRole('button',{name:'Cancel',exact:true}).click();await page.getByRole('button',{name:'Discard changes',exact:true}).click();await expect(editor).toHaveCount(0);
+  await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion')).toBeNull();expect(await storedDraft(other.id)).toBeNull();
+  expect(identityLookups).toBe(0);expect(retiredWrites).toEqual([]);
   expect((await db.from('pro_clients').select('id,notes,identification').eq('user_id',owner.id).order('id').throwOnError()).data).toEqual([{id:'identified',notes:'Preservar',identification:'101230456'},{id:'no-id',notes:'Preservar',identification:null}]);
  }finally{await page.goto('about:blank');await cleanupDisposableAccount(owner);await cleanupDisposableAccount(other);}
 });

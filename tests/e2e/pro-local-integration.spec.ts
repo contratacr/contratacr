@@ -172,97 +172,65 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
         })
       ).status(),
     ).toBe(200);
-    await page.goto("/dashboard/profesional?tab=quotes");
-    await expect(
-      page.getByText("Servicio de prueba", { exact: true }),
-    ).toBeVisible();
-    await page
-      .getByRole("button", { name: "Nueva cotización", exact: true })
-      .click();
-    await page
-      .getByLabel("Cliente guardado", { exact: true })
-      .selectOption({ label: "Cliente del administrador" });
-    await page
-      .getByLabel("Título", { exact: false })
-      .fill("Cotización unificada nueva");
-    await page
-      .getByLabel("Agregar producto o servicio", { exact: true })
-      .selectOption({ label: "Producto del editor" });
-    await expect(
-      page.getByPlaceholder("Descripción", { exact: true }),
-    ).toHaveValue("Producto del editor");
-    await expect(page.getByLabel("Precio (₡)", { exact: true })).toHaveValue(
-      "1130",
-    );
-    // Pro creates the quote, its consecutive and the client link atomically in
-    // /api/pro/quote-create (quote-link is no longer used here). Lose the ACK
-    // of a committed create: the editor must require «Comprobar guardado» and
-    // the retry must not create a second quote.
-    let lostCreate = false;
-    let createPosts = 0;
-    await page.route("**/api/pro/quote-create", async (route) => {
-      if (route.request().method() !== "POST") return route.continue();
-      createPosts++;
-      if (!lostCreate) {
-        lostCreate = true;
-        // First call compiles the route on the dev server (cold webpack build).
-        const response = await route.fetch({ timeout: 90000 });
-        expect(response.status()).toBe(200);
-        await route.fulfill({
-          status: 503,
-          contentType: "application/json",
-          body: JSON.stringify({ error: "ACK perdido de prueba" }),
-        });
-      } else await route.continue();
-    });
-    await page
-      .getByRole("button", { name: "Crear cotización", exact: true })
-      .click();
-    await expect(
-      page.getByText(
-        "Compruebe el intento anterior antes de editar. Reintentar no creará otra cotización.",
-        { exact: true },
-      ),
-    ).toBeVisible({ timeout: 45000 });
-    await page
-      .getByRole("button", { name: "Comprobar guardado", exact: true })
-      .click();
-    await expect(
-      page.getByLabel("Cliente guardado", { exact: true }),
-    ).toHaveCount(0);
-    await expect
-      .poll(async () => {
-        const r = await page.request.get("/api/quotes");
-        return (await r.json()).quotes?.filter(
-          (q: { title: string }) => q.title === "Cotización unificada nueva",
-        ).length;
+    // 2026-12-12 (owner decision): Mi panel «Cotizaciones» is always the classic section, and the Pro «quote with link» editor
+    // («Cliente guardado», /api/pro/quote-create with its lost-ACK «Comprobar guardado» recovery) is retired. Its UI creation,
+    // retry and duplicate assertions were deleted. The rest of this journey needs a Pro quote with link, so it is seeded as a
+    // fixture (quote + private customer link, as pro-round4b-leftovers does), never asserted as if the old editor wrote it.
+    const { data: adminProfessional } = await db
+      .from("professionals")
+      .select("id")
+      .eq("profile_id", admin.id)
+      .single()
+      .throwOnError();
+    const canonical = { id: crypto.randomUUID() };
+    await db
+      .from("quotes")
+      .insert({
+        id: canonical.id,
+        professional_id: adminProfessional!.id,
+        client_id: null,
+        client_name: "Cliente del administrador",
+        client_phone: "",
+        public_code: "pro-local-" + canonical.id.replaceAll("-", ""),
+        quote_number: 1,
+        title: "Cotización unificada nueva",
+        items: [{ description: "Producto del editor", quantity: 1, unit_price: 1130 }],
+        tax_mode: "exento",
+        subtotal: 1130,
+        tax_amount: 0,
+        total: 1130,
+        status: "sent",
       })
-      .toBe(1);
-    expect(createPosts).toBeLessThanOrEqual(2);
+      .throwOnError();
+    await db
+      .from("pro_quote_links")
+      .insert({
+        user_id: admin.id,
+        quoteId: canonical.id,
+        clientId: workspace.document.clients[0].id,
+      })
+      .throwOnError();
+    // Mi panel keeps the classic quotes list (its own quotes only); the earlier Pro quotation is not mixed in there.
     await page.goto("/dashboard/profesional?tab=quotes");
-    await expect(
-      page.getByText("Servicio de prueba", { exact: true }),
-    ).toBeVisible();
     await expect(
       page.getByText("Cotización unificada nueva", { exact: true }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 60000 });
+    await expect(page.locator("[data-pro-sales-workspace]")).toHaveCount(0);
+    await expect(
+      page.getByText("Servicio de prueba", { exact: true }),
+    ).toHaveCount(0);
+    // The Pro space lists the earlier Pro quotation alongside the standard quote with link.
+    await page.goto("/dashboard/pro?tab=quotes");
+    const proQuotes = page.locator("[data-private-estimates-workspace]");
+    await expect(
+      proQuotes.locator('[data-sales-estimate="legacy:old-pro-quote"]'),
+    ).toContainText("Servicio de prueba", { timeout: 60000 });
+    await expect(
+      proQuotes.locator(`[data-sales-estimate="standard:${canonical.id}"]`),
+    ).toContainText("Cotización unificada nueva");
     const linkedWorkspace = await (
       await page.request.get("/api/pro/workspace")
     ).json();
-    const canonical = (
-      await (await page.request.get("/api/quotes")).json()
-    ).quotes.find(
-      (q: { title: string }) => q.title === "Cotización unificada nueva",
-    );
-    expect(
-      (await (await page.request.get("/api/quotes")).json()).quotes.filter(
-        (q: { title: string }) => q.title === "Cotización unificada nueva",
-      ),
-    ).toHaveLength(1);
-    expect(linkedWorkspace.document.quoteLinks).toContainEqual({
-      quoteId: canonical.id,
-      clientId: workspace.document.clients[0].id,
-    });
     // A sent document is not an accepted job, even if a caller forges the form.
     const unsanctioned = {
       id: "forged-appointment",
@@ -295,12 +263,31 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
           .eq("id", canonical.id)
       ).error,
     ).toBeNull();
-    await page.goto(
-      "/dashboard/profesional?tab=quotes&cotizacion=" + canonical.id,
-    );
+    // 2026-12-12: a Pro quote opens in the Pro space; «Agendar cita» there carries the customer and the accepted quote.
+    // Leaving a prefilled agenda form may raise its unload guard; accept only that prompt.
+    page.on("dialog", (dialog) => void (dialog.type() === "beforeunload" ? dialog.accept() : dialog.dismiss()).catch(() => {}));
+    await page.goto("/dashboard/pro?tab=quotes&cotizacion=" + canonical.id);
     await page
       .getByRole("button", { name: "Agendar cita", exact: true })
       .click();
+    await expect(page.getByLabel("Cliente", { exact: true })).toHaveValue(
+      workspace.document.clients[0].id,
+    );
+    await expect(
+      page.getByLabel("Cotización aceptada (opcional)", { exact: true }),
+    ).toHaveValue("quote:" + canonical.id);
+    // The draft, reload and save chain stays on the same Mi panel agenda address it always used (the Pro space would open
+    // the saved job as its own route).
+    await gotoOK(
+      page,
+      "/dashboard/profesional?" +
+        new URLSearchParams({
+          tab: "pro_agenda",
+          nueva: "1",
+          cliente: workspace.document.clients[0].id,
+          cotizacion: canonical.id,
+        }),
+    );
     await expect(page.getByLabel("Cliente", { exact: true })).toHaveValue(
       workspace.document.clients[0].id,
     );
@@ -326,7 +313,8 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await expect(page).toHaveURL(/[?&]tab=pro_agenda(?:&|$).*[?&]?cita=/);
     await savedJob.getByRole("button", { name: "Ver cotización", exact: true }).click();
     await expect(page.getByRole("dialog")).toContainText("Cotización unificada nueva");
-    await expect(page).toHaveURL(new RegExp("tab=quotes&cotizacion=" + canonical.id));
+    // 2026-12-12: from Mi panel a Pro quote opens in the Pro space's Cotizaciones (navigatePro), never the classic section.
+    await expect(page).toHaveURL(new RegExp("/dashboard/pro\\?tab=quotes&cotizacion=" + canonical.id));
     // The agenda list now filters by status (default «Pendientes»); a saved job is «Agendada» → estadoCitas=confirmed (former vista=upcoming).
     await gotoOK(page,"/dashboard/profesional?tab=pro_agenda&estadoCitas=confirmed&q=Trabajo+desde+cotizaci%C3%B3n");
     // Record cards now title the job and show the customer as subtitle

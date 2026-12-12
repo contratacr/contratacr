@@ -33,6 +33,23 @@ for(const language of ['es','en'] as const)test(`new sections share project card
    ['quotes','Revisión eléctrica',language==='en'?'View quote':'Ver cotización'],
    ['pro_agenda','Servicio de hoy',language==='en'?'View appointment':'Ver cita']
   ]) {
+   // 2026-12-12: Mi panel «Cotizaciones» is always the classic section (d599503da); Pro quotes (here a workspace-document
+   // quote, an «earlier quote with link») live in the Pro space list as quote rows, not record cards. On phones the row
+   // itself is the «Ver cotización: …» tap (or «Abrir cotización» when expanded); it opens the earlier quote (cotizacion=…&legacy=1).
+   if(tab==='quotes'){
+    await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
+    await waitForInteractivePage(page);
+    const quoteRows=page.locator('[data-sales-estimate]');
+    await expect(quoteRows).toHaveCount(1,{timeout:60000});await expect(quoteRows).toContainText(label);
+    /* A single row can render already expanded (data-pro-row-open): then the tap is absent and «Abrir cotización» is shown. */await quoteRows.getByRole('button',{name:(language==='en'?'View quote: ':'Ver cotización: ')+label,exact:true}).or(quoteRows.getByRole('button',{name:language==='en'?'Open quote':'Abrir cotización',exact:true})).first().click();
+    await expect(page).toHaveURL(/[?&]cotizacion=test-quote/);await expect(page).toHaveURL(/[?&]legacy=1/);
+    await expect(detail).toBeVisible();await expect(detail).toContainText(label);
+    await detail.getByRole('button',{name:language==='en'?'Close':'Cerrar',exact:true}).first().click();await expect(detail).toHaveCount(0);
+    await expect(quoteRows).toHaveCount(1);
+    await expectNoHorizontalOverflow(page);
+    await page.screenshot({path:testInfo.outputPath(`project-style-${language}-${tab}.png`)});
+    continue;
+   }
    await gotoOK(page,`/${language}/dashboard/profesional?tab=${tab}`);
    await waitForInteractivePage(page);
    if(tab==='pro_agenda') await page.getByRole('combobox').selectOption('confirmed');
