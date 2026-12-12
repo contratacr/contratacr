@@ -9,7 +9,8 @@ import {PlaceCardButtons} from './place-card-buttons';
 import {PlaceSaveBookmark} from './place-save-bookmark';
 import {BusinessAvatar} from './business-avatar';
 import {SEAL_BESIDE_NAME,VerifiedSeal} from '@/components/ui/verified-seal';
-import {RatingLine} from './biz-ui';
+import {BIZ,RatingLine,Stars,reviewsLabel} from './biz-ui';
+import {ResultSquarePhoto,ResultThumbRow} from '@/components/search/result-square-photo';
 import {RESULT_CARD,ResultPhotoStrip,resultChip} from '@/components/search/result-card-parts';
 import {placePriceLevel} from '@/lib/directory/place-amenities';
 import {placePhotoSrc} from '@/lib/directory/place-photos';
@@ -65,6 +66,13 @@ export function PlacePriceLine({price,en}:{price:PlaceSearchPrice;en:boolean}){
 }
 
 const VERIFIED=new Set(['verified','license_verified']);
+/** Review snippet of a computer card: cut at a word boundary (never mid-word, no ellipsis); `cut` says whether «más» goes after it. */
+export function snippetCut(text:string,max=150){
+ const clean=text.replace(/\s+/g,' ').trim();
+ if(clean.length<=max)return {text:clean,cut:false};
+ const head=clean.slice(0,max+1),at=head.lastIndexOf(' ');
+ return {text:(at>40?head.slice(0,at):clean.slice(0,max)).replace(/[\s,;:.\-–—]+$/,''),cut:true};
+}
 // Quick action chip on result cards (Google Maps style): outline, icon + one word, 32px.
 export const CHIP='inline-flex h-8 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#eaf7fd] px-3 text-[12.5px] font-bold text-[#0083b0] transition-colors hover:bg-[#d9f0fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]';
 /** Maps-like status line shared by the card and the place page: «Abierto · cierra a las 21:00», «Cerrado · abre…». */
@@ -106,27 +114,43 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
  const photos=(extra?.photos??[]).map(u=>placePhotoSrc(u,320));
  // Beside the name: the logo whenever there is one; the monogram when the place has no photo of its own.
  const showAvatar=!!extra?.logo||(photos.length===0&&!extra?.streetView);
+ // Computers (owner 2026-12-12): without photos of its own (the street view is not one), the logo or monogram takes the
+ // photo's place at the left of the card, at 80 px, instead of sitting by the name.
+ const avatarLeft=photos.length===0;
+ const snippet=extra?.snippet?snippetCut(extra.snippet):null;
+ const thumbs=photos.slice(1,5);
+ /* Computers (lg+, owner 2026-12-12, Yelp's result card): ONE square photo on the left with «›» through the others,
+    and one column on its right — name, stars «(N reseñas)», status and area, a review snippet with «más», up to 4 small
+    photos («Ver fotos» on the last when there are more) and a bottom row: section pills left, the actions right at their
+    own size. Phones keep the single column as before: the wrappers are `contents` there and every computer-only node
+    is `hidden`. */
  return <article data-search-item={item.key} data-ranking-reasons={item.ranking_reason.join(' ')}
-  className={`${RESULT_CARD} relative flex flex-col gap-1 text-[#162543]`}>
+  className={`${RESULT_CARD} relative flex flex-col gap-1 text-[#162543] lg:flex-row lg:items-start lg:gap-4`}>
   {/* Save, top right (out of the name row so it adds no height). */}
   <PlaceSaveBookmark slug={item.slug} name={item.name} locale={locale} className="!absolute right-2 top-2"/>
+  {photos.length>0&&<div className="hidden shrink-0 lg:block"><ResultSquarePhoto photos={photos} href={href} alt={item.name} en={en} priority={rank!=null&&rank<=2} className="lg:w-[168px] xl:w-[208px]"/></div>}
+  {avatarLeft&&<div className="hidden shrink-0 lg:block"><BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className="h-20 w-20"/></div>}
+  <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-1">
   {/* Logo, or the monogram of a place without photos (owner 2026-12-10), beside the name, same size on every card. */}
   <div className={showAvatar?'flex min-w-0 items-start gap-3':'contents'}>
-   {showAvatar&&<BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className="mt-0.5 h-11 w-11"/>}
+   {showAvatar&&<BusinessAvatar name={item.name} verticalId={item.vertical.id} logo={extra?.logo} className={`mt-0.5 h-11 w-11 ${avatarLeft?'lg:hidden':''}`}/>}
    <div className={showAvatar?'min-w-0 flex-1 space-y-1':'contents'}>
-  <H className="min-w-0 pr-9 text-[15px] font-bold leading-[1.2] text-[#111827]">
+  <H className="min-w-0 pr-9 text-[15px] font-bold leading-[1.2] text-[#111827] lg:text-[18px]">
    {/* No space or break between the name and its check (owner 2026-12-11). */}
    <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{verified?item.name.trim().replace(/\S+$/,''):item.name}{verified&&<span className="whitespace-nowrap">{item.name.trim().match(/\S+$/)?.[0]}<VerifiedSeal className={`ml-[0.3em] ${SEAL_BESIDE_NAME} relative -top-[0.07em] inline-block align-middle`} label={VERIFICATION_LABELS[level][en?'en':'es']}/></span>}</PlaceLink>
    {priceLevel&&<span className="ml-1.5 text-[13px] font-bold text-[#009FD9]" aria-label={t(`Nivel de precio ${priceLevel.length} de 4`,`Price level ${priceLevel.length} of 4`)}>{priceLevel}</span>}
   </H>
-  <p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280]" data-place-tags>{tags.map((x,i)=>i===1&&kind?<span key={x} data-place-kind={String(item.attributes.kind)}>{i?' · ':''}{x}</span>:<span key={x}>{i?' · ':''}{x}</span>)}</p>
+  <p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280] lg:hidden" data-place-tags>{tags.map((x,i)=>i===1&&kind?<span key={x} data-place-kind={String(item.attributes.kind)}>{i?' · ':''}{x}</span>:<span key={x}>{i?' · ':''}{x}</span>)}</p>
    </div>
   </div>
   {/* Photos the owner or the reviewers added go right under the name (owner 2026-11-26). */}
-  {photos.length>0&&<ResultPhotoStrip className="mt-1" photos={photos} href={href}/>}
+  {photos.length>0&&<ResultPhotoStrip className="mt-1 lg:hidden" photos={photos} href={href}/>}
   {/* No photo of its own: the Mapillary «Vista de la calle», labelled and credited (never as the business's photo). */}
-  {photos.length===0&&extra?.streetView&&<StreetViewThumb view={extra.streetView} en={en} className="mt-1 w-full max-w-[360px]"/>}
-  {rated&&<div data-place-rating><RatingLine average={Number(item.rating.average)} count={item.rating.count} en={en} compact/></div>}
+  {photos.length===0&&extra?.streetView&&<StreetViewThumb view={extra.streetView} en={en} className="mt-1 w-full max-w-[360px] lg:hidden"/>}
+  {rated&&<div data-place-rating><div className="lg:hidden"><RatingLine average={Number(item.rating.average)} count={item.rating.count} en={en} compact/></div>
+   <p className="hidden items-center gap-1.5 text-[13px] lg:flex" aria-label={t(`${Number(item.rating.average).toFixed(1)} de 5, ${reviewsLabel(item.rating.count,en)}`,`${Number(item.rating.average).toFixed(1)} out of 5, ${reviewsLabel(item.rating.count,en)}`)}>
+    <Stars value={Number(item.rating.average)} size="sm"/><span className="font-bold text-[#162543]" aria-hidden="true">{Number(item.rating.average).toFixed(1)}</span>
+    <span className="text-[#5f6f86]" aria-hidden="true">({reviewsLabel(item.rating.count,en)})</span></p></div>}
   {statusText&&<PlaceStatusLine status={statusText} className="text-[12.5px]"/>}
   {(area||distance)&&<p className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-[#68778d]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
    <span className="min-w-0 break-words">{area}{area&&distance?' · ':''}{distance}</span></p>}
@@ -136,9 +160,18 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    {level==='claimed'&&<li className={`${resultChip('brand')}`} data-place-claimed>{VERIFICATION_LABELS.claimed[en?'en':'es']}</li>}
   </ul>}
   {item.price&&<PlacePriceLine price={item.price} en={en}/>}
+  {snippet&&<p className="hidden break-words text-[13px] leading-snug text-[#374151] lg:block" data-place-snippet>“{snippet.text}”
+   {snippet.cut&&<>{' '}<a href={`${href}#resenas`} className="relative z-10 font-semibold text-[#007fae] hover:underline">{t('más','more')}</a></>}</p>}
+  {thumbs.length>0&&<ResultThumbRow photos={thumbs} total={photos.length-1} href={href} moreLabel={t('Ver fotos','See photos')} className="mt-1 hidden lg:flex"/>}
   {/* Same buttons row as the professional cards in production (owner 2026-12-09): the way to contact (WhatsApp in its
-      green, else Llamar in ContrataCR blue) and Reservar or Cómo llegar in white, side by side. */}
-  <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2"/>
+      green, else Llamar in ContrataCR blue) and Reservar or Cómo llegar in white, side by side. Computers: the section
+      pills on the left and the buttons on the right at their own width. */}
+  <div className="contents lg:mt-2 lg:flex lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-3 lg:gap-y-2">
+   {tags.length>0&&<ul className="hidden min-w-0 flex-1 flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Categorías','Categories')}>
+    {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===1&&kind?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
+   <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:ml-auto lg:mt-0 lg:flex lg:[&>a]:w-auto lg:[&>a]:px-5 lg:[&>button]:w-auto lg:[&>button]:px-5"/>
+  </div>
+  </div>
   {/* Whole card → the place page (stretched low-z overlay); the name link is the focusable one. */}
   <PlaceLink href={href} className="absolute inset-0 z-0" tabIndex={-1} ariaHidden/>
  </article>;

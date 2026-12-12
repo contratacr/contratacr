@@ -1,0 +1,73 @@
+"use client";
+
+import { useState, type MouseEvent } from "react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
+
+/**
+ * Computer result card (owner 2026-12-12, Yelp model): ONE square, rounded photo at the left of the card, with «‹ ›»
+ * arrows to pass the photos when there are several. Only real photos reach it (the cards render nothing without them).
+ * The photo is a link to the card's page (out of the tab order: the name is the card's one tab stop); the arrows sit
+ * above the card's stretched link and do not open the page. `rank` is the navy map-pin number, when the card shows it.
+ */
+export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = false, en = false, className = "" }: {
+  photos: string[];
+  href: string;
+  alt?: string;
+  rank?: number;
+  priority?: boolean;
+  en?: boolean;
+  className?: string;
+}) {
+  const list = photos.filter(Boolean);
+  const [i, setI] = useState(0);
+  if (!list.length) return null;
+  const n = list.length;
+  const go = (e: MouseEvent, d: number) => { e.preventDefault(); e.stopPropagation(); setI((v) => (v + d + n) % n); };
+  const arrow = "absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] lg:opacity-0 lg:group-hover/sq:opacity-100";
+  return (
+    <div data-result-square-photo={n} className={`group/sq relative z-10 aspect-square shrink-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${className}`}>
+      <a href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+        {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}
+        <img key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+      </a>
+      {rank != null && <span aria-hidden="true" className="absolute left-2 top-2 z-20 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
+      {n > 1 && (
+        <>
+          {i > 0 && (
+            <button type="button" onClick={(e) => go(e, -1)} aria-label={en ? "Previous photo" : "Foto anterior"} className={`${arrow} left-2`}>
+              <ChevronLeft className="h-5 w-5" aria-hidden />
+            </button>
+          )}
+          <button type="button" onClick={(e) => go(e, 1)} aria-label={en ? "Next photo" : "Foto siguiente"} className={`${arrow} right-2`}>
+            <ChevronRight className="h-5 w-5" aria-hidden />
+          </button>
+          <span aria-hidden="true" className="absolute bottom-2 right-2 z-20 rounded-full bg-[#162543]/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-white">{i + 1}/{n}</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Row of up to 4 small square work photos under the meta lines of a computer result card (Yelp model). When there are
+ * more photos than fit, the last square carries `moreLabel` («Ver portafolio», «Ver fotos») over a dark overlay. Nothing
+ * without photos. Decorative links to the card's page (the name stays the card's tab stop).
+ */
+export function ResultThumbRow({ photos, total, href, moreLabel, className = "" }: { photos: string[]; total: number; href: string; moreLabel: string; className?: string }) {
+  const list = photos.filter(Boolean).slice(0, 4);
+  if (!list.length) return null;
+  const more = total > list.length;
+  return (
+    <div data-result-thumb-row={list.length} className={`relative z-10 flex gap-1.5 ${className}`}>
+      {list.map((src, k) => (
+        <a key={`${k}-${src}`} href={href} tabIndex={-1} aria-hidden="true" className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#EBF5FB]">
+          {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}
+          <img src={src} alt="" width={64} height={64} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          {more && k === list.length - 1 && (
+            <span data-result-thumb-row-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/65 px-1 text-center text-[11px] font-bold leading-tight text-white">{moreLabel}</span>
+          )}
+        </a>
+      ))}
+    </div>
+  );
+}

@@ -1995,7 +1995,7 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 ## 2026-12-12 · Tarjetas de resultados en PC como Yelp
 Solo computadora (1024 px o más). En el teléfono las tarjetas quedan igual que antes.
 - Profesionales (`/buscar`, `/servicios/...`) y negocios (`/restaurantes` y las demás secciones): la tarjeta lleva a la izquierda **una foto cuadrada** con bordes redondeados (unos 170 px de 1024 a 1279 y 208 px desde 1280). Si hay varias fotos, tiene la flecha «›» (y «‹» después de avanzar) y el contador «2/5». Las flechas no abren el perfil. Tocar la foto sí lo abre.
-- Sin fotos reales no hay cuadro de foto: queda el avatar o logo junto al nombre, como antes. Si el negocio no tiene fotos propias, la «Vista de la calle» ya no sale en PC y en su lugar va el monograma.
+- Sin fotos reales no hay cuadro de foto: en su lugar, a la izquierda, va el avatar o logo (80 px, redondo), nunca una foto de relleno. Si el negocio no tiene fotos propias, la «Vista de la calle» ya no sale en PC y en su lugar va el monograma.
 - A la derecha, en este orden:
   1. El nombre, más grande (18 px), con el sello de verificado pegado a la última palabra.
   2. Las estrellas con el promedio y «(N reseñas)», solo si tiene reseñas.

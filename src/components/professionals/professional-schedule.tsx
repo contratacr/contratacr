@@ -47,6 +47,12 @@ interface ProfessionalScheduleProps {
    *  rendered by the card and slotted in so this component owns the desktop
    *  two-column layout. */
   info?: ReactNode;
+  /** Card only, computers (lg+, owner 2026-12-12, Yelp model): the square photo at the LEFT of the card. Hidden on phones. */
+  desktopMedia?: ReactNode;
+  /** Card only, computers: lines right UNDER the location (status, price, review snippet, work thumbnails). Hidden on phones. */
+  desktopAfterLocation?: ReactNode;
+  /** Card only, computers: the left side of the bottom row (service pills); the action button sits on its right. */
+  desktopFooterStart?: ReactNode;
   /** Fallback location label (province/cantón) shown only when the pro has no
    *  named workplaces, so the card always says WHERE they work. */
   placeFallback?: string;
@@ -98,7 +104,7 @@ function cubrePaisEntero(w: { level?: string; id?: string }, nombre: string) {
   return w.level === "country" || w.id === "wp_todo_costa_rica" || /^Todo Costa Rica$/i.test(nombre) || /^All of Costa Rica$/i.test(nombre);
 }
 
-export function ProfessionalSchedule({ professional, categoryName, searchedPlace, videoConsultApplies = true, activeCategory, isOwn = false, info, placeFallback = "", placeAddress = "", businessName = "", onVerZonas, alLadoDeLaZona, stacked = false, pinBar = true, soloFranja = false, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, hayContenidoDespues = false, onResenar }: ProfessionalScheduleProps) {
+export function ProfessionalSchedule({ professional, categoryName, searchedPlace, videoConsultApplies = true, activeCategory, isOwn = false, info, desktopMedia, desktopAfterLocation, desktopFooterStart, placeFallback = "", placeAddress = "", businessName = "", onVerZonas, alLadoDeLaZona, stacked = false, pinBar = true, soloFranja = false, forceContactOnly = false, preferredLocationId, restrictToPreferredLocation = false, hayContenidoDespues = false, onResenar }: ProfessionalScheduleProps) {
   // ¿Se buscó una zona? Con una zona en la búsqueda, todo lo que sale la cubre.
   const zonaBuscada = Boolean(searchedPlace?.cantonName?.trim() || searchedPlace?.provinceName?.trim());
   const t = useTranslations("schedule");
@@ -443,7 +449,8 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // 48, exactamente lo que mide «Publicar» en Crear proyecto. La franja es la
   // misma pantalla en todas las secciones y tiene que medir lo mismo en todas.
   const secondaryContactBase = "w-full inline-flex items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white py-0 text-[#162543] transition-colors hover:border-[#b9c8d6] hover:bg-[#f6f9fb] disabled:opacity-60";
-  const secondaryContactClass = `h-11 text-[13px] font-bold ${secondaryContactBase}`;
+  // Card only: from lg the button sits at the bottom right of the card at its own width (owner 2026-12-12, Yelp model).
+  const secondaryContactClass = `h-11 text-[13px] font-bold ${secondaryContactBase} lg:w-auto lg:px-5`;
   // En la franja el botón es el mismo que «Publicar» en Crear proyecto: 48 px
   // de alto y el rótulo a 16 px semibold. A 13 px la acción que trajo a la
   // persona se leía como una nota al pie.
@@ -464,7 +471,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     />
   );
   const messageButtonBase = "w-full rounded-full py-0";
-  const messageButtonClass = `h-11 text-[13px] font-bold ${messageButtonBase}`;
+  const messageButtonClass = `h-11 text-[13px] font-bold ${messageButtonBase} lg:w-auto lg:px-5`;
   const messageButtonBarClass = `h-12 text-base font-semibold ${messageButtonBase}`;
   // El verde lo pone la variante «whatsapp» del botón, igual que en el resto
   // del app: aquí solo va la medida de la tarjeta.
@@ -479,7 +486,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     // pasa: «Contactar por WhatsApp» / «Contactar por llamada». Lado a lado
     // cabían solo «WhatsApp» y «Llamar», y en /buscar es la primera vez que la
     // persona ve al profesional: conviene que el botón lo diga entero.
-    <div className="grid grid-cols-1 gap-2">
+    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end">
       {whatsappDeLaTarjeta}
       {renderCall(undefined, t("call"))}
     </div>
@@ -530,7 +537,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // Search result card (owner 2026-12-10, same rule as the profile): where the service takes requests, «Solicitar
   // cotización» (it ends in WhatsApp or the app) and Llamar; elsewhere WhatsApp and Llamar as before.
   const botonesDeTarjeta = servicioDeCotizacion ? (
-    <div className="grid grid-cols-1 gap-2" data-pro-card-quote>
+    <div className="grid grid-cols-1 gap-2 lg:flex lg:flex-wrap lg:justify-end" data-pro-card-quote>
       <SolicitarCotizacion
         professionalId={professional.id}
         professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop}
@@ -643,21 +650,26 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
 
   return (
     <>
-      {/* MOBILE (<lg) = SINGLE column: [info + location] then the contact
-          buttons. DESKTOP (lg+) = a COMPACT HORIZONTAL card: the LEFT column (info +
-          location) and the RIGHT rail (buttons, 292px) separated by a VERTICAL divider. */}
-      {/* El riel de botones mide 292 px desde 1280; entre 1024 y 1279 (iPad)
-          baja a 216: con 292 fijos la tarjeta de ~550 px dejaba ~110 px para
-          el nombre y salía «Electr…» (9-oct-2026). */}
-      <div className="flex flex-col gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_216px] lg:gap-4 xl:grid-cols-[minmax(0,1fr)_292px] xl:gap-5">
-        <div className="flex min-w-0 flex-col gap-2.5">
-          {info}
-          {locationControl}
-        </div>
-        {/* `lg:pt-6` reserves a small TOP band so the favorites bookmark (top-right of
-            the card) sits cleanly in the corner ABOVE the buttons. */}
-        <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:justify-center lg:border-l lg:border-[#e5e7eb] lg:pt-6 lg:pl-4">
-          {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}
+      {/* MOBILE (<lg) = SINGLE column: [info + location] then the contact buttons — unchanged. COMPUTERS (lg+, owner
+          2026-12-12, Yelp's result card): the square photo on the LEFT (`desktopMedia`, only with real photos) and ONE
+          column on its right: name, rating, location, the lines under it (`desktopAfterLocation`) and a bottom row with
+          the service pills on the left and the action at its own size on the right. No vertical divider, no empty rail.
+          The extra wrappers are plain flex columns with the same gap on phones, and the desktop-only slots are
+          `hidden` there, so the phone card renders as before. */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start lg:gap-4">
+        {desktopMedia && <div className="hidden shrink-0 lg:block">{desktopMedia}</div>}
+        <div className="flex min-w-0 flex-col gap-3 lg:flex-1 lg:gap-2.5">
+          <div className="flex min-w-0 flex-col gap-2.5 lg:gap-1.5">
+            {info}
+            {locationControl}
+            {desktopAfterLocation && <div className="hidden min-w-0 flex-col gap-1.5 lg:flex">{desktopAfterLocation}</div>}
+          </div>
+          <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-3 lg:gap-y-2">
+            {desktopFooterStart && <div className="hidden min-w-0 flex-1 lg:flex">{desktopFooterStart}</div>}
+            <div className="min-w-0 lg:ml-auto">
+              {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}
+            </div>
+          </div>
         </div>
       </div>
       {selfModal}

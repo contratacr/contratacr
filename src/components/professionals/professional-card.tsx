@@ -11,6 +11,8 @@ import { supportsVideoConsultCategory, getCategoryLabel } from "@/lib/data/categ
 import { primaryPricingLabel, splitPricingLabel, type PricingTier } from "@/lib/pricing";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { ResultThumb, ResultPhotoStrip, RESULT_CARD } from "@/components/search/result-card-parts";
+import { ResultSquarePhoto, ResultThumbRow } from "@/components/search/result-square-photo";
+import { BIZ, Stars } from "@/components/directory/biz-ui";
 import { ResponsiveServiceSummary } from "@/components/professionals/responsive-service-summary";
 
 import { ResponsiveVerifiedName } from "@/components/professionals/responsive-verified-name";
@@ -168,7 +170,6 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
   const priceLabel = primaryPricingLabel(professional.pricing, professional.hourlyRate, locale);
   const { amount: priceAmount, unit: priceUnit, taxSuffix: priceTaxSuffix } = splitPricingLabel(priceLabel);
   const mobileIsPriceOnRequest = Boolean(priceLabel && !priceUnit && !priceTaxSuffix);
-  const priceBoxClass = "max-w-[48%]";
   const isVerified = professional.verificationStatus === "verified";
   // «+N servicios» abre el perfil: en azul, para que se lea como enlace.
   const moreProfessionsClass = "relative z-10 inline-flex shrink-0 items-center self-center align-middle leading-none text-[12px] font-bold text-[#007fae] transition-colors hover:text-[#009FD9] hover:underline";
@@ -192,6 +193,10 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
     return appendReturnPath(`/profesionales/${professional.slug}?${params.toString()}#casos`);
   })();
   const portfolioCount = professional.portfolioCount ?? 0;
+  // Real work photos only (casos de éxito, owner rule «solo fotos reales»): with none, no photo box anywhere.
+  const casePhotos = (professional.casePhotos ?? []).filter(Boolean);
+  const hasCasePhotos = casePhotos.length > 0;
+  const localeHref = (href: string) => (locale === "en" ? `/en${href}` : href);
   const followerCount = professional.followerCount ?? 0;
   const candidateExperienceServices = activeCategory
     ? professional.services?.filter((service) => service.category === activeCategory)
@@ -237,15 +242,17 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       );
     }
     if (professional.reviewCount <= 0) return null;
+    // Computers (owner 2026-12-12, Yelp model): five stars, the average and «(N reseñas)».
     return (
       <Link
         href={reviewsHref}
-        className={desktopMetricClass}
+        className={`${desktopMetricClass} gap-1.5 text-[13px]`}
         aria-label={tCard("reviewsCount", { count: professional.reviewCount })}
+        data-testid="professional-card-desktop-rating"
       >
-        <Star className="h-3.5 w-3.5 shrink-0 fill-current text-[#f59e0b]" />
+        <Stars value={professional.ratingAvg} size="sm" />
         <span className="font-bold tabular-nums text-[#162543]">{professional.ratingAvg.toFixed(1)}</span>
-        <span>{tCard("reviewsCount", { count: professional.reviewCount })}</span>
+        <span>({tCard("reviewsCount", { count: professional.reviewCount })})</span>
       </Link>
     );
   })();
@@ -303,24 +310,25 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       </Link>
     );
   })();
-  const desktopPrice = priceLabel ? (
-    <div className={`relative z-10 ml-auto hidden shrink-0 self-baseline text-right lg:block ${priceBoxClass}`}>
-      <span className="inline-flex max-w-full flex-wrap items-baseline justify-end gap-x-1 gap-y-0.5 leading-[1.1]">
-        <span className="text-[13px] font-bold text-[#009FD9]">{priceAmount}</span>
-        {(priceUnit || priceTaxSuffix) && (
-          <span className="whitespace-nowrap text-right leading-none">
-            {priceUnit && <span className="text-[11px] font-medium text-[#9ca3af]">{priceUnit}</span>}
-            {priceTaxSuffix && <span className="ml-1 text-[9px] font-semibold tracking-wide text-[#9ca3af]">{priceTaxSuffix}</span>}
-          </span>
-        )}
-      </span>
-    </div>
-  ) : null;
   const mobilePriceText = priceLabel
     ? mobileIsPriceOnRequest
       ? (locale === "en" ? "Price on request" : "Consultar precio")
       : priceLabel
     : "";
+  // Computers: the price is a meta line under the location (owner 2026-12-12), not a box floating beside the name.
+  const desktopPrice = mobilePriceText ? (
+    <span data-testid="professional-card-desktop-price" className="inline-flex flex-wrap items-baseline gap-x-1 text-[12.5px] leading-snug">
+      {mobileIsPriceOnRequest ? (
+        <span className="font-bold text-[#009FD9]">{mobilePriceText}</span>
+      ) : (
+        <>
+          <span className="font-bold text-[#009FD9]">{priceAmount}</span>
+          {priceUnit && <span className="font-medium text-[#6b7280]">{priceUnit}</span>}
+          {priceTaxSuffix && <span className="text-[10px] font-semibold tracking-wide text-[#9ca3af]">{priceTaxSuffix}</span>}
+        </>
+      )}
+    </span>
+  ) : null;
   const mobilePrice = mobilePriceText ? (
     <span
       data-testid="professional-card-mobile-price-primary"
@@ -363,7 +371,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
           PRICE is right-aligned on the company-name line only. The mobile `pr-8` keeps the
           price clear of the inside top-right bookmark (`lg:pr-0` on desktop). */}
       <div className="flex flex-wrap items-start gap-x-2.5 gap-y-1 lg:flex-nowrap lg:gap-x-3">
-        <Link href={profileHref} className="relative z-10 shrink-0" data-testid="professional-card-thumb">
+        <Link href={profileHref} className="relative z-10 shrink-0 lg:hidden" data-testid="professional-card-thumb">
           <ResultThumb
             alt={professional.fullName}
             rank={rankInName ? undefined : rank}
@@ -389,9 +397,9 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
                   line that takes the whole row up to the save icon (pr-8 reserves it);
                   the ellipsis only appears when the name really does not fit, with the
                   verified seal right after it. */}
-              <div className="flex min-w-0 flex-1 items-start gap-2 pr-8 lg:items-baseline lg:pr-0">
+              <div className="flex min-w-0 flex-1 items-start gap-2 pr-8 lg:items-baseline">
                 <div className="relative z-10 block min-w-0 flex-1">
-                  <h3 title={businessName ? businessName : professional.fullName} className="min-w-0 font-bold text-[#111827] text-[15px] leading-[1.1] hover:text-[#009FD9] transition-colors">
+                  <h3 title={businessName ? businessName : professional.fullName} className="min-w-0 font-bold text-[#111827] text-[15px] leading-[1.1] hover:text-[#009FD9] transition-colors lg:text-[18px] lg:leading-[1.2]">
                     <ResponsiveVerifiedName
                       name={rankInName ? `${rank}. ${displayName.primaryDesktop}` : displayName.primaryDesktop}
                       href={profileHref}
@@ -400,7 +408,6 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
                     />
                   </h3>
                 </div>
-                {desktopPrice}
               </div>
               {(displayProfessions.length > 0 || professional.isFeatured) && (
                 <ResponsiveServiceSummary
@@ -431,41 +438,85 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
             </div>
           </div>
 
-          {/* Service tags — DIRECTLY under the name; one line only, cap + "+N". */}
-          {(displayProfessions.length > 0 || professional.isFeatured) && (
-            <>
-            <div className="mt-0.5 hidden w-full min-w-0 max-w-full lg:flex">
-              <ResponsiveServiceSummary
-                labels={displayProfessions.map((cat) => catLabel(cat))}
-                totalCount={allProfessions.length}
-                profileHref={profileHref}
-                moreTitle={tCard("moreProfessions")}
-                featuredLabel={professional.isFeatured ? tCard("featured") : undefined}
-                itemClassName="inline-flex max-w-full shrink-0 items-center whitespace-nowrap text-[12px] font-semibold leading-snug text-[#6b7280]"
-                moreClassName={moreProfessionsClass}
-              />
-            </div>
-            </>
-          )}
           {(desktopMetric || contactos > 0) && (
           <div className="mt-1.5 hidden min-w-0 items-center gap-3 lg:flex">
               {desktopMetric}
               {contactosDelMes(desktopMetricClass)}
           </div>
           )}
-          {workStatus && <WorkStatusLine status={workStatus} />}
+          {/* Computers show it on the line under the location (desktopAfterLocation). */}
+          {workStatus && <WorkStatusLine status={workStatus} className="lg:hidden" />}
         </div>
       </div>
-      {(professional.casePhotos?.length ?? 0) > 0 && (
+      {hasCasePhotos && (
         <ResultPhotoStrip
-          photos={professional.casePhotos ?? []}
-          more={Math.max(0, portfolioCount - (professional.casePhotos?.length ?? 0))}
+          photos={casePhotos}
+          more={Math.max(0, portfolioCount - casePhotos.length)}
           href={profileHref}
           intlLink
+          className="lg:hidden"
         />
       )}
     </>
   );
+
+  // ── COMPUTERS ONLY (lg+, owner 2026-12-12, Yelp's result card). ProfessionalSchedule renders these hidden on phones.
+  // Left: one square work photo with «›» to pass the others (only real photos). With none, the avatar takes that place
+  // at 80 px (never a placeholder photo).
+  const desktopMedia = hasCasePhotos ? (
+    <ResultSquarePhoto
+      photos={casePhotos}
+      href={localeHref(profileHref)}
+      alt={displayName.primaryDesktop}
+      rank={rankInName ? undefined : rank}
+      priority={rank != null && rank <= 2}
+      en={locale === "en"}
+      className="lg:w-[168px] xl:w-[208px]"
+    />
+  ) : (
+    <Link href={profileHref} tabIndex={-1} aria-hidden className="relative z-10 block h-20 w-20" data-testid="professional-card-desktop-avatar">
+      <Avatar className="h-full w-full rounded-full bg-[#EBF5FB]">
+        <AvatarImage src={professional.avatarUrl} alt="" />
+        <AvatarFallback delayMs={0} className="rounded-full text-[20px] font-bold">{getInitials(professional.fullName)}</AvatarFallback>
+      </Avatar>
+      {!rankInName && rank != null && <span className="absolute -left-1 -top-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
+    </Link>
+  );
+  // Under the location: today's hours and the price on one meta line, then up to 4 small work photos (the big one shows
+  // the first); the last says «Ver portafolio» when there are more.
+  const thumbPhotos = casePhotos.slice(1, 5);
+  const thumbTotal = Math.max(portfolioCount, casePhotos.length) - 1;
+  const desktopAfterLocation = (workStatus || desktopPrice || thumbPhotos.length > 0) ? (
+    <>
+      {(workStatus || desktopPrice) && (
+        <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
+          {workStatus && <WorkStatusLine status={workStatus} />}
+          {desktopPrice}
+        </div>
+      )}
+      {thumbPhotos.length > 0 && (
+        <ResultThumbRow
+          photos={thumbPhotos}
+          total={thumbTotal}
+          href={localeHref(casesHref)}
+          moreLabel={locale === "en" ? "See portfolio" : "Ver portafolio"}
+          className="mt-1"
+        />
+      )}
+    </>
+  ) : null;
+  // Bottom-left: the services as pills (the searched one alone when the search named it), «+N» to the profile.
+  const pillLabels = displayProfessions.slice(0, 3).map((cat) => catLabel(cat)).filter(Boolean);
+  const pillsMore = allProfessions.length - pillLabels.length;
+  const desktopFooterStart = (pillLabels.length > 0 || professional.isFeatured) ? (
+    <div data-testid="professional-card-desktop-service-summary" className="flex min-w-0 flex-wrap items-center gap-1.5">
+      {professional.isFeatured && <span className="inline-flex items-center rounded-full bg-[#EBF5FB] px-2.5 py-1 text-[12px] font-semibold text-[#00739e]">{tCard("featured")}</span>}
+      {pillLabels.map((label, k) => <span key={`${k}-${label}`} className={`${BIZ.chip} break-words`}>{label}</span>)}
+      {pillsMore > 0 && (
+        <Link href={profileHref} title={tCard("moreProfessions")} className={moreProfessionsClass}>+{pillsMore}</Link>
+      )}
+    </div>
+  ) : null;
 
   return (
     // CONTENT-DRIVEN height — NO fixed height, NO overflow clipping. DESKTOP (lg+) lays the
@@ -476,6 +527,9 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
     <article className={`${RESULT_CARD} flex h-full flex-col ${className ?? ""}`}>
       <ProfessionalSchedule
         info={info}
+        desktopMedia={desktopMedia}
+        desktopAfterLocation={desktopAfterLocation}
+        desktopFooterStart={desktopFooterStart}
         professional={professional}
         categoryName={categoryName}
         activeCategory={activeCategory}

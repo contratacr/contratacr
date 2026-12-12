@@ -46,7 +46,9 @@ for(const language of ['es','en'] as const)test(`new sections: listings, type ch
   const panel=await filtersPanel(page,phone);
   await expect(panel.locator(`[data-filter-group="kind"] [data-chip="kind-${kind.value}"]`)).toHaveCount(1);
   expect(await page.locator('[data-search-item]').count(),`${s.section} lists imported places`).toBeGreaterThan(0);
-  await expect(page.locator('[data-search-item] [data-place-kind]').first()).toBeVisible();
+  // 2026-12-12: phones show the kind in the tags line under the name, computers as a pill in the card's bottom row (one
+  // of the two is hidden), so only the shown one is read.
+  await expect(page.locator('[data-search-item] [data-place-kind]').filter({visible:true}).first()).toBeVisible();
   // Price filter only where prices apply (menu: cafes; product: pulperías, ferreterías, veterinarias).
   // 2026-12-11: the old min/max price fieldset left the panel (testing-notes «Computadora igual que el teléfono: filtros y
   // nombres»: «Quitado … Precio mínimo/máximo»). Menu prices: «Ordenar» offers the price orders. Product prices: the price
@@ -59,7 +61,7 @@ for(const language of ['es','en'] as const)test(`new sections: listings, type ch
   await gotoOK(page,`${prefix}/${s.section}?q=${encodeURIComponent(`E2E ${s.section} ${tag}`)}&province=Heredia&kind=${kind.value}`);
   const card=page.locator(`[data-search-item="p:e2e-${s.section}-${tag}"]`);
   await expect(card).toBeVisible();
-  await expect(card.locator(`[data-place-kind="${kind.value}"]`)).toContainText(en?kind.en:kind.es);
+  await expect(card.locator(`[data-place-kind="${kind.value}"]`).filter({visible:true})).toContainText(en?kind.en:kind.es);
   await expectNoHorizontalOverflow(page);
  }
  // The kind filter really filters: another kind hides the seeded café.
