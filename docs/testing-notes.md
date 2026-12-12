@@ -2082,3 +2082,7 @@ Solo test (nunca producción sin el visto bueno de Isaac). Precios que cada tien
 
 ## 2026-12-12 · Comparar precios: categorías con «Ver todas»
 - [ ] En /precios (teléfono y PC) se ven solo las 8 categorías con más productos. El botón «Ver todas las categorías (N)» abre las demás y «Ver menos» las cierra. Antes salían unas 60 seguidas.
+
+## 2026-12-12 · Primer lote recolectado cargado en test
+- [ ] Revisar las fichas de las gasolineras del primer lote (por ejemplo AlaGas). Deben tener fotos con el crédito «Foto: <autor> · Google Maps», y teléfono y horario llenados solo donde faltaban. Se cargaron 188 fotos, 23 logos y 86 campos en 38 lugares.
+- El importador acorta la referencia de origen a «gmaps:<id>», porque la base acepta 120 caracteres como máximo.

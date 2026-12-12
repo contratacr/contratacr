@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {provenanceRef} from './import-collected.mjs';
 import {parseDaySpec,parseGoogleHours,phoneCandidates,phoneDecision,reviewIndex,keptImages,categoryOf,planPlace,sizeGuard,selectTakedown,websiteOf,estimateDbBytes,IMPORTER,MB} from './import-collected.mjs';
 
 test('Google hours: inherited a. m./p. m., noon, overnight, split shifts, 24 h, closed',()=>{
@@ -111,4 +112,11 @@ test('takedown selects only this importer\'s live rows, by place and/or source',
  assert.deepEqual(selectTakedown(rows,{placeId:'p1'}).map(r=>r.id),['a','b']);
  assert.deepEqual(selectTakedown(rows,{source:'google-maps'}).map(r=>r.id),['a','c']);
  assert.deepEqual(selectTakedown(rows,{placeId:'p1',source:'facebook'}).map(r=>r.id),['b']);
+});
+
+test('provenanceRef keeps source_ref within 120 characters',()=>{
+ const g='https://www.google.com/maps/place/Santa+Anita+Ala+Gas/@10.01,-84.21,17z/data=!3m1!4b1!4m6!3m5!1s0x8fa0f9cf47dbfef1:0xbbc0a8ab744a1e03!8m2';
+ assert.equal(provenanceRef(g),'gmaps:0x8fa0f9cf47dbfef1:0xbbc0a8ab744a1e03');
+ assert.equal(provenanceRef('https://x.cr/'+'a'.repeat(300)).length,120);
+ assert.equal(provenanceRef(''),null);
 });

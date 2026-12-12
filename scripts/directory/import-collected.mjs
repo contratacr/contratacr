@@ -105,6 +105,14 @@ export function phoneDecision(dbPhone,candidates){
  return {action:'fill',phone:distinct[0],source:candidates[0].source,sourceUrl:candidates[0].sourceUrl};
 }
 
+/** dir_field_provenance.source_ref holds ≤120 characters: a Google Maps place URL becomes «gmaps:<feature id>», any other
+ * URL is cut to 120 (the full page stays in the media attribution). */
+export function provenanceRef(url){
+ const u=String(url??'');if(!u)return null;
+ const m=/!1s(0x[0-9a-f]+:0x[0-9a-f]+)/i.exec(u);if(m)return `gmaps:${m[1]}`;
+ return u.slice(0,120);
+}
+
 // ── Review → images ────────────────────────────────────────────────────────────────────────────────────────
 const fileNo=file=>{const m=/(?:^|\/)(\d+)-[^/]*$/.exec(String(file??''));return m?String(Number(m[1])):null;};
 /**
@@ -333,14 +341,14 @@ async function applyPlan(db,plan,live,{logoUrlOf}){
  {
   for(const {f,place} of groups.values()){
    const input={action:'update',actionId:await derivedUuid('dir-collected-fields',p.id,String(revision),JSON.stringify(place)),placeId:p.id,revision,place,
-    source:{id:f.source,ref:f.ref,...(f.observedAt?{observedAt:f.observedAt}:{})}};
+    source:{id:f.source,ref:provenanceRef(f.ref),...(f.observedAt?{observedAt:f.observedAt}:{})}};
    revision=(await call(input)).revision;res.fields.push(...Object.keys(place));
   }
  }
  if(plan.fields.hours){
   const f=plan.fields.hours;
   const input={action:'hours',actionId:await derivedUuid('dir-collected-hours',p.id,String(revision)),placeId:p.id,revision,hours:f.value,
-   source:{id:f.source,ref:f.ref,...(f.observedAt?{observedAt:f.observedAt}:{})}};
+   source:{id:f.source,ref:provenanceRef(f.ref),...(f.observedAt?{observedAt:f.observedAt}:{})}};
   revision=(await call(input)).revision;res.fields.push('hours');
  }
  const base='https://contratacr.com/api/fotos-lugar/',bucket=db.storage.from('dir-place-photos');
