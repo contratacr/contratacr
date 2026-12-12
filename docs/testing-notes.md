@@ -1963,3 +1963,8 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 
 ## Menú: «Buscar» (2026-12-11)
 - Primera fila del menú del teléfono: «Buscar», general (profesionales, negocios y categorías); abre la misma búsqueda que la lupa. Luego «Categorías».
+## Pasada e2e local: arreglos (2026-12-11)
+- Pro, cliente › «Ver cotización asociada» (y cualquier acceso a una cotización Pro desde una sección Pro abierta dentro de Mi panel): ahora abre Cotizaciones del espacio Pro. Antes caía en la sección clásica de Cotizaciones de Mi panel («Aún no tiene cotizaciones»).
+- Correo al profesional cuando el cliente acepta o rechaza una cotización (estimación privada): el enlace lleva a Cotizaciones de Pro.
+- Pro › Negocio con una vista desconocida en el enlace (`?tab=pro_company&empresa=…`): muestra Clientes y el título dice «Clientes» (antes «Negocio»).
+- Teléfono, dentro de un proyecto con un formulario sin guardar (p. ej. «Editar plan»): la flecha «←» no sale y ahora muestra el aviso «Tiene cambios sin guardar…» bajo el encabezado (antes no pasaba nada visible).

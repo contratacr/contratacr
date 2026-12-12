@@ -16,6 +16,7 @@ import {useProSearchParams} from './use-pro-search-params';
 import {useProSectionNavigation} from './use-pro-section-navigation';
 import {useLocalProAccess} from './use-local-pro-access';
 import {ProTools} from './simple-workspace';
+import {companyViews} from '@/lib/pro/company-views';
 import {proCompanyViewTitle,proMenuGroups,proMenuLocate} from '@/lib/pro/pro-menu';
 import {useIsProPhone} from './use-is-pro-phone';
 import {useNativeApp} from '@/hooks/use-native-app';
@@ -67,7 +68,8 @@ export type ProSpaceProfile={actorId:string;name:string;slug:string|null;profess
 export function ProSpace({profile}:{profile:ProSpaceProfile}){
  const locale=useLocale(),en=locale==='en',{user,loading}=useAuth(),access=useLocalProAccess(user?.id),params=useProSearchParams(),sameAccount=!!user&&(user.id===profile.actorId||!!profile.memberId&&user.id===profile.memberId);
  // A company view is titled by its own menu entry («Proveedores», «Sitio web»…), never «Empresa».
- const companyTitle=proCompanyViewTitle(en,params.get('empresa')||'contactos'),baseLabels=proSectionLabels(en),labels=companyTitle?{...baseLabels,pro_company:companyTitle}:baseLabels;
+ // An unknown view falls back to Clientes (contactos), so it keeps that title, not the section's «Negocio».
+ const companyTitle=proCompanyViewTitle(en,(companyViews as readonly string[]).includes(params.get('empresa')??'')?params.get('empresa'):'contactos'),baseLabels=proSectionLabels(en),labels=companyTitle?{...baseLabels,pro_company:companyTitle}:baseLabels;
  const requested=params.get('tab')||'pro_tools',tab=Object.hasOwn(baseLabels,requested)?requested:'pro_tools';
 
  // Round 9: on the job's own route the job page brings its own title and back arrow.

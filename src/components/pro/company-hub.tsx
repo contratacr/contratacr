@@ -45,7 +45,8 @@ const ProTraining=dynamic(()=>reconnectingImport(()=>import('./pro-training')).t
 const ProSupport=dynamic(()=>reconnectingImport(()=>import('./pro-support')).then(m=>m.ProSupport),{loading:ViewLoading});
 const PaymentReconciliation=dynamic(()=>reconnectingImport(()=>import('./payment-reconciliation')).then(m=>m.PaymentReconciliation),{loading:ViewLoading});
 
-export const companyViews=['contactos','proveedores','archivos','plantillas','categorias','articulos','catalogos','perfil','formulario','sitio','correo','insights','anuncios','integraciones','conectores','automatizacion','reuniones','contabilidad','cobros','documentos','facturacion','casos','ayuda','formacion','soporte'] as const;
+import {companyViews} from '@/lib/pro/company-views';
+export {companyViews};
 export type CompanyView=typeof companyViews[number];
 type Copy={es:string;en:string};
 const views:Record<CompanyView,{label:Copy;title:Copy;description:Copy}>={

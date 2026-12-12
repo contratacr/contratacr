@@ -54,7 +54,7 @@ import {WorkCredits} from "./work-credits";
 import {WorkDelivery} from "./work-delivery";
 import {WorkChanges} from "./work-changes";
 import {recordCreatedCustomer} from "@/lib/pro/created-customer";
-import {useProChildGuard} from "./use-pro-child-guard";
+import {PRO_NAVIGATION_BLOCKED,useProChildGuard} from "./use-pro-child-guard";
 import { ProSearchField } from "./search-field";
 import {CatalogOrganizations,OrganizationSelect} from "./catalog-organizations";
 import { ClientOperations } from "./client-operations";
@@ -251,7 +251,8 @@ export function BusinessPanel({
   // Round 8: the job page's back arrow leaves the job (to its origin, or to the jobs list as a new
   // history step, so the browser Back returns to the job). Section changes inside stay history steps.
   function leaveJobPage(){
-    if(nestedBlocked||finishing){warnNested();return;}
+    // The job's «←» (the only way out on phones since 2026-12-11) raises the same notice under the header as the bell.
+    if(nestedBlocked||finishing){warnNested();window.dispatchEvent(new Event(PRO_NAVIGATION_BLOCKED));return;}
     if(['volverCitaSolicitud','volverDia','volverSolicitudManual','volverProyectos'].some(name=>params.get(name))){closeDetail();return;}
     // Round 9: the job is its own document. Opened from another Pro screen (task center, hours, avisos…),
     // «Volver» returns there: browser Back when still on the job's first entry, else that screen anew.

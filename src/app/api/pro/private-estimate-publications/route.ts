@@ -214,7 +214,7 @@ async function publicationEmail(req: Request, db: ReturnType<typeof createAdminC
   const owner = await transactionalPublicationOwner(db, data.publication.publicationId);
   const account = owner ? await transactionalAccount(db, owner) : null;
   return sendTransactionalEmail({kind: input.action === 'accept' ? 'quote_accepted' : 'quote_declined', eventId: input.actionId, to: account?.email, locale, actorId, revealRecipient: false,
-    data: {actorName: content.customer.name || (await transactionalAccount(db, actorId))?.name || '', subjectName: content.title, link: prefix + '/dashboard/profesional?tab=quotes'}});
+    data: {actorName: content.customer.name || (await transactionalAccount(db, actorId))?.name || '', subjectName: content.title, link: prefix + '/dashboard/pro?tab=quotes'}});
 }
 
 export async function POST(req: Request) {

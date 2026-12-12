@@ -1,0 +1,2 @@
+/** The views of the company hub (?tab=pro_company&empresa=…); any other value opens «contactos». */
+export const companyViews=['contactos','proveedores','archivos','plantillas','categorias','articulos','catalogos','perfil','formulario','sitio','correo','insights','anuncios','integraciones','conectores','automatizacion','reuniones','contabilidad','cobros','documentos','facturacion','casos','ayuda','formacion','soporte'] as const;

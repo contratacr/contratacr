@@ -150,7 +150,11 @@ export function navigatePro(tab:string,extra:Record<string,string>={}){
   if(permitPath(target))window.location.assign(target);return;
  }
  const job=proJobRoute(window.location.pathname);
- const path=(job?job.prefix+'/dashboard/pro':window.location.pathname)+'?'+new URLSearchParams({tab,...extra});
+ // Since 2026-12-11 «Cotizaciones» in Mi panel is always the classic panel section: a Pro quote opened from a Pro
+ // section embedded in Mi panel (e.g. a customer's «Ver cotización asociada») goes to the Pro space's Cotizaciones.
+ const panel=/^(\/(?:es\/|en\/)?)dashboard\/profesional$/.exec(window.location.pathname);
+ const base=job?job.prefix+'/dashboard/pro':panel&&tab==='quotes'?panel[1]+'dashboard/pro':window.location.pathname;
+ const path=base+'?'+new URLSearchParams({tab,...extra});
  // Round 9: opening a job leaves the Pro space document for the job's own route.
  if(proRoutedPath(path)!==path){pushProPath(path);return;}
  if(sectionNavigator&&/^\/(?:es\/|en\/)?dashboard\/pro$/.test(window.location.pathname)){
