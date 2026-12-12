@@ -120,10 +120,10 @@ drop trigger if exists price_offers_current_guard on public.price_offers_current
 create trigger price_offers_current_guard before insert or update on public.price_offers_current for each row execute function public.price_offer_guard();
 
 -- ---------------------------------------------------------------- batch load (feed)
--- Input: {storeId, observedAt, items:[{slug, kind:'grocery'|'medicine'|'generic'|'hardware', name, gtin?, brand?, category,
+-- Input: {storeId, observedAt, withCatalog?:boolean (default false), items:[{slug, kind:'grocery'|'medicine'|'generic'|'hardware', name, gtin?, brand?, category,
 --   presentation?, unitBase, unitQty, groupSlug?}], offers:[{itemSlug, gtin?, placeId?, price, regularPrice?, ivaIncluded?,
 --   storeSku?, sourceUrl}]} (≤2000 items, ≤2000 offers). Items: matched by GTIN, else slug; a new item is created with its
---   catalogue row; an existing one keeps its data (the catalogue is curated). Medicine enters only as over-the-counter
+--   catalogue row only with withCatalog; an existing one keeps its data (the catalogue is curated). Medicine enters only as over-the-counter
 --   and only with "otc":true (the feed carries a curated over-the-counter list; anything else is skipped, never stored). Offers: upserted in place; price_since only moves when the price changes.
 create or replace function public.price_feed_load(p_input jsonb) returns jsonb
 language plpgsql security invoker set search_path=public,pg_temp as $$
@@ -153,9 +153,13 @@ begin
     insert into public.price_items(id,slug,kind,gtin,name,presentation,unit_base,unit_qty,rx_required,group_id)
     values(gen_random_uuid(),x->>'slug',x->>'kind',g,btrim(x->>'name'),nullif(btrim(coalesce(x->>'presentation','')),''),x->>'unitBase',(x->>'unitQty')::numeric,false,gid)
     returning id into iid;
-    insert into public.price_catalog(item_id,brand,category,aliases,search_norm,source_id)
-    values(iid,nullif(btrim(coalesce(x->>'brand','')),''),x->>'category','{}',
-     left(public.dir_normalize(concat_ws(' ',x->>'name',x->>'presentation',x->>'brand')),2000),'store_web');
+    -- The catalogue row makes the item visible in /precios search and category lists (public_price_search/overview),
+    -- which still read price_observations only: added only with withCatalog=true, once the comparator reads offers.
+    if coalesce((p_input->>'withCatalog')::boolean,false) then
+     insert into public.price_catalog(item_id,brand,category,aliases,search_norm,source_id)
+     values(iid,nullif(btrim(coalesce(x->>'brand','')),''),x->>'category','{}',
+      left(public.dir_normalize(concat_ws(' ',x->>'name',x->>'presentation',x->>'brand')),2000),'store_web');
+    end if;
     n_new_items:=n_new_items+1;
    exception when check_violation or unique_violation or invalid_text_representation or not_null_violation then n_skip:=n_skip+1;
    end;

@@ -8,7 +8,9 @@
 // Dry run by default (reads the size, prints what would change and the estimated growth); --apply writes.
 // Never production: refuses a Supabase URL of the production project.
 // Usage: node scripts/directory/prices/load-prices.mjs <run.json> [--basket <file>] [--env <.env file>] [--apply]
-//        [--archive <dir>] [--r2 <bucket>] [--limit-mb 500]
+//        [--archive <dir>] [--r2 <bucket>] [--limit-mb 500] [--catalog]
+// --catalog also adds the catalogue rows (price_catalog) of new items, which makes them appear in /precios search and
+// category lists. Leave it off until the comparator reads price_offers_current (otherwise ~300 products show no price).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
 import { homedir } from 'node:os';
@@ -19,7 +21,7 @@ import { execFileSync } from 'node:child_process';
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const PROD_REF = 'kskueodxaksxvjrysouw';
 export const LIMIT_MB_TEST = 500;
-// Measured on a local Postgres 15 with migration 761 (row + index entries, toast-free): see docs/testing-notes.md.
+// Measured on a local Postgres 15 with migration 761: about 0.43 MB for 268 items + 791 offers (rows and indexes).
 export const BYTES_PER_NEW_ITEM = 1400; // price_items + price_catalog rows and their indexes
 export const BYTES_PER_OFFER = 420; // price_offers_current row + PK + store index
 
@@ -89,7 +91,7 @@ export function supabaseFrom(env, fetchImpl = globalThis.fetch) {
   };
 }
 
-export async function loadRun(run, basket, { db, apply = false, limitMb = LIMIT_MB_TEST, log = console.log } = {}) {
+export async function loadRun(run, basket, { db, apply = false, withCatalog = false, limitMb = LIMIT_MB_TEST, log = console.log } = {}) {
   const payloads = buildPayloads(run, basket);
   const size = await db.rpc('ccr_db_size_mb');
   const sizeMb = size.ok ? Number(size.data) : null;
@@ -105,7 +107,7 @@ export async function loadRun(run, basket, { db, apply = false, limitMb = LIMIT_
   if (verdict.level === 'unknown') { report.aborted = 'no se pudo leer el tamaño (¿falta ccr_db_size_mb, migración 761?): no se carga'; return report; }
   for (const p of payloads) {
     for (let i = 0; i < Math.max(p.items.length, p.offers.length); i += 500) {
-      const part = { storeId: p.storeId, observedAt: p.observedAt, items: p.items.slice(i, i + 500), offers: p.offers.slice(i, i + 500) };
+      const part = { storeId: p.storeId, observedAt: p.observedAt, withCatalog, items: p.items.slice(i, i + 500), offers: p.offers.slice(i, i + 500) };
       const r = await db.rpc('price_feed_load', { p_input: part });
       report.results.push(r.ok ? r.data : { storeId: p.storeId, error: r.text.slice(0, 300) });
     }
@@ -137,7 +139,7 @@ async function main() {
   const basket = JSON.parse(await readFile(opt('--basket') ?? join(HERE, 'basket.json'), 'utf8')).items;
   const env = opt('--env') ? readEnvFile(await readFile(opt('--env'), 'utf8')) : process.env;
   const apply = args.includes('--apply');
-  const report = await loadRun(run, basket, { db: supabaseFrom(env), apply, limitMb: Number(opt('--limit-mb') ?? LIMIT_MB_TEST) });
+  const report = await loadRun(run, basket, { db: supabaseFrom(env), apply, withCatalog: args.includes('--catalog'), limitMb: Number(opt('--limit-mb') ?? LIMIT_MB_TEST) });
   if (apply && !report.aborted) report.history = await writeHistory(run, { archiveDir: opt('--archive') ?? undefined, r2Bucket: opt('--r2') });
   console.log(JSON.stringify(report, null, 1));
   if (report.aborted) process.exitCode = 3;

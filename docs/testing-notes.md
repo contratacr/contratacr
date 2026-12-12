@@ -2062,6 +2062,8 @@ Solo test (nunca producción sin el visto bueno de Isaac). Precios que cada tien
 - [ ] Un medicamento solo entra si la canasta lo marca de venta libre (`otc`); los demás se omiten sin guardar precio.
 - [ ] Recolección: `node scripts/directory/prices/collect-prices.mjs` solo corre de 08:00 a 17:00 (hora de Costa Rica), una tienda a la vez, y se detiene en esa tienda ante cualquier bloqueo o CAPTCHA. Sin inicio de sesión ni tokens.
 - [ ] Carga: `node scripts/directory/prices/load-prices.mjs <corrida.json> --env <.env.test>` es solo simulación; con `--apply` escribe. Avisa al 80 % y no carga al 90 % de los 500 MB. Sin `ccr_db_size_mb` (migración sin aplicar) `--apply` no carga.
+- [ ] Sin `--catalog` los productos nuevos NO aparecen en la búsqueda ni en las categorías de /precios (no tendrían precio ahí todavía). Usar `--catalog` solo cuando «Comparar precios» lea `price_offers_current`.
+- [ ] Tamaño medido en Postgres local: unos 0,43 MB por 268 productos y 791 precios; las 9 tiendas con 300 productos suman cerca de 1,5 MB. El historial comprimido pesa unos 60 KB por día.
 - [ ] El historial del día queda comprimido en `~/contratacr-archivo/precios/AAAA/` (o R2 con `--r2 <bucket>`), no en la base.
 - [ ] `public_price_store_offers('<producto>')` devuelve las ofertas en línea: la más barata primero, con precio regular si está en oferta, IVA y enlace a la tienda. La página «Comparar precios» todavía NO lee esta tabla.
 - [ ] Canasta: `scripts/directory/prices/basket.json` tiene 300 productos (273 con GTIN). Se regenera con `discover-basket.mjs` y luego `build-basket.mjs`.
