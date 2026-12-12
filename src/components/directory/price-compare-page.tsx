@@ -23,6 +23,8 @@ import {ROW_ICON} from '@/lib/visuals/row-icon';
  * source label, the lowest price of the last 30 days and a small 90-day history. Filters: chips + drawer like the
  * places sections. No explanatory paragraphs (they live in the Terms, 13.1, and /como-ordenamos).
  */
+// Phone: the landing showed ~60 category chips in a row; the most stocked ones show, the rest behind «Ver todas».
+const CAT_PREVIEW=8;
 export type PricePageData={invalid:boolean;unavailable:boolean;search:PriceSearchResult|null;comparison:PriceComparison|null;history:PriceHistory|null;
  overview:PriceOverview|null;fuel:PublicPriceCurrent|null};
 type Props={locale:string;query:PriceQuery;data:PricePageData};
@@ -251,12 +253,18 @@ function Landing({noProducts,overview,fuel,landing,link,t,en,prefix,reportHref}:
        <span className="mt-0.5 block text-[13px] text-[#6b7280]">{d.n>0?(d.n===1?t('1 producto','1 product'):t(`${fmtInt(d.n,en)} productos`,`${fmtInt(d.n,en)} products`)):t('Ver comercios','See stores')}</span></span>
       <ChevronRight className="h-5 w-5 shrink-0 text-[#9aa6b5] group-hover:text-[#009FD9]" aria-hidden/>
      </a></li>)}</ul>
-    {cats.length>0&&<ul className="grid grid-cols-2 gap-2 sm:grid-cols-3" aria-label={t('Categorías de productos','Product categories')}>{cats.map(c=><li key={c.category}>
+    {cats.length>0&&(()=>{const chip=(c:typeof cats[number])=><li key={c.category}>
      <a href={link({categoria:c.category,q:undefined})} data-price-category-chip={c.category} data-price-category-count={c.items}
       className={`flex h-full min-h-[60px] items-center gap-2.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2.5 hover:border-[#009FD9] ${ring}`}>
       <KindIcon kind={c.vertical} className="h-4 w-4 shrink-0 text-[#009FD9]"/>
       <span className="min-w-0"><span className="block break-words text-[13px] font-bold leading-tight text-[#162543]">{categoryLabel(c.category,en)}</span>
-       <span className="block text-[12px] text-[#6b7280]">{c.items===1?t('1 producto','1 product'):t(`${fmtInt(c.items,en)} productos`,`${fmtInt(c.items,en)} products`)}</span></span></a></li>)}</ul>}
+       <span className="block text-[12px] text-[#6b7280]">{c.items===1?t('1 producto','1 product'):t(`${fmtInt(c.items,en)} productos`,`${fmtInt(c.items,en)} products`)}</span></span></a></li>;
+     const grid="grid grid-cols-2 gap-2 sm:grid-cols-3",first=cats.slice(0,CAT_PREVIEW),rest=cats.slice(CAT_PREVIEW);
+     return <><ul className={grid} aria-label={t('Categorías de productos','Product categories')}>{first.map(chip)}</ul>
+      {rest.length>0&&<details className="group/cats" data-price-categories-more><summary className={`flex min-h-[44px] cursor-pointer list-none items-center justify-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-3 text-[14px] font-bold text-[#009FD9] hover:border-[#009FD9] [&::-webkit-details-marker]:hidden ${ring}`}>
+       <span className="group-open/cats:hidden">{t(`Ver todas las categorías (${fmtInt(cats.length,en)})`,`See all categories (${fmtInt(cats.length,en)})`)}</span><span className="hidden group-open/cats:inline">{t('Ver menos','See less')}</span>
+       <ChevronRight className="h-4 w-4 rotate-90 group-open/cats:-rotate-90" aria-hidden/></summary>
+       <ul className={`${grid} mt-2`}>{rest.map(chip)}</ul></details>}</>;})()}
     {/* Launch (no catalogue prices yet): the invitations fill the column next to the fuel card. */}
     {landing&&cats.length===0&&<Invitation t={t} prefix={prefix} reportHref={reportHref}/>}
    </section>

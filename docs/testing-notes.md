@@ -2079,3 +2079,6 @@ Solo test (nunca producción sin el visto bueno de Isaac). Precios que cada tien
 - El enlace del menú a «Comparar precios» aparece cuando un producto del catálogo tiene precio en dos tiendas en línea (se revisa cada 10 minutos).
 - Catálogo cargado en test: `load-prices.mjs … --catalog --apply` ahora también crea la fila de catálogo de los productos que ya existían (cargados antes sin `--catalog`). Hoy: 266 productos. Sin `--apply` solo dice cuántas faltan.
 - Probar en teléfono y PC: /precios, buscar «arroz», una categoría (Café) y un producto; sin desplazamiento horizontal y sin textos cortados. Los productos de ferretería todavía no salen en /precios.
+
+## 2026-12-12 · Comparar precios: categorías con «Ver todas»
+- [ ] En /precios (teléfono y PC) se ven solo las 8 categorías con más productos. El botón «Ver todas las categorías (N)» abre las demás y «Ver menos» las cierra. Antes salían unas 60 seguidas.
