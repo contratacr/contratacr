@@ -1976,5 +1976,5 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 ## 2026-12-12 · Base de test sin espacio y vigilancia del tamaño
 - La base de test llegó a 618 MB (el plan gratis permite 500 MB) y Supabase la dejó sin responder: toda la app mostraba «No pudimos cargar esta información». Se reinició y se vació `user_action_audit` solo en test (180 MB). Quedó en 438 MB; usuarios intactos.
 - Nuevo flujo «Database size guard» (`.github/workflows/db-size-guard.yml`): solo lectura, falla y avisa por correo cuando la base pasa el 80 % de su límite. Diario en producción cuando llegue a main; en test se corre a mano.
-- En test, la auditoría de acciones se recorta sola: solo guarda 14 días (tarea `test-audit-prune` de pg_cron, solo en la base de test).
+- En test, la auditoría de acciones se recorta sola: solo guarda 7 días, todos los días a las 3:23 am (tarea `test-audit-prune` de pg_cron, solo en la base de test).
 - Probar: Actions › Database size guard › Run workflow › test → debe decir ~440 MB de 500 MB y pasar en verde.
