@@ -119,6 +119,9 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/(?:lugar\/\[slug\]\/checkin|negocio\/ofertas)$/, owner: "pro-dir-checkin-offers.spec.ts" },
   { match: /^\/api\/(?:lugar\/\[slug\]\/mensajes|mis-mensajes|negocio\/mensajes)$/, owner: "pro-dir-messages.spec.ts" },
   { match: /^\/api\/negocio\/(?:buscar|solicitud|crear)$/, owner: "pro-dir-business-signup.spec.ts" },
+  // «Crear mi negocio» paso 2 (phone code/verify, SMS off), the public Pro demo route (off), Hacienda credentials
+  // («Próximamente» for real accounts) and review reactions: API contracts only.
+  { match: /^\/api\/(?:negocio\/crear\/(?:codigo|verificar)|pro\/demo|pro\/integrations\/hacienda-credentials|review-reactions)$/, owner: "pro-surface-gaps-api.spec.ts" },
   { match: /^\/api\/directorio\/(?:search|facets)$/, owner: "pro-dir-search.spec.ts" },
   // M1: staff queue (+ private claim documents), claim documents upload, user price reports, review flags, owner replies.
   { match: /^\/api\/admin\/directorio(?:\/documento)?$/, owner: "pro-dir-admin.spec.ts" },
