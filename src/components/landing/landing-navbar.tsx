@@ -2254,10 +2254,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       Es lo primero que cede cuando la ventana se angosta: es
                       material de consulta —también está en el pie—, mientras
                       que el buscador, Ingresar y «Ofrecer mis servicios» son a
-                      lo que la gente viene. Con todo adentro no caben 1024 px. */}
+                      lo que la gente viene. Con todo adentro no caben 1024 px.
+                      Con sesión, desde 1440 px: el ícono de Mensajes ocupa su
+                      lugar y a 1280 el buscador quedaba en «¿Qué necesita h». */}
                   <div
                     ref={resourcesMenuRef}
-                    className="relative hidden xl:block"
+                    className={cn("relative hidden", user ? "min-[1440px]:block" : "xl:block")}
                   >
                     <button
                       type="button"
@@ -2304,7 +2306,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       </div>
                     )}
                   </div>
-                  {!nativeApp && <div ref={appMenuRef}><DesktopAppMenu open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
+                  {/* Con sesión y por debajo de 1280 px el botón de la app es solo
+                      un teléfono sin texto, y Mensajes, la campana y la cuenta
+                      dejaban el buscador en «¿Qué solicitud bus». Cede él. */}
+                  {!nativeApp && <div ref={appMenuRef} className={cn(user && "hidden xl:block")}><DesktopAppMenu open={openMenu === "app"} onOpenChange={open => setOpenMenu(open ? "app" : null)} /></div>}
                   {authLoading && !user ? (
                     <div className="flex w-[144px] items-center justify-end gap-2" aria-hidden="true">
                       <div className="h-10 w-24 animate-pulse rounded-xl bg-[#eef2f6]" />
