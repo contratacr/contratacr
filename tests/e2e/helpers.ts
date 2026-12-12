@@ -666,7 +666,10 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
       if (PRO_TAB_BAR_TABS.includes(tab)) return press(proTabBar(page).locator(`[data-pro-tab="${tab}"]`));
       await press(proTabBar(page).locator('[data-pro-tab="more"]'));
       const sheet = page.locator("[data-pro-more-sections]"), group = proGroupOf(label, en);
-      if (group && (await sheet.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]:enabled`).count())) await sheet.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]`).click();
+      if (group && !(await sheet.getByRole("button", { name: label, exact: true }).count())) {
+        await press(sheet.locator(`[data-pro-side-group="${group}"]`));
+        return press(page.getByRole("main").getByRole("button", { name: label, exact: true }).first());
+      }
       return press(sheet.getByRole("button", { name: label, exact: true }));
     }
     const back = page.locator("[data-pro-space-back]");
@@ -686,7 +689,11 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
   const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
   if (tab === "pro_tools") return press(nav.locator('[data-pro-hub-entry="home"]'));
   const group = proGroupOf(label, en);
-  if (group && (await nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]:enabled`).count())) await press(nav.locator(`[data-pro-menu-group="${group}"] button[aria-expanded="false"]`));
+  // Owner 2026-12-12: the side menu has no fold buttons. A section not listed there opens from its group's screen.
+  if (group && !(await nav.getByRole("button", { name: label, exact: true }).count())) {
+    await press(nav.locator(`[data-pro-side-group="${group}"]`));
+    return press(page.getByRole("main").getByRole("button", { name: label, exact: true }).first());
+  }
   return press(nav.getByRole("button", { name: label, exact: true }));
 }
 

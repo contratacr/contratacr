@@ -1,8 +1,8 @@
 'use client';
 
-import {useState,type ReactNode} from 'react';
+import {type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
-import {ChevronDown,ChevronRight} from 'lucide-react';
+import {ChevronRight} from 'lucide-react';
 import {navigatePro} from '@/lib/pro/navigation';
 import {proHubItemActive} from '@/lib/pro/hub-sections';
 import {proMenuGroups,proMenuHomeLabel,PRO_MENU_HOME_ICON,type ProMenuGroup,type ProMenuItem} from '@/lib/pro/pro-menu';
@@ -58,7 +58,6 @@ export function ProSideNav({activeTab,onPick}:{activeTab:string;onPick?:()=>void
  const isActive=(item:ProMenuItem)=>proHubItemActive(item,all,activeTab,params);
  const screenGroup=activeTab==='pro_tools'&&!params.get('prepararVisita')?params.get('grupo'):null;
  const activeGroup=groups.find(group=>group.key===screenGroup||group.items.some(isActive))?.key??null;
- const [open,setOpen]=useState<string[]>([]);
  const homeActive=activeTab==='pro_tools'&&!screenGroup&&!params.get('prepararVisita');
  const HomeIcon=PRO_MENU_HOME_ICON;
  const rowClass=(active:boolean)=>cn('relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]');
@@ -67,14 +66,13 @@ export function ProSideNav({activeTab,onPick}:{activeTab:string;onPick?:()=>void
    <span aria-hidden className={rowIcon(homeActive?'active':'brand','sm')}><HomeIcon/></span><span className="min-w-0 flex-1 break-words">{proMenuHomeLabel(en)}</span>
   </button>
   {groups.map(group=>{
-   const current=group.key===activeGroup,expanded=current||open.includes(group.key),screen=group.key===screenGroup;
+   // Owner 2026-12-12: groups only, no fold buttons. A group's sections show here only while one of them is open;
+   // on the group's own screen the panel already lists them.
+   const current=group.key===activeGroup,screen=group.key===screenGroup,expanded=current&&!screen;
    return <section key={group.key} aria-label={group.label} data-pro-menu-group={group.key}>
     <div className={cn('flex items-stretch',screen&&'bg-[#f6fbfe]')}>
-     <button type="button" data-pro-side-group={group.key} aria-current={screen?'page':undefined} onClick={()=>{onPick?.();openProGroup(group.key);}} className={cn(rowClass(screen),'flex-1 bg-transparent pr-1',current&&!screen&&'text-[#009FD9]')}>
+     <button type="button" data-pro-side-group={group.key} aria-current={screen?'page':undefined} onClick={()=>{onPick?.();openProGroup(group.key);}} className={cn(rowClass(screen),'flex-1 bg-transparent',current&&!screen&&'text-[#009FD9]')}>
       <span aria-hidden className={rowIcon(screen?'active':'brand','sm')}><group.icon/></span><span className="min-w-0 flex-1 break-words">{group.label}</span>
-     </button>
-     <button type="button" aria-expanded={expanded} disabled={current} aria-label={(expanded?(en?'Fold ':'Plegar '):(en?'Unfold ':'Desplegar '))+group.label} onClick={()=>setOpen(list=>list.includes(group.key)?list.filter(key=>key!==group.key):[...list,group.key])} className="grid w-11 shrink-0 place-items-center text-[#94a3b8] hover:text-[#009FD9] disabled:hover:text-[#94a3b8]">
-      <ChevronDown aria-hidden className={cn('h-4 w-4 transition-transform',expanded&&'rotate-180')}/>
      </button>
     </div>
     {expanded&&<div className="flex flex-col pb-2">{group.items.map(item=>{const active=isActive(item);return <button key={item.key} type="button" data-pro-hub-entry={item.key} aria-current={active?'page':undefined} onClick={()=>{onPick?.();openProMenuItem(item,en);}} className={cn('flex min-h-11 w-full items-center gap-3 py-1.5 pl-9 pr-5 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]')}>

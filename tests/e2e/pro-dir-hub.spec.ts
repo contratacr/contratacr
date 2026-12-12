@@ -53,8 +53,11 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   if((page.viewportSize()?.width??0)>=1024){
    await gotoOK(page,'/es/dashboard/pro?tab=pro_clients');
    const side=page.locator('[data-pro-side-nav]');await expect(side.locator('[data-pro-side-group="directory"]')).toBeVisible({timeout:60000});
-   await side.locator('[data-pro-menu-group="directory"] button[aria-expanded="false"]').click();
-   await expect(side.locator('[data-pro-hub-entry="table_reservations"]')).toBeVisible();await expect(side.locator('[data-pro-hub-entry="menu"]')).toBeVisible();await expect(side.locator('[data-pro-hub-entry="place"]')).toBeVisible();
+   // Owner 2026-12-12: no fold buttons; the group opens its screen, and inside one of its sections the side menu lists them all.
+   await side.locator('[data-pro-side-group="directory"]').click();
+   await expect(page.locator('[data-pro-group-screen="directory"] [data-pro-hub-card="table_reservations"]')).toBeVisible({timeout:60000});
+   await page.locator('[data-pro-group-screen="directory"] [data-pro-hub-card="table_reservations"]').click();
+   await expect(side.locator('[data-pro-hub-entry="menu"]')).toBeVisible({timeout:60000});await expect(side.locator('[data-pro-hub-entry="place"]')).toBeVisible();
   }
   // The card opens the module page; the module pages link to each other and back to Pro.
   await gotoOK(page,'/es/dashboard/pro?tab=pro_tools&grupo=directory');
