@@ -3004,7 +3004,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
               )}
 
-              <div data-mobile-menu-footer className="mt-2 flex shrink-0 items-center justify-between gap-1 bg-white pb-2">
+              <div data-mobile-menu-footer className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-x-1 gap-y-1 bg-white pb-2">
                 <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"
@@ -3027,7 +3027,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       cerrarCajon();
                       void handleSignOut();
                     }}
-                    className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#b4232a] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                    className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Salir"}</span>
