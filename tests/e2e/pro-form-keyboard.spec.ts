@@ -7,6 +7,7 @@ import {expectNoHorizontalOverflow,onAppPageError} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 // Read-only UI audit after disposable fixture setup: no form is submitted.
+const BLOCKED_QUOTE_FORMS=['quote','frequent-service'];
 for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loaded selectors [${language}]`,async({browser,browserName,baseURL},info)=>{
  test.setTimeout(240000);
  expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);
@@ -44,7 +45,10 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    {name:'expense',query:'tab=pro_expenses&gastoNuevo=1'},
    {name:'supplier',query:'tab=pro_expenses&proveedor=nuevo'},
    {name:'frequent-service',query:'tab=quotes&plantillaServicios=1'},
-  ];
+  // 2026-12-11: since d599503da ?tab=quotes is always the classic «Cotizaciones» section (no Pro quote editor in
+  // Mi panel), so «quote» and «frequent-service» have no screen to audit. Blocked on an owner decision about where
+  // the Pro quote editor lives; set BLOCKED_QUOTE_FORMS to [] to bring them back.
+  ].filter(form=>!BLOCKED_QUOTE_FORMS.includes(form.name));
   const measurements:unknown[]=[];const runtimeErrors:string[]=[];context.on('page',page=>onAppPageError(page,message=>runtimeErrors.push(message)));
   for(const form of forms){
    const page=await context.newPage();pages.push(page);

@@ -4,7 +4,7 @@ import {createServerClient} from '@supabase/ssr';
 import {createClient} from '@supabase/supabase-js';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {regressionAdminClient} from './seed';
-import {expectNoHorizontalOverflow} from './helpers';
+import {directoryEnabled,expectNoHorizontalOverflow} from './helpers';
 import {expectInstantLoad} from './instant-load';
 import {cartaInicial,prellenar} from '../../src/lib/cv/documento';
 import {normalizarPreguntas,preguntasSugeridas,textoDeWhatsApp,validarRespuestas} from '../../src/lib/jobs/postulacion';
@@ -93,6 +93,10 @@ test('employer adds up to three screening questions when editing the job',async(
   await signIn(page,baseURL!,f.employer);
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/editar`);
   const editor=page.getByTestId('preguntas-editor');
+  // 2026-12-11 «Publicar empleo y promoción por pasos» (directory on): editing opens on «Revisar y guardar»; the
+  // questions live in step 7, reached with «Editar» on the «Preguntas» row, and «Siguiente» goes back to the summary.
+  const porPasos=await directoryEnabled(page.request);
+  if(porPasos){await page.locator('[data-resumen-editar="preguntas"]').click();await expect(page.locator('[data-form-pasos="empleo"]')).toHaveAttribute('data-form-paso','7');}
   await editor.scrollIntoViewIfNeeded();
   await editor.locator('[data-pregunta-sugerida="inicio"]').click();
   await editor.locator('[data-pregunta-sugerida="licencia"]').click();
@@ -102,6 +106,7 @@ test('employer adds up to three screening questions when editing the job',async(
   await expect(editor.locator('[data-pregunta-sugerida="transporte"]')).toBeDisabled();
   await expect(editor.getByTestId('pregunta-propia')).toHaveCount(0);
   await expectNoHorizontalOverflow(page);
+  if(porPasos){await page.locator('[data-pasos-siguiente]').click();await expect(page.locator('[data-resumen-fila="preguntas"]')).toContainText('3 preguntas');}
   await page.getByRole('button',{name:'Guardar cambios'}).click();
   await expect.poll(async()=>((await db.from('job_posts').select('screening_questions').eq('id',f.jobId).single()).data?.screening_questions as Array<{id:string}>|undefined)?.map(q=>q.id)).toEqual(['inicio','licencia','propia1']);
   const q=(await db.from('job_posts').select('screening_questions').eq('id',f.jobId).single()).data!.screening_questions as Array<{texto:string;tipo:string}>;

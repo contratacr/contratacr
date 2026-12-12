@@ -38,7 +38,10 @@ async function privateRows(f:Fixture){const result:Record<string,unknown>={};for
 
 async function readyLead(page:Page,target:Locator,en:boolean){
  const temporary=page.locator('main').getByRole('alert').filter({hasText:en?/^Could not verify Pro access\. Your data is preserved\.$/:/^No se pudo comprobar el acceso a Pro\. Sus datos se conservan\.$/});
- await expect.poll(async()=>await target.isEnabled().catch(()=>false)||await temporary.isVisible(),{timeout:45000}).toBe(true);
+ // 2026-12-11 «Pro en teléfono: detalles que faltaban»: on phones the lead's «Canal» section is a closed row
+ // (data-pro-more-toggle) whose body is display:none, so a role locator inside it never resolves through isEnabled().
+ // An auto-waiting assertion lets the shared phone handler (helpers.ts) open the row first, as a person would.
+ await expect.poll(async()=>await expect(target).toBeEnabled({timeout:1000}).then(()=>true,()=>false)||await temporary.isVisible(),{timeout:45000}).toBe(true);
  // One explicit recovery click only for the product's temporary verification error.
  if(await temporary.isVisible())await page.locator('main').getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
  await expect(target).toBeEnabled({timeout:45000});

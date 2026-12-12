@@ -95,7 +95,14 @@ for(const language of ['es','en'] as const)test(`Fix 13: leads board, daily log 
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_leads&tablero=1`,en);const board=page.locator('[data-lead-board]');
   const card=board.locator(`[data-lead-board-card="${leads[0]}"]`);await expect(card).toBeVisible({timeout:90000});
   await expect(board.locator('[data-lead-board-scroll-hint]')).toContainText(tr('etapas','stages'));
-  await expect(board.locator('[data-lead-board-scroll="next"]')).toBeEnabled();await expectNoHorizontalOverflow(page);await shot(page,`f13-board-${language}`,project);
+  // 2026-12-11: below 640 px the stages are stacked one under another (pro-mobile.css [data-pro-board], nothing scrolls
+  // sideways), so there are no hidden stages and no ← → scroll buttons; wider screens keep the sideways strip.
+  if((page.viewportSize()?.width??0)<640){
+   await expect(board.locator('[data-lead-board-scroll]')).toHaveCount(0);
+   const tops=await board.locator('[data-lead-board-column]').evaluateAll(els=>els.slice(0,2).map(e=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom};}));
+   expect(tops[1].top).toBeGreaterThanOrEqual(tops[0].bottom);
+  }else await expect(board.locator('[data-lead-board-scroll="next"]')).toBeEnabled();
+  await expectNoHorizontalOverflow(page);await shot(page,`f13-board-${language}`,project);
   const stages=await board.locator('[data-lead-board-column]').evaluateAll(els=>els.map(e=>(e as HTMLElement).dataset.leadBoardColumn!));
   await card.locator('[data-lead-board-handle]').focus();
   for(let n=1;n<=3;n++){await page.keyboard.press('ArrowRight');await expect(board.locator(`[data-lead-board-column="${stages[n]}"] [data-lead-board-card="${leads[0]}"]`)).toBeVisible({timeout:60000});await expect(board.locator(`[data-lead-board-card="${leads[0]}"] [data-lead-board-handle]`)).toBeFocused({timeout:15000});}

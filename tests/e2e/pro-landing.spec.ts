@@ -34,7 +34,8 @@ test.describe("@pro-landing offer page", () => {
     await expect(soon.getByRole("heading", { name: "En preparación" })).toBeVisible();
     for (const id of ["hero", "end"]) {
       const cta = page.locator(`[data-pro-landing-cta="${id}"]`);
-      await expect(cta.getByRole("link", { name: "Crear cuenta profesional" })).toHaveAttribute("href", /\/registro\/profesional$/);
+      // 2026-12-11 «Pro: sin demo, entrada directa»: after signing up the professional lands in Pro.
+      await expect(cta.getByRole("link", { name: "Crear cuenta profesional" })).toHaveAttribute("href", /\/registro\/profesional\?redirect=%2Fdashboard%2Fpro$/);
       await expect(cta.getByRole("link", { name: "Iniciar sesión" })).toHaveAttribute("href", /\/login\?redirect=%2Fdashboard%2Fpro$/);
     }
     await expect(page.locator("main")).toContainText("se lanza gratis");

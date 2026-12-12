@@ -91,7 +91,12 @@ for(const language of ['es','en'] as const){
    await expect(table.locator('[data-lead-col="projectType"]')).toHaveCount(0);
    await page.reload();await expect(page.locator('[data-lead-inbox-layout]')).toBeVisible({timeout:45000});
    await expect(table.locator('[data-lead-col="projectType"]')).toHaveCount(0);
-   await page.locator('[data-lead-sort="client"]').click();
+   // 2026-12-11: below 640 px Pro tables are stacked rows (pro-mobile.css): the header row is visually hidden and each
+   // cell shows its column name, so on the phone the sort button is reached with the keyboard instead of a click.
+   if((page.viewportSize()?.width??0)<640){
+    await expect(table.locator('[data-lead-table-row] [data-lead-col="client"]').first()).toHaveAttribute('data-label',en?/Client name/:/Cliente/);
+    await page.locator('[data-lead-sort="client"]').focus();await page.locator('[data-lead-sort="client"]').press('Enter');
+   }else await page.locator('[data-lead-sort="client"]').click();
    await expect(table.getByRole('columnheader',{name:en?/Client name/:/Cliente/})).toHaveAttribute('aria-sort','ascending');
    await expectNoHorizontalOverflow(page);
    await page.locator('[data-lead-customize]').click();

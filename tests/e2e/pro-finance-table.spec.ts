@@ -27,8 +27,17 @@ for(const language of ['es','en'] as const)test(`Invoices table view [${language
   await expect(table.locator('[data-finance-row] [data-finance-cell="code"]').first()).toHaveText(/^FAC-[0-9A-F]{6}$/);
   // Sorting by total: ascending first, then descending.
   const totals=async()=>table.locator('[data-finance-cell="total"]').allInnerTexts();
-  await table.locator('[data-finance-sort="total"]').click();await expect(table.locator('[data-finance-column="total"]')).toHaveAttribute('aria-sort','ascending');
-  const asc=await totals();await table.locator('[data-finance-sort="total"]').click();await expect(table.locator('[data-finance-column="total"]')).toHaveAttribute('aria-sort','descending');
+  // 2026-12-11: below 640 px Pro tables are stacked rows (pro-mobile.css, «nada se mueve de lado»): the header row is
+  // visually hidden and every cell carries its column name. The sort buttons stay in the accessibility tree, so on the
+  // phone they are reached with the keyboard instead of a pointer click.
+  const phone=(page.viewportSize()?.width??0)<640;
+  if(phone){
+   await expect(table.locator('table')).toHaveAttribute('data-pro-stack','');
+   await expect(table.locator('[data-finance-row] [data-finance-cell="total"]').first()).toHaveAttribute('data-label','Total');
+  }
+  const sortByTotal=async()=>{const button=table.locator('[data-finance-sort="total"]');if(phone){await button.focus();await button.press('Enter');}else await button.click();};
+  await sortByTotal();await expect(table.locator('[data-finance-column="total"]')).toHaveAttribute('aria-sort','ascending');
+  const asc=await totals();await sortByTotal();await expect(table.locator('[data-finance-column="total"]')).toHaveAttribute('aria-sort','descending');
   expect(await totals()).toEqual([...asc].reverse());
   // Column picker hides and restores a column, and the choice survives a reload.
   await table.locator('[data-finance-columns-toggle]').click();
