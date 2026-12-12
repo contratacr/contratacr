@@ -89,9 +89,12 @@ for(const language of ['es','en'] as const)test(`Fix 14: board counters, Gantt l
   await expect(plan.locator(`[data-work-plan-task="${t2}"]`)).toHaveCount(0);await expect(page.locator('[data-work-plan-form]')).toHaveCount(1);
   const form=plan.locator('[data-work-plan-form]');await form.getByLabel(tr('Final previsto','Planned finish'),{exact:true}).fill(addDays(today,6));
   await shot(page,`f14-plan-edit-${language}`,project);
-  // The bell is blocked by the unsaved form: the notice appears right under the header.
-  await page.locator('[data-pro-notification-bell]').first().click();
-  const notice=page.locator('[data-pro-blocked-navigation]');await expect(notice).toBeVisible({timeout:15000});
+  // Leaving is blocked by the unsaved form: the notice appears right under the header. Desktop leaves through the bell;
+  // phones (2026-12-11) have the bell only on Pro Inicio and one header inside a project, so they leave with its «←».
+  const notice=page.locator('[data-pro-blocked-navigation]'),at=page.url();
+  if((page.viewportSize()?.width??1366)<1024)await page.locator('[data-native-back="page"]').filter({visible:true}).first().click();
+  else await page.locator('[data-pro-notification-bell]').first().click();
+  await expect(notice).toBeVisible({timeout:15000});expect(page.url()).toBe(at);await expect(form).toBeVisible();
   expect((await notice.boundingBox())!.y).toBeLessThan(220);await expect(notice).toContainText(tr('cambios sin guardar','unsaved changes'));
   await shot(page,`f14-unsaved-notice-${language}`,project);
   await form.getByRole('button',{name:tr('Cancelar','Cancel'),exact:true}).click();const discard=page.getByRole('dialog').last();if(await discard.isVisible().catch(()=>false))await discard.getByRole('button',{name:tr('Descartar','Discard'),exact:true}).click();
