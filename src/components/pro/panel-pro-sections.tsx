@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import {reconnectingImport} from '@/lib/reconnecting-import';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {ProSectionLoading} from './pro-section-loading';
 import {ProWorkspaceBanner} from './company-team';
 import {ProAppSupport} from './pro-app-support';
 import {ProStackTables} from './pro-stack-tables';
@@ -15,7 +15,8 @@ import './pro-mobile.css';
  * render yet, with the same components and props as the former Pro space (pro-space.tsx), so they behave the same.
  * Mi panel draws the header, the title and the side menu; this is only the content of the section.
  */
-function SectionLoading(){return <PanelListSkeleton compacto rows={3}/>;}
+// The shape of the section being opened (pro-section-loading.tsx), not one list for all.
+const SectionLoading=ProSectionLoading;
 const SalesWorkspace=dynamic(()=>reconnectingImport(()=>import('./sales-workspace')).then(module=>module.SalesWorkspace),{loading:SectionLoading});
 const CompanyFiles=dynamic(()=>reconnectingImport(()=>import('./company-files')).then(module=>module.CompanyFiles),{loading:SectionLoading});
 const TimeReportView=dynamic(()=>reconnectingImport(()=>import('./time-report')).then(module=>module.TimeReportView),{loading:SectionLoading});

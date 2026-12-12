@@ -4114,7 +4114,7 @@
     "uncertain": "Could not verify the change. Retry the same action.",
     "saveError": "Could not save. Refresh before retrying.",
     "label": "Accept appointment requests",
-    "offExplain": "Turn this on so your customers can request appointments from your profile.",
+    "offExplain": "Turn this on so your customers can request appointments from your profile. You confirm each one.",
     "on": "On",
     "off": "Off",
     "hint": "You confirm each appointment. Pausing keeps existing appointments.",

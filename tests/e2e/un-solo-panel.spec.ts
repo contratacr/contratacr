@@ -28,7 +28,10 @@ test("la cuenta profesional ve su panel aunque el enlace pida el de cliente", as
 test("Mi panel: la lista de producción y una sola fila «Administrar mi negocio»", async ({ page }, testInfo) => {
   await loginAs(page, "e2e.pro@contratacr.test", process.env.E2E_TEST_PASSWORD ?? "");
   const telefono = isMobileProject(testInfo);
+  // La fila depende de la respuesta de acceso a Pro (sin Pro, como en producción, nunca llega): se espera antes de leer.
+  const acceso = page.waitForResponse((r) => r.url().includes("/api/pro/access"), { timeout: 45_000 }).catch(() => null);
   await gotoOK(page, telefono ? "/dashboard/profesional?tab=home" : "/dashboard/profesional?tab=sent_projects");
+  if ((await acceso)?.ok()) await expect(page.getByTestId("panel-tab-pro_tools").filter({ visible: true })).toHaveCount(1);
   const filas = page.locator('[data-testid^="panel-tab-"]').filter({ visible: true });
   await expect(filas.first()).toBeVisible();
   const ids = await filas.evaluateAll((nodos) => nodos.map((nodo) => nodo.getAttribute("data-testid")!.replace("panel-tab-", "")));

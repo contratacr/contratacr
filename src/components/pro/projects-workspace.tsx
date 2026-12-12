@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {ProAddLabel,PRO_ADD_BUTTON,ProRowMore,useIsSmallPhone} from './pro-phone-kit';
 import {ProPhoneFilters} from './pro-phone-filters';
 
@@ -128,7 +129,8 @@ function ProjectsSession({accountId,disabled}:{accountId:string;disabled:boolean
   {counts&&<p data-projects-total className="text-sm text-[#52627a]">{query?c.totalSearch(counts.all):c.total(counts.all)}</p>}
   {error&&!error.after&&retryBox(c.error,undefined)}
   {/* A filter or search change keeps the previous rows (dimmed) and says it is updating. */}
-  {loading==='page'&&<p role="status" data-projects-loading className="text-sm text-[#52627a]">{page?c.updating:c.loading}</p>}
+  {/* First load: the list's skeleton (the same rows that follow), not a line of text (owner 2026-12-12). */}
+  {loading==='page'&&(page?<p role="status" data-projects-loading className="text-sm text-[#52627a]">{c.updating}</p>:<div data-projects-loading><PanelListSkeleton compacto rows={3}/></div>)}
   {page&&!page.items.length&&<p data-projects-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-white p-6 text-sm text-[#52627a]">{counts?.all?c.empty:c.emptyAll}</p>}
   {page&&page.items.length>0&&<div aria-busy={loading==='page'} className={loading==='page'?'opacity-60 transition-opacity':'transition-opacity'}>
    {mode==='board'&&<div data-projects-board className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{boardColumns.map(column=>{const cards=page.items.filter(column.match);

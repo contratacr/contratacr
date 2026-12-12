@@ -50,7 +50,9 @@ async function readInput(req: Request) {
 }
 
 async function run(req: Request, write: boolean) {
-  if (!localRuntime()) return new Response(null, { status: 404, headers });
+  // Not offered here yet («Recordatorios · Próximamente»): reading says so with 200, so Citas logs no 404 on every visit
+  // (2026-12-12). Writing stays unavailable.
+  if (!localRuntime()) return write ? new Response(null, { status: 404, headers }) : Response.json({ enabled: false, revision: 0, available: false }, { headers });
   if (write) {
     const url = new URL(req.url);
     const origin = `${url.protocol}//${req.headers.get('host') || url.host}`;

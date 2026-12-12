@@ -4114,7 +4114,7 @@
     "uncertain": "No se pudo comprobar el cambio. Reintente la misma acción.",
     "saveError": "No se pudo guardar. Actualice antes de reintentar.",
     "label": "Recibir solicitudes de citas",
-    "offExplain": "Active esta opción para que sus clientes le pidan citas desde su perfil.",
+    "offExplain": "Active esta opción para que sus clientes le pidan citas desde su perfil. Usted confirma cada una.",
     "on": "Sí",
     "off": "No",
     "hint": "Usted confirma cada cita. Pausar no cambia las citas existentes.",

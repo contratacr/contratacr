@@ -1,7 +1,7 @@
 "use client";
 import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
-import { PanelListSkeleton } from "@/components/ui/content-loading";
+import { ProSectionLoading } from "./pro-section-loading";
 import { OpenInProSpace } from "./open-in-pro-space";
 
 /**
@@ -18,7 +18,7 @@ const InProSpaceTab = () => <OpenInProSpace />;
 const InProSpaceLink = () => <OpenInProSpace auto={false} />;
 export const ProWorkspaceLazy = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? InProSpaceTab : dynamic(
   () => reconnectingImport(() => import("./pro-workspace")).then((module) => module.ProWorkspace),
-  { loading: () => <PanelListSkeleton compacto rows={3} /> },
+  { loading: () => <ProSectionLoading /> },
 );
 /** For a record shown inside another screen (connected quotes): in the main Worker, a link to the Pro space, never a redirect. */
 export const ProWorkspaceInline = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? InProSpaceLink : ProWorkspaceLazy;
