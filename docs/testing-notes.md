@@ -1989,3 +1989,5 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Portada «Mejor calificados»: si hay menos de 8 cuentas con 3+ reseñas, también entran las de 1+ reseña con 4.5 o más (ordenadas con más reseñas primero). Antes la sección no salía porque solo 3 cuentas en prod y 2 en test tenían 3+ reseñas. Necesita al menos 4 cuentas con foto real para mostrarse.
 - Foto de «Farmacias» (portada y en todo el app): antes era una papelería; ahora estantes de farmacia con medicamentos.
 - Mi panel en PC: sin botón «Salir» dentro del panel (está en el menú de la cuenta, arriba). En el teléfono sigue centrado bajo la lista, ya sin rojo al pasar el dedo/puntero.
+## «Crear mi negocio»: código por teléfono (2026-12-12, migración 750)
+- Las funciones de la migración 680 que envían y comprueban el código del teléfono fallaban siempre («column reference "k" is ambiguous»; la pantalla respondía «No disponible»). La 750 las corrige. Requiere aplicar la 750 en test (workflow «Supabase migrations»). Con SMS apagado no cambia nada visible; probar cuando se encienda: pedir el código y escribirlo publica el negocio.
