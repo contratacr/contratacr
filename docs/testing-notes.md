@@ -1992,3 +1992,19 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 ## «Crear mi negocio»: código por teléfono (2026-12-12, migración 750)
 - Las funciones de la migración 680 que envían y comprueban el código del teléfono fallaban siempre («column reference "k" is ambiguous»; la pantalla respondía «No disponible»). La 750 las corrige. Requiere aplicar la 750 en test (workflow «Supabase migrations»). Con SMS apagado no cambia nada visible; probar cuando se encienda: pedir el código y escribirlo publica el negocio.
 - ContrataCR Pro en PC: el menú de la izquierda ya no tiene desplegables. Muestra solo los grupos (Clientes y ventas, Trabajo…); al tocar uno se abre su pantalla con todas sus secciones. Estando dentro de una sección, el menú muestra las secciones de ese grupo para pasar de una a otra.
+## 2026-12-12 · Tarjetas de resultados en PC como Yelp
+Solo computadora (1024 px o más). En el teléfono las tarjetas quedan igual que antes.
+- Profesionales (`/buscar`, `/servicios/...`) y negocios (`/restaurantes` y las demás secciones): la tarjeta lleva a la izquierda **una foto cuadrada** con bordes redondeados (unos 170 px de 1024 a 1279 y 208 px desde 1280). Si hay varias fotos, tiene la flecha «›» (y «‹» después de avanzar) y el contador «2/5». Las flechas no abren el perfil. Tocar la foto sí lo abre.
+- Sin fotos reales no hay cuadro de foto: queda el avatar o logo junto al nombre, como antes. Si el negocio no tiene fotos propias, la «Vista de la calle» ya no sale en PC y en su lugar va el monograma.
+- A la derecha, en este orden:
+  1. El nombre, más grande (18 px), con el sello de verificado pegado a la última palabra.
+  2. Las estrellas con el promedio y «(N reseñas)», solo si tiene reseñas.
+  3. Zona con el pin, y Abierto/Cerrado o «Atiende ahora» si hay horario.
+  4. El precio («Consultar precio» o el monto) en la línea de abajo; ya no flota junto al nombre.
+  5. En negocios, una reseña entre comillas. Si es larga, se corta en una palabra completa y sigue «más», que abre las reseñas del negocio.
+  6. Hasta 4 fotos pequeñas. La última dice «Ver portafolio» (profesionales) o «Ver fotos» (negocios) sobre fondo oscuro, solo si hay más fotos.
+  7. Abajo, a la izquierda, las categorías como píldoras. A la derecha, el botón a tamaño normal: «Solicitar cotización» (y «Llamar» al lado si lo tiene), o WhatsApp/Llamar + «Cómo llegar» o «Reservar» en negocios.
+- Quitado en PC: la columna derecha con la raya vertical y el botón grande flotando en el medio; la foto grande de trabajo debajo del nombre; el precio arriba a la derecha del nombre; los servicios en texto gris debajo del nombre (ahora son píldoras abajo).
+- Profesionales: no hay fragmento de reseña porque la búsqueda no trae el texto de las reseñas. Se muestra solo cuando el dato exista.
+- Revisar: 1024, 1280 y 1440 px con el mapa abierto, y que el nombre no se corte (sin «…»). En 390 px, comparar con el teléfono de antes: debe verse igual.
+- Portada «Mejor calificados»: ya no es una cinta que avanza sola. Son los 10 primeros en una fila con flechas «‹ ›» junto al título (deslizar en el teléfono). Sin «Ver más» (llevaba a Categorías, no a una lista de mejor calificados). Los nombres ya no se cortan.

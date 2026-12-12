@@ -1,6 +1,7 @@
 import { Star } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
+import { ScrollRow } from "@/components/landing/scroll-row";
 import { searchProfessionals } from "@/lib/queries/professionals";
 import { loadTopPlaces } from "@/components/directory/app-home-data";
 import { cleanCache } from "@/lib/edge-cache/clean-cache";
@@ -12,7 +13,7 @@ import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 type Item = { key: string; kind: "pro" | "place"; group: string; href: string; name: string; photo: string; avg: number; count: number; category: string; area: string };
 
 const SECTIONS = ["restaurantes", "cafes", "farmacias", "supermercados", "belleza", "talleres"];
-const MAX_ITEMS = 20;
+const MAX_ITEMS = 10;
 const MAX_PER_GROUP = 2;
 
 /** Best rated first: the average pulled toward 4.0 as if it had five more reviews, ties to more reviews. */
@@ -58,7 +59,7 @@ const loadBestRated = cleanCache(
     const three = pick(proItems, placeItems, 4.5, 3);
     return three.length >= 8 ? three : pick(proItems, placeItems, 4.5, 1);
   },
-  ["home-best-rated-v2"],
+  ["home-best-rated-v3"],
   { revalidate: 1800, tags: ["public-professionals"] },
 );
 
@@ -72,32 +73,29 @@ export async function HomeBestRated() {
   const t = await getTranslations("landing.bestRated");
   const items = await loadBestRated(locale).catch(() => [] as Item[]);
   if (items.length < 4) return null;
-  const set = (dup: boolean) => items.map((i) => (
-    <li key={i.key} className="best-rated-card-wrap" aria-hidden={dup || undefined}>
-      <Link href={i.href} prefetch={false} tabIndex={dup ? -1 : undefined} data-home-best-rated-item className="best-rated-card">
-        {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
-        <img src={i.photo} alt="" width={176} height={176} loading="eager" decoding="async" draggable={false} className="best-rated-photo" />
-        <span className="flex flex-1 flex-col gap-0.5 p-2.5">
-          <span className="best-rated-name">{i.name}</span>
-          <span className="flex flex-wrap items-center gap-1 text-[12px]">
-            <Star className="h-3.5 w-3.5 fill-[#f59e0b] text-[#f59e0b]" aria-hidden />
-            <span className="font-bold text-[#162543]">{i.avg.toFixed(1)}</span>
-            <span className="text-[#6b7a8f]">({i.count} {t(i.count === 1 ? "review" : "reviews")})</span>
-          </span>
-          <span className="text-[11.5px] leading-snug text-[#6b7a8f]">{[i.category, i.area].filter(Boolean).join(" · ")}</span>
-        </span>
-      </Link>
-    </li>
-  ));
+  const tRow = await getTranslations("landing.topRated");
+  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <div className="mb-3 flex items-baseline justify-between gap-3 px-4 sm:px-6">
-        <h2 className="text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>
-        <Link href="/servicios" prefetch={false} className="shrink-0 text-sm font-bold text-[#0f7fa3]">{t("seeMore")}</Link>
-      </div>
-      <div className="best-rated-marquee">
-        <ul className="best-rated-track">{set(false)}{set(true)}</ul>
-      </div>
+      <ScrollRow title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+        {items.map((i) => (
+          <li key={i.key} className="w-[168px] shrink-0 snap-start sm:w-[190px]">
+            <Link href={i.href} prefetch={false} data-home-best-rated-item className="best-rated-card">
+              {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
+              <img src={i.photo} alt="" width={176} height={176} loading="eager" decoding="async" draggable={false} className="best-rated-photo" />
+              <span className="flex flex-1 flex-col gap-0.5 p-2.5">
+                <span className="break-words text-[14px] font-extrabold leading-tight text-[#162543]">{i.name}</span>
+                <span className="flex flex-wrap items-center gap-1 text-[12px]">
+                  <Star className="h-3.5 w-3.5 fill-[#f59e0b] text-[#f59e0b]" aria-hidden />
+                  <span className="font-bold text-[#162543]">{i.avg.toFixed(1)}</span>
+                  <span className="text-[#6b7a8f]">({i.count} {t(i.count === 1 ? "review" : "reviews")})</span>
+                </span>
+                <span className="text-[11.5px] leading-snug text-[#6b7a8f]">{[i.category, i.area].filter(Boolean).join(" · ")}</span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ScrollRow>
     </section>
   );
 }
