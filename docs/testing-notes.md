@@ -1988,3 +1988,4 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Menú «Categorías ▾» en PC: el título del grupo (p. ej. «Belleza») va sin ícono, como Yelp; antes repetía el ícono de la primera fila.
 - Portada «Mejor calificados»: si hay menos de 8 cuentas con 3+ reseñas, también entran las de 1+ reseña con 4.5 o más (ordenadas con más reseñas primero). Antes la sección no salía porque solo 3 cuentas en prod y 2 en test tenían 3+ reseñas. Necesita al menos 4 cuentas con foto real para mostrarse.
 - Foto de «Farmacias» (portada y en todo el app): antes era una papelería; ahora estantes de farmacia con medicamentos.
+- Mi panel en PC: sin botón «Salir» dentro del panel (está en el menú de la cuenta, arriba). En el teléfono sigue centrado bajo la lista, ya sin rojo al pasar el dedo/puntero.
