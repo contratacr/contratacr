@@ -1136,7 +1136,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       document.documentElement.classList.add("ccr-menu-sin-cierre");
       if (esperandoPantalla.current) window.clearTimeout(esperandoPantalla.current);
       // Por si la navegación no llega: a los 4 s se cierra igual.
-      esperandoPantalla.current = window.setTimeout(() => { setMobileOpen(false); esperandoPantalla.current = null; }, 4000);
+      esperandoPantalla.current = window.setTimeout(() => { setMobileOpen(false); esperandoPantalla.current = null; window.setTimeout(() => document.documentElement.classList.remove("ccr-menu-sin-cierre"), 600); }, 4000);
       return;
     }
     if (destino) document.documentElement.classList.add("ccr-menu-sin-cierre");
@@ -1149,8 +1149,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     window.clearTimeout(esperandoPantalla.current);
     esperandoPantalla.current = null;
     setMobileOpen(false);
-    const id = window.setTimeout(() => document.documentElement.classList.remove("ccr-menu-sin-cierre"), 600);
-    return () => window.clearTimeout(id);
+    // Not cleared on cleanup: a quick second navigation (or the navbar unmounting) must not leave the class behind.
+    window.setTimeout(() => document.documentElement.classList.remove("ccr-menu-sin-cierre"), 600);
   }, [pathname]);
 
   const irAlInicio = useCallback((event: React.MouseEvent<HTMLAnchorElement>) => {
@@ -1278,6 +1278,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       setAltoSobreCabecera(Math.max(0, Math.round(fila.getBoundingClientRect().top - noticeHeight)));
     }
     setMobileHelpOpen(false);
+    // Opening always slides in from the right (owner, reported several times through 2026-12-12): «sin cierre» (no closing
+    // animation after a menu link) stayed on <html> when the navbar was remounted by the new page, or its timer was
+    // cleared, and every later opening then had no slide, only the options appearing one by one from top to bottom.
+    document.documentElement.classList.remove("ccr-menu-sin-cierre");
     setMobileOpen(true);
   }, []);
 
