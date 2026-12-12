@@ -1979,3 +1979,5 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - En test, la auditoría de acciones se recorta sola: solo guarda 7 días, todos los días a las 3:23 am (tarea `test-audit-prune` de pg_cron, solo en la base de test).
 - Probar: Actions › Database size guard › Run workflow › test → debe decir ~440 MB de 500 MB y pasar en verde.
 - Además se vació `dir_place_history` en test (107 MB, todo generado por importaciones). Base en 330 MB de 500. La protección contra borrado sigue activa; solo la tarea diaria `test-dir-history-prune` (3:33 am, pg_cron, solo test) la quita unos segundos para borrar lo de más de 7 días.
+- Eventos de uso (`interaction_events`) de más de 14 días borrados en test; base en 314 MB.
+- Vigilante `test-size-watchdog` (pg_cron, solo test, cada hora al minuto 7): si la base pasa de 420 MB vacía `user_action_audit` y `dir_place_history` (con su protección quitada solo durante el vaciado). Debajo de 420 MB no hace nada.
