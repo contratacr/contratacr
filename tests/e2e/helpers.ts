@@ -593,7 +593,8 @@ export function proSpace(page: Page) {
 
 /** Title of the open section or group screen: Mi panel's header at this width. */
 export function proSpaceTitle(page: Page) {
-  return page.locator("[data-panel-section-title]").filter({ visible: true });
+  // On phones the site's top bar can take over the section header (title + «←»): `[data-ccr-section-title]`.
+  return page.locator("[data-panel-section-title], [data-ccr-section-title]").filter({ visible: true }).first();
 }
 
 /** A button of the business hub (`[data-pro-tools]`), avoiding the desktop side menu twin. */
@@ -603,7 +604,7 @@ export function proHubButton(page: Page, name: string) {
 
 /** Mi panel's «←» of a section (phones and tablets). */
 function panelBack(page: Page) {
-  return page.locator('[data-native-back="dashboard-section"]').filter({ visible: true });
+  return page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({ visible: true }).first();
 }
 
 /** Opens the screen with every business group the way a person does: Herramientas › «Administrar mi negocio». */

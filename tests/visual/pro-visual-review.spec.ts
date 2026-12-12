@@ -53,7 +53,7 @@ function publicScreens(): Screen[] {
   ];
 }
 function screens(): Screen[] {
-  const list: Screen[] = [{ id: "pro-inicio", account: "owner", path: "/dashboard/pro", note: "Inicio de Pro" }];
+  const list: Screen[] = [{ id: "pro-inicio", account: "owner", path: "/dashboard/pro", note: "Mi panel › Administrar mi negocio (grupos)" }];
   const seen = new Set<string>();
   for (const g of proHubGroups(false, true, null)) for (const i of g.items) {
     if (!i.tab) continue;

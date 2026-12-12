@@ -144,6 +144,8 @@ export function proDashboardPath(value:unknown):string|null{
  if(typeof value!=='string'||value.length>12000||!value.startsWith('/')||value.startsWith('//')||value.includes('\\'))return null;
  try{const url=new URL(value,window.location.origin);if(url.origin!==window.location.origin||!/^\/(?:es\/|en\/)?dashboard\/(?:profesional|pro)$/.test(url.pathname)&&!proJobRoute(url.pathname)||url.username||url.password)return null;return url.pathname+url.search;}catch{return null;}
 }
+/** Asks the open editors (unsaved changes) before Mi panel's «←» leaves a business section; false when one blocks. */
+export function proMayLeave(path:string){return permitPath(path);}
 export function currentProPath(){return window.location.pathname+window.location.search;}
 function crossesPath(target:string){return documentKey(new URL(target,window.location.origin).pathname)!==documentKey(window.location.pathname);}
 export function pushProPath(path:string){

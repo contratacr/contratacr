@@ -38,12 +38,12 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
     await page.setViewportSize(size);
     await gotoOK(page,(language==='en'?'/en':'')+'/dashboard/pro?tab=pro_tasks');
     // Owner 2026-12-12: the section opens inside Mi panel (its header and menu); no Pro chrome or Pro bar at any width.
-    const title=page.locator('[data-panel-section-title]').filter({visible:true});await expect(title).toHaveText(language==='en'?'Tasks':'Tareas',{timeout:60000});
+    const title=page.locator('[data-panel-section-title], [data-ccr-section-title]').filter({visible:true}).first();await expect(title).toHaveText(language==='en'?'Tasks':'Tareas',{timeout:60000});
     await expectNoHorizontalOverflow(page);
     await expect(page.locator('[data-independent-pro], [data-pro-tab-bar], [data-pro-space-back]')).toHaveCount(0);
     if(size.width<1024){
      const middle=(b:{y:number;height:number}|null)=>b!.y+b!.height/2;
-     const back=page.locator('[data-native-back="dashboard-section"]').filter({visible:true});await expect(back).toBeVisible();
+     const back=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();await expect(back).toBeVisible();
      expect(Math.abs(middle(await back.boundingBox())-middle(await title.boundingBox()))).toBeLessThan(12);
     }else await expect(page.getByRole('navigation',{name:language==='en'?'Business navigation':'Navegación del negocio',exact:true})).toBeVisible();
    }

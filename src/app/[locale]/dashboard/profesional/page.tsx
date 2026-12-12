@@ -6,7 +6,7 @@ import {BusinessDashboardEntry} from "@/components/directory/business-dashboard-
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import dynamic from "next/dynamic";
 import { reconnectingImport } from "@/lib/reconnecting-import";
-import {backPro,navigatePro,proUp,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
+import {backPro,navigatePro,proMayLeave,proUp,pushProPath,replaceProPath,setProNavigationAccount} from "@/lib/pro/navigation";
 import {PanelProGroupRows,ProSideNav} from "@/components/pro/pro-panel-nav";
 import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
@@ -2424,6 +2424,8 @@ export default function DashboardPage() {
                         if (proPanelTab) {
                           // «Citas» is a first-level section (owner 2026-12-12): its «←» goes to the panel list, as before.
                           const group = activeTab === "pro_agenda" ? null : panelProGroup(locale === "en", null, activeTab, searchParams);
+                          // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
+                          if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : { tab: "home" })}`)) return;
                           // A step open inside the section (a customer, a quote, a filter…) closes first.
                           const step = [...searchParams.keys()].some((key) => !["tab", "mode", "empresa", "pestana"].includes(key));
                           if (step && backPro()) return;
