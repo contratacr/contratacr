@@ -28,9 +28,11 @@ test("signed-out mobile drawer keeps language left and social links right on whi
   const social = footer.getByTestId("mobile-menu-social-links");
   await expect(social.getByRole("link")).toHaveCount(3);
   await expect(footer.getByRole("button", { name: "English" })).toBeVisible();
+  // 2026-12-11 («Menú en una sola pantalla»): the account-actions wrapper is `display: contents` so English, the social
+  // links and «Salir» share one line; it has no box of its own (an all-zero rect), so measure the English button itself.
   const geometry = await footer.evaluate(element => {
     const nav = element.querySelector("nav")!;
-    const actions = element.querySelector("[data-mobile-menu-account-actions]")!.getBoundingClientRect();
+    const actions = element.querySelector("[data-mobile-menu-account-actions] button")!.getBoundingClientRect();
     const social = nav.getBoundingClientRect();
     return { background: getComputedStyle(element).backgroundColor,
       socialLeft: social.left, actionRight: actions.right,
@@ -41,7 +43,8 @@ test("signed-out mobile drawer keeps language left and social links right on whi
   expect(geometry.socialLeft).toBeGreaterThanOrEqual(geometry.actionRight);
   expect(geometry.centerDifference).toBeLessThan(1);
   await expect(social.getByText("Síganos", { exact: true })).toHaveCount(0);
-  expect(geometry.overflow).toBe(false);
+  // Measured again until the menu's opening motion has settled (a frame mid-animation can be a pixel wider).
+  await expect.poll(() => footer.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(false);
   await footer.screenshot({ path: test.info().outputPath("menu-compacto-blanco.png") });
 });
 

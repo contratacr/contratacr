@@ -92,7 +92,8 @@ test("mobile search text aligns across both fields and all four search surfaces"
     // Directory on (testing notes §2): the search screen is a map with the floating search card («Accesos rápidos»)
     // instead of the header; its service button opens the same search sheet.
     const directoryEntry = page.getByRole("navigation", { name: /Accesos rápidos|Quick links/i }).getByRole("button", { name: /Profesionales|Professionals/i }).filter({ visible: true }).first();
-    const entry = path.includes("buscar") && directory ? directoryEntry : path.includes("buscar") ? page.locator("header").getByRole("button", { name: /What service are you looking for|Qué servicio está buscando|Services, restaurants, pharmacies|Servicios, restaurantes, farmacias/i }).filter({ visible: true }).first() : page.locator(".ccr-marketplace-sticky input").filter({ visible: true }).first();
+    // 2026-12-11: the header search button is named «¿Qué necesita hoy?» / «What do you need today?» (directory off).
+    const entry = path.includes("buscar") && directory ? directoryEntry : path.includes("buscar") ? page.locator("header").getByRole("button", { name: /Qué necesita hoy|What do you need today|What service are you looking for|Qué servicio está buscando|Services, restaurants, pharmacies|Servicios, restaurantes, farmacias/i }).filter({ visible: true }).first() : page.locator(".ccr-marketplace-sticky input").filter({ visible: true }).first();
     await expect(entry).toBeVisible();
     await entry.click();
     const sheet = page.locator(".ccr-native-search-panel, .ccr-hoja-buscador").filter({ visible: true });
@@ -170,15 +171,30 @@ test("all navbar title variants keep the same typography at every breakpoint", a
     }
   }
   expect(await page.evaluate(() => (window as unknown as {backClicks:number}).backClicks)).toBe(4);
+  // 2026-12-10/11 («Filtros estilo Yelp», «Computadora igual que el teléfono: filtros y nombres»): the «Idioma» pill and its
+  // «Idioma de atención» dialog are gone. Phones open one «Filtros» sheet; computers show an always-open «Filtros» sidebar.
+  // Both titles share one typography (18px extrabold, search-filters.tsx / result-chips.tsx FiltersSidebar), on one line.
+  // The language filter is now a group of that panel; it only renders when the results offer languages, so the check
+  // anchors on «Ordenar por», which every panel has.
+  const filterTitle = (title: import("playwright/test").Locator) => title.evaluate(el => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight, oneLine: el.getBoundingClientRect().height < parseFloat(getComputedStyle(el).fontSize) * 2 }));
   for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
     await gotoOK(page, "/buscar");
     await waitForInteractivePage(page);
-    await page.getByRole("button", { name: "Idioma", exact: true }).filter({ visible: true }).click();
-    const filter = page.getByRole("dialog", { name: "Idioma de atención", exact: true });
-    await expect(filter).toBeVisible();
-    expect(await filter.locator("h2").evaluate(el => ({ size: getComputedStyle(el).fontSize, weight: getComputedStyle(el).fontWeight, line: getComputedStyle(el).lineHeight }))).toEqual({ size: "19px", weight: "800", line: "24px" });
-    await filter.getByRole("button", { name: "Cerrar", exact: true }).click();
-    await expect(filter).toBeHidden();
+    if (width < 1024) {
+      await page.getByRole("button", { name: "Filtros", exact: true }).filter({ visible: true }).click();
+      const panel = page.locator("[data-filters-panel]");
+      await expect(panel).toBeVisible();
+      const title = panel.locator("h2", { hasText: /^Filtros$/ });
+      expect(await filterTitle(title)).toEqual({ size: "18px", weight: "800", oneLine: true });
+      await expect(panel.locator('[data-filter-group="sort"]')).toHaveAttribute("aria-label", "Ordenar por");
+      await panel.locator("[data-filters-close]").click();
+      await expect(panel).toBeHidden();
+    } else {
+      const sidebar = page.locator("[data-filters-sidebar]").filter({ visible: true });
+      await expect(sidebar).toBeVisible();
+      expect(await filterTitle(sidebar.locator("h2", { hasText: /^Filtros$/ }))).toEqual({ size: "18px", weight: "800", oneLine: true });
+      await expect(sidebar.locator('[data-filter-group="sort"]')).toHaveAttribute("aria-label", "Ordenar por");
+    }
   }
 });

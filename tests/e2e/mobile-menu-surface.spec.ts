@@ -23,7 +23,10 @@ for (const native of [false, true]) {
     await expect.poll(async()=>Math.round((await menu.boundingBox())!.x)).toBe(0);
     // The download notice must not leave a 76px empty band in the menu.
     expect(await header.evaluate(el=>parseFloat(getComputedStyle(el).paddingTop))).toBeLessThan(20);
-    await expect(menu.getByRole('button',{name:'Buscar servicios',exact:true})).toBeVisible();
+    // 2026-12-11 («Menú: Categorías primero»): «Buscar servicios» left the menu; «Categorías» (link to /servicios) is the first row.
+    await expect(menu.getByRole('button',{name:'Buscar servicios',exact:true})).toHaveCount(0);
+    const categories=menu.getByRole('navigation').first().getByRole('link').first();
+    await expect(categories).toHaveText('Categorías');await expect(categories).toHaveAttribute('href','/servicios');
     await menu.getByRole('button',{name:'Ayuda y soporte'}).click();
     const top=(await header.boundingBox())!.y;
     await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
@@ -54,12 +57,16 @@ for (const native of [false, true]) {
     await menu.getByRole('button',{name:'Cerrar menú'}).click();
     await expect(menu).toBeHidden();
     if(showsDownloadBanner)await expect(banner).toBeVisible();
-    await button.click();
-    await menu.getByRole('button',{name:'Buscar servicios',exact:true}).click();
-    await expect(menu).toBeHidden();
-    await expect(page.locator('.ccr-native-search-panel')).toBeVisible();
+    // 2026-12-11: the search sheet is opened from the page's own search field («¿Qué necesita?» on the home), not from the menu.
+    await expect(async()=>{await page.getByRole('combobox',{name:'¿Qué necesita?',exact:true}).filter({visible:true}).first().click();await expect(page.locator('.ccr-native-search-panel')).toBeVisible({timeout:1500});}).toPass({timeout:15000});
     await expect(page.locator('.ccr-native-search-panel input').first()).toBeFocused();
     await page.locator('.ccr-native-search-panel').getByRole('button',{name:'Volver',exact:true}).click();
+    await expect(page.locator('.ccr-native-search-panel')).toBeHidden();
+    // «Categorías» closes the menu and opens the categories page.
+    await button.click();
+    await menu.getByRole('link',{name:'Categorías',exact:true}).click();
+    await expect(menu).toBeHidden();
+    await expect(page).toHaveURL(/\/servicios(?:\?|$)/);
     if(process.env.MENU_EVIDENCE_DIR){await button.click();await expect.poll(async()=>Math.round((await menu.boundingBox())!.x)).toBe(0);await page.screenshot({path:`${process.env.MENU_EVIDENCE_DIR}/${test.info().project.name}-${native?'native':'web'}.png`});await footer.screenshot({path:`${process.env.MENU_EVIDENCE_DIR}/${test.info().project.name}-${native?'native':'web'}-footer.png`});}
   });
 }
@@ -84,23 +91,26 @@ for (const native of [false, true]) {
       const actions=footer.locator('[data-mobile-menu-account-actions]');
       const social=footer.getByTestId('mobile-menu-social-links');
       await expect(actions.getByRole('button',{name:'English',exact:true})).toBeVisible();
-      await expect(actions.getByRole('button',{name:'Cerrar sesión',exact:true})).toBeVisible();
+      // 2026-12-11 («Menú en una sola pantalla», «Salir sin rojo»): the sign-out button is «Salir», as in Mi panel.
+      await expect(actions.getByRole('button',{name:'Salir',exact:true})).toBeVisible();
       await expect(social).toHaveAccessibleName('Síganos');
       await expect(social.getByText('Síganos',{exact:true})).toHaveCount(0);
+      // 2026-12-11 («Menú en una sola pantalla»): English, the social links and «Salir» share ONE line at the bottom, in that
+      // order (the account-actions wrapper is `display: contents`). Replaces «social links centred below the actions».
       const geometry=await footer.evaluate(el=>{
-        const actions=el.querySelector('[data-mobile-menu-account-actions]')!;
-        const social=el.querySelector('nav')!;
-        const links=[...social.querySelectorAll('a')].map(a=>a.getBoundingClientRect());
-        const rect=el.getBoundingClientRect();
+        const [language,signOut]=[...el.querySelectorAll('[data-mobile-menu-account-actions] button')].map(b=>b.getBoundingClientRect());
+        const social=el.querySelector('nav')!.getBoundingClientRect();
+        const links=[...el.querySelectorAll('nav a')].map(a=>a.getBoundingClientRect());
+        const middle=(r:DOMRect)=>r.top+r.height/2;
         return {background:getComputedStyle(el).backgroundColor,border:getComputedStyle(el).borderTopWidth,overflow:el.scrollWidth>el.clientWidth,
-          socialTop:social.getBoundingClientRect().top,actionsBottom:actions.getBoundingClientRect().bottom,
-          center:(links[0].left+links[links.length-1].right)/2,expectedCenter:(rect.left+rect.right)/2,
+          sameLine:Math.max(Math.abs(middle(language)-middle(social)),Math.abs(middle(signOut)-middle(social))),
+          order:language.right<=social.left && social.right<=signOut.left,
           bottom:links[links.length-1].bottom,viewport:innerHeight,
           targets:[...el.querySelectorAll('a,button')].map(a=>({width:a.getBoundingClientRect().width,height:a.getBoundingClientRect().height}))};
       });
       expect(geometry.background).toBe('rgb(255, 255, 255)');expect(geometry.border).toBe('0px');
-      expect(geometry.overflow).toBe(false);expect(geometry.socialTop).toBeGreaterThan(geometry.actionsBottom);
-      expect(Math.abs(geometry.center-geometry.expectedCenter)).toBeLessThan(1);
+      expect(geometry.overflow).toBe(false);
+      expect(geometry.sameLine).toBeLessThan(1);expect(geometry.order).toBe(true);
       expect(geometry.bottom).toBeLessThanOrEqual(geometry.viewport-16);
       for(const target of geometry.targets){expect(Math.round(target.width)).toBeGreaterThanOrEqual(44);expect(Math.round(target.height)).toBeGreaterThanOrEqual(44);}
       if(process.env.MENU_EVIDENCE_DIR) {
@@ -115,7 +125,7 @@ for (const native of [false, true]) {
       await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
       const smallLast=await social.getByRole('link',{name:'TikTok',exact:true}).boundingBox();
       expect(smallLast!.y+smallLast!.height).toBeLessThanOrEqual(552);
-      expect(await footer.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
+      await expect.poll(()=>footer.evaluate(el=>el.scrollWidth>el.clientWidth)).toBe(false);
       await actions.getByRole('button',{name:'English',exact:true}).click();
       await expect(page).toHaveURL(/\/en(?:\/|$)/);
       await waitForInteractivePage(page);

@@ -176,7 +176,8 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
 
   test("las secciones de abajo de la portada se ven al bajar", async ({ page }) => {
     await gotoOK(page, "/");
-    const titulo = /Encuentre servicios cerca de usted|Find services near you/;
+    // 2026-12-10: the area section is titled «Busque por zona» / «Search by area» (was «Encuentre servicios cerca de usted»).
+    const titulo = /Busque por zona|Search by area/;
     const zona = page.locator("h2", { hasText: titulo });
     await zona.scrollIntoViewIfNeeded();
     await expect.poll(() => zona.evaluate((e) => Number(getComputedStyle(e.closest("section") ?? e).opacity))).toBe(1);
@@ -239,11 +240,13 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await comoApp(page);
     await gotoOK(page, "/");
     await waitForInteractivePage(page);
-    await page.getByRole("button", { name: /Abrir men[uú]/i }).filter({ visible: true }).first().click();
-    // The menu entry is "Buscar servicios" (owner 2026-12-02; it was "Buscar" since 9aa52e6c).
-    await page.locator(".ccr-menu-completo").getByRole("button", { name: /^Buscar servicios$/ }).click();
+    // 2026-12-11 («Menú: Categorías primero»): the menu no longer has «Buscar servicios»; on the phone the home
+    // search field («¿Qué necesita?») opens the same full-screen search sheet (landing-hero.tsx abrirBuscadorCompleto).
     const panel = page.locator(".ccr-native-search-panel");
-    await expect(panel).toBeVisible();
+    await expect(async () => {
+      await page.getByRole("combobox", { name: /^¿Qué necesita\?$/ }).filter({ visible: true }).first().click();
+      await expect(panel).toBeVisible({ timeout: 1500 });
+    }).toPass({ timeout: 15000 });
     const medida = await page.evaluate(() => {
       const r = document.documentElement;
       r.style.setProperty("--app-visual-viewport-height", "476px");
@@ -285,8 +288,9 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
       };
       requestAnimationFrame(f);
     });
-    // "Servicios" is a plain link to /servicios in both modes (with the directory on the middleware moves it to /categorias).
-    await menu.getByRole("link", { name: /^Servicios$/ }).click();
+    // 2026-12-11 («Menú: Categorías primero»): the first row is «Categorías», a plain link to /servicios (with the
+    // directory on the middleware may move it to /categorias).
+    await menu.getByRole("link", { name: /^Categorías$/ }).click();
     await expect(page).toHaveURL(/\/(servicios|categorias)/);
     expect(await page.evaluate(() => (window as unknown as { __vioInicio: boolean }).__vioInicio), "se vio el inicio antes de la sección").toBe(false);
     await expect.poll(() => menu.evaluateAll((es) => es.every((e) => getComputedStyle(e).visibility === "hidden"))).toBe(true);
