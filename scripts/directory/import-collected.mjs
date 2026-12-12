@@ -1,0 +1,497 @@
+// Importer of COLLECTED business data into the directory (owner 2026-12-12, approved with his lawyer: Google Maps, social
+// networks and the business's own website are allowed sources WITH CREDIT). Loads what the collector gathered
+// (data/<slug>.json, or the pilot's results.json: same schema) after a person reviewed the images.
+//
+// What it writes (only with --apply; dry run by default, idempotent, safe to re-run):
+//  - Photos kept in the review → dir_place_media origin 'collected' (migration 760), resized to max 1280 px and run through
+//    the same pipeline as uploads (photo-pipeline.ts: three WebP variants, no metadata), private bucket dir-place-photos
+//    (photo_store 'supabase'; the existing scripts/storage/copy-place-photos-to-r2.mjs can move them to R2 later).
+//    attribution {source:'google-maps'|'facebook'|'instagram'|'website', sourceUrl, provider, author?, collectedAt}.
+//  - One logo per place → dir_place_media kind 'logo', origin 'seed', sort 100 (an owner logo, sort 0, always wins), 256 px
+//    WebP on white in the public bucket dir-logos. Skipped when the place already has any logo row (even removed).
+//  - Phone, website and hours ONLY when the field is EMPTY, through dir_place_mutate (revision check, history, provenance
+//    with the real source id, ref = source page, observedAt = collectedAt). Only for an «alta» match.
+//  - Never touches a claimed place, a place with an active manager or a place that is not published.
+//  - To the REPORT, never to the DB: conflicting phones, «Cerrado permanentemente» (nothing is written for that place),
+//    matches that are not «alta», hours that do not parse.
+// Size guard before every batch (dir_import_size_usage(), migration 760): warns at 80 % and stops at 90 % of the
+// database (500 MB, Free plan) and of Supabase Storage (1 GB, shared by all buckets). --apply refuses to run without it.
+//
+//   node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --data <collector>/data [--review <file|dir>]
+//   node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --results <pilot>/results.json --review <pilot>/review.json
+//   … --apply                 write (otherwise: plan, image sizes and the size estimate only)
+//   … --slug <slug>           only this place · --batch 25 · --report <file.json> · --no-images (skip image encoding)
+//   … --db-limit-mb 500 --storage-limit-mb 1024
+//   … --remove --slug <slug> | --source <google-maps|facebook|instagram|website> [--apply]     (takedown of media)
+// Refuses production (kskueodxaksxvjrysouw) always, and any non-local database without --remote-ok.
+import {readFileSync,writeFileSync,existsSync,readdirSync,statSync} from 'node:fs';
+import {join,dirname,basename,resolve} from 'node:path';
+import {pathToFileURL} from 'node:url';
+import {normalizePhone} from './osm-contact.mjs';
+
+export const PROD_REF='kskueodxaksxvjrysouw';
+export const IMPORTER='import-collected';
+export const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the other directory importers use
+export const PHOTO_MAX_PX=1280,LOGO_PX=256;
+export const SOURCES=['google-maps','facebook','instagram','website'];
+const SOURCE_OF_ORIGIN={google:'google-maps',maps:'google-maps','google-maps':'google-maps',facebook:'facebook',instagram:'instagram',web:'website',website:'website'};
+const PROVIDER={'google-maps':'Google Maps',facebook:'Facebook',instagram:'Instagram',website:'Sitio web del negocio'};
+const FOOD=new Set(['restaurant','cafe_bar','food_shop']);
+const fold=t=>String(t??'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().trim();
+
+// ── Hours («sábado, De 12 a 10:30 p. m.») ──────────────────────────────────────────────────────────────────
+const DAYS={domingo:0,lunes:1,martes:2,miercoles:3,jueves:4,viernes:5,sabado:6};
+const MAX_OVERNIGHT_CLOSE=6*60;// same rule as osm-opening-hours.mjs
+const TIME=String.raw`(\d{1,2})(?::(\d{2}))?(?:\s*([ap])\.\s*m\.?)?`;
+const RANGE=new RegExp(String.raw`^de\s+${TIME}\s+a\s+${TIME}$`,'i');
+const fmt=m=>`${String(Math.floor(m/60)).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`;
+/** One Google day spec → [[open,close]] minutes (close < open = overnight, 1440 = midnight), [] closed, null unknown. */
+export function parseDaySpec(spec){
+ const s=fold(spec).replace(/\s+/g,' ').replace(/[–—]/g,'-');
+ if(s==='cerrado')return [];
+ if(/^abierto las 24 horas$/.test(s))return [[0,1440]];
+ const out=[];
+ for(const part of s.split(/\s*,\s*(?=de\s)/)){
+  const m=RANGE.exec(part.trim());if(!m)return null;
+  const [,h1,m1='0',ap1,h2,m2='0',ap2]=m;if(!ap2)return null;// the closing time always carries a. m. / p. m.
+  const to=(h,mm,ap)=>{h=Number(h);mm=Number(mm);if(h<1||h>12||mm>59)return NaN;return (h%12+(ap==='p'?12:0))*60+mm;};
+  let open=to(h1,m1,ap1??ap2);const close0=to(h2,m2,ap2);
+  if(Number.isNaN(open)||Number.isNaN(close0))return null;
+  // «De 10 a 1 p. m.» never happens in Google's text, but «De 11 a 3 p. m.» would mean 11 a. m.: an inherited p. m. that
+  // puts the opening after the closing is read as a. m.
+  if(!ap1&&open>close0&&open-12*60>=0)open-=12*60;
+  let close=close0===0?1440:close0;
+  if(open===close)return null;
+  if(close<open&&close>MAX_OVERNIGHT_CLOSE)return null;
+  out.push([open,close]);
+ }
+ return out.length&&out.length<=4?out:null;
+}
+/** Google's 7 lines → {ok:true,slots:[{weekday,opens,closes}]} (dir_place_hours shape) or {ok:false,reason}. */
+export function parseGoogleHours(lines){
+ if(!Array.isArray(lines)||!lines.length)return {ok:false,reason:'empty'};
+ const week=new Map();
+ for(const line of lines){
+  const m=/^\s*([^\s,]+)\s*,?\s*(.+)$/.exec(String(line));if(!m)return {ok:false,reason:'line'};
+  const d=DAYS[fold(m[1])];if(d===undefined)return {ok:false,reason:'day'};
+  const r=parseDaySpec(m[2]);if(r===null)return {ok:false,reason:'spec',text:String(line)};
+  week.set(d,r);
+ }
+ if(week.size!==7)return {ok:false,reason:'incomplete'};
+ const slots=[];
+ for(let d=0;d<7;d++)for(const [o,c] of week.get(d).sort((a,b)=>a[0]-b[0]))slots.push({weekday:d,opens:fmt(o),closes:fmt(c)});
+ if(!slots.length)return {ok:false,reason:'never_open'};
+ return {ok:true,slots};
+}
+
+// ── Phone ──────────────────────────────────────────────────────────────────────────────────────────────────
+/** Every phone the record found, with where it came from. */
+export function phoneCandidates(rec){
+ const out=[];const add=(raw,source,sourceUrl)=>{const n=normalizePhone(String(raw??''));if(n)out.push({phone:n,source,sourceUrl});};
+ if(rec.google?.phone)add(rec.google.phone,'google-maps',rec.google.placeUrl);
+ for(const w of rec.web??[])for(const p of w.phones??[])if(p)add(p,'website',w.finalUrl??w.url);
+ return out;
+}
+/** fill (DB empty, sources agree) · same · conflict (DB differs, or sources disagree) · none. */
+export function phoneDecision(dbPhone,candidates){
+ const distinct=[...new Set(candidates.map(c=>c.phone))];
+ if(!distinct.length)return {action:'none'};
+ const current=dbPhone?normalizePhone(String(dbPhone))??String(dbPhone):null;
+ if(current){
+  if(distinct.length===1&&distinct[0]===current)return {action:'same'};
+  return {action:'conflict',db:dbPhone,found:candidates};
+ }
+ if(distinct.length>1)return {action:'conflict',db:null,found:candidates};
+ return {action:'fill',phone:distinct[0],source:candidates[0].source,sourceUrl:candidates[0].sourceUrl};
+}
+
+// ── Review → images ────────────────────────────────────────────────────────────────────────────────────────
+const fileNo=file=>{const m=/(?:^|\/)(\d+)-[^/]*$/.exec(String(file??''));return m?String(Number(m[1])):null;};
+/**
+ * Normalizes the review formats into Map slug → {keep:Map(key→label|null), match?, note?}. Keys are file numbers ("2") or
+ * file paths. Accepts the pilot's review.json ({slug:{keep:{"2":"exterior"},drop,match?,note?}}) and the collector's
+ * batch-NNN.decisions.json ({batch,places:{slug:{keep:[file],drop:[file]}}}).
+ */
+export function reviewIndex(...docs){
+ const idx=new Map();
+ for(const doc of docs){
+  if(!doc||typeof doc!=='object')continue;
+  const places=doc.places&&typeof doc.places==='object'&&!Array.isArray(doc.places)?doc.places:doc;
+  for(const [slug,v] of Object.entries(places)){
+   if(!v||typeof v!=='object'||!('keep' in v))continue;
+   const keep=new Map();
+   if(Array.isArray(v.keep))for(const f of v.keep)keep.set(String(f),null);
+   else for(const [k,label] of Object.entries(v.keep??{}))keep.set(String(Number(k)),label??null);
+   idx.set(slug,{keep,match:v.match??null,note:v.note??null});
+  }
+ }
+ return idx;
+}
+/** Category of a photo (dir_place_media.category, migration 547) from the review label or the collector kind. */
+export function categoryOf(label,kind,vertical){
+ const l=fold(label??kind);
+ if(/^menu/.test(l))return FOOD.has(vertical)?'menu':'other';
+ if(/^(comida|food|bebida)/.test(l))return 'food';
+ if(/^interior/.test(l))return 'interior';
+ if(/^(exterior|entrada|fachada|rotulo)/.test(l))return 'exterior';
+ if(/^(producto|other)/.test(l))return 'other';
+ return null;
+}
+const isLogo=(label,kind)=>fold(label??kind)==='logo';
+const LOGO_PRIORITY={website:0,'google-maps':1,facebook:2,instagram:3};
+/** Every image entry of a record (google.kept, web[].kept, social[].kept) that the review keeps, normalized. */
+export function keptImages(rec,review){
+ if(!review)return [];
+ const all=[...(rec.google?.kept??[]),...(rec.web??[]).flatMap(w=>w.kept??[]),...(rec.social??[]).flatMap(s=>s.kept??[])];
+ const seen=new Set(),photos=[],logos=[];
+ for(const k of all){
+  if(!k?.file||seen.has(k.file))continue;seen.add(k.file);
+  const no=fileNo(k.file),hit=review.keep.has(k.file)?k.file:no!==null&&review.keep.has(no)?no:null;
+  if(hit===null)continue;
+  const source=SOURCE_OF_ORIGIN[fold(k.origin)];if(!source)continue;
+  const sourceUrl=/^https:\/\//.test(k.sourceUrl??'')?k.sourceUrl:null;if(!sourceUrl)continue;// credit needs an https page
+  const label=review.keep.get(hit)??k.kind;
+  const img={file:k.file,source,sourceUrl,author:k.author??null,label,no:no===null?null:Number(no)};
+  if(isLogo(label,k.kind))logos.push({...img,kind:'logo'});else photos.push({...img,kind:'photo',category:categoryOf(label,k.kind,rec.vertical)});
+ }
+ logos.sort((a,b)=>(LOGO_PRIORITY[a.source]-LOGO_PRIORITY[b.source])||((a.no??99)-(b.no??99)));
+ return [...photos,...logos.slice(0,1)];
+}
+
+// ── Plan per place ─────────────────────────────────────────────────────────────────────────────────────────
+const isSocial=u=>/(^|\.)(facebook\.com|fb\.com|instagram\.com|tiktok\.com|wa\.me|whatsapp\.com|linktr\.ee|x\.com|twitter\.com)$/i.test((()=>{try{return new URL(u).hostname;}catch{return '';}})());
+export function websiteOf(rec){
+ const w=rec.google?.website;if(!w||rec.google?.websiteIsSocial||isSocial(w))return null;
+ try{const u=new URL(w);if(!/^https?:$/.test(u.protocol))return null;return u.href;}catch{return null;}
+}
+const closedStatus=rec=>/cerrado permanentemente/i.test(rec.google?.status??'')||/cerrado permanentemente/i.test(rec.review?.note??'');
+/**
+ * Decides what to do with one record. `live` = current DB state {place, managers, hoursCount, logoRows, mediaIds} or null.
+ * Returns {skip?, report:[...], fields:{phone?,website?,hours?}, images:[...]}.
+ */
+export function planPlace(rec,live,review){
+ const report=[],out={slug:rec.slug,report,fields:{},images:[]};
+ const note=(type,extra={})=>report.push({type,slug:rec.slug,name:rec.name,...extra});
+ if(!live?.place){out.skip='not-found';note('no-existe');return out;}
+ const p=live.place;
+ if(p.status!=='published'){out.skip='not-published';return out;}
+ if(p.claim_status!=='unclaimed'||live.managers>0||!['imported','unverified'].includes(p.verification_level)){out.skip='claimed';return out;}
+ if(closedStatus(rec)){out.skip='closed';note('cerrado-permanentemente',{placeUrl:rec.google?.placeUrl??null});return out;}
+ const conf=fold(review?.match??rec.match?.confidence);
+ const alta=conf==='alta';
+ if(!alta)note('coincidencia-no-alta',{confidence:review?.match??rec.match?.confidence??null});
+ if(alta){
+  const collectedAt=rec.collectedAt??null;
+  const ph=phoneDecision(p.phone,phoneCandidates(rec));
+  if(ph.action==='fill')out.fields.phone={value:ph.phone,source:ph.source,ref:ph.sourceUrl,observedAt:collectedAt};
+  if(ph.action==='conflict')note('telefono-en-conflicto',{db:ph.db,found:ph.found});
+  const web=websiteOf(rec);
+  if(web&&!p.website)out.fields.website={value:web,source:'google-maps',ref:rec.google.placeUrl,observedAt:collectedAt};
+  if(rec.google?.hours?.length&&live.hoursCount===0){
+   const h=parseGoogleHours(rec.google.hours);
+   if(h.ok)out.fields.hours={value:h.slots,source:'google-maps',ref:rec.google.placeUrl,observedAt:collectedAt};
+   else note('horario-no-legible',{reason:h.reason,text:h.text??rec.google.hours});
+  }
+ }
+ for(const img of keptImages(rec,review)){
+  if(img.kind==='logo'&&live.logoRows>0)continue;
+  out.images.push({...img,collectedAt:rec.collectedAt??null});
+ }
+ return out;
+}
+
+// ── Size guard ─────────────────────────────────────────────────────────────────────────────────────────────
+export const MB=1024*1024;
+/** usage {dbBytes,storageBytes}, limits {dbMb,storageMb}, projected extra {db,storage} bytes → {level:'ok'|'warn'|'abort',lines}. */
+export function sizeGuard(usage,limits,projected={db:0,storage:0}){
+ const rows=[['base de datos',usage.dbBytes,projected.db,limits.dbMb],['almacenamiento',usage.storageBytes,projected.storage,limits.storageMb]];
+ let level='ok';const lines=[];
+ for(const [name,now,extra,limitMb] of rows){
+  const limit=limitMb*MB,pctNow=100*now/limit,pctAfter=100*(now+extra)/limit;
+  const l=pctNow>=90||pctAfter>=90?'abort':pctNow>=80||pctAfter>=80?'warn':'ok';
+  if(l==='abort'||(l==='warn'&&level==='ok'))level=l;
+  lines.push(`${name}: ${(now/MB).toFixed(1)} MB de ${limitMb} MB (${pctNow.toFixed(1)} %), tras el lote ${pctAfter.toFixed(1)} %${l==='ok'?'':l==='warn'?' · AVISO ≥80 %':' · DETENIDO ≥90 %'}`);
+ }
+ return {level,lines};
+}
+/**
+ * Rough DB cost (bytes, before TOAST compression: an upper bound) of what a plan writes. Storage metadata lives in the
+ * same database: every stored file is a storage.objects row with its indexes (~1 KB), 3 per photo and 1 per logo.
+ */
+export const MEDIA_ROW_BYTES=1024,OBJECT_ROW_BYTES=1024;
+export function estimateDbBytes(plan,place){
+ const ROW=24+8+60;// heap tuple header + item pointer + per-row index entries
+ let b=0;
+ for(const img of plan.images)b+=MEDIA_ROW_BYTES+(img.kind==='photo'?3:1)*OBJECT_ROW_BYTES
+  +JSON.stringify({source:img.source,sourceUrl:img.sourceUrl,provider:PROVIDER[img.source],author:img.author,collectedAt:img.collectedAt}).length;
+ const snap=JSON.stringify(place??{}).length+200;
+ // each dir_place_mutate: receipt (input+result), history (before+after snapshots), provenance per field
+ if(plan.fields.phone||plan.fields.website)b+=ROW*2+2*snap+400+ROW*Object.keys(plan.fields).filter(k=>k!=='hours').length+120;
+ if(plan.fields.hours)b+=ROW*2+2*snap+300+JSON.stringify(plan.fields.hours.value).length+ROW+120+plan.fields.hours.value.length*(ROW+20);
+ return b;
+}
+
+// ── Takedown selection ─────────────────────────────────────────────────────────────────────────────────────
+/** Rows of this importer to take down: by place (slug → id) and/or by source. Never rows of other importers. */
+export function selectTakedown(rows,{placeId=null,source=null}={}){
+ return rows.filter(r=>r.attribution?.importer===IMPORTER&&r.status!=='removed'&&(!placeId||r.place_id===placeId)&&(!source||r.attribution?.source===source));
+}
+
+// ── I/O ────────────────────────────────────────────────────────────────────────────────────────────────────
+const chunks=(a,n)=>Array.from({length:Math.ceil(a.length/n)},(_,i)=>a.slice(i*n,i*n+n));
+const readJson=f=>JSON.parse(readFileSync(f,'utf8'));
+function loadRecords(args){
+ if(args.results){const d=readJson(args.results);return {records:Array.isArray(d)?d:[d],root:dirname(resolve(args.results))};}
+ const dir=resolve(args.data);
+ return {records:readdirSync(dir).filter(f=>f.endsWith('.json')).sort().map(f=>readJson(join(dir,f))),root:dirname(dir)};
+}
+function loadReviews(paths){
+ const docs=[];
+ for(const p of paths){
+  if(!existsSync(p))continue;
+  if(statSync(p).isDirectory()){for(const f of readdirSync(p).filter(f=>f.endsWith('.json')).sort())docs.push(readJson(join(p,f)));}
+  else docs.push(readJson(p));
+ }
+ return reviewIndex(...docs);
+}
+
+async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhoto){
+ for(const img of plan.images){
+  const path=resolve(root,img.file);
+  if(!existsSync(path)){img.error='file missing';continue;}
+  const raw=readFileSync(path);
+  try{
+   if(img.kind==='logo'){
+    const bytes=await sharp(raw).rotate().resize({width:LOGO_PX,height:LOGO_PX,fit:'contain',background:'#ffffff'}).flatten({background:'#ffffff'}).webp({quality:90}).toBuffer();
+    const {createHash}=await import('node:crypto');
+    img.logo={bytes,sha256:createHash('sha256').update(bytes).digest('hex')};img.bytes=bytes.length;
+   }else{
+    img.mediaId=await derivedUuid('dir-place-collected',plan.placeId,img.source,img.file.split('/').pop());
+    const pre=await sharp(raw).rotate().resize({width:PHOTO_MAX_PX,height:PHOTO_MAX_PX,fit:'inside',withoutEnlargement:true}).webp({quality:90}).toBuffer();
+    const res=await processListingPhoto(new Uint8Array(pre),{photoId:img.mediaId,codec});
+    if(!res.ok){img.error='rejected: '+res.reason;continue;}
+    img.photo=res.photo;img.bytes=Object.values(res.photo.variants).reduce((s,v)=>s+v.sizeBytes,0);
+   }
+  }catch(e){img.error='encode: '+(e?.message??e);}
+ }
+}
+
+function parseArgs(argv){
+ const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
+ const reviews=[];argv.forEach((a,i)=>{if(a==='--review'&&argv[i+1])reviews.push(argv[i+1]);});
+ return {apply:flag('--apply'),remove:flag('--remove'),remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),
+  envFile:val('--env-file'),data:val('--data'),results:val('--results'),reviews,slug:val('--slug'),source:val('--source'),
+  batch:Number(val('--batch')??25)||25,report:val('--report'),dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024)};
+}
+function connect(args){
+ let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY??process.env.SERVICE_ROLE_KEY;
+ if(args.envFile){
+  const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];
+  url=get('NEXT_PUBLIC_SUPABASE_URL')??get('SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY')??get('SERVICE_ROLE_KEY');
+ }
+ if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY (o --env-file).');process.exit(2);}
+ const host=new URL(url).hostname;
+ if(host.includes(PROD_REF)){console.error('Producción: este importador nunca escribe ni lee ahí.');process.exit(2);}
+ if(!['127.0.0.1','localhost'].includes(host)&&!args.remoteOk){console.error(`Base de datos no local (${host}): use --remote-ok (solo test, con autorización del dueño).`);process.exit(2);}
+ return {url,key,host};
+}
+
+async function readUsage(db){
+ const r=await db.rpc('dir_import_size_usage');
+ if(r.error)return {error:r.error.message};
+ return r.data;
+}
+
+async function liveState(db,slugs){
+ const out=new Map();
+ for(const part of chunks(slugs,100)){
+  const r=await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,phone,website,revision,attributes').in('slug',part);
+  if(r.error)throw r.error;
+  for(const p of r.data)out.set(p.slug,{place:p,managers:0,hoursCount:0,logoRows:0,mediaIds:new Set()});
+ }
+ const byId=new Map([...out.values()].map(v=>[v.place.id,v]));
+ for(const ids of chunks([...byId.keys()],100)){
+  const m=await db.from('dir_place_managers').select('place_id').in('place_id',ids).eq('status','active');if(m.error)throw m.error;
+  for(const x of m.data)byId.get(x.place_id).managers++;
+  const h=await db.from('dir_place_hours').select('place_id').in('place_id',ids);if(h.error)throw h.error;
+  for(const x of h.data)byId.get(x.place_id).hoursCount++;
+  const md=await db.from('dir_place_media').select('id,place_id,kind').in('place_id',ids);if(md.error)throw md.error;
+  for(const x of md.data){const v=byId.get(x.place_id);v.mediaIds.add(x.id);if(x.kind==='logo')v.logoRows++;}
+ }
+ return out;
+}
+
+async function applyPlan(db,plan,live,{logoUrlOf}){
+ const res={fields:[],photos:0,logo:0,skipped:[]};
+ const p=live.place;let revision=p.revision;
+ const call=async input=>{const r=await db.rpc('dir_place_mutate',{p_actor:ACTOR,p_input:input});if(r.error)throw new Error(`dir_place_mutate: ${r.error.message}`);return r.data;};
+ const {derivedUuid}=await import('../../src/lib/directory/photo-pipeline.ts');
+ // Phone and website in one call when they share a source (each call writes two snapshots to dir_place_history);
+ // a phone found only on the business's site gets its own call so the provenance names the right source.
+ const groups=new Map();
+ for(const k of ['phone','website'])if(plan.fields[k]){const f=plan.fields[k];const g=groups.get(f.source)??{f,place:{}};g.place[k]=f.value;groups.set(f.source,g);}
+ {
+  for(const {f,place} of groups.values()){
+   const input={action:'update',actionId:await derivedUuid('dir-collected-fields',p.id,String(revision),JSON.stringify(place)),placeId:p.id,revision,place,
+    source:{id:f.source,ref:f.ref,...(f.observedAt?{observedAt:f.observedAt}:{})}};
+   revision=(await call(input)).revision;res.fields.push(...Object.keys(place));
+  }
+ }
+ if(plan.fields.hours){
+  const f=plan.fields.hours;
+  const input={action:'hours',actionId:await derivedUuid('dir-collected-hours',p.id,String(revision)),placeId:p.id,revision,hours:f.value,
+   source:{id:f.source,ref:f.ref,...(f.observedAt?{observedAt:f.observedAt}:{})}};
+  revision=(await call(input)).revision;res.fields.push('hours');
+ }
+ const base='https://contratacr.com/api/fotos-lugar/',bucket=db.storage.from('dir-place-photos');
+ for(const img of plan.images){
+  if(img.error){res.skipped.push(`${img.file}: ${img.error}`);continue;}
+  const attribution={importer:IMPORTER,source:img.source,sourceUrl:img.sourceUrl,provider:PROVIDER[img.source],...(img.author?{author:img.author}:{}),collectedAt:img.collectedAt};
+  if(img.kind==='photo'){
+   if(live.mediaIds.has(img.mediaId)){res.skipped.push(`${img.file}: ya existe`);continue;}
+   const created=[];
+   try{
+    const paths={};
+    for(const [size,v] of Object.entries(img.photo.variants)){
+     const path=v.path.replace(/^dir-listings\//,'dir-places/');
+     const up=await bucket.upload(path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'});
+     if(up.error&&String(up.error.statusCode)!=='409')throw up.error;created.push(path);paths[size]=path;
+    }
+    const ins=await db.from('dir_place_media').insert({id:img.mediaId,place_id:p.id,kind:'photo',url:base+img.mediaId,source_id:img.source,sort:6,status:'active',origin:'collected',
+     sha256:img.photo.sha256,width:img.photo.width,height:img.photo.height,path_1600:paths[1600],path_800:paths[800],path_320:paths[320],photo_store:'supabase',
+     category:img.category,attribution});
+    if(ins.error){if(ins.error.code==='23505'){res.skipped.push(`${img.file}: duplicada`);await bucket.remove(created).catch(()=>{});continue;}throw ins.error;}
+    res.photos++;
+   }catch(e){if(created.length)await bucket.remove(created).catch(()=>{});throw e;}
+  }else{
+   const url=await logoUrlOf(img.logo);
+   const id=await derivedUuid('dir-place-logo',p.id,'collected');
+   const ins=await db.from('dir_place_media').upsert([{id,place_id:p.id,kind:'logo',url,source_id:img.source,sort:100,status:'active',origin:'seed',
+    attribution:{...attribution,sha256:img.logo.sha256}}],{onConflict:'id',ignoreDuplicates:true}).select('id');
+   if(ins.error)throw ins.error;res.logo+=ins.data.length;
+  }
+ }
+ return res;
+}
+
+async function remove(db,args){
+ if(!args.slug&&!args.source){console.error('Indique --slug <slug> y/o --source <'+SOURCES.join('|')+'>.');process.exit(2);}
+ if(args.source&&!SOURCES.includes(args.source)){console.error('Fuente desconocida.');process.exit(2);}
+ let placeId=null;
+ if(args.slug){const p=await db.from('dir_places').select('id').eq('slug',args.slug).maybeSingle();if(p.error)throw p.error;if(!p.data){console.error('No existe ese negocio.');process.exit(2);}placeId=p.data.id;}
+ const rows=[];
+ for(let last='00000000-0000-0000-0000-000000000000';;){
+  let q=db.from('dir_place_media').select('id,place_id,kind,status,path_1600,path_800,path_320,url,attribution').eq('attribution->>importer',IMPORTER).gt('id',last).order('id').limit(500);
+  if(placeId)q=q.eq('place_id',placeId);
+  const r=await q;if(r.error)throw r.error;rows.push(...r.data);if(r.data.length<500)break;last=r.data.at(-1).id;
+ }
+ const pick=selectTakedown(rows,{placeId,source:args.source});
+ console.log(`Retiro: ${pick.length} filas (${pick.filter(r=>r.kind==='photo').length} fotos, ${pick.filter(r=>r.kind==='logo').length} logos)`);
+ if(!args.apply){console.log('Dry run: nada se cambió. Use --apply.');return;}
+ for(const part of chunks(pick,100)){const u=await db.from('dir_place_media').update({status:'removed'}).in('id',part.map(r=>r.id));if(u.error)throw u.error;}
+ const photoPaths=pick.filter(r=>r.kind==='photo').flatMap(r=>[r.path_1600,r.path_800,r.path_320]).filter(Boolean);
+ for(const part of chunks(photoPaths,50)){const d=await db.storage.from('dir-place-photos').remove(part);if(d.error)throw d.error;}
+ const dead=[];
+ for(const sha of new Set(pick.filter(r=>r.kind==='logo').map(r=>r.attribution?.sha256).filter(Boolean))){
+  const still=await db.from('dir_place_media').select('id').eq('kind','logo').eq('status','active').eq('attribution->>sha256',sha).limit(1);if(still.error)throw still.error;
+  if(!still.data.length)dead.push(`collected/${sha}.webp`);
+ }
+ for(const part of chunks(dead,50)){const d=await db.storage.from('dir-logos').remove(part);if(d.error)throw d.error;}
+ console.log(`Quitadas: ${pick.length} filas · archivos de fotos borrados: ${photoPaths.length} · logos borrados: ${dead.length}. Una corrida posterior no las vuelve a subir (el id ya existe).`);
+}
+
+async function main(){
+ const args=parseArgs(process.argv.slice(2));
+ const {url,key,host}=connect(args);
+ console.log('Base de datos:',host,args.apply?'· APLICAR':'· dry run');
+ const {createClient}=await import('@supabase/supabase-js');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+ if(args.remove)return remove(db,args);
+ if(!args.data&&!args.results){console.error('Indique --data <carpeta> o --results <results.json>.');process.exit(2);}
+ const {records:all,root}=loadRecords(args);
+ const reviewPaths=args.reviews.length?args.reviews:[join(root,'review.json'),join(root,'review')];
+ const reviews=loadReviews(reviewPaths);
+ const records=all.filter(r=>r?.slug&&(!args.slug||r.slug===args.slug));
+ console.log(`Registros: ${records.length} · con revisión: ${records.filter(r=>reviews.has(r.slug)).length}`);
+ const live=await liveState(db,records.map(r=>r.slug));
+ const plans=records.map(r=>{const pl=planPlace(r,live.get(r.slug),reviews.get(r.slug));pl.placeId=live.get(r.slug)?.place?.id??null;return pl;});
+ const report={host,apply:args.apply,startedAt:new Date().toISOString(),places:[],reports:plans.flatMap(p=>p.report),guard:[]};
+
+ let sharp,codec,derivedUuid,processListingPhoto;
+ if(!args.noImages){
+  sharp=(await import('sharp')).default;
+  ({derivedUuid,processListingPhoto}=await import('../../src/lib/directory/photo-pipeline.ts'));
+  codec=await (await import('../../src/lib/directory/photo-codec-sharp.ts')).createSharpPhotoCodec();
+ }else if(args.apply){console.error('--no-images no se puede usar con --apply.');process.exit(2);}
+
+ let usage=await readUsage(db);
+ if(usage.error){
+  report.guard.push('sin dir_import_size_usage(): '+usage.error);
+  console.log('AVISO: falta la función dir_import_size_usage() (migración 760).',args.apply?'No se escribe nada.':'El dry run sigue sin control de tamaño.');
+  if(args.apply){writeReport(args,root,report);process.exit(3);}
+ }
+ let ok=0,applied={fields:0,photos:0,logos:0};
+ const tally={places:plans.length,writes:0,fields:{phone:0,website:0,hours:0},photos:0,logos:0,storageBytes:0,dbBytes:0};
+ let logoBucketReady=false;
+ const logoUrlOf=async logo=>{
+  if(!logoBucketReady){
+   const b=await db.storage.getBucket('dir-logos');
+   if(b.error){const made=await db.storage.createBucket('dir-logos',{public:true,fileSizeLimit:524288,allowedMimeTypes:['image/png','image/webp']});if(made.error&&!/exist/i.test(made.error.message))throw made.error;}
+   else if(b.data.allowed_mime_types&&!b.data.allowed_mime_types.includes('image/webp')){
+    const u=await db.storage.updateBucket('dir-logos',{public:true,fileSizeLimit:b.data.file_size_limit??524288,allowedMimeTypes:[...b.data.allowed_mime_types,'image/webp']});if(u.error)throw u.error;}
+   logoBucketReady=true;
+  }
+  const path=`collected/${logo.sha256}.webp`;
+  const up=await db.storage.from('dir-logos').upload(path,logo.bytes,{contentType:'image/webp',upsert:false,cacheControl:'86400'});
+  if(up.error&&String(up.error.statusCode)!=='409'&&!/exist/i.test(up.error.message??''))throw up.error;
+  return db.storage.from('dir-logos').getPublicUrl(path).data.publicUrl;
+ };
+ for(const batch of chunks(plans.filter(p=>!p.skip),args.batch)){
+  if(!args.noImages)for(const pl of batch)await encodeImages(pl,root,codec,sharp,derivedUuid,processListingPhoto);
+  const projected={db:0,storage:0};
+  for(const pl of batch){
+   const pv=live.get(pl.slug)?.place;
+   pl.images=pl.images.filter(i=>!(i.kind==='photo'&&i.mediaId&&live.get(pl.slug).mediaIds.has(i.mediaId)));
+   projected.storage+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);projected.db+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},pv);
+  }
+  if(!usage.error){
+   if(args.apply&&ok++>0)usage=await readUsage(db);
+   if(usage.error){console.log('No se pudo leer el tamaño:',usage.error);process.exitCode=3;break;}
+   const g=sizeGuard(usage,{dbMb:args.dbMb,storageMb:args.storageMb},projected);
+   report.guard.push(...g.lines);for(const l of g.lines)console.log(' ',l);
+   if(g.level==='abort'){console.log('DETENIDO por el control de tamaño (≥90 %).');process.exitCode=4;break;}
+  }
+  for(const pl of batch){
+   const photos=pl.images.filter(i=>i.kind==='photo'&&!i.error),logo=pl.images.find(i=>i.kind==='logo'&&!i.error);
+   const entry={slug:pl.slug,fields:Object.keys(pl.fields),photos:photos.length,logo:!!logo,errors:pl.images.filter(i=>i.error).map(i=>`${i.file}: ${i.error}`)};
+   for(const k of Object.keys(pl.fields))tally.fields[k]++;tally.photos+=photos.length;tally.logos+=logo?1:0;
+   if(entry.fields.length||photos.length||logo)tally.writes++;
+   tally.storageBytes+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);tally.dbBytes+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},live.get(pl.slug).place);
+   if(args.apply&&(entry.fields.length||photos.length||logo)){
+    try{const r=await applyPlan(db,pl,live.get(pl.slug),{logoUrlOf});entry.applied=r;applied.fields+=r.fields.length;applied.photos+=r.photos;applied.logos+=r.logo;}
+    catch(e){entry.error=String(e?.message??e);console.log(`  ! ${pl.slug}: ${entry.error}`);}
+   }
+   report.places.push(entry);
+  }
+ }
+ for(const pl of plans.filter(p=>p.skip))report.places.push({slug:pl.slug,skip:pl.skip});
+ report.tally=tally;report.applied=args.apply?applied:null;report.finishedAt=new Date().toISOString();
+ const per1000=n=>(1000*n/Math.max(1,tally.places)/MB).toFixed(1),perWrite=n=>(1000*n/Math.max(1,tally.writes)/MB).toFixed(1);
+ report.estimate={perThousandRecordsMb:{db:per1000(tally.dbBytes),storage:per1000(tally.storageBytes)},perThousandPlacesWithDataMb:{db:perWrite(tally.dbBytes),storage:perWrite(tally.storageBytes)}};
+ writeReport(args,root,report);
+ const skips=plans.reduce((m,p)=>(p.skip&&(m[p.skip]=(m[p.skip]??0)+1),m),{});
+ const types=report.reports.reduce((m,r)=>(m[r.type]=(m[r.type]??0)+1,m),{});
+ console.log(`Lugares: ${tally.places} · omitidos ${JSON.stringify(skips)} · con algo que escribir ${tally.writes}`);
+ console.log(`Campos vacíos a llenar: ${JSON.stringify(tally.fields)} · fotos ${tally.photos} · logos ${tally.logos}`);
+ console.log(`Para revisar (informe): ${JSON.stringify(types)}`);
+ console.log(`Tamaño estimado: base ${(tally.dbBytes/MB).toFixed(2)} MB · almacenamiento ${(tally.storageBytes/MB).toFixed(2)} MB`);
+ console.log(`  por 1000 registros: base ${report.estimate.perThousandRecordsMb.db} MB · almacenamiento ${report.estimate.perThousandRecordsMb.storage} MB`);
+ console.log(`  por 1000 lugares con datos: base ${report.estimate.perThousandPlacesWithDataMb.db} MB · almacenamiento ${report.estimate.perThousandPlacesWithDataMb.storage} MB`);
+ if(args.apply)console.log('Aplicado:',JSON.stringify(applied));else console.log('Dry run: no se escribió nada. Use --apply.');
+}
+function writeReport(args,root,report){
+ const file=args.report??join(root,'import-report.json');
+ writeFileSync(file,JSON.stringify(report,(k,v)=>k==='bytes'||k==='variants'?undefined:v,1),{mode:0o600});
+ console.log('Informe:',file);
+}
+if(import.meta.url===pathToFileURL(process.argv[1]??'').href)await main();

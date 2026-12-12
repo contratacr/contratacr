@@ -1,6 +1,8 @@
-# Fotos del directorio: fuentes libres y atribución
+# Fotos del directorio: fuentes y atribución
 
-Las fotos de lugares importados (OpenStreetMap) solo pueden venir de fuentes con licencia libre. Hay dos fases.
+> **Cambio del 2026-12-12 (Isaac, consultado con su abogado):** Google Maps, las redes sociales (Facebook, Instagram) y el sitio web del propio negocio **son fuentes permitidas, siempre con crédito**, para fotos, logos, teléfono, horario y sitio web. Esto reemplaza la regla anterior «nunca Google ni redes». El cómo está en «Datos recolectados» al final. Las secciones de fuentes libres (Commons, Openverse) siguen igual.
+
+Las fotos de lugares importados (OpenStreetMap) pueden venir de fuentes con licencia libre (dos fases, abajo) o, desde el 2026-12-12, de los datos recolectados con crédito.
 
 ## Fuentes permitidas
 
@@ -13,7 +15,7 @@ Licencias aceptadas (ambas fases): CC0, dominio público (PDM / Public domain), 
 
 ## Fuentes NO permitidas
 
-- Google Maps / Google Imágenes, Waze, TripAdvisor, Facebook, Instagram y cualquier sitio web de negocio: son contenido con derechos reservados, sus términos prohíben copiarlo y no hay licencia que nos autorice.
+- ~~Google Maps / Google Imágenes, Waze, TripAdvisor, Facebook, Instagram y cualquier sitio web de negocio.~~ **Reemplazado el 2026-12-12**: Google Maps, Facebook, Instagram y el sitio web del propio negocio sí se permiten, con crédito y solo con revisión de una persona (ver «Datos recolectados»). Siguen fuera Google Imágenes, Waze, TripAdvisor y otros agregadores.
 - Licencias NC (no comercial) y ND (sin derivadas): ContrataCR es un servicio comercial y recodifica las fotos (tres tamaños, sin metadatos), lo que sería una obra derivada.
 - GFDL o GPL solas, "fair use", marcas registradas o archivos con la restricción "nonfree": no se aceptan.
 - CC BY / CC BY-SA sin nombre del autor: se omiten, porque no se podría cumplir la atribución.
@@ -79,7 +81,7 @@ Test y producción: solo con autorización de Isaac. Aplicar la migración 543, 
 
 Aprobado por Isaac el 2026-12-10 (consultado con su abogado): se puede usar el logo de un negocio para identificarlo. Las reglas de fotos de arriba no cambian.
 
-- **Fuentes**: (1) logos de cadenas: Wikidata P154 en Wikimedia Commons, o el sitio propio de la cadena (lista en `scripts/directory/logo-chains.mjs`; un local entra por nombre exacto y sección, o por `brand:wikidata`); (2) el sitio propio del negocio (campo `website`, etiqueta OSM `contact:website`/`url` o el dominio de su correo si no es gratuito): `apple-touch-icon`, logo declarado o ícono grande. Nunca Google, redes sociales ni agregadores; nunca fotos ni `og:image`.
+- **Fuentes**: (1) logos de cadenas: Wikidata P154 en Wikimedia Commons, o el sitio propio de la cadena (lista en `scripts/directory/logo-chains.mjs`; un local entra por nombre exacto y sección, o por `brand:wikidata`); (2) el sitio propio del negocio (campo `website`, etiqueta OSM `contact:website`/`url` o el dominio de su correo si no es gratuito): `apple-touch-icon`, logo declarado o ícono grande. Nunca agregadores; nunca fotos ni `og:image`. (Hasta el 2026-12-11 decía también «nunca Google ni redes sociales»; desde el 2026-12-12 los logos de Google Maps, Facebook e Instagram revisados por una persona entran con `import-collected.mjs`, ver «Datos recolectados». `logos.mjs` sigue usando solo sus dos fuentes.)
 - **Ante la duda, nada**: el sitio debe nombrar al negocio (dominio o título), se descartan íconos genéricos repetidos entre sitios, imágenes en blanco, fotos y tamaños menores de 96 px. Los que se descartan a ojo van en `scripts/directory/logo-rejects.json`.
 - **Sitios hallados a mano** (búsqueda web y Wikidata, con nombre y lugar comprobados): van en `scripts/directory/logo-research.json` (`sites` por slug, `commons` = archivo de Commons por slug) y pasan los mismos filtros.
 - **Guardado**: fila `dir_place_media` con `kind='logo'`, `origin='seed'`, `sort=100`, `attribution.source='logo-import'` (método, página e imagen de origen); PNG de 256 px sobre blanco en el bucket público `dir-logos`. No es una foto: no sale en la galería, la portada ni el conteo. Un logo del dueño (sort 0) siempre gana. Sin migración.
@@ -96,3 +98,35 @@ node scripts/directory/logos.mjs --env-file <.env> --remote-ok --cache <carpeta>
 node scripts/directory/logos.mjs --env-file <.env> --remote-ok --remove --slug <slug-del-negocio>
 node scripts/directory/logos.mjs --env-file <.env> --remote-ok --remove --domain <sitio.com>     # también --chain <id>, --qid <Q…>, --all
 ```
+
+## Datos recolectados: Google Maps, redes y sitio web (2026-12-12, migración 760)
+
+Aprobado por Isaac el 2026-12-12 con su abogado. El recolector junta, por negocio, fotos, logo, teléfono, horario y sitio web. Una persona revisa las imágenes (`review.json` del piloto o `batch-NNN.decisions.json` del recolector) y `scripts/directory/import-collected.mjs` carga **solo lo marcado para conservar**.
+
+- **Crédito obligatorio.** Cada foto guarda `attribution` = `{importer:'import-collected', source:'google-maps'|'facebook'|'instagram'|'website', sourceUrl, provider, author?, collectedAt}`. La galería muestra «Foto: <autor> · Google Maps» (o Facebook, Instagram, «Sitio web del negocio») enlazado a la página de origen. Sin página `https` de origen, la imagen no se importa.
+- **Fotos**: `dir_place_media` con `origin='collected'`, activa, `sort=6`, `category` según la revisión (comida → food, menú → menu solo en comida, interior, exterior/entrada/rótulo → exterior, producto → other). Máximo 1280 px; pasan por el mismo pipeline que las subidas (tres WebP 1280/800/320 sin metadatos, rutas `dir-places/<id>/{1600,800,320}.webp`) en el bucket privado `dir-place-photos` (`photo_store='supabase'`).
+- **Logo**: uno por negocio (prioridad sitio web, Google, Facebook, Instagram), WebP de 256 px sobre blanco en el bucket público `dir-logos` (`collected/<sha256>.webp`; el script agrega `image/webp` a los tipos permitidos del bucket). Fila `kind='logo'`, `origin='seed'`, `sort=100`. Si el negocio ya tiene cualquier fila de logo (incluso quitada), no se toca. Un logo del dueño (sort 0) siempre gana.
+- **Teléfono, sitio web y horario**: solo si el campo está **vacío** y la coincidencia es «alta», con `dir_place_mutate` (revisión, historial y procedencia con la fuente real: `google-maps`, `website`…, referencia = página de origen, fecha = `collectedAt`). El horario solo si el negocio no tiene ninguna fila de horario. Nunca un enlace de red social como sitio web.
+- **Nunca** en negocios reclamados, con administrador activo, verificados o no publicados.
+- **Al informe, no a la base**: teléfonos que no coinciden (con la base o entre fuentes), «Cerrado permanentemente» (no se escribe nada de ese negocio y no se despublica solo), coincidencias que no son «alta» (sus campos no se llenan; sus imágenes sí, si la persona las conservó) y horarios que no se pueden leer.
+- **Control de tamaño** antes de cada lote: `dir_import_size_usage()` (migración 760, SECURITY DEFINER, solo `service_role`) da el tamaño de la base y el uso de Storage (todos los buckets). Avisa al 80 % y se detiene al 90 % (base de test 500 MB, Storage 1 GB del plan gratis). Sin esa función `--apply` no corre.
+- **Almacenamiento**: R2 no está disponible desde esta máquina. La cuenta de Cloudflare con sesión en wrangler responde «Please enable R2 through the Cloudflare Dashboard», y el ambiente `test` de GitHub no tiene credenciales `R2_*`. Por eso las fotos van a Supabase Storage. Cuando Isaac active R2 (o dé credenciales de R2 para test), `scripts/storage/copy-place-photos-to-r2.mjs` puede pasarlas a R2 como a cualquier foto con `photo_store='supabase'`.
+
+```
+node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --data <recolector>/data --review <recolector>/review     # simulación
+node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --data <recolector>/data --review <recolector>/review --apply
+node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --results <piloto>/results.json --review <piloto>/review.json
+```
+
+Opciones: `--slug <slug>`, `--batch 25`, `--report <archivo.json>` (por defecto `import-report.json` junto a los datos), `--no-images` (solo simulación), `--db-limit-mb 500`, `--storage-limit-mb 1024`. Rechaza siempre producción y cualquier base no local sin `--remote-ok`.
+
+**Retiro a pedido** (también lo que no se debió subir). Las filas quedan `removed` y una corrida nueva no las vuelve a subir porque su id ya existe:
+
+```
+node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --remove --slug <slug> [--apply]
+node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --remove --source google-maps [--apply]
+```
+
+El retiro quita fotos y logos. El teléfono, el horario y el sitio web llenados no se revierten solos: se corrigen desde Admin, y la procedencia dice de dónde vinieron.
+
+**Tamaño medido con el piloto (20 negocios, 2026-12-12).** 11 negocios con algo que escribir: 53 fotos, 4 logos, 5 teléfonos, 1 sitio web y 7 horarios. Cada foto ocupa unos 243 KB (1280 px 156 KB + 800 px 70 KB + 320 px 17 KB). Por cada 1000 negocios de la cola: Storage ≈ 590 MB y base ≈ 13 MB. Por cada 1000 negocios con datos: Storage ≈ 1,07 GB y base ≈ 24 MB. En la base cuentan sobre todo las filas de `storage.objects` (3 por foto) y de `dir_place_media`, y el historial de `dir_place_mutate` (la tarea `test-size-watchdog` de test lo vacía al pasar de 420 MB). Es una cota alta, sin contar la compresión. Con Storage gratis de 1 GB caben unos 900 negocios con fotos. Para todo el país hace falta R2, o menos fotos o fotos más pequeñas por negocio.

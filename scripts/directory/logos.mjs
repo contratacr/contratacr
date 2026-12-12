@@ -1,8 +1,12 @@
 // Business LOGOS for the directory (owner 2026-12-10, confirmed with his lawyer: a logo may identify the business).
-// Only two sources: (1) chain/brand logos from Wikidata P154 on Wikimedia Commons (or the chain's own website),
+// This script uses two sources: (1) chain/brand logos from Wikidata P154 on Wikimedia Commons (or the chain's own website),
 // (2) the business's OWN website (its stored website, the OSM contact:website/url tag or the domain of its non-free
-// e-mail): apple-touch-icon / declared logo / large icon. Never Google, social networks or aggregators, never photos.
-// When in doubt nothing is stored and the app shows the monogram. See docs/directory-photos.md, «Logos».
+// e-mail): apple-touch-icon / declared logo / large icon. Never aggregators, never photos.
+// Since 2026-12-12 (owner, with his lawyer) Google Maps, Facebook and Instagram are ALSO allowed sources with credit;
+// the old «never Google or social networks» rule is replaced. Those logos are not fetched here: a person reviews what the
+// collector gathered and scripts/directory/import-collected.mjs loads it (attribution.importer 'import-collected', so the
+// --remove below never touches them). When in doubt nothing is stored and the app shows the monogram.
+// See docs/directory-photos.md, «Logos» and «Datos recolectados».
 //
 // A logo is a dir_place_media row kind='logo', origin='seed', status='active', attribution.source='logo-import'
 // (method, sourceUrl, imageUrl, key, sha256) pointing at a 256 px PNG in the public bucket dir-logos.

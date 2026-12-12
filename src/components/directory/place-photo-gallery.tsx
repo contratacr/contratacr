@@ -140,17 +140,22 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
 }
 
 type Credit={author:string|null;license:string|null;licenseUrl:string|null;sourceUrl:string|null;provider:string|null};
-/** Credit of a freely licensed photo (Wikimedia Commons / Openverse): «Foto: <Autor> · <Licencia> · Wikimedia Commons», linked to the source page. Nothing for uploaded photos. */
+/**
+ * Credit of a photo from an outside source, linked to the source page. Free licences (Wikimedia Commons / Openverse):
+ * «Foto: <Autor> · <Licencia> · Wikimedia Commons». Collected photos (migration 760: Google Maps, Facebook, Instagram,
+ * the business's website): «Foto: <Autor> · Google Maps». Nothing for uploaded photos.
+ */
 function PhotoCredit({id,en}:{id:string;en:boolean}){
  const [credit,setCredit]=useState<Credit|null>(null);
  useEffect(()=>{let live=true;
   fetch(`/api/fotos-lugar/${id}?meta=1`).then(r=>r.ok?r.json():null).then((j:{attribution?:Credit|null}|null)=>{if(live)setCredit(j?.attribution??null);}).catch(()=>{});
   return()=>{live=false;};},[id]);
- if(!credit||!credit.sourceUrl||!credit.license)return null;
+ if(!credit||!credit.sourceUrl||(!credit.license&&!credit.provider))return null;
  const link='underline decoration-white/40 hover:text-white';
+ const provider=credit.provider==='Sitio web del negocio'&&en?'Business website':credit.provider;
  return <p data-photo-credit className="text-[12.5px] text-white/75">{en?'Photo':'Foto'}: {credit.author?`${credit.author} · `:''}
-  {credit.licenseUrl?<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer license" className={link}>{credit.license}</a>:credit.license}
-  {' · '}<a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>{credit.provider??'Wikimedia Commons'}</a></p>;
+  {credit.license?<>{credit.licenseUrl?<a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer license" className={link}>{credit.license}</a>:credit.license}{' · '}</>:null}
+  <a href={credit.sourceUrl} target="_blank" rel="noopener noreferrer" className={link}>{provider??'Wikimedia Commons'}</a></p>;
 }
 
 function ReportPhoto({id,en}:{id:string;en:boolean}){

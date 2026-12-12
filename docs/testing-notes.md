@@ -2043,3 +2043,13 @@ Solo computadora (1024 px o más). En el teléfono las tarjetas quedan igual que
 - (2026-12-12) Proyectos: la primera carga muestra el esqueleto de la lista en vez del texto «Cargando proyectos…». Tareas: su esqueleto ya trae buscador y pestañas.
 - (2026-12-12) «←» de una sección del negocio funciona aunque el panel todavía no haya confirmado el acceso a Pro (antes un toque temprano mandaba a la lista de Mi panel). Probar en `/dashboard/pro` y `/dashboard/profesional`: Clientes → ← → Clientes y ventas → ← → Administrar mi negocio → ← → de donde vino.
 - (2026-12-12) El título de una sección del negocio ya no muestra «Negocio» mientras se confirma el acceso a Pro (por ejemplo Categorías). Probar: recargar Configuración › Categorías.
+
+## 2026-12-12 · Importador de datos recolectados (fotos, logos, teléfono, horario y sitio web)
+- Nuevo `scripts/directory/import-collected.mjs` (migración 760). Carga lo que juntó el recolector (`data/<slug>.json`) después de la revisión de imágenes. Simulación por defecto; `--apply` escribe; se puede relanzar sin duplicar. Detalle en `docs/directory-photos.md`, «Datos recolectados».
+- Solo test. Antes hay que aplicar la migración 760 en test (Actions › Supabase migrations › test, primero con `dry_run`). Sin la migración, `--apply` se niega a correr.
+- Probar en la ficha de un negocio importado: las fotos nuevas salen en la galería; al abrir una a pantalla completa se ve «Foto: <autor> · Google Maps» (o Facebook, Instagram, «Sitio web del negocio»), con enlace a la página de origen. Las fotos de Commons siguen mostrando autor, licencia y fuente como antes.
+- Logo: si el negocio no tenía logo, aparece el recolectado (WebP de 256 px, fondo blanco). Un logo subido por el dueño siempre gana.
+- Teléfono, horario y sitio web: solo se llenan si estaban vacíos. Un negocio reclamado o con administrador no cambia nada. Los teléfonos que no coinciden y los «Cerrado permanentemente» quedan en el informe JSON para revisarlos a mano; el negocio sigue publicado.
+- Admin › Fotos: el origen de estas fotos dice «Recolectada (Google Maps, redes o sitio web, con crédito)».
+- Retiro: `--remove --slug <slug>` o `--remove --source google-maps` (con `--apply`) marca las fotos y el logo como quitados y borra los archivos. Comprobar que la ficha ya no los muestra y que una corrida nueva no los vuelve a subir.
+- Control de tamaño: antes de cada lote lee el tamaño de la base y del almacenamiento; avisa al 80 % y se detiene al 90 % (base 500 MB, almacenamiento 1 GB).
