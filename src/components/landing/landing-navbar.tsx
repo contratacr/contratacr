@@ -3004,7 +3004,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
               )}
 
-              <div data-mobile-menu-footer className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-x-1 gap-y-1 bg-white pb-2">
+              <div data-mobile-menu-footer className="mt-2 flex shrink-0 items-center justify-between gap-1 bg-white pb-2">
                 <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"
