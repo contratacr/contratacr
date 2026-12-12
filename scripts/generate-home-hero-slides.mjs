@@ -18,7 +18,7 @@ const PHOTOS = {
   hospedaje: { id: "1566073771259-6a8506099945", x: 0.5 },
   carpinteria: { id: "1685022515782-534dfba3a2c4", x: 0.5 },
   parqueos: { id: "1470224114660-3f6686c562eb", x: 0.5 },
-  farmacias: { id: "1576602976047-174e57a47881", x: 0.5 },
+  farmacias: { id: "1642055514517-7b52288890ec", x: 0.5 },
   // Desktop + phone hero with the directory on (2026-12-09): the same photos section-visuals.ts / category-images.ts use.
   limpieza: { id: "1581578731548-c64695cc6952", x: 0.5 },
   veterinarias: { id: "1628009368231-7bb7cfcb0def", x: 0.5 },

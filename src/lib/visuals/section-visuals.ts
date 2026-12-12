@@ -48,7 +48,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
   pulperias: { photo: "1604719312566-8912e9227c6a", icon: Store },
   ferreterias: { photo: "1581783898377-1c85bf937427", icon: Hammer },
-  farmacias: { photo: "1576602976047-174e57a47881", icon: Pill },
+  farmacias: { photo: "1642055514517-7b52288890ec", icon: Pill },
   gasolineras: { photo: "1527018601619-a508a2be00cd", icon: Fuel },
   talleres: { photo: "1625047509248-ec889cbff17f", icon: Wrench }, // = service Mecánica (production)
   bancos: { photo: "1601597111158-2fceff292cdc", icon: Landmark },
