@@ -7,7 +7,6 @@ import {expectNoHorizontalOverflow,onAppPageError} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 // Read-only UI audit after disposable fixture setup: no form is submitted.
-const BLOCKED_QUOTE_FORMS=['quote','frequent-service'];
 for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loaded selectors [${language}]`,async({browser,browserName,baseURL},info)=>{
  test.setTimeout(240000);
  expect(baseURL).toMatch(/^http:\/\/(?:127\.0\.0\.1|localhost):3185\/?$/);
@@ -41,14 +40,14 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    {name:'new-product',query:'tab=pro_inventory&editar=new'},
    {name:'edit-product',query:'tab=pro_inventory&editar=layout-product'},
    {name:'appointment',query:'tab=pro_agenda&nueva=1'},
-   {name:'quote',query:'tab=quotes&nueva=1&cliente=layout-client'},
+   // 2026-12-12 (owner decision): Mi panel ?tab=quotes stays the classic section (d599503da); Pro quotes live in the
+   // Pro space, where nueva=1 opens «Nueva cotización privada» (nuevaEstimacion) with the same customer.
+   {name:'quote',path:'/dashboard/pro',query:'tab=quotes&nueva=1&cliente=layout-client'},
    {name:'expense',query:'tab=pro_expenses&gastoNuevo=1'},
    {name:'supplier',query:'tab=pro_expenses&proveedor=nuevo'},
-   {name:'frequent-service',query:'tab=quotes&plantillaServicios=1'},
-  // 2026-12-11: since d599503da ?tab=quotes is always the classic «Cotizaciones» section (no Pro quote editor in
-  // Mi panel), so «quote» and «frequent-service» have no screen to audit. Blocked on an owner decision about where
-  // the Pro quote editor lives; set BLOCKED_QUOTE_FORMS to [] to bring them back.
-  ].filter(form=>!BLOCKED_QUOTE_FORMS.includes(form.name));
+   // 2026-12-12: the frequent services manager opens in the Pro space (same entry as Pro Inicio › Servicios frecuentes).
+   {name:'frequent-service',path:'/dashboard/pro',query:'tab=quotes&plantillaServicios=1'},
+  ] as {name:string;query:string;path?:string}[];
   const measurements:unknown[]=[];const runtimeErrors:string[]=[];context.on('page',page=>onAppPageError(page,message=>runtimeErrors.push(message)));
   for(const form of forms){
    const page=await context.newPage();pages.push(page);
@@ -56,9 +55,10 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    await page.route('**/api/cedula/**',route=>route.fulfill({status:503,json:{error:'No external lookup in layout audit'}}));
    const prefix=language==='en'?'/en':'';
    if(form.name==='new-client'){await page.goto(prefix+'/dashboard/profesional?tab=pro_clients');const trigger=page.getByRole('button',{name:language==='en'?'New customer':'Nuevo cliente',exact:true});await expect(trigger).toBeEnabled();await trigger.focus();await trigger.press('Enter');}
-   else await page.goto(prefix+'/dashboard/profesional?'+form.query);
+   else await page.goto(prefix+(form.path??'/dashboard/profesional')+'?'+form.query);
+   if(form.name==='quote')await expect(page).toHaveURL(/[?&]nuevaEstimacion=[0-9a-f-]{36}/);
    if(form.name==='frequent-service'){const trigger=page.getByRole('button',{name:language==='en'?'New frequent service':'Nuevo servicio frecuente',exact:true});await expect(trigger).toBeEnabled();await trigger.focus();await trigger.press('Enter');}
-   const dialog=page.getByRole('dialog').last();
+   const dialog=form.name==='quote'?page.getByRole('dialog',{name:language==='en'?'New private quote':'Nueva cotización privada',exact:true}):page.getByRole('dialog').last();
    if(form.name==='frequent-service')await expect(dialog.getByLabel(language==='en'?'Frequent service name':'Nombre del servicio frecuente',{exact:true})).toBeVisible();
    await expect(dialog.locator('input:not([type="hidden"]):visible').first()).toBeVisible();
    if(form.name.endsWith('client')){await expect(dialog.getByRole('combobox',{name:language==='en'?'Country':'País',exact:true})).toBeVisible();}
@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    if(form.name==='edit-product')await expect(dialog.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Layout product');
    // Check final options, not an intermediate loading screenshot.
    if(form.name==='appointment')await expect(dialog.locator('select option').filter({hasText:'Layout customer'})).toHaveCount(1);
-   if(form.name==='quote')await expect(dialog.locator('select option').filter({hasText:'Layout product'})).toHaveCount(1);
+   if(form.name==='quote'){const customer=dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true});await expect(customer).toHaveValue('layout-client');await expect(customer.locator('option').filter({hasText:'Layout customer'})).toHaveCount(1);}
    await expect(dialog.getByText(/^(?:Cargando opciones|Loading options)/)).toHaveCount(0);
    await expect.poll(()=>dialog.evaluate(element=>({inside:element.contains(document.activeElement),activeTag:document.activeElement?.tagName,activeName:document.activeElement?.getAttribute('aria-label')})),{message:form.name+' initially owns keyboard focus'}).toMatchObject({inside:true});
    const count=await dialog.evaluate(element=>Array.from(element.querySelectorAll('button,input,select,textarea,summary,a[href],[tabindex]')).filter(node=>{
@@ -92,6 +92,13 @@ for(const language of ['es','en'] as const)test(`Pro form keyboard focus and loa
    await expectNoHorizontalOverflow(page);
    measurements.push({form:form.name,language,focusableControls:count});
    await page.screenshot({path:info.outputPath(form.name+'-'+language+'-loaded.png'),fullPage:false});
+   if(form.name==='quote'){
+    // The catalog picker of the private quote («Elegir del catálogo» in a line's options) lists the loaded product.
+    await dialog.locator('summary').filter({hasText:language==='en'?'Item options':'Opciones de la línea'}).first().click();
+    await dialog.getByRole('button',{name:language==='en'?'Choose from catalog':'Elegir del catálogo',exact:true}).first().click();
+    const product=dialog.getByLabel(language==='en'?'Product or service':'Producto o servicio',{exact:true});
+    await expect(product.locator('option').filter({hasText:'Layout product'})).toHaveCount(1);await expect(dialog.getByText(/^(?:Cargando opciones|Loading options)/)).toHaveCount(0);
+   }
    if(form.name==='new-client'){
     await page.keyboard.press('Escape');await expect(dialog).toHaveCount(0);
     await expect(page.getByRole('button',{name:language==='en'?'New customer':'Nuevo cliente',exact:true})).toBeFocused();

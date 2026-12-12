@@ -97,9 +97,11 @@ for(const language of ['es','en'] as const)test(`Frequent services keep exact wr
   const initialCatalog=await page.request.get('/api/pro/catalog?kind=products');expect(initialCatalog.status()).toBe(200);expect((await initialCatalog.json()).items).toEqual(expect.arrayContaining(workspaceDocument.products));
   const baseline=await preserved(),quoteBaseline=(await db.from('quotes').select('*').eq('professional_id',professional.id).throwOnError()).data;
   // Cold dev compilation of these routes exceeded 12 s in the 11-nov run (category C); compile them before the timed UI.
-  await stabilizeLocalProRuntime(page.context(),baseURL!);await warmLocalRoutes(page,['/api/pro/service-packages?filter=active','/api/pro/quotes','/api/pro/catalog?kind=clients',(language==='en'?'/en':'/es')+'/dashboard/profesional?tab=quotes']);
+  await stabilizeLocalProRuntime(page.context(),baseURL!);await warmLocalRoutes(page,['/api/pro/service-packages?filter=active','/api/pro/quotes','/api/pro/catalog?kind=clients',(language==='en'?'/en':'/es')+'/dashboard/pro?tab=quotes&plantillaServicios=1']);
   await page.route('**/api/pro/service-packages**',rejectOrForward);
-  await page.goto((language==='en'?'/en':'')+'/dashboard/profesional?tab=quotes&plantillaServicios=1');
+  // 2026-12-12 (owner decision): Mi panel ?tab=quotes is always the classic section (d599503da); the frequent services
+  // manager lives in the Pro space (Pro Inicio › Servicios frecuentes → tab=quotes&plantillaServicios=1).
+  await page.goto((language==='en'?'/en':'')+'/dashboard/pro?tab=quotes&plantillaServicios=1');
   await expect(manager.getByRole('button',{name:text.add,exact:true})).toBeEnabled();expect(await stored()).toBeNull();
 
   // Lost POST acknowledgement: both authentication errors must keep one exact action.

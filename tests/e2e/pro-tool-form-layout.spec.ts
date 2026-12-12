@@ -40,24 +40,27 @@ for(const language of ['es','en'] as const)test(`Pro form controls and layout ac
    {name:'new-product',query:'tab=pro_inventory&editar=new'},
    {name:'edit-product',query:'tab=pro_inventory&editar=layout-product'},
    {name:'appointment',query:'tab=pro_agenda&nueva=1'},
-   // 2026-12-11: 'quote' (tab=quotes&nueva=1) removed: since d599503da tab=quotes is always the classic Quotes
-   // section and the Pro quote editor (nueva=1) is retired; blocked until the quotes decision gives it a new home.
+   // 2026-12-12 (owner decision): Mi panel ?tab=quotes stays the classic section (d599503da); the Pro quote form is the
+   // private quote of the Pro space: nueva=1 there opens «Nueva cotización privada» (nuevaEstimacion) with the customer.
+   {name:'quote',path:'/dashboard/pro',query:'tab=quotes&nueva=1&cliente=layout-client'},
    {name:'expense',query:'tab=pro_expenses&gastoNuevo=1'},
    {name:'supplier',query:'tab=pro_expenses&proveedor=nuevo'},
    // 2026-12-11: the frequent-service manager no longer opens from tab=quotes (classic section); it still lives in Pro
    // billing (invoice-workspace), the same entry pro-service-packages.spec.ts uses.
    {name:'frequent-service',query:'tab=pro_billing&plantillaServicios=1'},
-  ];
-  // Compile the cold dev API routes the frequent-service list waits on (dev webpack compiles on first hit).
-  for(const path of ['/api/pro/service-packages?filter=active','/api/pro/quotes'])expect((await context.request.get(path,{timeout:90000})).status()).toBeLessThan(500);
+  ] as {name:string;query:string;path?:string}[];
+  // Compile the cold dev API routes the frequent-service list and the private quote editor wait on (dev webpack compiles on first hit).
+  for(const path of ['/api/pro/service-packages?filter=active','/api/pro/quotes','/api/pro/private-estimates?view=sales&status=all&q=','/api/pro/invoice-issuer'])expect((await context.request.get(path,{timeout:90000})).status()).toBeLessThan(500);
   const measurements:unknown[]=[];
   for(const form of forms){
    const page=await context.newPage();pages.push(page);
    page.on('request',request=>{const url=new URL(request.url());if(request.method()==='POST'&&(url.pathname.startsWith('/api/pro/')||url.pathname==='/api/quotes'))posts.push(url.pathname);});
    await page.route('**/api/cedula/**',route=>route.fulfill({status:503,json:{error:'No external lookup in layout audit'}}));
-   await page.goto((language==='en'?'/en':'')+'/dashboard/profesional?'+form.query);
+   await page.goto((language==='en'?'/en':'')+(form.path??'/dashboard/profesional')+'?'+form.query);
+   if(form.name==='quote')await expect(page).toHaveURL(/[?&]nuevaEstimacion=[0-9a-f-]{36}/);
    if(form.name==='frequent-service'){const create=page.getByRole('button',{name:language==='en'?'New frequent service':'Nuevo servicio frecuente',exact:true});await expect(create).toBeEnabled({timeout:45000});await create.click();}
-   const dialog=page.getByRole('dialog').last();
+   const dialog=form.name==='quote'?page.getByRole('dialog',{name:language==='en'?'New private quote':'Nueva cotización privada',exact:true}):page.getByRole('dialog').last();
+   if(form.name==='quote')await expect(dialog.getByLabel(language==='en'?'Customer':'Cliente',{exact:true})).toHaveValue('layout-client');
    await expect(dialog.locator('input:not([type="hidden"]):visible').first()).toBeVisible();
    if(form.name.endsWith('client')){await expect(dialog.getByRole('combobox',{name:language==='en'?'Country':'País',exact:true})).toBeVisible();}
    if(form.name==='edit-client')await expect(dialog.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Layout customer');
