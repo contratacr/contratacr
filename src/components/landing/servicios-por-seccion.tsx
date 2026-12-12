@@ -64,6 +64,8 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
       <div
         ref={fila}
         role="tablist"
+        // Borde que se desvanece donde quedan más pestañas, para que la de la orilla no se vea cortada de golpe.
+        style={hayAntes || hayMas ? { maskImage: `linear-gradient(to right, ${hayAntes ? "transparent, #000 48px" : "#000"}, ${hayMas ? "#000 calc(100% - 48px), transparent" : "#000"})` } : undefined}
         aria-label={seccion.label}
         className="scrollbar-none -mx-4 flex min-w-0 gap-1 lg:flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#e3e9ef] px-4 sm:mx-0 sm:px-0 lg:gap-2"
       >
