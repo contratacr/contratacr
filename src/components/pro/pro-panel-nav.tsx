@@ -5,7 +5,7 @@ import {useLocale} from 'next-intl';
 import {ChevronRight} from 'lucide-react';
 import {navigatePro} from '@/lib/pro/navigation';
 import {proHubItemActive} from '@/lib/pro/hub-sections';
-import {proMenuGroups,proMenuHomeLabel,PRO_MENU_HOME_ICON,type ProMenuGroup,type ProMenuItem} from '@/lib/pro/pro-menu';
+import {proMenuGroups,type ProMenuGroup,type ProMenuItem} from '@/lib/pro/pro-menu';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
 import {rowIcon,ROW_ICON} from '@/lib/visuals/row-icon';
@@ -48,37 +48,44 @@ export function ProGroupSections({group,top}:{group:ProMenuGroup;top?:ReactNode}
  </div>;
 }
 
+/** Mi panel's way to open a screen: its unsaved-changes check first, then the move. */
+type Guard=(go:()=>void)=>void;
+const direct:Guard=go=>go();
+
 /**
- * The desktop side menu, Mi panel's card and rows: «Inicio de Pro», then the groups; the current group unfolds to its
- * sections (and any other one with its chevron). Also the «Más» sheet of the app's floating bar.
+ * The business groups in Mi panel's desktop side menu (owner 2026-12-12: ContrataCR Pro is part of Mi panel), with
+ * Mi panel's rows: one row per group; while one of its sections is open, the group lists its sections below.
  */
-export function ProSideNav({activeTab,onPick}:{activeTab:string;onPick?:()=>void}){
+export function ProSideNav({activeTab,onPick,guard=direct}:{activeTab:string;onPick?:()=>void;guard?:Guard}){
  const en=useLocale()==='en',params=useProSearchParams(),placeHub=useProPlaceHub(true);
  const groups=proMenuGroups(en,placeHub),all=groups.flatMap(group=>group.items);
  const isActive=(item:ProMenuItem)=>proHubItemActive(item,all,activeTab,params);
  const screenGroup=activeTab==='pro_tools'&&!params.get('prepararVisita')?params.get('grupo'):null;
  const activeGroup=groups.find(group=>group.key===screenGroup||group.items.some(isActive))?.key??null;
- const homeActive=activeTab==='pro_tools'&&!screenGroup&&!params.get('prepararVisita');
- const HomeIcon=PRO_MENU_HOME_ICON;
  const rowClass=(active:boolean)=>cn('relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]');
  return <nav aria-label={en?'Business navigation':'Navegación del negocio'} data-pro-side-nav className="flex flex-col divide-y divide-[#eef2f6]">
-  <button type="button" data-pro-hub-entry="home" aria-current={homeActive?'page':undefined} onClick={()=>{onPick?.();navigatePro('pro_tools');}} className={rowClass(homeActive)}>
-   <span aria-hidden className={rowIcon(homeActive?'active':'brand','sm')}><HomeIcon/></span><span className="min-w-0 flex-1 break-words">{proMenuHomeLabel(en)}</span>
-  </button>
   {groups.map(group=>{
    // Owner 2026-12-12: groups only, no fold buttons. A group's sections show here only while one of them is open;
    // on the group's own screen the panel already lists them.
    const current=group.key===activeGroup,screen=group.key===screenGroup,expanded=current&&!screen;
    return <section key={group.key} aria-label={group.label} data-pro-menu-group={group.key}>
     <div className={cn('flex items-stretch',screen&&'bg-[#f6fbfe]')}>
-     <button type="button" data-pro-side-group={group.key} aria-current={screen?'page':undefined} onClick={()=>{onPick?.();openProGroup(group.key);}} className={cn(rowClass(screen),'flex-1 bg-transparent',current&&!screen&&'text-[#009FD9]')}>
+     <button type="button" data-pro-side-group={group.key} aria-current={screen?'page':undefined} onClick={()=>guard(()=>{onPick?.();openProGroup(group.key);})} className={cn(rowClass(screen),'flex-1 bg-transparent',current&&!screen&&'text-[#009FD9]')}>
       <span aria-hidden className={rowIcon(screen?'active':'brand','sm')}><group.icon/></span><span className="min-w-0 flex-1 break-words">{group.label}</span>
      </button>
     </div>
-    {expanded&&<div className="flex flex-col pb-2">{group.items.map(item=>{const active=isActive(item);return <button key={item.key} type="button" data-pro-hub-entry={item.key} aria-current={active?'page':undefined} onClick={()=>{onPick?.();openProMenuItem(item,en);}} className={cn('flex min-h-11 w-full items-center gap-3 py-1.5 pl-9 pr-5 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]')}>
+    {expanded&&<div className="flex flex-col pb-2">{group.items.map(item=>{const active=isActive(item);return <button key={item.key} type="button" data-pro-hub-entry={item.key} aria-current={active?'page':undefined} onClick={()=>guard(()=>{onPick?.();openProMenuItem(item,en);})} className={cn('flex min-h-11 w-full items-center gap-3 py-1.5 pl-9 pr-5 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]')}>
      <span aria-hidden className={rowIcon(active?'active':'brand','sm')}><item.icon/></span><span className="min-w-0 flex-1 break-words">{item.label}</span>
     </button>;})}</div>}
    </section>;
   })}
  </nav>;
+}
+
+/** The business groups in Mi panel's phone list: the same rows as its other sections (icon circle, name, chevron). */
+export function PanelProGroupRows({guard=direct}:{guard?:Guard}){
+ const en=useLocale()==='en',placeHub=useProPlaceHub(true);
+ return <div data-panel-pro-groups className="flex flex-col gap-2.5">
+  {proMenuGroups(en,placeHub).map(group=><Row key={group.key} icon={group.icon} label={group.label} onClick={()=>guard(()=>openProGroup(group.key))} data={{'data-pro-hub-group':group.key,'data-testid':'panel-pro-group-'+group.key}}/>)}
+ </div>;
 }

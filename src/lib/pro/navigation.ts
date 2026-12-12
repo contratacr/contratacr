@@ -17,6 +17,20 @@ function externalState(){
  * — and every move is translated to the route form here, so guards and history stay in one place. */
 const jobRoutePattern=/^\/(?:(es|en)\/)?dashboard\/pro\/trabajo\/([^/?#]+)(?:\/([a-z]{1,20}))?\/?$/;
 const proSpacePattern=/^\/(?:(es|en)\/)?dashboard\/pro$/;
+/** Mi panel (owner 2026-12-12: ContrataCR Pro is no longer a separate space). The same page answers both addresses:
+ * /dashboard/profesional and the old /dashboard/pro (the Pro Worker serves the latter on test). */
+const panelPathPattern=/^(\/(?:es\/|en\/)?)dashboard\/(?:profesional|pro)$/;
+/** Mi panel tab of a Pro section. «Cotizaciones» in Mi panel is the classic section (owner 2026-12-11); a Pro quote
+ * (private estimates) is its own tab there. */
+export function panelProTab(tab:string){return tab==='quotes'?'pro_estimates':tab;}
+/** An old Pro space address moved to the Mi panel page the person is on: same document, no reload. */
+function onPanel(path:string){
+ if(!translatable(path)||typeof window==='undefined'||!panelPathPattern.test(window.location.pathname))return path;
+ const url=new URL(path,'http://local.invalid');
+ if(!proSpacePattern.test(url.pathname))return path;
+ const params=url.searchParams,tab=params.get('tab');params.set('tab',tab?panelProTab(tab):'pro_tools');
+ return window.location.pathname+'?'+params;
+}
 export function proJobRoute(pathname:string):{prefix:string;id:string;section:string|null}|null{
  const match=jobRoutePattern.exec(pathname);if(!match)return null;
  let id:string;try{id=decodeURIComponent(match[2]);}catch{return null;}
@@ -104,7 +118,7 @@ function rememberRouterTree(data:unknown,url?:string|URL|null){
 function reuseCommittedTreeOnTraversal(event:PopStateEvent){
  const state=event.state as Record<string,unknown>|null;
  if(!committedTree||!state||typeof state!=='object'||state.__NA!==true||!state[routerTreeKey])return;
- if(documentKey(committedTree.path)!==documentKey(window.location.pathname)||!/^\/(?:es\/|en\/)?dashboard\/profesional$/.test(window.location.pathname)&&!proJobRoute(window.location.pathname))return;
+ if(documentKey(committedTree.path)!==documentKey(window.location.pathname)||!panelPathPattern.test(window.location.pathname)&&!proJobRoute(window.location.pathname))return;
  // Next reads event.state in its own (later) popstate listener.
  state[routerTreeKey]=committedTree.value;
 }
@@ -133,7 +147,7 @@ export function proDashboardPath(value:unknown):string|null{
 export function currentProPath(){return window.location.pathname+window.location.search;}
 function crossesPath(target:string){return documentKey(new URL(target,window.location.origin).pathname)!==documentKey(window.location.pathname);}
 export function pushProPath(path:string){
- const target=proDashboardPath(proRoutedPath(path)),parent=proDashboardPath(currentProPath());if(!target||!parent)return;
+ const target=proDashboardPath(proRoutedPath(onPanel(path))),parent=proDashboardPath(currentProPath());if(!target||!parent)return;
  if(target===parent||!permitPath(target))return;
  // History-only updates cannot mount the other route's server/client shell.
  if(crossesPath(target)){window.location.assign(target);return;}
@@ -151,10 +165,10 @@ export function navigatePro(tab:string,extra:Record<string,string>={}){
  }
  const job=proJobRoute(window.location.pathname);
  // Since 2026-12-11 «Cotizaciones» in Mi panel is always the classic panel section: a Pro quote opened from a Pro
- // section embedded in Mi panel (e.g. a customer's «Ver cotización asociada») goes to the Pro space's Cotizaciones.
- const panel=/^(\/(?:es\/|en\/)?)dashboard\/profesional$/.exec(window.location.pathname);
- const base=job?job.prefix+'/dashboard/pro':panel&&tab==='quotes'?panel[1]+'dashboard/pro':window.location.pathname;
- const path=base+'?'+new URLSearchParams({tab,...extra});
+ // section inside Mi panel (e.g. a customer's «Ver cotización asociada») opens the Pro quotes tab of the same panel.
+ const panel=panelPathPattern.test(window.location.pathname);
+ const base=job?job.prefix+'/dashboard/pro':window.location.pathname;
+ const path=base+'?'+new URLSearchParams({tab:panel?panelProTab(tab):tab,...extra});
  // Round 9: opening a job leaves the Pro space document for the job's own route.
  if(proRoutedPath(path)!==path){pushProPath(path);return;}
  if(sectionNavigator&&/^\/(?:es\/|en\/)?dashboard\/pro$/.test(window.location.pathname)){
@@ -164,7 +178,7 @@ export function navigatePro(tab:string,extra:Record<string,string>={}){
  }
  pushProPath(path);
 }
-export function replaceProPath(path:string){const target=proDashboardPath(proRoutedPath(path));if(!target||!permitPath(target))return;if(crossesPath(target)){window.location.replace(target);return;}window.history.replaceState(externalState(),'',target);window.dispatchEvent(new Event(PRO_PATH_CHANGED));}
+export function replaceProPath(path:string){const target=proDashboardPath(proRoutedPath(onPanel(path)));if(!target||!permitPath(target))return;if(crossesPath(target)){window.location.replace(target);return;}window.history.replaceState(externalState(),'',target);window.dispatchEvent(new Event(PRO_PATH_CHANGED));}
 export function replaceProParams(changes:Record<string,string|null>){
  const current=new URL(currentCanonicalProPath(),window.location.origin),params=current.searchParams;for(const [name,value] of Object.entries(changes)){if(value===null||value==='')params.delete(name);else params.set(name,value);}
  replaceProPath(current.pathname+'?'+params);
@@ -198,7 +212,7 @@ export function returnProTo(tab:string){
 /** Round 7B: open a section of the independent Pro space from anywhere (job
  * dialogs in Mi panel included), through the same guards as other moves. */
 export function openProSection(tab:string,extra:Record<string,string>={},en=false){
- if(/^\/(?:es\/|en\/)?dashboard\/pro$/.test(window.location.pathname)||proJobRoute(window.location.pathname)){navigatePro(tab,extra);return;}
+ if(panelPathPattern.test(window.location.pathname)||proJobRoute(window.location.pathname)){navigatePro(tab,extra);return;}
  pushProPath((en?'/en':'')+'/dashboard/pro?'+new URLSearchParams({tab,...extra}));
 }
 /** «←» of the Pro space (owner 2026-12-11, like «Mi panel»): one level up — a section to its group's screen, a group to
@@ -207,6 +221,6 @@ export function proUp(group:string|null){
  const entry=window.history.state?.[key] as Entry|undefined;
  const parent=entry?.account===account&&account?proDashboardPath(entry.parent):null;
  if(parent){const url=new URL(proCanonicalPath(parent),window.location.origin),params=url.searchParams;
-  if(/\/dashboard\/pro$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===group&&[...params.keys()].every(name=>name==='tab'||name==='grupo')){window.history.back();return;}}
+  if(/\/dashboard\/(?:pro|profesional)$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===group&&[...params.keys()].every(name=>name==='tab'||name==='grupo')){window.history.back();return;}}
  navigatePro('pro_tools',group?{grupo:group}:{});
 }

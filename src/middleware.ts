@@ -168,6 +168,15 @@ export async function middleware(request: NextRequest) {
   if (PRO_ENABLED && /^(?:\/en)?\/dashboard\/pro\/?$/.test(pathname)) {
     const job = proJobRoutePath(idiomaDeRuta(pathname), request.nextUrl.searchParams);
     if (job) return conCabecerasDeSeguridad(NextResponse.redirect(new URL(job, request.url), 307));
+    // ContrataCR Pro is part of Mi panel (owner 2026-12-12): /dashboard/pro renders Mi panel. Its old addresses keep
+    // their section: no tab was the Pro home (now the business groups), and tab=quotes was the Pro quotes, a tab of
+    // its own in Mi panel (there «Cotizaciones» is the classic section).
+    const tab = request.nextUrl.searchParams.get("tab");
+    if (!tab || tab === "quotes") {
+      const target = request.nextUrl.clone();
+      target.searchParams.set("tab", tab ? "pro_estimates" : "pro_tools");
+      return conCabecerasDeSeguridad(NextResponse.redirect(target, 307));
+    }
   }
   // Same for the job route itself: /trabajo/<id>/summary and /trabajo/<id>[/<section>]?vistaTrabajo=<section>.
   if (PRO_ENABLED) {

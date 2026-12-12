@@ -10,7 +10,7 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 // single-use, expires in 10 minutes and must belong to the signed-in owner; the code is exchanged with the
 // PKCE verifier. The browser is then sent back to the screen that started the connection.
 const headers={'Cache-Control':'no-store, private','X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer'};
-const page=(text:string,status:number)=>new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conexión</title></head><body style="font:16px system-ui;margin:24px"><p data-oauth-error>${text}</p><p><a href="/es/dashboard/pro?tab=pro_company&amp;empresa=conectores">Volver a ContrataCR Pro</a></p></body></html>`,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
+const page=(text:string,status:number)=>new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Conexión</title></head><body style="font:16px system-ui;margin:24px"><p data-oauth-error>${text}</p><p><a href="/es/dashboard/profesional?tab=pro_company&amp;empresa=conectores">Volver a Mi panel</a></p></body></html>`,{status,headers:{...headers,'Content-Type':'text/html; charset=utf-8'}});
 export async function GET(req:Request){
  if(!PRO_ENABLED)return new Response(null,{status:404,headers});
  const limited=await enforceRateLimit(req,'oauth-callback',60,60000);if(limited)return limited;

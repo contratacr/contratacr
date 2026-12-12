@@ -10,12 +10,14 @@ import { PRO_ROW_TITLE, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, tools
  * here), on desktop the section keeps an in-page back link and heading. Pro tools open the Pro space; the CV and the
  * letter open their panel sections.
  */
-export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbrirSeccion, alVolver }: {
+export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbrirSeccion, alAbrirNegocio, alVolver }: {
   grupo: ToolsGroupId | null;
   // A professional keeps «Cotizaciones» in the panel (its own section, free like production), not in the Pro space.
   esProfesional: boolean;
   alAbrirGrupo: (id: ToolsGroupId) => void;
   alAbrirSeccion: (tab: "cv" | "carta" | "quotes") => void;
+  // «Administrar mi negocio»: Mi panel's business groups, in the same panel (owner 2026-12-12).
+  alAbrirNegocio?: () => void;
   alVolver: () => void;
 }) {
   const en = useLocale() === "en";
@@ -64,10 +66,11 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
             <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label)}</button>
           </li>
         ))}
-        {/* ContrataCR Pro: one more row of the same list, one line (owner 2026-12-11); its sections live inside Pro. */}
+        {/* «Administrar mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business
+            groups in the same panel (owner 2026-12-12: no separate Pro space). */}
         {esProfesional && (
           <li>
-            <Link href="/dashboard/pro" prefetch={false} data-pro-open data-tools-pro-row className={TOOLS_ROW}>{fila(BriefcaseBusiness, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es)}</Link>
+            <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(BriefcaseBusiness, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es)}</Link>
           </li>
         )}
       </ul>

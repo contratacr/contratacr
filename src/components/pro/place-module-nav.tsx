@@ -9,7 +9,7 @@ const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-
 export function PlaceModuleNav({locale,current,hub}:{locale:string;current:'menu'|'table_reservations'|'place';hub:ProPlaceHub}){
  const en=locale==='en',items=proDirectoryItems(en,hub);
  return <nav aria-label={en?'My business in the directory':'Mi negocio en el directorio'} data-place-module-nav className="flex flex-wrap items-center gap-2 text-sm">
-  <a href={(en?'/en':'')+'/dashboard/pro'} data-place-module-link="pro" className={`inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 font-semibold ${ring}`}>{en?'← Pro':'← Pro'}</a>
+  <a href={(en?'/en':'')+'/dashboard/pro?tab=pro_tools&grupo=directory'} data-place-module-link="pro" className={`inline-flex min-h-11 items-center rounded-full border border-slate-300 bg-white px-4 font-semibold ${ring}`}>{en?'← My panel':'← Mi panel'}</a>
   {items.map(i=><a key={i.key} href={i.href} data-place-module-link={i.key} aria-current={i.key===current?'page':undefined}
    className={`inline-flex min-h-11 items-center rounded-full border px-4 font-semibold ${i.key===current?'border-[#162543] bg-[#162543] text-white':'border-slate-300 bg-white'} ${ring}`}>{i.label}</a>)}
  </nav>;

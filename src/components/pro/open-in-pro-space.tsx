@@ -26,7 +26,8 @@ export function OpenInProSpace({ auto = true }: { auto?: boolean }) {
   const locale = useLocale();
   const t = useTranslations("proSplit");
   useEffect(() => {
-    if (auto) window.location.assign(proSpaceHref(locale, window.location.search));
+    // Replace, not push (2026-12-12): /dashboard/pro is Mi panel itself now, so «←» must not come back here and loop.
+    if (auto) window.location.replace(proSpaceHref(locale, window.location.search));
   }, [auto, locale]);
   // Same markup on the server and in the first client render; the query of the current URL is read after hydration.
   const href = useSyncExternalStore(noSubscription, () => proSpaceHref(locale, window.location.search), () => `${prefijoDeIdioma(locale)}/dashboard/pro`);

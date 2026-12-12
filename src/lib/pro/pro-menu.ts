@@ -79,9 +79,10 @@ export function proMenuGroups(en:boolean,placeHub?:ProPlaceHub|null):ProMenuGrou
  ];
 }
 
-/** «Inicio de Pro», the first entry of the side menu and the «Menú» sheet. */
+/** The screen with every business group (Mi panel › Herramientas › «Administrar mi negocio»). Owner 2026-12-12: Pro is
+ * part of Mi panel, so nothing is titled «Inicio de Pro» or «ContrataCR Pro». */
 export const PRO_MENU_HOME_ICON=House;
-export function proMenuHomeLabel(en:boolean){return en?'Pro home':'Inicio de Pro';}
+export function proMenuHomeLabel(en:boolean){return en?'Run my business':'Administrar mi negocio';}
 
 /** Title of a company view in the header (the menu entry's name), or null when the view has no entry. */
 export function proCompanyViewTitle(en:boolean,view:string|null):string|null{
@@ -96,4 +97,19 @@ export function proMenuLocate(en:boolean,placeHub:ProPlaceHub|null|undefined,tab
  const groups=proMenuGroups(en,placeHub),all=groups.flatMap(group=>group.items);
  for(const group of groups)for(const item of group.items)if(proHubItemActive(item,all,tab,params))return {group,item};
  return null;
+}
+
+/** Mi panel's title for a business screen: the group's name on its screen, the entry's name on a section, else null.
+ * `tab` is Mi panel's tab («pro_estimates» is the Pro «Cotizaciones»). */
+export function panelProTitle(en:boolean,placeHub:ProPlaceHub|null|undefined,tab:string,params:{get:(key:string)=>string|null}):string|null{
+ const menuTab=tab==='pro_estimates'?'quotes':tab;
+ if(menuTab==='pro_tools'&&!params.get('prepararVisita')){const group=params.get('grupo');return (group&&proMenuGroups(en,placeHub).find(entry=>entry.key===group)?.label)||proMenuHomeLabel(en);}
+ if(menuTab==='pro_company'){const view=params.get('empresa');return proCompanyViewTitle(en,view??'contactos');}
+ return proMenuLocate(en,placeHub,menuTab,params)?.item.label??null;
+}
+/** The group of the business section open in Mi panel (for its «←»), or null. */
+export function panelProGroup(en:boolean,placeHub:ProPlaceHub|null|undefined,tab:string,params:{get:(key:string)=>string|null}):string|null{
+ const menuTab=tab==='pro_estimates'?'quotes':tab;
+ if(menuTab==='pro_tools'&&!params.get('prepararVisita'))return null;
+ return proMenuLocate(en,placeHub,menuTab,params)?.group.key??null;
 }

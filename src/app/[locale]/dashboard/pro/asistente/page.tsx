@@ -13,7 +13,7 @@ export default async function AssistantRoute({params}:{params:Promise<{locale:st
  const user=await safeGetUser(await createClient());
  if(!user)redirect(prefix+'/login?redirect='+encodeURIComponent(prefix+'/dashboard/pro/asistente'));
  return <main id="contenido" className="mx-auto w-full max-w-2xl min-w-0 space-y-4 px-4 py-6 text-[#162543] sm:py-10">
-  <a href={prefix+'/dashboard/pro?tab=pro_tools&grupo=work'} className="inline-flex min-h-11 items-center font-semibold text-[#008bb5]">{en?'← Work':'← Trabajo'}</a>
+  <a href={prefix+'/dashboard/profesional?tab=pro_tools&grupo=work'} className="inline-flex min-h-11 items-center font-semibold text-[#008bb5]">{en?'← Work':'← Trabajo'}</a>
   <h1 className="break-words text-2xl font-extrabold">{en?'Assistant':'Asistente'}</h1>
   <p className="break-words text-[15px] leading-6 text-[#52627a]">{en?'Write how your work went. The assistant proposes the changes in your panel (customers, project notes and tasks) and you confirm them.':'Escriba cómo le fue en el trabajo. El asistente le propone los cambios en su panel (clientes, notas de proyecto y tareas) y usted los confirma.'}</p>
   <ProAssistant/>

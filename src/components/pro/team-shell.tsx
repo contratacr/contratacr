@@ -1,12 +1,11 @@
 'use client';
 
 import {useEffect} from 'react';
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
 import {setProNavigationAccount} from '@/lib/pro/navigation';
 import {useLocalProAccess} from './use-local-pro-access';
-import {ProFrame,proSectionLabels} from './pro-space';
-import {ProTeamSection} from './pro-team-section';
 import {TeamSpace} from './team-space';
 import {CompanyTeamPanel} from './company-team';
 import {ProSkeleton} from '@/components/ui/section-skeletons';
@@ -27,6 +26,11 @@ export function TeamShell({accountId}:{accountId:string}){
  // sits in <main> like the page that follows; the section skeleton after it then continues it (one skeleton, no blank).
  if(loading||user&&user.id===accountId&&!access.ready&&!access.error)return <main aria-busy="true"><ProSkeleton inmediato/></main>;
  if(!user||user.id!==accountId||!access.enabled)return space;
- // Gaps round (2026-11-17): same Pro chrome as every other section (no «Volver a Pro», no second header).
- return <ProFrame tab="pro_team" labels={proSectionLabels(en)} navigating={false}><ProTeamSection accountId={accountId}/></ProFrame>;
+ // Owner 2026-12-12: ContrataCR Pro is part of Mi panel, so an account with Pro opens «Equipo» there (same header and menu).
+ return <OpenTeamInPanel en={en}/>;
+}
+
+function OpenTeamInPanel({en}:{en:boolean}){
+ useEffect(()=>{window.location.replace(prefijoDeIdioma(en?'en':'es')+'/dashboard/pro?tab=pro_team');},[en]);
+ return <main aria-busy="true"><ProSkeleton inmediato/></main>;
 }
