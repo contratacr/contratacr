@@ -2840,8 +2840,17 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     ContrataCR y el menú es donde alguien nuevo mira qué puede hacer. */}
                 {/* Directory on (owner decision 2026-11-21): Servicios and Lugares are the first two rows, as accordions
                     with the same weight; then Promociones, Solicitudes, Empleos and the business entry. */}
-                {/* Categorías first (owner 2026-12-11): «Buscar servicios» repeated the search bar of the header and the
-                    app no longer speaks of «servicios». */}
+                {/* «Buscar», general (owner 2026-12-11): professionals, businesses and categories in one search — the same
+                    search sheet as the header's magnifier. Then Categorías. */}
+                <button
+                  type="button"
+                  data-menu-search
+                  onClick={() => { if (onWelcomeNavigate) { onWelcomeNavigate("/profesionales"); return; } cerrarCajon(); openNativeSearch(); }}
+                  className={mobileDrawerItemClass}
+                >
+                  <DrawerIcon><Search /></DrawerIcon>
+                  <span className={mobileDrawerTextClass}>{locale === "en" ? "Search" : "Buscar"}</span>
+                </button>
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
                   <DrawerIcon><LayoutGrid /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{t("categories")}</span>

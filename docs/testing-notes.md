@@ -1960,3 +1960,6 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 
 ## «Crear mi perfil» en computadora (2026-12-11)
 - El botón de «¿Ofrece este servicio?» tiene el mismo ancho y alto que los de las tarjetas de resultados, en la misma columna.
+
+## Menú: «Buscar» (2026-12-11)
+- Primera fila del menú del teléfono: «Buscar», general (profesionales, negocios y categorías); abre la misma búsqueda que la lupa. Luego «Categorías».
