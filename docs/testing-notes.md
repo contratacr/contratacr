@@ -1986,3 +1986,4 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Portada: se quitaron las rayitas de progreso tipo historias sobre la foto (en teléfono y PC). Las fotos siguen pasando solas.
 - «Explore nuestras categorías» en PC: flechas «‹» y «›» a los lados de las pestañas, fuera de la fila, así no tapan ninguna. «‹» aparece al haber avanzado; «›» mientras queden pestañas a la derecha.
 - Menú «Categorías ▾» en PC: el título del grupo (p. ej. «Belleza») va sin ícono, como Yelp; antes repetía el ícono de la primera fila.
+- Portada «Mejor calificados»: si hay menos de 8 cuentas con 3+ reseñas, también entran las de 1+ reseña con 4.5 o más (ordenadas con más reseñas primero). Antes la sección no salía porque solo 3 cuentas en prod y 2 en test tenían 3+ reseñas. Necesita al menos 4 cuentas con foto real para mostrarse.

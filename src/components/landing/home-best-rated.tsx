@@ -51,10 +51,14 @@ const loadBestRated = cleanCache(
     const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
       ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: p.name, photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
       : []);
+    // Fewest reviews accepted only when needed: with few reviews in the whole app (prod 2026-12-12: 3 accounts with 3+),
+    // a section of 1-review accounts beats a hidden one. The score above still ranks more reviews first.
     const strict = pick(proItems, placeItems, 4.5, 5);
-    return strict.length >= 12 ? strict : pick(proItems, placeItems, 4.5, 3);
+    if (strict.length >= 12) return strict;
+    const three = pick(proItems, placeItems, 4.5, 3);
+    return three.length >= 8 ? three : pick(proItems, placeItems, 4.5, 1);
   },
-  ["home-best-rated-v1"],
+  ["home-best-rated-v2"],
   { revalidate: 1800, tags: ["public-professionals"] },
 );
 
