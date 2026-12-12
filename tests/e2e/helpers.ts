@@ -610,15 +610,15 @@ function panelBack(page: Page) {
 /** Opens the screen with every business group the way a person does: Herramientas › «Administrar mi negocio». */
 export async function openProGroupsScreen(page: Page) {
   const phone = (page.viewportSize()?.width ?? 0) < 1024;
-  if (phone && !(await page.getByTestId("panel-tab-tools").filter({ visible: true }).count())) {
-    for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
-      const before = page.url();
-      await panelBack(page).click();
-      await expect.poll(() => page.url()).not.toBe(before);
-    }
+  const row = page.locator("[data-tools-pro-row]").filter({ visible: true }), entry = page.getByTestId("panel-tab-tools").filter({ visible: true });
+  // Phones: «←» up to Herramientas or the panel list (whichever comes first).
+  for (let step = 0; phone && step < 4 && !(await row.count()) && !(await entry.count()) && (await panelBack(page).count()); step++) {
+    const before = page.url();
+    await panelBack(page).click();
+    await expect.poll(() => page.url()).not.toBe(before);
   }
-  await page.getByTestId("panel-tab-tools").filter({ visible: true }).first().click();
-  await page.locator("[data-tools-pro-row]").filter({ visible: true }).click();
+  if (!(await row.count())) await entry.first().click();
+  await row.click();
   await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
   await expect(page.locator("[data-pro-groups]")).toBeVisible({ timeout: 30_000 });
 }
