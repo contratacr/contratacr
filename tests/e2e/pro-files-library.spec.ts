@@ -40,7 +40,7 @@ const webm=()=>Buffer.concat([Buffer.from([0x1a,0x45,0xdf,0xa3,0x9f,0x42,0x86,0x
 async function openPro(page:Page,path:string,en:boolean){
  await gotoOK(page,path);
  const failed=page.getByText(en?'Could not verify Pro access. Your data is preserved.':'No se pudo comprobar el acceso a Pro. Sus datos se conservan.');
- const ready=page.locator('[data-independent-pro]');
+ const ready=page.locator('[data-independent-pro], .ccr-dashboard-shell');
  await expect(failed.or(ready).first()).toBeVisible({timeout:90000});
  if(await failed.isVisible())await page.getByRole('button',{name:en?'Retry':'Reintentar',exact:true}).click();
  await expect(ready.first()).toBeVisible({timeout:90000});

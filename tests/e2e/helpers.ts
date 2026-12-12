@@ -572,127 +572,139 @@ export async function firstProfessionalHref(page: Page) {
 }
 
 // ---------------------------------------------------------------------------
-// Independent Pro space (`/dashboard/pro`). «ContrataCR Pro» in Mi panel opens
-// its own header (h1 = section label, ONE back button next to it: «Volver»/«Back» inside sections and
-// «Volver a Mi panel»/«Back to My panel» on Inicio) instead of the global
-// navbar's `[data-ccr-section-title]` / `[data-ccr-section-back]`.
-// Shared so specs follow the same contract as `headerBack` in pro-navigation.
+// ContrataCR Pro inside Mi panel (owner 2026-12-12). There is no separate Pro space any more: the business groups
+// (Clientes y ventas, Trabajo, Negocio…) are groups of Mi panel's side menu (desktop) and of its phone list; a group
+// opens its screen (?tab=pro_tools&grupo=<key>) and a section opens inside Mi panel, under Mi panel's header. The old
+// /dashboard/pro?… addresses render Mi panel with the same section («quotes» there = Mi panel's «pro_estimates»).
+// The names below are kept so the specs read as before.
 // ---------------------------------------------------------------------------
-// Pro Inicio: no tab, or tab=pro_tools (desktop side menu «Inicio de Pro», 2026-12-11), and no group screen.
-export const PRO_SPACE_HOME_URL = /\/dashboard\/pro(?:\?(?!.*\bgrupo=)(?!.*\btab=(?!pro_tools(?:&|$)))|$)/;
+// The screen with every business group: tab=pro_tools and no group screen (Herramientas › «Administrar mi negocio»).
+export const PRO_SPACE_HOME_URL = /\/dashboard\/(?:pro|profesional)\?(?!.*\bgrupo=)(?:.*&)?tab=pro_tools(?:&|$)/;
 
+/** Address of a business section in Mi panel (either path). «quotes» = the Pro quotes, «pro_estimates» in Mi panel. */
 export function proSpaceUrl(tab: string) {
-  return new RegExp(`/dashboard/pro\\?(?:.*&)?tab=${tab}(?:&|$)`);
+  return new RegExp(`/dashboard/(?:pro|profesional)\\?(?:.*&)?tab=${tab === "quotes" ? "pro_estimates" : tab}(?:&|$)`);
 }
 
+/** Mi panel (where the business sections live now). */
 export function proSpace(page: Page) {
-  return page.locator("[data-independent-pro]");
+  return page.locator(".ccr-dashboard-shell");
 }
 
-/** Section heading of the independent Pro space («Inicio», «Clientes», …). */
+/** Title of the open section or group screen: Mi panel's header at this width. */
 export function proSpaceTitle(page: Page) {
-  // Phones keep the title in the one-row header, desktop above the content.
-  return proSpace(page).locator("main [data-pro-title-bar] h1, [data-pro-phone-header] h1");
+  return page.locator("[data-panel-section-title]").filter({ visible: true });
 }
 
-/** A button of the Pro hub (`[data-pro-tools]`), avoiding the desktop side menu twin. */
+/** A button of the business hub (`[data-pro-tools]`), avoiding the desktop side menu twin. */
 export function proHubButton(page: Page, name: string) {
   return page.locator("[data-pro-tools]").getByRole("button", { name, exact: true });
 }
 
-/**
- * Back in the independent Pro space, as Mi panel (2026-12-11): from a section or a group screen it returns to Pro Inicio
- * (phones: «←» one level at a time — section → group → Inicio; desktop: «Inicio de Pro» in the side menu); from Inicio
- * it leaves to Mi panel («← ContrataCR» on phones, «Volver a ContrataCR» in the identity card on desktop).
- */
-export async function proSpaceBack(page: Page, en = false) {
-  const params = () => new URL(page.url()).searchParams;
-  const atHome = () => (params().get("tab") ?? "pro_tools") === "pro_tools" && !params().get("grupo");
+/** Mi panel's «←» of a section (phones and tablets). */
+function panelBack(page: Page) {
+  return page.locator('[data-native-back="dashboard-section"]').filter({ visible: true });
+}
+
+/** Opens the screen with every business group the way a person does: Herramientas › «Administrar mi negocio». */
+export async function openProGroupsScreen(page: Page) {
   const phone = (page.viewportSize()?.width ?? 0) < 1024;
-  if (atHome()) {
-    if (phone) return proSpace(page).locator("[data-pro-space-back]").click();
-    return proSpace(page).locator("[data-pro-identity-card]").getByRole("link", { name: en ? "Back to ContrataCR" : "Volver a ContrataCR", exact: true }).click();
+  if (phone && !(await page.getByTestId("panel-tab-tools").filter({ visible: true }).count())) {
+    for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
+      const before = page.url();
+      await panelBack(page).click();
+      await expect.poll(() => page.url()).not.toBe(before);
+    }
   }
-  if (!phone) {
-    await page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true }).locator('[data-pro-hub-entry="home"]').click();
-    // Wait until Inicio has drawn its group rows: a click on «Volver a ContrataCR» while the section change is still
-    // pending was taken over by that change (landed back on the previous section).
-    await expect(proSpace(page).locator("[data-pro-groups]")).toBeVisible({ timeout: 30_000 });
-    return;
-  }
-  for (let step = 0; step < 2 && !atHome(); step++) {
+  await page.getByTestId("panel-tab-tools").filter({ visible: true }).first().click();
+  await page.locator("[data-tools-pro-row]").filter({ visible: true }).click();
+  await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
+  await expect(page.locator("[data-pro-groups]")).toBeVisible({ timeout: 30_000 });
+}
+
+/**
+ * Back, as Mi panel: phones press «←» one level at a time (section → its group's screen → the panel list); desktop has
+ * no «←», so it opens the screen with every business group. At the panel list there is nothing to leave any more.
+ */
+export async function proSpaceBack(page: Page, _en = false) {
+  const params = () => new URL(page.url()).searchParams;
+  const atHome = () => ["home", "pro_tools"].includes(params().get("tab") ?? "home") && !params().get("grupo");
+  if (atHome()) return;
+  const phone = (page.viewportSize()?.width ?? 0) < 1024;
+  if (!phone) return openProGroupsScreen(page);
+  for (let step = 0; step < 3 && !atHome(); step++) {
     const before = page.url();
-    await proSpace(page).locator("[data-pro-space-back]").click();
+    await panelBack(page).click();
     await expect.poll(() => page.url()).not.toBe(before);
   }
 }
 
-/** Sections in the Pro app's floating bar (installed app only); the mobile web has no bar. */
-const PRO_TAB_BAR_TABS = ["pro_tools", "pro_projects", "pro_clients"];
-
-/** The Pro bottom bar of the installed app (`[data-pro-tab-bar]`, below 1024 px). */
+/** The former Pro bottom bar no longer exists (Mi panel uses the app's own bar); kept so old checks find nothing. */
 export function proTabBar(page: Page) {
   return page.locator("[data-pro-tab-bar]");
 }
 
-/** The group of Pro Inicio that holds a section (`label` is its menu name). */
+/** The business group that holds a section (`label` is its menu name). */
 function proGroupOf(label: string, en: boolean) {
   const find = (english: boolean) => proMenuGroups(english, { menu: true, reservations: true, place: true }).find((group) => group.items.some((item) => item.label === label))?.key ?? null;
   // 2026-12-11: some specs pass the English label without `en` (e.g. «Team»); look it up in the other language too.
   return find(en) ?? find(!en);
 }
 
-/** From Pro Inicio or a group screen: open the group that holds `label`, then the section (Mi panel's two levels). */
+/** Opens the group that holds `label` (from Mi panel's menu or list, or the groups screen), then the section. */
 export async function proOpenFromHome(page: Page, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
   const group = proGroupOf(label, !!options.en), tools = page.locator("[data-pro-tools]");
   if (group && !(await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) {
-    if (await page.locator("[data-pro-group-screen]").isVisible()) await proSpaceBack(page, !!options.en);
-    await tools.locator(`[data-pro-hub-group="${group}"]`).click();
+    const entry = page.locator(`[data-pro-hub-group="${group}"], [data-pro-side-group="${group}"]`).filter({ visible: true }).first();
+    if (!(await entry.count())) await proSpaceBack(page, !!options.en);
+    await page.locator(`[data-pro-hub-group="${group}"], [data-pro-side-group="${group}"]`).filter({ visible: true }).first().click();
+    await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({ timeout: 30_000 });
   }
   return press(tools.getByRole("button", { name: label, exact: true }));
 }
 
 /**
- * Opens a Pro section the way a person does at this width. Below 1024 px: the app's bar (or «Más»), else «←» up to Pro
- * Inicio, the group, then the section. Desktop: the side menu («Navegación del negocio»), unfolding the section's group.
+ * Opens a business section the way a person does at this width. Below 1024 px: «←» up to the panel list, the group,
+ * then the section. Desktop: the group in Mi panel's side menu («Navegación del negocio»), then the section.
  * `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise navigation guards under a dialog).
  */
 export async function proGoToSection(page: Page, tab: string, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
   const en = !!options.en;
   const press = async (target: Locator) => (options.dispatch ? target.dispatchEvent("click") : target.click());
-  if ((page.viewportSize()?.width ?? 0) < 1024) {
-    if (await proTabBar(page).isVisible()) {
-      if (PRO_TAB_BAR_TABS.includes(tab)) return press(proTabBar(page).locator(`[data-pro-tab="${tab}"]`));
-      await press(proTabBar(page).locator('[data-pro-tab="more"]'));
-      const sheet = page.locator("[data-pro-more-sections]"), group = proGroupOf(label, en);
-      if (group && !(await sheet.getByRole("button", { name: label, exact: true }).count())) {
-        await press(sheet.locator(`[data-pro-side-group="${group}"]`));
-        return press(page.getByRole("main").getByRole("button", { name: label, exact: true }).first());
+  if (tab === "pro_tools") return openProGroupsScreen(page);
+  // «Citas» is a first-level section of Mi panel (owner 2026-12-12): its own row in the menu and the phone list.
+  if (tab === "pro_agenda") {
+    if ((page.viewportSize()?.width ?? 0) < 1024) {
+      for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
+        const before = page.url();
+        await press(panelBack(page));
+        if (options.dispatch) return;
+        await expect.poll(() => page.url()).not.toBe(before);
       }
-      return press(sheet.getByRole("button", { name: label, exact: true }));
     }
-    const back = page.locator("[data-pro-space-back]");
-    if (tab === "pro_tools") return press(back);
-    // Each «←» waits for its screen: a second press before the group screen renders went one level too far (Mi panel).
-    const tools = page.locator("[data-pro-tools]");
-    if (!(await tools.isVisible())) {
+    return press(page.getByTestId("panel-tab-pro_agenda").filter({ visible: true }).first());
+  }
+  if ((page.viewportSize()?.width ?? 0) < 1024) {
+    const group = proGroupOf(label, en);
+    // Already on the section's group screen: the section is a row there.
+    if (group && (await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) return press(page.locator("[data-pro-tools]").getByRole("button", { name: label, exact: true }));
+    for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
       const before = page.url();
-      await press(back);
+      await press(panelBack(page));
       if (options.dispatch) return;
       await expect.poll(() => page.url()).not.toBe(before);
-      await expect(tools).toBeVisible({ timeout: 5_000 }).catch(() => undefined);
     }
-    if (!(await tools.isVisible())) await press(back);
     return proOpenFromHome(page, label, options);
   }
   const nav = page.getByRole("navigation", { name: en ? "Business navigation" : "Navegación del negocio", exact: true });
-  if (tab === "pro_tools") return press(nav.locator('[data-pro-hub-entry="home"]'));
   const group = proGroupOf(label, en);
-  // Owner 2026-12-12: the side menu has no fold buttons. A section not listed there opens from its group's screen.
+  // The side menu lists a group's sections only while one of them is open; otherwise they open from the group's screen.
   if (group && !(await nav.getByRole("button", { name: label, exact: true }).count())) {
     await press(nav.locator(`[data-pro-side-group="${group}"]`));
-    return press(page.getByRole("main").getByRole("button", { name: label, exact: true }).first());
+    // A guarded move (dispatch) stays on the section: there is no group screen to continue on.
+    if (options.dispatch) return;
+    return press(page.getByRole("main").locator("[data-pro-tools]").getByRole("button", { name: label, exact: true }).first());
   }
   return press(nav.getByRole("button", { name: label, exact: true }));
 }
@@ -703,14 +715,10 @@ export async function openLeadOption(page: Page, en: boolean, label: string) {
   await page.getByRole("menuitem", { name: label, exact: true }).click();
 }
 
-/** Opens the independent Pro space from Mi panel through «ContrataCR Pro». */
+/** Opens the business groups from Mi panel (Herramientas › «Administrar mi negocio»); titled without «Pro». */
 export async function openProSpaceFromPanel(page: Page, en = false) {
-  await page.getByTestId("panel-tab-pro_tools").filter({ visible: true }).click();
-  await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
-  await expect(page.locator("[data-pro-tools]")).toBeVisible({ timeout: 30_000 });
-  // Pro home (2026-12-11, like Mi panel): «ContrataCR Pro» centred on the phone, «Inicio de Pro» on desktop.
-  const phone = (page.viewportSize()?.width ?? 0) < 1024;
-  await expect(proSpaceTitle(page)).toHaveText(phone ? "ContrataCR Pro" : en ? "Pro home" : "Inicio de Pro");
+  await openProGroupsScreen(page);
+  await expect(proSpaceTitle(page)).toHaveText(en ? "Run my business" : "Administrar mi negocio");
 }
 
 /**

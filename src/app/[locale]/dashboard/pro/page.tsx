@@ -1,6 +1,8 @@
 import {notFound,redirect} from 'next/navigation';
 import {proJobRoutePath} from '@/lib/pro/job-route';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {requirePro} from '@/lib/pro/server-access';
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 import MiPanel from '../profesional/page';
 export const dynamic='force-dynamic';
 /** ContrataCR Pro is part of Mi panel (owner 2026-12-12): this old address renders Mi panel with the same section open,
@@ -12,5 +14,7 @@ export default async function ProPage({params,searchParams}:{params:Promise<{loc
  const {locale}=await params,query=await searchParams,search=new URLSearchParams();
  for(const [key,value] of Object.entries(query))if(typeof value==='string')search.set(key,value);
  const job=proJobRoutePath(locale,search);if(job)redirect(job);
+ // Same access as before: signed out → login and back here; no Pro → Mi panel's own address.
+ await requirePro({returnTo:prefijoDeIdioma(locale)+'/dashboard/pro'+(search.size?'?'+search:''),locale});
  return <MiPanel/>;
 }

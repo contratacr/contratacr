@@ -66,7 +66,8 @@ export const PRO_TOOLS_HEADING = { es: "ContrataCR Pro", en: "ContrataCR Pro" } 
 export const PRO_TOOLS_SUB = { es: "Herramientas para su negocio", en: "Tools for your business" } as const;
 /** The entry row says what it does, not a product name (owner 2026-12-11): «Pro» alone sounds paid and says nothing. */
 export const PRO_ROW_TITLE = { es: "Administrar mi negocio", en: "Run my business" } as const;
-export const PRO_ROW_SUB = { es: "Clientes, cotizaciones, facturas y citas. Gratis con ContrataCR Pro.", en: "Clients, quotes, invoices and appointments. Free with ContrataCR Pro." } as const;
+// A shortcut to Mi panel's business groups (owner 2026-12-12): the subtitle does not say «Pro».
+export const PRO_ROW_SUB = { es: "Clientes, cotizaciones, facturas y citas, dentro de Mi panel.", en: "Clients, quotes, invoices and appointments, inside My panel." } as const;
 
 // Same row as «Mi panel»: separate rounded rows, the improved icon, name that wraps (never cut), chevron.
 export const TOOLS_ROW = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]";

@@ -278,6 +278,16 @@ const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = {
   pro_inventory:{es:"Inventario",en:"Inventory"},
   pro_social:{es:"Difusión",en:"Promotion history"},
   pro: {es:"Administrar mi negocio",en:"Run my business"},
+  pro_company:{es:"Negocio",en:"Business"},
+  pro_projects:{es:"Proyectos",en:"Projects"},
+  pro_files:{es:"Archivos",en:"Files"},
+  pro_tasks:{es:"Tareas",en:"Tasks"},
+  pro_hours:{es:"Horas",en:"Timesheets"},
+  pro_notifications:{es:"Avisos",en:"Notifications"},
+  pro_leads:{es:"Solicitudes",en:"Leads"},
+  pro_team:{es:"Equipo",en:"Team"},
+  pro_editions:{es:"Edición",en:"Edition"},
+  pro_estimates:{es:"Cotizaciones",en:"Quotes"},
   statistics: { es: "Estadísticas", en: "Statistics" },
   quotes: { es: "Cotizaciones", en: "Quotes" },
   sent_projects: { es: "Mis solicitudes", en: "My requests" },
@@ -1913,9 +1923,10 @@ export default function DashboardPage() {
   const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn && conReservas ? ["saved", "mis_reservas"] : [tab]);
   const proCoreTabs:Tab[]=["home","pro_agenda"];
   // The business groups go first, right after the panel home (owner 2026-12-10), and they are Mi panel's own groups
-  // since 2026-12-12 (ContrataCR Pro is no longer a separate space): «Citas» lives in «Clientes y ventas».
+  // since 2026-12-12 (ContrataCR Pro is no longer a separate space). «Citas» stays a first-level section of its own
+  // (owner 2026-12-12), above the groups; its group screen may list it too.
   const proRemainingTabs=modeTabs.filter(tab=>!["quotes","statistics","photos","services"].includes(tab)&&!proCoreTabs.includes(tab));
-  const businessTabs:Tab[] = proFocused?["home",...proRemainingTabs.filter(tab=>tab!=="pro_tools")]:modeTabs;
+  const businessTabs:Tab[] = proFocused?["home","pro_agenda",...proRemainingTabs.filter(tab=>tab!=="pro_tools")]:modeTabs;
   const sidebarTabs:Tab[] = LOCAL_APPOINTMENT_TABS.length&&!proFocused?[...businessTabs.slice(0,1),'appointments',...businessTabs.slice(1)]:businessTabs;
   // Guías también en escritorio. Estaba fuera de la columna y no había ningún
   // otro sitio donde entrar: en computadora la sección solo se alcanzaba
@@ -2031,9 +2042,13 @@ export default function DashboardPage() {
         <div className="sticky top-[6.5rem]">
           <div className="overflow-hidden rounded-[22px] border border-[#e5e7eb] bg-white shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)]">
             <div className="flex flex-col">
-              {proFocused && <div className="border-b border-[#eef2f6]"><ProSideNav activeTab={activeTab === "pro_estimates" ? "quotes" : activeTab} guard={requestUnsavedAction} /></div>}
+              {proFocused && <div className="flex flex-col divide-y divide-[#eef2f6] border-b border-[#eef2f6]">
+                {desktopSidebarButton("pro_agenda")}
+                {/* «Citas» is its own row above, so it does not unfold «Clientes y ventas» here. */}
+                <ProSideNav activeTab={activeTab === "pro_estimates" ? "quotes" : activeTab === "pro_agenda" ? "" : activeTab} guard={requestUnsavedAction} />
+              </div>}
               <nav className="flex flex-col divide-y divide-[#eef2f6]">
-                {(proFocused?[desktopSidebarTabs]:agruparPestanas(desktopSidebarTabs)).map((grupo, i) => (
+                {(proFocused?[desktopSidebarTabs.filter((tab) => tab !== "pro_agenda")]:agruparPestanas(desktopSidebarTabs)).map((grupo, i) => (
                   <div key={grupo[0] ?? i} className="flex flex-col divide-y divide-[#eef2f6]">
                     {grupo.map(desktopSidebarButton)}
                   </div>
@@ -2407,7 +2422,8 @@ export default function DashboardPage() {
                         // A business section goes up to its group's screen and a group's screen to the panel list (owner
                         // 2026-12-12); when that screen is the one it was opened from, it is a step back in the history.
                         if (proPanelTab) {
-                          const group = panelProGroup(locale === "en", null, activeTab, searchParams);
+                          // «Citas» is a first-level section (owner 2026-12-12): its «←» goes to the panel list, as before.
+                          const group = activeTab === "pro_agenda" ? null : panelProGroup(locale === "en", null, activeTab, searchParams);
                           // A step open inside the section (a customer, a quote, a filter…) closes first.
                           const step = [...searchParams.keys()].some((key) => !["tab", "mode", "empresa", "pestana"].includes(key));
                           if (step && backPro()) return;
@@ -2458,7 +2474,7 @@ export default function DashboardPage() {
                       {supportThreadRef && <span className="shrink-0 text-[11px] font-semibold text-[#6b7280]">#{supportThreadRef}</span>}
                     </h2>
                   ) : (
-                    <h2 className={cn(tituloCabecera, "px-2 text-center")}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
+                    <h2 data-panel-section-title className={cn(tituloCabecera, "px-2 text-center")}>{mobileProfileSectionTitle ?? toolsGroupTitle ?? savedListsTitle ?? proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
                   )}
                   <div className="flex shrink-0 items-center justify-self-end">
                     {proHeaderSlot && phoneLayout && <div id={proHeaderSlot} className="h-11 w-11 shrink-0" />}
@@ -2512,7 +2528,7 @@ export default function DashboardPage() {
                       {activeTab !== "chat" && activeTab !== "home" && !singleSurfaceTab && <CardHeader className="hidden border-b border-[#eef2f6] bg-white px-5 py-4 sm:px-6 lg:block">
                         <div className="relative">
                           <div className="flex min-w-0 items-center gap-2 pr-28">
-                            <h2 className={CABECERA_TITULO}>{proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
+                            <h2 data-panel-section-title className={CABECERA_TITULO}>{proPanelTitle ?? (activeTab === "services" ? t("servicesHeading") : panelTabLabel(activeTab))}</h2>
                           </div>
                           <div className="absolute right-0 top-1/2 flex -translate-y-1/2 items-center">
                             {proHeaderSlot && !phoneLayout && <div id={proHeaderSlot} className="h-11 w-11 shrink-0" />}
@@ -2544,8 +2560,9 @@ export default function DashboardPage() {
                                 <div>
                                   <div className="flex flex-col gap-2.5">
                                     {ofrecerServiciosCard()}
+                                    {proFocused && mobileSectionButton("pro_agenda")}
                                     {proFocused && <PanelProGroupRows guard={requestUnsavedAction} />}
-                                    {(proFocused?[mobileSectionTabs]:agruparPestanas(mobileSectionTabs)).map((grupo, i) => (
+                                    {(proFocused?[mobileSectionTabs.filter((tab) => tab !== "pro_agenda")]:agruparPestanas(mobileSectionTabs)).map((grupo, i) => (
                                       <div key={grupo[0] ?? i} className="flex flex-col gap-2.5">
                                         {grupo.map(mobileSectionButton)}
                                       </div>
