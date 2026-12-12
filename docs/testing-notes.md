@@ -1981,3 +1981,7 @@ Pedido del dueño: «tiene que ser como el panel que ya está en ContrataCR … 
 - Además se vació `dir_place_history` en test (107 MB, todo generado por importaciones). Base en 330 MB de 500. La protección contra borrado sigue activa; solo la tarea diaria `test-dir-history-prune` (3:33 am, pg_cron, solo test) la quita unos segundos para borrar lo de más de 7 días.
 - Eventos de uso (`interaction_events`) de más de 14 días borrados en test; base en 314 MB.
 - Vigilante `test-size-watchdog` (pg_cron, solo test, cada hora al minuto 7): si la base pasa de 420 MB vacía `user_action_audit` y `dir_place_history` (con su protección quitada solo durante el vaciado). Debajo de 420 MB no hace nada.
+
+## 2026-12-12 · Portada y pestañas de categorías (grupo pendiente de subir)
+- Portada: se quitaron las rayitas de progreso tipo historias sobre la foto (en teléfono y PC). Las fotos siguen pasando solas.
+- «Explore nuestras categorías» en PC: flechas «‹» y «›» a los lados de las pestañas, fuera de la fila, así no tapan ninguna. «‹» aparece al haber avanzado; «›» mientras queden pestañas a la derecha.

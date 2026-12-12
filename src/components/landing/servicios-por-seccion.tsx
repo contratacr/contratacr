@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { HeroTile } from "@/components/directory/biz-ui";
 import { sectionPhoto, treeGroupIcon } from "@/lib/visuals/section-visuals";
 import { Link } from "@/i18n/navigation";
@@ -33,12 +33,13 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
   const preparar = (indice: number) => setPreparadas(actuales => actuales.has(indice) ? actuales : new Set([...actuales, indice]));
   const seccion = secciones[activa] ?? secciones[0];
 
-  // Flecha «›» a la derecha cuando las pestañas no caben (como Thumbtack).
+  // Flechas «‹ ›» a los lados cuando las pestañas no caben (como Yelp): viven fuera de la fila, así no tapan ninguna.
   const [hayMas, setHayMas] = useState(false);
+  const [hayAntes, setHayAntes] = useState(false);
   useEffect(() => {
     const f = fila.current;
     if (!f) return;
-    const medir = () => setHayMas(f.scrollLeft + f.clientWidth < f.scrollWidth - 4);
+    const medir = () => { setHayMas(f.scrollLeft + f.clientWidth < f.scrollWidth - 4); setHayAntes(f.scrollLeft > 4); };
     medir();
     f.addEventListener("scroll", medir, { passive: true });
     window.addEventListener("resize", medir);
@@ -56,12 +57,15 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
 
   return (
     <div>
-      <div className="relative">
+      <div className="relative lg:flex lg:items-center lg:gap-2">
+      {(hayAntes || hayMas) && (
+        <FlechaFila lado="izq" visible={hayAntes} label={masSecciones} onClick={() => fila.current?.scrollBy({ left: -fila.current.clientWidth * 0.7, behavior: "smooth" })} />
+      )}
       <div
         ref={fila}
         role="tablist"
         aria-label={seccion.label}
-        className="scrollbar-none -mx-4 flex gap-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#e3e9ef] px-4 sm:mx-0 sm:px-0 lg:gap-2"
+        className="scrollbar-none -mx-4 flex min-w-0 gap-1 lg:flex-1 overflow-x-auto overflow-y-hidden overscroll-x-contain border-b border-[#e3e9ef] px-4 sm:mx-0 sm:px-0 lg:gap-2"
       >
         {secciones.map((s, indice) => {
           const Icon = s.iconoArbol ? treeGroupIcon(s.iconoArbol) : getCategoryGroupVisual(s.id).Icon;
@@ -92,15 +96,8 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
           );
         })}
       </div>
-      {hayMas && (
-        <button
-          type="button"
-          aria-label={masSecciones}
-          onClick={() => fila.current?.scrollBy({ left: fila.current.clientWidth * 0.7, behavior: "smooth" })}
-          className="absolute right-0 top-1/2 hidden h-11 w-11 -translate-y-[60%] place-items-center rounded-full bg-white text-[#162543] shadow-[0_4px_16px_rgba(15,23,42,0.18)] transition hover:scale-105 lg:grid"
-        >
-          <ChevronRight className="h-5 w-5" />
-        </button>
+      {(hayAntes || hayMas) && (
+        <FlechaFila lado="der" visible={hayMas} label={masSecciones} onClick={() => fila.current?.scrollBy({ left: fila.current.clientWidth * 0.7, behavior: "smooth" })} />
       )}
       </div>
 
@@ -153,5 +150,25 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
         </div>
       )}
     </div>
+  );
+}
+
+// Sin espacio de sobra la flecha ocupa su lugar aunque esté oculta, así la fila no salta al aparecer la otra.
+function FlechaFila({ lado, visible, label, onClick }: { lado: "izq" | "der"; visible: boolean; label: string; onClick: () => void }) {
+  const Icon = lado === "izq" ? ChevronLeft : ChevronRight;
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      aria-hidden={!visible}
+      tabIndex={visible ? undefined : -1}
+      onClick={onClick}
+      className={cn(
+        "hidden h-10 w-10 shrink-0 -translate-y-1.5 place-items-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_2px_8px_rgba(15,23,42,0.12)] transition hover:bg-[#f5f8fb] lg:grid",
+        !visible && "pointer-events-none invisible",
+      )}
+    >
+      <Icon className="h-5 w-5" />
+    </button>
   );
 }

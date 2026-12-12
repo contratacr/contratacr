@@ -19,7 +19,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { isDuplicateServiceId } from "@/lib/directory/group-tree";
-import { HeroSlideBars, HeroSlideChips, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
+import { HeroSlideChips, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
 // location field autocompletes real addresses (not just province/cantón names).
@@ -784,7 +784,6 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* Story-style progress bars along the top of the photo (under the navbar), in the first HTML. */}
       {/* Directory on (owner 2026-12-09, «demasiado texto»): no box; a soft bottom shade keeps the headline and search readable. */}
       {conSlides && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[62%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />}
-      {conSlides && <HeroSlideBars slides={slides!} rotation={rotacion} className="absolute inset-x-3 top-1 z-20 sm:inset-x-6 lg:inset-x-[10%] lg:top-2" />}
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
       <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0", conSlides && "pointer-events-none")}>
       {/* The slide's caption (icon + name, a link to its results) at the bottom-left of the photo, just above the panel. */}
