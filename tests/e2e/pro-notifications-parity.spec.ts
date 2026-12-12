@@ -24,7 +24,12 @@ for(const language of ['es','en'] as const)test(`notifications match shared cont
   await waitForInteractivePage(page);
   const list=page.locator('.ccr-notifications-list');
   await expect(list).toContainText('Aviso local de revisión');
-  await page.getByRole('button',{name:language==='en'?'Notification options':'Opciones de notificaciones',exact:true}).click();
+  // 2026-12-11: on phones the list options open from the «···» at the top right
+  // of the header (like profiles); the in-card «···» is desktop-only.
+  await expect(page.getByRole('button',{name:language==='en'?'Notification options':'Opciones de notificaciones',exact:true}).filter({visible:true})).toHaveCount(0);
+  const headerOptions=page.locator('header [data-ccr-section-menu]').filter({visible:true});
+  await expect(headerOptions).toHaveAccessibleName(language==='en'?'Options':'Opciones');
+  await headerOptions.click();
   await page.getByRole('menuitem',{name:language==='en'?'Delete all':'Eliminar todas',exact:true}).click();
   const dialog=page.getByRole('alertdialog');await expect(dialog).toBeVisible();
   await page.route('**/rest/v1/notifications?**',route=>route.request().method()==='DELETE'?route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({message:'Local simulated failure'})}):route.continue());

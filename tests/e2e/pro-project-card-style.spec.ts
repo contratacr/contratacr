@@ -58,8 +58,14 @@ for(const language of ['es','en'] as const)test(`new sections share project card
 
     if(tab==='pro_clients') {
      await expect(create).toBeVisible();
-     const createBox=await create.boundingBox(),cardBox=await records.boundingBox();
-     expect(Math.abs(createBox!.width-cardBox!.width)).toBeLessThan(2);
+     // 2026-12-11 «Pro en teléfono: listas»: on phones the list header is one row (search, filters, «+»); the create
+     // button is a compact square «+» (named «Nuevo cliente») at the right of the search, inside the card column.
+     const createBox=await create.boundingBox(),cardBox=await records.boundingBox(),searchBox=await search.boundingBox();
+     expect(createBox).not.toBeNull();expect(cardBox).not.toBeNull();expect(searchBox).not.toBeNull();
+     expect(Math.abs(createBox!.width-createBox!.height)).toBeLessThan(2);expect(createBox!.width).toBeGreaterThanOrEqual(43);expect(createBox!.width).toBeLessThan(cardBox!.width/4);
+     expect(Math.abs(createBox!.y+createBox!.height/2-searchBox!.y-searchBox!.height/2)).toBeLessThan(8);
+     expect(searchBox!.x+searchBox!.width).toBeLessThanOrEqual(createBox!.x+1);
+     expect(createBox!.x+createBox!.width).toBeLessThanOrEqual(cardBox!.x+cardBox!.width+1);
      await records.getByRole('button',{name:language==='en'?'Edit':'Editar',exact:true}).click();
      await expect(page.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Cliente del resumen');
      await page.getByLabel(language==='en'?'Name':'Nombre',{exact:true}).fill('Cambio temporal conservado');await detail.getByRole('button',{name:language==='en'?'Close':'Cerrar',exact:true}).first().click();await expect(discard).toBeVisible();await discard.getByRole('button',{name:language==='en'?'Keep editing':'Seguir editando',exact:true}).click();await page.reload();await expect(page.getByLabel(language==='en'?'Name':'Nombre',{exact:true})).toHaveValue('Cambio temporal conservado');await detail.getByRole('button',{name:language==='en'?'Cancel':'Cancelar',exact:true}).click();await confirmDiscard();await expect(detail).toHaveCount(0);

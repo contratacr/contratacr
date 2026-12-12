@@ -24,7 +24,8 @@ for(const language of ['es','en'] as const)test(`mobile panel keeps root notific
    await gotoOK(page,`/${language}/dashboard/profesional?tab=${tab}${tab==='home'?'&mode=offer':''}`);
    const title=page.locator('[data-ccr-section-title]').filter({visible:true});
    await expect(title).toHaveCount(1);
-   await expect(title).toHaveCSS('font-size','19px');
+   // 2026-12-10: the bar title stays on one line and is never cut — 19 px for short names, smaller (down to 14 px) for long ones.
+   await expect.poll(async()=>title.evaluate(el=>{const size=parseFloat(getComputedStyle(el).fontSize);return size>=14&&size<=19&&(el.scrollWidth<=el.clientWidth+1||getComputedStyle(el).whiteSpace==='normal');})).toBe(true);
    if(tab==='home') {
     await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
     await expect(bell).toHaveCount(1);
@@ -35,9 +36,14 @@ for(const language of ['es','en'] as const)test(`mobile panel keeps root notific
     await expect(bell).toHaveCount(0);
     await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toHaveCount(1);
    }
-   if(tab==='quotes') await expect(page.locator('[data-pro-sales-workspace]')).toBeVisible();
+   // 2026-12-11 (d599503da, «Cotizaciones del panel»): ?tab=quotes is always the classic panel section, also with Pro;
+   // the Pro sales workspace lives only inside the Pro space. This fresh account has no quotes yet.
+   if(tab==='quotes') {
+    await expect(page.locator('[data-pro-sales-workspace]')).toHaveCount(0);
+    await expect(page.getByText(language==='en'?'No quotes yet':'Aún no tiene cotizaciones',{exact:true}).filter({visible:true})).toBeVisible();
+   }
    if(tab==='pro_agenda') await expect(page.locator('[data-appointment-inbox]')).toBeVisible();
-   if(tab==='quotes') await expect(page.getByRole('button',{name:language==='en'?'New quote':'Nueva cotización',exact:true})).toBeEnabled();
+   if(tab==='quotes') await expect(page.getByRole('button',{name:language==='en'?'Create quote':'Crear cotización',exact:true}).filter({visible:true})).toBeEnabled();
    if(tab==='pro_agenda') {
     await expect(page.getByRole('button',{name:language==='en'?'New appointment':'Nueva cita',exact:true})).toBeEnabled();
     await expect(page.locator('[data-appointment-inbox] [data-panel-loading]')).toHaveCount(0);

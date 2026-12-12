@@ -8,7 +8,7 @@ import { expectInstantLoad } from "./instant-load";
 
 // Solicitudes guiadas y propuestas estructuradas (2026-11-30, migración 650, local con el directorio encendido).
 // Cubre, en computadora y teléfono:
-//  1. el cliente publica con las preguntas del servicio (chips) y ve el resumen antes de publicar;
+//  1. el cliente publica paso a paso (2026-12-11: una pantalla por pregunta del servicio) y ve el resumen antes de publicar;
 //  2. un profesional ve respuestas y fotos y manda una propuesta (rango con validación y "necesito visitar");
 //  3. el cliente compara las propuestas lado a lado (más nueva primero) y elige una: se abre la conversación;
 //  4. al otro profesional le llega el aviso de que se cerró;
@@ -71,23 +71,59 @@ test("el cliente publica una solicitud guiada con resumen antes de publicar", as
   test.setTimeout(180_000);
   await signIn(page, baseURL!, client);
   await expectInstantLoad(page, `/publicar-solicitud?categoria=${CATEGORY}&provincia=al`);
+  // 2026-12-11: publicar es por pasos (testing-notes «Solicitudes: textos, orden y publicar por pasos»): una pantalla
+  // por paso — servicio, cada pregunta del servicio, ¿Dónde?, Detalles, Revisar y publicar. Plomería tiene 3 preguntas,
+  // así que son 7 pasos. Tocar una opción la responde y avanza sola.
+  const steps = page.locator("[data-publicar-pasos]");
+  const next = page.locator("[data-publicar-siguiente]");
+  const question = page.locator("[data-guided-question]");
+  await expect(steps).toHaveAttribute("data-publicar-paso", "1");
+  await expect(steps).toContainText(/Paso 1 de 7|Step 1 of 7/);
+  // Paso 1: el servicio del enlace ya está elegido y «Siguiente» activo; las preguntas aún no se dibujan.
+  await expect(page.getByRole("radio", { name: /^(Plomería|Plumbing)$/ }).first()).toHaveAttribute("aria-checked", "true");
+  await expect(page.locator("[data-guided-questions]")).toHaveCount(0);
+  await expect(next).toBeEnabled();
+  await next.click();
+  // Paso 2: solo la pregunta actual, del juego de plomería. Sin contestar no se puede seguir.
   const questions = page.locator("[data-guided-questions]");
   await expect(questions).toBeVisible();
   await expect(questions).toHaveAttribute("data-guided-questions", "plumbing");
-  await expect(page.locator("[data-guided-question]")).toHaveCount(3);
-  // Sin contestar no publica, y marca lo que falta.
-  await page.locator('button[type="submit"]').click();
-  await expect(page.getByTestId("project-form-error")).toContainText(/Conteste las preguntas|Answer the questions/);
-  await expect(page.locator('[data-guided-question="issue"]')).toHaveAttribute("aria-invalid", "true");
-  await page.locator('[data-guided-question="issue"] [data-guided-option="leak"]').click();
-  await page.locator('[data-guided-question="area"] [data-guided-option="bathroom"]').click();
-  await page.locator('[data-guided-question="when"] [data-guided-option="this_week"]').click();
-  await expect(page.locator('[data-guided-option="leak"]')).toHaveAttribute("aria-checked", "true");
+  await expect(question).toHaveCount(1);
+  await expect(question).toHaveAttribute("data-guided-question", "issue");
+  await expect(steps).toHaveAttribute("data-publicar-paso", "2");
+  await expect(next).toBeDisabled();
+  await expectNoHorizontalOverflow(page);
+  await question.locator('[data-guided-option="leak"]').click();
+  await expect(question).toHaveAttribute("data-guided-question", "area");
+  // «Atrás» vuelve a la pregunta con la respuesta marcada; «Siguiente» queda activo.
+  await page.locator("[data-publicar-atras]").click();
+  await expect(question).toHaveAttribute("data-guided-question", "issue");
+  await expect(question.locator('[data-guided-option="leak"]')).toHaveAttribute("aria-checked", "true");
+  await expect(next).toBeEnabled();
+  await next.click();
+  await expect(question).toHaveAttribute("data-guided-question", "area");
+  await question.locator('[data-guided-option="bathroom"]').click();
+  await expect(question).toHaveAttribute("data-guided-question", "when");
+  await question.locator('[data-guided-option="this_week"]').click();
+  // Paso 5: ¿Dónde? (opcional; la provincia viene del enlace).
+  await expect(steps).toHaveAttribute("data-publicar-paso", "5");
+  await expect(question).toHaveCount(0);
+  await next.click();
+  // Paso 6: Detalles, con fotos (hay sesión) y «¿Algo más?».
+  await expect(steps).toHaveAttribute("data-publicar-paso", "6");
   await expect(page.locator("[data-request-photos]")).toBeVisible();
-  await page.locator("textarea").fill("El tubo de la ducha gotea desde ayer.");
+  await page.locator("#publicar-algo-mas").fill("El tubo de la ducha gotea desde ayer.");
+  await next.click();
+  // Paso 7: Revisar y publicar. Una fila por respuesta, con la nota de privacidad.
+  await expect(steps).toHaveAttribute("data-publicar-paso", "7");
   const summary = page.locator("[data-guided-summary]");
-  await expect(summary).toContainText(/Una fuga|A leak/);
-  await expect(summary).toContainText(/Baño|Bathroom/);
+  await expect(summary).toBeVisible();
+  await expect(summary.locator('[data-resumen-fila="servicio"]')).toContainText(/Plomería|Plumbing/);
+  await expect(summary.locator('[data-resumen-fila="issue"]')).toContainText(/Una fuga|A leak/);
+  await expect(summary.locator('[data-resumen-fila="area"]')).toContainText(/Baño|Bathroom/);
+  await expect(summary.locator('[data-resumen-fila="when"]')).toContainText(/Esta semana|This week/);
+  await expect(summary.locator('[data-resumen-fila="donde"]')).toContainText("Alajuela");
+  await expect(summary.locator('[data-resumen-fila="detalles"]')).toContainText("El tubo de la ducha gotea desde ayer.");
   await expect(summary).toContainText(/privado|private/);
   await expectNoHorizontalOverflow(page);
   const [published] = await Promise.all([

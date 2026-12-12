@@ -40,10 +40,13 @@ for(const language of ['es','en'] as const)test(`Pro form controls and layout ac
    {name:'new-product',query:'tab=pro_inventory&editar=new'},
    {name:'edit-product',query:'tab=pro_inventory&editar=layout-product'},
    {name:'appointment',query:'tab=pro_agenda&nueva=1'},
-   {name:'quote',query:'tab=quotes&nueva=1&cliente=layout-client'},
+   // 2026-12-11: 'quote' (tab=quotes&nueva=1) removed: since d599503da tab=quotes is always the classic Quotes
+   // section and the Pro quote editor (nueva=1) is retired; blocked until the quotes decision gives it a new home.
    {name:'expense',query:'tab=pro_expenses&gastoNuevo=1'},
    {name:'supplier',query:'tab=pro_expenses&proveedor=nuevo'},
-   {name:'frequent-service',query:'tab=quotes&plantillaServicios=1'},
+   // 2026-12-11: the frequent-service manager no longer opens from tab=quotes (classic section); it still lives in Pro
+   // billing (invoice-workspace), the same entry pro-service-packages.spec.ts uses.
+   {name:'frequent-service',query:'tab=pro_billing&plantillaServicios=1'},
   ];
   // Compile the cold dev API routes the frequent-service list waits on (dev webpack compiles on first hit).
   for(const path of ['/api/pro/service-packages?filter=active','/api/pro/quotes'])expect((await context.request.get(path,{timeout:90000})).status()).toBeLessThan(500);

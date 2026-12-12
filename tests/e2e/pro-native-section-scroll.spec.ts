@@ -30,16 +30,24 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    await expect(page.locator('nav.ccr-native-bottom-nav')).toBeVisible();
    await expect(page.locator('header .ccr-cabecera-acciones-web').getByRole('button').filter({visible:true})).toHaveCount(0);
    const nested=['quotes','pro_clients','pro_inventory','pro_expenses','pro_payments','statistics'].includes(tab);
-   const link=nested?page.locator('[data-pro-tools]').getByRole('button',{name:({quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
-   // Tools opens on tap; a tap before hydration is a no-op on a slow runner, so tap again until the tool list shows.
-   if(nested)await expect(async()=>{if(!await link.isVisible())await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click({timeout:5000});await expect(link).toBeVisible({timeout:8000});}).toPass({timeout:60000});
+   // 2026-12-11: «Herramientas en el panel» — ContrataCR Pro is one Mi panel row that enters Pro directly; its sections
+   // live inside Pro as groups → sections (like Mi panel). Nested tools: Pro row → Pro Inicio → group → section.
+   const tools=page.locator('[data-pro-tools]'),group=['quotes','pro_clients','pro_payments'].includes(tab)?'sales':'business';
+   if(nested){
+    // A tap before hydration is a no-op on a slow runner, so tap again until Pro Inicio shows its groups.
+    await expect(async()=>{if(!await tools.isVisible())await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click({timeout:5000});await expect(tools).toBeVisible({timeout:8000});}).toPass({timeout:60000});
+    await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
+    await tools.locator(`[data-pro-hub-group="${group}"]`).click();
+    await expect(page.locator(`[data-pro-group-screen="${group}"]`)).toBeVisible({timeout:30000});
+   }
+   const link=nested?tools.getByRole('button',{name:({quotes:language==='en'?'Quotes':'Cotizaciones',pro_clients:language==='en'?'Customers':'Clientes',pro_inventory:language==='en'?'Products and services':'Productos y servicios',pro_expenses:language==='en'?'Expenses':'Gastos',pro_payments:language==='en'?'Payments':'Pagos',statistics:language==='en'?'Statistics':'Estadísticas'} as Record<string,string>)[tab],exact:true}):page.getByTestId('panel-tab-'+tab).filter({visible:true});
    await expect(link).toBeVisible();
    await page.evaluate(()=>{window.dispatchEvent(new Event('touchmove'));window.scrollTo({top:750,behavior:'instant'});document.querySelector('main')?.scrollTo({top:750,behavior:'instant'});});
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeGreaterThan(0);
    // Activate while scrolled; pointer click would first scroll the link into view.
    await link.dispatchEvent('click');
    // ContrataCR Pro opens the independent space (/dashboard/pro, own header): its
-   // sections live at /dashboard/pro?tab=… and go back with «Volver»/«Volver a Mi panel».
+   // sections live at /dashboard/pro?tab=… and go back with the phone header «←» (section → group → Pro Inicio).
    // The native bottom bar and empty header actions stay asserted on Mi panel above.
    const independent=tab==='pro_tools'||nested;
    await expect(page).toHaveURL(tab==='pro_tools'?PRO_SPACE_HOME_URL:nested?proSpaceUrl(tab):new RegExp('tab='+tab+'(?:&|$)'));
