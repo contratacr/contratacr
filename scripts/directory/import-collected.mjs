@@ -32,6 +32,14 @@ import {normalizePhone} from './osm-contact.mjs';
 // Storage uploads sometimes fail with a transient «fetch failed» (2026-12-13). Retry only network errors; a 409 on a
 // retried upload means the first try landed, which the caller already treats as success.
 const isNetErr=e=>/fetch failed|ECONNRESET|ETIMEDOUT|socket|network/i.test(String(e?.message??e?.originalError?.message??e??''));
+
+// --r2-via https://test.contratacr.com (2026-12-13): photos go to the R2 bucket through the Worker's own binding
+// (/api/internal/place-photo-put, authorized with the project's service key), so Supabase Storage stays free.
+export async function putViaWorker(base,path,bytes,key){
+ const r=await withRetry(()=>fetch(`${base}/api/internal/place-photo-put?path=${encodeURIComponent(path)}`,{method:'PUT',headers:{authorization:`Bearer ${key}`,'content-type':'application/octet-stream'},body:bytes}).then(async res=>({res,body:await res.json().catch(()=>({}))})).catch(e=>({error:e})));
+ if(r.error||!r.res?.ok||!r.body?.ok)throw new Error(`r2 put failed ${path}: ${r.error?.message??r.res?.status}`);
+ return r.body.result;
+}
 export async function withRetry(fn,tries=4){
  for(let i=1;;i++){
   let r,err;try{r=await fn();}catch(e){err=e;}
@@ -300,7 +308,7 @@ async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhot
 function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  const reviews=[];argv.forEach((a,i)=>{if(a==='--review'&&argv[i+1])reviews.push(argv[i+1]);});
- return {apply:flag('--apply'),remove:flag('--remove'),remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
+ return {apply:flag('--apply'),remove:flag('--remove'),remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
   envFile:val('--env-file'),data:val('--data'),results:val('--results'),reviews,slug:val('--slug'),source:val('--source'),
   batch:Number(val('--batch')??25)||25,report:val('--report'),dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024)};
 }
@@ -342,7 +350,7 @@ async function liveState(db,slugs){
  return out;
 }
 
-async function applyPlan(db,plan,live,{logoUrlOf}){
+async function applyPlan(db,plan,live,{logoUrlOf,args}){
  const res={fields:[],photos:0,logo:0,skipped:[]};
  const p=live.place;let revision=p.revision;
  const call=async input=>{const r=await db.rpc('dir_place_mutate',{p_actor:ACTOR,p_input:input});if(r.error)throw new Error(`dir_place_mutate: ${r.error.message}`);return r.data;};
@@ -375,11 +383,12 @@ async function applyPlan(db,plan,live,{logoUrlOf}){
     const paths={};
     for(const [size,v] of Object.entries(img.photo.variants)){
      const path=v.path.replace(/^dir-listings\//,'dir-places/');
+     if(args.r2Via){await putViaWorker(args.r2Via,path,v.bytes,args.serviceKey);paths[size]=path;continue;}
      const up=await withRetry(()=>bucket.upload(path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'}));
      if(up.error&&String(up.error.statusCode)!=='409')throw up.error;created.push(path);paths[size]=path;
     }
     const ins=await db.from('dir_place_media').insert({id:img.mediaId,place_id:p.id,kind:'photo',url:base+img.mediaId,source_id:img.source,sort:6,status:'active',origin:'collected',
-     sha256:img.photo.sha256,width:img.photo.width,height:img.photo.height,path_1600:paths[1600],path_800:paths[800],path_320:paths[320],photo_store:'supabase',
+     sha256:img.photo.sha256,width:img.photo.width,height:img.photo.height,path_1600:paths[1600],path_800:paths[800],path_320:paths[320],photo_store:args.r2Via?'r2':'supabase',
      category:img.category,attribution});
     if(ins.error){if(ins.error.code==='23505'){res.skipped.push(`${img.file}: duplicada`);await bucket.remove(created).catch(()=>{});continue;}throw ins.error;}
     res.photos++;
@@ -424,6 +433,8 @@ async function remove(db,args){
 async function main(){
  const args=parseArgs(process.argv.slice(2));
  const {url,key,host}=connect(args);
+ args.serviceKey=key;
+ if(args.r2Via&&new URL(args.r2Via).hostname!=='test.contratacr.com'){console.error('--r2-via solo acepta https://test.contratacr.com (nunca producción).');process.exit(2);}
  console.log('Base de datos:',host,args.apply?'· APLICAR':'· dry run');
  const {createClient}=await import('@supabase/supabase-js');
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
@@ -496,7 +507,7 @@ async function main(){
    if(entry.fields.length||photos.length||logo)tally.writes++;
    tally.storageBytes+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);tally.dbBytes+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},live.get(pl.slug).place);
    if(args.apply&&(entry.fields.length||photos.length||logo)){
-    try{const r=await applyPlan(db,pl,live.get(pl.slug),{logoUrlOf});entry.applied=r;applied.fields+=r.fields.length;applied.photos+=r.photos;applied.logos+=r.logo;}
+    try{const r=await applyPlan(db,pl,live.get(pl.slug),{logoUrlOf,args});entry.applied=r;applied.fields+=r.fields.length;applied.photos+=r.photos;applied.logos+=r.logo;}
     catch(e){entry.error=String(e?.message??e);console.log(`  ! ${pl.slug}: ${entry.error}`);}
    }
    report.places.push(entry);

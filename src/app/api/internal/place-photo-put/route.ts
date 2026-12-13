@@ -1,0 +1,63 @@
+import { NextResponse } from "next/server";
+import { createR2PlacePhotoStore, placePhotosR2Binding } from "@/lib/directory/place-photo-store";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+// Lo usan los scripts de importación (scripts/directory/import-collected.mjs y copy-place-photos-via-worker.mjs) para
+// escribir y leer fotos del bucket R2 PLACE_PHOTOS sin llaves S3: el Worker ya tiene el binding. Sin binding o sin la
+// llave de servicio configurada no hace nada (falla cerrado). Solo escribe bajo el host del proyecto de este despliegue
+// y solo rutas dir-places/… con extensión de imagen; nunca borra ni sobrescribe.
+const PATH_RE = /^dir-places\/[0-9a-f-]{36}\/[0-9a-z_-]+\.(webp|jpg)$/i;
+
+async function sha(text: string) {
+  return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
+}
+async function authorized(request: Request) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const given = /^Bearer (.+)$/.exec(request.headers.get("authorization") ?? "")?.[1];
+  if (!secret || !given) return false;
+  const [a, b] = await Promise.all([sha(secret), sha(given)]);
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a[i] ^ b[i];
+  return diff === 0;
+}
+async function store() {
+  const bucket = await placePhotosR2Binding();
+  if (!bucket || !process.env.NEXT_PUBLIC_SUPABASE_URL) return null;
+  return createR2PlacePhotoStore(bucket, new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname);
+}
+function pathOf(request: Request) {
+  const path = new URL(request.url).searchParams.get("path") ?? "";
+  return PATH_RE.test(path) ? path : null;
+}
+
+export async function PUT(request: Request) {
+  if (!(await authorized(request))) return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  const s = await store();
+  if (!s) return NextResponse.json({ ok: false, error: "no_r2_binding" }, { status: 503 });
+  const path = pathOf(request);
+  if (!path) return NextResponse.json({ ok: false, error: "bad_path" }, { status: 400 });
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (!bytes.length || bytes.length > 8 * 1024 * 1024) return NextResponse.json({ ok: false, error: "bad_size" }, { status: 400 });
+  const contentType = path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
+  try {
+    return NextResponse.json({ ok: true, result: await s.put(path, bytes, contentType) });
+  } catch (err) {
+    console.error("[place-photo-put]", err);
+    return NextResponse.json({ ok: false, error: "put_failed" }, { status: 500 });
+  }
+}
+
+// Verificación: devuelve el tamaño y el sha256 del objeto (para comparar antes de dar una copia por buena).
+export async function GET(request: Request) {
+  if (!(await authorized(request))) return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
+  const s = await store();
+  if (!s) return NextResponse.json({ ok: false, error: "no_r2_binding" }, { status: 503 });
+  const path = pathOf(request);
+  if (!path) return NextResponse.json({ ok: false, error: "bad_path" }, { status: 400 });
+  const got = await s.get(path);
+  if (!got) return NextResponse.json({ ok: true, found: false });
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", got.bytes as Uint8Array<ArrayBuffer>));
+  return NextResponse.json({ ok: true, found: true, bytes: got.bytes.length, sha256: Array.from(digest, (x) => x.toString(16).padStart(2, "0")).join("") });
+}
