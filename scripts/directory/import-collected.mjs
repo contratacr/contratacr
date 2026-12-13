@@ -29,6 +29,19 @@ import {join,dirname,basename,resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {normalizePhone} from './osm-contact.mjs';
 
+// Storage uploads sometimes fail with a transient «fetch failed» (2026-12-13). Retry only network errors; a 409 on a
+// retried upload means the first try landed, which the caller already treats as success.
+const isNetErr=e=>/fetch failed|ECONNRESET|ETIMEDOUT|socket|network/i.test(String(e?.message??e?.originalError?.message??e??''));
+export async function withRetry(fn,tries=4){
+ for(let i=1;;i++){
+  let r,err;try{r=await fn();}catch(e){err=e;}
+  const bad=err??(r?.error&&isNetErr(r.error)?r.error:null);
+  if(!bad)return r;
+  if(i>=tries||!isNetErr(bad)){if(err)throw err;return r;}
+  await new Promise(s=>setTimeout(s,1500*i));
+ }
+}
+
 export const PROD_REF='kskueodxaksxvjrysouw';
 export const IMPORTER='import-collected';
 export const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the other directory importers use
@@ -362,7 +375,7 @@ async function applyPlan(db,plan,live,{logoUrlOf}){
     const paths={};
     for(const [size,v] of Object.entries(img.photo.variants)){
      const path=v.path.replace(/^dir-listings\//,'dir-places/');
-     const up=await bucket.upload(path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'});
+     const up=await withRetry(()=>bucket.upload(path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'}));
      if(up.error&&String(up.error.statusCode)!=='409')throw up.error;created.push(path);paths[size]=path;
     }
     const ins=await db.from('dir_place_media').insert({id:img.mediaId,place_id:p.id,kind:'photo',url:base+img.mediaId,source_id:img.source,sort:6,status:'active',origin:'collected',
@@ -450,7 +463,7 @@ async function main(){
    logoBucketReady=true;
   }
   const path=`collected/${logo.sha256}.webp`;
-  const up=await db.storage.from('dir-logos').upload(path,logo.bytes,{contentType:'image/webp',upsert:false,cacheControl:'86400'});
+  const up=await withRetry(()=>db.storage.from('dir-logos').upload(path,logo.bytes,{contentType:'image/webp',upsert:false,cacheControl:'86400'}));
   if(up.error&&String(up.error.statusCode)!=='409'&&!/exist/i.test(up.error.message??''))throw up.error;
   return db.storage.from('dir-logos').getPublicUrl(path).data.publicUrl;
  };
