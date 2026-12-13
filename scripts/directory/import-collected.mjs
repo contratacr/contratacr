@@ -300,7 +300,7 @@ async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhot
 function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  const reviews=[];argv.forEach((a,i)=>{if(a==='--review'&&argv[i+1])reviews.push(argv[i+1]);});
- return {apply:flag('--apply'),remove:flag('--remove'),remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),
+ return {apply:flag('--apply'),remove:flag('--remove'),remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
   envFile:val('--env-file'),data:val('--data'),results:val('--results'),reviews,slug:val('--slug'),source:val('--source'),
   batch:Number(val('--batch')??25)||25,report:val('--report'),dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024)};
 }
@@ -328,7 +328,7 @@ async function liveState(db,slugs){
  for(const part of chunks(slugs,100)){
   const r=await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,phone,website,revision,attributes').in('slug',part);
   if(r.error)throw r.error;
-  for(const p of r.data)out.set(p.slug,{place:p,managers:0,hoursCount:0,logoRows:0,mediaIds:new Set()});
+  for(const p of r.data)out.set(p.slug,{place:p,managers:0,hoursCount:0,logoRows:0,photoRows:0,mediaIds:new Set()});
  }
  const byId=new Map([...out.values()].map(v=>[v.place.id,v]));
  for(const ids of chunks([...byId.keys()],100)){
@@ -337,7 +337,7 @@ async function liveState(db,slugs){
   const h=await db.from('dir_place_hours').select('place_id').in('place_id',ids);if(h.error)throw h.error;
   for(const x of h.data)byId.get(x.place_id).hoursCount++;
   const md=await db.from('dir_place_media').select('id,place_id,kind').in('place_id',ids);if(md.error)throw md.error;
-  for(const x of md.data){const v=byId.get(x.place_id);v.mediaIds.add(x.id);if(x.kind==='logo')v.logoRows++;}
+  for(const x of md.data){const v=byId.get(x.place_id);v.mediaIds.add(x.id);if(x.kind==='logo')v.logoRows++;if(x.kind==='photo')v.photoRows++;}
  }
  return out;
 }
@@ -468,6 +468,13 @@ async function main(){
   return db.storage.from('dir-logos').getPublicUrl(path).data.publicUrl;
  };
  for(const batch of chunks(plans.filter(p=>!p.skip),args.batch)){
+  // --max-photos N (2026-12-13): at most N photos per business in total (counting the ones it already has), so coverage
+  // (every business gets some image) wins over depth while storage is scarce. Logos and menus are not photos here.
+  if(Number.isFinite(args.maxPhotos))for(const pl of batch){
+   let room=Math.max(0,args.maxPhotos-(live.get(pl.slug)?.photoRows??0));
+   const menusFirst=[...pl.images].sort((a,b)=>(b.category==='menu')-(a.category==='menu'));
+   pl.images=menusFirst.filter(i=>i.kind!=='photo'||(room-->0));
+  }
   if(!args.noImages)for(const pl of batch)await encodeImages(pl,root,codec,sharp,derivedUuid,processListingPhoto);
   const projected={db:0,storage:0};
   for(const pl of batch){
