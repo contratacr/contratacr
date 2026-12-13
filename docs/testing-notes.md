@@ -2107,3 +2107,16 @@ Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorr
 ## 2026-12-12 · Inicio: fotos de «Explore nuestras categorías» al instante
 - [ ] Al abrir test (teléfono y PC, sin caché), los cuadros de negocios (Restaurantes, Sodas…) muestran de inmediato una vista borrosa de su foto. La foto nítida aparece encima sin saltos. Antes se veía un cuadro gris hasta que bajaba la foto, que además se pedía tarde (lazy).
 - Las vistas previas están en `src/lib/visuals/section-photo-blur.ts`. Si cambian las fotos de las secciones, se regeneran con `node scripts/generate-section-photo-blur.mjs`.
+
+## 2026-12-13 · Cotizaciones, Currículum y Cartas: revisión paso a paso
+
+- [ ] Currículum/Carta: abrir la sección sin documentos abre uno nuevo; volver a la lista sin tocar nada deja la lista vacía ("Todavía no tiene currículums") y no sube nada a la cuenta. Antes el documento intacto seguía en la lista y, al tocar "Nuevo currículum", se subían los dos vacíos.
+- [ ] "Nuevo currículum" / "Nueva carta" y salir sin escribir: no queda ningún documento (ni en la lista, ni al recargar, ni en "Postularme"). Con un cambio cualquiera (p. ej. el título profesional) sí se guarda: "Guardado en su cuenta".
+- [ ] Desde un empleo, "Crear mi CV" / "Escribir carta de presentación" y salir sin escribir: no queda un documento nuevo (antes cada visita dejaba otro "Redes e internet" repetido en "Postularme"). "Volver a mi postulación" sí lo sube aunque no se haya tocado, y la postulación lo lista.
+- [ ] Textos con "usted": "Revíselos en cada paso" (al llenar desde un archivo), "Vacía: el día que la descargue" (fecha de la carta), "Expórtelo como PDF" (Word con macros). Cotización: la ayuda de WhatsApp/correo dice "El WhatsApp y el correo aparecen en la cotización, junto al nombre del cliente." (EN: "WhatsApp and email appear on the quote, next to the client's name."). Descripción de `/cotizar`: "Arme una cotización gratis, lista para enviar por WhatsApp."
+- [ ] Sin cambio (revisado en test a 390 y 1280, ES/EN): pasos del CV 1-7, Diseño, Vista previa y PDF; carta 1-2 y PDF; cotización nueva (validación, crear, detalle, "···" > Eliminar con confirmación), enlace público `/cotizacion/<código>` y su 404; `/cotizar` sin sesión; `/dashboard/cotizaciones` vacío.
+- [ ] Desde un empleo en un dispositivo nuevo (sin documentos guardados en el navegador) y con currículums en la cuenta: "Crear mi CV"/"Revisar/actualizar mi CV" abre el currículum más reciente de la cuenta con "Adaptar a una oferta" listo, no uno nuevo desde el perfil. La carta nueva de un empleo toma el encabezado de ese currículum.
+- [ ] Un documento ya guardado en la cuenta al que se le deshace lo escrito sigue en la lista (no desaparece).
+- [ ] Lista de currículums/cartas vacía mientras la cuenta todavía responde: esqueleto, nunca "Todavía no tiene currículums" antes de tiempo.
+- [ ] `/dashboard/cotizaciones` (cotizaciones recibidas): al abrir sale el esqueleto y luego la lista o "Todavía no hay cotizaciones compartidas."; ya no aparece un botón "Reintentar" un instante antes de cargar.
+- Specs: `tests/e2e/cv-y-cotizaciones-sin-basura.spec.ts` ("volver a la lista y abrir uno nuevo sin escribir no sube nada"), `tests/e2e/cv-editor-navegacion.spec.ts` (se escribe un título antes de volver).

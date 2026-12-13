@@ -3495,7 +3495,7 @@
     "email": "Correo",
     "clientEmailLabel": "Correo",
     "clientEmailPlaceholder": "cliente@correo.com",
-    "clientContactHint": "WhatsApp y correo salen en la cotización y le dejan mandársela de un toque.",
+    "clientContactHint": "El WhatsApp y el correo aparecen en la cotización, junto al nombre del cliente.",
     "downloadClient": "Descargar PDF",
     "detach": "Quitar de aquí",
     "duplicate": "Hacer otra igual",

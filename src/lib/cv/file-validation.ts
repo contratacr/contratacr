@@ -10,7 +10,7 @@ export function cvFileType(bytes: Uint8Array, filename: string): { extension: 'p
   if (extension !== 'docx' || bytes[0] !== 0x50 || bytes[1] !== 0x4b) throw new Error('Elija un PDF o DOCX válido.');
   let document = false, contentTypes = false, entries = 0, total = 0;
   const zip = new Unzip(entry => {
-    if (++entries > 500 || /(?:^|\/)(?:vbaProject|embeddings|activeX)(?:[/.]|$)/i.test(entry.name)) throw new Error('Este documento contiene elementos no admitidos. Exportalo como PDF.');
+    if (++entries > 500 || /(?:^|\/)(?:vbaProject|embeddings|activeX)(?:[/.]|$)/i.test(entry.name)) throw new Error('Este documento contiene elementos no admitidos. Expórtelo como PDF.');
     if (entry.name !== 'word/document.xml' && entry.name !== '[Content_Types].xml') return;
     if ((entry.originalSize ?? 0) > 1024 * 1024) throw new Error('El documento es demasiado grande.');
     if (entry.name === 'word/document.xml') { if (document) throw new Error('Documento inválido.'); document = true; }

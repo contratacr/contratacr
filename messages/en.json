@@ -3495,7 +3495,7 @@
     "email": "Email",
     "clientEmailLabel": "Email",
     "clientEmailPlaceholder": "client@email.com",
-    "clientContactHint": "WhatsApp and email appear on the quote and let you send it in one tap.",
+    "clientContactHint": "WhatsApp and email appear on the quote, next to the client's name.",
     "downloadClient": "Download PDF",
     "detach": "Remove from here",
     "duplicate": "Make another like this",
