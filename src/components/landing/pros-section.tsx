@@ -6,6 +6,8 @@ import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { sectionPhotoId } from "@/lib/visuals/section-visuals";
+import { SECTION_PHOTO_BLUR } from "@/lib/visuals/section-photo-blur";
 import { GROUP_TREE, isDuplicateServiceId, serviceShownBySection, treeGroupOfService } from "@/lib/directory/group-tree";
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
@@ -58,7 +60,9 @@ export async function ProsSection() {
     const todas = grupos.flatMap((g) => {
       const lugares = g.categories.flatMap((c) => {
         const place = c.section ? directorio.find((s) => s.section === c.section) : undefined;
-        return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id }] : [];
+        const photo = place ? sectionPhotoId(place.section) : null;
+        // Blurred preview inline (owner 2026-12-12): the tile shows the photo's colours at once, never an empty box.
+        return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id, ...(photo && SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
       });
       const servicios = cuatro(porGrupo.get(g.id) ?? []).map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) }));
       const fichas = [...lugares, ...servicios].slice(0, 4);

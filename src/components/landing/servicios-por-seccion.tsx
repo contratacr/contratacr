@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 export type SeccionDeServicios = {
   id: string;
   label: string;
-  servicios: { id: string; label: string; href: string; place?: string }[];
+  servicios: { id: string; label: string; href: string; place?: string; blur?: string }[];
   /** Directory on: the group of the group tree (lib/directory/group-tree.ts) whose icon the tab shows; tiles that are
    * places carry `place`. */
   iconoArbol?: string;
@@ -132,8 +132,10 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
                     hero retains high network priority over these normal requests. */}
                 {/* A business section (directory on): its one section photo, the same as Categorías (owner 2026-11-27). */}
                 {servicio.place && sectionPhoto(servicio.id)
-                  // eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL
-                  ? <img src={sectionPhoto(servicio.id, 600)!} alt="" loading="lazy" data-section-photo={servicio.id} className="pointer-events-none absolute inset-0 h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]" />
+                  ? <span className="pointer-events-none absolute inset-0 bg-cover bg-center" style={servicio.blur ? { backgroundImage: `url(${servicio.blur})` } : undefined}>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL */}
+                      {(indice === activa || preparadas.has(indice)) && <img src={sectionPhoto(servicio.id, 600)!} alt="" loading="eager" decoding="async" data-section-photo={servicio.id} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]" />}
+                    </span>
                   : servicio.place
                   ? <HeroTile verticalId={servicio.place} className="pointer-events-none absolute inset-0 h-full w-full" iconClass="h-12 w-12 lg:h-16 lg:w-16" />
                   : <ServiceImage categoryId={servicio.id} badge={false} loading="eager" diferida={indice !== activa && !preparadas.has(indice)} className="pointer-events-none absolute inset-0 h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.06] group-active:scale-[1.06] group-data-[tocado]:scale-[1.06]" />}

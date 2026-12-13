@@ -2100,3 +2100,7 @@ Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorr
 - [ ] En Mi lista, «−» y «+» cambian la cantidad y el subtotal, el bote de basura quita el producto y «Vaciar la lista» deja la pantalla vacía con «Buscar productos». En teléfono la barra dice «← Mi lista».
 - [ ] Carga: con la red lenta se ve primero la barra y después un esqueleto con la misma forma de la pantalla (inicio, resultados, producto o lista). Luego entra el contenido sin saltos. Si la carga es rápida, el esqueleto no se ve.
 - [ ] No hay desplazamiento de lado en 375 px ni en PC. Combustibles (ARESEP) sigue apareciendo: en PC a la derecha de los productos y en teléfono debajo.
+
+## 2026-12-12 · Inicio: fotos de «Explore nuestras categorías» al instante
+- [ ] Al abrir test (teléfono y PC, sin caché), los cuadros de negocios (Restaurantes, Sodas…) muestran de inmediato una vista borrosa de su foto. La foto nítida aparece encima sin saltos. Antes se veía un cuadro gris hasta que bajaba la foto, que además se pedía tarde (lazy).
+- Las vistas previas están en `src/lib/visuals/section-photo-blur.ts`. Si cambian las fotos de las secciones, se regeneran con `node scripts/generate-section-photo-blur.mjs`.

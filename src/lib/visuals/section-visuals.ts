@@ -86,6 +86,11 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
 export const SECTION_VISUAL_IDS: readonly string[] = Object.keys(SECTION_VISUALS);
 
 /** Photo URL of a business section or variant at the given width, or null when it has none. */
+/** Unsplash id of a section's photo (key of SECTION_PHOTO_BLUR). */
+export function sectionPhotoId(id: string): string | null {
+  return SECTION_VISUALS[id]?.photo ?? null;
+}
+
 export function sectionPhoto(id: string, width = 700): string | null {
   const photo = SECTION_VISUALS[id]?.photo;
   return photo ? U(photo, width) : null;
