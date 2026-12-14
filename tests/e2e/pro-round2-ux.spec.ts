@@ -137,7 +137,7 @@ for(const language of ['es','en'] as const)test(`Round 2 quotes: 13 % VAT and di
   const context=await browser.newContext({baseURL:origin});
   try{
    await login(context,customer);const client=await context.newPage();await gotoOK(client,`/${language}/dashboard/cotizaciones`);
-   const claim=client.locator('[data-estimate-claim-form]');await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(replaced.replace(/-/g,' ').toLowerCase(),{timeout:90000});
+   await client.locator('[data-estimate-claim-details] summary').click();const claim=client.locator('[data-estimate-claim-form]');await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(replaced.replace(/-/g,' ').toLowerCase(),{timeout:90000});
    await claim.getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();await client.getByRole('dialog').last().getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
    await expect(client.locator('[data-estimate-publication-detail]')).toBeVisible({timeout:60000});
   }finally{await context.close();}

@@ -103,7 +103,7 @@ for(const language of ['es','en'] as const){
    await expect(recovery).toHaveCount(0);
    await gotoOK(clientPage,`/${language}/dashboard/cotizaciones`);
    expect(clientPage.url()).not.toContain(code);expect(clientPage.url()).not.toContain(shown);
-   const clientSurface=clientPage.locator('[data-estimate-publications]'),claim=clientSurface.locator('[data-estimate-claim-form]');
+   const clientSurface=clientPage.locator('[data-estimate-publications]'),claim=clientSurface.locator('[data-estimate-claim-form]');await clientSurface.locator('[data-estimate-claim-details] summary').click();
    await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(shown.toLowerCase());// typed as the customer reads it: dashes and case do not matter
    await claim.getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
    await clientPage.getByRole('dialog').last().getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();

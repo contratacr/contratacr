@@ -75,7 +75,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   customer.on('response',async r=>{const u=new URL(r.url());if(u.pathname.startsWith('/api/')&&r.status()>=400)problems.push('CUSTOMER '+r.request().method()+' '+r.status()+' '+u.pathname+u.search+' '+(await r.text().catch(()=>'')).slice(0,160));});
   await loginAs(customer,client.email,client.password);
   
-  await customer.goto(link);await customer.getByLabel('Código de acceso').fill(code);await customer.getByRole('button',{name:'Usar código'}).click();await customer.getByRole('dialog',{name:'¿Agregar esta cotización?'}).getByRole('button',{name:'Usar código'}).click();const printed=await customer.request.get((await customer.getByRole('link',{name:'Imprimir o guardar en PDF'}).getAttribute('href'))!);expect(printed.status()).toBe(200);
+  await customer.goto(link);await customer.locator('[data-estimate-claim-details] summary').click();await customer.getByLabel('Código de acceso').fill(code);await customer.getByRole('button',{name:'Usar código'}).click();await customer.getByRole('dialog',{name:'¿Agregar esta cotización?'}).getByRole('button',{name:'Usar código'}).click();const printed=await customer.request.get((await customer.getByRole('link',{name:'Imprimir o guardar en PDF'}).getAttribute('href'))!);expect(printed.status()).toBe(200);
   await customer.getByRole('button',{name:'Aceptar cotización'}).click();
   const confirmAccept=customer.getByRole('dialog').filter({visible:true});await confirmAccept.last().waitFor();await confirmAccept.last().getByRole('button',{name:/Aceptar|Confirmar|Sí/}).last().click();
   await expect(customer.getByRole('main')).toContainText(/Aceptada/,{timeout:20000});console.log('OK customer accepted');

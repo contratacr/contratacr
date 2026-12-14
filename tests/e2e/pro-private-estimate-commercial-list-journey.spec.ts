@@ -22,7 +22,7 @@ for(const language of ['es','en'] as const){
 
    // Claiming a manually delivered code is not acceptance.
    await gotoOK(clientPage,`/${language}/dashboard/cotizaciones`);
-   const client=clientPage.locator('[data-estimate-publications]'),claim=client.locator('[data-estimate-claim-form]');
+   const client=clientPage.locator('[data-estimate-publications]'),claim=client.locator('[data-estimate-claim-form]');await client.locator('[data-estimate-claim-details] summary').click();
    await claim.getByLabel(en?'Access code':'Código de acceso',{exact:true}).fill(first.input.recipient.code);
    await claim.getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();
    await clientPage.getByRole('dialog').last().getByRole('button',{name:en?'Use code':'Usar código',exact:true}).click();

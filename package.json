@@ -30,6 +30,7 @@
     "test:account-deletion": "node scripts/verify-account-deletion-isolation.js",
     "test:push-isolation": "node scripts/verify-notification-push-isolation.js",
     "test:push-schema": "node scripts/verify-notification-push-schema-contract.mjs",
+    "test:solicitud-pasos": "node scripts/verify-solicitud-pasos-historial.mjs",
     "test:surface-ownership": "node scripts/ci/verify-app-surface-ownership.mjs",
     "test:native-social-linking": "node scripts/verify-native-social-linking.mjs",
     "mobile:validate": "node scripts/validate-mobile-native-config.mjs",
