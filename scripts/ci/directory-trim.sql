@@ -7,7 +7,8 @@
 --     places, soft references (uuid/slug found in any other public table column) and slugs pinned by the repo.
 --  2. Sample: stratified by case (menu, logo / no logo, photos / no photos, closed, hours, web, phone), vertical and
 --     province, then topped up to :target.
---  3. Bookkeeping: dir_import_rows / dir_import_extra_rows TRUNCATE; dir_place_actions keeps owner and real-user receipts;
+--  3. Bookkeeping: dir_import_rows / dir_import_extra_rows TRUNCATE; dir_place_actions keeps owner, user and staff receipts
+--     (import receipts = system actor or an osm/official/partner/web source, whoever ran it);
 --     provenance and history of the removed places go with them (kept places keep theirs: the app reads them).
 -- VACUUM FULL runs afterwards, outside the transaction (directory-trim.sh).
 \set ON_ERROR_STOP 1
@@ -63,8 +64,8 @@ end $$;
 insert into trim_protect select id,'claimed/verified' from public.dir_places
  where claim_status<>'unclaimed' or verification_level in('claimed','verified','license_verified');
 insert into trim_protect select distinct coalesce((a.input->>'placeId'),(a.result->>'placeId'))::uuid,'owner action'
- from public.dir_place_actions a where ((a.input#>>'{source,id}')='owner' or a.actor_id in(select id from auth.users))
- and coalesce((a.input->>'placeId'),(a.result->>'placeId')) ~ '^[0-9a-f-]{36}$';
+ from public.dir_place_actions a where (a.input#>>'{source,id}') in(select id from public.dir_data_sources where kind in('owner','user','staff'))
+ and a.actor_id<>'c0a7f0e5-0000-4000-8000-000000000536'::uuid and coalesce((a.input->>'placeId'),(a.result->>'placeId')) ~ '^[0-9a-f-]{36}$';
 insert into trim_protect select p.id,'pinned slug (repo)' from public.dir_places p join trim_pinned t on t.slug=p.slug;
 
 -- Soft references: uuid columns named like place with no FK, and every json/text column of other public tables
@@ -164,7 +165,9 @@ create temp table trim_result(step text, rows bigint) on commit drop;
 do $$declare n bigint;begin
  truncate public.dir_import_rows,public.dir_import_extra_rows;
  insert into trim_result values('truncate dir_import_rows + dir_import_extra_rows',null);
- delete from public.dir_place_actions a where coalesce(a.input#>>'{source,id}','')<>'owner' and a.actor_id not in(select id from auth.users);
+ -- Import receipts: the system actor, or any actor (the seed ran as an admin account) writing from an import source.
+ delete from public.dir_place_actions a where a.actor_id='c0a7f0e5-0000-4000-8000-000000000536'::uuid
+  or (a.input#>>'{source,id}') in(select id from public.dir_data_sources where kind in('osm','official','partner','web'));
  get diagnostics n=row_count;insert into trim_result values('dir_place_actions deleted (system/import receipts)',n);
 end $$;
 do $$declare r record;n bigint;begin
