@@ -6,7 +6,7 @@
 // with p_person = the person's own user id (what the signed gate headers carry); team-roles runs as the owner.
 // Nothing is sent: the digest FREQUENCY stays "off" for everyone on purpose (any other value makes the scheduled
 // pro_notification_digest_tick write rows into pro_notification_outbox); never calls pro_notification_digest_simulate.
-import {must,uuid,appModules,crDate} from '../lib.mjs';
+import {must,uuid,tid,appModules,crDate,TARGET} from '../lib.mjs';
 import {loadTeam} from './team.mjs';
 
 const S='operations';
@@ -25,7 +25,7 @@ const NOTIFY={owner:{inApp:EVENTS,digest:['quote_accepted','invoice_paid','invoi
  diseno:{inApp:['task_assigned','task_due','client_message','selection_decided'],digest:['selection_decided'],quiet:['19:00','07:00',true]},
  lectura:{inApp:['task_assigned'],digest:[],quiet:['18:00','08:00',true]}};
 const all=s=>({status:'open',timing:'all',q:'',job:'',assignee:'',...s});
-const VIEWS={owner:[['atrasadas','Tareas atrasadas',all({timing:'overdue'})],['grecia','Casa en Grecia',all({job:'ejemplo-p5'})],['esteban','Tareas de Esteban',all({assignee:'Esteban Vargas Solano'})],['hechas','Terminadas',all({status:'done'})]],
+const VIEWS={owner:[['atrasadas','Tareas atrasadas',all({timing:'overdue'})],['grecia','Casa en Grecia',all({job:tid('p5')})],['esteban','Tareas de Esteban',all({assignee:'Esteban Vargas Solano'})],['hechas','Terminadas',all({status:'done'})]],
  supervisor:[['mias','Mis tareas abiertas',all({assignee:'Esteban Vargas Solano'})],['semana','Próximas tareas',all({timing:'upcoming'})]],
  gerencia:[['entregas','Entregas',all({q:'entrega'})],['atrasadas','Atrasadas',all({timing:'overdue'})]],
  diseno:[['mias','Mis tareas',all({assignee:'Valeria Mora Céspedes'})]]};
@@ -38,7 +38,10 @@ export async function seed(ctx){
  const {db,apply,owner,anchor,log}=ctx;
  const app=appModules("export {modulePermissionsMutationSchema,normalizeDenies} from './src/lib/pro/module-permissions';export {personWorkdaysMutationSchema} from './src/lib/pro/work-calendar';export {notificationChannelsSaveSchema,taskViewMutationSchema} from './src/lib/pro/operations';export {scheduleSaveSchema} from './src/lib/pro/notification-adapters';export {notificationExtrasSaveSchema} from './src/lib/pro/notification-extras';export {overviewLayoutInputSchema} from './src/lib/pro/round8';");
  const team=ctx.team??await loadTeam(ctx);
- const who=k=>k==='owner'?owner:team[k]?.memberId?team[k].userId:null;// only active company members (dry run before team applies)
+ // Target mode: the owner's own working days, notification settings and overview layout are personal settings of a real
+ // account, so they are left as they are (saved views are added, never replaced).
+ const who=k=>k==='owner'?owner:team[k]?.memberId?team[k].userId:null;
+ const personal=k=>!(TARGET&&k==='owner');// only active company members (dry run before team applies)
  const rpc=(label,fn,args)=>must(label,db.rpc(fn,args));
  const done={permissions:0,workdays:0,daysOff:0,notify:0,views:0,layouts:0};const counts={};
  const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -54,16 +57,16 @@ export async function seed(ctx){
  // 2. Working weekdays and days off (owner writes for everyone; the person list comes from the reader).
  const people=(await rpc('workdays read','pro_person_workdays_read',{p_owner:owner,p_person:owner})).people;
  let daysOffAvailable=true;
- for(const [k,days] of Object.entries(WORKDAYS)){const p=people.find(x=>x.personId===who(k));if(!p||!days)continue;
+ for(const [k,days] of Object.entries(WORKDAYS)){if(!personal(k))continue;const p=people.find(x=>x.personId===who(k));if(!p||!days)continue;
   if(!same(p.workDays,days)){done.workdays++;if(apply)await rpc('workdays '+k,'pro_person_workdays_save',{p_owner:owner,p_person:owner,p_input:app.personWorkdaysMutationSchema.parse({action:'set',personId:p.personId,revision:p.revision,workDays:days})});}}
- for(const [k,offsets] of Object.entries(DAYS_OFF)){const p=people.find(x=>x.personId===who(k));if(!p)continue;
+ for(const [k,offsets] of Object.entries(DAYS_OFF)){if(!personal(k))continue;const p=people.find(x=>x.personId===who(k));if(!p)continue;
   const list=offsets.map(o=>crDate(anchor,o)).sort();if(same([...(p.daysOff??[])].sort(),list))continue;done.daysOff++;if(!apply||!daysOffAvailable)continue;
   const {error}=await db.rpc('pro_person_days_off_save',{p_owner:owner,p_person:owner,p_input:app.personWorkdaysMutationSchema.parse({action:'days_off',personId:p.personId,revision:p.daysOffRevision??0,daysOff:list})});
   if(error?.code==='PGRST202'||error?.code==='42883'){daysOffAvailable=false;log(S,'days off writer missing on this database (migration 561); skipped');continue;}if(error)throw new Error(`days off ${k}: ${error.message}`);}
  counts.operations_workdays=Object.values(WORKDAYS).filter(Boolean).length;counts.operations_days_off=Object.keys(DAYS_OFF).length;
 
  // 3. Notification preferences per person (stored only: in-app on/off, e-mail/WhatsApp/push always off, digest frequency off).
- for(const [k,n] of Object.entries(NOTIFY)){const person=who(k);if(!person)continue;
+ for(const [k,n] of Object.entries(NOTIFY)){const person=personal(k)?who(k):null;if(!person)continue;
   const settings=await rpc('settings read','pro_notification_settings_json',{p_owner:owner,p_person:person});
   const channels=await rpc('channels read','pro_notification_channels_read',{p_owner:owner,p_person:person});
   const prefs=Object.fromEntries(EVENTS.map(e=>[e,{inApp:n.inApp.includes(e),email:false,whatsapp:false}]));
@@ -91,7 +94,7 @@ export async function seed(ctx){
  counts.operations_task_views=Object.values(VIEWS).flat().length;
 
  // 5. Job overview widget layout per person.
- for(const [k,layout] of Object.entries(LAYOUTS)){const person=who(k);if(!person)continue;
+ for(const [k,layout] of Object.entries(LAYOUTS)){const person=personal(k)?who(k):null;if(!person)continue;
   const cur=await rpc('layout read','pro_overview_layout_read',{p_actor:owner,p_person:person});
   if(cur.custom&&same(cur.layout,layout))continue;done.layouts++;
   if(apply)await rpc('layout '+k,'pro_overview_layout_save',{p_actor:owner,p_person:person,p_input:app.overviewLayoutInputSchema.parse({action:'save',actionId:uuid(`${S}:layout:${k}:r${cur.revision}`),revision:cur.revision,layout})});

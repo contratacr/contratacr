@@ -2280,3 +2280,9 @@ Directorio liviano en test (2026-12-14, docs/infra/directory-lean.md):
 - [ ] Copia completa: artefacto del workflow (90 días), R2 dir-archive/test-…/ y en la Mac en /Users/contratacr/contratacr-archivo/db-export/. Filas exportadas = filas en la base (manifest.tsv).
 - [ ] Importadores en modo liviano (por omisión): import-collected.mjs y load-prod-daily.mjs ya no guardan recibos ni historial en la base (migración 770); van a un .jsonl.gz de auditoría. Con --full-audit se comporta como antes.
 - [ ] Carga diaria (scripts/directory/load-prod-daily.mjs): dry run contra test muestra el siguiente lote (nuevos/actualizados) y el tamaño estimado; producción se rechaza sin --prod-ok-from-isaac.
+
+Datos de ejemplo «ContrataCR» en una cuenta real (2026-12-14, solo test; workflow Supabase migrations, pro_demo + pro_demo_account):
+- [ ] Con pro_demo_account=target-check y dry_run=false, la corrida termina en verde: llena una cuenta ficticia, la vuelve a llenar sin duplicar y luego borra todo lo que creó.
+- [ ] Con target (secreto PRO_DEMO_TARGET_EMAIL del Environment test), la cuenta muestra en «Administrar mi negocio» el negocio «ContrataCR» con clientes, cotizaciones, citas, facturas, proyectos, archivos y equipo de ejemplo. El correo no aparece en el registro de la corrida.
+- [ ] La contraseña, el perfil público y los datos propios de la cuenta no cambian (marca de documentos, sitio web, reglas de seguimiento, horario y avisos personales se respetan si ya existían).
+- [ ] target-remove borra solo lo creado por target; lo que la cuenta tenía antes sigue igual. Repetir target después de una sincronización de producción a test.

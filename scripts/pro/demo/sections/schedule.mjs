@@ -6,7 +6,7 @@
 // Equipo notices for the demo accounts only (pro_team_task_notices); nothing is e-mailed or pushed.
 // Task status follows the dates: planned end before today = done; the rest stays open.
 // p4/p8/p9 (finished) have no job grants in team.mjs, so their responsible person is the legacy text only.
-import {must,uuid,appModules,crDate} from '../lib.mjs';
+import {must,uuid,tid,appModules,crDate} from '../lib.mjs';
 import {PROJECTS} from './core.mjs';
 import {loadTeam} from './team.mjs';
 
@@ -123,7 +123,7 @@ export async function seed(ctx){
  const totals={schedule_phases:0,schedule_tasks:0,schedule_dependencies:0,schedule_milestones:0,schedule_baselines:0,schedule_punch:0,schedule_assigned:0,schedule_done:0,schedule_comments:0};
  const readTask=id=>must('task',db.from('pro_work_tasks').select('id,status,revision,archived,assignee').eq('owner_id',owner).eq('id',id).maybeSingle());
  for(const [k,plan] of Object.entries(PLANS)){
-  const workId=`ejemplo-${k}`;if(!works.has(workId)){log(S,`${workId} missing (core not applied?)`);continue;}
+  const workId=tid(k);if(!works.has(workId)){log(S,`${workId} missing (core not applied?)`);continue;}
   const start=PROJECTS.find(p=>p.key===k).day,day=o=>crDate(anchor,start+o),past=o=>day(o)<realToday;
   const id=(kind,key)=>uuid(`schedule:${k}:${kind}:${key}`);
   const q=t=>must(t,db.from(t).select('id').eq('owner_id',owner).eq('work_id',workId));

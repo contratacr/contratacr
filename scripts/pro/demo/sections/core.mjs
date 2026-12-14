@@ -2,7 +2,7 @@
 // the owner's active Pro grant, a hidden professionals row, and the workspace document (clients, projects/work,
 // catalogue, quotes, inventory movements, availability). Dates spread over the last 6 months and the next 3.
 import {createClient} from '@supabase/supabase-js';
-import {ACCOUNTS,DEMO_NAME,DEMO_MARKER,demoPasswords,must,tid,crTime,crDate,appModules} from '../lib.mjs';
+import {ACCOUNTS,DEMO_NAME,DEMO_MARKER,COMPANY_TAGLINE,TARGET,demoPasswords,must,tid,crTime,crDate,appModules} from '../lib.mjs';
 
 /** Short address of the demo profile, kept as an alias of the real slug (test only). */
 export const DEMO_PROFILE_LINK='sanchez-monge-construccion';
@@ -73,7 +73,7 @@ const SERVICES=[
  ['srv-peon','SRV-PEON','Hora de ayudante','Mano de obra','hora',3800],
 ];
 
-async function findUser(db,email){
+export async function findUser(db,email){
  for(let page=1;page<=50;page++){
   const {data,error}=await db.auth.admin.listUsers({page,perPage:1000});if(error)throw error;
   const u=data.users.find(x=>x.email?.toLowerCase()===email);if(u)return u;if(data.users.length<1000)return null;
@@ -88,23 +88,45 @@ export async function seed(ctx){
  // 1. Accounts. Confirmed through the admin API (email_confirm), so Supabase sends no confirmation mail.
  for(const a of ACCOUNTS){
   let user=await findUser(db,a.email);
+  // Target mode: the owner is the EXISTING account; it is never created, and its password, profile and metadata are
+  // never changed.
+  if(a.existing){
+   if(!user)throw new Error('target account not found');
+   ctx.accounts[a.key]={id:user.id,email:a.email,name:a.name,role:null};log('account',`${a.key}: target account ${user.id.slice(0,8)}…`);continue;
+  }
   if(!apply){ctx.accounts[a.key]=user?{id:user.id,email:a.email,name:a.name,role:a.role??null}:null;log('account',`${a.key}: ${user?'exists':'would be created'}`);continue;}
   const password=String(passwords[a.key]||'').trim();
   if(password.length<16)throw new Error(`PRO_DEMO_TEST_PASSWORD needs a 16+ character password for "${a.key}".`);
   const owner=a.kind==='owner';
-  const metadata={role:owner?'professional':'client',full_name:a.name,onboarding_completed:true,is_provider:owner,manual_test_account:'pro-demo'};
+  const metadata={role:owner?'professional':'client',full_name:a.name,onboarding_completed:true,is_provider:owner,manual_test_account:TARGET?'pro-demo-target':'pro-demo'};
+  // Target mode: only fictitious accounts this seed created itself can be updated (marker in their metadata).
+  if(TARGET&&user&&user.user_metadata?.manual_test_account!=='pro-demo-target')throw new Error(`account ${a.key}: ${a.email} exists and was not created by this seed`);
+  const isNew=!user;
   const res=user?await db.auth.admin.updateUserById(user.id,{password,email_confirm:true,user_metadata:metadata,ban_duration:'none'})
    :await db.auth.admin.createUser({email:a.email,password,email_confirm:true,user_metadata:metadata});
   if(res.error||!res.data.user)throw new Error(`account ${a.key}: ${res.error?.message}`);
   user=res.data.user;
+  if(isNew&&TARGET)ctx.created.accounts.add(user.id);
   await must(`profile ${a.key}`,db.from('profiles').upsert({id:user.id,email:a.email,full_name:a.name,phone:null,role:owner?'professional':'client',is_provider:owner,onboarding_completed:true,
-   is_disabled:false,whatsapp_opt_in:false,created_app_environment:'pro-demo',created_source_host:'test.contratacr.com'},{onConflict:'id'}));
+   is_disabled:false,whatsapp_opt_in:false,created_app_environment:TARGET?'pro-demo-target':'pro-demo',created_source_host:'test.contratacr.com'},{onConflict:'id'}));
   ctx.accounts[a.key]={id:user.id,email:a.email,name:a.name,role:a.role??null};
   log('account',`${a.key}: ${user.id}`);
  }
  ctx.owner=ctx.accounts.owner?.id||null;
  if(!ctx.owner)return;
- if(apply){
+ if(apply&&TARGET){
+  // Target mode: an active Pro grant and a HIDDEN professionals row only when the account has none; an existing grant or
+  // professional profile (its public page) is never changed. What is created here is recorded for the removal.
+  const grant=await must('pro grant read',db.from('pro_memberships').select('user_id').eq('user_id',ctx.owner).maybeSingle());
+  if(!grant){await must('pro grant',db.from('pro_memberships').insert({user_id:ctx.owner,status:'active',expires_at:null,updated_at:new Date().toISOString()}));ctx.created.singletons.add('pro_memberships:user_id');}
+  const pro=await must('professional',db.from('professionals').select('id').eq('profile_id',ctx.owner).maybeSingle());
+  if(!pro){
+   await must('professional insert',db.from('professionals').insert({profile_id:ctx.owner,slug:`contratacr-ejemplo-${TARGET.short}`,whatsapp:'',business_name:DEMO_NAME,account_type:'empresa',
+    bio:`${COMPANY_TAGLINE}. ${DEMO_MARKER}`,oculto_del_buscador:true,is_available:false,availability_public:false,verification_status:'pending',category_id:'construccion',created_app_environment:'pro-demo-target'}));
+   ctx.created.singletons.add('professionals:profile_id');
+  }
+  log('profile',pro?'existing professional profile kept as is':'hidden professional profile created');
+ }else if(apply){
   await must('pro grant',db.from('pro_memberships').upsert({user_id:ctx.owner,status:'active',expires_at:null,updated_at:new Date().toISOString()},{onConflict:'user_id'}));
   // Lead and appointment writers require a professionals row (pro_appointment_enabled). It is HIDDEN: out of search,
   // unavailable, availability private, verification pending without a reason (no admin attention row), no phone.
@@ -157,14 +179,14 @@ export async function seed(ctx){
   else next.products=next.products.map(r=>r.id===id?{...r,sku,name,category,unit,minimum,cost,price}:r);
   moves.push([`mov-${key}-in`,id,stock,'Compra inicial de inventario',-170]);
  }
- moves.push(['mov-cemento-out','ejemplo-prod-cemento',-35,'Salida a obra: casa de 140 m² en Grecia',-100],['mov-varilla-out','ejemplo-prod-varilla',-120,'Salida a obra: casa de 140 m² en Grecia',-98],
-  ['mov-porcelanato-out','ejemplo-prod-porcelanato',-24,'Salida a obra: baño de visitas en San Rafael',-90],['mov-gypsum-out','ejemplo-prod-gypsum',-40,'Salida a obra: oficinas en Sabana Norte',-165],
-  ['mov-cemento-in2','ejemplo-prod-cemento',60,'Reposición: compra a la ferretería',-40],['mov-pintura-out','ejemplo-prod-pintura',-14,'Salida a obra: mantenimiento del condominio',-145]);
+ moves.push(['mov-cemento-out',tid('prod-cemento'),-35,'Salida a obra: casa de 140 m² en Grecia',-100],['mov-varilla-out',tid('prod-varilla'),-120,'Salida a obra: casa de 140 m² en Grecia',-98],
+  ['mov-porcelanato-out',tid('prod-porcelanato'),-24,'Salida a obra: baño de visitas en San Rafael',-90],['mov-gypsum-out',tid('prod-gypsum'),-40,'Salida a obra: oficinas en Sabana Norte',-165],
+  ['mov-cemento-in2',tid('prod-cemento'),60,'Reposición: compra a la ferretería',-40],['mov-pintura-out',tid('prod-pintura'),-14,'Salida a obra: mantenimiento del condominio',-145]);
  for(const [k,productId,delta,reason,day] of moves){const mid=tid(k);if(next.movements.some(m=>m.id===mid))continue;
   next.products=next.products.map(r=>r.id===productId?{...r,stock:Math.round((r.stock+delta)*1000)/1000}:r);next.movements.push({id:mid,productId,delta,reason,at:`${crDate(anchor,day)}T15:00:00Z`});}
  for(const [key,sku,name,category,unit,price] of SERVICES)put('products',{id:tid(key),sku,name,category,unit,stock:0,minimum:0,cost:0,price,archived:false,itemType:'service'});
  const slots=[];for(let d=1;d<=21;d++){const start=crTime(anchor,d,'14:00');const wd=new Date(Date.parse(start)-6*3600000).getUTCDay();if(wd===0||wd===6)continue;slots.push({start,end:crTime(anchor,d,'16:00')});}
- for(const s of slots)if(!next.availability.some(a=>a.start.slice(0,16)===s.start.slice(0,16)))next.availability.push(s);
+ for(const s of slots)if(!next.availability.some(a=>a.start.slice(0,16)===s.start.slice(0,16))){next.availability.push(s);if(TARGET)ctx.created.availability.add(s.start);}
  const document=app.validateWorkspaceTransition(previous,next);
  Object.assign(ctx.counts,{accounts:Object.values(ctx.accounts).filter(Boolean).length,clients:document.clients.length,projects:document.work.length,quotes:document.quotes.length,catalog:document.products.length,movements:document.movements.length});
  if(!apply){log('workspace',`would hold ${document.clients.length} clients, ${document.work.length} projects, ${document.quotes.length} quotes, ${document.products.length} items`);return;}

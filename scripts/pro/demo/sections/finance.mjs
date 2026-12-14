@@ -10,7 +10,7 @@
 // Not seeded (explained in the report): e-signature requests (row 41; authenticated acceptance is used), payment links
 // (row 49: the link token is an HMAC of a server-only secret and needs the processor integration), electronic invoices
 // (row 58: issuing locks the draft and needs the company's legal ID), AI expense capture (row 77: nothing is stored).
-import {uuid,must,tid,crDate,appModules,DEMO_NAME} from '../lib.mjs';
+import {uuid,must,tid,crDate,appModules,DEMO_NAME,COMPANY_TAGLINE} from '../lib.mjs';
 import {vendorId,budgetCodeId} from './purchasing.mjs';
 
 const S='finance';
@@ -278,7 +278,7 @@ export async function seed(ctx){
  // 11. Branded documents (Empresa › Documentos con su marca): colour, name, line and footer; no logo (no images).
  await step('branding','documentos con su marca',()=>exists('pro_document_branding',{owner_id:owner}),()=>call('pro_document_branding_save',{p_actor:owner},async()=>{
   const r=await call('pro_document_branding_read',{p_actor:owner});
-  const input=app.documentBrandingInputSchema.parse({actionId:id('branding'),revision:r?.revision??0,theme:'marino',displayName:DEMO_NAME,tagline:'Construcción, remodelación y mantenimiento en el Valle Central',
+  const input=app.documentBrandingInputSchema.parse({actionId:id('branding'),revision:r?.revision??0,theme:'marino',displayName:DEMO_NAME,tagline:COMPANY_TAGLINE,
    footer:'Precios en colones con IVA incluido. Garantía de mano de obra de doce meses.',logo:null});
   return {p_input:{actionId:input.actionId,revision:input.revision,theme:input.theme,displayName:input.displayName,tagline:input.tagline,footer:input.footer,logo:null}};}));
 

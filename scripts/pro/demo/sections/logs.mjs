@@ -4,7 +4,7 @@
 // Avances are private except ONE published to the linked client of p1 (row 19): the publish writer only stores an
 // immutable version (no notification, e-mail or push row is written; the e-mail lives only in the /api route).
 // Skipped: work messages (/api/pro/work-messages posts into a customer thread: client.mjs/finance own that side).
-import {must,uuid,appModules} from '../lib.mjs';
+import {must,uuid,tid,appModules} from '../lib.mjs';
 
 // [project, key, days before today, title, summary, weather [condition, °C, note], crew [[team key|'owner', minutes]]]
 const LOGS=[
@@ -46,7 +46,7 @@ export async function seed(ctx){
  const rpc=(label,fn,args)=>must(label,db.rpc(fn,args));
  const team=ctx.team??{},key=k=>`person:${k==='owner'?owner:team[k]?.userId}`;
  const works=new Set((await must('works',db.from('pro_work').select('id').eq('user_id',owner))).map(r=>r.id));
- const logs=LOGS.filter(([k])=>works.has(`ejemplo-${k}`)),updates=UPDATES.filter(([k])=>works.has(`ejemplo-${k}`));
+ const logs=LOGS.filter(([k])=>works.has(tid(k))),updates=UPDATES.filter(([k])=>works.has(tid(k)));
  const done={logs:0,crew:0,updates:0,published:0};
 
  // Daily logs: capture an empty snapshot (weather section only) to get the fingerprint the writer checks.
@@ -54,7 +54,7 @@ export async function seed(ctx){
  const have=Object.fromEntries((await must('daily logs',db.from('pro_daily_logs').select('id,revision').eq('owner_id',owner).in('id',ids))).map(r=>[r.id,r]));
  const crewDone=new Set((await must('crew',db.from('pro_daily_log_crew').select('log_id').eq('owner_id',owner).in('log_id',ids))).map(r=>r.log_id));
  for(const [k,d,ago,title,summary,[condition,temperatureC,note],crew] of logs){
-  const workId=`ejemplo-${k}`,logId=uuid(`logs:${k}:${d}`),date=day(ago);let row=have[logId];
+  const workId=tid(k),logId=uuid(`logs:${k}:${d}`),date=day(ago);let row=have[logId];
   if(!row){done.logs++;if(!apply){done.crew++;continue;}
    const snapshot=await rpc('snapshot','pro_daily_log_snapshot',{p_actor:owner,p_work:workId,p_grant:null,p_date:date,p_tasks:[],p_plan:[],p_time:false});
    const r=await rpc('daily log '+k+d,'pro_daily_logs_mutate',{p_actor:owner,p_input:app.dailyLogMutationSchema.parse({action:'create',workId,grantId:null,actionId:uuid(`logs:${k}:${d}:create`),logId,revision:0,
@@ -71,7 +71,7 @@ export async function seed(ctx){
  const uids=updates.map(([k,u])=>uuid(`logs:update:${k}:${u}`));
  const haveUpdates=Object.fromEntries((await must('updates',db.from('pro_work_updates').select('id,revision,published_revision').eq('owner_id',owner).in('id',uids))).map(r=>[r.id,r]));
  for(const [k,u,title,text,publish] of updates){
-  const workId=`ejemplo-${k}`,entryId=uuid(`logs:update:${k}:${u}`);let row=haveUpdates[entryId];
+  const workId=tid(k),entryId=uuid(`logs:update:${k}:${u}`);let row=haveUpdates[entryId];
   if(!row){done.updates++;if(apply)row=(await rpc('update '+k+u,'pro_work_updates_mutate',{p_actor:owner,p_input:app.workUpdateMutationSchema.parse({action:'create',workId,entryId,actionId:uuid(`logs:update:${k}:${u}:create`),revision:0,title,text})})).entry;}
   if(!publish||row?.published_revision!=null||row?.publishedRevision!=null)continue;done.published++;if(!apply)continue;
   const page=await rpc('updates read','pro_work_updates_read',{p_actor:owner,p_work:workId,p_after:null,p_entry:null});

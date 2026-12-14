@@ -4,12 +4,12 @@
 // managers, crew, time entries and comments can name them. The invite e-mail is sent by the /api route only; the RPCs
 // called here send nothing. Codes are derived deterministically, so a rerun replays the same actions.
 import crypto from 'node:crypto';
-import {must,uuid,appModules} from '../lib.mjs';
+import {must,uuid,tid,seedKey,appModules} from '../lib.mjs';
 
 const S='team';
 const CROCKFORD='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
-const companyCode=key=>[...crypto.createHash('sha256').update(`contratacr:pro-demo:v1:company-code:${key}`).digest()].slice(0,16).map(n=>CROCKFORD[n&31]).join('');
-const jobCode=key=>crypto.createHash('sha256').update(`contratacr:pro-demo:v1:job-code:${key}`).digest('hex');
+const companyCode=key=>[...crypto.createHash('sha256').update(seedKey(`company-code:${key}`)).digest()].slice(0,16).map(n=>CROCKFORD[n&31]).join('');
+const jobCode=key=>crypto.createHash('sha256').update(seedKey(`job-code:${key}`)).digest('hex');
 const sha=v=>crypto.createHash('sha256').update(v).digest('hex');
 // Company role (access level) + named custom role per member.
 export const MEMBERS=[
@@ -69,7 +69,7 @@ export async function seed(ctx){
   }
   // 4. Per-project grants.
   for(const p of GRANTS[m.key]){
-   const workId=`ejemplo-${p}`;
+   const workId=tid(p);
    const g=await must('grant',db.from('pro_team_grants').select('id').eq('owner_id',owner).eq('work_id',workId).eq('member_user_id',acc.id).eq('active',true).maybeSingle());
    if(g){grants++;continue;}
    writes++;if(!apply)continue;

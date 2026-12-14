@@ -4,11 +4,11 @@
 // confirmed appointment request whose id client-side writers need: approvals, selections, messages, dashboard).
 // The invitation e-mail is sent only by the /api route; the RPCs here send nothing ('project_link' is not a notice).
 import crypto from 'node:crypto';
-import {must,uuid,tid} from '../lib.mjs';
+import {must,uuid,tid,seedKey} from '../lib.mjs';
 
 const S='client';
 export const CLIENT_LINKS=[{project:'p1'}];
-const token=key=>crypto.createHash('sha256').update(`contratacr:pro-demo:v1:client-token:${key}`).digest('base64url');
+const token=key=>crypto.createHash('sha256').update(seedKey(`client-token:${key}`)).digest('base64url');
 const tokenHash=t=>crypto.createHash('sha256').update('ccr-work-invite:v1:'+t,'utf8').digest('hex');
 
 /** {workId:requestId} of the demo client's confirmed links. Safe to call from any section. */

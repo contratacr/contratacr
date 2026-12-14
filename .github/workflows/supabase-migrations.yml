@@ -45,6 +45,16 @@ on:
         required: false
         type: boolean
         default: false
+      pro_demo_account:
+        description: "SOLO TEST, con pro_demo: demo = la cuenta ficticia; target = llena la cuenta del secreto PRO_DEMO_TARGET_EMAIL (Environment test) como «ContrataCR»; target-remove = borra solo lo que target creó; target-check = prueba target y su borrado con una cuenta ficticia."
+        required: false
+        type: choice
+        default: demo
+        options:
+          - demo
+          - target
+          - target-remove
+          - target-check
 
 concurrency:
   # Test migrations, mirroring/seeding and regression all mutate the same
@@ -93,6 +103,11 @@ jobs:
           fi
           if [ "${{ inputs.directory_trim }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
             echo "::error::directory_trim only runs against test."
+            exit 1
+          fi
+          # Target mode (a real account) is TEST ONLY; production needs Isaac's explicit OK and a code change.
+          if [ "${{ inputs.pro_demo_account || 'demo' }}" != "demo" ] && { [ "$TARGET_ENV" != "test" ] || [ "${{ inputs.pro_demo }}" != "true" ]; }; then
+            echo "::error::pro_demo_account target modes only run against test, together with pro_demo."
             exit 1
           fi
           if [ "$TARGET_ENV" = "test" ] && [ "${{ github.ref }}" != "refs/heads/test" ]; then
@@ -382,7 +397,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Seed the Pro demo company (test)
-        if: ${{ inputs.pro_demo == true && inputs.target == 'test' }}
+        if: ${{ inputs.pro_demo == true && inputs.target == 'test' && (inputs.pro_demo_account || 'demo') == 'demo' }}
         env:
           DRY_RUN: ${{ inputs.dry_run }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -397,8 +412,44 @@ jobs:
             node scripts/pro/demo/seed-pro-demo.mjs test --apply
           fi
 
+      # Target mode (owner 2026-12-14): the same data, as the company «ContrataCR», in an EXISTING account whose e-mail
+      # comes only from the test Environment secret PRO_DEMO_TARGET_EMAIL (personal data: never in the repo or in an
+      # input). The script never changes that account's password, profile or public page, and removal deletes only
+      # what its own runs recorded. target-check runs the whole cycle (seed, then removal) on a fictitious account.
+      - name: Seed or remove the Pro demo in a target account (test)
+        if: ${{ inputs.pro_demo == true && inputs.target == 'test' && (inputs.pro_demo_account || 'demo') != 'demo' }}
+        env:
+          MODE: ${{ inputs.pro_demo_account }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          PRO_DEMO_TEST_PASSWORD: ${{ secrets.PRO_DEMO_TEST_PASSWORD }}
+          TARGET_SECRET: ${{ secrets.PRO_DEMO_TARGET_EMAIL }}
+        run: |
+          set -euo pipefail
+          if [ "$MODE" = "target-check" ]; then
+            export PRO_DEMO_TARGET_EMAIL="pro-demo-target-check@contratacr.test"
+          else
+            test -n "$TARGET_SECRET" || { echo "::error::Missing the test Environment secret PRO_DEMO_TARGET_EMAIL."; exit 1; }
+            echo "::add-mask::$TARGET_SECRET"
+            export PRO_DEMO_TARGET_EMAIL="$TARGET_SECRET"
+          fi
+          seed="node scripts/pro/demo/seed-pro-demo.mjs test --target-email-env PRO_DEMO_TARGET_EMAIL"
+          if [ "$DRY_RUN" = "true" ]; then
+            if [ "$MODE" = "target-remove" ]; then echo "dry_run: nothing removed."; else $seed; fi
+            exit 0
+          fi
+          if [ "$MODE" != "target-remove" ]; then
+            test -n "$PRO_DEMO_TEST_PASSWORD" || { echo "::error::Missing test PRO_DEMO_TEST_PASSWORD."; exit 1; }
+          fi
+          case "$MODE" in
+            target) $seed --apply ;;
+            target-remove) $seed --remove ;;
+            target-check) $seed --apply --create-fixture-owner; $seed --apply; $seed --remove ;;
+          esac
+
       - name: Verify the Pro demo over HTTP (test)
-        if: ${{ inputs.pro_demo == true && inputs.target == 'test' && inputs.dry_run == false }}
+        if: ${{ inputs.pro_demo == true && inputs.target == 'test' && inputs.dry_run == false && (inputs.pro_demo_account || 'demo') == 'demo' }}
         # Logs in as the demo accounts on test.contratacr.com and checks that every Pro section returns data (GET only).
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}

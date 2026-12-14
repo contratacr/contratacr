@@ -1,7 +1,7 @@
 // Planning: project details (colour, type, code, budget, addresses, tags), the type/tag/status catalogues, hub
 // status and pin, and owner-private notes and calls. Same RPCs and zod schemas as /api/pro/project-details,
 // /api/pro/projects-hub and /api/pro/project-notes. Nothing here is sent, dialled or shared.
-import {must,uuid,appModules} from '../lib.mjs';
+import {must,uuid,tid,appModules} from '../lib.mjs';
 import {CLIENTS,PROJECTS} from './core.mjs';
 import {loadTeam} from './team.mjs';
 
@@ -50,7 +50,7 @@ export async function seed(ctx){
  const today=new Date(Date.now()-6*3600000).toISOString().slice(0,10),base=ctx.anchor<today?ctx.anchor:today;
  const localMinute=(days,hhmm)=>`${new Date(new Date(`${base}T00:00:00Z`).getTime()-days*86400000).toISOString().slice(0,10)}T${hhmm}`;
  const rpc=(label,fn,args)=>must(label,db.rpc(fn,args));
- const wid=k=>`ejemplo-${k}`;
+ const wid=k=>tid(k);
  const works=new Set((await must('works',db.from('pro_work').select('id').eq('user_id',owner))).map(r=>r.id));
  const projects=DETAILS.filter(([k])=>works.has(wid(k)));
  if(projects.length<DETAILS.length)log(S,`${DETAILS.length-projects.length} projects missing from pro_work (core not applied?)`);

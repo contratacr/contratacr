@@ -10,7 +10,7 @@
 // completed project of the same client (c1), it is linked the same way client.mjs does it and its final report is
 // published and acknowledged by the client.
 import crypto from 'node:crypto';
-import {uuid,tid,must,crDate,appModules} from '../lib.mjs';
+import {uuid,tid,seedKey,must,crDate,appModules} from '../lib.mjs';
 import {loadClientLinks} from './client.mjs';
 import {k as selKey} from './selections.mjs';
 
@@ -121,7 +121,7 @@ export async function seed(ctx){
   let req=(await loadClientLinks(ctx))[w.id];
   if(!req){ // same invitation create/accept writers as client.mjs (no e-mail: the RPCs send nothing)
    bump('client_links');if(!apply)continue;
-   const t=crypto.createHash('sha256').update(`contratacr:pro-demo:v1:client-side-token:${w.id}`).digest('base64url'),hash=crypto.createHash('sha256').update('ccr-work-invite:v1:'+t,'utf8').digest('hex');
+   const t=crypto.createHash('sha256').update(seedKey(`client-side-token:${w.id}`)).digest('base64url'),hash=crypto.createHash('sha256').update('ccr-work-invite:v1:'+t,'utf8').digest('hex');
    const invitationId=k('invite',w.id);
    if(!await one('pro_work_client_invitations',q=>q.eq('id',invitationId)))await rpc('pro_work_client_invitations_mutate',{p_actor:owner,p_input:{action:'create',actionId:k('invite-action',w.id),workId:w.id,invitationId,expiresInDays:30,tokenHash:hash}});
    await rpc('pro_work_client_invitation_accept',{p_actor:client.id,p_input:{action:'accept',actionId:k('accept',w.id),tokenHash:hash}});

@@ -13,11 +13,12 @@
 // · row 74 support ticket: pro_support_create opens a real platform case in the admin panel (admin attention row, SLA).
 // · row 76 audio: no recording is uploaded (no real audio); notes are typed by the team, not AI-generated.
 import crypto from 'node:crypto';
-import {must,uuid,tid,crDate,crTime,appModules} from '../lib.mjs';
+import {must,uuid,tid,seedKey,crDate,crTime,appModules,TARGET,DEMO_NAME,COMPANY_TAGLINE,ownerFirstName} from '../lib.mjs';
 
 const S='marketing';
 const mail=local=>`${local}@contratacr.test`;
-const SITE_SLUG='sanchez-monge-construccion';
+// Target mode: the website of the target company gets its own address (site slugs are unique).
+const SITE_SLUG=TARGET?`contratacr-ejemplo-${TARGET.short}`:'sanchez-monge-construccion';
 const SERVICES=[
  ['Remodelación de cocinas','Diseño, demolición, muebles a la medida, sobres de cuarzo o granito e instalaciones eléctricas y de fontanería.'],
  ['Remodelación de baños','Enchapes, grifería, duchas sin marco y muebles flotantes, con impermeabilización garantizada.'],
@@ -27,7 +28,7 @@ const SERVICES=[
 ];
 // Received mail (mock mailbox): [key,day,from local,from name,subject,snippet,project|null]
 const INBOX=[
- ['i1',-12,'c5.cliente.demo','Andrés Mora Jiménez','Desembolso del banco para la etapa de techos','Buenas tardes, don Mauricio: el banco aprobó el tercer desembolso. Les confirmo para coordinar la compra de la estructura.','p5'],
+ ['i1',-12,'c5.cliente.demo','Andrés Mora Jiménez','Desembolso del banco para la etapa de techos',`Buenas tardes, don ${ownerFirstName()}: el banco aprobó el tercer desembolso. Les confirmo para coordinar la compra de la estructura.`,'p5'],
  ['i2',-9,'gabriela.rojas.demo','Gabriela Rojas Vargas','Duda sobre el color del sobre de cuarzo','Buenos días. Vi la muestra del cuarzo blanco y quisiera comparar con el gris claro antes de confirmar.','p1'],
  ['i3',-6,'c2.cliente.demo','Mariana Solís Chaves','Horario para el colado del piso de la terraza','Hola, el sábado no estaremos en la casa. ¿Pueden hacer el colado el viernes por la tarde?','p2'],
  ['i4',-4,'ventas.ferreteria.losangeles','Ferretería Los Ángeles de Escazú','Cotización de grifería para baño principal','Adjuntamos la cotización de la grifería monomando y los accesorios de baño solicitados.','p1'],
@@ -120,7 +121,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
 
  // 3. Row 69: website (draft → published version), custom domain request (mock: stored, not verified).
  const siteRead=await rpc('pro_site_read',{p_actor:owner});
- const content=app.siteContentSchema.parse({title:'Solís Construcción y Remodelación',description:'Construcción, remodelación y mantenimiento en el Valle Central desde 2012. Cotizaciones claras y seguimiento semanal de su obra.',language:'es',sections:[
+ const content=app.siteContentSchema.parse({title:DEMO_NAME,description:TARGET?`${COMPANY_TAGLINE}. Cotizaciones claras y seguimiento semanal de cada trabajo.`:'Construcción, remodelación y mantenimiento en el Valle Central desde 2012. Cotizaciones claras y seguimiento semanal de su obra.',language:'es',sections:[
   {type:'hero',enabled:true,heading:'Construimos y remodelamos con orden y a tiempo',subheading:'Cocinas, baños, terrazas y casas llave en mano en el Valle Central, con un presupuesto claro desde el inicio.',cta:'Pedir cotización'},
   {type:'services',enabled:true,heading:'Servicios',items:SERVICES.map(([name,description])=>({name,description}))},
   {type:'portfolio',enabled:false,heading:'Trabajos realizados',photos:[]},
@@ -131,8 +132,9 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
  await step('marketingSiteVersions',!site,async()=>{site=(await rpc('pro_site_mutate',{p_actor:owner,p_input:{action:'save',actionId:uuid(`${S}:site:save`),revision:0,slug:app.siteSlugSchema.parse(SITE_SLUG),theme:'contratacr',content}})).site??(await rpc('pro_site_read',{p_actor:owner})).site;});
  if(!siteRead.versions?.length){writes++;if(apply){const s=(await rpc('pro_site_read',{p_actor:owner})).site;await rpc('pro_site_mutate',{p_actor:owner,p_input:{action:'publish',actionId:uuid(`${S}:site:publish`),revision:s.revision}});}}
  const domain=await rpc('pro_site_domain_read',{p_actor:owner});
- await step('marketingSiteDomain',!domain.domain,()=>rpc('pro_site_domain_mutate',{p_actor:owner,p_input:{action:'register',hostname:'www.sanchezmonge-construccion.cr',cnameTarget:'sitios.contratacr.com',
-  token:crypto.createHash('sha256').update(`contratacr:pro-demo:v1:${S}:domain-token`).digest('hex').slice(0,32)}}));
+ // Target mode: no custom domain request (hostnames are unique and the company is real).
+ await step('marketingSiteDomain',!domain.domain&&!TARGET,()=>rpc('pro_site_domain_mutate',{p_actor:owner,p_input:{action:'register',hostname:'www.sanchezmonge-construccion.cr',cnameTarget:'sitios.contratacr.com',
+  token:crypto.createHash('sha256').update(seedKey(`${S}:domain-token`)).digest('hex').slice(0,32)}}));
  // Site form submissions (same payload the public route builds; no marketing consent, so no confirmation mail).
  const codes=Object.fromEntries((await must('codes',db.from('pro_ad_campaigns').select('id,code').eq('owner_id',owner))).map(r=>[r.id,r.code]));
  for(const [k,name,local,message,service,area,ad] of SITE_SUBMISSIONS){const submissionId=uuid(`${S}:site-submit:${k}`);
@@ -161,7 +163,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
  }
 
  // 4. Row 71: consents recorded by the owner (written evidence), a custom list, a template, DRAFT campaigns, DISABLED automations.
- const consentText='Acepto recibir novedades, consejos de mantenimiento y ofertas de Solís Construcción y Remodelación por correo. Puedo darme de baja cuando quiera.';
+ const consentText=`Acepto recibir novedades, consejos de mantenimiento y ofertas de ${DEMO_NAME} por correo. Puedo darme de baja cuando quiera.`;
  const consents=[['c2','Mariana Solís Chaves',-60],['c4','Condominio Vista Real',-140],['c9','Herrera Contadores Asociados',-160],['c10','Sofía Campos Arias',-85],['c5','Andrés Mora Jiménez',-115]];
  const contacts=await must('mkt contacts',db.from('pro_mkt_contacts').select('id,email,client_id').eq('owner_id',owner));
  for(const [cl,name,day] of consents){const email=`${cl}.cliente.demo@contratacr.test`;
@@ -194,7 +196,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
   await step('marketingMeetingTypes',!types.some(t=>t.id===id),()=>rpc('pro_meeting_types_mutate',{p_actor:owner,p_input:app.meetingTypeMutationSchema.parse({action:'save',id,revision:0,name,minutes,locationKind,videoApp,description})}));}
  for(const [k,title,provider,project,day,time,durationMinutes] of MEETINGS){const id=uuid(`${S}:meeting:${k}`);
   await step('marketingMeetings',!await one('pro_meetings',{owner_id:owner,id}),async()=>{const input=app.meetingMutationSchema.parse({action:'create',id,title,provider,workId:tid(project),startsAt:crTime(anchor,day,time),durationMinutes});
-   const link=crypto.createHash('sha256').update(`contratacr:pro-demo:v1:${S}:meeting-link:${k}`).digest().subarray(0,9).toString('base64url');
+   const link=crypto.createHash('sha256').update(seedKey(`${S}:meeting-link:${k}`)).digest().subarray(0,9).toString('base64url');
    await rpc('pro_meeting_set',{p_actor:owner,p_input:{...input,joinUrl:`https://${provider}.contratacr.invalid/m/${link}`}});});}
  const hookId=uuid(`${S}:webhook:hoja`);let hook=await one('pro_webhook_endpoints',{owner_id:owner,id:hookId});
  await step('marketingWebhooks',!hook,async()=>{const input=app.webhookMutationSchema.parse({action:'create',name:'Hoja de control de ventas',url:'https://automatizacion.sanchezmonge.invalid/contratacr',events:['quote.accepted','invoice.paid']});
@@ -211,7 +213,7 @@ export {webhookMutationSchema,meetingMutationSchema} from './src/lib/pro/integra
 
  // 7. Row 76: meeting notes typed by the team (transcript, summary, action items, decisions); not AI-generated, no audio.
  const NOTES=[
-  {k:'n1',project:'p5',title:'Reunión de avance: etapa de techos',transcript:'Mauricio: Terminamos las paredes de block y la viga corona. La próxima semana empezamos la estructura de techo.\nMauricio: El banco ya aprobó el tercer desembolso.\nMauricio: Perfecto, con eso compramos la estructura y la teja. Esteban coordina la entrega en obra.\nMauricio: ¿Se mantiene la fecha de casa techada?\nMauricio: Sí, si el clima ayuda, en unas tres semanas.',
+  {k:'n1',project:'p5',title:'Reunión de avance: etapa de techos',transcript:`${ownerFirstName()}: Terminamos las paredes de block y la viga corona. La próxima semana empezamos la estructura de techo.\n${ownerFirstName()}: El banco ya aprobó el tercer desembolso.\n${ownerFirstName()}: Perfecto, con eso compramos la estructura y la teja. Esteban coordina la entrega en obra.\n${ownerFirstName()}: ¿Se mantiene la fecha de casa techada?\n${ownerFirstName()}: Sí, si el clima ayuda, en unas tres semanas.`,
    summary:'Paredes y viga corona terminadas. El tercer desembolso del banco está aprobado; se compra la estructura de techo y la teja. La meta de casa techada se mantiene en unas tres semanas.',
    items:[['Comprar estructura metálica y teja',2],['Coordinar la entrega de materiales en obra',4]],decisions:['Se mantiene la teja de barro acordada en la cotización.']},
   {k:'n2',project:'p1',title:'Revisión de acabados de cocina',transcript:'Valeria: Le traje las muestras del cuarzo blanco y del gris claro.\nGabriela: Me gusta el gris claro, se ensucia menos.\nValeria: El gris claro no cambia el precio. Lo dejamos anotado.\nGabriela: Y para el salpicadero, ¿podemos usar el mismo porcelanato del piso?\nValeria: Sí, quedaría bien. Le enviamos la propuesta actualizada.',

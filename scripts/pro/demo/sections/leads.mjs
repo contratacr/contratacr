@@ -18,7 +18,7 @@
 // dates are the database time of the run: the time spread lives in close dates, expected starts and the texts.
 // Contact-form and website leads are created by marketing.mjs.
 import crypto from 'node:crypto';
-import {uuid,tid,must,crDate,appModules,DEMO_NAME} from '../lib.mjs';
+import {uuid,tid,seedKey,must,crDate,appModules,DEMO_NAME,TARGET} from '../lib.mjs';
 import {loadTeam} from './team.mjs';
 import {loadClientLinks} from './client.mjs';
 
@@ -77,7 +77,8 @@ export {quoteLineDecideSchema} from './src/lib/pro/quote-line-decisions';export 
 
  // 1. Custom origin channel and stage follow-up rules.
  await step('leadChannels',receipt('pro_lead_origin_actions',uuid('leads:channel:create')),()=>rpc('pro_lead_origin_mutate',{p_actor:owner,p_input:app.leadOriginMutationSchema.parse({action:'channel_create',actionId:uuid('leads:channel:create'),channelId:CHANNEL.id,revision:0,name:CHANNEL.name})}));
- for(const [stageId,days] of RULES){const aid=uuid(`leads:rule:${stageId}`);
+ // Target mode: the company's follow-up rules are its own settings; they are not replaced.
+ for(const [stageId,days] of TARGET?[]:RULES){const aid=uuid(`leads:rule:${stageId}`);
   await step('leadStageRules',receipt('pro_lead_stage_rule_actions',aid),async()=>{const {revision}=await rpc('pro_lead_stage_rules_read',{p_owner:owner});
    await rpc('pro_lead_stage_rules_mutate',{p_owner:owner,p_input:app.stageRulesInputSchema.parse({action:'set',actionId:aid,revision,stageId,days}),p_member:team.gerencia?.userId??null});});}
  const channels={};
@@ -110,7 +111,7 @@ export {quoteLineDecideSchema} from './src/lib/pro/quote-line-decisions';export 
  {const id=uuid('leads:techos');
   await step('leadQuotes',()=>exists('pro_manual_lead_quotes',{owner_id:owner,lead_id:id}),async()=>{
    const lead=await must('lead',db.from('pro_lead_center_records').select('revision').eq('owner_id',owner).eq('id',id).single());
-   const code=app.directProjectPublicCode(crypto.createHash('sha256').update('contratacr:pro-demo:v1:quote-code:techos').digest().subarray(0,12));
+   const code=app.directProjectPublicCode(crypto.createHash('sha256').update(seedKey('quote-code:techos')).digest().subarray(0,12));
    const input=app.manualLeadQuoteInputSchema.parse({context:'direct',clientActionId:uuid('leads:techos:quote'),proClientId:tid('c4'),sourceManualLeadId:id,sourceManualLeadRevision:lead.revision,
     clientName:'Condominio Vista Real',clientPhone:null,clientCedula:null,clientEmail:'c4.cliente.demo@contratacr.test',title:'Impermeabilización de techos, cuatro casas',
     notes:'Incluye limpieza, imprimante y membrana asfáltica con acabado de aluminio. Garantía de cinco años.',items:[{description:'Limpieza y reparación de fisuras en losa',quantity:320,unit_price:1800},
