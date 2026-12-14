@@ -17,3 +17,7 @@ test('the tick route refuses callers without the worker secret',async({request})
  const r=await request.post('/api/internal/pro/digest-tick');expect([401,503,404]).toContain(r.status());
  const bad=await request.post('/api/internal/pro/digest-tick',{headers:{Authorization:'Bearer wrong'}});expect([401,503,404]).toContain(bad.status());
 });
+test('the appointment reminder tick refuses callers without the worker secret',async({request})=>{
+ const r=await request.post('/api/internal/pro/appointment-reminders-tick');expect([401,503,404]).toContain(r.status());
+ const bad=await request.post('/api/internal/pro/appointment-reminders-tick',{headers:{Authorization:'Bearer wrong'}});expect([401,503,404]).toContain(bad.status());
+});

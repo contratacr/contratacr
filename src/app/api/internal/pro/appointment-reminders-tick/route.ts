@@ -1,0 +1,27 @@
+import {NextResponse} from 'next/server';
+import {createAdminClient} from '@/lib/supabase/admin';
+import {isAuthorizedPushWorkerRequest} from '@/lib/push/worker-auth';
+import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {inCostaRicaSendWindow} from '@/lib/pro/scheduled-reminders';
+
+export const runtime='nodejs';
+export const dynamic='force-dynamic';
+/** 24-hour appointment reminders (migration 772): in-app notice + push through notification_push_outbox. Called by the
+ * Worker cron every 5 minutes inside 08:00-17:00 Costa Rica; outside the window it does nothing. */
+export async function POST(request:Request){
+ if(!PRO_ENABLED)return new NextResponse(null,{status:404});
+ if(!process.env.PUSH_WORKER_SECRET&&!process.env.CRON_SECRET)return NextResponse.json({ok:false,error:'not_configured'},{status:503});
+ if(!isAuthorizedPushWorkerRequest(request))return NextResponse.json({ok:false,error:'unauthorized'},{status:401});
+ const now=Date.now();
+ if(!inCostaRicaSendWindow(now))return NextResponse.json({ok:true,skipped:'outside_send_window',created:0});
+ try{
+  const db=createAdminClient();let created=0,invalidated=0;
+  for(let page=0;page<10;page++){
+   const r=await db.rpc('pro_appointment_reminders_run',{p_as_of:new Date(now).toISOString(),p_limit:100});
+   if(r.error)return NextResponse.json({ok:false,error:'run_failed'},{status:500});
+   const d=r.data as {created?:number;invalidated?:number;hasMore?:boolean};
+   created+=d.created??0;invalidated+=d.invalidated??0;if(!d.hasMore)break;
+  }
+  return NextResponse.json({ok:true,created,invalidated});
+ }catch{return NextResponse.json({ok:false,error:'run_failed'},{status:500});}
+}

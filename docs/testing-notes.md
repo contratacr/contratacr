@@ -2305,3 +2305,9 @@ Cotizaciones sin cliente guardado → cita (2026-12-14, Pro «Administrar mi neg
 - [ ] Si ya existía un cliente activo con el mismo correo o teléfono, se usa ese (no se duplica). Tocar «Agendar cita» dos veces no crea dos clientes.
 - [ ] Si el cliente creado desde la cotización se archivó, sale el aviso para restaurarlo en Clientes; no se crea otro.
 - [ ] En Agenda, el selector de cotización de un cliente sin cotizaciones aceptadas explica cómo agendar una cotización enviada a un contacto. Texto completo, sin cortes, en teléfono y computadora.
+Recordatorios de citas con envío (2026-12-14, migración 772, Pro «Citas»):
+- [ ] En test, Citas › Recordatorios ya no dice «Próximamente» para un dueño con la prueba activada (fila en pro_appointment_reminder_rollout); sin esa fila sigue «Próximamente». El texto de ayuda dice «Aviso en ContrataCR y en su teléfono el día anterior, entre 8 a. m. y 5 p. m.», completo y sin cortes.
+- [ ] Con dueño y cliente con «Recordarme mis citas» activado, una cita confirmada a las 10:00 recibe el aviso a las 10:00 del día anterior (en Notificaciones de ambos). Una cita a las 7:00 lo recibe a las 8:00 del día anterior; una a las 19:00, a las 4:45 p. m. del día anterior. Nunca antes de las 8:00 ni después de las 5:00 p. m.
+- [ ] El aviso queda en la cola de push (notification_push_outbox «pending»); al correr a mano «Push outbox drain» con target test llega al teléfono de una cuenta de prueba con la app de test. En test no se manda ningún correo de recordatorio.
+- [ ] Si la cita se cancela o se cambia la hora, el aviso anterior dice «Recordatorio anterior de cita» y no llega otro duplicado.
+

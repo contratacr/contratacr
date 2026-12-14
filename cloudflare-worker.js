@@ -1,6 +1,7 @@
 import handler from "./.open-next/worker.js";
 import { runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
+import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
@@ -43,6 +44,7 @@ const worker = {
   },
   async scheduled(event, env, ctx) {
     await runScheduledProDigest(handler.fetch, env, ctx, event.scheduledTime);
+    await runScheduledAppointmentReminders(handler.fetch, env, ctx, event.scheduledTime);
     await runScheduledPushDrain(handler.fetch, env, ctx);
   },
 };

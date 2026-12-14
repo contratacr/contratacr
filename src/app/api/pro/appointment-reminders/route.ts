@@ -4,6 +4,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getApiAdmin } from '@/lib/auth/admin';
 import { enforceRateLimit } from '@/lib/rate-limit';
+import { PRO_ENABLED } from '@/lib/pro/enabled';
 
 const headers = { 'Cache-Control': 'no-store, private' };
 const input = z.object({
@@ -16,10 +17,10 @@ function fail(status: number, error: string) {
   return Response.json({ error }, { status, headers });
 }
 
-// This staged feature must never reach a remote database. The loopback Supabase URL is the guard: no deployed
-// environment points there, while local production builds (the Pro CI suite) still exercise the feature.
+// Local stack (loopback Supabase, the Pro CI suite) or a Worker with PRO_ENABLED (only test). Since migration 772 the
+// reminders have a sender (Worker cron, 08:00-17:00 Costa Rica, push outbox); each owner still needs a rollout row.
 function localRuntime() {
-  return /^http:\/\/127\.0\.0\.1:54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
+  return PRO_ENABLED || /^http:\/\/127\.0\.0\.1:54321\/?$/.test(process.env.NEXT_PUBLIC_SUPABASE_URL ?? '');
 }
 
 async function readInput(req: Request) {
@@ -50,8 +51,7 @@ async function readInput(req: Request) {
 }
 
 async function run(req: Request, write: boolean) {
-  // Not offered here yet («Recordatorios · Próximamente»): reading says so with 200, so Citas logs no 404 on every visit
-  // (2026-12-12). Writing stays unavailable.
+  // Where Pro is off: «Recordatorios · Próximamente» with 200 (Citas logs no 404 on every visit, 2026-12-12); no writes.
   if (!localRuntime()) return write ? new Response(null, { status: 404, headers }) : Response.json({ enabled: false, revision: 0, available: false }, { headers });
   if (write) {
     const url = new URL(req.url);
