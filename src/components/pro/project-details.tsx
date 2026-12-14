@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -145,7 +146,7 @@ function DetailsSession({accountId,workId,onStateChange}:{accountId:string;workI
  }
 
  if(loadError&&!read)return <div role="alert" className="space-y-2"><p className="text-sm">{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" onClick={()=>void load()}>{c.retry}</Button></div>;
- if(!read||!draft)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!read||!draft)return <PanelListSkeleton compacto rows={3} />;
  const catalog=read.catalog,types=catalog.types.filter(type=>!type.archived||type.id===read.details.typeId),suggested=read.project.suggestedAddress;
  const typeName=(type:ProjectType)=>projectTypeLabel(type,en)??'—';
  return <section data-project-details className="min-w-0 space-y-4">

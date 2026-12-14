@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {useAppDialog} from '@/hooks/use-app-dialog';
@@ -56,7 +57,7 @@ export function WorkBudgetSync({workId,accountId,writable,refreshKey,onApplied}:
   await send({action:'apply',actionId:crypto.randomUUID(),workId,revision:data.budgetRevision,sourceKind:source.kind,sourceId:source.id});
  }
  if(!data)return loadError?<div role="alert" data-budget-sync-error className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{c.retry}</Button></div>
-  :<p role="status" aria-busy="true" className="rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{c.loading}</p>;
+  :<PanelListSkeleton compacto rows={3} />;
  return <section data-budget-sync className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   {dialogNode}
   <div className="space-y-1"><h4 className="font-bold text-[#162543]">{c.title}</h4><p className="text-sm text-[#52627a]">{c.intro}</p></div>

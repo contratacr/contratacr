@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {Button} from '@/components/ui/button';
@@ -100,7 +101,7 @@ export function BidPortalLinks({accountId,workId,pkg,en,readOnly,onSubmissions}:
   {notice&&<p role="status" className="text-sm text-[#18573a]">{notice}</p>}
   {filesError&&data&&<p role="alert" className="text-sm text-[#8a2a1b]">{c.filesError}</p>}
   {loadError&&!data?<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{c.retry}</Button></div>
-  :!data?<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>
+  :!data?<PanelListSkeleton compacto rows={3} />
   :<ul className="grid min-w-0 gap-3 md:grid-cols-2">{pkg.vendors.map(vendor=>{const row=data.vendors.find(v=>v.supplierId===vendor.supplierId),link=row?.link??null,shown=fresh?.supplierId===vendor.supplierId?fresh:null;
    return <li key={vendor.supplierId} data-bid-portal-vendor={vendor.name} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] p-3">
     <p className="break-words font-semibold">{vendor.name}</p>

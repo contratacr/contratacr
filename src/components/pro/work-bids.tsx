@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
@@ -242,7 +243,7 @@ function BidsSession({accountId,workId,onStateChange}:{accountId:string;workId:s
     onVendorAction={(pkg,vendor,action)=>void vendorAction(pkg,vendor,action)}
     onAward={pkg=>{const choice=Object.fromEntries(pkg.lines.map(line=>[line.id,line.award?.supplierId??'']));begin({mode:'award',pkg,draft:{choice},initial:{choice}});}}
     onGenerate={pkg=>void send({action:'generate_orders',...target(pkg),locale:en?'en':'es'},c.ordersNotice)}/>
-  :loading&&!list?<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>
+  :loading&&!list?<PanelListSkeleton compacto rows={3} />
   :loadError&&!list?<div data-bids-load-error role="alert" className="rounded-xl border border-[#f2c9c9] bg-[#fdf0f0] p-3 text-sm text-[#9b2c2c]"><p>{c.loadError}</p><Button type="button" variant="secondary" className="mt-2 min-h-11" onClick={()=>void load()}>{c.retry}</Button></div>
   :list&&list.items.length===0?<div data-bids-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5"><p className="font-semibold">{c.empty}</p><p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp}</p></div>
   :list&&<ul data-bids-list className="grid min-w-0 gap-3 md:grid-cols-2">{list.items.map(item=><li key={item.id} data-bid-item={item.code} className="min-w-0 rounded-2xl border border-[#d7e1ea] bg-white p-4">
@@ -259,7 +260,7 @@ function DetailView({c,en,detail,error,busy,readOnly,portal,onBack,onRetry,onEdi
  c:Copy;en:boolean;detail:BidDetail|null;error:boolean;busy:boolean;readOnly:boolean;portal:{accountId:string;workId:string;onSubmissions:()=>void};onBack:()=>void;onRetry:()=>void;onEdit:(p:BidPackage)=>void;onInvite:(p:BidPackage)=>void;onOpenBid:(p:BidPackage)=>void;onClose:(p:BidPackage)=>void;
  onReopen:(p:BidPackage)=>void;onCancelBid:(p:BidPackage)=>void;onRecord:(p:BidPackage,v:BidVendor)=>void;onVendorAction:(p:BidPackage,v:BidVendor,a:'uninvite'|'clear_response')=>void;onAward:(p:BidPackage)=>void;onGenerate:(p:BidPackage)=>void}){
  const back=<Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={onBack}>{c.back}</Button>;
- if(!detail)return <div className="space-y-3">{back}{error?<div role="alert" className="rounded-xl border border-[#f2c9c9] bg-[#fdf0f0] p-3 text-sm text-[#9b2c2c]"><p>{c.loadError}</p><Button type="button" variant="secondary" className="mt-2 min-h-11" onClick={onRetry}>{c.retry}</Button></div>:<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}</div>;
+ if(!detail)return <div className="space-y-3">{back}{error?<div role="alert" className="rounded-xl border border-[#f2c9c9] bg-[#fdf0f0] p-3 text-sm text-[#9b2c2c]"><p>{c.loadError}</p><Button type="button" variant="secondary" className="mt-2 min-h-11" onClick={onRetry}>{c.retry}</Button></div>:<PanelListSkeleton compacto rows={3} />}</div>;
  const pkg=detail.package,s=pkg.status,can=!readOnly&&!busy,responses=pkg.vendors.some(v=>v.response);
  const editable=s==='draft'||(s==='open'&&!responses),pendingOrders=s==='awarded'&&pkg.vendors.some(v=>v.awardedCents!=null&&!v.order);
  return <div data-bid-detail={pkg.code} className="min-w-0 space-y-4">

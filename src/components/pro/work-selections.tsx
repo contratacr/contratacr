@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {ClientBulkApprove} from './round10-selections';
 import {SelectionsTrackerPro} from './selections-tracker-pro';
 import {SelectionsGlobalTracker} from './selections-global-tracker';
@@ -231,7 +232,7 @@ function SelectionsSession({accountId,workId,onStateChange,onOpenClientView}:{ac
   void post('/api/pro/allowances',JSON.stringify(parsed.data),c.applied);
  }
 
- if(loading&&!detail)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!detail)return <PanelListSkeleton compacto rows={3} />;
  if(!detail)return <div role="alert" data-selections-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  const areas=detail.areas.filter(area=>!area.archived),archivedAreas=detail.areas.filter(area=>area.archived);
  const items=detail.items.filter(item=>!item.archived),archivedItems=detail.items.filter(item=>item.archived);

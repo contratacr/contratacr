@@ -2215,3 +2215,4 @@ Clientes:
 - [ ] Vista del proyecto del cliente: las secciones (Resumen, Mensajes…) saltan de línea, sin desplazamiento horizontal.
 - [ ] Estado de cuenta: error en rojo y estado vacío en tarjeta.
 - Nota para los specs e2e (tests/e2e/pro-*.spec.ts): Inicio/Final siguen respondiendo a `getByLabel('Inicio · Costa Rica').fill('AAAA-MM-DDTHH:mm')`; cambió el control visible (menús), no el campo.
+- [ ] Dentro de un proyecto, al abrir Contratos, Créditos, Tableros de ideas, Mediciones, Selecciones, Órdenes de compra, Montos previstos, Solicitudes de precio, Cronograma, Horas, Detalles del proyecto, Notas, Cotizaciones del proyecto, Presupuesto y previsión: mientras carga se ve el esqueleto de filas de Mi panel (no una línea de texto «Cargando…»). Igual en el detalle y el registro de una solicitud.

@@ -195,7 +195,7 @@ function NotesSession({accountId,workId,clientName,onStateChange}:{accountId:str
   {notice&&<p role="status" className="rounded-xl bg-[#eef8f4] px-3 py-2 text-sm text-[#18573a]">{notice}</p>}
   {error&&<div role="alert" className="space-y-2 rounded-xl bg-[#fdf0f0] px-3 py-2 text-sm text-[#9b2c2c]"><p>{error}</p>{uncertain&&<Button className="min-h-11" type="button" variant="secondary" disabled={saving} onClick={retrySame}>{c.retrySame}</Button>}{conflict&&<Button className="min-h-11" type="button" variant="secondary" onClick={reloadAll}>{c.reload}</Button>}</div>}
   {loadError&&!loadError.after&&<div role="alert" className="space-y-2"><p className="text-sm">{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" disabled={!!loading} onClick={()=>void load()}>{c.retry}</Button></div>}
-  {loading==='page'&&<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}
+  {loading==='page'&&<PanelListSkeleton compacto rows={3} />}
   {page&&<div aria-busy={loading==='page'} className={`min-w-0 space-y-4 ${loading==='page'?'opacity-60':''}`}>
    {page.pinned.length>0&&<div><h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-[#52627a]">{c.pinned}</h4><ul className="space-y-3" data-project-notes-pinned>{page.pinned.map(note=>form?.mode==='edit'&&form.note?.id===note.id?<li key={note.id}>{editor}</li>:row(note))}</ul></div>}
    {page.items.length>0?<ul className="space-y-3" data-project-notes-list>{page.items.map(note=>form?.mode==='edit'&&form.note?.id===note.id?<li key={note.id}>{editor}</li>:row(note))}</ul>

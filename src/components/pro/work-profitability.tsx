@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -60,7 +61,7 @@ export function WorkProfitability({accountId,workId}:{accountId:string;workId:st
   catch{setUncertain(true);setError(c.failed);}finally{if(active.current)setBusy(false);}
  }
  if(!data)return loadError?<div role="alert" data-profit-error className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{c.reload}</Button></div>
-  :<p role="status" aria-busy="true" className="rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{c.loading}</p>;
+  :<PanelListSkeleton compacto rows={3} />;
  const neg=(data.projectedMarginCents??0)<0;
  const alertText=(a:WorkProfitability['alerts'][number])=>{const t=c.alerts;switch(a.code){case 'low_margin':return t.low_margin(pct(data.projectedMarginBp,en));case 'over_lines':return t.over_lines(a.count??1);case 'loss':return t.loss;case 'no_agreed':return t.no_agreed;case 'cost_over_estimate':return t.cost_over_estimate;default:return t.incomplete;}};
  const row=(id:string,label:string,value:string,strong=false,bad=false)=><div data-profit-figure={id} className="min-w-0 rounded-xl border border-[#d7e1ea] bg-[#f7f9fc] p-3"><dt className="text-xs font-semibold text-[#52627a]">{label}</dt><dd className={`mt-1 break-words text-base tabular-nums ${strong?'font-bold':'font-semibold'} ${bad?'text-[#a03c1f]':'text-[#162543]'}`}>{value}</dd></div>;

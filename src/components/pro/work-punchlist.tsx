@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -81,7 +82,7 @@ function PunchSession({accountId,workId,onStateChange}:{accountId:string;workId:
  async function cancel(){if(busy)return;if(dirty&&editor){const answer=await confirm({tone:'discard',title:c.discardTitle,description:c.discardBody,confirmLabel:c.discard,cancelLabel:c.keep});if(!answer.confirmed||!active.current)return;}setEditor(null);setMoving(null);setError('');}
  async function act(item:PunchItem,action:'complete'|'reopen'|'archive'){if(busy||editor)return;if(action==='archive'){const answer=await confirm({title:c.archiveTitle,description:c.archiveBody,confirmLabel:c.archive,cancelLabel:c.cancel});if(!answer.confirmed||!active.current)return;}void send({action,actionId:crypto.randomUUID(),workId,taskId:item.taskId,taskRevision:item.taskRevision});}
 
- if(loading&&!data)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!data)return <PanelListSkeleton compacto rows={3} />;
  if(loadError&&!data)return <div role="alert" data-punchlist-error className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  if(!data)return null;
  const today=crTodayISO(),items=data.items.filter(i=>filter==='all'||i.status===filter),percent=data.counts.total?Math.round(data.counts.done/data.counts.total*100):0;

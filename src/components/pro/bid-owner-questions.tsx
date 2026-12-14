@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {Button} from '@/components/ui/button';
@@ -52,7 +53,7 @@ export function BidOwnerQuestions({accountId,workId,pkg,en,readOnly}:{accountId:
   <h4 className="text-base font-semibold">{c.title}</h4>
   <p className="text-sm text-[#52627a]">{c.help}</p>
   {loadError&&!data?<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{c.retry}</Button></div>
-  :!data?<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>
+  :!data?<PanelListSkeleton compacto rows={3} />
   :data.questions.length===0?<p className="text-sm text-[#52627a]">{c.none}</p>
   :<ul className="space-y-3">{data.questions.map(q=><li key={q.id} data-bid-owner-question={q.id} className="min-w-0 space-y-2 rounded-xl border border-[#d7e1ea] p-3 text-sm">
    <p className="text-xs text-[#52627a]">{c.from(nameOf(q.supplierId))} · {c.asked} {stamp(q.askedAt,en)}</p>

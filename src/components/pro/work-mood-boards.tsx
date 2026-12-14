@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type KeyboardEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -227,7 +228,7 @@ function BoardsSession({accountId,workId,onStateChange,onOpenClientView}:{accoun
 
  if(openId&&list)return <BoardEditor key={openId} accountId={accountId} workId={workId} boardId={openId} c={c} en={en} clientVisible={list.clientVisible} onOpenClientView={onOpenClientView}
   onStateChange={onEditorState} onBack={()=>{setOpenId(null);setEditorState({dirty:false,busy:false});void load(archivedView);}}/>;
- if(loading&&!list)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!list)return <PanelListSkeleton compacto rows={3} />;
  if(!list)return <div role="alert" data-mood-boards-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" disabled={loading} onClick={()=>void load(archivedView)}>{c.retry}</Button></div>;
  const locked=busy||conflict;
  return <section data-mood-boards className="space-y-5 text-[#162543]">
@@ -398,7 +399,7 @@ function BoardEditor({accountId,workId,boardId,c,en,clientVisible,onOpenClientVi
  }
  const items=current?canvasItems(current.elements,c):[];
 
- if(loading&&!detail)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!detail)return <PanelListSkeleton compacto rows={3} />;
  if(!detail||!page||!current)return <div role="alert" data-mood-board-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><div className="flex flex-wrap gap-2"><Button className="min-h-11" type="button" variant="secondary" disabled={loading} onClick={()=>void load(true)}>{c.retry}</Button><Button className="min-h-11" type="button" variant="secondary" onClick={onBack}>{c.backToBoards}</Button></div></div>;
  const board=detail.board,selectedElement=current.elements.find(element=>element.id===selected)??null;
  const changedSinceShare=!!board.publishedAt&&new Date(board.updatedAt).getTime()>new Date(board.publishedAt).getTime();

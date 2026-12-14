@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useCallback,useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
 import {useAuth} from '@/hooks/use-auth';
@@ -138,7 +139,7 @@ function ForecastSession({accountId,workId,blocked}:{accountId:string;workId:str
   const ok=await send({action:'apply_library',actionId:crypto.randomUUID(),workId,revision:data.revision,budgetRevision:data.budgetRevision,libraryIds:[...picker.selected]},r=>c.appliedNotice(r.created,r.linked,r.skipped));
   if(ok)setPicker(null);}
  if(!data)return loadError?<div role="alert" data-budget-forecast-error className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{c.retry}</Button></div>
-  :<p role="status" aria-busy="true" className="rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{c.loading}</p>;
+  :<PanelListSkeleton compacto rows={3} />;
  const t=data.totals,items=data.rows.filter(r=>r.kind==='item'),incomplete=t.unknownCount>0;
  return <section data-budget-forecast className="min-w-0 space-y-4">
   {dialogNode}
@@ -284,7 +285,7 @@ function ShareCard({data,c,en,money,busy,writable,onShare,onRevoke}:{data:Budget
  </section>;
 }
 function LibraryPicker({data,picker,c,en,onChange,onRetry}:{data:BudgetForecast;picker:{library:CostCodeLibrary|null;failed:boolean;selected:Set<string>};c:Copy;en:boolean;onChange:(s:Set<string>)=>void;onRetry:()=>void}){
- if(!picker.library)return picker.failed?<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" onClick={onRetry}>{c.retry}</Button></div>:<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!picker.library)return picker.failed?<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" onClick={onRetry}>{c.retry}</Button></div>:<PanelListSkeleton compacto rows={3} />;
  const linked=new Set(data.rows.map(r=>r.libraryId).filter(Boolean)),codes=new Set(data.rows.map(r=>r.code));
  const rows=picker.library.items,choosable=rows.filter(r=>r.kind==='item'&&!linked.has(r.id));
  if(!rows.length)return <div className="space-y-3"><p className="text-sm text-[#52627a]">{c.pickNone}</p><Button type="button" variant="secondary" onClick={()=>navigatePro('pro_company',{empresa:'categorias'})}>{c.openLibrary}</Button></div>;

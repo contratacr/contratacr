@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {projectVatInput} from '@/lib/pro/project-default-vat';
 import {useProjectDefaultVat} from './use-project-default-vat';
 
@@ -222,7 +223,7 @@ function PurchaseOrdersSession({accountId,workId,onStateChange}:{accountId:strin
   void send({action:'cancel',actionId:crypto.randomUUID(),workId,id:order.id,revision:order.revision,reason:null},c.cancelledNotice);
  }
 
- if(loading&&!list)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!list)return <PanelListSkeleton compacto rows={3} />;
  if(!list)return <div role="alert" data-purchase-orders-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  const t=list.totals,canWrite=list.canWrite,order=openId&&detail?.order.id===openId?detail.order:null,filtered=!same(filters,noFilters);
  const messages=<>
@@ -378,7 +379,7 @@ function OrderDetail({accountId,c,en,order,history,error,onRetry,onBack,workId,c
  accountId:string;c:Copy;en:boolean;order:PurchaseOrder|null;history:PurchaseOrderHistoryEntry[];error:boolean;onRetry:()=>void;onBack:()=>void;workId:string;canWrite:boolean;disabled:boolean;form:Form|null;saving:boolean;today:string;refs:PurchaseOrderList['references'];
  onEdit:(o:PurchaseOrder)=>void;onIssue:(o:PurchaseOrder)=>void;onCancel:(o:PurchaseOrder)=>void;onReceive:(o:PurchaseOrder)=>void;onPay:(o:PurchaseOrder)=>void;onReverse:(o:PurchaseOrder,paymentId:string)=>void;onDuplicate:(o:PurchaseOrder)=>void;onChanged:(notice:string)=>void;onFormChange:(form:Form)=>void;onSubmit:(event:FormEvent)=>void;onFormCancel:()=>void}){
  const back=<Button type="button" variant="secondary" className="min-h-11" disabled={!!form&&saving} onClick={onBack}>{c.back}</Button>;
- if(!order)return <div className="space-y-3">{back}{error?<div role="alert" data-purchase-order-detail-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" onClick={onRetry}>{c.retry}</Button></div>:<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}</div>;
+ if(!order)return <div className="space-y-3">{back}{error?<div role="alert" data-purchase-order-detail-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" onClick={onRetry}>{c.retry}</Button></div>:<PanelListSkeleton compacto rows={3} />}</div>;
  const editable=canWrite&&(order.status==='draft'||order.status==='issued')&&order.receipts.length===0;
  const codeName=(id:string|null)=>{const code=id?refs.budgetCodes.find(item=>item.id===id):null;return code?code.code:null;};
  const linkName=(line:PurchaseOrder['lines'][number])=>{if(line.selectionOptionId){const o=refs.selectionOptions.find(item=>item.id===line.selectionOptionId);return o?`${c.selectionPrefix}: ${o.itemName} · ${o.name}`:c.selectionPrefix;}if(line.allowanceId){const a=refs.allowances.find(item=>item.id===line.allowanceId);return a?`${c.allowancePrefix}: ${a.name}`:c.allowancePrefix;}return null;};
@@ -469,7 +470,7 @@ export function PurchaseOrderBudgetTable({accountId,workId,refreshKey=0,format}:
  const value=(cents:number|null,unknown=0)=>cents===null?(unknown>0?c.incomplete:'—'):fmt(cents);
  const signed=(cents:number|null,unknown=0)=>cents===null?(unknown>0?c.incomplete:'—'):cents<0?'−'+fmt(-cents):fmt(cents);
  let body:ReactNode;
- if(!data)body=failed?<div role="alert" className="space-y-2 text-sm"><p>{c.budgetError}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(n=>n+1)}>{c.retry}</Button></div>:<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!data)body=failed?<div role="alert" className="space-y-2 text-sm"><p>{c.budgetError}</p><Button type="button" variant="secondary" onClick={()=>setAttempt(n=>n+1)}>{c.retry}</Button></div>:<PanelListSkeleton compacto rows={3} />;
  else{
   const rows=data.rows.filter(row=>!row.archived||row.committedCents>0||row.actualCents>0),t=data.totals;
   body=<>

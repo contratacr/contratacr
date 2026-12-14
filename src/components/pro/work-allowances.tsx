@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
@@ -200,7 +201,7 @@ function AllowancesSession({accountId,workId,onStateChange,onOpenChanges}:{accou
  }
  function retrySame(){if(pendingChange.current)void proposeExtra(pendingChange.current.item,true);else if(pending.current)void send(pending.current.input,pending.current.notice);}
 
- if(loading&&!detail)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!detail)return <PanelListSkeleton compacto rows={3} />;
  if(!detail)return <div role="alert" data-allowances-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  const visible=detail.items.filter(item=>!item.archived),archived=detail.items.filter(item=>item.archived),t=detail.totals;
  const editingId=form&&form.mode!=='create'?form.item?.id:null;

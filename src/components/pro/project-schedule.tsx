@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useLayoutEffect,useMemo,useRef,useState,useSyncExternalStore,type FormEvent,type ReactNode,type PointerEvent as ReactPointerEvent,type KeyboardEvent as ReactKeyboardEvent} from 'react';
 import {useLocale} from 'next-intl';
@@ -282,7 +283,7 @@ function ScheduleSession({accountId,workId,onStateChange}:{accountId:string;work
   finally{lock.current=false;if(active.current)setSaving(false);}
  }
 
- if(loading&&!data)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!data)return <PanelListSkeleton compacto rows={3} />;
  if(loadError&&!data)return <div role="alert" data-schedule-error className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  if(!data)return null;
  const visible=(t:GanttTask)=>matchesAssignee(t.id,assigned.map,filter)&&matchesStatus(t,statusFilter);

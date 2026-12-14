@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {WorkCreditLedger} from './work-credit-ledger';
 import {useCallback,useEffect,useLayoutEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
@@ -248,7 +249,7 @@ function CreditsSession({accountId,workId,onStateChange}:{accountId:string;workI
  function retrySame(){if(pending.current)void send(pending.current.input,pending.current.invalid);}
  function chooseTab(next:CreditTab){if(busy||form)return;setTab(next);setStatus('all');setCursors([null]);setOpenId(null);setDetail(null);setNotice('');setError('');}
 
- if(loading&&!list)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!list)return <PanelListSkeleton compacto rows={3} />;
  if(!list)return <div role="alert" data-credits-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  const t=list.totals,canWrite=list.canWrite,credit=openId&&detail?.credit.id===openId?detail.credit:null;
  const blankCreate=(kind:CreditKind):CreateDraft=>{const free=list.references.payments.find(p=>p.freeCents>0&&!p.creditCode);
@@ -288,7 +289,7 @@ function CreditsSession({accountId,workId,onStateChange}:{accountId:string;workI
    </select></label>
    {loadError&&<div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>}
    {/* While a new status filter loads, do not show the previous filter's (possibly empty) result under the new label. */}
-   {loading&&listStatus!==status?<p role="status" data-credits-loading className="text-sm text-[#52627a]">{c.loading}</p>:!list.items.length?<div data-credits-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{listStatus!=='all'?c.emptyFiltered:c.empty[list.tab]}</p>{listStatus==='all'&&<p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp[list.tab]}</p>}</div>:
+   {loading&&listStatus!==status?<PanelListSkeleton compacto rows={3} />:!list.items.length?<div data-credits-empty className="rounded-2xl border border-dashed border-[#d7e1ea] bg-[#f7f9fc] p-5 text-center"><p className="font-semibold text-[#162543]">{listStatus!=='all'?c.emptyFiltered:c.empty[list.tab]}</p>{listStatus==='all'&&<p className="mt-1 text-sm text-[#52627a]">{c.emptyHelp[list.tab]}</p>}</div>:
     list.tab==='refund'?<RefundTable c={c} en={en} items={list.items} disabled={busy} onOpen={id=>{setOpenId(id);setDetail(null);setNotice('');setError('');}}/>:
     <CreditTable c={c} en={en} items={list.items} disabled={busy} onOpen={id=>{setOpenId(id);setDetail(null);setNotice('');setError('');}}/>}
    {(cursors.length>1||list.nextCursor!==null)&&<nav data-credits-pages className="flex flex-wrap items-center justify-between gap-2">
@@ -395,7 +396,7 @@ function CreditDetailView({c,en,credit,history,error,list,form,saving,disabled,o
  c:Copy;en:boolean;credit:Credit|null;history:CreditHistoryEntry[];error:boolean;list:CreditList;form:Form|null;saving:boolean;disabled:boolean;
  onRetry:()=>void;onBack:()=>void;onOpen:(form:Form)=>void;onFormChange:(form:Form)=>void;onSubmit:(event:FormEvent)=>void;onFormCancel:()=>void}){
  const back=<Button type="button" variant="secondary" className="min-h-11" disabled={!!form&&saving} onClick={onBack}>{c.back}</Button>;
- if(!credit)return <div className="space-y-3">{back}{error?<div role="alert" data-credit-detail-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" onClick={onRetry}>{c.retry}</Button></div>:<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}</div>;
+ if(!credit)return <div className="space-y-3">{back}{error?<div role="alert" data-credit-detail-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" onClick={onRetry}>{c.retry}</Button></div>:<PanelListSkeleton compacto rows={3} />}</div>;
  const canWrite=list.canWrite,activeCredit=credit.baseStatus==='active'&&!credit.sourceReversed,mine=form&&'credit' in form&&form.credit.id===credit.id?form:null;
  const drafts=list.references.drafts.filter(d=>d.balanceCents>0);
  const reasonForm=(purpose:ReasonPurpose,targetId:string|null)=>onOpen({mode:'reason',credit,purpose,targetId,draft:{reason:''},initial:{reason:''}});

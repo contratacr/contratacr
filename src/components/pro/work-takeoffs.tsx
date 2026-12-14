@@ -369,7 +369,7 @@ function TakeoffsSession({accountId,workId,onStateChange}:{accountId:string;work
   if(result&&typeof result==='object'&&'estimate' in result&&active.current){const value=(result as {estimate:TakeoffSendResult}).estimate;setSent(value);setNotice(c.sent(value.measurementIds.length,value.title));setTarget(value.estimateId);}
  }
 
- if(loading&&!detail)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(loading&&!detail)return <PanelListSkeleton compacto rows={3} />;
  if(!detail)return <div role="alert" data-takeoffs-load-error className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" className="min-h-11" disabled={loading} onClick={()=>void load()}>{c.retry}</Button></div>;
  const countFor=(row:TakeoffPlan)=>detail.measurements.filter(m=>m.planId===row.id&&!m.archived).length;
  return <section data-takeoffs className="min-w-0 space-y-5">

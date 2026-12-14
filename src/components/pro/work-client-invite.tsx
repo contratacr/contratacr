@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {WhatsAppShare} from './coming-soon-gate';
@@ -77,7 +78,7 @@ function InviteSession({accountId,workId,compact}:{accountId:string;workId:strin
  const create=()=>void send({action:'create',actionId:crypto.randomUUID(),workId,invitationId:crypto.randomUUID(),expiresInDays:WORK_INVITE_DEFAULT_DAYS});
  async function unlink(requestId:string){const answer=await confirm({title:c.unlinkTitle,description:c.unlinkHint,confirmLabel:c.unlinkConfirm,cancelLabel:c.cancel,tone:'danger'});if(answer.confirmed)void send({action:'unlink',actionId:crypto.randomUUID(),workId,requestId});}
  async function copyText(kind:'link'|'code',text:string){try{await navigator.clipboard.writeText(text);setCopied(kind);}catch{setCopied('');setError(c.copyFailed);}}
- if(!detail&&!loadError)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!detail&&!loadError)return <PanelListSkeleton compacto rows={3} />;
  if(!detail)return <div role="alert" className="space-y-2"><p className="text-sm">{c.loadError}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{c.retry}</Button></div>;
  const open=detail.invitations.find(item=>item.state==='active'),link=fresh?workInviteLink(window.location.origin,en?'en':'es',fresh.token):'';
  return <section data-work-client-invite className={compact?'space-y-3':'space-y-3 rounded-xl border border-[#d7e1ea] p-4'}>{dialogNode}

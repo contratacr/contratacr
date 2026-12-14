@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -42,7 +43,7 @@ export function WorkCreditLedger({workId,accountId,refreshKey}:{workId:string;ac
  }catch{setFailed(true);}},[headers,scope,clientId,workId]);
  useEffect(()=>{const timer=setTimeout(()=>void load(),0);return()=>clearTimeout(timer);},[load,refreshKey]);
  if(!data)return failed?<div role="alert" data-credit-ledger-error className="space-y-2 rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm"><p>{c.loadError}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{c.retry}</Button></div>
-  :<p role="status" aria-busy="true" className="rounded-2xl border border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{c.loading}</p>;
+  :<PanelListSkeleton compacto rows={3} />;
  const stat=(id:string,label:string,value:number,strong=false)=><div data-ledger-total={id} className={`min-w-0 rounded-xl border p-3 ${strong?'border-[#9fd8ee] bg-[#eef8fc]':'border-[#d7e1ea] bg-[#f7f9fc]'}`}><dt className="text-xs font-semibold text-[#52627a]">{label}</dt><dd className="mt-1 break-words text-base font-bold tabular-nums text-[#162543]">{money(value)}</dd></div>;
  return <section data-credit-ledger={data.scope} className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   <div className="flex flex-wrap items-start justify-between gap-2"><div className="min-w-0 flex-1 basis-64 space-y-1"><h4 className="font-bold text-[#162543]">{c.title}</h4><p className="text-sm text-[#52627a]">{c.intro}</p></div>

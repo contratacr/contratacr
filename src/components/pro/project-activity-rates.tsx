@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -57,7 +58,7 @@ export function ProjectActivityRates({workId,accountId}:{workId:string;accountId
  }
  const patch=(id:string,value:Partial<Row>)=>setRows(old=>({...old,[id]:{...old[id],...value}}));
  if(loadError&&!activities)return <div role="alert" className="space-y-2 text-sm"><p>{c.loadError}</p><Button className="min-h-11" type="button" variant="secondary" onClick={()=>void load()}>{c.retry}</Button></div>;
- if(!activities)return <p role="status" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!activities)return <PanelListSkeleton compacto rows={3} />;
  const shown=activities.filter(a=>filter==='all'||a.id===filter);
  return <section data-project-activity-rates className="min-w-0 space-y-3 rounded-2xl border border-[#d7e1ea] bg-white p-4">
   <div><h3 className="text-base font-semibold text-[#162543]">{c.title}</h3><p className="mt-1 text-sm text-[#52627a]">{c.intro}</p></div>

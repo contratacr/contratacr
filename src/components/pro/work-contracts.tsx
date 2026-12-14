@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {crWallStamp} from '@/lib/pro/cr-stamp';
 import {useCallback,useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
@@ -105,7 +106,7 @@ function ContractsSession({accountId,workId,onStateChange,onOpenClientView}:{acc
  useEffect(()=>{active.current=true;const timer=setTimeout(()=>void load(),0),counter=sequence,alive=active;return()=>{alive.current=false;counter.current++;clearTimeout(timer);};},[load]);
 
  if(loadError&&!list)return <section data-contracts-load-error className={card} role="alert"><p className="text-sm text-red-700">{c.loadError}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>{setLoadError(false);void load();}}>{c.retry}</Button></section>;
- if(!list)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!list)return <PanelListSkeleton compacto rows={3} />;
  const blocked=dirty||busy;
  return <section data-work-contracts aria-labelledby="work-contracts-title" className="min-w-0 space-y-4">
   {dialogNode}
@@ -228,7 +229,7 @@ function ContractEditor({accountId,workId,contractId,list,confirm,onBack,onState
   }catch{setError(c.failed);}finally{lock.current=false;setSaving(false);}
  }
  if(loadError&&!detail)return <div role="alert" data-contract-load-error className={card}><p className="text-sm text-red-700">{c.loadError}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{c.retry}</Button></div>;
- if(!detail||!form)return <p role="status" aria-busy="true" className="text-sm text-[#52627a]">{c.loading}</p>;
+ if(!detail||!form)return <PanelListSkeleton compacto rows={3} />;
  const k=detail.contract,draft=k.status==='draft',locked=saving||uncertain||clauseState.busy,missing=detail.preview.missingFields;
  const shareBlock=!k.clauseCount?c.shareBlockedClauses:missing.length?c.shareBlockedMissing:!list.recipientName?c.shareBlockedRecipient:'';
  const latest=detail.versions.find(v=>v.version===k.latestVersion)??null;

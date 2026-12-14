@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -51,7 +52,7 @@ export function LeadLogPanel({actor,kind,leadId,disabled=false}:{actor:string;ki
    <div className="space-y-2"><label className="block text-sm font-semibold">{t('¿Qué pasó en la llamada?','What happened on the call?')}<select data-lead-call-outcome value={outcome} disabled={busy||disabled} onChange={e=>setOutcome(e.target.value)} className={field+' mt-1'}>{leadCallOutcomes.map(v=><option key={v} value={v}>{outcomeLabel(v)}</option>)}</select></label><label className="block text-sm font-semibold">{t('Nota privada de la llamada','Private note about the call')}<textarea data-lead-call-input value={callText} maxLength={2000} rows={2} disabled={busy||disabled} onChange={e=>setCallText(e.target.value)} className={field+' mt-1'}/></label><Button type="button" disabled={busy||disabled} onClick={addCall}>{t('Agregar registro de llamada','Add call entry')}</Button></div>
   </div>
   <div role="group" aria-label={t('Filtrar entradas','Filter entries')} className="flex flex-wrap gap-2">{([['all',t('Todas las entradas','All entries')],['note',t('Notas','Notes')],['call',t('Llamadas','Calls')]] as [Filter,string][]).map(([v,label])=><button key={v} type="button" aria-pressed={filter===v} onClick={()=>setFilter(v)} className={'min-h-9 rounded-full border px-3 text-sm '+(filter===v?'border-[#008bb5] bg-[#e8f6fb] font-semibold':'border-[#d7e1ea]')}>{label}</button>)}</div>
-  <p className="text-sm font-semibold" data-lead-log-count>{log?(en?`${log.items.length} entries`:`${log.items.length} entradas`):t('Cargando…','Loading…')}</p>
+  {log?<p className="text-sm font-semibold" data-lead-log-count>{en?`${log.items.length} entries`:`${log.items.length} entradas`}</p>:<PanelListSkeleton compacto rows={2} />}
   {log&&items.length===0&&<p className="text-sm">{t('Todavía no hay entradas.','No entries yet.')}</p>}
   <ul className="space-y-2">{items.map(i=><li key={i.id} data-lead-log-entry={i.entry} className="min-w-0 space-y-1 rounded-xl border border-[#d7e1ea] p-3">
    <p className="text-xs text-[#52627a]">{i.entry==='call'?t('Llamada','Call')+' · '+outcomeLabel(i.outcome!):t('Nota','Note')} · {when(i.createdAt)}</p>

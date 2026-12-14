@@ -1,4 +1,5 @@
 'use client';
+import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -101,7 +102,7 @@ function Estimates({actor,workId,clientId,cancelled,blocked=false}:Props){
   return <section data-project-estimates-scope={scope} className="space-y-2">
    <h4 className="text-sm font-bold uppercase tracking-wide text-[#52627a]">{scope==='project'?c.project:c.client}{page?` (${page.counts[scope]})`:''}</h4>
    {error&&<div role="alert" className="space-y-2"><p className="text-sm text-red-700">{c.error}</p><Button type="button" variant="secondary" data-project-estimates-retry disabled={loading} onClick={retry}>{c.retry}</Button></div>}
-   {!page&&loading&&<p role="status" className="text-sm text-[#52627a]">{c.loading}</p>}
+   {!page&&loading&&<PanelListSkeleton compacto rows={3} />}
    {page&&!page.items.length&&scope==='project'&&<p data-project-estimates-empty className="rounded-xl border border-dashed border-[#d7e1ea] bg-white p-4 text-sm text-[#52627a]">{c.emptyProject}</p>}
    {page&&scope==='project'&&page.items.length>0&&(()=>{
     const sum=summarizeEstimates(page.items),money=(cents:number,currency:string)=>privateEstimateMoney(cents,currency as 'CRC'|'USD',en),shown=filterEstimates(page.items,filter,query);
