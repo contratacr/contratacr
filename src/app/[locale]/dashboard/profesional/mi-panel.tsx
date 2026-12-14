@@ -83,6 +83,7 @@ import { notificationContext } from "@/lib/notification-link";
 import { Link, useRouter } from "@/i18n/navigation";
 import { openInNewTabOnDesktop } from "@/lib/desktop-new-tab";
 import { useAuth } from "@/hooks/use-auth";
+import { ProAssistantFab } from "@/components/pro/assistant/pro-assistant-fab";
 import { scheduleVisibleIdlePrefetch } from "@/lib/visible-idle-prefetch";
 import { useAvisosSinLeer } from "@/hooks/use-avisos-sin-leer";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
@@ -2829,6 +2830,8 @@ export default function DashboardPage() {
           )}
         </div>
       </main>
+      {/* Floating assistant in every Pro section of Mi panel (owner 2026-12-14); its panel loads only when opened. */}
+      {esProfesional&&(proPanelTab||(proEnabled&&activeTab==="statistics"))&&<ProAssistantFab tab={activeTab}/>}
 
       <div className="ccr-dashboard-footer">
         <LandingFooter />

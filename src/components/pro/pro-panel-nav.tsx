@@ -8,6 +8,8 @@ import {type ProMenuGroup,type ProMenuItem} from '@/lib/pro/pro-menu';
 import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
 import {ROW_ICON} from '@/lib/visuals/row-icon';
 import {openProMenuItem} from './management-shell';
+import {AssistantMark} from './assistant/assistant-mark';
+import {PRO_ASSISTANT_OPEN_EVENT} from '@/lib/pro/assistant/section-context';
 
 /**
  * Pro navigation as «Mi panel» (owner 2026-12-11: «visiones grandes que pasen a visiones más pequeñas»): Inicio lists only
@@ -28,6 +30,8 @@ function Row({icon:Icon,label,hint,active=false,onClick,data}:{icon:ProMenuItem[
 export function ProGroupRows({groups}:{groups:ProMenuGroup[]}){
  const en=useLocale()==='en';
  return <nav aria-label={en?'Pro sections':'Secciones de Pro'} data-pro-groups className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+  {/* The assistant is the main help of the business (owner 2026-12-14): first row, same pattern as the others. */}
+  <div className="lg:col-span-2"><Row icon={AssistantMark as ProMenuItem['icon']} label={en?'Ask the assistant':'Pregúntele al asistente'} hint={en?'Create a quote, an appointment, a customer or a task, find things, or have a screen explained.':'Cree una cotización, una cita, un cliente o una tarea, encuentre lo que busca o pídale que le explique una pantalla.'} onClick={()=>window.dispatchEvent(new Event(PRO_ASSISTANT_OPEN_EVENT))} data={{'data-pro-hub-assistant':'1'}}/></div>
   {groups.map(group=><Row key={group.key} icon={group.icon} label={group.label} hint={group.hint} onClick={()=>openProGroup(group.key)} data={{'data-pro-hub-group':group.key}}/>)}
  </nav>;
 }

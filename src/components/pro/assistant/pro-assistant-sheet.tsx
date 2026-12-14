@@ -1,0 +1,50 @@
+'use client';
+import {useLayoutEffect,useRef,useId} from 'react';
+import {useLocale} from 'next-intl';
+import {ChevronRight,X} from 'lucide-react';
+import {manageModalFocus} from '@/lib/modal-focus';
+import {lockBodyScroll} from '@/lib/body-scroll-lock';
+import {navigatePro} from '@/lib/pro/navigation';
+import {proAssistantContext} from '@/lib/pro/assistant/section-context';
+import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
+import {ROW_ICON} from '@/lib/visuals/row-icon';
+import {ProAssistant} from './pro-assistant';
+import {AssistantMark} from './assistant-mark';
+
+/**
+ * The assistant's panel (loaded only when opened): a bottom sheet on the phone, a side panel on larger screens. It knows
+ * the section the person is in: what the screen is for, the screens it can open for them, and phrases it can turn into
+ * changes. Esc, the X and the backdrop close it; focus stays inside and goes back to what opened it.
+ */
+export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>void}){
+ const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
+ const context=proAssistantContext(tab,en),dialog=useRef<HTMLDivElement>(null),closeRef=useRef(onClose),titleId=useId();
+ useLayoutEffect(()=>{closeRef.current=onClose;},[onClose]);
+ useLayoutEffect(()=>{
+  const node=dialog.current;if(!node)return;
+  const unlock=lockBodyScroll(),restore=manageModalFocus(node,()=>closeRef.current());
+  return()=>{restore();unlock();};
+ },[]);
+ return <div data-pro-assistant-sheet className="fixed inset-0 z-[120]">
+  <div aria-hidden="true" onMouseDown={onClose} className="absolute inset-0 bg-[#071426]/40"/>
+  <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
+   className="absolute inset-x-0 bottom-0 flex max-h-[min(90dvh,var(--app-visual-viewport-height,100dvh))] min-w-0 flex-col overflow-hidden rounded-t-3xl bg-white text-[#162543] shadow-[0_-18px_60px_-20px_rgba(4,37,77,0.6)] outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:max-w-full sm:rounded-none">
+   <header className="flex shrink-0 items-center gap-3 border-b border-[#e5e7eb] px-4 py-3">
+    <span aria-hidden className={ROW_ICON}><AssistantMark/></span>
+    <div className="min-w-0 flex-1"><h2 id={titleId} className="break-words text-lg font-extrabold">{t('Asistente','Assistant')}</h2>
+     <p data-pro-assistant-context={context.key} className="break-words text-sm text-[#52627a]">{t('Usted está en: ','You are in: ')}{context.title}</p></div>
+    <button type="button" data-pro-assistant-close onClick={onClose} aria-label={t('Cerrar el asistente','Close the assistant')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#162543] hover:bg-[#f1f5f9]"><X aria-hidden className="h-5 w-5"/></button>
+   </header>
+   <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overflow-x-hidden px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4">
+    <p className="break-words text-[15px] leading-6 text-[#38485f]">{context.explain}</p>
+    <nav aria-label={t('Pantallas que puedo abrir','Screens I can open')} className="grid min-w-0 gap-2.5">
+     {context.actions.map(action=><button key={action.label} type="button" data-pro-assistant-go={action.tab} onClick={()=>{onClose();navigatePro(action.tab,action.params);}} className={TOOLS_ROW}>
+      <span className="min-w-0 flex-1 break-words">{action.label}</span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>)}
+    </nav>
+    <section aria-label={t('Pídale al asistente','Ask the assistant')} className="min-w-0 border-t border-[#eef2f6] pt-4">
+     <ProAssistant presets={context.prompts}/>
+    </section>
+   </div>
+  </div>
+ </div>;
+}

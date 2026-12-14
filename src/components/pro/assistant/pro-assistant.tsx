@@ -21,14 +21,14 @@ const EXAMPLES={
  en:['Terminé la instalación eléctrica donde Juan Pérez, cobrar ₡50.000, la próxima visita es el jueves a las 9','Agregue a María Rojas como cliente, 8888-8888'],
 };
 
-export function ProAssistant(){
+export function ProAssistant({presets}:{presets?:string[]}={}){
  const en=useLocale()==='en';
  return <ComingSoonGate feature="pro-assistant" title={{es:'Asistente',en:'Assistant'}} text={{es:'Muy pronto podrá escribir o dictar sus avances y el asistente le propondrá los cambios en su panel. Mientras tanto, anote en cada proyecto como siempre.',en:'Soon you will be able to write or dictate your updates and the assistant will propose the changes in your panel. Meanwhile, add notes to each project as usual.'}}>
-  <AssistantTool en={en}/>
+  <AssistantTool en={en} presets={presets}/>
  </ComingSoonGate>;
 }
 
-function AssistantTool({en}:{en:boolean}){
+function AssistantTool({en,presets}:{en:boolean;presets?:string[]}){
  const t=(es:string,english:string)=>en?english:es;
  const {user}=useAuth(),account=user?.id??null,inputId=useId();
  const [text,setText]=useState(''),[busy,setBusy]=useState<'propose'|'apply'|null>(null),[error,setError]=useState<{text:string;consent?:boolean}|null>(null);
@@ -82,7 +82,7 @@ function AssistantTool({en}:{en:boolean}){
    <textarea id={inputId} data-assistant-input value={text} onChange={e=>setText(e.target.value.slice(0,2000))} rows={4} enterKeyHint="send" autoCapitalize="sentences"
     placeholder={t('Por ejemplo: Terminé el cielo raso donde Ana Solís, la próxima visita es el lunes a las 8','For example: Finished the ceiling at Ana Solís, next visit Monday at 8')} className={field+' resize-y leading-6'}/>
    <div className="flex flex-wrap gap-2" aria-label={t('Ejemplos','Examples')}>
-    {(en?EXAMPLES.en:EXAMPLES.es).map(example=><button key={example} type="button" data-assistant-example onClick={()=>setText(example)} className="min-h-11 max-w-full whitespace-normal break-words rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] px-3 py-2 text-left text-sm text-[#38485f]">{example}</button>)}
+    {(presets?.length?presets:en?EXAMPLES.en:EXAMPLES.es).map(example=><button key={example} type="button" data-assistant-example onClick={()=>setText(example)} className="min-h-11 max-w-full whitespace-normal break-words rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] px-3 py-2 text-left text-sm text-[#38485f]">{example}</button>)}
    </div>
    <Button type="button" data-assistant-propose disabled={busy!==null||text.trim().length<3} onClick={()=>void propose()} className="min-h-11 w-full sm:w-auto">{busy==='propose'?t('Preparando…','Preparing…'):t('Preparar cambios','Prepare changes')}</Button>
    <p className="break-words text-sm text-[#52627a]">{t('Nada se guarda ni se envía a sus clientes hasta que usted toque «Confirmar».','Nothing is saved or sent to your customers until you tap «Confirm».')}</p>
