@@ -544,6 +544,7 @@
     "reasonLabel": "Motivo del reporte",
     "reasons": {
       "impersonation": "Suplantación de identidad (se hace pasar por otra persona)",
+      "outdated": "Información incorrecta o desactualizada",
       "falseInfo": "Información falsa o engañosa",
       "scam": "Estafa o fraude",
       "inappropriate": "Contenido inapropiado",

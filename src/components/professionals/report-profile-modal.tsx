@@ -20,6 +20,8 @@ interface ReportProfileModalProps {
   /** Con esto, el reporte ofrece «También bloquear a este usuario» (6-oct-2026):
    *  reportar y bloquear suelen ir juntos, y Apple pide las dos cosas a mano. */
   bloqueo?: { profileId?: string; professionalId?: string; slug?: string; projectId?: string; onBloqueado?: () => void };
+  /** Reason key selected when it opens (e.g. «outdated» for «Sugerir un cambio»). */
+  motivoInicial?: string;
   onClose: () => void;
 }
 
@@ -31,6 +33,7 @@ interface ReportProfileModalProps {
 const IMPERSONATION = "impersonation";
 const REASON_DEFS: { key: string; es: string }[] = [
   { key: "impersonation", es: "Suplantación de identidad (se hace pasar por otra persona)" },
+  { key: "outdated", es: "Información incorrecta o desactualizada" },
   { key: "falseInfo", es: "Información falsa o engañosa" },
   { key: "scam", es: "Estafa o fraude" },
   { key: "inappropriate", es: "Contenido inapropiado" },
@@ -38,10 +41,10 @@ const REASON_DEFS: { key: string; es: string }[] = [
   { key: "other", es: "Otro" },
 ];
 
-export function ReportProfileModal({ professionalName, professionalSlug, targetType,targetId, contexto, titulo, bloqueo, onClose }: ReportProfileModalProps) {
+export function ReportProfileModal({ professionalName, professionalSlug, targetType,targetId, contexto, titulo, bloqueo, motivoInicial, onClose }: ReportProfileModalProps) {
   const t = useTranslations("report");
   const tBloqueo = useTranslations("bloqueo");
-  const [reason, setReason] = useState("");
+  const [reason, setReason] = useState(motivoInicial ?? "");
   const [tambienBloquear, setTambienBloquear] = useState(false);
   const [bloqueado, setBloqueado] = useState(false);
   const [detail, setDetail] = useState("");

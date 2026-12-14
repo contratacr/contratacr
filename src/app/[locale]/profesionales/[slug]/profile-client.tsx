@@ -50,6 +50,8 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog";
 import { getInitials, proDisplayName, cn } from "@/lib/utils";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
+import { DirectionsIcon } from "@/components/icons/directions-icon";
+import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { anyVideoConsultCategory, getCategoryLabel, esServicioDelCatalogo } from "@/lib/data/categories";
 import { casoProfession } from "@/lib/services";
 import { addTaxIncludedToPriceLabel, formatServicePrice, primaryPricingLabel, splitPricingLabel } from "@/lib/pricing";
@@ -378,6 +380,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   }, []);
   const [slug, setSlug] = useState("");
   const [reportOpen, setReportOpen] = useState(false);
+  /** Reason preselected in the report form («Sugerir un cambio» → outdated information). */
+  const [motivoReporte, setMotivoReporte] = useState<string | undefined>(undefined);
+  /** Service chosen in the side card's radio list (computers); empty = the profile's own. */
+  const [servicioElegido, setServicioElegido] = useState("");
   // BLOQUEAR (6-oct-2026, regla 1.2 de Apple): desde el «···». Si esta cuenta
   // ya bloqueó a este profesional, la ficha no se muestra.
   const [bloqueando, setBloqueando] = useState(false);
@@ -830,7 +836,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             etiqueta: tMenu("share"),
             onSelect: shareProfile,
           },
-          ...(isOwn ? [] : [{ id: "reportar", icono: <Flag className="h-4 w-4" />, texto: tMenu("report"), peligro: true, onSelect: () => setReportOpen(true) }]),
+          ...(isOwn ? [] : [{ id: "reportar", icono: <Flag className="h-4 w-4" />, texto: tMenu("report"), peligro: true, onSelect: () => { setMotivoReporte(undefined); setReportOpen(true); } }]),
           ...(isOwn ? [] : [{ id: "bloquear", icono: <Ban className="h-4 w-4" />, texto: tMenu("block"), peligro: true, onSelect: () => setBloqueando(true) }]),
   ];
 
@@ -964,6 +970,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     </ProfileQuickActions>
   ) : null;
 
+  // Services that take requests (same rule as ProfessionalSchedule): the radio list of the side card on computers.
+  const serviciosDeLaTarjeta = (professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [])
+    .filter((id, i, all): id is string => !!id && all.indexOf(id) === i && acceptsRequests(id))
+    .map((id) => ({ id, label: catLabel(id) || id }));
   const puedeLlamar = professional.hasCallPhone ?? (!!professional.allowPhoneCall && !!(professional.callPhone || professional.whatsapp));
   const tieneWhatsapp = (professional.whatsapp ?? "").replace(/\D/g, "").length > 0;
   /** A contact button drawn as a row of the list. */
@@ -1824,20 +1834,32 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 <SideCards data-profile-side-card>
                   <SideCard data-profile-side-request>
                     <div className="flex items-center justify-between gap-3">
-                      <p className={SIDE_TITLE}>{t("contactThisProfessional")}</p>
+                      <p className={SIDE_TITLE}>{enLocale ? "Request a quote" : "Solicite una cotización"}</p>
                       {/* With the cover the name is on the photo, so the profile's «···» lives here (computers). */}
                       {portada && <MenuFicha className="-my-1.5 shrink-0" opciones={opcionesDeLaFicha} />}
                     </div>
                     {horario && <ProfileHeaderStatus hours={horario.hours} renderedAt={horario.renderedAt} href="#perfil-horario" className="mt-1.5" />}
+                    {serviciosDeLaTarjeta.length > 1 && (
+                      <fieldset className="mt-4" data-profile-side-services>
+                        <legend className="mb-1 text-[15px] font-bold text-[#162543]">{enLocale ? "What type of service do you need?" : "¿Qué tipo de servicio necesita?"}</legend>
+                        {serviciosDeLaTarjeta.map((sv) => (
+                          <label key={sv.id} className="flex min-h-11 cursor-pointer items-center gap-3 py-1.5 text-[15px] text-[#162543]">
+                            <input type="radio" name="side-service" className="h-4 w-4 shrink-0 accent-[#009FD9]" checked={(servicioElegido || serviciosDeLaTarjeta[0]!.id) === sv.id} onChange={() => setServicioElegido(sv.id)} />
+                            <span className="min-w-0 [overflow-wrap:anywhere]">{sv.label}</span>
+                          </label>
+                        ))}
+                      </fieldset>
+                    )}
                     <div className="mt-4">
-                      <ProfessionalSchedule stacked soloFranja pinBar={false} professional={professional} activeCategory={activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
+                      <ProfessionalSchedule stacked soloFranja servicioFijo={serviciosDeLaTarjeta.length > 1} pinBar={false} professional={professional} activeCategory={serviciosDeLaTarjeta.length > 1 ? (servicioElegido || serviciosDeLaTarjeta[0]!.id) : activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
                     </div>
                   </SideCard>
                   {(() => {
                     const sitio = redesDelProfesional.find((x) => x.k === "website");
                     const redes = redesDelProfesional.filter((x) => x.k !== "website");
                     const lugares = publicWorkplaces(professional.workplaces);
-                    const hayFilas = !!sitio || !!telefono || puedeLlamar || tieneWhatsapp || redes.length > 0 || lugares.length > 0;
+                    const hayZonas = Array.isArray(professional.workplaces) && professional.workplaces.length > 0;
+                    const hayFilas = !!sitio || !!telefono || puedeLlamar || tieneWhatsapp || redes.length > 0 || lugares.length > 0 || hayZonas;
                     if (!hayFilas && isOwn) return null;
                     const trackWeb = (k: string) => () => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } });
                     return (
@@ -1855,9 +1877,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                             <li key={k}><a href={href as string} target="_blank" rel="noopener noreferrer" data-pro-chip={k} className={SIDE_ROW} onClick={trackWeb(k)}>
                               <SideRowBody text={({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k} icon={<Icon />} /></a></li>
                           ))}
-                          {lugares.length > 0 && <li data-profile-side-directions><WorkplaceDirectionsButton places={professional.workplaces} english={enLocale} showAddress className={SIDE_ROW_REVERSED} /></li>}
+                          {lugares.length > 0 ? <li data-profile-side-directions><WorkplaceDirectionsButton places={professional.workplaces} english={enLocale} showAddress className={SIDE_ROW_REVERSED} /></li>
+                          : hayZonas && <li data-profile-side-zones><a href="#perfil-sobre" className={SIDE_ROW} onClick={(e) => { e.preventDefault(); setActiveTab("sobre"); requestAnimationFrame(() => document.getElementById("perfil-sobre")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>
+                            <SideRowBody tone="link" text={enLocale ? "View service area" : "Ver zona de servicio"} icon={<DirectionsIcon />} /></a></li>}
                         </SideList>
-                        {!isOwn && <SideSuggest data-profile-side-report label={enLocale ? "Report a problem" : "Reportar un problema"} onClick={() => setReportOpen(true)} />}
+                        {!isOwn && <SideSuggest data-profile-side-suggest label={enLocale ? "Suggest an edit" : "Sugerir un cambio"} onClick={() => { setMotivoReporte("outdated"); setReportOpen(true); }} />}
                       </SideCard>
                     );
                   })()}
@@ -1908,6 +1932,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         <ReportProfileModal
           professionalName={displayName.primaryDesktop}
           professionalSlug={slug}
+          motivoInicial={motivoReporte}
           bloqueo={isOwn ? undefined : { profileId: professional.profileId, onBloqueado: () => setBloqueado(true) }}
           onClose={() => setReportOpen(false)}
         />

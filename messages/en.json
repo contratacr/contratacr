@@ -544,6 +544,7 @@
     "reasonLabel": "Reason for the report",
     "reasons": {
       "impersonation": "Identity impersonation (pretending to be someone else)",
+      "outdated": "Incorrect or outdated information",
       "falseInfo": "False or misleading information",
       "scam": "Scam or fraud",
       "inappropriate": "Inappropriate content",
