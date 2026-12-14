@@ -1,8 +1,10 @@
 // Target mode of the Pro demo seed (2026-12-14): bookkeeping that makes seeding an EXISTING account reversible.
 // Removal deletes only what the seed itself created, never the account's own data:
-//   * ids the seed generated (lib.mjs uuid()/tid(), namespaced by the target account id, so they cannot collide);
-//   * rows that appeared in the account's pro_* tables DURING a seed run (before/after snapshot of their ids);
-//   * per-account singleton rows (no id column) that did not exist before the run;
+//   * rows that appeared DURING a seed run in the account's pro_* tables, its in-app notices and push queue, and the
+//     quotes of its professional profile (before/after snapshot of their id or action_id);
+//   * rows of any pro_* table tied to a seeded project or document id (work_id in the namespaced tid() ids);
+//   * one-per-account settings rows that did not exist before the run, and only while they are unchanged since
+//     (revision/updated_at signature), so a setting the person edited afterwards is kept;
 //   * fictitious team/client accounts, workspace items, availability slots and storage files the run created.
 // The record (manifest) is kept in the private storage bucket `pro-demo-seed`, one JSON file per target account.
 import {must} from './lib.mjs';
@@ -11,10 +13,12 @@ const BUCKET='pro-demo-seed';
 const OWNER_COLUMNS=['owner_id','user_id'];
 // Never deleted as a whole: the workspace document is filtered item by item (it also holds the account's own data).
 const NEVER_DELETE=new Set(['pro_workspaces']);
+// Outside pro_*: tables the seeded writers and their triggers reach for this account.
+const EXTRA={notifications:{col:'user_id',by:'owner'},notification_push_outbox:{col:'user_id',by:'owner'},quotes:{col:'professional_id',by:'pro'}};
 const CHUNK=150;
 
 export function emptyManifest(ownerId,short){
- return {version:1,ownerId,short,uuids:[],tids:[],rows:{},singletons:[],accounts:[],availability:[],uploads:[]};
+ return {version:2,ownerId,short,uuids:[],tids:[],rows:{},singletons:[],accounts:[],availability:[],uploads:[]};
 }
 
 /** Tables (and their columns) exposed by PostgREST, from its OpenAPI description. */
@@ -25,52 +29,73 @@ export async function listTables(){
  const spec=await res.json();
  return Object.entries(spec.definitions||{}).map(([name,def])=>({name,columns:Object.keys(def.properties||{})}));
 }
+const describe=(t,col,by)=>({col,by,key:t.columns.includes('id')?'id':t.columns.includes('action_id')?'action_id':null,work:t.columns.includes('work_id'),
+ sig:t.columns.includes('revision')?'revision':t.columns.includes('updated_at')?'updated_at':null});
 
-/** pro_* tables with an owner column: {table:{col,hasId}}. */
+/** Tables the snapshot watches: {table:{col,by:'owner'|'pro',key,work,sig}}. */
 export async function ownerTables(){
  const out={};
  for(const t of await listTables()){
+  if(EXTRA[t.name]&&t.columns.includes(EXTRA[t.name].col)){out[t.name]=describe(t,EXTRA[t.name].col,EXTRA[t.name].by);continue;}
   if(!t.name.startsWith('pro_'))continue;
   const col=OWNER_COLUMNS.find(c=>t.columns.includes(c));if(!col)continue;
-  out[t.name]={col,hasId:t.columns.includes('id')};
+  out[t.name]=describe(t,col,'owner');
  }
  return out;
 }
 
-/** {table:{ids:Set|null,count}} of the owner's rows in every owner table. Unreadable tables (views, grants) are skipped. */
-export async function snapshot(db,ownerId,tables){
+/** {table:{keys:Set|null,count}} of the account's rows. who = {owner, pro}; a missing value reads as no rows. */
+export async function snapshot(db,who,tables){
  const out={};
- for(const [name,{col,hasId}] of Object.entries(tables)){
-  if(!hasId){const {count,error}=await db.from(name).select('*',{count:'exact',head:true}).eq(col,ownerId);if(!error)out[name]={ids:null,count:count??0};continue;}
-  const ids=new Set();let failed=false;
+ for(const [name,t] of Object.entries(tables)){
+  const value=who[t.by];
+  if(!value){out[name]={keys:t.key?new Set():null,count:0};continue;}
+  if(!t.key){const {count,error}=await db.from(name).select('*',{count:'exact',head:true}).eq(t.col,value);if(!error)out[name]={keys:null,count:count??0};continue;}
+  const keys=new Set();let failed=false;
   for(let from=0;;from+=1000){
-   const {data,error}=await db.from(name).select('id').eq(col,ownerId).order('id').range(from,from+999);
+   const {data,error}=await db.from(name).select(t.key).eq(t.col,value).order(t.key).range(from,from+999);
    if(error){failed=true;break;}
-   for(const r of data)ids.add(String(r.id));if(data.length<1000)break;
+   for(const r of data)keys.add(String(r[t.key]));if(data.length<1000)break;
   }
-  if(!failed)out[name]={ids,count:ids.size};
+  if(!failed)out[name]={keys,count:keys.size};
  }
  return out;
 }
 
-/** Rows created between two snapshots. */
+/** Rows created between two snapshots. Keyless tables tied to a project are left to the work_id removal. */
 export function snapshotDiff(before,after,tables){
  const rows={},singletons=[];
  for(const [name,a] of Object.entries(after)){
-  const b=before[name];if(!b||NEVER_DELETE.has(name))continue;
-  if(a.ids){const added=[...a.ids].filter(id=>!b.ids.has(id));if(added.length)rows[name]={col:tables[name].col,ids:added};}
-  else if(b.count===0&&a.count>0)singletons.push(`${name}:${tables[name].col}`);
+  const b=before[name],t=tables[name];if(!b||NEVER_DELETE.has(name))continue;
+  if(a.keys){const added=[...a.keys].filter(k=>!b.keys.has(k));if(added.length)rows[name]={col:t.col,by:t.by,key:t.key,ids:added};}
+  else if(!t.work&&b.count===0&&a.count>0)singletons.push({table:name,col:t.col,by:t.by,sig:t.sig});
  }
  return {rows,singletons};
+}
+
+/** A settings row created by the seed itself (core: Pro grant, hidden professional row). */
+export async function settingsRow(table,col){
+ const t=(await listTables()).find(x=>x.name===table);
+ return {table,col,by:'owner',sig:t?.columns.includes('revision')?'revision':t?.columns.includes('updated_at')?'updated_at':null};
+}
+
+/** Current signature (revision/updated_at of the account's rows) of a settings row; null when unreadable. */
+export async function signature(db,s,who){
+ const value=who[s.by];if(!value)return null;
+ const {data,error}=await db.from(s.table).select(s.sig||'*').eq(s.col,value);
+ if(error)return null;
+ return JSON.stringify((data||[]).map(r=>s.sig?r[s.sig]:r));
 }
 
 /** Union of an older manifest and this run's record. */
 export function mergeManifest(old,run){
  const m=structuredClone(old);
  const union=(a,b)=>[...new Set([...(a||[]),...(b||[])])];
- for(const k of ['uuids','tids','singletons','accounts','availability'])m[k]=union(m[k],run[k]);
+ for(const k of ['uuids','tids','accounts','availability'])m[k]=union(m[k],run[k]);
+ // A settings row keeps its FIRST recorded signature: if the person changed it since, the removal keeps it.
+ m.singletons=[...(m.singletons||[])];for(const x of run.singletons||[])if(!m.singletons.some(y=>y.table===x.table&&y.col===x.col))m.singletons.push(x);
  m.uploads=[...new Map([...(m.uploads||[]),...(run.uploads||[])].map(u=>[`${u.bucket}/${u.path}`,u])).values()];
- for(const [t,r] of Object.entries(run.rows||{}))m.rows[t]={col:r.col,ids:union(m.rows[t]?.ids,r.ids)};
+ for(const [t,r] of Object.entries(run.rows||{}))m.rows[t]={...r,ids:union(m.rows[t]?.ids,r.ids)};
  return m;
 }
 
@@ -99,16 +124,24 @@ const chunks=list=>{const out=[];for(let i=0;i<list.length;i+=CHUNK)out.push(lis
 /** Deletes what the manifest lists. Several passes, because foreign keys may block a parent until its children go. */
 export async function removeTarget(db,manifest,log){
  const owner=manifest.ownerId,prefix=`ccr${manifest.short}-`,stats={rows:0,blocked:[]};
- const all=await listTables();
- // Child tables without an owner column, reached through a seeded project id (work_id).
- const childTables=all.filter(t=>t.name.startsWith('pro_')&&!OWNER_COLUMNS.some(c=>t.columns.includes(c))&&t.columns.includes('work_id')).map(t=>t.name);
- const tids=manifest.tids||[];
+ const pro=(await db.from('professionals').select('id').eq('profile_id',owner).maybeSingle()).data?.id??null,who={owner,pro};
+ const all=await listTables(),tids=manifest.tids||[];
+ // Any pro_* row tied to a seeded project or document id (the ids carry this account's namespace).
+ const workTables=all.filter(t=>t.name.startsWith('pro_')&&t.columns.includes('work_id')&&!NEVER_DELETE.has(t.name)).map(t=>t.name);
  for(let pass=1;pass<=5;pass++){
   let deleted=0;const blocked=[];
-  const del=async(label,query)=>{const {data,error}=await query.select('*');if(error){if(!['42P01','PGRST205','42703','PGRST204'].includes(error.code))blocked.push(`${label}: ${error.code||''} ${error.message}`);return;}deleted+=data?.length||0;};
-  for(const [name,r] of Object.entries(manifest.rows||{}))for(const ids of chunks(r.ids))await del(name,db.from(name).delete().eq(r.col,owner).in('id',ids));
-  for(const name of childTables)for(const ids of chunks(tids))await del(name,db.from(name).delete().in('work_id',ids));
-  for(const s of manifest.singletons||[]){const [name,col]=s.split(':');await del(name,db.from(name).delete().eq(col,owner));}
+  const del=async(label,query)=>{const {data,error}=await query.select();if(error){if(!['42P01','PGRST205','42703','PGRST204'].includes(error.code))blocked.push(`${label}: ${error.code||''} ${error.message}`);return;}deleted+=data?.length||0;};
+  for(const [name,r] of Object.entries(manifest.rows||{})){const value=who[r.by||'owner'];if(!value)continue;
+   for(const ids of chunks(r.ids))await del(name,db.from(name).delete().eq(r.col,value).in(r.key||'id',ids));}
+  for(const name of workTables)for(const ids of chunks(tids))await del(name,db.from(name).delete().in('work_id',ids));
+  for(const s of manifest.singletons||[]){
+   if(s.done)continue;
+   const now=await signature(db,s,who);
+   if(now===null){blocked.push(`${s.table}: unreadable, kept`);continue;}
+   if(now==='[]'){s.done=true;continue;}
+   if(s.seen!==undefined&&now!==s.seen){s.done=true;log('remove',`${s.table}: changed since the seed, kept`);continue;}
+   await del(s.table,db.from(s.table).delete().eq(s.col,who[s.by||'owner']));
+  }
   stats.rows+=deleted;stats.blocked=blocked;
   log('remove',`pass ${pass}: ${deleted} rows deleted${blocked.length?`, ${blocked.length} blocked`:''}`);
   if(!blocked.length||!deleted)break;

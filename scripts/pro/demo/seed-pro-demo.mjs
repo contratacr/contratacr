@@ -29,7 +29,7 @@
 // The test database is refreshed from production from time to time (sync-production-to-test.yml): run again after it.
 // Usage: … PRO_DEMO_TARGET_EMAIL=… node scripts/pro/demo/seed-pro-demo.mjs test --target-email-env PRO_DEMO_TARGET_EMAIL [--apply|--remove]
 import {guardedTarget,adminClient,fail,configureTarget,RECORDED,DEMO_EMAIL} from './lib.mjs';
-import {findUser,ownerTables,snapshot,snapshotDiff,emptyManifest,mergeManifest,loadManifest,saveManifest,recordUploads,removeTarget} from './target.mjs';
+import {findUser,ownerTables,snapshot,snapshotDiff,signature,settingsRow,emptyManifest,mergeManifest,loadManifest,saveManifest,recordUploads,removeTarget} from './target.mjs';
 
 // Order matters: team (custom roles) before planning; templates before finance; purchasing before time.
 const SECTIONS=['core','team','client','operations','contacts','leads','marketing','templates','planning','schedule','logs','files','selections','client-side','design','purchasing','finance','time','reports','marketplace'];
@@ -83,7 +83,8 @@ if(remove){
 
 const ctx={db,apply,anchor,target,owner:null,counts:{},log,created:{accounts:new Set(),singletons:new Set(),availability:new Set()}};
 const uploads=[];let tables=null,before=null;
-if(targetInfo&&apply){recordUploads(db,uploads);tables=await ownerTables();before=await snapshot(db,targetInfo.ownerId,tables);}
+const who=async()=>({owner:targetInfo.ownerId,pro:(await db.from('professionals').select('id').eq('profile_id',targetInfo.ownerId).maybeSingle()).data?.id??null});
+if(targetInfo&&apply){recordUploads(db,uploads);tables=await ownerTables();before=await snapshot(db,await who(),tables);}
 const results=[];
 try{
  for(const name of SECTIONS){
@@ -99,9 +100,15 @@ try{
 }finally{
  // Target mode: the record is saved even after a failure, so --remove can always undo a partial run.
  if(targetInfo&&apply){
-  const after=await snapshot(db,targetInfo.ownerId,tables);
+  const now=await who(),after=await snapshot(db,now,tables);
   const {rows,singletons}=snapshotDiff(before,after,tables);
-  const run={uuids:[...RECORDED.uuids],tids:[...RECORDED.tids],rows,singletons:[...singletons,...ctx.created.singletons],accounts:[...ctx.created.accounts],availability:[...ctx.created.availability],uploads};
+  for(const key of ctx.created.singletons){const [table,col]=key.split(':');singletons.push(await settingsRow(table,col));}
+  // Each new settings row keeps the signature it has now: the removal deletes it only while it is unchanged.
+  for(const x of singletons)x.seen=await signature(db,x,now);
+  // In-app notices the seeded writers raised for this account must not reach its phone: drop their pending pushes now.
+  const pushes=rows.notification_push_outbox?.ids||[];
+  for(let i=0;i<pushes.length;i+=150)await db.from('notification_push_outbox').delete().eq('user_id',targetInfo.ownerId).eq('status','pending').in('id',pushes.slice(i,i+150));
+  const run={uuids:[...RECORDED.uuids],tids:[...RECORDED.tids],rows,singletons,accounts:[...ctx.created.accounts],availability:[...ctx.created.availability],uploads};
   const old=await loadManifest(db,targetInfo.ownerId)??emptyManifest(targetInfo.ownerId,targetInfo.short);
   await saveManifest(db,mergeManifest(old,run));
   log('target',`record saved: ${Object.values(rows).reduce((n,r)=>n+r.ids.length,0)} new rows, ${run.singletons.length} settings rows, ${run.accounts.length} new accounts, ${uploads.length} files`);

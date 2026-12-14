@@ -35,12 +35,12 @@ test('target ids are namespaced per account and never equal the demo ids',async(
 
 test('run diff records only rows that appeared; merge is a union',async()=>{
  const {snapshotDiff,mergeManifest,emptyManifest}=await import('./target.mjs');
- const tables={pro_a:{col:'owner_id',hasId:true},pro_s:{col:'user_id',hasId:false},pro_t:{col:'user_id',hasId:false},pro_workspaces:{col:'user_id',hasId:false}};
- const before={pro_a:{ids:new Set(['own1']),count:1},pro_s:{ids:null,count:0},pro_t:{ids:null,count:1},pro_workspaces:{ids:null,count:0}};
- const after={pro_a:{ids:new Set(['own1','new1']),count:2},pro_s:{ids:null,count:1},pro_t:{ids:null,count:1},pro_workspaces:{ids:null,count:1}};
+ const tables={pro_a:{col:'owner_id',by:'owner',key:'id'},pro_s:{col:'user_id',by:'owner',key:null,sig:'revision'},pro_t:{col:'user_id',by:'owner',key:null},pro_w:{col:'owner_id',by:'owner',key:null,work:true},pro_workspaces:{col:'user_id',by:'owner',key:null}};
+ const before={pro_a:{keys:new Set(['own1']),count:1},pro_s:{keys:null,count:0},pro_t:{keys:null,count:1},pro_w:{keys:null,count:0},pro_workspaces:{keys:null,count:0}};
+ const after={pro_a:{keys:new Set(['own1','new1']),count:2},pro_s:{keys:null,count:1},pro_t:{keys:null,count:1},pro_w:{keys:null,count:1},pro_workspaces:{keys:null,count:1}};
  const d=snapshotDiff(before,after,tables);
- assert.deepEqual(d.rows,{pro_a:{col:'owner_id',ids:['new1']}});
- assert.deepEqual(d.singletons,['pro_s:user_id'],'existing settings and the workspace are never recorded');
- const m=mergeManifest(mergeManifest(emptyManifest('o','s'),{...d,uuids:['u1'],tids:[],accounts:[],availability:[],uploads:[]}),{rows:{pro_a:{col:'owner_id',ids:['new1','new2']}},uuids:['u1','u2'],singletons:[],uploads:[{bucket:'b',path:'p'}]});
- assert.deepEqual(m.rows.pro_a.ids,['new1','new2']);assert.deepEqual(m.uuids,['u1','u2']);assert.equal(m.uploads.length,1);
+ assert.deepEqual(d.rows,{pro_a:{col:'owner_id',by:'owner',key:'id',ids:['new1']}});
+ assert.deepEqual(d.singletons,[{table:'pro_s',col:'user_id',by:'owner',sig:'revision'}],'existing settings, project-keyed rows and the workspace are never recorded as settings');
+ const m=mergeManifest(mergeManifest(emptyManifest('o','s'),{...d,uuids:['u1'],tids:[],accounts:[],availability:[],uploads:[]}),{rows:{pro_a:{col:'owner_id',by:'owner',key:'id',ids:['new1','new2']}},uuids:['u1','u2'],singletons:[{table:'pro_s',col:'user_id',by:'owner',sig:'revision',seen:'[9]'}],uploads:[{bucket:'b',path:'p'}]});
+ assert.deepEqual(m.rows.pro_a.ids,['new1','new2']);assert.equal(m.singletons.length,1);assert.equal(m.singletons[0].seen,undefined,'first signature wins');assert.deepEqual(m.uuids,['u1','u2']);assert.equal(m.uploads.length,1);
 });

@@ -191,6 +191,8 @@ export async function seed(ctx){
  Object.assign(ctx.counts,{accounts:Object.values(ctx.accounts).filter(Boolean).length,clients:document.clients.length,projects:document.work.length,quotes:document.quotes.length,catalog:document.products.length,movements:document.movements.length});
  if(!apply){log('workspace',`would hold ${document.clients.length} clients, ${document.work.length} projects, ${document.quotes.length} quotes, ${document.products.length} items`);return;}
  if(stored&&JSON.stringify(app.businessSchema.parse({...stored.document,social:[]}))===JSON.stringify(document)){log('workspace','unchanged');return;}
- await must('save workspace',db.rpc('pro_save_workspace',{p_user:ctx.owner,p_document:document,p_revision:stored?.revision??0}));
+ // Target mode: the account's own social requests stay in its document (the seed compares and validates without them).
+ const saved=TARGET&&Array.isArray(stored?.document?.social)?{...document,social:stored.document.social}:document;
+ await must('save workspace',db.rpc('pro_save_workspace',{p_user:ctx.owner,p_document:saved,p_revision:stored?.revision??0}));
  log('workspace',`saved: ${document.clients.length} clients, ${document.work.length} projects, ${document.quotes.length} quotes, ${document.products.length} items`);
 }

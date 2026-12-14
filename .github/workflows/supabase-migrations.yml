@@ -436,7 +436,11 @@ jobs:
           fi
           seed="node scripts/pro/demo/seed-pro-demo.mjs test --target-email-env PRO_DEMO_TARGET_EMAIL"
           if [ "$DRY_RUN" = "true" ]; then
-            if [ "$MODE" = "target-remove" ]; then echo "dry_run: nothing removed."; else $seed; fi
+            case "$MODE" in
+              target-remove) echo "dry_run: nothing removed." ;;
+              target-check) echo "dry_run: target-check only runs with dry_run=false (it creates its own fictitious account)." ;;
+              *) $seed ;;
+            esac
             exit 0
           fi
           if [ "$MODE" != "target-remove" ]; then
