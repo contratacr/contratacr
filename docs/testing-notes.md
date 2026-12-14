@@ -2273,3 +2273,10 @@ Tarjetas laterales de computadora, patrón Yelp (2026-12-14; perfil de profesion
 - [ ] Con la misma variable, una cuenta administradora con su segundo factor (código de la aplicación) sí ve la fila y usa todo Pro como hoy. Sin el segundo factor en esa sesión, también recibe 404.
 - [ ] Siguen funcionando sin sesión: darse de baja de un correo de Pro (/baja-pro) y los avisos de pago/firma de los proveedores.
 - [ ] En test con PRO_ACCESS=all (lo normal) todo queda igual que antes para cualquier cuenta con Pro.
+Directorio liviano en test (2026-12-14, docs/infra/directory-lean.md):
+- [ ] Recorte de test (workflow «Supabase migrations», directory_trim): test queda con ~300 negocios de muestra más todos los que tienen datos de usuarios (reseñas, reclamos, guardados, menús Pro, reservas, precios, actividad). Verificar que /servicios, categorías y mapa cargan sin errores con pocos negocios, que hay restaurantes con menú, con y sin logo, con y sin fotos, y alguno cerrado.
+- [ ] Los negocios de prueba e2e y de la demo Pro siguen existiendo (sus slugs no se borran). Un negocio reclamado o creado por un dueño sigue en «Mi panel» y su solicitud sigue visible.
+- [ ] «Sugerir un cambio», reclamar un negocio y la página pública del negocio (fuentes, horario) siguen funcionando: la procedencia de los campos de los negocios que quedan no se toca.
+- [ ] Copia completa: artefacto del workflow (90 días), R2 dir-archive/test-…/ y en la Mac en /Users/contratacr/contratacr-archivo/db-export/. Filas exportadas = filas en la base (manifest.tsv).
+- [ ] Importadores en modo liviano (por omisión): import-collected.mjs y load-prod-daily.mjs ya no guardan recibos ni historial en la base (migración 770); van a un .jsonl.gz de auditoría. Con --full-audit se comporta como antes.
+- [ ] Carga diaria (scripts/directory/load-prod-daily.mjs): dry run contra test muestra el siguiente lote (nuevos/actualizados) y el tamaño estimado; producción se rechaza sin --prod-ok-from-isaac.

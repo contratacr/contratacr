@@ -7,8 +7,9 @@ export const dynamic = "force-dynamic";
 // Lo usan los scripts de importación (scripts/directory/import-collected.mjs y copy-place-photos-via-worker.mjs) para
 // escribir y leer fotos del bucket R2 PLACE_PHOTOS sin llaves S3: el Worker ya tiene el binding. Sin binding o sin la
 // llave de servicio configurada no hace nada (falla cerrado). Solo escribe bajo el host del proyecto de este despliegue
-// y solo rutas dir-places/… con extensión de imagen; nunca borra ni sobrescribe.
-const PATH_RE = /^dir-places\/[0-9a-f-]{36}\/[0-9a-z_-]+\.(webp|jpg)$/i;
+// y solo rutas dir-places/… con extensión de imagen, o dir-archive/….jsonl.gz (2026-12-14: auditoría del directorio y
+// exportes del recorte de test, comprimidos, en partes de máximo 8 MB); nunca borra ni sobrescribe. El bucket no es público.
+const PATH_RE = /^(dir-places\/[0-9a-f-]{36}\/[0-9a-z_-]+\.(webp|jpg)|dir-archive(\/[0-9a-z_-][0-9a-z_.-]*){1,4}\.jsonl\.gz)$/i;
 
 async function sha(text: string) {
   return new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text)));
@@ -40,7 +41,7 @@ export async function PUT(request: Request) {
   if (!path) return NextResponse.json({ ok: false, error: "bad_path" }, { status: 400 });
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (!bytes.length || bytes.length > 8 * 1024 * 1024) return NextResponse.json({ ok: false, error: "bad_size" }, { status: 400 });
-  const contentType = path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
+  const contentType = path.endsWith(".gz") ? "application/gzip" : path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
   try {
     return NextResponse.json({ ok: true, result: await s.put(path, bytes, contentType) });
   } catch (err) {

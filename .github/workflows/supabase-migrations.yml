@@ -35,6 +35,11 @@ on:
         required: false
         type: boolean
         default: false
+      directory_trim:
+        description: "SOLO TEST: deja el directorio en una muestra de ~300 lugares y vacía la contabilidad de importación (scripts/ci/directory-trim.sh). Primero exporta y verifica todo (artefacto + R2 dir-archive/). Con dry_run=true hace lo mismo dentro de una transacción y la revierte."
+        required: false
+        type: boolean
+        default: false
       pro_demo:
         description: "SOLO TEST: crea o actualiza la cuenta ficticia demo-pro@contratacr.test (Pro activo) y la llena con datos de ejemplo de cada sección Pro (scripts/pro/demo/seed-pro-demo.mjs). Con dry_run solo cuenta. Repetirlo es seguro."
         required: false
@@ -52,7 +57,7 @@ jobs:
   deploy:
     name: Migrate ${{ inputs.target }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.directory_data && 120 || inputs.seed_directory && 60 || inputs.pro_demo && 30 || 15 }}
+    timeout-minutes: ${{ inputs.directory_data && 120 || inputs.directory_trim && 60 || inputs.seed_directory && 60 || inputs.pro_demo && 30 || 15 }}
     environment: ${{ inputs.target }}
     permissions:
       contents: read
@@ -84,6 +89,10 @@ jobs:
           fi
           if [ "${{ inputs.pro_demo }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
             echo "::error::pro_demo only runs against test."
+            exit 1
+          fi
+          if [ "${{ inputs.directory_trim }}" = "true" ] && [ "$TARGET_ENV" != "test" ]; then
+            echo "::error::directory_trim only runs against test."
             exit 1
           fi
           if [ "$TARGET_ENV" = "test" ] && [ "${{ github.ref }}" != "refs/heads/test" ]; then
@@ -280,6 +289,63 @@ jobs:
           sudo apt-get install -y -qq postgresql-client >/dev/null
           psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1 -f scripts/ci/supabase-io-diagnostic.sql | tee io-diagnostic.txt
           { echo '```'; cat io-diagnostic.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Directory trim on TEST only (2026-12-14, docs/infra/directory-lean.md): test keeps a ~300 place sample, the full
+      # directory and its import bookkeeping live as gzip JSONL in the artifact, in R2 (dir-archive/) and on the owner's Mac.
+      # Order: export + verify (lines = rows, one snapshot) → artifact → R2 → trim (dry_run = same deletes, then ROLLBACK)
+      # → VACUUM FULL and sizes (only dry_run=false). Same guard as io_diagnostic; directory-trim.sh refuses again.
+      - name: Directory trim guard (test only)
+        if: ${{ inputs.directory_trim == true }}
+        run: |
+          set -euo pipefail
+          if [ "$TARGET_ENV" != "test" ] || [ "${{ github.ref }}" != "refs/heads/test" ]; then
+            echo "::error::directory_trim only runs against test, from the test branch."; exit 1
+          fi
+          case "$SUPABASE_DB_URL" in
+            *"$PRODUCTION_SUPABASE_PROJECT_REF"*) echo "::error::The database URL names the production project."; exit 1 ;;
+            *"$TEST_SUPABASE_PROJECT_REF"*) ;;
+            *) echo "::error::The database URL is not the test project."; exit 1 ;;
+          esac
+          node scripts/ci/validate-supabase-target.mjs db SUPABASE_DB_URL "$TEST_SUPABASE_PROJECT_REF"
+
+      - name: Directory export (test)
+        if: ${{ inputs.directory_trim == true && inputs.target == 'test' }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          bash scripts/ci/directory-trim.sh export "$RUNNER_TEMP/dir-archive"
+          { echo '```'; cat "$RUNNER_TEMP/dir-archive/sizes-before.txt"; echo; cat "$RUNNER_TEMP/dir-archive/manifest.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload directory export (artifact)
+        if: ${{ inputs.directory_trim == true && inputs.target == 'test' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: dir-archive-test-${{ github.run_id }}
+          path: ${{ runner.temp }}/dir-archive
+          retention-days: 90
+          compression-level: 0
+          if-no-files-found: error
+
+      - name: Copy directory export to R2 (test Worker, dir-archive/)
+        if: ${{ inputs.directory_trim == true && inputs.target == 'test' }}
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          set -euo pipefail
+          node scripts/ci/validate-supabase-target.mjs api NEXT_PUBLIC_SUPABASE_URL "$TEST_SUPABASE_PROJECT_REF"
+          node scripts/directory/dir-archive-r2.mjs put "$RUNNER_TEMP/dir-archive" "test-$(date -u +%F)-run${{ github.run_id }}" --via https://test.contratacr.com
+
+      - name: Directory trim (test)
+        if: ${{ inputs.directory_trim == true && inputs.target == 'test' }}
+        env:
+          APPLY: ${{ inputs.dry_run == false }}
+          TRIM_TARGET: "300"
+        run: |
+          set -euo pipefail
+          bash scripts/ci/directory-trim.sh trim "$RUNNER_TEMP/dir-archive" | tee "$RUNNER_TEMP/trim-out.txt"
+          { echo '```'; grep -v '^psql:.*NOTICE' "$RUNNER_TEMP/trim-out.txt" | sed -n '/== FKs/,/== Kept slugs/p'; cat "$RUNNER_TEMP/dir-archive/sizes-after.txt" 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       # Pro demo company on TEST only (2026-11-28): the fictitious account demo-pro@contratacr.test (reserved .test domain,
       # confirmed through the admin API, so no mail is sent) gets an active Pro grant and example data («Ejemplo») for each

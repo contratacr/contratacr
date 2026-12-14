@@ -1,0 +1,233 @@
+// Daily directory loader (owner 2026-12-14, docs/infra/directory-lean.md). Prod gets the directory day by day, lean, from the
+// owner's archive; test can be refilled the same way. Each run takes the next N places that are NEW or UPDATED since the last
+// run against that database (state file per host), in this order:
+//  1. Base place from the archived snapshot (the directory_trim export: dir_places / dir_place_hours / dir_field_provenance
+//     .jsonl.gz): created with the SAME id and slug through dir_place_mutate lean (migration 770: provenance with the
+//     original source and source_ref, so dedupe keeps working; no receipt, no history snapshots), then its status and hours.
+//  2. What the collectors found (collector*/data/<slug>.json, reviewed in collector*/review/*.decisions.json): empty phone,
+//     website and hours, kept photos and one logo, exactly as scripts/directory/import-collected.mjs (lean), photos to R2.
+//  3. Audit (what dir_place_actions / dir_place_history would have held) → gzip JSONL in --audit-dir and R2 dir-archive/audit/.
+// Size guard (dir_import_size_usage, migration 760) before every batch: warn ≥80 %, stop ≥90 % of 500 MB / 1 GB.
+//
+//   node scripts/directory/load-prod-daily.mjs --env-file <.env.test> --base <archivo>/db-export/<run> [--n 200] [--dry-run]
+//   node scripts/directory/load-prod-daily.mjs --env-file <.env.test> --base … --n 200 --apply --r2-via https://test.contratacr.com
+//   … --archive /Users/contratacr/contratacr-archivo (collector + collector-web; default) · --slug <slug> · --batch 25
+//   … --max-photos 6 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
+// Production (kskueodxaksxvjrysouw) is refused unless --prod-ok-from-isaac is given (ask Isaac first, every time); then
+// --r2-via must be https://contratacr.com. Dry run is the default: it reads the target and the archive and writes nothing.
+import {readFileSync,writeFileSync,existsSync,readdirSync,createReadStream,mkdirSync} from 'node:fs';
+import {join,resolve,dirname} from 'node:path';
+import {createGunzip} from 'node:zlib';
+import {createInterface} from 'node:readline';
+import {createHash} from 'node:crypto';
+import {pathToFileURL} from 'node:url';
+import {planPlace,reviewIndex,sizeGuard,estimateDbBytes,mutate,saveAudit,liveState,applyPlan,encodeImages,makeLogoUrlOf,MB} from './import-collected.mjs';
+
+export const PROD_REF='kskueodxaksxvjrysouw',TEST_REF='oqheayqqprpciqdvdaqo';
+export const LOADER='load-prod-daily';
+export const CREATE_ROW_BYTES=1200;// measured: the real directory costs ~1.1 KB per place (row + indexes)
+
+/** Deterministic action id (uuid shape) so a re-run of the same step is recognised. */
+export const actionId=(...parts)=>{const h=createHash('sha256').update(parts.join('|')).digest('hex');return `${h.slice(0,8)}-${h.slice(8,12)}-5${h.slice(13,16)}-a${h.slice(17,20)}-${h.slice(20,32)}`;};
+
+/** Target gate: test always (remote), prod only with the explicit flag; --r2-via must be the same environment's Worker. */
+export function targetGate({host,r2Via,prodOk,apply}){
+ const prod=host.includes(PROD_REF),test=host.includes(TEST_REF),local=['127.0.0.1','localhost'].includes(host);
+ if(prod&&!prodOk)return {ok:false,why:'Producción: se necesita --prod-ok-from-isaac (pregunte a Isaac antes de cada corrida).'};
+ if(!prod&&!test&&!local)return {ok:false,why:`Base desconocida (${host}): solo test, local o prod con autorización.`};
+ if(r2Via){
+  const h=new URL(r2Via).hostname;
+  if(prod&&h!=='contratacr.com')return {ok:false,why:'Con producción, --r2-via debe ser https://contratacr.com.'};
+  if(!prod&&h!=='test.contratacr.com')return {ok:false,why:'Con test, --r2-via debe ser https://test.contratacr.com.'};
+ }
+ if(apply&&!local&&!r2Via)return {ok:false,why:'--apply necesita --r2-via (las fotos van a R2, no a Supabase Storage).'};
+ return {ok:true,prod};
+}
+
+/** Fingerprint of what we would load for a slug: a change in the record, its review or the base place makes it «updated». */
+export function fingerprint(base,rec,review){
+ return createHash('sha256').update(JSON.stringify([base?.revision??null,base?.updated_at??null,rec?.collectedAt??null,
+  review?[...review.keep.entries()]:null,review?.match??null])).digest('hex').slice(0,16);
+}
+
+/** Next N slugs: reviewed (or base-only when --include-unreviewed), present in the base, new or changed vs state. */
+export function pickNext({base,records,reviews,state,n,slug=null,includeUnreviewed=false}){
+ const out=[];
+ const slugs=slug?[slug]:[...new Set([...reviews.keys(),...(includeUnreviewed?base.keys():[])])];
+ const order=s=>[records.get(s)?.priority??99,s];
+ slugs.sort((a,b)=>{const [pa,sa]=order(a),[pb,sb]=order(b);return pa-pb||sa.localeCompare(sb);});
+ for(const s of slugs){
+  const b=base.get(s);if(!b||!['published','closed_permanently'].includes(b.status))continue;
+  const fp=fingerprint(b,records.get(s),reviews.get(s));
+  if(state[s]?.fp===fp)continue;
+  out.push({slug:s,fp,isNew:!state[s]});
+  if(out.length>=n)break;
+ }
+ return out;
+}
+
+/** dir_place_mutate create input from an archived dir_places row and its original name provenance. */
+export function createInput(row,prov,sources){
+ const src=prov&&sources.get(prov.source_id)?.active!==false&&sources.has(prov.source_id)?prov.source_id:'osm';
+ const kind=sources.get(src)?.kind;
+ const place={slug:row.slug,vertical:row.vertical_id,name:row.name,countryCode:row.country_code,currency:row.currency};
+ for(const [k,c] of [['addressLine','address_line'],['locality','locality'],['adminArea1','admin_area_1'],['adminArea2','admin_area_2'],['adminArea3','admin_area_3'],['website','website'],['email','email']])if(row[c]!=null)place[k]=row[c];
+ if(row.phone!=null&&sources.get(src)?.allows_phone!==false)place.phone=row.phone;
+ if(row.lat!=null){place.lat=Number(row.lat);place.lng=Number(row.lng);place.locationPrecision=row.location_precision;}
+ if(row.attributes&&Object.keys(row.attributes).length)place.attributes=row.attributes;
+ const level=['osm','official','partner'].includes(kind)?'imported':'unverified';
+ return {action:'create',actionId:actionId(LOADER,row.id,'create'),placeId:row.id,revision:0,place,verificationLevel:level,
+  source:{id:src,...(prov?.source_ref?{ref:prov.source_ref}:{}),...(prov?.observed_at?{observedAt:prov.observed_at}:{})}};
+}
+
+async function* jsonl(file){
+ if(!existsSync(file))return;
+ for await(const line of createInterface({input:createReadStream(file).pipe(createGunzip()),crlfDelay:Infinity}))if(line)yield JSON.parse(line);
+}
+/** Base snapshot: places by slug; hours and name/hours provenance only for the ids asked. */
+export async function loadBase(dir){
+ const places=new Map(),sources=new Map();
+ for await(const r of jsonl(join(dir,'dir_places.jsonl.gz')))places.set(r.slug,r);
+ for await(const r of jsonl(join(dir,'dir_data_sources.jsonl.gz')))sources.set(r.id,r);
+ if(!places.size)throw new Error(`Sin dir_places.jsonl.gz en ${dir}`);
+ return {places,sources};
+}
+export async function loadBaseDetails(dir,ids){
+ const hours=new Map(),prov=new Map();
+ for await(const r of jsonl(join(dir,'dir_place_hours.jsonl.gz')))if(ids.has(r.place_id))(hours.get(r.place_id)??hours.set(r.place_id,[]).get(r.place_id)).push(r);
+ for await(const r of jsonl(join(dir,'dir_field_provenance.jsonl.gz'))){
+  if(!ids.has(r.place_id)||!['name','hours'].includes(r.field))continue;
+  const k=r.place_id+':'+r.field,cur=prov.get(k);
+  if(r.field==='name'?(!cur||r.id<cur.id):(!cur||r.id>cur.id))prov.set(k,r);// first name source, latest hours source
+ }
+ return {hours,prov};
+}
+
+function loadArchive(archive){
+ const records=new Map(),docs=[];
+ for(const c of ['collector','collector-web']){
+  const data=join(archive,c,'data'),rev=join(archive,c,'review');
+  if(existsSync(data))for(const f of readdirSync(data).filter(f=>f.endsWith('.json'))){
+   try{const r=JSON.parse(readFileSync(join(data,f),'utf8'));if(r?.slug&&!records.has(r.slug))records.set(r.slug,{...r,_root:join(archive,c)});}catch{}
+  }
+  if(existsSync(rev))for(const f of readdirSync(rev).filter(f=>f.endsWith('.decisions.json')).sort())docs.push(JSON.parse(readFileSync(join(rev,f),'utf8')));
+ }
+ return {records,reviews:reviewIndex(...docs)};
+}
+
+function parseArgs(argv){
+ const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
+ return {apply:flag('--apply')&&!flag('--dry-run'),prodOk:flag('--prod-ok-from-isaac'),envFile:val('--env-file'),base:val('--base'),
+  archive:val('--archive')??'/Users/contratacr/contratacr-archivo',n:Math.max(1,Number(val('--n')??200)||200),slug:val('--slug'),
+  batch:Number(val('--batch')??25)||25,maxPhotos:val('--max-photos')==null?6:Math.max(0,Number(val('--max-photos'))),
+  includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),
+  dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024),fullAudit:false,audit:[]};
+}
+
+async function main(){
+ const args=parseArgs(process.argv.slice(2));
+ if(!args.base){console.error('Indique --base <carpeta del exporte directory_trim> (dir_places.jsonl.gz …).');process.exit(2);}
+ let url=process.env.NEXT_PUBLIC_SUPABASE_URL,key=process.env.SUPABASE_SERVICE_ROLE_KEY;
+ if(args.envFile){const env=readFileSync(args.envFile,'utf8'),get=n=>env.match(new RegExp('^(?:export\\s+)?'+n+'=["\']?([^"\'\\r\\n]+)','m'))?.[1];url=get('NEXT_PUBLIC_SUPABASE_URL');key=get('SUPABASE_SERVICE_ROLE_KEY');}
+ if(!url||!key){console.error('Falta NEXT_PUBLIC_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY.');process.exit(2);}
+ const host=new URL(url).hostname;
+ const gate=targetGate({host,r2Via:args.r2Via,prodOk:args.prodOk,apply:args.apply});
+ if(!gate.ok){console.error(gate.why);process.exit(2);}
+ args.serviceKey=key;
+ console.log('Base de datos:',host,gate.prod?'· PRODUCCIÓN (autorizado)':'',args.apply?'· APLICAR':'· dry run');
+ const {createClient}=await import('@supabase/supabase-js');
+ const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
+
+ const stateFile=resolve(args.state??join(args.archive,'collector',`load-state.${host.split('.')[0]}.json`));
+ const state=existsSync(stateFile)?JSON.parse(readFileSync(stateFile,'utf8')):{};
+ const {records,reviews}=loadArchive(args.archive);
+ const {places:base,sources}=await loadBase(resolve(args.base));
+ const picks=pickNext({base,records,reviews,state,n:args.n,slug:args.slug,includeUnreviewed:args.includeUnreviewed});
+ console.log(`Archivo: ${base.size} lugares base · ${records.size} registros · ${reviews.size} revisados · estado previo ${Object.keys(state).length}`);
+ console.log(`Siguiente lote: ${picks.length} (${picks.filter(p=>p.isNew).length} nuevos, ${picks.filter(p=>!p.isNew).length} actualizados)`);
+ if(!picks.length)return;
+
+ const ids=new Set(picks.map(p=>base.get(p.slug).id));
+ const {hours,prov}=await loadBaseDetails(resolve(args.base),ids);
+ const targetSources=new Map();{const r=await db.from('dir_data_sources').select('id,kind,active,allows_phone');if(r.error)throw r.error;for(const s of r.data)targetSources.set(s.id,s);}
+ const usage0=await db.rpc('dir_import_size_usage');
+ if(usage0.error){console.log('Falta dir_import_size_usage() (migración 760) en el destino.');if(args.apply)process.exit(3);}
+
+ const {derivedUuid,processListingPhoto}=await import('../../src/lib/directory/photo-pipeline.ts');
+ const sharp=(await import('sharp')).default;
+ const codec=await (await import('../../src/lib/directory/photo-codec-sharp.ts')).createSharpPhotoCodec();
+ const report={host,apply:args.apply,startedAt:new Date().toISOString(),places:[],guard:[]};
+ const tally={create:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0};
+ let usage=usage0.data;
+ const logoUrlOf=makeLogoUrlOf(db);
+ for(let i=0;i<picks.length;i+=args.batch){
+  const batch=picks.slice(i,i+args.batch);
+  const live=await liveState(db,batch.map(p=>p.slug));
+  const byId=new Map();
+  for(const ids of [batch.map(p=>base.get(p.slug).id)]){const r=await db.from('dir_places').select('id,slug').in('id',ids);if(r.error)throw r.error;for(const x of r.data)byId.set(x.id,x.slug);}
+  const work=[];let projected={db:0,storage:0};
+  for(const p of batch){
+   const row=base.get(p.slug),entry={slug:p.slug,isNew:p.isNew};
+   if(live.has(p.slug)&&live.get(p.slug).place.id!==row.id){entry.skip='slug-taken';tally.conflict++;report.places.push(entry);continue;}
+   if(!live.has(p.slug)&&byId.has(row.id)){entry.skip='id-has-other-slug';tally.conflict++;report.places.push(entry);continue;}
+   entry.create=!live.has(p.slug);
+   const rec=records.get(p.slug),review=reviews.get(p.slug);
+   if(entry.create){tally.create++;projected.db+=CREATE_ROW_BYTES+(hours.get(row.id)?.length??0)*80+400;}else tally.exists++;
+   work.push({p,row,rec,review,entry});
+  }
+  if(!usage0.error){
+   if(args.apply&&i>0){const u=await db.rpc('dir_import_size_usage');if(u.error){console.log('No se pudo leer el tamaño.');process.exitCode=3;break;}usage=u.data;}
+   const g=sizeGuard(usage,{dbMb:args.dbMb,storageMb:args.storageMb},projected);
+   report.guard.push(...g.lines);for(const l of g.lines)console.log(' ',l);
+   if(g.level==='abort'){console.log('DETENIDO por el control de tamaño (≥90 %).');process.exitCode=4;break;}
+  }
+  for(const w of work){
+   const {row,rec,review,entry}=w;
+   try{
+    if(entry.create&&args.apply){
+     const input=createInput(row,prov.get(row.id+':name'),targetSources);
+     if(!targetSources.get(input.source.id)?.active)throw new Error(`fuente ${input.source.id} no existe/activa en el destino`);
+     let r=await mutate(db,input,{importer:LOADER,audit:args.audit});
+     if(row.status!=='draft')r=await mutate(db,{action:'status',actionId:actionId(LOADER,row.id,'status',row.status),placeId:row.id,revision:r.revision,status:row.status,source:{id:input.source.id}},{importer:LOADER,audit:args.audit});
+     const h=hours.get(row.id);
+     if(h?.length){
+      const hp=prov.get(row.id+':hours'),hs=hp&&targetSources.get(hp.source_id)?.active?hp.source_id:input.source.id;
+      await mutate(db,{action:'hours',actionId:actionId(LOADER,row.id,'hours'),placeId:row.id,revision:r.revision,
+       hours:h.sort((a,b)=>a.weekday-b.weekday||a.seq-b.seq).map(x=>({weekday:x.weekday,opens:String(x.opens).slice(0,5),closes:String(x.closes).slice(0,5)})),
+       source:{id:hs,...(hp?.source_ref?{ref:hp.source_ref}:{})}},{importer:LOADER,audit:args.audit});
+     }
+     entry.created=true;
+    }
+    if(rec){
+     const lv=entry.create&&args.apply?(await liveState(db,[row.slug])).get(row.slug)
+      :live.get(row.slug)??{place:{...row,status:row.status,claim_status:'unclaimed',verification_level:'imported'},managers:0,hoursCount:hours.get(row.id)?.length??0,logoRows:0,photoRows:0,mediaIds:new Set()};
+     const plan=planPlace(rec,lv,review);plan.placeId=row.id;
+     if(!plan.skip){
+      let room=Math.max(0,args.maxPhotos-(lv.photoRows??0));
+      plan.images=[...plan.images].sort((a,b)=>(b.category==='menu')-(a.category==='menu')).filter(x=>x.kind!=='photo'||(room-->0));
+      if(args.apply||!args.noImages)await encodeImages(plan,rec._root,codec,sharp,derivedUuid,processListingPhoto);
+      plan.images=plan.images.filter(x=>!(x.kind==='photo'&&x.mediaId&&lv.mediaIds.has(x.mediaId)));
+      const photos=plan.images.filter(x=>x.kind==='photo'&&!x.error).length,logo=plan.images.some(x=>x.kind==='logo'&&!x.error);
+      entry.fields=Object.keys(plan.fields);entry.photos=photos;entry.logo=logo;
+      tally.fields+=entry.fields.length;tally.photos+=photos;tally.logos+=logo?1:0;
+      tally.storageBytes+=plan.images.reduce((s,x)=>s+(x.error?0:x.bytes??0),0);
+      tally.dbBytes+=estimateDbBytes({...plan,images:plan.images.filter(x=>!x.error)},lv.place,{lean:true});
+      if(args.apply&&(entry.fields.length||photos||logo))entry.applied=await applyPlan(db,plan,lv,{logoUrlOf,args});
+     }else entry.skipCollected=plan.skip;
+    }
+    if(entry.create)tally.dbBytes+=CREATE_ROW_BYTES;
+    if(args.apply){state[row.slug]={fp:w.p.fp,at:new Date().toISOString(),id:row.id};}
+   }catch(e){entry.error=String(e?.message??e);console.log(`  ! ${row.slug}: ${entry.error}`);}
+   report.places.push(entry);
+  }
+  if(args.apply){mkdirSync(dirname(stateFile),{recursive:true});writeFileSync(stateFile,JSON.stringify(state,null,1));}
+ }
+ await saveAudit(args,join(args.archive,'collector'),host,report,LOADER);
+ report.tally=tally;report.finishedAt=new Date().toISOString();
+ const rf=join(args.archive,'collector',`load-report.${host.split('.')[0]}.json`);
+ writeFileSync(rf,JSON.stringify(report,null,1),{mode:0o600});
+ console.log(`Crear ${tally.create} · ya existen ${tally.exists} · conflictos ${tally.conflict} · campos ${tally.fields} · fotos ${tally.photos} · logos ${tally.logos}`);
+ console.log(`Tamaño estimado: base ${(tally.dbBytes/MB).toFixed(2)} MB · R2/almacenamiento ${(tally.storageBytes/MB).toFixed(2)} MB`);
+ console.log('Informe:',rf,args.apply?'':'· Dry run: no se escribió nada. Use --apply.');
+}
+if(import.meta.url===pathToFileURL(process.argv[1]??'').href)await main();

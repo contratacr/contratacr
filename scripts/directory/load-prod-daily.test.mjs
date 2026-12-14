@@ -1,0 +1,55 @@
+// node --test scripts/directory/load-prod-daily.test.mjs — gate, selection and create input of the daily loader (2026-12-14).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {targetGate,pickNext,createInput,fingerprint,actionId} from './load-prod-daily.mjs';
+import {auditEntry,estimateDbBytes} from './import-collected.mjs';
+import {splitJsonl,viaBase} from './dir-archive-r2.mjs';
+
+test('prod is refused without the explicit flag; R2 Worker must match the environment',()=>{
+ assert.equal(targetGate({host:'kskueodxaksxvjrysouw.supabase.co',prodOk:false}).ok,false);
+ assert.equal(targetGate({host:'kskueodxaksxvjrysouw.supabase.co',prodOk:true,r2Via:'https://test.contratacr.com',apply:true}).ok,false);
+ assert.equal(targetGate({host:'kskueodxaksxvjrysouw.supabase.co',prodOk:true,r2Via:'https://contratacr.com',apply:true}).ok,true);
+ assert.equal(targetGate({host:'oqheayqqprpciqdvdaqo.supabase.co',r2Via:'https://contratacr.com'}).ok,false);
+ assert.equal(targetGate({host:'oqheayqqprpciqdvdaqo.supabase.co',apply:true}).ok,false);
+ assert.equal(targetGate({host:'oqheayqqprpciqdvdaqo.supabase.co',apply:false}).ok,true);
+ assert.equal(targetGate({host:'otro.supabase.co'}).ok,false);
+ assert.throws(()=>viaBase('https://contratacr.com',false));
+ assert.equal(viaBase('https://test.contratacr.com/',false),'https://test.contratacr.com');
+});
+
+test('next N: only reviewed places of the base, new or changed since the state',()=>{
+ const base=new Map([['a',{id:'1',slug:'a',status:'published',revision:1}],['b',{id:'2',slug:'b',status:'published',revision:1}],
+  ['c',{id:'3',slug:'c',status:'hidden',revision:1}],['d',{id:'4',slug:'d',status:'closed_permanently',revision:1}]]);
+ const reviews=new Map([['a',{keep:new Map(),match:'alta'}],['b',{keep:new Map(),match:'alta'}],['c',{keep:new Map()}],['d',{keep:new Map()}],['zz',{keep:new Map()}]]);
+ const records=new Map([['b',{priority:1}],['a',{priority:2}]]);
+ const state={a:{fp:fingerprint(base.get('a'),records.get('a'),reviews.get('a'))}};
+ assert.deepEqual(pickNext({base,records,reviews,state,n:10}).map(p=>p.slug),['b','d']);
+ assert.deepEqual(pickNext({base,records,reviews,state:{},n:1}).map(p=>p.slug),['b']);
+ base.get('a').revision=2;
+ assert.ok(pickNext({base,records,reviews,state,n:10}).some(p=>p.slug==='a'&&!p.isNew));
+});
+
+test('create input keeps id, slug and the original source reference (dedupe)',()=>{
+ const sources=new Map([['osm',{id:'osm',kind:'osm',active:true,allows_phone:true}]]);
+ const row={id:'0f0e0d0c-0000-4000-8000-000000000001',slug:'soda-x-abc123',vertical_id:'restaurant',name:'Soda X',country_code:'CR',currency:'CRC',
+  address_line:null,locality:'Atenas',admin_area_1:'Alajuela',lat:'9.98',lng:'-84.38',location_precision:'exact',phone:'+50622222222',attributes:{},status:'published'};
+ const i=createInput(row,{source_id:'osm',source_ref:'node/1'},sources);
+ assert.equal(i.placeId,row.id);assert.equal(i.place.slug,row.slug);assert.equal(i.source.ref,'node/1');assert.equal(i.verificationLevel,'imported');
+ assert.equal(i.place.lat,9.98);assert.equal('addressLine' in i.place,false);
+ assert.equal(i.actionId,actionId('load-prod-daily',row.id,'create'));
+ assert.match(i.actionId,/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-a[0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+test('lean: audit line carries the snapshots; the estimate drops receipt and history',()=>{
+ const e=auditEntry('x','actor',{actionId:'a',placeId:'p',action:'update'},{revision:2,lean:true,audit:{before:{r:1},after:{r:2}}});
+ assert.equal(e.leanApplied,true);assert.deepEqual(e.before,{r:1});assert.equal('audit' in e.result,false);
+ const plan={images:[],fields:{phone:{value:'1'}}};
+ assert.ok(estimateDbBytes(plan,{name:'x'.repeat(500)},{lean:true})<estimateDbBytes(plan,{name:'x'.repeat(500)},{lean:false}));
+});
+
+test('archive parts are whole lines',()=>{
+ const text=Array.from({length:5000},(_,i)=>JSON.stringify({i}))+'';
+ const lines=Array.from({length:5000},(_,i)=>JSON.stringify({i})+'\n').join('');
+ const parts=splitJsonl(lines,10000);
+ assert.ok(parts.length>1);assert.equal(parts.reduce((s,p)=>s+p.lines,0),5000);assert.ok(text);
+});

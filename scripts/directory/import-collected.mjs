@@ -16,16 +16,21 @@
 //    matches that are not «alta», hours that do not parse.
 // Size guard before every batch (dir_import_size_usage(), migration 760): warns at 80 % and stops at 90 % of the
 // database (500 MB, Free plan) and of Supabase Storage (1 GB, shared by all buckets). --apply refuses to run without it.
+// LEAN by default (2026-12-14, migration 770, docs/infra/directory-lean.md): dir_place_mutate gets lean:true, so the DB keeps
+// the field and its provenance but no receipt (dir_place_actions) and no before/after snapshot (dir_place_history); those
+// go to a gzip JSONL audit file (--audit-dir, default <root>/audit/) and, with --r2-via, to R2 dir-archive/audit/.
+// --full-audit writes them to the DB as before.
 //
 //   node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --data <collector>/data [--review <file|dir>]
 //   node scripts/directory/import-collected.mjs --env-file <.env.test> --remote-ok --results <pilot>/results.json --review <pilot>/review.json
 //   … --apply                 write (otherwise: plan, image sizes and the size estimate only)
 //   … --slug <slug>           only this place · --batch 25 · --report <file.json> · --no-images (skip image encoding)
-//   … --db-limit-mb 500 --storage-limit-mb 1024
+//   … --db-limit-mb 500 --storage-limit-mb 1024 · --full-audit · --audit-dir <dir>
 //   … --remove --slug <slug> | --source <google-maps|facebook|instagram|website> [--apply]     (takedown of media)
 // Refuses production (kskueodxaksxvjrysouw) always, and any non-local database without --remote-ok.
-import {readFileSync,writeFileSync,existsSync,readdirSync,statSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,readdirSync,statSync,mkdirSync} from 'node:fs';
 import {join,dirname,basename,resolve} from 'node:path';
+import {gzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 import {normalizePhone} from './osm-contact.mjs';
 
@@ -248,16 +253,44 @@ export function sizeGuard(usage,limits,projected={db:0,storage:0}){
  * same database: every stored file is a storage.objects row with its indexes (~1 KB), 3 per photo and 1 per logo.
  */
 export const MEDIA_ROW_BYTES=1024,OBJECT_ROW_BYTES=1024;
-export function estimateDbBytes(plan,place){
+export function estimateDbBytes(plan,place,{lean=true}={}){
  const ROW=24+8+60;// heap tuple header + item pointer + per-row index entries
  let b=0;
  for(const img of plan.images)b+=MEDIA_ROW_BYTES+(img.kind==='photo'?3:1)*OBJECT_ROW_BYTES
   +JSON.stringify({source:img.source,sourceUrl:img.sourceUrl,provider:PROVIDER[img.source],author:img.author,collectedAt:img.collectedAt}).length;
  const snap=JSON.stringify(place??{}).length+200;
- // each dir_place_mutate: receipt (input+result), history (before+after snapshots), provenance per field
- if(plan.fields.phone||plan.fields.website)b+=ROW*2+2*snap+400+ROW*Object.keys(plan.fields).filter(k=>k!=='hours').length+120;
- if(plan.fields.hours)b+=ROW*2+2*snap+300+JSON.stringify(plan.fields.hours.value).length+ROW+120+plan.fields.hours.value.length*(ROW+20);
+ // each dir_place_mutate: receipt (input+result), history (before+after snapshots), provenance per field; lean = provenance only
+ const audit=lean?0:ROW*2+2*snap+400;
+ if(plan.fields.phone||plan.fields.website)b+=audit+ROW*Object.keys(plan.fields).filter(k=>k!=='hours').length+120;
+ if(plan.fields.hours)b+=(lean?0:ROW*2+2*snap+300)+JSON.stringify(plan.fields.hours.value).length+ROW+120+plan.fields.hours.value.length*(ROW+20);
  return b;
+}
+
+// ── Lean audit (JSONL, never the DB) ──────────────────────────────────────────────────────────────────────
+/** One audit line for a lean dir_place_mutate call: what the DB would have kept in dir_place_actions + dir_place_history. */
+export function auditEntry(importer,actor,input,data){
+ const {audit,...result}=data??{};
+ return {at:new Date().toISOString(),importer,actor,actionId:input.actionId,placeId:input.placeId,action:input.action,input,result,
+  before:audit?.before??null,after:audit?.after??null,leanApplied:data?.lean===true};
+}
+/** Writes the audit lines as gzip JSONL (mode 600); returns {file,bytes} or null when there is nothing to write. */
+export function writeAudit(dir,name,entries){
+ if(!entries.length)return null;
+ mkdirSync(dir,{recursive:true});
+ const file=join(dir,name),gz=gzipSync(entries.map(e=>JSON.stringify(e)).join('\n')+'\n',{level:9});
+ writeFileSync(file,gz,{mode:0o600});
+ return {file,bytes:gz.length,gz};
+}
+export async function mutate(db,input,{lean=true,audit=[],importer=IMPORTER,actor=ACTOR}={}){
+ const body=lean?{...input,lean:true}:input;
+ const r=await db.rpc('dir_place_mutate',{p_actor:actor,p_input:body});
+ if(r.error)throw new Error(`dir_place_mutate: ${r.error.message}`);
+ if(lean){
+  audit.push(auditEntry(importer,actor,body,r.data));
+  if(r.data?.lean!==true&&!audit.warned){audit.warned=true;console.log('AVISO: la base no tiene la migración 770 (lean): esta llamada sí guardó recibo e historial en la base.');}
+ }
+ const {audit:_a,...rest}=r.data??{};
+ return rest;
 }
 
 // ── Takedown selection ─────────────────────────────────────────────────────────────────────────────────────
@@ -284,7 +317,7 @@ function loadReviews(paths){
  return reviewIndex(...docs);
 }
 
-async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhoto){
+export async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhoto){
  for(const img of plan.images){
   const path=resolve(root,img.file);
   if(!existsSync(path)){img.error='file missing';continue;}
@@ -305,10 +338,28 @@ async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhot
  }
 }
 
+/** Logos (256 px WebP, a few KB) stay in the public Supabase bucket dir-logos: their URL is used as is. */
+export function makeLogoUrlOf(db){
+ let logoBucketReady=false;
+ return async logo=>{
+  if(!logoBucketReady){
+   const b=await db.storage.getBucket('dir-logos');
+   if(b.error){const made=await db.storage.createBucket('dir-logos',{public:true,fileSizeLimit:524288,allowedMimeTypes:['image/png','image/webp']});if(made.error&&!/exist/i.test(made.error.message))throw made.error;}
+   else if(b.data.allowed_mime_types&&!b.data.allowed_mime_types.includes('image/webp')){
+    const u=await db.storage.updateBucket('dir-logos',{public:true,fileSizeLimit:b.data.file_size_limit??524288,allowedMimeTypes:[...b.data.allowed_mime_types,'image/webp']});if(u.error)throw u.error;}
+   logoBucketReady=true;
+  }
+  const path=`collected/${logo.sha256}.webp`;
+  const up=await withRetry(()=>db.storage.from('dir-logos').upload(path,logo.bytes,{contentType:'image/webp',upsert:false,cacheControl:'86400'}));
+  if(up.error&&String(up.error.statusCode)!=='409'&&!/exist/i.test(up.error.message??''))throw up.error;
+  return db.storage.from('dir-logos').getPublicUrl(path).data.publicUrl;
+ };
+}
+
 function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  const reviews=[];argv.forEach((a,i)=>{if(a==='--review'&&argv[i+1])reviews.push(argv[i+1]);});
- return {apply:flag('--apply'),remove:flag('--remove'),remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
+ return {apply:flag('--apply'),remove:flag('--remove'),fullAudit:flag('--full-audit'),auditDir:val('--audit-dir'),audit:[],remoteOk:flag('--remote-ok'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,maxPhotos:val('--max-photos')==null?Infinity:Math.max(0,Number(val('--max-photos'))),
   envFile:val('--env-file'),data:val('--data'),results:val('--results'),reviews,slug:val('--slug'),source:val('--source'),
   batch:Number(val('--batch')??25)||25,report:val('--report'),dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024)};
 }
@@ -331,7 +382,7 @@ async function readUsage(db){
  return r.data;
 }
 
-async function liveState(db,slugs){
+export async function liveState(db,slugs){
  const out=new Map();
  for(const part of chunks(slugs,100)){
   const r=await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,phone,website,revision,attributes').in('slug',part);
@@ -350,10 +401,10 @@ async function liveState(db,slugs){
  return out;
 }
 
-async function applyPlan(db,plan,live,{logoUrlOf,args}){
+export async function applyPlan(db,plan,live,{logoUrlOf,args}){
  const res={fields:[],photos:0,logo:0,skipped:[]};
  const p=live.place;let revision=p.revision;
- const call=async input=>{const r=await db.rpc('dir_place_mutate',{p_actor:ACTOR,p_input:input});if(r.error)throw new Error(`dir_place_mutate: ${r.error.message}`);return r.data;};
+ const call=input=>mutate(db,input,{lean:!args.fullAudit,audit:args.audit});
  const {derivedUuid}=await import('../../src/lib/directory/photo-pipeline.ts');
  // Phone and website in one call when they share a source (each call writes two snapshots to dir_place_history);
  // a phone found only on the business's site gets its own call so the provenance names the right source.
@@ -464,20 +515,7 @@ async function main(){
  }
  let ok=0,applied={fields:0,photos:0,logos:0};
  const tally={places:plans.length,writes:0,fields:{phone:0,website:0,hours:0},photos:0,logos:0,storageBytes:0,dbBytes:0};
- let logoBucketReady=false;
- const logoUrlOf=async logo=>{
-  if(!logoBucketReady){
-   const b=await db.storage.getBucket('dir-logos');
-   if(b.error){const made=await db.storage.createBucket('dir-logos',{public:true,fileSizeLimit:524288,allowedMimeTypes:['image/png','image/webp']});if(made.error&&!/exist/i.test(made.error.message))throw made.error;}
-   else if(b.data.allowed_mime_types&&!b.data.allowed_mime_types.includes('image/webp')){
-    const u=await db.storage.updateBucket('dir-logos',{public:true,fileSizeLimit:b.data.file_size_limit??524288,allowedMimeTypes:[...b.data.allowed_mime_types,'image/webp']});if(u.error)throw u.error;}
-   logoBucketReady=true;
-  }
-  const path=`collected/${logo.sha256}.webp`;
-  const up=await withRetry(()=>db.storage.from('dir-logos').upload(path,logo.bytes,{contentType:'image/webp',upsert:false,cacheControl:'86400'}));
-  if(up.error&&String(up.error.statusCode)!=='409'&&!/exist/i.test(up.error.message??''))throw up.error;
-  return db.storage.from('dir-logos').getPublicUrl(path).data.publicUrl;
- };
+ const logoUrlOf=makeLogoUrlOf(db);
  for(const batch of chunks(plans.filter(p=>!p.skip),args.batch)){
   // --max-photos N (2026-12-13): at most N photos per business in total (counting the ones it already has), so coverage
   // (every business gets some image) wins over depth while storage is scarce. Logos and menus are not photos here.
@@ -491,7 +529,7 @@ async function main(){
   for(const pl of batch){
    const pv=live.get(pl.slug)?.place;
    pl.images=pl.images.filter(i=>!(i.kind==='photo'&&i.mediaId&&live.get(pl.slug).mediaIds.has(i.mediaId)));
-   projected.storage+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);projected.db+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},pv);
+   projected.storage+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);projected.db+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},pv,{lean:!args.fullAudit});
   }
   if(!usage.error){
    if(args.apply&&ok++>0)usage=await readUsage(db);
@@ -505,7 +543,7 @@ async function main(){
    const entry={slug:pl.slug,fields:Object.keys(pl.fields),photos:photos.length,logo:!!logo,errors:pl.images.filter(i=>i.error).map(i=>`${i.file}: ${i.error}`)};
    for(const k of Object.keys(pl.fields))tally.fields[k]++;tally.photos+=photos.length;tally.logos+=logo?1:0;
    if(entry.fields.length||photos.length||logo)tally.writes++;
-   tally.storageBytes+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);tally.dbBytes+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},live.get(pl.slug).place);
+   tally.storageBytes+=pl.images.reduce((s,i)=>s+(i.error?0:i.bytes??0),0);tally.dbBytes+=estimateDbBytes({...pl,images:pl.images.filter(i=>!i.error)},live.get(pl.slug).place,{lean:!args.fullAudit});
    if(args.apply&&(entry.fields.length||photos.length||logo)){
     try{const r=await applyPlan(db,pl,live.get(pl.slug),{logoUrlOf,args});entry.applied=r;applied.fields+=r.fields.length;applied.photos+=r.photos;applied.logos+=r.logo;}
     catch(e){entry.error=String(e?.message??e);console.log(`  ! ${pl.slug}: ${entry.error}`);}
@@ -517,6 +555,7 @@ async function main(){
  report.tally=tally;report.applied=args.apply?applied:null;report.finishedAt=new Date().toISOString();
  const per1000=n=>(1000*n/Math.max(1,tally.places)/MB).toFixed(1),perWrite=n=>(1000*n/Math.max(1,tally.writes)/MB).toFixed(1);
  report.estimate={perThousandRecordsMb:{db:per1000(tally.dbBytes),storage:per1000(tally.storageBytes)},perThousandPlacesWithDataMb:{db:perWrite(tally.dbBytes),storage:perWrite(tally.storageBytes)}};
+ await saveAudit(args,root,host,report);
  writeReport(args,root,report);
  const skips=plans.reduce((m,p)=>(p.skip&&(m[p.skip]=(m[p.skip]??0)+1),m),{});
  const types=report.reports.reduce((m,r)=>(m[r.type]=(m[r.type]??0)+1,m),{});
@@ -527,6 +566,20 @@ async function main(){
  console.log(`  por 1000 registros: base ${report.estimate.perThousandRecordsMb.db} MB · almacenamiento ${report.estimate.perThousandRecordsMb.storage} MB`);
  console.log(`  por 1000 lugares con datos: base ${report.estimate.perThousandPlacesWithDataMb.db} MB · almacenamiento ${report.estimate.perThousandPlacesWithDataMb.storage} MB`);
  if(args.apply)console.log('Aplicado:',JSON.stringify(applied));else console.log('Dry run: no se escribió nada. Use --apply.');
+}
+/** Lean audit → <audit-dir>/<importer>-<host>-<time>.jsonl.gz and, with --r2-via, R2 dir-archive/audit/<host>/… */
+export async function saveAudit(args,root,host,report,importer=IMPORTER){
+ if(!args.audit?.length)return;
+ const stamp=new Date().toISOString().replace(/[:.]/g,'-');
+ const name=`${importer}-${host.split('.')[0]}-${stamp}.jsonl.gz`;
+ const w=writeAudit(resolve(args.auditDir??join(root,'audit')),name,args.audit);
+ report.audit={file:w.file,lines:args.audit.length,bytes:w.bytes};
+ console.log(`Auditoría (fuera de la base): ${w.file} · ${args.audit.length} líneas`);
+ if(args.r2Via){
+  const {putArchivePart}=await import('./dir-archive-r2.mjs');
+  try{const r=await putArchivePart(args.r2Via,args.serviceKey,`dir-archive/audit/${host.split('.')[0]}/${name.toLowerCase()}`,w.gz);report.audit.r2=r.path;console.log('  copia en R2:',r.path);}
+  catch(e){report.audit.r2Error=String(e?.message??e);console.log('  AVISO: no se copió a R2:',report.audit.r2Error);}
+ }
 }
 function writeReport(args,root,report){
  const file=args.report??join(root,'import-report.json');
