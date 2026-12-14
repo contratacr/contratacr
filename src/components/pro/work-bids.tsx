@@ -78,7 +78,7 @@ function copy(en:boolean){
   packageTitle:'Título',titlePlaceholder:'Ej.: Muebles y sobre de cocina',scope:'Alcance (opcional)',scopeHelp:'Qué incluye, condiciones del sitio, entrega o instalación.',dueDate:'Fecha límite para ofertas',dueHelp:'Día calendario de Costa Rica. Es obligatoria para abrir la solicitud de precio.',
   items:'Partidas por cotizar',line:(n:number)=>`Partida ${n}`,description:'Descripción',quantity:'Cantidad',unit:'Unidad',unitPlaceholder:'unid., m², m…',budgetItem:'Partida de presupuesto (opcional)',noBudget:'Sin partida de presupuesto',
   addLine:'Agregar partida',removeLine:'Quitar partida',fromBudget:'Agregar desde el presupuesto',fromEstimate:'Agregar desde una cotización',choose:'Elija…',defaultUnit:'unid.',
-  save:'Guardar solicitud de precio',saveEdit:'Guardar cambios',edit:'Editar',invite:'Invitar proveedores',inviteHelp:'Elija proveedores de su directorio (Empresa › Proveedores). No se envía nada: contáctelos por su medio habitual.',noVendors:'Su directorio todavía no tiene proveedores activos. Agréguelos en Empresa › Proveedores.',saveInvite:'Invitar a los seleccionados',
+  save:'Guardar solicitud de precio',saveEdit:'Guardar cambios',edit:'Editar',invite:'Invitar proveedores',inviteHelp:'Elija proveedores de su directorio (Negocio › Proveedores). No se envía nada: contáctelos por su medio habitual.',noVendors:'Su directorio todavía no tiene proveedores activos. Agréguelos en Negocio › Proveedores.',saveInvite:'Invitar a los seleccionados',
   openBid:'Abrir para ofertas',openTitle:'¿Abrir esta solicitud de precio?',openText:'Cuando haya ofertas registradas ya no se podrán cambiar las partidas. Comparta la solicitud con los proveedores por su medio habitual.',
   close:'Cerrar ofertas',closeTitle:'¿Cerrar esta solicitud de precio?',closeText:'Todavía podrá registrar ofertas tardías y adjudicar después.',reopen:'Reabrir',newDue:'Nueva fecha límite',saveReopen:'Reabrir con esta fecha',
   cancelBid:'Cancelar solicitud de precio',cancelTitle:'¿Cancelar esta solicitud de precio?',cancelText:'Las ofertas siguen visibles.',reason:'Motivo (opcional)',
@@ -363,7 +363,7 @@ function InlineVendor({en,accountId,disabled,onCreated,onBusyChange}:{en:boolean
   </div>
   {error&&<p ref={errorRef} role="alert" className="text-sm text-[#9b2c2c]">{error}</p>}
   <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={busy||disabled} onClick={()=>void create()}>{busy?(en?'Adding…':'Agregando…'):(en?'Add and select':'Agregar y seleccionar')}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>{setOpen(false);setError('');attempt.current=null;}}>{en?'Cancel':'Cancelar'}</Button></div>
-  <p className="text-xs text-[#52627a]">{en?'It is saved in Company › Suppliers. Nothing is sent to it.':'Se guarda en Empresa › Proveedores. No se le envía nada.'}</p>
+  <p className="text-xs text-[#52627a]">{en?'It is saved in Company › Suppliers. Nothing is sent to it.':'Se guarda en Negocio › Proveedores. No se le envía nada.'}</p>
  </div>;
 }
 function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSubmit,onCancel,onRetrySources,messages,accountId,onVendorCreated}:{form:Form;setForm:(f:Form)=>void;c:Copy;en:boolean;sources:BidSources|null;sourcesError:boolean;today:string;saving:boolean;busy:boolean;onSubmit:(e:FormEvent)=>void;onCancel:()=>void;onRetrySources:()=>void;messages?:ReactNode;accountId:string;onVendorCreated:(id:string)=>Promise<void>}){

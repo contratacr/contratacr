@@ -37,7 +37,7 @@ export function SubcontractorPortal(){
   {notice&&<p role="status" className="text-sm text-green-800">{notice}</p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
   {!jobs?(failed?<div role="alert" className="space-y-2"><p>{t('No se pudieron cargar sus proyectos.','Could not load your jobs.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>:<PanelListSkeleton compacto rows={3} />)
-   :jobs.length===0?<p className="rounded-2xl bg-[#f3f8fb] p-4 text-sm text-[#52627a]">{t('Todavía no tiene trabajos. Pida el código a la empresa que lo invitó.','You have no jobs yet. Ask the company that invited you for the code.')}</p>
+   :jobs.length===0?<p className="rounded-2xl bg-[#f3f8fb] p-4 text-sm text-[#52627a]">{t('Todavía no tiene trabajos. Pida el código a el negocio que lo invitó.','You have no jobs yet. Ask the company that invited you for the code.')}</p>
    :<ul className="space-y-4">{jobs.map(job=><li key={job.accessId+job.workId} data-subcontractor-job={job.workId} className="space-y-4 rounded-2xl border border-[#d7e1ea] bg-white p-4">
     <div><p className="text-sm text-[#52627a]">{job.company}</p><h2 className="break-words text-lg font-bold">{job.service}</h2>
      <p className="text-sm text-[#52627a]">{t('Cliente: ','Customer: ')}{job.customerName||'—'} · {job.start||job.end?`${job.start?day(job.start):'—'} – ${job.end?day(job.end):'—'}`:t('Sin fechas','No dates')}{job.cancelled?' · '+t('Cancelado','Cancelled'):''}</p></div>

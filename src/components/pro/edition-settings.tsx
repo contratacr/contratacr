@@ -53,7 +53,7 @@ export function EditionSettings(){
     await load();return;
    }
    if(response.status===409){setPending(null);if(alive.current)setMessage({kind:'conflict',text:t('Alguien cambió la edición mientras usted elegía. Recargue para ver la edición actual.','Someone changed the edition while you were choosing. Reload to see the current edition.')});return;}
-   if(response.status===403){setPending(null);if(alive.current)setMessage({kind:'error',text:t('Solo el dueño o un administrador de la empresa puede elegir la edición.','Only the owner or a company administrator can choose the edition.')});return;}
+   if(response.status===403){setPending(null);if(alive.current)setMessage({kind:'error',text:t('Solo el dueño o un administrador del negocio puede elegir la edición.','Only the owner or a company administrator can choose the edition.')});return;}
    if(response.status>=500){if(alive.current)setMessage({kind:'uncertain',text:t('No se pudo confirmar el cambio. Compruebe el guardado: se reenviará la misma solicitud y no se aplicará dos veces.','The change could not be confirmed. Check the saved result: the same request is sent again and is never applied twice.')});return;}
    setPending(null);if(alive.current)setMessage({kind:'error',text:t('No se pudo guardar la edición. Revise la selección.','The edition could not be saved. Check your choice.')});
   }finally{if(alive.current)setBusy(false);}
@@ -82,7 +82,7 @@ export function EditionSettings(){
    <p className="text-sm text-[#52627a]">{t('Publique sus anuncios con fotos y atienda las solicitudes de prueba de manejo o de visita.','Publish your listings with photos and answer test-drive or visit requests.')}</p>
    <a className="inline-flex min-h-11 items-center rounded-full bg-[#162543] px-5 font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]" href={(en?'/en':'')+inventory}>{t('Abrir inventario','Open inventory')}</a>
   </div>}
-  {!view.canChoose&&view.active&&<p data-edition-readonly role="note" className="rounded-xl bg-[#eef3f8] p-3 text-sm">{t('Puede ver la edición de la empresa. Solo el dueño o un administrador puede cambiarla.','You can see the company edition. Only the owner or an administrator can change it.')}</p>}
+  {!view.canChoose&&view.active&&<p data-edition-readonly role="note" className="rounded-xl bg-[#eef3f8] p-3 text-sm">{t('Puede ver la edición del negocio. Solo el dueño o un administrador puede cambiarla.','You can see the company edition. Only the owner or an administrator can change it.')}</p>}
   <fieldset className="space-y-3" disabled={!view.canChoose||busy}>
    <legend className="mb-2 text-lg font-bold">{t('Elegir edición','Choose an edition')}</legend>
    <div className="grid gap-3 md:grid-cols-2">

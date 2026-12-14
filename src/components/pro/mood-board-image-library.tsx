@@ -7,7 +7,7 @@ import {productDetailSchema} from '@/lib/pro/catalog-details';
 import {moodProductsSchema,type MoodProduct} from '@/lib/pro/mood-boards';
 
 /**
- * Row 61: the owner's own image library for idea boards. Photos from the company files (Empresa › Archivos) and the photos of
+ * Row 61: the owner's own image library for idea boards. Photos from the company files (Negocio › Archivos) and the photos of
  * catalog items (Mis artículos) are copied INTO the job as private job photos through the same upload the editor already uses,
  * so the board, its published copy and the customer view keep working with job files only. No third-party image service is
  * used; an external stock-photo source exists only as an inactive adapter (src/lib/pro/integrations/stock-images/adapter.ts).
@@ -27,7 +27,7 @@ export function MoodImageLibrary({accountId,disabled,onPick}:{accountId:string;d
    const page=companyFilesPageSchema.parse(await response.json());if(!alive.current||n!==seq.current)return;
    const images=page.items.flatMap(item=>item.kind==='file'&&item.file.ready&&!item.file.archived&&item.file.mimeType.startsWith('image/')?[{id:item.file.id,name:item.file.name}]:[]);
    setCompany(old=>after&&old?[...old,...images]:images);setCursor(page.nextCursor);}
-  catch{if(alive.current&&n===seq.current)setError(t('No se pudieron cargar los archivos de la empresa.','Could not load the company files.'));}
+  catch{if(alive.current&&n===seq.current)setError(t('No se pudieron cargar los archivos del negocio.','Could not load the company files.'));}
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[accountId,en]);
  const loadCatalog=useCallback(async()=>{
@@ -51,10 +51,10 @@ export function MoodImageLibrary({accountId,disabled,onPick}:{accountId:string;d
  }
  return <div data-mood-library className="space-y-2 rounded-xl border border-[#e3eaf0] p-3">
   <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-semibold">{t('Mi biblioteca de imágenes','My image library')}</h5>
-   <div role="group" aria-label={t('Origen de las imágenes','Image source')} className="flex gap-1 rounded-xl bg-[#e9eff5] p-1">{(['company','catalog'] as const).map(value=><button key={value} type="button" data-mood-library-source={value} aria-pressed={source===value} onClick={()=>setSource(value)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${source===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='company'?t('Archivos de la empresa','Company files'):t('Fotos de artículos','Item photos')}</button>)}</div></div>
+   <div role="group" aria-label={t('Origen de las imágenes','Image source')} className="flex gap-1 rounded-xl bg-[#e9eff5] p-1">{(['company','catalog'] as const).map(value=><button key={value} type="button" data-mood-library-source={value} aria-pressed={source===value} onClick={()=>setSource(value)} className={`min-h-11 rounded-lg px-3 text-sm font-semibold ${source===value?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`}>{value==='company'?t('Archivos del negocio','Company files'):t('Fotos de artículos','Item photos')}</button>)}</div></div>
   <p className="text-xs text-[#52627a]">{t('Al elegir una imagen se copia como foto privada de este proyecto. No se usan bancos de imágenes externos.','Choosing an image copies it as a private photo of this job. No external image banks are used.')}</p>
   {error&&<p role="alert" className="text-sm text-[#8a2a1b]">{error}</p>}
-  {source==='company'&&company&&!company.length&&<p className="text-sm text-[#52627a]">{t('No hay imágenes en los archivos de la empresa.','There are no images in the company files.')}</p>}
+  {source==='company'&&company&&!company.length&&<p className="text-sm text-[#52627a]">{t('No hay imágenes en los archivos del negocio.','There are no images in the company files.')}</p>}
   {source==='catalog'&&catalog&&!catalog.length&&<p className="text-sm text-[#52627a]">{t('Ningún artículo tiene foto todavía.','No item has a photo yet.')}</p>}
   {source==='company'&&company&&company.length>0&&<ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">{company.map(file=><li key={file.id}><button type="button" disabled={disabled||busyId!==null} data-mood-library-image={file.id} aria-label={t('Usar ','Use ')+file.name} onClick={()=>void pick(file.id,'/api/pro/company-files?'+new URLSearchParams({view:'binary',fileId:file.id}),file.name)} className={cell}>
    {/* eslint-disable-next-line @next/next/no-img-element -- private company file reauthorized on every request */}

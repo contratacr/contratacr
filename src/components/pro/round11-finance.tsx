@@ -28,7 +28,7 @@ export function FinanceReportTabs({actor,tab,from,to}:{actor:string;tab:FinanceT
  useEffect(()=>{const counter=sequence;const timer=setTimeout(()=>void load(),0);return()=>{clearTimeout(timer);counter.current++;};},[load]);
  const day=(value:string)=>new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'));
  // Fix 13: financial reports are for the owner, Administrator and Manager.
- if(denied)return <p role="status" data-pro-report-denied className="text-sm text-[#52627a]">{t('Su rol en esta empresa no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>;
+ if(denied)return <p role="status" data-pro-report-denied className="text-sm text-[#52627a]">{t('Su rol en este negocio no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>;
  if(error)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el reporte.','Could not load the report.')}</p><Button type="button" variant="secondary" onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>;
  if(!data)return <PanelListSkeleton compacto rows={3} />;
  const stamp=data.today;

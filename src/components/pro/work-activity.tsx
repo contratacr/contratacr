@@ -52,7 +52,7 @@ const kinds:Record<WorkActivityKind,{es:string;en:string;icon:LucideIcon;tone:st
  client_invitation_accepted:{es:'El cliente aceptó la invitación',en:'Customer accepted the invitation',icon:UserCheck,tone:'text-[#1f7a4d]'},
 };
 const sectionLabel:Record<WorkActivityItem['section'],{es:string;en:string}>={estimates:{es:'Ver cotizaciones',en:'View quotes'},changes:{es:'Ver cambios',en:'View changes'},costs:{es:'Ver costos y pagos',en:'View costs & payments'},files:{es:'Ver archivos',en:'View files'},tasks:{es:'Ver tareas',en:'View tasks'},updates:{es:'Ver bitácora',en:'View daily log'},client:{es:'Ver vista del cliente',en:'View customer view'}};
-const roleLabel={owner:{es:'Empresa',en:'Company'},team:{es:'Equipo',en:'Team'},client:{es:'Cliente',en:'Customer'}};
+const roleLabel={owner:{es:'Negocio',en:'Company'},team:{es:'Equipo',en:'Team'},client:{es:'Cliente',en:'Customer'}};
 
 function useActivity(accountId:string,workId:string,limit:5|20){
  const [state,setState]=useState<{page:WorkActivityPage|null;loading:boolean;error:boolean}>({page:null,loading:true,error:false}),sequence=useRef(0),active=useRef(true),attempt=useRef<{before:string;beforeId:string}|null>(null);

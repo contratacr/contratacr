@@ -103,7 +103,7 @@ function copy(en:boolean){
   scaleInvalid:'Dibuje una línea de referencia y escriba una longitud mayor que cero (hasta 1000).',scaleSaved:'Escala guardada. Las mediciones de esta página se recalcularon.',redraw:'Volver a dibujar la línea',
   manual:'Agregar un valor escrito',manualHelp:'Sin dibujar: escriba una cantidad que ya conoce.',measurementTitle:'Medición',newMeasurement:'Nueva medición',
   name:'Nombre',kind:'Tipo',kinds:{area:'Área',length:'Longitud',count:'Conteo'} as Record<TakeoffKind,string>,quantity:'Cantidad',
-  category:'Categoría',noCategory:'Sin categoría',categoryHelp:'Las categorías vienen de Empresa › Categorías.',color:'Color',
+  category:'Categoría',noCategory:'Sin categoría',categoryHelp:'Las categorías vienen de Negocio › Categorías.',color:'Color',
   colorNames:['Celeste','Naranja','Verde','Violeta','Frambuesa','Ámbar','Azul','Gris'],
   multiplier:'Multiplicador (opcional)',modes:{none:'Sin multiplicador',height:'Altura de pared (longitud × altura = área)',factor:'Factor (por ejemplo, 2 caras)'} as Record<TakeoffMultiplierMode,string>,
   height:(u:string)=>`Altura (${u})`,factor:'Factor',waste:'Desperdicio (%)',item:'Artículo de Productos y servicios (opcional)',removeItem:'Quitar artículo',

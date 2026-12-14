@@ -110,7 +110,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
     <Row label={t('Abonos recibidos','Payments received')} value={money(f.paidCents)}/>
     {f.balanceCents!==null&&<Row label={t('Saldo del cliente','Customer balance')} value={money(f.balanceCents)} attr={{'data-work-summary-balance':''}}/>}
     {f.creditCents>0&&<Row label={t('A favor del cliente','Customer credit')} value={money(f.creditCents)}/>}
-    {f.costsHidden?<p role="status" data-work-overview-costs-hidden className="text-xs text-[#52627a]">{t('Su rol en esta empresa no permite ver costos ni el resultado del proyecto.','Your role in this company does not allow viewing costs or the job result.')}</p>:<>
+    {f.costsHidden?<p role="status" data-work-overview-costs-hidden className="text-xs text-[#52627a]">{t('Su rol en este negocio no permite ver costos ni el resultado del proyecto.','Your role in this company does not allow viewing costs or the job result.')}</p>:<>
     <Row label={t('Costos registrados','Recorded costs')} value={money(f.costCents??0)} attr={{'data-work-overview-costs':''}}/>
     {(f.committedCents??0)>0&&<Row label={t('Comprometido en órdenes de compra','Committed in purchase orders')} value={money(f.committedCents??0)}/>}
     {(f.committedCents??0)>0&&<Row label={t('Costos y comprometido','Costs and committed')} value={money((f.costCents??0)+(f.committedCents??0))}/>}
