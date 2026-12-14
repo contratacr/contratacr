@@ -7,7 +7,7 @@
 //     (revision/updated_at signature), so a setting the person edited afterwards is kept;
 //   * fictitious team/client accounts, workspace items, availability slots and storage files the run created.
 // The record (manifest) is kept in the private storage bucket `pro-demo-seed`, one JSON file per target account.
-import {must} from './lib.mjs';
+import {must,TEST_REF,PRODUCTION_REF} from './lib.mjs';
 
 const BUCKET='pro-demo-seed';
 const OWNER_COLUMNS=['owner_id','user_id'];
@@ -121,6 +121,51 @@ export function recordUploads(db,uploads){
 
 const chunks=list=>{const out=[];for(let i=0;i<list.length;i+=CHUNK)out.push(list.slice(i,i+CHUNK));return out;};
 
+const NAME=/^[a-z0-9_]+$/;
+const lit=v=>`'${String(v).replace(/'/g,"''")}'`;
+/** One transaction as the database owner, with triggers and foreign-key checks off for the session
+ * (session_replication_role = replica): the Pro history tables are append-only by trigger, so the API cannot delete
+ * them. Every statement names exact ids, the account's namespaced prefix or (settings) the account itself. */
+async function deleteWithSql(specs,log){
+ const {spawnSync}=await import('node:child_process');
+ const url=process.env.SUPABASE_DB_URL;
+ if(url.includes(PRODUCTION_REF)||!url.includes(TEST_REF))throw new Error('SUPABASE_DB_URL is not the test project');
+ const lines=['begin;','set local session_replication_role = replica;'];
+ for(const s of specs){
+  if(!NAME.test(s.table)||s.where.some(([c])=>!NAME.test(c)))throw new Error('unsafe name in the record');
+  const where=s.where.map(([c,op,v])=>op==='in'?`${c}::text in (${v.map(lit).join(',')})`:op==='like'?`${c}::text like ${lit(v)}`:`${c}::text = ${lit(v)}`).join(' and ');
+  lines.push(`do $x$ declare n bigint; begin delete from public.${s.table} where ${where}; get diagnostics n = row_count; if n>0 then raise notice 'deleted % %', n, '${s.table}'; end if; exception when others then raise notice 'kept %: %', '${s.table}', sqlerrm; end $x$;`);
+ }
+ lines.push('commit;');
+ const r=spawnSync('psql',[url,'-X','-q','-v','ON_ERROR_STOP=1'],{input:lines.join('\n'),encoding:'utf8',maxBuffer:64*1024*1024});
+ if(r.error||r.status!==0)return {rows:0,blocked:[`sql: ${(r.error?.message||r.stderr||'').slice(0,300)}`]};
+ let rows=0;const kept=[];
+ for(const line of (r.stderr||'').split('\n')){const d=/NOTICE:\s+deleted (\d+)/.exec(line);if(d)rows+=Number(d[1]);const k=/NOTICE:\s+kept (.*)/.exec(line);if(k)kept.push(k[1]);}
+ // A table that is missing or a view is not an error; anything else is reported and keeps the record.
+ const blocked=kept.filter(k=>!/does not exist|cannot delete from view/.test(k));
+ log('remove',`sql: ${rows} rows deleted${blocked.length?`, ${blocked.length} kept`:''}`);
+ for(const b of [...new Set(blocked.map(x=>x.slice(0,220)))].slice(0,25))log('remove',`kept ${b}`);
+ return {rows,blocked};
+}
+/** Same deletes through the API (local runs without a database URL); append-only history tables stay. */
+async function deleteWithRest(db,specs,log){
+ let rows=0,blocked=[];
+ for(let pass=1;pass<=5;pass++){
+  let deleted=0;blocked=[];
+  for(const s of specs){
+   let q=db.from(s.table).delete();
+   for(const [c,op,v] of s.where)q=op==='in'?q.in(c,v):op==='like'?q.like(c,v):q.eq(c,v);
+   const {data,error}=await q.select();
+   if(error){if(!['42P01','PGRST205','42703','PGRST204'].includes(error.code))blocked.push(`${s.table}: ${error.code||''} ${error.message}`);continue;}
+   deleted+=data?.length||0;
+  }
+  rows+=deleted;log('remove',`pass ${pass}: ${deleted} rows deleted${blocked.length?`, ${blocked.length} blocked`:''}`);
+  if(!blocked.length||!deleted)break;
+ }
+ for(const b of [...new Set(blocked.map(x=>x.slice(0,220)))].slice(0,25))log('remove',`blocked ${b}`);
+ return {rows,blocked};
+}
+
 /** Deletes what the manifest lists. Several passes, because foreign keys may block a parent until its children go. */
 export async function removeTarget(db,manifest,log){
  const owner=manifest.ownerId,prefix=`ccr${manifest.short}-`,stats={rows:0,blocked:[]};
@@ -132,26 +177,23 @@ export async function removeTarget(db,manifest,log){
  // account's prefix: rows with such an id are the seed's, whatever table holds them.
  const textIdTables=all.filter(t=>t.name.startsWith('pro_')&&t.columns.includes('id')&&OWNER_COLUMNS.some(c=>t.columns.includes(c))&&!NEVER_DELETE.has(t.name))
   .map(t=>({name:t.name,col:OWNER_COLUMNS.find(c=>t.columns.includes(c))}));
- for(let pass=1;pass<=5;pass++){
-  let deleted=0;const blocked=[];
-  const del=async(label,query)=>{const {data,error}=await query.select();if(error){if(!['42P01','PGRST205','42703','PGRST204'].includes(error.code))blocked.push(`${label}: ${error.code||''} ${error.message}`);return;}deleted+=data?.length||0;};
-  for(const [name,r] of Object.entries(manifest.rows||{})){const value=who[r.by||'owner'];if(!value)continue;
-   for(const ids of chunks(r.ids))await del(name,db.from(name).delete().eq(r.col,value).in(r.key||'id',ids));}
-  for(const name of workTables)for(const ids of chunks(tids))await del(name,db.from(name).delete().in('work_id',ids));
-  for(const t of textIdTables)await del(t.name,db.from(t.name).delete().eq(t.col,owner).like('id',`${prefix}%`));
-  for(const s of manifest.singletons||[]){
-   if(s.done)continue;
-   const now=await signature(db,s,who);
-   if(now===null){blocked.push(`${s.table}: unreadable, kept`);continue;}
-   if(now==='[]'){s.done=true;continue;}
-   if(s.seen!==undefined&&now!==s.seen){s.done=true;log('remove',`${s.table}: changed since the seed, kept`);continue;}
-   await del(s.table,db.from(s.table).delete().eq(s.col,who[s.by||'owner']));
-  }
-  stats.rows+=deleted;stats.blocked=blocked;
-  log('remove',`pass ${pass}: ${deleted} rows deleted${blocked.length?`, ${blocked.length} blocked`:''}`);
-  if(blocked.length&&(pass===5||!deleted))for(const b of [...new Set(blocked.map(x=>x.slice(0,220)))].slice(0,25))log('remove',`blocked ${b}`);
-  if(!blocked.length||!deleted)break;
+ // Settings rows: deleted only while unchanged since the seed (decided here, before anything is deleted).
+ const settings=[];
+ for(const x of manifest.singletons||[]){
+  const now=await signature(db,x,who);
+  if(now===null){stats.blocked.push(`${x.table}: unreadable, kept`);continue;}
+  if(now==='[]')continue;
+  if(x.seen!==undefined&&now!==x.seen){log('remove',`${x.table}: changed since the seed, kept`);continue;}
+  const value=who[x.by||'owner'];if(value)settings.push({table:x.table,where:[[x.col,'eq',value]]});
  }
+ // What to delete: [{table, where:[[column, 'eq'|'in'|'like', value(s)]]}].
+ const specs=[];
+ for(const [name,r] of Object.entries(manifest.rows||{})){const value=who[r.by||'owner'];if(value)for(const ids of chunks(r.ids))specs.push({table:name,where:[[r.col,'eq',value],[r.key||'id','in',ids]]});}
+ for(const name of workTables)for(const ids of chunks(tids))specs.push({table:name,where:[['work_id','in',ids]]});
+ for(const t of textIdTables)specs.push({table:t.name,where:[[t.col,'eq',owner],['id','like',`${prefix}%`]]});
+ specs.push(...settings);
+ const done=process.env.SUPABASE_DB_URL?await deleteWithSql(specs,log):await deleteWithRest(db,specs,log);
+ stats.rows+=done.rows;stats.blocked.push(...done.blocked);
  // Workspace document: drop only the seeded items (ids with this target's prefix) and the seeded availability slots.
  const ws=await must('workspace',db.from('pro_workspaces').select('document,revision').eq('user_id',owner).maybeSingle());
  if(ws?.document){
@@ -162,7 +204,7 @@ export async function removeTarget(db,manifest,log){
    removed+=list.length-keep.length;doc[key]=keep;
   }
   if(removed){const {error}=await db.rpc('pro_save_workspace',{p_user:owner,p_document:doc,p_revision:ws.revision});
-   if(error)stats.blocked.push(`workspace: ${error.message}`);else log('remove',`workspace: ${removed} seeded items removed`);}
+   if(error)log('remove',`workspace document not rewritten (${error.message}); its seeded rows were deleted above`);else log('remove',`workspace: ${removed} seeded items removed`);}
  }
  // Stored files the seed uploaded.
  const byBucket={};for(const u of manifest.uploads||[])(byBucket[u.bucket]??=[]).push(u.path);
