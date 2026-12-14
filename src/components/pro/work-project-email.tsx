@@ -8,7 +8,7 @@ import {pushProParams} from '@/lib/pro/navigation';
 import {Composer} from './company-connectors';
 
 /**
- * Round 6C (6B follow-up): project email composed from the job workspace. Same contract as Company › Correo y
+ * Round 6C (6B follow-up): project email composed from the job workspace. Same contract as Business › Correo y
  * calendario (connected Google/Microsoft account, explicit confirmation of EACH message, mock = outbox only),
  * with the project fixed to this job and the job's own sent/simulated messages listed below.
  */

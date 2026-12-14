@@ -66,7 +66,7 @@ function copy(en:boolean){
   scaleInvalid:'Draw a reference line and type a length greater than zero (up to 1,000).',scaleSaved:'Scale saved. Measurements on this page were recalculated.',redraw:'Draw the line again',
   manual:'Add a typed value',manualHelp:'Without drawing: type a quantity you already know.',measurementTitle:'Measurement',newMeasurement:'New measurement',
   name:'Name',kind:'Type',kinds:{area:'Area',length:'Length',count:'Count'} as Record<TakeoffKind,string>,quantity:'Quantity',
-  category:'Category',noCategory:'No category',categoryHelp:'Categories come from Company › Categories.',color:'Color',
+  category:'Category',noCategory:'No category',categoryHelp:'Categories come from Business › Categories.',color:'Color',
   colorNames:['Teal','Orange','Green','Violet','Raspberry','Amber','Blue','Gray'],
   multiplier:'Multiplier (optional)',modes:{none:'No multiplier',height:'Wall height (length × height = area)',factor:'Factor (for example, 2 sides)'} as Record<TakeoffMultiplierMode,string>,
   height:(u:string)=>`Height (${u})`,factor:'Factor',waste:'Waste (%)',item:'Item from Products and services (optional)',removeItem:'Remove item',

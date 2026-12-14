@@ -2226,3 +2226,5 @@ Negocio: confirmaciones, campos numéricos y hub (2026-12-14, segunda tanda):
 - [ ] «Trabajo de hoy» en Administrar mi negocio muestra el esqueleto de carga, no el texto «Cargando».
 - [ ] Si falla una vez la carga de «Mi negocio en el directorio», se reintenta al volver al hub (ya no queda oculto hasta recargar).
 - [ ] Equipo sin proyectos: dice «Todavía no hay proyectos para compartir. Cree uno en Proyectos.» con el botón «Abrir Proyectos» (antes decía trabajos y mandaba a Citas). Tareas sin proyectos: «Cree un proyecto antes de agregar sus tareas.»
+- [ ] Horas: una semana sin registros dice «No hay horas registradas esta semana…» (antes quedaba en blanco bajo los botones de semana).
+- [ ] Subcontratistas del proyecto: sin proveedores, el aviso trae el botón «Abrir Proveedores» (Negocio › Proveedores). Los vacíos dicen «El proyecto no tiene tareas/archivos».

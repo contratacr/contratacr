@@ -51,7 +51,7 @@ function copy(en:boolean){
   packageTitle:'Title',titlePlaceholder:'E.g. Kitchen cabinets and countertop',scope:'Scope (optional)',scopeHelp:'What is included, site conditions, delivery or installation.',dueDate:'Due date for offers',dueHelp:'Costa Rica calendar day. Required to open the request.',
   items:'Items to quote',line:(n:number)=>`Item ${n}`,description:'Description',quantity:'Quantity',unit:'Unit',unitPlaceholder:'unit, m², m…',budgetItem:'Budget item (optional)',noBudget:'No budget item',
   addLine:'Add item',removeLine:'Remove item',fromBudget:'Add from the budget',fromEstimate:'Add from a quote',choose:'Choose…',defaultUnit:'ea',
-  save:'Save bid request',saveEdit:'Save changes',edit:'Edit',invite:'Invite vendors',inviteHelp:'Choose vendors from your directory (Company › Vendors). Nothing is sent: contact them through your usual channel.',noVendors:'Your directory has no active vendors yet. Add them in Company › Vendors.',saveInvite:'Invite selected',
+  save:'Save bid request',saveEdit:'Save changes',edit:'Edit',invite:'Invite vendors',inviteHelp:'Choose vendors from your directory (Business › Vendors). Nothing is sent: contact them through your usual channel.',noVendors:'Your directory has no active vendors yet. Add them in Business › Vendors.',saveInvite:'Invite selected',
   openBid:'Open for offers',openTitle:'Open this bid request?',openText:'Lines can no longer change once offers are recorded. Share the request with the vendors through your usual channel.',
   close:'Close offers',closeTitle:'Close this bid request?',closeText:'You can still record late offers and award afterwards.',reopen:'Reopen',newDue:'New due date',saveReopen:'Reopen with this date',
   cancelBid:'Cancel bid request',cancelTitle:'Cancel this bid request?',cancelText:'Offers remain visible.',reason:'Reason (optional)',
@@ -339,7 +339,7 @@ function Comparison({pkg,c,en}:{pkg:BidPackage;c:Copy;en:boolean}){
 }
 
 /** Round 2: add a supplier or subcontractor to the company directory without leaving the bid
- * (same /api/pro/company-vendors create as Company › Suppliers); it is selected right away. */
+ * (same /api/pro/company-vendors create as Business › Suppliers); it is selected right away. */
 function InlineVendor({en,accountId,disabled,onCreated,onBusyChange}:{en:boolean;accountId:string;disabled:boolean;onCreated:(id:string)=>Promise<void>;onBusyChange?:(busy:boolean)=>void}){
  const [open,setOpen]=useState(false),[name,setName]=useState(''),[kind,setKind]=useState<'supplier'|'subcontractor'>('subcontractor'),[email,setEmail]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),attempt=useRef<{key:string;body:Record<string,unknown>}|null>(null);
  const errorRef=useReveal<HTMLParagraphElement>(error);
@@ -364,7 +364,7 @@ function InlineVendor({en,accountId,disabled,onCreated,onBusyChange}:{en:boolean
   </div>
   {error&&<p ref={errorRef} role="alert" className="text-sm text-[#9b2c2c]">{error}</p>}
   <div className="flex flex-wrap gap-2"><Button type="button" className="min-h-11" disabled={busy||disabled} onClick={()=>void create()}>{busy?(en?'Adding…':'Agregando…'):(en?'Add and select':'Agregar y seleccionar')}</Button><Button type="button" variant="secondary" className="min-h-11" disabled={busy} onClick={()=>{setOpen(false);setError('');attempt.current=null;}}>{en?'Cancel':'Cancelar'}</Button></div>
-  <p className="text-xs text-[#52627a]">{en?'It is saved in Company › Suppliers. Nothing is sent to it.':'Se guarda en Negocio › Proveedores. No se le envía nada.'}</p>
+  <p className="text-xs text-[#52627a]">{en?'It is saved in Business › Suppliers. Nothing is sent to it.':'Se guarda en Negocio › Proveedores. No se le envía nada.'}</p>
  </div>;
 }
 function FormView({form,setForm,c,en,sources,sourcesError,today,saving,busy,onSubmit,onCancel,onRetrySources,messages,accountId,onVendorCreated}:{form:Form;setForm:(f:Form)=>void;c:Copy;en:boolean;sources:BidSources|null;sourcesError:boolean;today:string;saving:boolean;busy:boolean;onSubmit:(e:FormEvent)=>void;onCancel:()=>void;onRetrySources:()=>void;messages?:ReactNode;accountId:string;onVendorCreated:(id:string)=>Promise<void>}){
