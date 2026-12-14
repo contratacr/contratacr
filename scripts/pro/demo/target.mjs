@@ -209,10 +209,12 @@ export async function removeTarget(db,manifest,log){
  // Stored files the seed uploaded.
  const byBucket={};for(const u of manifest.uploads||[])(byBucket[u.bucket]??=[]).push(u.path);
  for(const [bucket,paths] of Object.entries(byBucket))for(const list of chunks(paths)){const {error}=await db.storage.from(bucket).remove(list);if(error)stats.blocked.push(`storage ${bucket}: ${error.message}`);}
- // Fictitious accounts this seed created (only those carrying its marker).
+ // Fictitious accounts this seed created (only this company's reserved .test addresses).
  for(const id of manifest.accounts||[]){
-  const {data}=await db.auth.admin.getUserById(id);
-  if(data?.user?.user_metadata?.manual_test_account!=='pro-demo-target'){stats.blocked.push(`account ${id.slice(0,8)}: marker missing, kept`);continue;}
+  const {data,error:readError}=await db.auth.admin.getUserById(id);
+  if(readError&&/not.found/i.test(readError.message))continue;
+  // Only this company's fictitious addresses (…ccr<8 hex>@contratacr.test) can be deleted here.
+  if(!String(data?.user?.email||'').toLowerCase().endsWith(`.ccr${manifest.short}@contratacr.test`)){stats.blocked.push(`account ${id.slice(0,8)}: not a fictitious account of this company, kept`);continue;}
   const {error}=await db.auth.admin.deleteUser(id);if(error)stats.blocked.push(`account ${id.slice(0,8)}: ${error.message}`);
  }
  if(!stats.blocked.length){await db.storage.from(BUCKET).remove([`${owner}.json`]);log('remove','manifest deleted');}

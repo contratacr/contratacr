@@ -91,7 +91,10 @@ if(remove){
 const ctx={db,apply,anchor,target,owner:null,counts:{},log,created:{accounts:new Set(),singletons:new Set(),availability:new Set()}};
 const uploads=[];let tables=null,before=null;
 const who=async()=>({owner:targetInfo.ownerId,pro:(await db.from('professionals').select('id').eq('profile_id',targetInfo.ownerId).maybeSingle()).data?.id??null});
-if(targetInfo&&apply){recordUploads(db,uploads);tables=await ownerTables();before=await snapshot(db,await who(),tables);}
+// Settings rows recorded by earlier runs and untouched since: this run may change them too, so their signature moves with it.
+let untouched=[];
+if(targetInfo&&apply){recordUploads(db,uploads);tables=await ownerTables();const w=await who();before=await snapshot(db,w,tables);
+ for(const x of previousRecord?.singletons||[])if(x.seen!==undefined&&await signature(db,x,w)===x.seen)untouched.push(x);}
 const results=[];
 try{
  for(const name of SECTIONS){
@@ -117,7 +120,9 @@ try{
   for(let i=0;i<pushes.length;i+=150)await db.from('notification_push_outbox').delete().eq('user_id',targetInfo.ownerId).eq('status','pending').in('id',pushes.slice(i,i+150));
   const run={uuids:[...RECORDED.uuids],tids:[...RECORDED.tids],rows,singletons,accounts:[...ctx.created.accounts],availability:[...ctx.created.availability],uploads};
   const old=await loadManifest(db,targetInfo.ownerId)??emptyManifest(targetInfo.ownerId,targetInfo.short);
-  await saveManifest(db,{...mergeManifest(old,run),anchor:old.anchor??anchor});
+  const merged=mergeManifest(old,run);
+  for(const x of merged.singletons)if(untouched.some(u=>u.table===x.table&&u.col===x.col))x.seen=await signature(db,x,now);
+  await saveManifest(db,{...merged,anchor:old.anchor??anchor});
   log('target',`record saved: ${Object.values(rows).reduce((n,r)=>n+r.ids.length,0)} new rows, ${run.singletons.length} settings rows, ${run.accounts.length} new accounts, ${uploads.length} files`);
  }
 }
