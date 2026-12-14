@@ -3,13 +3,15 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {ProModal as Modal} from '@/components/pro/modal';
+import {CalendarDays,FileText} from 'lucide-react';
+import {ProRecordCard} from './record-card';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 import {businessSchema,type Business} from '@/lib/pro/business';
 import {proMoney} from '@/lib/pro/money';
 
 const messages={
- es:{heading:'Historial de citas y cotizaciones',empty:'Todavía no hay citas ni cotizaciones.',more:'Ver más historial',retry:'Reintentar',failed:'No se pudo cargar el historial.',changed:'El historial cambió. Actualice para ver los registros más recientes.',refresh:'Actualizar historial',detailFailed:'No se pudo cargar la cita.',close:'Cerrar',quote:'Cotización',work:'Cita',job:'Proyecto',jobNew:'Nuevo',unscheduled:'Sin programar',dateLocale:'es-CR',status:{new:'Nueva',quoting:'En cotización',scheduled:'Agendada',completed:'Finalizada',cancelled:'Cancelada',draft:'Borrador',sent:'Enviada',accepted:'Aceptada',declined:'Rechazada',withdrawn:'Retirada'}},
- en:{heading:'Appointment and quote history',empty:'No appointments or quotes yet.',more:'Show more history',retry:'Retry',failed:'Could not load history.',changed:'History changed. Refresh to see the latest records.',refresh:'Refresh history',detailFailed:'Could not load the appointment.',close:'Close',quote:'Quote',work:'Appointment',job:'Job',jobNew:'New',unscheduled:'Not scheduled',dateLocale:'en-US',status:{new:'New',quoting:'Quoting',scheduled:'Scheduled',completed:'Completed',cancelled:'Cancelled',draft:'Draft',sent:'Sent',accepted:'Accepted',declined:'Declined',withdrawn:'Withdrawn'}},
+ es:{heading:'Historial de citas y cotizaciones',empty:'Todavía no hay citas ni cotizaciones.',more:'Ver más historial',retry:'Reintentar',failed:'No se pudo cargar el historial.',changed:'El historial cambió. Actualice para ver los registros más recientes.',refresh:'Actualizar historial',detailFailed:'No se pudo cargar la cita.',close:'Cerrar',open:'Ver detalle',quote:'Cotización',work:'Cita',job:'Proyecto',jobNew:'Nuevo',unscheduled:'Sin programar',dateLocale:'es-CR',status:{new:'Nueva',quoting:'En cotización',scheduled:'Agendada',completed:'Finalizada',cancelled:'Cancelada',draft:'Borrador',sent:'Enviada',accepted:'Aceptada',declined:'Rechazada',withdrawn:'Retirada'}},
+ en:{heading:'Appointment and quote history',empty:'No appointments or quotes yet.',more:'Show more history',retry:'Retry',failed:'Could not load history.',changed:'History changed. Refresh to see the latest records.',refresh:'Refresh history',detailFailed:'Could not load the appointment.',close:'Close',open:'View details',quote:'Quote',work:'Appointment',job:'Job',jobNew:'New',unscheduled:'Not scheduled',dateLocale:'en-US',status:{new:'New',quoting:'Quoting',scheduled:'Scheduled',completed:'Completed',cancelled:'Cancelled',draft:'Draft',sent:'Sent',accepted:'Accepted',declined:'Declined',withdrawn:'Withdrawn'}},
 };
 type HistoryRow={id:string;key:string;kind:'work'|'quote';title:string;status:string;at:string;total:number|null;legacy:boolean;start:string|null;end:string|null};
 export function ClientHistory({clientId,onQuote,onWork}:{clientId:string;onQuote:(id:string,legacy:boolean)=>void;onWork?:(id:string)=>void}){
@@ -45,10 +47,8 @@ export function ClientHistory({clientId,onQuote,onWork}:{clientId:string;onQuote
  const undated=(row:Pick<HistoryRow,'kind'|'start'|'end'>)=>row.kind==='work'&&!row.start&&!row.end;
  return <section className="space-y-3" aria-label={copy.heading} data-client-history="">
   <h3 className="font-bold">{copy.heading}</h3>
-  {loading&&!rows.length?<PanelListSkeleton rows={3} compacto/>:!error&&!rows.length?<p className="text-sm text-[#68778d]">{copy.empty}</p>:null}
-  {rows.map(row=><button key={row.key} data-client-work={row.kind==='work'?row.id:undefined} type="button" disabled={loading||changed||error} className="block w-full disabled:opacity-60 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3.5 text-left text-[15px] text-[#162543]" onClick={()=>void open(row)}>
-   <span className="block font-semibold break-words">{row.title}</span><span className="block text-sm text-[#52627a]">{row.kind==='quote'?copy.quote:undated(row)?copy.job:copy.work} · {undated(row)&&row.status==='new'?copy.jobNew:status(row.status)}{row.total!==null?' · '+proMoney(row.total):''}</span>{undated(row)?<span className="block text-xs text-[#68778d]">{copy.unscheduled}</span>:row.at&&<span className="block text-xs text-[#68778d]">{date(row.at)}</span>}
-  </button>)}
+  {loading&&!rows.length?<PanelListSkeleton rows={3} compacto/>:!error&&!rows.length?<p className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-sm text-[#52627a]">{copy.empty}</p>:null}
+  {rows.map(row=><div key={row.key} data-client-work={row.kind==='work'?row.id:undefined}><ProRecordCard icon={row.kind==='quote'?FileText:CalendarDays} title={row.title} subtitle={<>{row.kind==='quote'?copy.quote:undated(row)?copy.job:copy.work} · {undated(row)&&row.status==='new'?copy.jobNew:status(row.status)}{row.total!==null?' · '+proMoney(row.total):''}</>} meta={undated(row)?copy.unscheduled:row.at?date(row.at):undefined} openLabel={copy.open} disabled={loading||changed||error} onOpen={()=>void open(row)}/></div>)}
   {error&&<p role="alert" className="text-sm text-red-700">{copy.failed}</p>}
   {changed&&<p role="status" className="text-sm text-[#52627a]">{copy.changed}</p>}
   {changed?<Button variant="secondary" disabled={loading} onClick={()=>void load()}>{copy.refresh}</Button>:error?<Button variant="secondary" disabled={loading} onClick={()=>void load(rows.length?cursor??'':'')}>{copy.retry}</Button>:cursor?<Button variant="secondary" disabled={loading} onClick={()=>void load(cursor)}>{copy.more}</Button>:null}

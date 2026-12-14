@@ -41,7 +41,7 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
  const minutes=Array.from({length:12},(_,i)=>pad(i*5));if(mm&&!minutes.includes(mm))minutes.push(mm),minutes.sort();
  return <div role="group" aria-label={label} className="block min-w-0 text-[13px] font-bold">
   <span>{label}{required&&<span aria-hidden className="text-red-500"> *</span>}</span>
-  <input ref={hidden} name={name} value={value} required={required} tabIndex={-1} aria-hidden onChange={()=>{}} className="sr-only" />
+  <input ref={hidden} name={name} value={value} tabIndex={-1} aria-hidden onChange={()=>{}} className="sr-only" />
   <div className="mt-1 grid grid-cols-3 gap-2 font-normal">
    <SelectMenu value={d??''} onChange={v=>set({d:v})} placeholder={en?'Day':'Día'} options={Array.from({length:dim},(_,i)=>({value:pad(i+1),label:String(i+1)}))}/>
    <SelectMenu value={m??''} onChange={v=>set({m:v})} placeholder={en?'Month':'Mes'} options={months}/>

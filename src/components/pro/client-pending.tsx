@@ -4,6 +4,8 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import type {ClientPendingPage,ClientPendingRow} from '@/lib/pro/client-pending';
+import {CalendarDays,FileText,Inbox} from 'lucide-react';
+import {ProRecordCard} from './record-card';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
 
 export function ClientPending({clientId,onWork,onQuote,onRequest}:{clientId:string;onWork:(id:string)=>void;onQuote:(id:string,legacy:boolean)=>void;onRequest:(id:string)=>void}){
@@ -32,13 +34,8 @@ export function ClientPending({clientId,onWork,onQuote,onRequest}:{clientId:stri
   {data&&data.summary.review>0&&<p className="text-xs text-[#68778d]">{en?'Review appointments that have ended before marking them complete.':'Revise las citas cuya hora ya pasó antes de finalizarlas.'}</p>}
   {data&&total>0&&<details><summary className="min-h-11 cursor-pointer text-sm font-semibold">{en?'View task summary':'Ver resumen de pendientes'}</summary><ul className="flex flex-wrap gap-2 text-xs text-[#52627a]" aria-label={en?'Pending task totals':'Resumen de pendientes'}>{(Object.keys(labels) as ClientPendingRow['reason'][]).filter(key=>data.summary[key]>0).map(key=><li key={key} className="rounded-lg bg-[#f3f8fb] px-3 py-2">{labels[key]}: <strong>{data.summary[key]}</strong></li>)}</ul></details>}
   {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
-  {data&&!total&&!error&&<p className="text-sm text-[#52627a]">{en?'No pending requests, jobs or quotes.':'No hay solicitudes, trabajos ni cotizaciones pendientes.'}</p>}
-  {data?.items.map(row=><button key={row.key} type="button" disabled={loading||changed||error} onClick={()=>row.kind==='request'?onRequest(row.id):row.kind==='work'?onWork(row.id):onQuote(row.id,row.legacy)} className="block min-h-11 w-full rounded-2xl border border-[#e5e7eb] p-4 text-left text-sm disabled:opacity-60">
-   <span className="block font-semibold break-words">{row.title|| (en?'Quote':'Cotización')}</span>
-   <span className="block text-[#52627a]">{labels[row.reason]}{row.kind==='work'&&<WorkPhaseText workId={row.id} fallback="" prefix=" · "/>}</span>
-   {row.at&&Number.isFinite(Date.parse(row.at))&&<span className="block text-xs text-[#68778d]">{row.kind==='quote'?(en?'Created: ':'Creada: '):''}{new Date(row.at).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',...(row.kind!=='quote'?{timeStyle:'short' as const}:{})})}</span>}
-   <span className="mt-1 block font-semibold text-[#008bb5]">{actions[row.reason]}</span>
-  </button>)}
+  {data&&!total&&!error&&<p className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-sm text-[#52627a]">{en?'No pending requests, jobs or quotes.':'No hay solicitudes, trabajos ni cotizaciones pendientes.'}</p>}
+  {data?.items.map(row=><ProRecordCard key={row.key} icon={row.kind==='quote'?FileText:row.kind==='request'?Inbox:CalendarDays} title={row.title||(en?'Quote':'Cotización')} subtitle={<>{labels[row.reason]}{row.kind==='work'&&<WorkPhaseText workId={row.id} fallback="" prefix=" · "/>}</>} meta={row.at&&Number.isFinite(Date.parse(row.at))?<>{row.kind==='quote'?(en?'Created: ':'Creada: '):''}{new Date(row.at).toLocaleString(en?'en-US':'es-CR',{timeZone:'America/Costa_Rica',dateStyle:'medium',...(row.kind!=='quote'?{timeStyle:'short' as const}:{})})}</>:undefined} openLabel={actions[row.reason]} disabled={loading||changed||error} onOpen={()=>row.kind==='request'?onRequest(row.id):row.kind==='work'?onWork(row.id):onQuote(row.id,row.legacy)}/>)}
   {error&&<p role="alert" className="text-sm text-red-700">{en?'Could not load pending tasks. Refresh to try again.':'No se pudieron cargar los pendientes. Actualice para reintentar.'}</p>}
   {changed&&<p role="status" className="text-sm text-[#52627a]">{en?'Pending tasks changed. Refresh before continuing.':'Los pendientes cambiaron. Actualice antes de continuar.'}</p>}
   {data?.nextCursor&&!error&&!changed&&<Button variant="secondary" disabled={loading} onClick={()=>void load(data.nextCursor!)}>{en?'Show more pending tasks':'Ver más pendientes'}</Button>}
