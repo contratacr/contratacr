@@ -29,7 +29,7 @@
 // The test database is refreshed from production from time to time (sync-production-to-test.yml): run again after it.
 // Usage: … PRO_DEMO_TARGET_EMAIL=… node scripts/pro/demo/seed-pro-demo.mjs test --target-email-env PRO_DEMO_TARGET_EMAIL [--apply|--remove]
 import {guardedTarget,adminClient,fail,configureTarget,RECORDED,DEMO_EMAIL} from './lib.mjs';
-import {findUser,ownerTables,snapshot,snapshotDiff,signature,settingsRow,emptyManifest,mergeManifest,loadManifest,saveManifest,recordUploads,removeTarget} from './target.mjs';
+import {findUser,readGeneration,ownerTables,snapshot,snapshotDiff,signature,settingsRow,emptyManifest,mergeManifest,loadManifest,saveManifest,recordUploads,removeTarget} from './target.mjs';
 
 // Order matters: team (custom roles) before planning; templates before finance; purchasing before time.
 const SECTIONS=['core','team','client','operations','contacts','leads','marketing','templates','planning','schedule','logs','files','selections','client-side','design','purchasing','finance','time','reports','marketplace'];
@@ -71,7 +71,9 @@ if(emailVar){
  const {data:profile,error}=await db.from('profiles').select('full_name,is_disabled').eq('id',user.id).maybeSingle();
  if(error||!profile)fail('the target account has no profile.');
  if(profile.is_disabled)fail('the target account is disabled.');
- targetInfo=configureTarget({ownerId:user.id,ownerEmail:email,ownerName:String(profile.full_name||'').trim()||'Equipo ContrataCR'});
+ // A record in progress keeps its generation; otherwise the next one after the last complete removal.
+ const pending=await loadManifest(db,user.id);
+ targetInfo=configureTarget({ownerId:user.id,ownerEmail:email,ownerName:String(profile.full_name||'').trim()||'Equipo ContrataCR',generation:pending?.generation??await readGeneration(db,user.id)});
  console.log(`target account ${user.id.slice(0,8)}… (company «ContrataCR»)`);
 }
 const log=(section,msg)=>console.log(`[${section}] ${msg}`);
@@ -105,9 +107,9 @@ try{
   let mod;
   try{mod=await import(`./sections/${name}.mjs`);}catch(error){if(error?.code==='ERR_MODULE_NOT_FOUND'){results.push([name,'not implemented']);continue;}throw error;}
   if(name!=='core'&&!ctx.owner){results.push([name,'skipped: no demo account yet (run with --apply)']);continue;}
-  // Sections are repeat-safe: a database statement timeout (busy test database) gets one more try.
+  // Sections are repeat-safe: a failure (often a timeout of the busy test database) gets one more try.
   let error=null;
-  for(let attempt=1;attempt<=2;attempt++){try{await mod.seed(ctx);error=null;break;}catch(e){error=e;if(!/statement timeout/i.test(e.message))break;log(name,'statement timeout, trying once more');}}
+  for(let attempt=1;attempt<=2;attempt++){try{await mod.seed(ctx);error=null;break;}catch(e){error=e;if(name==='core'||attempt===2)break;log(name,`failed (${e.message.slice(0,160)}), trying once more`);}}
   if(!error)results.push([name,'ok']);
   else{results.push([name,`FAILED: ${error.message}`]);if(name==='core')break;}
  }
@@ -126,7 +128,7 @@ try{
   const old=await loadManifest(db,targetInfo.ownerId)??emptyManifest(targetInfo.ownerId,targetInfo.short);
   const merged=mergeManifest(old,run);
   for(const x of merged.singletons)if(untouched.some(u=>u.table===x.table&&u.col===x.col))x.seen=await signature(db,x,now);
-  await saveManifest(db,{...merged,anchor:old.anchor??anchor});
+  await saveManifest(db,{...merged,anchor:old.anchor??anchor,generation:targetInfo.generation});
   log('target',`record saved: ${Object.values(rows).reduce((n,r)=>n+r.ids.length,0)} new rows, ${run.singletons.length} settings rows, ${run.accounts.length} new accounts, ${uploads.length} files`);
  }
 }

@@ -74,9 +74,11 @@ let NS='';
 /** Ids generated in this run (target mode records them for the removal manifest). */
 export const RECORDED={uuids:new Set(),tids:new Set()};
 /** Switches the module to target mode. Call before any section is imported or run. */
-export function configureTarget({ownerId,ownerEmail,ownerName}){
- const short=crypto.createHash('sha256').update(`contratacr:pro-demo-target:${ownerId}`).digest('hex').slice(0,8);
- TARGET={ownerId,ownerEmail,ownerName,short};NS=`target:${ownerId}:`;
+// generation: bumped by every complete removal, so a later seed never reuses an id a removed run left in history.
+export function configureTarget({ownerId,ownerEmail,ownerName,generation=0}){
+ const g=generation?`:g${generation}`:'';
+ const short=crypto.createHash('sha256').update(`contratacr:pro-demo-target:${ownerId}${g}`).digest('hex').slice(0,8);
+ TARGET={ownerId,ownerEmail,ownerName,short,generation};NS=`target:${ownerId}${g}:`;
  DEMO_EMAIL=ownerEmail;DEMO_OWNER_NAME=ownerName;DEMO_NAME='ContrataCR';
  COMPANY_CONTACT='www.contratacr.com';COMPANY_DOC_LINE='Remodelación, mantenimiento y servicios · Todo Costa Rica';
  COMPANY_TAGLINE='Remodelación, mantenimiento y servicios para hogares y negocios, con profesionales verificados';

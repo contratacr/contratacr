@@ -99,6 +99,22 @@ export function mergeManifest(old,run){
  return m;
 }
 
+/** Generation of the account's seed ids (0 until the first complete removal). */
+export async function readGeneration(db,ownerId){
+ const {data,error}=await db.storage.from(BUCKET).download(`${ownerId}.generation.json`);
+ if(error||!data)return 0;
+ return Number(JSON.parse(await data.text()).generation)||0;
+}
+async function writeGeneration(db,ownerId,generation){
+ await saveManifestFile(db,`${ownerId}.generation.json`,{generation});
+}
+async function saveManifestFile(db,path,value){
+ const {error:bucketError}=await db.storage.getBucket(BUCKET);
+ if(bucketError){const {error}=await db.storage.createBucket(BUCKET,{public:false});if(error&&!/already exists/i.test(error.message))throw new Error(`manifest bucket: ${error.message}`);}
+ const {error}=await db.storage.from(BUCKET).upload(path,new Blob([JSON.stringify(value)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
+ if(error)throw new Error(`manifest save: ${error.message}`);
+}
+
 export async function loadManifest(db,ownerId){
  const {data,error}=await db.storage.from(BUCKET).download(`${ownerId}.json`);
  if(error||!data)return null;
@@ -236,7 +252,9 @@ export async function removeTarget(db,manifest,log){
   }
   if(last)stats.blocked.push(`account ${id.slice(0,8)}: ${last.message}`);
  }
- if(!stats.blocked.length){await db.storage.from(BUCKET).remove([`${owner}.json`]);log('remove','manifest deleted');}
+ if(!stats.blocked.length){
+  await writeGeneration(db,owner,(manifest.generation??0)+1);
+  await db.storage.from(BUCKET).remove([`${owner}.json`]);log('remove','manifest deleted');}
  else log('remove','manifest kept (something was blocked); fix and run the removal again');
  return stats;
 }
