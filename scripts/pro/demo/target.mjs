@@ -128,12 +128,17 @@ export async function removeTarget(db,manifest,log){
  const all=await listTables(),tids=manifest.tids||[];
  // Any pro_* row tied to a seeded project or document id (the ids carry this account's namespace).
  const workTables=all.filter(t=>t.name.startsWith('pro_')&&t.columns.includes('work_id')&&!NEVER_DELETE.has(t.name)).map(t=>t.name);
+ // Text ids of the workspace (clients, catalogue, movements, quotes, projects live in their own tables) carry this
+ // account's prefix: rows with such an id are the seed's, whatever table holds them.
+ const textIdTables=all.filter(t=>t.name.startsWith('pro_')&&t.columns.includes('id')&&OWNER_COLUMNS.some(c=>t.columns.includes(c))&&!NEVER_DELETE.has(t.name))
+  .map(t=>({name:t.name,col:OWNER_COLUMNS.find(c=>t.columns.includes(c))}));
  for(let pass=1;pass<=5;pass++){
   let deleted=0;const blocked=[];
   const del=async(label,query)=>{const {data,error}=await query.select();if(error){if(!['42P01','PGRST205','42703','PGRST204'].includes(error.code))blocked.push(`${label}: ${error.code||''} ${error.message}`);return;}deleted+=data?.length||0;};
   for(const [name,r] of Object.entries(manifest.rows||{})){const value=who[r.by||'owner'];if(!value)continue;
    for(const ids of chunks(r.ids))await del(name,db.from(name).delete().eq(r.col,value).in(r.key||'id',ids));}
   for(const name of workTables)for(const ids of chunks(tids))await del(name,db.from(name).delete().in('work_id',ids));
+  for(const t of textIdTables)await del(t.name,db.from(t.name).delete().eq(t.col,owner).like('id',`${prefix}%`));
   for(const s of manifest.singletons||[]){
    if(s.done)continue;
    const now=await signature(db,s,who);
@@ -144,6 +149,7 @@ export async function removeTarget(db,manifest,log){
   }
   stats.rows+=deleted;stats.blocked=blocked;
   log('remove',`pass ${pass}: ${deleted} rows deleted${blocked.length?`, ${blocked.length} blocked`:''}`);
+  if(blocked.length&&(pass===5||!deleted))for(const b of [...new Set(blocked.map(x=>x.slice(0,220)))].slice(0,25))log('remove',`blocked ${b}`);
   if(!blocked.length||!deleted)break;
  }
  // Workspace document: drop only the seeded items (ids with this target's prefix) and the seeded availability slots.
@@ -155,7 +161,8 @@ export async function removeTarget(db,manifest,log){
    const keep=list.filter(item=>!(item&&typeof item==='object'&&((typeof item.id==='string'&&item.id.startsWith(prefix))||(key==='availability'&&slots.has(item.start)))));
    removed+=list.length-keep.length;doc[key]=keep;
   }
-  if(removed){await must('workspace save',db.rpc('pro_save_workspace',{p_user:owner,p_document:doc,p_revision:ws.revision}));log('remove',`workspace: ${removed} seeded items removed`);}
+  if(removed){const {error}=await db.rpc('pro_save_workspace',{p_user:owner,p_document:doc,p_revision:ws.revision});
+   if(error)stats.blocked.push(`workspace: ${error.message}`);else log('remove',`workspace: ${removed} seeded items removed`);}
  }
  // Stored files the seed uploaded.
  const byBucket={};for(const u of manifest.uploads||[])(byBucket[u.bucket]??=[]).push(u.path);
