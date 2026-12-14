@@ -61,11 +61,13 @@ test.describe("editor de currículum", () => {
     await abrirEditorNuevo(page);
     await expect(page.getByTestId("cv-volver-lista")).toBeHidden();
 
+    // Un documento sin tocar no queda en la lista (13-dic-2026): se le escribe algo.
+    await page.getByLabel("Título profesional").fill("Técnico en redes");
     await flechaDeLaBarra(page).click();
     await expect(page.getByTestId("cv-documentos")).toBeVisible();
     expect(new URL(page.url()).searchParams.get("tab")).toBe("cv");
 
-    await page.getByTestId("cv-documento").first().getByRole("button").first().click();
+    await page.getByTestId("cv-documento").filter({ hasText: "Técnico en redes" }).first().getByRole("button").first().click();
     await expect(page.getByTestId("cv-builder")).toBeVisible();
     await page.goBack();
     await expect(page.getByTestId("cv-documentos")).toBeVisible();

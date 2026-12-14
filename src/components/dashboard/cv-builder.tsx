@@ -555,9 +555,18 @@ export function CvBuilder({ pro, documento = "cv", alCambiarEditor }: { pro: Pro
   return <Documentos key={`${user.id}:${pro?.id ?? ""}:${documento}`} pro={pro} uid={user.id} tipo={documento} nombreCuenta={String(user.user_metadata?.full_name ?? "")} correo={user.email ?? ""} alCambiarEditor={alCambiarEditor} />;
 }
 
-/** El documento abierto solo, sin tocar todavía (ver Documentos). */
-type Auto = { id: string; json: string } | undefined;
-const esIntacto = (d: Documento, auto: Auto) => auto?.id === d.id && JSON.stringify(d.borrador) === auto.json;
+/**
+ * Los documentos recién abiertos sin tocar todavía (ver Documentos): id -> cómo
+ * estaban al abrirse. El que se abre solo y también el de «Nuevo currículum» o
+ * «Nueva carta» (13-dic-2026: volver a la lista y tocar «Nuevo» dejaba dos
+ * documentos sin escribir en la cuenta).
+ */
+type Auto = Record<string, string> | undefined;
+// Lo que ya se subió a la cuenta nunca vuelve a contar como intacto, aunque se
+// deshaga lo escrito.
+const esIntacto = (d: Documento, auto: Auto) => !d.nube && auto?.[d.id] === JSON.stringify(d.borrador);
+/** Volver a la lista: lo que se abrió y no se tocó no queda como documento. */
+const aLaLista = <S extends { docs: Documento[]; abierto: string | null; oferta?: unknown; auto?: Auto }>(s: S): S => ({ ...s, docs: s.docs.filter((d) => !esIntacto(d, s.auto)), abierto: null, oferta: undefined });
 
 function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: { pro: ProData; uid: string; tipo: Tipo; nombreCuenta: string; correo: string; alCambiarEditor?: (abierto: boolean) => void }) {
   const idiomaApp: Idioma = useLocale() === "en" ? "en" : "es";
@@ -572,8 +581,9 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     const cv = tipo === "carta" ? (docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv ?? base.cv) : base.cv;
     return { id: nuevoId(), tipo, actualizado: Date.now(), borrador: { cv, carta: cartaInicial(cv, vacante ?? {}) } };
   };
-  // El documento que se abrió solo (no había ninguno) no se guarda ni se sube
-  // mientras siga intacto: antes cada visita desde un dispositivo nuevo dejaba
+  // El documento que se abrió solo (no había ninguno), el de «Nuevo» y el que
+  // abre un empleo no se guardan ni se suben mientras sigan intactos (el de un
+  // empleo sí se sube con «Volver a mi postulación»): antes cada visita desde un dispositivo nuevo dejaba
   // un documento vacío en la cuenta, que además contaba para el límite.
   // Si no hay ninguno, o se llegó desde una vacante, se abre uno nuevo directo.
   const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto }>(() => {
@@ -586,16 +596,16 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     const llegada = alLlegarDesdeUnEmpleo(tipo, v, docs.filter((d) => d.tipo === "cv"));
     if (llegada?.accion === "carta-nueva") {
       const doc = nuevo(docs, v ?? undefined);
-      return { docs: [doc, ...docs], abierto: doc.id, oferta: { id: doc.id, ...datos } };
+      return { docs: [doc, ...docs], abierto: doc.id, oferta: { id: doc.id, ...datos }, auto: { [doc.id]: JSON.stringify(doc.borrador) } };
     }
     if (llegada?.accion === "cv-existente") return { docs, abierto: llegada.id, oferta: { id: llegada.id, ...datos } };
     if (llegada?.accion === "cv-nuevo") {
       const doc = nuevo(docs);
-      return { docs: [doc, ...docs], abierto: doc.id, oferta: { id: doc.id, ...datos } };
+      return { docs: [doc, ...docs], abierto: doc.id, oferta: { id: doc.id, ...datos }, auto: { [doc.id]: JSON.stringify(doc.borrador) } };
     }
     if (docs.some((d) => d.tipo === tipo)) return { docs, abierto: null };
     const doc = nuevo(docs);
-    return { docs: [doc, ...docs], abierto: doc.id, auto: { id: doc.id, json: JSON.stringify(doc.borrador) } };
+    return { docs: [doc, ...docs], abierto: doc.id, auto: { [doc.id]: JSON.stringify(doc.borrador) } };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   useEffect(() => { try { window.sessionStorage.removeItem(VACANTE); } catch { /* sin almacenamiento */ } }, []);
@@ -665,14 +675,27 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
         // El que se abrió solo, sin tocar: si la cuenta ya tiene documentos de
         // este tipo se muestra la lista; si es una carta, toma el encabezado del
         // currículum de la cuenta editado más reciente.
-        const auto = docs.find((d) => d.id === s.abierto && esIntacto(d, s.auto));
+        // El que se abrió desde un empleo no: ese trae la oferta lista.
+        const auto = docs.find((d) => d.id === s.abierto && esIntacto(d, s.auto) && s.oferta?.id !== d.id);
         if (auto && filas.some((f) => f.tipo === tipo)) return { ...s, docs: docs.filter((d) => d.id !== auto.id), abierto: null };
         if (auto && tipo === "carta") {
           const cv = docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv;
           if (cv) {
             const borrador = { cv, carta: cartaInicial(cv) };
-            return { ...s, docs: docs.map((d) => (d.id === auto.id ? { ...d, borrador } : d)), auto: { id: auto.id, json: JSON.stringify(borrador) } };
+            return { ...s, docs: docs.map((d) => (d.id === auto.id ? { ...d, borrador } : d)), auto: { ...s.auto, [auto.id]: JSON.stringify(borrador) } };
           }
+        }
+        // Desde un empleo, en un dispositivo sin documentos guardados: si la
+        // cuenta ya tiene currículums, se abre el más reciente con la oferta
+        // lista (antes se abría uno nuevo desde el perfil y quedaba repetido), y
+        // la carta nueva toma el encabezado de ese currículum (13-dic-2026).
+        const deEmpleo = docs.find((d) => d.id === s.abierto && s.oferta?.id === d.id && esIntacto(d, s.auto));
+        const cvDeLaCuenta = deEmpleo && docs.filter((d) => d.tipo === "cv" && d.id !== deEmpleo.id).sort((x, y) => y.actualizado - x.actualizado)[0];
+        if (deEmpleo && cvDeLaCuenta && s.oferta) {
+          if (tipo === "cv") return { ...s, docs: docs.filter((d) => d.id !== deEmpleo.id), abierto: cvDeLaCuenta.id, oferta: { ...s.oferta, id: cvDeLaCuenta.id } };
+          const cv = cvDeLaCuenta.borrador.cv;
+          const borrador = { cv, carta: cartaInicial(cv, { puesto: deEmpleo.borrador.carta.puesto, empresa: deEmpleo.borrador.carta.empresa }) };
+          return { ...s, docs: docs.map((d) => (d.id === deEmpleo.id ? { ...d, borrador } : d)), auto: { ...s.auto, [deEmpleo.id]: JSON.stringify(borrador) } };
         }
         return { ...s, docs };
       });
@@ -726,14 +749,14 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     const t = window.setTimeout(() => setSinEspera(true), 2500);
     return () => window.clearTimeout(t);
   }, []);
-  const esperandoNube = !!abierto && esIntacto(abierto, estado.auto) && nube === "cargando" && !sinEspera;
+  const esperandoNube = !!abierto && esIntacto(abierto, estado.auto) && estado.oferta?.id !== abierto.id && nube === "cargando" && !sinEspera;
   const hayAbierto = !!abierto && !esperandoNube;
   const avisarEditor = useRef(alCambiarEditor);
   useEffect(() => { avisarEditor.current = alCambiarEditor; }, [alCambiarEditor]);
   useEffect(() => {
     avisarEditor.current?.(hayAbierto);
     if (!hayAbierto) return;
-    const cerrar = () => setEstado((s) => ({ ...s, abierto: null, oferta: undefined }));
+    const cerrar = () => setEstado(aLaLista);
     window.addEventListener(CERRAR_EDITOR_CV, cerrar);
     return () => window.removeEventListener(CERRAR_EDITOR_CV, cerrar);
   }, [hayAbierto]);
@@ -745,7 +768,11 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     try { await bajarPdf(d.borrador, d.tipo); } catch (error) { if (!esCancelacion(error)) setErrorPdf(true); } finally { setBajando(null); }
   };
   const lleno = propios.length >= MAX_DOCUMENTOS;
-  const crear = () => setEstado((s) => { const doc = nuevo(s.docs); return { docs: [doc, ...s.docs], abierto: doc.id }; });
+  const crear = () => setEstado((s) => {
+    const lista = aLaLista(s);
+    const doc = nuevo(lista.docs);
+    return { ...lista, docs: [doc, ...lista.docs], abierto: doc.id, auto: { ...s.auto, [doc.id]: JSON.stringify(doc.borrador) } };
+  });
   const duplicar = (id: string) => setEstado((s) => {
     const original = s.docs.find((d) => d.id === id);
     if (!original) return s;
@@ -779,9 +806,9 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     // El CV adaptado a una oferta se guarda como uno nuevo y se abre; el original queda igual.
     const alCrearCopia = lleno ? undefined : (b: Borrador) => setEstado((s) => {
       const doc: Documento = { id: nuevoId(), tipo, actualizado: Date.now(), borrador: b };
-      return { docs: [doc, ...s.docs], abierto: doc.id };
+      return { ...s, docs: [doc, ...s.docs], abierto: doc.id, oferta: undefined };
     });
-    return <Editor key={abierto.id} pro={pro} documento={tipo} borrador={abierto.borrador} setBorrador={setBorrador} desdeElPerfil={desdeElPerfil} nube={nube} alVolver={() => setEstado((s) => ({ ...s, abierto: null, oferta: undefined }))} alCrearCopia={alCrearCopia} ofertaInicial={estado.oferta?.id === abierto.id ? estado.oferta : undefined}
+    return <Editor key={abierto.id} pro={pro} documento={tipo} borrador={abierto.borrador} setBorrador={setBorrador} desdeElPerfil={desdeElPerfil} nube={nube} alVolver={() => setEstado(aLaLista)} alCrearCopia={alCrearCopia} ofertaInicial={estado.oferta?.id === abierto.id ? estado.oferta : undefined}
       disenoDelCv={tipo === "carta" ? estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv.diseno : undefined} />;
   }
 
@@ -821,7 +848,13 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
           {avisoPublico && <p role="status" className="pl-[52px] text-[13px] font-semibold text-[#344054]">{avisoPublico}</p>}
         </div>
       )}
-      {propios.length === 0 ? (
+      {propios.length === 0 && nube === "cargando" ? (
+        // Todavía no se sabe si la cuenta tiene documentos: nunca "Todavía no tiene…" antes de tiempo.
+        <div className="grid gap-3" aria-busy="true" data-testid="cv-lista-cargando">
+          <Skeleton className="h-[76px] w-full rounded-2xl" />
+          <Skeleton className="h-[76px] w-full rounded-2xl" />
+        </div>
+      ) : propios.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-[#d7e1ea] bg-white px-4 py-8 text-center text-sm text-[#667085]">
           {tipo === "cv" ? (en ? "You have no resumes yet." : "Todavía no tiene currículums.") : (en ? "You have no letters yet." : "Todavía no tiene cartas.")}
         </p>
@@ -1150,7 +1183,7 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
     } finally { setLeyendo(false); }
   };
   const resultado = (n: number) => (n
-    ? { tipo: "ok" as const, texto: en ? `Added ${n} item${n === 1 ? "" : "s"}. Review them in each step.` : `Agregamos ${n} dato${n === 1 ? "" : "s"}. Revisalos en cada paso.` }
+    ? { tipo: "ok" as const, texto: en ? `Added ${n} item${n === 1 ? "" : "s"}. Review them in each step.` : `Agregamos ${n} dato${n === 1 ? "" : "s"}. Revíselos en cada paso.` }
     : { tipo: "ok" as const, texto: en ? "Everything in that CV is already here." : "Todo lo de ese CV ya estaba aquí." });
   // PEGAR EL TEXTO (20-nov-2026): para quien tiene el CV en un correo, en
   // LinkedIn o en un documento que no es PDF ni Word. Pasa por la misma lectura.
@@ -1542,7 +1575,7 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         <div className="grid gap-3 @[560px]:grid-cols-2">
           <div className="grid gap-1.5">
             <Input type="date" label={en ? "Date" : "Fecha"} value={carta.fecha ?? ""} onChange={(e) => setCarta({ fecha: e.target.value })} />
-            <p className="text-[12px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `Empty: the day you download it (${fechaDeLaCarta({}, cv.idioma)}).` : `Vacía: el día que la descargues (${fechaDeLaCarta({}, cv.idioma)}).`)}</p>
+            <p className="text-[12px] text-[#667085]">{carta.fecha ? fechaDeLaCarta(carta, cv.idioma) : (en ? `Empty: the day you download it (${fechaDeLaCarta({}, cv.idioma)}).` : `Vacía: el día que la descargue (${fechaDeLaCarta({}, cv.idioma)}).`)}</p>
           </div>
           <Input label={en ? "Subject" : "Asunto"} placeholder={asuntoPorDefecto(carta, cv.idioma) || (en ? "Application for…" : "Postulación al puesto de…")} value={carta.asunto ?? ""} maxLength={160} onChange={(e) => setCarta({ asunto: e.target.value })} />
         </div>

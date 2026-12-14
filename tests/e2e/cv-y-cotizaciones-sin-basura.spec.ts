@@ -60,6 +60,25 @@ test.describe("@seeded currículum sin documentos basura", () => {
     expect(soloLocales).toBe(0);
   });
 
+  // (13-dic-2026) Volver a la lista y tocar «Nuevo currículum» subía los dos sin escribir.
+  test("volver a la lista y abrir uno nuevo sin escribir no sube nada", async ({ page }) => {
+    await loginAs(page, PRO.email, PRO.password);
+    const subidas: string[] = [];
+    page.on("request", (r) => { if (CV_DOCS.test(r.url()) && r.method() !== "GET") subidas.push(`${r.method()} ${r.url()}`); });
+    await sinDocumentosLocales(page);
+    await gotoOK(page, "/dashboard/profesional?tab=cv");
+    const editor = page.getByTestId("cv-builder"), lista = page.getByTestId("cv-documentos");
+    const volver = page.getByTestId("cv-volver-lista").or(page.locator('[data-ccr-section-back], [data-native-back="dashboard-section"]')).filter({ visible: true }).first();
+    await expect(editor.or(lista)).toBeVisible({ timeout: 20_000 });
+    if (await editor.isVisible()) { await volver.click(); await expect(lista).toBeVisible(); }
+    await page.getByTestId("cv-nuevo").click();
+    await expect(editor).toBeVisible();
+    await volver.click();
+    await expect(lista).toBeVisible();
+    await page.waitForTimeout(4_000);
+    expect(subidas, "abrir y cerrar sin escribir no sube documentos").toEqual([]);
+  });
+
   test("con un currículum en la cuenta y ninguno aquí, se ve la lista", async ({ page, browser }) => {
     await loginAs(page, PRO.email, PRO.password);
     await sinDocumentosLocales(page);
