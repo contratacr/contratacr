@@ -35,10 +35,11 @@ for (const path of ["/profesionales", "/promociones", "/empleos", "/solicitudes"
         range.setEnd(last!, value.length);
         const word = Array.from(range.getClientRects()).at(-1)!;
         const badge = el.querySelector("[data-verification-badge]")!.getBoundingClientRect();
-        return { gap: badge.left - word.right, sameLine: badge.top < word.bottom && badge.bottom > word.top, centerDelta: Math.abs((badge.top + badge.bottom - word.top - word.bottom) / 2) };
+        // The badge sits 0.3em after the name (inline-identity-name.tsx), so the allowed gap follows the name's size.
+        return { gap: badge.left - word.right, maxGap: parseFloat(getComputedStyle(text).fontSize) * 0.3 + 1, sameLine: badge.top < word.bottom && badge.bottom > word.top, centerDelta: Math.abs((badge.top + badge.bottom - word.top - word.bottom) / 2) };
       });
       expect(alignment.gap).toBeGreaterThanOrEqual(-1);
-      expect(alignment.gap).toBeLessThanOrEqual(4);
+      expect(alignment.gap).toBeLessThanOrEqual(alignment.maxGap);
       expect(alignment.centerDelta).toBeLessThanOrEqual(4);
       expect(alignment.sameLine).toBe(true);
     }
@@ -175,11 +176,13 @@ test("dashboard name keeps only an interactive identity check", async ({ page })
   expect(await check.textContent()).toBe("");
   const gap = await check.evaluate((el) => {
     const icon = el.getBoundingClientRect();
-    const name = el.closest("[data-inline-identity-name]")!.querySelector("[data-profile-name-last-word]")!.getBoundingClientRect();
-    return icon.left - name.right;
+    const lastWord = el.closest("[data-inline-identity-name]")!.querySelector("[data-profile-name-last-word]")!;
+    const name = lastWord.getBoundingClientRect();
+    // 0.3em after the last word (inline-identity-name.tsx): the allowed gap follows the name's size.
+    return { gap: icon.left - name.right, maxGap: parseFloat(getComputedStyle(lastWord).fontSize) * 0.3 + 1 };
   });
-  expect(gap).toBeGreaterThanOrEqual(0);
-  expect(gap).toBeLessThanOrEqual(5);
+  expect(gap.gap).toBeGreaterThanOrEqual(0);
+  expect(gap.gap).toBeLessThanOrEqual(gap.maxGap);
   await expect(name.locator("..").locator("[data-cedula-verificada]")).toHaveCount(0);
   await check.click();
   await expect(page.getByRole("dialog")).toContainText("no garantiza la calidad del trabajo");

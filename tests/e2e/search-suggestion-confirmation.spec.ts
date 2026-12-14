@@ -112,7 +112,9 @@ for (const field of ["Servicio", "Ubicación"]) {
 }
 
 for (const field of ["Servicio", "Ubicación"]) {
-  test(`Enter with both fields empty submits all professionals from ${field}`, async ({ page }) => {
+  // Owner 2026-12-12 (again 2026-12-14, like Yelp and Hulihealth): an empty search does not list everything; Enter stays on
+  // the field with its suggestions and does not navigate.
+  test(`Enter with both fields empty stays on the field from ${field}`, async ({ page }) => {
     await gotoOK(page, "/profesionales?provincia=al");
     await waitForInteractivePage(page);
     const mobile = (page.viewportSize()?.width ?? 1280) < 1024;
@@ -120,9 +122,11 @@ for (const field of ["Servicio", "Ubicación"]) {
     const service = page.getByRole("combobox", { name: /^(Servicio|Servicios, restaurantes y más)$/ }).filter({ visible: true }).first();
     const location = page.getByRole("combobox", { name: "Ubicación", exact: true }).filter({ visible: true }).first();
     await service.fill(""); await location.fill("");
+    const before = page.url();
     await (field === "Servicio" ? service : location).press("Enter");
-    await expect(page).toHaveURL(/\/profesionales\/?$/);
-    if (mobile) await expect(page.locator(".ccr-native-search-panel")).toHaveCount(0);
+    await page.waitForTimeout(1_000);
+    expect(page.url()).toBe(before);
+    if (mobile) await expect(page.locator(".ccr-native-search-panel")).toBeVisible();
   });
 }
 
