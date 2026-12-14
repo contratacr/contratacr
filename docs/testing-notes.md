@@ -2143,7 +2143,6 @@ Cotizaciones (mismo día):
 - [ ] Empezar una cotización y cerrarla sin crearla deja arriba "Cotización sin terminar" (nombre del cliente o título) con "Continuar" (abre el editor lleno) y "Descartar". Al crearla, el aviso desaparece. Abrir el editor vacío no borra un borrador que ya estaba.
 - [ ] El PDF de la cotización lleva la foto o logo del perfil a la izquierda del nombre de quien cotiza (recorte cuadrado, esquinas redondeadas). Sin foto, o si no carga en 4 s, sale como antes. También en el PDF que baja el cliente desde el enlace público.
 - Home «Los mejor calificados»: si la carga falla o tarda (por ejemplo con la base ocupada por una importación grande), se muestra la última lista buena de esa instancia en vez de ocultar la sección (2026-12-14).
-<<<<<<< HEAD
 - Home «Los mejor calificados»: avanza solo una tarjeta cada 4.5 s (nunca una cinta continua). Se detiene al tocar, pasar el cursor o enfocar, y 6 s después de soltar; no corre con la pestaña oculta, fuera de pantalla ni con «reducir movimiento». Tarjetas con número de posición y puntos de avance debajo (2026-12-14). Verificar en el teléfono: desliza con el dedo sin pelear con el avance automático.
 
 Administrar mi negocio: atrás y flecha (2026-12-14):
@@ -2154,7 +2153,7 @@ Administrar mi negocio: atrás y flecha (2026-12-14):
 - [ ] Desde un enlace directo a Administrar mi negocio, la flecha muestra Mi panel sin crear un bucle (atrás no regresa a Administrar mi negocio).
 - [ ] La flecha de atrás es la misma (plana, 40 px, sin sombra ni círculo) en las ventanas a pantalla completa del teléfono (Nueva cita, formularios) y en las páginas de trabajo; en computadora el cierre de ventana sigue siendo la X redonda.
 - Prueba de pila de historial: `node scripts/verify-pro-navigation-stack.mjs`.
-=======
+
 
 Asistente flotante de Pro (2026-12-14, solo test):
 - [ ] En cada sección de «Administrar mi negocio» (Citas, Clientes, Cotizaciones, Facturación, Pagos, Gastos, Productos, Proyectos, Tareas, Horas, Solicitudes, Archivos, Equipo, Avisos, Estadísticas, Mi negocio) aparece abajo a la derecha el botón «Asistente», encima de la barra de abajo y del borde seguro del iPhone. No aparece fuera de Pro ni en una cuenta que no sea de profesional.
@@ -2165,4 +2164,3 @@ Asistente flotante de Pro (2026-12-14, solo test):
 - [ ] Textos completos, sin puntos suspensivos y sin desplazamiento horizontal en 320 px; mientras carga el panel sale el esqueleto de siempre una sola vez.
 - [ ] «Administrar mi negocio»: primera fila «Pregúntele al asistente» (mismo estilo que las demás) que abre el mismo panel.
 - [ ] Cuentas que no son de prueba interna ven en el cuadro del asistente el aviso «Próximamente», pero los botones para ir a cada pantalla funcionan.
->>>>>>> 65d48c324 (Asistente flotante en todas las secciones de Pro (test))
