@@ -459,7 +459,7 @@ jobs:
           case "$MODE" in
             target) $seed --apply ;;
             target-remove) $seed --remove ;;
-            target-check) $seed --apply --create-fixture-owner; $seed --apply; $seed --remove ;;
+            target-check) $seed --remove; $seed --apply --create-fixture-owner; $seed --apply; $seed --remove ;;
           esac
 
       - name: Verify the Pro demo over HTTP (test)

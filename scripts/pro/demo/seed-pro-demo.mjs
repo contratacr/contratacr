@@ -46,7 +46,7 @@ if(only&&only.some(s=>!SECTIONS.includes(s)))fail(`unknown section; use ${SECTIO
 // Target mode anchors on today (Costa Rica): some writers refuse past dates (bid due dates, meeting times), so a fixed
 // past anchor only works for the shared demo, whose rows already exist.
 const crToday=()=>new Date(Date.now()-6*3600000).toISOString().slice(0,10);
-const anchor=arg('--anchor')??(rest.includes('--target-email-env')?crToday():'2026-11-28');
+let anchor=arg('--anchor')??'2026-11-28';
 if(!/^\d{4}-\d{2}-\d{2}$/.test(anchor))fail('--anchor must be YYYY-MM-DD.');
 const emailVar=arg('--target-email-env');
 if(remove&&!emailVar)fail('--remove needs --target-email-env.');
@@ -74,6 +74,10 @@ if(emailVar){
  console.log(`target account ${user.id.slice(0,8)}… (company «ContrataCR»)`);
 }
 const log=(section,msg)=>console.log(`[${section}] ${msg}`);
+// Target mode: the anchor day is fixed by the FIRST apply and kept in the record, so a rerun on another day replays
+// the same dates (writers refuse a repeated action with a different payload).
+const previousRecord=targetInfo?await loadManifest(db,targetInfo.ownerId):null;
+if(targetInfo&&!arg('--anchor'))anchor=previousRecord?.anchor??crToday();
 
 if(remove){
  const manifest=await loadManifest(db,targetInfo.ownerId);
@@ -113,7 +117,7 @@ try{
   for(let i=0;i<pushes.length;i+=150)await db.from('notification_push_outbox').delete().eq('user_id',targetInfo.ownerId).eq('status','pending').in('id',pushes.slice(i,i+150));
   const run={uuids:[...RECORDED.uuids],tids:[...RECORDED.tids],rows,singletons,accounts:[...ctx.created.accounts],availability:[...ctx.created.availability],uploads};
   const old=await loadManifest(db,targetInfo.ownerId)??emptyManifest(targetInfo.ownerId,targetInfo.short);
-  await saveManifest(db,mergeManifest(old,run));
+  await saveManifest(db,{...mergeManifest(old,run),anchor:old.anchor??anchor});
   log('target',`record saved: ${Object.values(rows).reduce((n,r)=>n+r.ids.length,0)} new rows, ${run.singletons.length} settings rows, ${run.accounts.length} new accounts, ${uploads.length} files`);
  }
 }
