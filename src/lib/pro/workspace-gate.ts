@@ -49,18 +49,18 @@ export async function proWorkspaceGate(request:NextRequest):Promise<NextResponse
   const {data,error}=await supabase.auth.getClaims();const member=data?.claims?.sub;
   if(error||typeof member!=='string'||!UUID.test(member)||member===owner)return null;
   const response=await fetch(url+'/rest/v1/rpc/pro_team_route_authorize',{method:'POST',cache:'no-store',headers:{apikey:service,Authorization:'Bearer '+service,'Content-Type':'application/json'},body:JSON.stringify({p_member:member,p_owner:owner,p_method:request.method,p_path:path.slice(0,200)})});
-  if(!response.ok)return NextResponse.json({error:'No se pudo comprobar su rol en la empresa.'},{status:503,headers:noStore});
+  if(!response.ok)return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});
   const result=await response.json() as {allowed?:boolean;reason?:string;role?:string;capability?:string};
   if(!result.allowed){
    if(result.reason==='not_member')return null;
    // F4 team gate (pro-editions-team-gate-local.sql): the owner's edition does not include this route's module.
-   if(result.reason==='module_disabled')return NextResponse.json({error:'Este módulo no está activo en la edición de esta empresa.',code:'module_disabled',module:(result as {module?:string}).module??null},{status:403,headers:noStore});
-   if(result.reason==='module_action')return NextResponse.json({error:'Su rol en esta empresa no tiene este permiso en este módulo.',code:'pro_module_permission',module:(result as {module?:string}).module??null,action:(result as {action?:string}).action??null},{status:403,headers:noStore});
-   return NextResponse.json({error:'Su rol en esta empresa no permite este cambio.',code:'pro_role',role:result.role??null,capability:result.capability??null},{status:403,headers:noStore});
+   if(result.reason==='module_disabled')return NextResponse.json({error:'Este módulo no está activo en la edición de este negocio.',code:'module_disabled',module:(result as {module?:string}).module??null},{status:403,headers:noStore});
+   if(result.reason==='module_action')return NextResponse.json({error:'Su rol en este negocio no tiene este permiso en este módulo.',code:'pro_module_permission',module:(result as {module?:string}).module??null,action:(result as {action?:string}).action??null},{status:403,headers:noStore});
+   return NextResponse.json({error:'Su rol en este negocio no permite este cambio.',code:'pro_role',role:result.role??null,capability:result.capability??null},{status:403,headers:noStore});
   }
   const role=String(result.role),signature=await proWorkspaceSignature(owner,member,role);if(!signature)return null;
   request.headers.set(PRO_WS_HEADERS.owner,owner);request.headers.set(PRO_WS_HEADERS.member,member);request.headers.set(PRO_WS_HEADERS.role,role);request.headers.set(PRO_WS_HEADERS.signature,signature);
   if(request.headers.get('x-pro-expected-actor')===member)request.headers.set('x-pro-expected-actor',owner);
   return null;
- }catch{return NextResponse.json({error:'No se pudo comprobar su rol en la empresa.'},{status:503,headers:noStore});}
+ }catch{return NextResponse.json({error:'No se pudo comprobar su rol en el negocio.'},{status:503,headers:noStore});}
 }

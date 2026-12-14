@@ -71,4 +71,4 @@ export function proWithoutInternalCost<T>(value:T,{remove=[],nullify=[]}:{remove
  const walk=(v:unknown):unknown=>Array.isArray(v)?v.map(walk):v&&typeof v==='object'?Object.fromEntries(Object.entries(v as Record<string,unknown>).filter(([k])=>!remove.includes(k)).map(([k,x])=>[k,nullify.includes(k)?null:walk(x)])):v;
  return walk(value) as T;
 }
-export async function proInternalFinanceDenied(){return await proInternalFinanceAllowed()?null:Response.json({error:'Su rol en esta empresa no permite ver costos, márgenes ni reportes financieros.',code:'pro_role',capability:'finance.read'},{status:403,headers:proRouteHeaders});}
+export async function proInternalFinanceDenied(){return await proInternalFinanceAllowed()?null:Response.json({error:'Su rol en este negocio no permite ver costos, márgenes ni reportes financieros.',code:'pro_role',capability:'finance.read'},{status:403,headers:proRouteHeaders});}

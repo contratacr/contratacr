@@ -2228,3 +2228,5 @@ Negocio: confirmaciones, campos numéricos y hub (2026-12-14, segunda tanda):
 - [ ] Equipo sin proyectos: dice «Todavía no hay proyectos para compartir. Cree uno en Proyectos.» con el botón «Abrir Proyectos» (antes decía trabajos y mandaba a Citas). Tareas sin proyectos: «Cree un proyecto antes de agregar sus tareas.»
 - [ ] Horas: una semana sin registros dice «No hay horas registradas esta semana…» (antes quedaba en blanco bajo los botones de semana).
 - [ ] Subcontratistas del proyecto: sin proveedores, el aviso trae el botón «Abrir Proveedores» (Negocio › Proveedores). Los vacíos dicen «El proyecto no tiene tareas/archivos».
+- [ ] Tareas: si no cargan los filtros de proyecto y responsable, sale el aviso con «Reintentar» (antes los selectores quedaban vacíos sin explicación). Un filtro de proyecto desde un enlace muestra «Proyecto seleccionado» mientras carga (antes mostraba el identificador).
+- [ ] Mensajes de permisos del servidor dicen «negocio» («Su rol en este negocio no permite este cambio.»), también en inglés.
