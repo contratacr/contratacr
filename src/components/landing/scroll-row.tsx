@@ -87,9 +87,12 @@ export function ScrollRow({ children, title, prevLabel, nextLabel, center = fals
       if (!hold.hover && !hold.touch && !hold.focus && !document.hidden && Date.now() >= resumeAt.current) {
         const copy = el.querySelector<HTMLElement>("[data-drift-copy]");
         const loop = copy ? copy.offsetLeft - (el.firstElementChild as HTMLElement).offsetLeft : 0;
-        pos += (dt * 28) / 1000;
-        if (loop > 0 && pos >= loop) pos -= loop;
-        el.scrollLeft = pos;
+        // Too few cards for a full loop within the scroll range (4 on a wide screen): stay still instead of hitting the end.
+        if (loop <= el.scrollWidth - el.clientWidth) {
+          pos += (dt * 28) / 1000;
+          if (loop > 0 && pos >= loop) pos -= loop;
+          el.scrollLeft = pos;
+        }
       }
       raf = requestAnimationFrame(tick);
     };
