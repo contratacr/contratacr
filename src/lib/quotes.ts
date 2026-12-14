@@ -37,6 +37,8 @@ export type Quote = {
   created_at: string;
   professional_name?: string | null;
   professional_full_name?: string | null;
+  /** Foto o logo de quien cotiza: va en el PDF junto a su nombre. */
+  professional_photo?: string | null;
 };
 
 /** De "sg-solutions-0003-k7m2xq9a" saca "k7m2xq9a": el código es lo último. */

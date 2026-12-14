@@ -138,4 +138,23 @@ test.describe("@seeded herramientas más fáciles", () => {
     await page.waitForTimeout(1_500);
     await borrarPorTitulo(page, "Recepcionista de prueba fácil");
   });
+
+  test("una cotización sin terminar queda con Continuar y se puede descartar", async ({ page }) => {
+    await loginAs(page, PRO.email, PRO.password);
+    await gotoOK(page, "/dashboard/profesional?tab=quotes");
+    const nueva = page.getByRole("main").getByRole("button", { name: /^(Nueva cotización|Crear cotización)$/ }).first();
+    await expect(nueva).toBeVisible({ timeout: 20_000 });
+    await nueva.click();
+    const dialogo = page.getByRole("dialog");
+    await dialogo.getByRole("textbox", { name: "Nombre" }).fill("Cliente sin terminar");
+    await page.waitForTimeout(1_000);
+    await dialogo.getByRole("button", { name: "Cerrar" }).first().click();
+    const aviso = page.getByTestId("cotizacion-sin-terminar");
+    await expect(aviso).toContainText("Cliente sin terminar");
+    await page.getByTestId("cotizacion-continuar").click();
+    await expect(page.getByRole("dialog").getByRole("textbox", { name: "Nombre" })).toHaveValue("Cliente sin terminar");
+    await page.getByRole("dialog").getByRole("button", { name: "Cerrar" }).first().click();
+    await aviso.getByRole("button", { name: "Descartar" }).click();
+    await expect(aviso).toHaveCount(0);
+  });
 });

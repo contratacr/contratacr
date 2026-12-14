@@ -43,11 +43,13 @@ async function whoAmI() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return null;
   const admin = createAdminClient();
-  const { data: pro } = await admin.from("professionals").select("id, business_name, profiles(full_name)").eq("profile_id", user.id).maybeSingle();
+  const { data: pro } = await admin.from("professionals").select("id, business_name, profiles(full_name, avatar_url)").eq("profile_id", user.id).maybeSingle();
   const proName = (pro?.profiles as { full_name?: string | null } | null)?.full_name ?? null;
+  // La foto o logo del profesional va en el PDF de la cotización (14-dic-2026).
+  const proPhoto = (pro?.profiles as { avatar_url?: string | null } | null)?.avatar_url ?? null;
   const proFullName = (pro?.business_name as string | null)?.trim() || formatFullPersonName(proName) || null;
   const proDisplayName = getProfessionalDisplayName(proName ?? "", pro?.business_name ?? undefined).primaryDesktop;
-  return { user, admin, proId: pro?.id ?? null, proName, proDisplayName, proFullName };
+  return { user, admin, proId: pro?.id ?? null, proName, proDisplayName, proFullName, proPhoto };
 }
 
 export async function GET(req: NextRequest) {
@@ -77,13 +79,15 @@ export async function GET(req: NextRequest) {
   )];
   const nombres = new Map<string, string | null>();
   const completos = new Map<string, string | null>();
+  const fotos = new Map<string, string | null>();
   if (ajenos.length) {
     const { data: otros } = await me.admin
       .from("professionals")
-      .select("id, business_name, profiles(full_name)")
+      .select("id, business_name, profiles(full_name, avatar_url)")
       .in("id", ajenos);
     for (const pro of (otros ?? []) as Array<Record<string, unknown>>) {
-      const perfil = pro.profiles as { full_name?: string | null } | null;
+      const perfil = pro.profiles as { full_name?: string | null; avatar_url?: string | null } | null;
+      fotos.set(pro.id as string, perfil?.avatar_url ?? null);
       completos.set(pro.id as string, (pro.business_name as string | null)?.trim() || formatFullPersonName(perfil?.full_name) || null);
       nombres.set(pro.id as string, getProfessionalDisplayName(perfil?.full_name ?? "", pro.business_name as string | undefined).primaryDesktop);
     }
@@ -91,6 +95,7 @@ export async function GET(req: NextRequest) {
   const quotes = filas.map((row) => ({
     ...row,
     professional_full_name: row.professional_id === me.proId ? me.proFullName : completos.get(row.professional_id as string) ?? null,
+    professional_photo: row.professional_id === me.proId ? me.proPhoto : fotos.get(row.professional_id as string) ?? null,
     professional_name: row.professional_id === me.proId
       ? me.proDisplayName
       : nombres.get(row.professional_id as string) ?? null,
@@ -209,7 +214,7 @@ export async function POST(req: NextRequest) {
   // the existing client project view; loose documents can be shared explicitly.
 
   await invitarAResenaAhora(me.user.id);
-  return NextResponse.json({ quote: { ...data, professional_name: me.proDisplayName, professional_full_name: me.proFullName } });
+  return NextResponse.json({ quote: { ...data, professional_name: me.proDisplayName, professional_full_name: me.proFullName, professional_photo: me.proPhoto } });
 }
 
 export async function PATCH(req: NextRequest) {

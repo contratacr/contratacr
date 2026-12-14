@@ -16,6 +16,7 @@ import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
 import { COTIZACION_ABRIR } from "@/components/dashboard/cv-events";
+import { useAuth } from "@/hooks/use-auth";
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
 
@@ -81,6 +82,20 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al entrar
   }, []);
   const [detalle, setDetalle] = useState<{ quote: Quote; recien: boolean } | null>(null);
+  // La cotización que se empezó y no se creó (14-dic-2026): queda en este dispositivo con "Continuar".
+  const { user } = useAuth();
+  const claveLocal = user?.id ? `ccr:cotizacion-borrador:${user.id}` : "";
+  const [pendiente, setPendiente] = useState<{ datos: BorradorDeCotizacion; actualizado: number } | null>(null);
+  const leerPendiente = () => {
+    if (!claveLocal) { setPendiente(null); return; }
+    try {
+      const p = JSON.parse(window.localStorage.getItem(claveLocal) ?? "null") as { datos?: BorradorDeCotizacion; actualizado?: number } | null;
+      setPendiente(p?.datos && Array.isArray(p.datos.rows) ? { datos: p.datos, actualizado: Number(p.actualizado) || 0 } : null);
+    } catch { setPendiente(null); }
+  };
+  // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- se lee al entrar y al cerrar el editor
+  useEffect(() => { if (!editor) leerPendiente(); }, [editor, claveLocal]);
+  const descartarPendiente = () => { try { if (claveLocal) window.localStorage.removeItem(claveLocal); } catch { /* sin almacenamiento */ } setPendiente(null); };
   // Tocada en «Mis documentos» de Herramientas (14-dic-2026): se abre directo.
   useEffect(() => {
     if (!quotes) return;
@@ -136,6 +151,19 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
         )}
       </SectionHeadline>
 
+      {pendiente && !editor && puedeCrear && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#f5d58b] bg-[#fffbeb] px-4 py-3" data-testid="cotizacion-sin-terminar">
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-extrabold text-[#7a4b00]">{locale === "en" ? "Unfinished quote" : "Cotización sin terminar"}</span>
+            <span className="block break-words text-[13px] text-[#8a5a00]">{pendiente.datos.clientName?.trim() || pendiente.datos.title?.trim() || (locale === "en" ? "No client yet" : "Todavía sin cliente")}</span>
+          </span>
+          <span className="flex gap-2">
+            <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{locale === "en" ? "Discard" : "Descartar"}</button>
+            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{locale === "en" ? "Continue" : "Continuar"}</button>
+          </span>
+        </div>
+      )}
+
       {quotes === null ? (
         // El MISMO esqueleto que el resto del panel: este se dibujaba a mano,
         // así que Cotizaciones cargaba distinto de todas las demás secciones.
@@ -183,7 +211,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
       {editor && (
         <>
         {inicial && !esCopia && <AvisoDeBorrador texto={tBorrador("cotizacion")} />}
-        <QuoteEditorModal open inicial={inicial} onClose={() => { setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
+        <QuoteEditorModal open inicial={inicial} guardarLocal={claveLocal || undefined} onClose={() => { setEditor(false); setInicial(null); setEsCopia(false); }} onSent={(q) => { setQuotes((prev) => [q, ...(prev ?? [])]); setEditor(false); setInicial(null); setEsCopia(false); setDetalle({ quote: q, recien: true }); }} />
         </>
       )}
       {detalle && (

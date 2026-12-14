@@ -61,10 +61,31 @@ function partirSeguido(ctx: CanvasRenderingContext2D, texto: string, maxW: numbe
 }
 
 const FUENTE = "Inter, -apple-system, \"Segoe UI\", Roboto, sans-serif";
+const LOGO = 84;
+
+/**
+ * La foto o logo de quien cotiza (14-dic-2026). Pasa por /api/media/canvas, del
+ * mismo origen: assets.contratacr.com no manda CORS y una imagen ajena
+ * bloquearía la exportación. Si no carga en 4 s, la cotización sale sin logo.
+ */
+function cargarLogo(url: string): Promise<HTMLImageElement | null> {
+  return new Promise((resolve) => {
+    const src = /^https:\/\//.test(url) ? `/api/media/canvas?url=${encodeURIComponent(url)}` : url.startsWith("/") ? url : "";
+    if (!src) { resolve(null); return; }
+    const img = new Image();
+    const t = window.setTimeout(() => resolve(null), 4000);
+    img.crossOrigin = "anonymous";
+    img.onload = () => { window.clearTimeout(t); resolve(img.naturalWidth ? img : null); };
+    img.onerror = () => { window.clearTimeout(t); resolve(null); };
+    img.src = src;
+  });
+}
 
 async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigencia: string | null, perfilUrl: string, altoMinimo = 0): Promise<Dibujo | null> {
   const url = perfilUrl;
   const ancho = W - M * 2;
+  const logo = quote.professional_photo ? await cargarLogo(quote.professional_photo) : null;
+  const sangria = logo ? LOGO + 22 : 0;
   // Todo se mide primero con un canvas de trabajo; el alto sale de ahí.
   const medidor = document.createElement("canvas").getContext("2d");
   if (!medidor) return null;
@@ -81,13 +102,13 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
 
   // Alturas de cada bloque, de arriba abajo.
   const altoBanda = 144;
-  const anchoNombreEmisor = quote.client_name ? ancho / 2 - 24 : ancho;
+  const anchoNombreEmisor = (quote.client_name ? ancho / 2 - 24 : ancho) - sangria;
   const nombreVisible = quote.professional_name || proName;
   medidor.font = `800 38px ${FUENTE}`;
   const lineasEmisor = partirLineas(medidor, nombreVisible, anchoNombreEmisor);
   medidor.font = `400 22px ${FUENTE}`;
   const lineasIdentidad: string[] = [];
-  const altoEmisor = Math.max(1, lineasEmisor.length) * 44 + lineasIdentidad.length * 28;
+  const altoEmisor = Math.max(Math.max(1, lineasEmisor.length) * 44 + lineasIdentidad.length * 28, logo ? LOGO + 14 : 0);
   const altoQuien = 60 + Math.max(altoEmisor, 44 + Math.max(0, datosCliente(quote).length * 32 - 10)) + 30;
   const altoTitulo = (lineasTitulo.length ? lineasTitulo.length * 44 + 12 : 0) + (fechaVigencia ? 40 : 0) + (lineasTitulo.length || fechaVigencia ? 30 : 0);
   const altoRenglones = filas.reduce((acc, f) => acc + f.alto, 0) + 20;
@@ -128,7 +149,15 @@ async function dibujar(quote: Quote, proName: string, textos: Textos, fechaVigen
     while (recorte.length > 1 && ctx.measureText(`${recorte}…`).width > anchoNombre) recorte = recorte.slice(0, -1);
     return `${recorte.trimEnd()}…`;
   };
-  ctx.font = `800 38px ${FUENTE}`; ctx.fillStyle = "#162543"; lineasEmisor.forEach((linea, i) => ctx.fillText(linea, M, y + 44 + i * 44));
+  if (logo) {
+    // Recorte cuadrado al centro, con las esquinas redondeadas, como el logo del perfil.
+    const lado = Math.min(logo.naturalWidth, logo.naturalHeight);
+    ctx.save(); roundRect(ctx, M, y + 16, LOGO, LOGO, 18); ctx.clip();
+    ctx.drawImage(logo, (logo.naturalWidth - lado) / 2, (logo.naturalHeight - lado) / 2, lado, lado, M, y + 16, LOGO, LOGO);
+    ctx.restore();
+    ctx.strokeStyle = "#e5eaf0"; ctx.lineWidth = 2; roundRect(ctx, M, y + 16, LOGO, LOGO, 18); ctx.stroke();
+  }
+  ctx.font = `800 38px ${FUENTE}`; ctx.fillStyle = "#162543"; lineasEmisor.forEach((linea, i) => ctx.fillText(linea, M + sangria, y + 44 + i * 44 + (logo && lineasEmisor.length === 1 ? 22 : 0)));
   ctx.font = `400 22px ${FUENTE}`; ctx.fillStyle = "#68778d";
   lineasIdentidad.forEach((linea, i) => ctx.fillText(linea, M, y + altoEmisor - lineasIdentidad.length * 28 + 28 + i * 28));
   if (quote.client_name) {

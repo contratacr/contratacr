@@ -46,7 +46,7 @@ export type BorradorDeCotizacion = {
   taxMode: QuoteTaxMode; notes: string; validDays: number;
 };
 
-export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clientName: clienteConocido, onSent, sinSesion = false, inicial = null, proData, initialProClientId, proRemote=false, restoredQuote=null, onProDraftChange, proNotice, sourceRequestId, sourceManualLeadId, sourceManualLeadRevision, initialClientActionId, initialRequestPending=false, onProCreate, proCreationPending=false }: {
+export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clientName: clienteConocido, onSent, sinSesion = false, inicial = null, proData, initialProClientId, proRemote=false, restoredQuote=null, onProDraftChange, proNotice, sourceRequestId, sourceManualLeadId, sourceManualLeadRevision, initialClientActionId, initialRequestPending=false, onProCreate, proCreationPending=false, guardarLocal }: {
   onProCreate?:(input:DirectProjectQuoteInput)=>Promise<Quote|null>;
   proCreationPending?:boolean;
   sourceRequestId?:string;
@@ -61,6 +61,8 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
   proData?: Business | null;
   proRemote?:boolean;
   open: boolean; onClose: () => void; projectId?: string | null; defaultTitle?: string;
+  /** Clave de localStorage: lo escrito queda como "sin terminar" si se cierra antes de crearla (14-dic-2026). */
+  guardarLocal?: string;
   /** Sin cuenta: al enviar se guarda el borrador y se pide entrar o registrarse. */
   sinSesion?: boolean;
   /** Borrador escrito antes de entrar: el editor se abre lleno. */
@@ -119,6 +121,22 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
     return()=>{unregister();window.removeEventListener('beforeunload',unload);window.removeEventListener(PRO_BEFORE_PATH_CHANGE,before);};
   },[requestBlocked]);
   function closeEditor(){if(requestBlocked){warnRequest();return;}onClose();}
+  // SIN TERMINAR (14-dic-2026): lo que se escribe se guarda en este dispositivo y
+  // la lista ofrece "Continuar". Solo después de tocar algo: abrir el editor
+  // vacío no borra un borrador que ya estaba.
+  const datosLocales=JSON.stringify({cedula,clientName,clientPhone,clientEmail,title,taxMode,notes,validDays,rows:rows.map(({description,quantity,unit_price})=>({description,quantity,unit_price}))});
+  const [datosAlAbrir]=useState(datosLocales);
+  useEffect(()=>{
+    if(!guardarLocal||!open||createdQuote||datosLocales===datosAlAbrir)return;
+    const t=window.setTimeout(()=>{
+      try{
+        const d=JSON.parse(datosLocales) as BorradorDeCotizacion;
+        const tiene=[d.cedula,d.clientName,d.clientPhone,d.clientEmail,d.title,d.notes].some(x=>String(x??'').trim())||d.rows.some(r=>r.description.trim()||r.unit_price.trim());
+        if(tiene)window.localStorage.setItem(guardarLocal,JSON.stringify({datos:d,actualizado:Date.now()}));else window.localStorage.removeItem(guardarLocal);
+      }catch{/* sin almacenamiento */}
+    },500);
+    return()=>window.clearTimeout(t);
+  },[guardarLocal,open,createdQuote,datosLocales,datosAlAbrir]);
 
 
   function chooseCustomer(c:Client|undefined){setProClientId(c?.id||'');setArchivedCustomer(!!c?.archived);setKnownIdentification(c?.identification||'');setCedula(c?.identification||'');setClientName(c?.name.slice(0,80)||'');setClientEmail(c?.email||'');setClientPhone(c?.phone||'');}
@@ -207,6 +225,7 @@ export function QuoteEditorModal({ open, onClose, projectId, defaultTitle, clien
        if(!linked.ok){setError(t("proLinkRetry"));return;}
       }
       borrarBorrador("cotizacion");
+      if(guardarLocal){try{window.localStorage.removeItem(guardarLocal);}catch{/* sin almacenamiento */}}
       deliveryComplete.current=true;onSent(quote);
       setRows([nuevaFila()]); setNotes(""); setTitle(defaultTitle ?? ""); setClientName(""); setClientPhone(""); setClientEmail(""); setCedula("");
     } catch { setError(t("errorTitle")); } finally { submitLock.current=false;setSending(false); }

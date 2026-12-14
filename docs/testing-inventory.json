@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1545,
-    "controls": 7017,
+    "controls": 7019,
     "pages": 160,
     "handlers": 472,
     "components": 838,
@@ -86614,7 +86614,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 232,
+          "line": 251,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{closeEditor}",
@@ -86622,7 +86622,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 235,
+          "line": 254,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void enviar()}",
@@ -86630,7 +86630,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 274,
           "tag": "CatalogSelect",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{chooseCustomer}",
@@ -86638,7 +86638,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 255,
+          "line": 274,
           "tag": "select",
           "label": "{t(\"proSavedCustomer\")}",
           "handler": "{e=>chooseCustomer(proData.clients.find(c=>c.id===e.target.value))}",
@@ -86646,7 +86646,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 257,
+          "line": 276,
           "tag": "input",
           "label": "{t(\"clientNamePlaceholder\")}",
           "handler": "{event=>setClientName(event.target.value.slice(0,80))}",
@@ -86654,7 +86654,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 260,
+          "line": 279,
           "tag": "CedulaInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setCedula}",
@@ -86662,7 +86662,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 263,
+          "line": 282,
           "tag": "PhoneInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setClientPhone}",
@@ -86670,7 +86670,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 264,
+          "line": 283,
           "tag": "input",
           "label": "{t(\"clientEmailPlaceholder\")}",
           "handler": "{event=>setClientEmail(event.target.value.slice(0,120))}",
@@ -86678,7 +86678,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 271,
+          "line": 290,
           "tag": "CedulaInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setCedula}",
@@ -86686,7 +86686,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 277,
+          "line": 296,
           "tag": "input",
           "label": "{t(\"clientNamePlaceholder\")}",
           "handler": "{(e) => {setClientName(e.target.value.slice(0, 80));}}",
@@ -86694,7 +86694,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 279,
+          "line": 298,
           "tag": "PhoneInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setClientPhone}",
@@ -86702,7 +86702,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 282,
+          "line": 301,
           "tag": "input",
           "label": "{t(\"clientEmailPlaceholder\")}",
           "handler": "{(e) => setClientEmail(e.target.value.slice(0, 120))}",
@@ -86710,7 +86710,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 296,
+          "line": 315,
           "tag": "input",
           "label": "{t(\"titlePlaceholder\")}",
           "handler": "{(e) => setTitle(e.target.value)}",
@@ -86718,7 +86718,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 300,
+          "line": 319,
           "tag": "CatalogSelect",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{chooseProduct}",
@@ -86726,7 +86726,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 300,
+          "line": 319,
           "tag": "select",
           "label": "{t(\"proAddInventory\")}",
           "handler": "{e=>{const p=proData.products.find(p=>p.id===e.target.value);if(p){setRows(previous=>{const row={...nuevaFila(),description:p.name.slice(0,140),quantity:'1',unit_price:String(Math.round(p.price*(taxMode==='incluido'?1.13:1)))};return previous.length===1&&!previous[0].description&&!previous[0].unit_price?[row]:[...previous,row];});}}}",
@@ -86734,7 +86734,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 314,
+          "line": 333,
           "tag": "button",
           "label": "{t(\"removeItem\")}",
           "handler": "{() => setRows((prev) => prev.filter((x) => x.id !== r.id))}",
@@ -86742,7 +86742,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 324,
+          "line": 343,
           "tag": "input",
           "label": "{t(\"itemDescription\")}",
           "handler": "{(e) => setRow(r.id, { description: e.target.value })}",
@@ -86750,7 +86750,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 330,
+          "line": 349,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => setRow(r.id, { quantity: e.target.value.replace(/[^\\d.,]/g, \"\").replace(\",\", \".\") })}",
@@ -86758,7 +86758,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 334,
+          "line": 353,
           "tag": "input",
           "label": "\"0\"",
           "handler": "{(e) => setRow(r.id, { unit_price: proForm ? e.target.value.slice(0,32) : e.target.value.replace(/[^\\d]/g, \"\") })}",
@@ -86766,7 +86766,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 346,
+          "line": 365,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setRows((prev) => [...prev, nuevaFila()])}",
@@ -86774,7 +86774,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 356,
+          "line": 375,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setTaxMode(\"incluido\")}",
@@ -86782,7 +86782,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 357,
+          "line": 376,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setTaxMode(\"mas_iva\")}",
@@ -86790,7 +86790,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 358,
+          "line": 377,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setTaxMode(\"exento\")}",
@@ -86798,7 +86798,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 365,
+          "line": 384,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setValidDays(d)}",
@@ -86806,7 +86806,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 374,
+          "line": 393,
           "tag": "textarea",
           "label": "{t(\"notesPlaceholder\")}",
           "handler": "{(e) => setNotes(e.target.value)}",
@@ -86899,7 +86899,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 135,
+          "line": 150,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setEditor(true)}",
@@ -86907,10 +86907,10 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
-          "tag": "Button",
+          "line": 161,
+          "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => setEditor(true)}",
+          "handler": "{descartarPendiente}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
@@ -86918,12 +86918,28 @@
           "line": 162,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => setDetalle({ quote: q, recien: false })}",
+          "handler": "{() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 181,
+          "tag": "Button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => setEditor(true)}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
           "line": 190,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => setDetalle({ quote: q, recien: false })}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 218,
           "tag": "QuoteDetailModal",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -86931,12 +86947,17 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
-      "testIds": [],
+      "testIds": [
+        "cotizacion-sin-terminar",
+        "cotizacion-continuar"
+      ],
       "relatedSpecs": [
         "tests/e2e/cotizaciones.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/herramientas-faciles.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -94548,6 +94569,10 @@
         {
           "line": 123,
           "title": "\"la carta con plantilla abre el editor para escribirla\""
+        },
+        {
+          "line": 142,
+          "title": "\"una cotización sin terminar queda con Continuar y se puede descartar\""
         }
       ]
     },

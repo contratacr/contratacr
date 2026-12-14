@@ -12,6 +12,7 @@ export function clearAccountLocalCache(userId: string) {
     `contratacr_saved_pros_${userId}`,
     `contratacr_saved_pros_synced_${userId}`,
     `contratacr:seen-opportunity-modal:${userId}`,
+    `ccr:cotizacion-borrador:${userId}`,
   ]);
   for (const key of exactKeys) window.localStorage.removeItem(key);
   // Disable/deletion: also drop every Pro draft, retry journal and recovery
