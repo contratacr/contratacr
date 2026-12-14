@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1549,
-    "controls": 7040,
+    "controls": 7042,
     "pages": 160,
     "handlers": 472,
     "components": 842,
@@ -4628,7 +4628,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1847,
+          "line": 1849,
           "tag": "input",
           "label": "\"side-service\"",
           "handler": "{() => setServicioElegido(sv.id)}",
@@ -4636,7 +4636,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1868,
+          "line": 1874,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => { setMotivoReporte(undefined); setReportOpen(true); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 1879,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{trackWeb(\"website\")}",
@@ -4644,7 +4652,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1870,
+          "line": 1881,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => trackInteraction({ type: \"phone_click\", professionalId: professional.id, source: \"profile\", locale })}",
@@ -4652,7 +4660,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1877,
+          "line": 1888,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{trackWeb(k)}",
@@ -4660,23 +4668,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1881,
-          "tag": "a",
+          "line": 1896,
+          "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{(e) => { e.preventDefault(); setActiveTab(\"sobre\"); requestAnimationFrame(() => document.getElementById(\"perfil-sobre\")?.scrollIntoView({ behavior: \"smooth\", block: \"start\" })); }}",
-          "destination": "\"#perfil-sobre\"",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 1884,
-          "tag": "SideSuggest",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => { setMotivoReporte(\"outdated\"); setReportOpen(true); }}",
+          "handler": "{() => { setMotivoReporte(undefined); setReportOpen(true); }}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1950,
+          "line": 1961,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4684,7 +4684,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1956,
+          "line": 1967,
           "tag": "button",
           "label": "{t(\"cerrar\")}",
           "handler": "{() => setOfrecerProyecto(false)}",
@@ -84060,7 +84060,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 80,
+          "line": 85,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -84068,7 +84068,23 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 164,
+          "line": 87,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 171,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{onClick}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 178,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClick}",
@@ -103333,31 +103349,31 @@
           "title": "(page.viewportSize()?.width ?? 1280) < 1024"
         },
         {
-          "line": 115,
-          "title": "`Enter with both fields empty submits all professionals from ${field}`"
+          "line": 117,
+          "title": "`Enter with both fields empty stays on the field from ${field}`"
         },
         {
-          "line": 130,
+          "line": 134,
           "title": "\"a recent service alone focuses location; the second selection submits\""
         },
         {
-          "line": 131,
+          "line": 135,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 145,
+          "line": 149,
           "title": "`replacing the ${changeService ? \"service\" : \"location\"} submits the fresh selection`"
         },
         {
-          "line": 155,
+          "line": 159,
           "title": "\"near me completes the search and a later place selection replaces its coordinates\""
         },
         {
-          "line": 156,
+          "line": 160,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 174,
+          "line": 178,
           "title": "`literal service name leads autocomplete API: ${query}`"
         }
       ]
@@ -104008,43 +104024,43 @@
           "title": "`${path}: check explains identity without opening the card`"
         },
         {
-          "line": 71,
+          "line": 72,
           "title": "`${path}: publication detail keeps the owner's check beside the name`"
         },
         {
-          "line": 127,
+          "line": 128,
           "title": "\"the professional profile keeps only the interactive check beside its name\""
         },
         {
-          "line": 142,
+          "line": 143,
           "title": "\"registration explains the badge and opens the shared explanation\""
         },
         {
-          "line": 153,
+          "line": 154,
           "title": "\"dashboard name keeps only an interactive identity check\""
         },
         {
-          "line": 154,
+          "line": 155,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 189,
+          "line": 192,
           "title": "\"the badge explanation is translated into English\""
         },
         {
-          "line": 197,
+          "line": 200,
           "title": "\"native phone shell keeps the explanation above its navigation\""
         },
         {
-          "line": 225,
+          "line": 228,
           "title": "\"verification shows only the identification check and its explanation\""
         },
         {
-          "line": 226,
+          "line": 229,
           "title": "!(process.env.NEXT_PUBLIC_SUPABASE_URL ?? \"\").includes(\"oqheayqqprpciqdvdaqo\") || !process.env.SUPABASE_SERVICE_ROLE_KEY"
         },
         {
-          "line": 269,
+          "line": 272,
           "title": "\"official identification and public cards preserve full names and bind the badge to the final word\""
         }
       ]
