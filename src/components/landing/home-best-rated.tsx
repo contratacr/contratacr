@@ -68,8 +68,8 @@ const loadBestRated = cleanCache(
 );
 
 /**
- * Directory on only: replaces the brands strip under the hero. An auto-scrolling row (CSS only, see .best-rated-*) of the
- * best-rated professionals and businesses, real photos only. Pauses on hover/touch; with reduced motion it is a plain
+ * Directory on only: replaces the brands strip under the hero. A slowly drifting row (ScrollRow drift) of the best-rated
+ * professionals and businesses, real photos only. Pauses on hover/touch/focus; with reduced motion it is a plain
  * scrollable row.
  */
 const lastGood = new Map<string, Item[]>();
@@ -82,14 +82,14 @@ export async function HomeBestRated() {
   const items = await loadBestRated(locale).then((list) => { lastGood.set(locale, list); return list; }).catch(() => lastGood.get(locale) ?? ([] as Item[]));
   if (items.length < 4) return null;
   const tRow = await getTranslations("landing.topRated");
-  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-14: it also steps one card by itself every 4.5 s (never a continuous belt), pausing on any touch/hover/focus.
+  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-14 (later): no card-by-card jumps; a slow continuous drift that loops (cards rendered twice, the copy hidden from screen readers and tab order, gone with reduced motion), see ScrollRow drift.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <ScrollRow center autoplay={4500} title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
-        {items.map((i, n) => (
-          <li key={i.key} className="w-[72%] max-w-[260px] shrink-0 snap-start">
+      <ScrollRow center drift title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+        {[0, 1].flatMap((copy) => items.map((i, n) => (
+          <li key={`${i.key}:${copy}`} {...(copy ? { "aria-hidden": true, "data-drift-copy": "" } : {})} className={`w-[72%] max-w-[260px] shrink-0 snap-start${copy ? " motion-reduce:hidden" : ""}`}>
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
-            <Link href={i.href} prefetch={false} data-home-best-rated-item
+            <Link href={i.href} prefetch={false} tabIndex={copy ? -1 : undefined} data-home-best-rated-item={copy ? undefined : ""}
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
               <span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
@@ -105,7 +105,7 @@ export async function HomeBestRated() {
               </span>
             </Link>
           </li>
-        ))}
+        )))}
       </ScrollRow>
     </section>
   );

@@ -2316,3 +2316,11 @@ Recordatorios de citas con envío (2026-12-14, migración 772, Pro «Citas»):
 - [ ] El grupo de categorías antes «Empresas» ahora es «Servicios para negocios» (igual que en el directorio); revisar que el chip o la fila no se corte.
 - [ ] Se dejó «empresa» a propósito en: el currículum y las cartas (empresa = empleador), textos legales (términos, privacidad, representación de persona jurídica, cédula jurídica, contratos y firma electrónica), nombres de terceros (cuenta de Empresa de Instagram, «Empresa QuickBooks», INCAE) y nombres de categorías con «empresarial».
 
+
+«Los mejor calificados» en la portada: desplazamiento continuo (2026-12-14):
+- [ ] La fila avanza sola, despacio y sin saltos (unos 28 px por segundo), y al llegar al final sigue sin corte visible (vuelve a empezar). Ya no hay puntos debajo.
+- [ ] Se detiene con el mouse encima, al tocar o mantener el dedo y con una tarjeta enfocada; unos 3 s después de soltar sigue sola.
+- [ ] Si usted desliza la fila, la mueve con el trackpad o toca una flecha, ya no se mueve sola en esa visita; la fila vuelve a detenerse tarjeta por tarjeta al deslizar.
+- [ ] Con «Reducir movimiento» activado en el sistema, no se mueve nada y cada tarjeta aparece una sola vez.
+- [ ] Con lector de pantalla o con Tab, cada tarjeta se lee/enfoca una sola vez (la copia para el ciclo está oculta). Las tarjetas de la copia sí abren el perfil al tocarlas.
+- [ ] Primera carga igual que antes: sin salto de diseño, sin parpadeo, sin desplazamiento horizontal de la página. Otras filas (similares, negocios cerca) no cambian.
