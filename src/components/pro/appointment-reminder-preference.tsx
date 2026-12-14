@@ -70,7 +70,7 @@ function PersonalReminder({accountId}:{accountId:string}){
  return <details data-appointment-reminder-preference className="mt-5 rounded-2xl border border-[#d7e1ea] p-4">
   <summary className="min-h-11 cursor-pointer font-semibold">{t('Recordatorios','Reminders')}{state&&!state.available&&!state.enabled?t(' · Próximamente',' · Coming soon'):''}</summary>
   {!state&&!error&&<PanelListSkeleton compacto rows={3} />}
-  {state&&!state.available&&!state.enabled?<p className="text-sm text-[#52627a]">{t('Los recordatorios todavía no están disponibles para esta cuenta.','Reminders are not yet available for this account.')}</p>:state&&<>
+  {state&&!state.available&&!state.enabled?<p className="text-sm text-[#52627a]">{t('Los recordatorios de citas estarán disponibles pronto.','Appointment reminders will be available soon.')}</p>:state&&<>
    <FilaInterruptor estirar className="w-full" titulo={t('Recordarme mis citas','Remind me about my appointments')} etiqueta={t('Recordarme mis citas','Remind me about my appointments')} ayuda={state.available?t('Aviso dentro de ContrataCR, 24 horas antes.','In-app reminder 24 hours before.'):t('Los recordatorios no están disponibles ahora. Puede desactivar su preferencia.','Reminders are currently unavailable. You can turn off your preference.')} checked={state.enabled} disabled={busy||uncertain||storageBlocked} onChange={()=>void save()}/>
   </>}
   {notice&&<p role="status" className="mt-2 text-sm">{notice}</p>}

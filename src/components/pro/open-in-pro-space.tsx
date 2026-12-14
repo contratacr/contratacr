@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { PanelListSkeleton } from "@/components/ui/content-loading";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
@@ -25,6 +25,9 @@ const noSubscription = () => () => {};
 export function OpenInProSpace({ auto = true }: { auto?: boolean }) {
   const locale = useLocale();
   const t = useTranslations("proSplit");
+  // The button is only a fallback: while the automatic jump runs, show just the loading skeleton (owner 2026-12-14).
+  const [late, setLate] = useState(false);
+  useEffect(() => { if (!auto) return; const timer = setTimeout(() => setLate(true), 4000); return () => clearTimeout(timer); }, [auto]);
   useEffect(() => {
     // Replace, not push (2026-12-12): /dashboard/pro is Mi panel itself now, so «←» must not come back here and loop.
     if (auto) window.location.replace(proSpaceHref(locale, window.location.search));
@@ -34,7 +37,7 @@ export function OpenInProSpace({ auto = true }: { auto?: boolean }) {
   return (
     <div data-open-in-pro-space className="space-y-3">
       {auto && <PanelListSkeleton compacto rows={3} />}
-      <a href={href} className="inline-flex min-h-11 items-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#006f93] hover:bg-[#f3f8fb]">{t("open")}</a>
+      {(!auto || late) && <a href={href} className="inline-flex min-h-11 items-center rounded-full border border-[#d7e1ea] bg-white px-4 text-sm font-bold text-[#006f93] hover:bg-[#f3f8fb]">{t("open")}</a>}
     </div>
   );
 }

@@ -2230,3 +2230,4 @@ Negocio: confirmaciones, campos numéricos y hub (2026-12-14, segunda tanda):
 - [ ] Subcontratistas del proyecto: sin proveedores, el aviso trae el botón «Abrir Proveedores» (Negocio › Proveedores). Los vacíos dicen «El proyecto no tiene tareas/archivos».
 - [ ] Tareas: si no cargan los filtros de proyecto y responsable, sale el aviso con «Reintentar» (antes los selectores quedaban vacíos sin explicación). Un filtro de proyecto desde un enlace muestra «Proyecto seleccionado» mientras carga (antes mostraba el identificador).
 - [ ] Mensajes de permisos del servidor dicen «negocio» («Su rol en este negocio no permite este cambio.»), también en inglés.
+- «Administrar mi negocio» en test: mientras salta al espacio Pro se ve solo el esqueleto de carga; el botón «Abrir en el espacio Pro» queda de respaldo y sale solo si pasan 4 s. Citas > Recordatorios dice «Los recordatorios de citas estarán disponibles pronto.» (2026-12-14).
