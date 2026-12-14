@@ -2186,3 +2186,4 @@ Administrar mi negocio: Proyectos, Tareas, Archivos, Horas, Equipo, Solicitudes,
 - [ ] Plan de pagos: «Fecha clave» y «Tarea» explican que el proyecto no tiene fechas clave o tareas cuando la lista está vacía.
 - [ ] Menú del proyecto: «Estado personalizado» explica cómo crear el primer estado cuando no hay ninguno.
 - [ ] Todo el texto de estas secciones dice «negocio» (nunca «empresa») y las rutas se llaman «Negocio ›» (por ejemplo Negocio › Proveedores, Negocio › Categorías).
+- [ ] Selector de opciones con búsqueda (PagedSelect: «Cotización aceptada», proveedor, cliente, producto): ya no queda deshabilitado mientras carga (la primera opción dice «Cargando opciones…»); si el cliente no tiene cotizaciones aceptadas el texto de abajo lo explica en vez de «no hay opciones». Abrir y elegir con el dedo y con el mouse.
