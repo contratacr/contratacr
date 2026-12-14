@@ -2179,3 +2179,10 @@ Negocio, inventario, menú y reservas (2026-12-14):
 - [ ] Reservas de mesa: el pie dice «Sin depósitos ni pagos…» y no menciona «versión local»; sin modo de prueba pide avisar por WhatsApp o llamada.
 - [ ] No aparece la palabra «empresa» en menú, edición de Pro, accesos a carpetas ni credenciales de facturación electrónica: dice «negocio».
 - Portada (hero): ahora empieza por un servicio y alterna servicio / negocio. Los servicios son los 5 con más profesionales en producción hoy (electricidad 65, construcción 47, remodelación 42, redes e internet 31, cámaras de seguridad 26); aire acondicionado queda fuera por su foto. Cada lámina dura 2.2 s (antes 3 s). Verificar: la primera lámina es Electricistas, la segunda Restaurantes, y así sucesivamente (2026-12-14).
+Administrar mi negocio: Proyectos, Tareas, Archivos, Horas, Equipo, Solicitudes, Avisos, Edición (2026-12-14):
+- [ ] En el celular (390 px) dentro de Mi panel, estas secciones se ven igual que en el espacio Pro: filas planas con divisor, tablas apiladas (permisos de roles, plantillas de plazos, tableros) y nada se desliza de lado. Antes ese diseño solo se aplicaba fuera de Mi panel. Mi panel conserva su encabezado y su barra inferior.
+- [ ] Contrato nuevo o editado: si el proyecto no tiene cotizaciones vinculadas, bajo «Cotización» aparece la explicación de cómo vincular una (antes solo salía «Sin cotización» y parecía que el selector no hacía nada).
+- [ ] Selecciones: el campo «Monto previsto vinculado» explica que no hay montos previstos cuando la lista está vacía.
+- [ ] Plan de pagos: «Fecha clave» y «Tarea» explican que el proyecto no tiene fechas clave o tareas cuando la lista está vacía.
+- [ ] Menú del proyecto: «Estado personalizado» explica cómo crear el primer estado cuando no hay ninguno.
+- [ ] Todo el texto de estas secciones dice «negocio» (nunca «empresa») y las rutas se llaman «Negocio ›» (por ejemplo Negocio › Proveedores, Negocio › Categorías).

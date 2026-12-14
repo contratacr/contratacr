@@ -57,7 +57,7 @@ export function ProjectMenu({workId,disabled}:{workId:string;disabled?:boolean})
  const off=disabled||busy;
  return <div data-project-menu className="space-y-2">
   <label className="block text-sm font-semibold">{t('Estado personalizado','Custom status')}
-   <select data-project-status value={state.statusId??''} disabled={off} onChange={e=>void setStatus(e.target.value)} className={box+' mt-1'}><option value="">{t('Sin estado personalizado','No custom status')}</option>{state.statuses.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
+   <select data-project-status value={state.statusId??''} disabled={off} onChange={e=>void setStatus(e.target.value)} className={box+' mt-1'}><option value="">{t('Sin estado personalizado','No custom status')}</option>{state.statuses.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>{!state.statuses.length&&<span data-project-status-empty className="mt-1 block text-xs font-normal text-[#52627a]">{t('Todavía no hay estados personalizados. Cree el primero con «Administrar estados».','There are no custom statuses yet. Create the first one with «Manage status».')}</span>}</label>
   <div className="flex flex-wrap gap-2">
    <Button type="button" variant="outline" className="min-h-11" data-project-pin aria-pressed={state.pinned} disabled={off} onClick={()=>void pin()}>{state.pinned?t('Desfijar proyecto','Unpin project'):t('Fijar proyecto','Pin project')}</Button>
    <Button type="button" variant="outline" className="min-h-11" data-project-status-manage disabled={off} onClick={()=>open('status')}>{t('Administrar estados','Manage status')}</Button>
