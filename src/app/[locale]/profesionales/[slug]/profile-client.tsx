@@ -1,5 +1,5 @@
 "use client";
-import { getCantonById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
+import { getCantonById, getProvinceById, getProvinceBySlugOrId } from "@/lib/data/cr-geography";
 import { ContactButton } from "@/components/professionals/contact-button";
 import { DirectChatLauncher } from "@/components/professionals/direct-chat-launcher";
 import { useSiteFeatures } from "@/components/site-features";
@@ -8,7 +8,7 @@ import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
 import { WorkplaceDirections, WorkplaceDirectionsButton, WorkplaceQuickDirections } from "@/components/professionals/workplace-directions";
 import { ContactRows, InfoRowBody, INFO_LIST, INFO_ROW, MapAppButtons, PROFILE_BLOCKS, PROFILE_H2, PROFILE_HEADER_FLAT, PROFILE_NAME_PHONE, PROFILE_SECTIONS, PROFILE_SIMILAR_BAND, PROFILE_TEXT, ProfileMetaLine, ProfileQuickActions, ProfileRatingLine, ProfileRatingValue, QUICK_ACTION, profileHeaderSpacing, shortUrl } from "@/components/profile-page/profile-layout";
 import { readableText } from "@/lib/readable-text";
-import { coversArea, directionsUrl, publicWorkplaces, wazeUrl } from "@/lib/public-workplaces";
+import { coverageKey, coversArea, directionsUrl, publicWorkplaces, serviceAreaSentence, wazeUrl, type ServiceAreaName } from "@/lib/public-workplaces";
 import { serviceModalities } from "@/components/professionals/service-modalities";
 import type { CoverageArea } from "@/lib/public-workplaces";
 
@@ -34,7 +34,7 @@ import {
   X, Ban, Phone,
   ExternalLink,
 } from "lucide-react";
-import { SIDE_ROW, SIDE_ROW_REVERSED, SIDE_TITLE, SideCard, SideCards, SideList, SideRowBody, SideSuggest } from "@/components/profile-page/side-cards";
+import { SIDE_ROW, SIDE_ROW_REVERSED, SIDE_TITLE, SideCard, SideCards, SideList, SideRowBody } from "@/components/profile-page/side-cards";
 import { CARD_HIDDEN_WITH_COVER, CoverHero, DesktopCover } from "@/components/profile-page/cover-hero";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
@@ -50,7 +50,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog";
 import { getInitials, proDisplayName, cn } from "@/lib/utils";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
-import { DirectionsIcon } from "@/components/icons/directions-icon";
+import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { anyVideoConsultCategory, getCategoryLabel, esServicioDelCatalogo } from "@/lib/data/categories";
 import { casoProfession } from "@/lib/services";
@@ -1830,7 +1830,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             <aside className="order-2 hidden w-[380px] shrink-0 lg:block">
               {yelpOn ? (
                 // Computers (owner 2026-12-14, Yelp): TWO stacked cards. 1) title + «Solicitar cotización». 2) the contact
-                // rows (website, phone written out, WhatsApp, networks, Cómo llegar) and «Reportar un problema».
+                // rows (website, phone and WhatsApp written out, networks, «Zona de servicio» as plain text, «Cómo llegar» only
+                // with a fixed place). A professional manages their own profile, so no «Sugerir un cambio» (that is for
+                // directory businesses): only a discreet «Reportar este perfil» link under the card.
                 <SideCards data-profile-side-card>
                   <SideCard data-profile-side-request>
                     <div className="flex items-center justify-between gap-3">
@@ -1858,11 +1860,20 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     const sitio = redesDelProfesional.find((x) => x.k === "website");
                     const redes = redesDelProfesional.filter((x) => x.k !== "website");
                     const lugares = publicWorkplaces(professional.workplaces);
-                    const hayZonas = Array.isArray(professional.workplaces) && professional.workplaces.length > 0;
-                    const hayFilas = !!sitio || !!telefono || puedeLlamar || tieneWhatsapp || redes.length > 0 || lugares.length > 0 || hayZonas;
-                    if (!hayFilas && isOwn) return null;
+                    // Home-visit areas named by canton (province only for a whole province), never a route.
+                    const zonas = Array.from(new Map((((professional.workplaces as CoverageArea[] | undefined) ?? []).filter(coversArea)).map((w): [string, ServiceAreaName] => [coverageKey(w),
+                      w.level === "country" ? { level: "country", name: "" }
+                      : w.level === "provincia" ? { level: "provincia", name: (w.provinciaId && getProvinceById(w.provinciaId)?.name) || "" }
+                      : { level: "canton", name: (w.cantonId && getCantonById(w.cantonId)?.name) || "" }])).values()).filter((a) => a.level === "country" || a.name);
+                    const zonaDeServicio = serviceAreaSentence(zonas.length ? zonas : !professional.workplaces?.length && professional.cantonName ? [{ level: "canton", name: professional.cantonName }] : [], enLocale);
+                    const waDigits = (professional.whatsapp ?? "").replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
+                    // Same gating as the phone: the number is written out only when the professional made it public (telefono,
+                    // accepts calls); otherwise the row still reads «WhatsApp», never an icon alone. No valid number, no row.
+                    const waTexto = /^\d{8}$/.test(waDigits) ? (telefono ? `+506 ${waDigits.slice(0, 4)} ${waDigits.slice(4)}` : "WhatsApp") : null;
+                    const hayFilas = !!sitio || !!telefono || puedeLlamar || !!waTexto || redes.length > 0 || lugares.length > 0 || !!zonaDeServicio;
+                    if (!hayFilas) return isOwn ? null : <button type="button" data-profile-side-report onClick={() => { setMotivoReporte(undefined); setReportOpen(true); }} className="self-center px-2 py-1 text-[13px] font-medium text-[#68778d] underline-offset-2 hover:text-[#162543] hover:underline">{enLocale ? "Report this profile" : "Reportar este perfil"}</button>;
                     const trackWeb = (k: string) => () => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } });
-                    return (
+                    return (<>
                       <SideCard data-profile-side-info>
                         <SideList>
                           {sitio && <li data-profile-side-website><a href={sitio.href as string} target="_blank" rel="noopener noreferrer" className={SIDE_ROW} onClick={trackWeb("website")}>
@@ -1872,18 +1883,18 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                           : puedeLlamar && <li data-profile-contact-call data-profile-number-masked className={cn(SIDE_ROW, "hover:!text-inherit")}>
                             <SideRowBody big text="+506 •••• ••••" icon={<Phone />} />
                             <ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Show number" : "Ver número"} showIcon={false} className="order-first min-h-11 shrink-0 rounded-full border border-[#c9d5e1] bg-white px-4 text-[14px] font-bold text-[#007fae] hover:bg-[#f6f9fb]" /></li>}
-                          {tieneWhatsapp && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={SIDE_ROW_REVERSED} /></li>}
+                          {waTexto && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={SIDE_ROW_REVERSED} rowContent={<SideRowBody text={waTexto} sub={telefono ? "WhatsApp" : enLocale ? "Message on WhatsApp" : "Escríbale por WhatsApp"} icon={<WhatsAppLogo className="h-5 w-5" />} />} /></li>}
                           {redes.map(({ k, href, Icon }) => (
                             <li key={k}><a href={href as string} target="_blank" rel="noopener noreferrer" data-pro-chip={k} className={SIDE_ROW} onClick={trackWeb(k)}>
                               <SideRowBody text={({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k} icon={<Icon />} /></a></li>
                           ))}
-                          {lugares.length > 0 ? <li data-profile-side-directions><WorkplaceDirectionsButton places={professional.workplaces} english={enLocale} showAddress className={SIDE_ROW_REVERSED} /></li>
-                          : hayZonas && <li data-profile-side-zones><a href="#perfil-sobre" className={SIDE_ROW} onClick={(e) => { e.preventDefault(); setActiveTab("sobre"); requestAnimationFrame(() => document.getElementById("perfil-sobre")?.scrollIntoView({ behavior: "smooth", block: "start" })); }}>
-                            <SideRowBody tone="link" text={enLocale ? "View service area" : "Ver zona de servicio"} icon={<DirectionsIcon />} /></a></li>}
+                          {zonaDeServicio && <li data-profile-side-zones className={cn(SIDE_ROW, "hover:!text-inherit")}>
+                            <SideRowBody text={enLocale ? "Service area" : "Zona de servicio"} sub={zonaDeServicio} icon={<MapPin />} /></li>}
+                          {lugares.length > 0 && <li data-profile-side-directions><WorkplaceDirectionsButton places={professional.workplaces} english={enLocale} showAddress className={SIDE_ROW_REVERSED} /></li>}
                         </SideList>
-                        {!isOwn && <SideSuggest data-profile-side-suggest label={enLocale ? "Suggest an edit" : "Sugerir un cambio"} onClick={() => { setMotivoReporte("outdated"); setReportOpen(true); }} />}
                       </SideCard>
-                    );
+                      {!isOwn && <button type="button" data-profile-side-report onClick={() => { setMotivoReporte(undefined); setReportOpen(true); }} className="self-center px-2 py-1 text-[13px] font-medium text-[#68778d] underline-offset-2 hover:text-[#162543] hover:underline">{enLocale ? "Report this profile" : "Reportar este perfil"}</button>}
+                    </>);
                   })()}
                 </SideCards>
               ) : (

@@ -40,3 +40,22 @@ export function coverageKey(w: CoverageArea): string {
   const level = w.level === 'country' ? 'country' : w.level === 'provincia' ? 'provincia' : 'canton';
   return level === 'country' ? 'country' : level === 'provincia' ? `provincia:${w.provinciaId ?? ''}` : `canton:${w.cantonId ?? ''}`;
 }
+
+/**
+ * «Zona de servicio» of the computer side card (owner 2026-12-14): one plain sentence, never a link or a route.
+ * Cantons only → «Atiende en Escazú, Santa Ana y alrededores»; the whole country wins over everything else.
+ */
+export type ServiceAreaName = { level: 'country' | 'provincia' | 'canton'; name: string };
+export function serviceAreaSentence(areas: ServiceAreaName[], english = false): string | null {
+  if (!areas.length) return null;
+  if (areas.some(a => a.level === 'country')) return english ? 'Serves all of Costa Rica' : 'Atiende en todo Costa Rica';
+  const names = Array.from(new Set(areas.map(a => a.level === 'provincia'
+    ? (english ? `all of ${a.name} province` : `toda la provincia de ${a.name}`)
+    : a.name).filter(Boolean)));
+  if (!names.length) return null;
+  const and = english ? 'and' : 'y';
+  const list = (xs: string[]) => xs.length > 1 ? `${xs.slice(0, -1).join(', ')} ${and} ${xs[xs.length - 1]}` : xs[0]!;
+  const onlyCantons = areas.every(a => a.level === 'canton');
+  const body = onlyCantons ? `${names.join(', ')} ${english ? 'and nearby areas' : 'y alrededores'}` : list(names);
+  return english ? `Serves ${body}` : `Atiende en ${body}`;
+}

@@ -2287,3 +2287,10 @@ Datos de ejemplo «ContrataCR» en una cuenta real (2026-12-14, solo test; workf
 - [ ] La contraseña, el perfil público y los datos propios de la cuenta no cambian (marca de documentos, sitio web, reglas de seguimiento, horario y avisos personales se respetan si ya existían).
 - [ ] target-remove borra solo lo creado por target; lo que la cuenta tenía antes sigue igual. Repetir target después de una sincronización de producción a test.
 - Interno: `scripts/pro/demo/target.test.mjs` importa `./lib.mjs?=demo` (antes `?demo`): el chequeo de codificación de textos tomaba `s?d` por una tilde dañada y detenía la compilación.
+
+## 2026-12-14 · Tarjetas laterales (computadora): profesional vs negocio
+
+- [ ] Perfil de profesional, tarjeta de contacto: sitio web, teléfono escrito (o «+506 •••• ••••» con «Ver número»), WhatsApp con el número escrito si el teléfono es público (si no, «WhatsApp» con «Escríbale por WhatsApp» debajo); nunca una fila con solo el ícono. Sin número válido de WhatsApp no hay fila.
+- [ ] Profesional: «Zona de servicio» es texto, sin enlace ni ícono de ruta («Atiende en Escazú, Santa Ana y alrededores», «Atiende en todo Costa Rica»). «Cómo llegar» con la dirección solo si tiene local que recibe clientes (puede salir junto con la zona).
+- [ ] Profesional: ya NO aparece «Sugerir un cambio»; debajo de la tarjeta, enlace discreto «Reportar este perfil» que abre el formulario de reporte (no aparece en el perfil propio).
+- [ ] Negocio (directorio): sin cambios: sitio web, teléfono, WhatsApp, redes, «Cómo llegar» con la dirección e ícono de ruta, y «Sugerir un cambio».

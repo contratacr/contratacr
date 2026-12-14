@@ -1,7 +1,7 @@
 "use client";
 
 import { useAppDialog } from "@/hooks/use-app-dialog";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { useLocale, useTranslations } from "next-intl";
@@ -36,6 +36,11 @@ type DirectChatLauncherProps = {
   /** La publicación desde la que se escribe: puede tener su propio WhatsApp. */
   jobId?: string;
   offerId?: string;
+  /** Draws the button as a plain row with this content (computer side card): no green pill and no global
+   *  .ccr-boton-whatsapp, whose white !important text made the row look empty on a white card (owner 2026-12-14).
+   *  `className` stays the row class the in-app chat (MessageLauncher) also gets; the content brings its own icon on the
+   *  right, so a reversed row is put back in reading order. */
+  rowContent?: ReactNode;
 };
 
 export function DirectChatLauncher({
@@ -57,6 +62,7 @@ export function DirectChatLauncher({
   jobId,
   offerId,
   contextKind,
+  rowContent,
 }: DirectChatLauncherProps) {
   const locale = useLocale();
   const t = useTranslations("schedule");
@@ -76,6 +82,7 @@ export function DirectChatLauncher({
   // Web y app usan la misma conversación cuando el destinatario recibe mensajes.
   const conApp = useProfesionalConApp(professionalId, true);
   if (professionalId && conApp === null) {
+    if (rowContent) return <button type="button" disabled aria-busy="true" data-contact-pending className={cn(className, "flex-row")}>{rowContent}</button>;
     return (
       <button type="button" disabled aria-busy="true" data-contact-pending
         className={cn(buttonVariants({ variant: "outline", size: "md" }), "gap-1.5", className || "w-full rounded-full py-2.5 text-[13px] font-semibold")}
@@ -159,6 +166,13 @@ export function DirectChatLauncher({
     void openChat();
   }
 
+  if (rowContent) return (
+    <>
+    <button type="button" onClick={onClick} disabled={loading} aria-busy={loading} className={cn(className, "flex-row disabled:opacity-60")}>{rowContent}</button>
+    {modals}
+    {dialogNode}
+    </>
+  );
   return (
     <>
     <button

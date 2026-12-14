@@ -41,3 +41,11 @@ test('coverage areas: canton, province and country count; sites that do not trav
  assert.equal(coverageKey({...location,cantonId:'al-at'}),coverageKey({level:'canton',cantonId:'al-at',homeService:true}));
  assert.notEqual(coverageKey({level:'provincia',provinciaId:'al'}),coverageKey({level:'provincia',provinciaId:'he'}));
 });
+test('service area sentence: plain text, cantons «y alrededores», country wins',async()=>{
+ const { serviceAreaSentence } = await import('data:text/javascript;base64,'+Buffer.from(code).toString('base64'));
+ assert.equal(serviceAreaSentence([]),null);
+ assert.equal(serviceAreaSentence([{level:'canton',name:'Escazú'},{level:'canton',name:'Santa Ana'}]),'Atiende en Escazú, Santa Ana y alrededores');
+ assert.equal(serviceAreaSentence([{level:'canton',name:'Escazú'},{level:'country',name:''}]),'Atiende en todo Costa Rica');
+ assert.equal(serviceAreaSentence([{level:'provincia',name:'Heredia'},{level:'canton',name:'Escazú'}]),'Atiende en toda la provincia de Heredia y Escazú');
+ assert.equal(serviceAreaSentence([{level:'canton',name:'Escazú'}],true),'Serves Escazú and nearby areas');
+});
