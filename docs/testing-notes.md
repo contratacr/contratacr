@@ -2121,13 +2121,10 @@ Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorr
 - [ ] `/dashboard/cotizaciones` (cotizaciones recibidas): al abrir sale el esqueleto y luego la lista o "Todavía no hay cotizaciones compartidas."; ya no aparece un botón "Reintentar" un instante antes de cargar.
 - Specs: `tests/e2e/cv-y-cotizaciones-sin-basura.spec.ts` ("volver a la lista y abrir uno nuevo sin escribir no sube nada"), `tests/e2e/cv-editor-navegacion.spec.ts` (se escribe un título antes de volver).
 
-## 2026-12-14 · Herramientas más fáciles: "Mis documentos", empezar por preguntas y foto del CV
+## 2026-12-14 · Herramientas más fáciles: empezar por preguntas y foto del CV
 
 Herramientas (con Pro encendido y apagado):
-- [ ] Al entrar a Herramientas sale "Mis documentos" con todo lo creado (currículums, cartas y, si es profesional, cotizaciones), del más reciente al más viejo; máximo 5 y "Ver todos (N)". Con más de un tipo aparecen los filtros Todos / Currículums / Cartas / Cotizaciones.
-- [ ] Sin documentos: el texto "Aquí verá sus currículums…" (cliente sin cotizaciones). Mientras carga, dos filas esqueleto; nunca "Aquí verá…" antes de tiempo.
-- [ ] Tocar un currículum o carta abre ese documento en el editor; tocar una cotización abre su detalle.
-- [ ] Un documento guardado solo en la cuenta (otro dispositivo) también aparece y se abre.
+- [ ] Herramientas ya NO tiene «Mis documentos» (decisión del dueño 2026-12-14: cada documento se ve en su propia sección: Cotizaciones, Currículum, Carta). Solo la lista de herramientas.
 
 Currículum y carta:
 - [ ] Sin documentos ya NO se abre el editor solo: sale "¿Cómo quiere empezar?". "Nuevo currículum" / "Nueva carta" llevan a la misma pantalla, con "Cancelar" para volver a la lista (y el "←" del teléfono también vuelve).

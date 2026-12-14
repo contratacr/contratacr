@@ -1,7 +1,6 @@
 "use client";
 import { ChevronRight } from "lucide-react";
 import { useLocale } from "next-intl";
-import { MisDocumentos } from "./mis-documentos";
 
 type Destino = "quotes" | "cv" | "carta";
 
@@ -20,7 +19,6 @@ export function Herramientas({ esProfesional, alAbrir }: { esProfesional: boolea
   const idioma = useLocale() === "en" ? "en" : "es";
   return (
     <div className="space-y-6">
-    <MisDocumentos esProfesional={esProfesional} alAbrir={alAbrir} />
     <div
       data-testid="herramientas"
       className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_10px_28px_-24px_rgba(15,23,42,0.65)] max-sm:flex max-sm:flex-col max-sm:gap-2.5 max-sm:overflow-visible max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none"

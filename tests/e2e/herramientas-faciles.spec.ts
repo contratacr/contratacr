@@ -7,7 +7,6 @@ import { canRunSeededRegression, E2E_USERS } from "./seed";
  *  - «¿Cómo quiere empezar?» en vez de abrir el editor completo.
  *  - El currículum por preguntas, una por pantalla, termina en «Revisar y descargar».
  *  - Salir de las preguntas no guarda nada.
- *  - «Mis documentos» en Herramientas muestra lo creado y lo abre de un toque.
  *  - La carta con plantilla abre el editor para escribirla a mano.
  * Lo que crea, lo borra.
  */
@@ -62,7 +61,7 @@ test.describe("@seeded herramientas más fáciles", () => {
     expect(subidas, "salir sin terminar no sube documentos").toEqual([]);
   });
 
-  test("el currículum por preguntas termina listo para descargar y sale en Mis documentos", async ({ page }) => {
+  test("el currículum por preguntas termina listo para descargar", async ({ page }) => {
     await loginAs(page, PRO.email, PRO.password);
     await sinDocumentosLocales(page);
     await alEmpezar(page, "cv");
@@ -108,15 +107,9 @@ test.describe("@seeded herramientas más fáciles", () => {
     await expect(page.getByTestId("cv-builder")).toBeVisible();
     await expect(page.getByTestId("cv-paso-revisar")).toBeVisible();
 
-    // En Herramientas sale en «Mis documentos» y se abre de un toque.
+    // El currículum se encuentra en su propia sección (Herramientas ya no tiene «Mis documentos»).
     await page.waitForTimeout(2_000);
-    await gotoOK(page, "/dashboard/profesional?tab=tools");
-    const fila = page.getByTestId("mis-documentos-fila").filter({ hasText: "Cajera de prueba fácil" });
-    await expect(fila.first()).toBeVisible({ timeout: 20_000 });
-    await fila.first().click();
-    await expect(page).toHaveURL(/tab=cv/);
-    await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByLabel("Título profesional")).toHaveValue("Cajera de prueba fácil");
+    await gotoOK(page, "/dashboard/profesional?tab=cv");
     await borrarPorTitulo(page, "Cajera de prueba fácil");
   });
 

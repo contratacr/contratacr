@@ -96,7 +96,7 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
   // eslint-disable-next-line react-hooks/set-state-in-effect, react-hooks/exhaustive-deps -- se lee al entrar y al cerrar el editor
   useEffect(() => { if (!editor) leerPendiente(); }, [editor, claveLocal]);
   const descartarPendiente = () => { try { if (claveLocal) window.localStorage.removeItem(claveLocal); } catch { /* sin almacenamiento */ } setPendiente(null); };
-  // Tocada en «Mis documentos» de Herramientas (14-dic-2026): se abre directo.
+  // Abrir un documento por su id guardado (14-dic-2026).
   useEffect(() => {
     if (!quotes) return;
     let id: string | null = null;
