@@ -2,6 +2,7 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
+import {Skeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {clientProjectPath,type ClientProjectLink,type ProjectLinkConsent} from '@/lib/pro/work-client-invitations';
 
@@ -33,10 +34,11 @@ export function ProjectLinkConsentPanel({publicationId}:{publicationId:string}){
 }
 /** Customer panel ("Mis proyectos"): jobs this account follows with a professional. */
 export function ClientProjectLinks({onCount}:{onCount?:(count:number)=>void}={}){
- const en=useLocale()==='en',locale=en?'en':'es',{user}=useAuth();const [items,setItems]=useState<ClientProjectLink[]|null>(null);
- useEffect(()=>{if(!user)return;let alive=true;fetch(api,{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}}).then(r=>r.ok?r.json():null).then((body:{items?:ClientProjectLink[]}|null)=>{if(alive&&Array.isArray(body?.items)){setItems(body.items);onCount?.(body.items.length);}}).catch(()=>{});return()=>{alive=false;};},[user,onCount]);
+ const en=useLocale()==='en',locale=en?'en':'es',{user}=useAuth();const [items,setItems]=useState<ClientProjectLink[]|null>(null),[failed,setFailed]=useState(false);
+ useEffect(()=>{if(!user)return;let alive=true;fetch(api,{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}}).then(r=>r.ok?r.json():null).then((body:{items?:ClientProjectLink[]}|null)=>{if(!alive)return;if(Array.isArray(body?.items)){setItems(body.items);onCount?.(body.items.length);}else{setFailed(true);onCount?.(0);}}).catch(()=>{if(alive){setFailed(true);onCount?.(0);}});return()=>{alive=false;};},[user,onCount]);
  return <section data-client-project-links className="mb-4 space-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[15px] font-bold text-[#162543]">{en?'Jobs with professionals':'Proyectos con profesionales'}</h3><Button type="button" variant="outline" data-client-project-join onClick={()=>window.location.assign((en?'/en':'')+'/dashboard/unirse-proyecto')}>{en?'I have an invitation code':'Tengo un código de invitación'}</Button></div>
+  {items===null&&!failed&&<div data-client-project-links-loading role="status" aria-busy="true"><span className="sr-only">{en?'Loading':'Cargando'}</span><Skeleton className="h-[68px] w-full rounded-xl"/></div>}
   {items&&items.length===0&&<p className="text-sm text-[#68778d]">{en?'When a professional invites you to a job, it will appear here.':'Cuando un profesional lo invite a un proyecto, aparecerá aquí.'}</p>}
   {items?.map(item=><button key={item.requestId} type="button" data-client-project-link={item.requestId} onClick={()=>window.location.assign(clientProjectPath(locale,item.requestId))} className="block min-h-11 w-full rounded-xl border border-[#e5e7eb] px-4 py-3 text-left"><span className="block font-semibold text-[#162543] [overflow-wrap:anywhere]">{item.service}</span><span className="block text-[13px] text-[#68778d]">{item.professionalName}{item.cancelled?(en?' · Cancelled':' · Cancelado'):item.stage==='completed'?(en?' · Completed':' · Finalizado'):''}</span></button>)}
  </section>;

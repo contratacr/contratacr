@@ -125,7 +125,8 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
   })();
   const [expandedProject, setExpandedProject] = useState<string | null>(null);
   const [showPublish, setShowPublish] = useState(false);
-  const [linkedProjects, setLinkedProjects] = useState(0);
+  // null = todavía no se sabe cuántos proyectos con profesionales hay: sin saberlo no se escribe «no tiene solicitudes».
+  const [linkedProjects, setLinkedProjects] = useState<number | null>(null);
   // Corregir lo que se pidió, desde el panel: es donde el cliente llega a ver
   // sus proyectos, igual que edita sus empleos y sus promociones desde el suyo.
   const [editandoProyecto, setEditandoProyecto] = useState<Project | null>(null);
@@ -356,7 +357,9 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
             </div>
           </SectionHeadline>
           {PRO_UI_ENABLED && user && <ClientProjectLinks onCount={setLinkedProjects} />}
-          {projects.length === 0 && linkedProjects > 0 ? (
+          {projects.length === 0 && PRO_UI_ENABLED && !!user && linkedProjects === null ? (
+            <PanelListSkeleton rows={1} compacto />
+          ) : projects.length === 0 && (linkedProjects ?? 0) > 0 ? (
             // Round 7B: a customer who follows a job with a professional has not
             // «asked for no professional»; offer publishing without contradicting it.
             <div data-client-projects-none-published className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
