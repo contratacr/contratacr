@@ -43,7 +43,10 @@ const arg=name=>{const i=rest.indexOf(name);return i>=0?rest[i+1]:null;};
 const onlyArg=arg('--only');
 const only=onlyArg!==null?String(onlyArg||'').split(',').filter(Boolean):null;
 if(only&&only.some(s=>!SECTIONS.includes(s)))fail(`unknown section; use ${SECTIONS.join(',')}`);
-const anchor=arg('--anchor')??'2026-11-28';
+// Target mode anchors on today (Costa Rica): some writers refuse past dates (bid due dates, meeting times), so a fixed
+// past anchor only works for the shared demo, whose rows already exist.
+const crToday=()=>new Date(Date.now()-6*3600000).toISOString().slice(0,10);
+const anchor=arg('--anchor')??(rest.includes('--target-email-env')?crToday():'2026-11-28');
 if(!/^\d{4}-\d{2}-\d{2}$/.test(anchor))fail('--anchor must be YYYY-MM-DD.');
 const emailVar=arg('--target-email-env');
 if(remove&&!emailVar)fail('--remove needs --target-email-env.');
