@@ -3,7 +3,7 @@
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
     "files": 1550,
-    "controls": 7043,
+    "controls": 7042,
     "pages": 160,
     "handlers": 473,
     "components": 842,
@@ -36795,12 +36795,13 @@
         "useHeroSlides",
         "HeroSlidePhotos",
         "HeroSlideBars",
-        "HeroSlideHeadline"
+        "HeroSlideTimer",
+        "HeroSlidePlaceholder"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 171,
+          "line": 170,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36808,19 +36809,11 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 188,
+          "line": 187,
           "tag": "button",
           "label": "{s.title}",
           "handler": "{() => go(i)}",
           "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 219,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{s.href}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
@@ -37147,7 +37140,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 835,
+          "line": 834,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{handleSearch}",
@@ -37155,7 +37148,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 856,
+          "line": 855,
           "tag": "input",
           "label": "{conSlides ? t(\"placeholderDirectorio\") : t(\"searchPlaceholderShort\")}",
           "handler": "{(e) => { recienElegidoRef.current = false; setService(e.target.value); setServiceSel(null); }}",
@@ -37868,7 +37861,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 3024,
+          "line": 3026,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(e) => {\n                    e.stopPropagation();\n                    switchLang(alternateLocale);\n                    setMobileOpen(false);\n                  }}",
@@ -37876,7 +37869,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 3038,
+          "line": 3040,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n                      setMobileHelpOpen(false);\n                      cerrarCajon();\n                      void handleSignOut();\n                    }}",
@@ -37973,7 +37966,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 78,
+          "line": 116,
           "tag": "button",
           "label": "{prevLabel}",
           "handler": "{() => move(-1)}",
@@ -37981,7 +37974,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 79,
+          "line": 117,
           "tag": "button",
           "label": "{nextLabel}",
           "handler": "{() => move(1)}",
@@ -102708,47 +102701,47 @@
           "title": "\"navbar exposes the core public actions\""
         },
         {
-          "line": 104,
+          "line": 105,
           "title": "\"home navbar search stays hidden until the hero search has been passed\""
         },
         {
-          "line": 166,
+          "line": 167,
           "title": "\"tocar Ubicación justo al abrir el buscador no devuelve el cursor a Servicio\""
         },
         {
-          "line": 167,
+          "line": 168,
           "title": "(page.viewportSize()?.width ?? 1280) >= 640"
         },
         {
-          "line": 178,
+          "line": 179,
           "title": "\"home near-me search uses proximity params\""
         },
         {
-          "line": 240,
+          "line": 241,
           "title": "\"services navigation keeps the matching section context\""
         },
         {
-          "line": 261,
+          "line": 262,
           "title": "\"services search uses the canonical design and art label\""
         },
         {
-          "line": 275,
+          "line": 276,
           "title": "\"footer keeps localized resources and safe external destinations\""
         },
         {
-          "line": 324,
+          "line": 325,
           "title": "\"cada servicio de la portada abre su búsqueda, nunca «Perfil no encontrado»\""
         },
         {
-          "line": 341,
+          "line": 342,
           "title": "\"una dirección que no existe responde 404, no 200\""
         },
         {
-          "line": 382,
+          "line": 383,
           "title": "\"el panel de servicio ofrece oficios aunque no haya búsquedas recientes\""
         },
         {
-          "line": 383,
+          "line": 384,
           "title": "!testInfo.project.name.includes(\"mobile\")"
         }
       ]
@@ -103160,7 +103153,7 @@
           "title": "'nearby API includes no-pin canton providers, expands to province and preserves scroll order'"
         },
         {
-          "line": 84,
+          "line": 86,
           "title": "'near me chooses nearby ordering by default, retaining explicit rating and named places'"
         }
       ]
