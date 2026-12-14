@@ -1,4 +1,5 @@
 'use client';
+import {FutureDatePicker} from '@/components/ui/future-date-picker';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
@@ -78,7 +79,7 @@ function ContactExtrasPanel({actor,clientId,disabled}:{actor:string;clientId:str
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-bold text-[#162543]">{c.title}</h3>
    <div className="flex flex-wrap gap-2">{!editing&&extras&&<Button type="button" size="sm" variant="secondary" data-pro-write="sales.write" data-contact-extras-edit disabled={disabled} onClick={startEdit}>{c.edit}</Button>}
     <Button type="button" size="sm" variant="ghost" data-contact-fields-manage onClick={()=>setManage(true)}>{c.manage}</Button></div></div>
-  {loadError&&<p role="alert" className="text-sm">{c.loadError} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}
+  {loadError&&<p role="alert" className="text-sm text-red-700">{c.loadError} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-contact-extras-notice className="text-sm text-[#1f6f43]">{notice}</p>}
   {!editing&&extras&&fields&&<>
    {nothing&&<p className="text-sm text-[#52627a]">{c.empty}</p>}
@@ -87,9 +88,9 @@ function ContactExtrasPanel({actor,clientId,disabled}:{actor:string;clientId:str
    {emails.length>0&&<div><p className="text-xs font-semibold uppercase tracking-wide text-[#68778d]">{c.emails}</p><ul className="mt-1 space-y-1">{emails.map(p=><li key={p.id} data-contact-extras-channel="email" className="flex flex-wrap items-center gap-2 break-all text-sm"><a className="text-[#00739c] underline-offset-2 hover:underline" href={'mailto:'+p.value}>{p.value}</a>{p.label&&<span className="ml-2 rounded-full bg-[#eef2f6] px-2 py-0.5 text-xs text-[#52627a]">{p.label}</span>}<Button type="button" size="sm" variant="ghost" data-pro-write="sales.write" data-contact-extras-promote={p.id} disabled={disabled||busy} onClick={()=>void promote(p.id)}>{c.makeMain}</Button></li>)}</ul></div>}
   </>}
   {editing&&fields&&<div className="space-y-4" data-contact-extras-form>
-   {active.length===0?<p className="text-sm text-[#52627a]">{c.noFields}</p>:<div className="grid gap-3 sm:grid-cols-2">{active.map(f=><label key={f.id} className="block min-w-0 text-sm font-semibold text-[#162543]">{f.label}
+   {active.length===0?<p className="text-sm text-[#52627a]">{c.noFields}</p>:<div className="grid gap-3 sm:grid-cols-2">{active.map(f=>f.kind==='date'?<div key={f.id} data-contact-extras-input={f.id} className={'block min-w-0 text-sm font-semibold text-[#162543]'+(bad.has(f.id)?' rounded-xl border border-red-500 p-2':'')}>{f.label}<div className="mt-1 font-normal"><FutureDatePicker value={values[f.id]??''} yearsBack={100} yearsAhead={10} onChange={v=>{setValues({...values,[f.id]:v});if(bad.has(f.id)){const next=new Set(bad);next.delete(f.id);setBad(next);if(!next.size)setError('');}}}/></div></div>:<label key={f.id} className="block min-w-0 text-sm font-semibold text-[#162543]">{f.label}
     {f.kind==='select'?<select data-contact-extras-input={f.id} aria-invalid={bad.has(f.id)} className={field+(bad.has(f.id)?' border-red-500':'')} value={values[f.id]??''} disabled={busy} onChange={e=>{setValues({...values,[f.id]:e.target.value});if(bad.has(f.id)){const next=new Set(bad);next.delete(f.id);setBad(next);if(!next.size)setError('');}}}><option value="">{c.none}</option>{f.options.map(o=><option key={o} value={o}>{o}</option>)}{values[f.id]&&!f.options.includes(values[f.id])&&<option value={values[f.id]}>{values[f.id]}</option>}</select>
-     :<input data-contact-extras-input={f.id} aria-invalid={bad.has(f.id)} className={field+(bad.has(f.id)?' border-red-500':'')} type={f.kind==='date'?'date':'text'} inputMode={f.kind==='number'?'decimal':undefined} maxLength={500} value={values[f.id]??''} disabled={busy} onChange={e=>{setValues({...values,[f.id]:e.target.value});if(bad.has(f.id)){const next=new Set(bad);next.delete(f.id);setBad(next);if(!next.size)setError('');}}}/>}</label>)}</div>}
+     :<input data-contact-extras-input={f.id} aria-invalid={bad.has(f.id)} className={field+(bad.has(f.id)?' border-red-500':'')} type="text" inputMode={f.kind==='number'?'decimal':undefined} maxLength={500} value={values[f.id]??''} disabled={busy} onChange={e=>{setValues({...values,[f.id]:e.target.value});if(bad.has(f.id)){const next=new Set(bad);next.delete(f.id);setBad(next);if(!next.size)setError('');}}}/>}</label>)}</div>}
    <div className="space-y-2"><datalist id={'contact-channel-labels-'+clientId}>{c.presets.map(p=><option key={p} value={p}/>)}</datalist>
     {channels.map((ch,i)=><div key={i} data-contact-extras-channel-row={i} className="grid min-w-0 grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-2 rounded-xl border border-[#eef2f6] p-2 sm:grid-cols-[8rem_minmax(0,1fr)_9rem_auto] sm:items-end">
      <label className="block text-xs font-semibold">{c.kind}<select className={field} value={ch.kind} disabled={busy} onChange={e=>setChannels(channels.map((x,j)=>j===i?{...x,kind:e.target.value as Channel['kind']}:x))}><option value="phone">{c.phone}</option><option value="email">{c.email}</option></select></label>
@@ -125,7 +126,7 @@ export function ContactFieldsManager({actor,onClose,onChanged}:{actor:string;onC
  return <Modal manageFocus open size="lg" title={c.mTitle} ariaLabel={c.mTitle} closeLabel={c.close} onClose={()=>{if(!busy)onClose();}}>
   <div data-contact-fields-manager className="min-w-0 space-y-4">
    <p className="text-sm text-[#52627a]">{c.mIntro}</p>
-   {loadError&&<p role="alert" className="text-sm">{c.loadError} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}
+   {loadError&&<p role="alert" className="text-sm text-red-700">{c.loadError} <Button size="sm" variant="outline" onClick={()=>void load()}>{c.retry}</Button></p>}
    {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}{notice&&<p role="status" data-contact-fields-notice className="text-sm text-[#1f6f43]">{notice}</p>}
    {data&&<div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold text-[#162543]" data-contact-fields-count={active.length}>{c.active(active.length)}</p>
     {!draft&&<Button type="button" size="sm" data-pro-write="sales.write" data-contact-fields-new disabled={busy||active.length>=30} onClick={()=>{setDraft({id:crypto.randomUUID(),label:'',kind:'text',options:''});setError('');setNotice('');}}>+ {c.newField}</Button>}</div>}

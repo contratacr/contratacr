@@ -65,10 +65,10 @@ export function ClientAccountStatement({clientId}:{clientId:string}){
      {data.summary.unpriced>0&&<p className="text-sm">{t('Proyectos sin importe acordado: ','Jobs without an agreed amount: ')}<strong>{data.summary.unpriced}</strong></p>}
      {data.summary.standaloneReceivedCents>0&&<div className="space-y-1 rounded-xl border border-[#d7e1ea] p-3 text-sm"><p>{t('Pagos directos recibidos: ','Direct payments received: ')}<strong>{money(data.summary.standaloneReceivedCents)}</strong></p><details><summary className="min-h-11 cursor-pointer font-semibold">{t('Detalle de borradores (opcional)','Draft details (optional)')}</summary><p>{t('Sin aplicar a borradores: ','Not applied to drafts: ')}{money(data.summary.standaloneAvailableCents)}</p></details><p className="text-xs text-[#52627a]">{t('Se muestran por separado porque no están vinculados a un proyecto. No reducen automáticamente su saldo.','Shown separately because they are not linked to a job. They do not automatically reduce its balance.')}</p></div>}
     </>}
-    {error&&<div role="alert" className="space-y-2"><p>{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
+    {error&&<div role="alert" className="space-y-2"><p className="text-sm text-red-700">{error}</p><Button variant="secondary" disabled={loading} onClick={()=>void load()}>{t('Reintentar','Retry')}</Button></div>}
     {loading&&!data&&<PanelListSkeleton compacto rows={3} />}
     {data&&<h3 className="font-bold">{t('Movimientos recientes','Recent entries')}</h3>}
-    {data&&!data.items.length&&!error&&<p>{t('Todavía no hay importes acordados ni pagos registrados.','No agreed amounts or payments have been recorded yet.')}</p>}
+    {data&&!data.items.length&&!error&&<p className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-sm text-[#52627a]">{t('Todavía no hay importes acordados ni pagos registrados.','No agreed amounts or payments have been recorded yet.')}</p>}
     {data?.items.map(entry=><article key={entry.id} className="space-y-2 rounded-xl border border-[#e5e7eb] p-4 text-sm">
      <div className="flex flex-wrap justify-between gap-2"><h4 className="font-bold">{label(entry)}</h4><strong>{money(entry.amountCents)}</strong></div>
      {entry.workTitle&&<p className="break-words">{entry.workTitle}{entry.workCancelled?' · '+t('Proyecto cancelado','Cancelled job'):''}</p>}

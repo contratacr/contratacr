@@ -2187,3 +2187,31 @@ Administrar mi negocio: Proyectos, Tareas, Archivos, Horas, Equipo, Solicitudes,
 - [ ] Menú del proyecto: «Estado personalizado» explica cómo crear el primer estado cuando no hay ninguno.
 - [ ] Todo el texto de estas secciones dice «negocio» (nunca «empresa») y las rutas se llaman «Negocio ›» (por ejemplo Negocio › Proveedores, Negocio › Categorías).
 - [ ] Selector de opciones con búsqueda (PagedSelect: «Cotización aceptada», proveedor, cliente, producto): ya no queda deshabilitado mientras carga (la primera opción dice «Cargando opciones…»); si el cliente no tiene cotizaciones aceptadas el texto de abajo lo explica en vez de «no hay opciones». Abrir y elegir con el dedo y con el mouse.
+
+
+
+
+
+## 2026-12-14 · Agenda y Clientes de «Administrar mi negocio»: fechas en español, selectores claros
+
+Agenda > «Nueva cita» (probar en iPhone 390 px y con el teléfono en inglés):
+- [ ] Inicio y Final: tres menús Día / Mes / Año y tres menús Hora / Min. / a. m.-p. m., siempre en español (meses «diciembre», «a. m.»). Debajo aparece la fecha completa en texto («lunes 14 de diciembre de 2026, 9:00 a. m. · hora de Costa Rica»). Nunca «Dec 14, 2026 at 9:00 AM».
+- [ ] Los botones 30 / 60 / 120 min (Más opciones) llenan el Final a partir del Inicio. Cambiar el Inicio y guardar con el Final anterior a él muestra el aviso «Revise la fecha y hora…».
+- [ ] «Proyecto» muestra el ejemplo «Ej.: Pintura de fachada» y el texto escrito no se corta.
+- [ ] «Cliente»: si no hay clientes dice «Todavía no tiene clientes guardados. Cree uno en la sección Clientes.»; el buscador solo aparece cuando hay más de 7 clientes o más páginas.
+- [ ] «Cotización aceptada (opcional)» sin cliente: lista desactivada con «Elija primero un cliente» y una línea que explica por qué. Con cliente: se abre y deja elegir; si no tiene cotizaciones aceptadas dice «Este cliente todavía no tiene cotizaciones aceptadas.». Al elegir una cotización se llena «Proyecto» si estaba vacío.
+- [ ] Un borrador a medio llenar se conserva al cerrar y reabrir (fechas incluidas).
+
+Agenda > Disponibilidad pública y Horario semanal:
+- [ ] «Editar disponibilidad del día»: Fecha con Día/Mes/Año en español, Hora con lista de 30 en 30 minutos (9:00 a. m.), Duración. Los horarios agregados se ven «9:00 a. m. – 10:00 a. m.» y «Quitar horario» baja de línea sin cortarse.
+- [ ] «Horario semanal»: Desde/Hasta son listas en 12 horas (cada 15 min), no relojes del teléfono. «Días sin atención»: Día/Mes/Año en español y la lista muestra «jueves 24 de diciembre de 2026».
+- [ ] «Proponer cambio de horario» (cita con reserva) y «Proponer otro horario» (solicitud): Nuevo día en Día/Mes/Año, horas disponibles como «9:00 a. m.».
+- [ ] Citas sin registros: tarjeta «No hay citas en esta vista» con explicación; error de carga en rojo con «Reintentar».
+
+Clientes:
+- [ ] Ficha del cliente: Identificación, Nombre comercial, Grupo y Dirección salen con su etiqueta en una tarjeta (ya no líneas sueltas).
+- [ ] «Historial de citas y cotizaciones» y «Qué sigue con este cliente»: filas con el mismo diseño de Mi panel (icono, título, detalle, flecha; en teléfono fila compacta). Abren la cita, solicitud o cotización igual que antes.
+- [ ] «Más datos del cliente» > campos de tipo Fecha: Día/Mes/Año (años hacia atrás 100) con «Quitar fecha». Textos dicen «su negocio», nunca «empresa».
+- [ ] Vista del proyecto del cliente: las secciones (Resumen, Mensajes…) saltan de línea, sin desplazamiento horizontal.
+- [ ] Estado de cuenta: error en rojo y estado vacío en tarjeta.
+- Nota para los specs e2e (tests/e2e/pro-*.spec.ts): Inicio/Final siguen respondiendo a `getByLabel('Inicio · Costa Rica').fill('AAAA-MM-DDTHH:mm')`; cambió el control visible (menús), no el campo.

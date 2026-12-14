@@ -1065,7 +1065,7 @@ export function BusinessPanel({
               <p className="break-words text-sm text-[#52627a]">
                 {[proPhone(customer.phone), customer.email].filter(Boolean).join(" · ")}
               </p>
-              {[customer.identification,customer.tradeName,customer.group,customer.address].filter(Boolean).map((value,index)=><p key={index} className="break-words text-sm text-[#52627a]">{value}</p>)}
+              {[[tr("Identificación","Identification"),customer.identification],[tr("Nombre comercial","Trading name"),customer.tradeName],[tr("Grupo","Group"),customer.group],[tr("Dirección","Address"),customer.address]].filter(([,value])=>value).length>0&&<dl className="space-y-2 rounded-2xl border border-[#e5e7eb] bg-white p-4 text-sm">{[[tr("Identificación","Identification"),customer.identification],[tr("Nombre comercial","Trading name"),customer.tradeName],[tr("Grupo","Group"),customer.group],[tr("Dirección","Address"),customer.address]].filter(([,value])=>value).map(([label,value])=><div key={label}><dt className="text-xs font-semibold text-[#68778d]">{label}</dt><dd className="mt-0.5 whitespace-normal break-words text-[#162543]">{value}</dd></div>)}</dl>}
               {customer.notes && (
                 <p className="whitespace-pre-wrap break-words">
                   {customer.notes}

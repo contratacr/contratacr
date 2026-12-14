@@ -4,11 +4,11 @@ import { SelectMenu } from "@/components/ui/select-menu";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-export function FutureDatePicker({ value, onChange, yearsAhead = 3, clearable = true }: { value: string; onChange: (value: string) => void; yearsAhead?: number; clearable?: boolean }) {
+export function FutureDatePicker({ value, onChange, yearsAhead = 3, yearsBack = 0, clearable = true }: { value: string; onChange: (value: string) => void; yearsAhead?: number; yearsBack?: number; clearable?: boolean }) {
   const [year = "", month = "", day = ""] = value.split("-");
   const currentYear = new Date().getFullYear();
-  const yearOptions = Array.from({ length: yearsAhead + 1 }, (_, index) => {
-    const option = String(currentYear + index);
+  const yearOptions = Array.from({ length: yearsAhead + yearsBack + 1 }, (_, index) => {
+    const option = String(currentYear - yearsBack + index);
     return { value: option, label: option };
   });
   const monthOptions = MONTHS.map((label, index) => ({ value: String(index + 1).padStart(2, "0"), label }));
