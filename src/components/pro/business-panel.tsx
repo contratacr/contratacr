@@ -68,6 +68,7 @@ import { ClientHistory } from "./client-history";
 import {agendaDay,agendaWallTime} from "@/lib/pro/agenda-time";
 import { crTodayISO } from "@/lib/time-cr";
 import { CatalogSelect } from "./catalog-select";
+import { CrDateTimeField, CR_DATETIME_SET } from "./cr-datetime-field";
 import { AppointmentQuoteSelect } from "./appointment-quote-select";
 import type { AgendaControls } from "./agenda-workspace";
 import type { CatalogControls } from "./catalog-workspace";
@@ -608,6 +609,7 @@ export function BusinessPanel({
       />
     </label>
   );
+  const dateField=(name:string,label:string,required:boolean)=><CrDateTimeField key={name+"-"+editing} name={name} label={label} required={required} defaultValue={/Z$|[+-]\d{2}:\d{2}$/.test(value(name))?agendaWallTime(value(name)):value(name).slice(0,16)} onCommit={()=>{const form=document.getElementById('pro-business-form');if(form instanceof HTMLFormElement)persist(form);}}/>;
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if(writeBlocked)return;
@@ -1373,24 +1375,18 @@ export function BusinessPanel({
                   <input
                     name="service"
                     required
+                    maxLength={160}
+                    placeholder={tr("Ej.: Pintura de fachada","E.g. Exterior painting")}
                     value={service}
                     onChange={(e) => setService(e.target.value)}
                     className={field}
                   />
                 </label>
-                {input(
-                  "start",
-                  tr("Inicio · Costa Rica", "Start · Costa Rica"),
-                  "datetime-local",!allowEmptyWorkDates,
-                )}
-                {input(
-                  "end",
-                  tr("Final · Costa Rica", "End · Costa Rica"),
-                  "datetime-local",!allowEmptyWorkDates,
-                )}
+                {dateField("start",tr("Inicio · Costa Rica", "Start · Costa Rica"),!allowEmptyWorkDates)}
+                {dateField("end",tr("Final · Costa Rica", "End · Costa Rica"),!allowEmptyWorkDates)}
                 {allowEmptyWorkDates&&<p className="text-sm text-[#68778d]">{row?.stage==='new'||row?.stage==='quoting'?tr("Puede dejar ambas fechas vacías para programarlo después. Si define un nuevo horario, el proyecto quedará agendado.","Leave both dates blank to schedule later. Setting a new time schedules the job."):tr("Puede conservar el proyecto sin fechas registradas.","You can keep this job without recorded dates.")}</p>}
                 <ProMoreOptions>
-                <div role="group" aria-label={forms("duration")} className="space-y-2"><p className="text-sm text-[#68778d]">{forms("duration")}</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map(minutes=><Button key={minutes} type="button" variant="secondary" onClick={event=>{const form=event.currentTarget.closest('form');if(!form)return;const start=form.elements.namedItem('start') as HTMLInputElement,end=form.elements.namedItem('end') as HTMLInputElement;const at=Date.parse(start.value+'-06:00');if(!Number.isFinite(at)){start.focus();start.reportValidity();return;}end.value=agendaWallTime(new Date(at+minutes*60000).toISOString());persist(form);}}>{forms("minutes",{count:minutes})}</Button>)}</div></div>
+                <div role="group" aria-label={forms("duration")} className="space-y-2"><p className="text-sm text-[#68778d]">{forms("duration")}</p><div className="grid grid-cols-3 gap-2">{[30,60,120].map(minutes=><Button key={minutes} type="button" variant="secondary" onClick={event=>{const form=event.currentTarget.closest('form');if(!form)return;const start=form.elements.namedItem('start') as HTMLInputElement,end=form.elements.namedItem('end') as HTMLInputElement;const at=Date.parse(start.value+'-06:00');if(!Number.isFinite(at)){start.focus();start.reportValidity();return;}end.dispatchEvent(new CustomEvent(CR_DATETIME_SET,{detail:agendaWallTime(new Date(at+minutes*60000).toISOString())}));}}>{forms("minutes",{count:minutes})}</Button>)}</div></div>
                 <input type="hidden" name="quoteId" value={legacyQuote} />
                 <input
                   type="hidden"

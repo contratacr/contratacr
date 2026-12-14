@@ -2,8 +2,8 @@
 import { useCallback,useEffect,useRef,useState } from 'react';
 import { useLocale,useTranslations } from 'next-intl';
 import { Button } from '@/components/ui/button';
-export function PagedSelect<T extends {id:string}>({url,value,label,placeholder,searchLabel,moreLabel,name,required,disabled,selected,optionLabel,onChange,onRows,parse,detailUrl}:{
- url:string;value:string;label:string;placeholder:string;searchLabel:string;moreLabel:string;name?:string;required?:boolean;disabled?:boolean;selected?:T;
+export function PagedSelect<T extends {id:string}>({url,value,label,placeholder,searchLabel,moreLabel,name,required,disabled,selected,emptyLabel,optionLabel,onChange,onRows,parse,detailUrl}:{
+ url:string;value:string;label:string;placeholder:string;searchLabel:string;moreLabel:string;name?:string;required?:boolean;disabled?:boolean;selected?:T;emptyLabel?:string;
  optionLabel:(row:T)=>string;onChange:(row:T|undefined)=>void;onRows?:(rows:T[])=>void;parse:(body:unknown)=>T[];detailUrl?:(id:string)=>string;
 }){
  const en=useLocale()==='en',copy=useTranslations('ProControlsUX');
@@ -36,8 +36,8 @@ export function PagedSelect<T extends {id:string}>({url,value,label,placeholder,
  const options=fallback&&!rows.some(r=>r.id===value)?[fallback,...rows]:rows;
  return <div className="space-y-2" aria-busy={loading}>
  <label className="block text-[13px] font-bold text-[#162543]">{label}<select aria-label={label} name={name} value={value} required={required} disabled={disabled||loading&&!options.length&&!value} onChange={e=>{const row=options.find(r=>r.id===e.target.value);setChosen(row);onChange(row);}} className="mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px]"><option value="">{placeholder}</option>{value&&!options.some(r=>r.id===value)&&<option value={value}>{en?"Selected record…":"Registro seleccionado…"}</option>}{options.map(row=><option key={row.id} value={row.id}>{optionLabel(row)}</option>)}</select></label>
- <input aria-label={searchLabel} placeholder={searchLabel} value={search} maxLength={160} disabled={disabled} onChange={e=>{sequence.current++;busy.current=false;setLoading(true);setRows([]);setCursor(null);setSearch(e.target.value);}} className="min-h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-3 text-sm"/>
- {!visibleError&&(loading||!rows.length)&&<p role="status" className="text-xs text-[#68778d]">{loading?copy('loading'):search.trim()?copy('empty'):copy('emptyAll')}</p>}
+ {(search||cursor||rows.length>7)&&<input aria-label={searchLabel} placeholder={searchLabel} value={search} maxLength={160} disabled={disabled} onChange={e=>{sequence.current++;busy.current=false;setLoading(true);setRows([]);setCursor(null);setSearch(e.target.value);}} className="min-h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-3 text-sm"/>}
+ {!visibleError&&(loading||!rows.length)&&<p role="status" className="whitespace-normal break-words text-[13px] text-[#52627a]">{loading?copy('loading'):search.trim()?copy('empty'):(emptyLabel??copy('emptyAll'))}</p>}
  {cursor&&<Button type="button" variant="secondary" disabled={disabled||loading} onClick={()=>void load(cursor)}>{moreLabel}</Button>}
  {visibleError&&<p role="alert" className="text-sm text-red-700">{visibleError} <Button type="button" variant="secondary" onClick={()=>{void load();setDetailRetry(value=>value+1);}}>{en?'Retry':'Reintentar'}</Button></p>}
  </div>;
