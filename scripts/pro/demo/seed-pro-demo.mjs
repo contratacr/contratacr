@@ -66,6 +66,7 @@ if(emailVar){
   const {error:pe}=await db.from('profiles').upsert({id:user.id,email,full_name:'Propietario de prueba',role:'professional',is_provider:true,onboarding_completed:true,is_disabled:false,created_app_environment:'pro-demo-target'},{onConflict:'id'});
   if(pe)fail(`fixture owner profile: ${pe.message}`);
  }
+ if(!user&&remove){console.log('nothing to remove: no such account on this project.');process.exit(0);}
  if(!user)fail(`no account with the e-mail in ${emailVar} on this project.`);
  const {data:profile,error}=await db.from('profiles').select('full_name,is_disabled').eq('id',user.id).maybeSingle();
  if(error||!profile)fail('the target account has no profile.');
