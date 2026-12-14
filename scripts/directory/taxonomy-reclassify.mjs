@@ -32,7 +32,7 @@ import {classifyTags,osmMisHit,RETAIL,RETAIL_BEFORE_TAXONOMY,governmentKindFromN
 import {fold} from './osm-filter-attributes.mjs';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
-import {leanArgs,leanSql,collectMutateEach,batchAuditEntries,warnIfNotLean,stripAudit,saveAudit,projectTag} from './lean-audit.mjs';
+import {leanArgs,leanSql,collectMutateEach,batchAuditEntries,warnIfNotLean,stripAudit,saveAudit,projectTag,LEAN_READY_SQL} from './lean-audit.mjs';
 
 export const RULES='taxonomy-v1';
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
@@ -135,7 +135,9 @@ function psql(sql){
 
 async function main(){
  const args=process.argv.slice(2),apply=args.includes('--apply'),val=n=>{const i=args.indexOf(n);return i>=0?args[i+1]:null;};
- const poisPath=val('--pois'),samples=Number(val('--samples')??12)||12,lean=leanArgs(args),isLean=!lean.fullAudit;
+ const poisPath=val('--pois'),samples=Number(val('--samples')??12)||12,lean=leanArgs(args);
+ // Without migration 771 the old dir_import_reclassify rejects the lean key: then everything runs the old way.
+ let isLean=!lean.fullAudit;if(isLean&&psql(LEAN_READY_SQL).trim()!=='t'){isLean=false;console.log('AVISO: la base no tiene las migraciones 770/771 (lean): se guardan recibos e historial como antes.');}
  const tagsByRef=new Map();
  if(poisPath&&existsSync(poisPath)){for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements??[])if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);}
  else console.log('Sin --pois: solo reglas por nombre (paso 4). / No --pois: name rules only (step 4).');

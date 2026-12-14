@@ -18,8 +18,9 @@ export async function POST(req:Request){
   if(!owner.data||!quote.data||quote.data.professional_id!==owner.data.id)return Response.json({error:'Cotización no disponible.'},{status:404});
   if(quote.data.status!=='accepted')return Response.json({error:'Solo puede agendar cotizaciones aceptadas.'},{status:409});
   const email=quoteEmail(quote.data.client_email),phone=quotePhoneKey(quote.data.client_phone);
-  const ors=[`id.eq.${quoteClientId(quote.data)}`,...(email?[`email.ilike.${email.replace(/[,()]/g,'')}`]:[]),...(phone?[`phone.ilike.%${phone}`]:[])];
-  const found=await a.db.from('pro_clients').select('id,email,phone,archived').eq('user_id',a.user.id).or(ors.join(',')).limit(50);if(found.error)return proDbFailure(found.error);
+  const ors=[`id.eq.${quoteClientId(quote.data)}`,...(email?[`email.ilike.${email.replace(/[,()]/g,'')}`]:[]),...(phone?[`phone.ilike.%${phone.slice(-4)}`]:[])];
+  // Prefilter only (stored phones may carry spaces or dashes): the exact match on the last 8 digits is quoteClientPlan's.
+  const found=await a.db.from('pro_clients').select('id,email,phone,archived').eq('user_id',a.user.id).or(ors.join(',')).limit(200);if(found.error)return proDbFailure(found.error);
   const plan=quoteClientPlan(quote.data,found.data??[]);
   if('error' in plan)return Response.json({error:'El cliente de esta cotización está archivado. Restáurelo en Clientes para agendar la cita.'},{status:409});
   if(plan.create){
