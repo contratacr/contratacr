@@ -67,7 +67,7 @@ jobs:
   deploy:
     name: Migrate ${{ inputs.target }}
     runs-on: ubuntu-latest
-    timeout-minutes: ${{ inputs.directory_data && 120 || inputs.directory_trim && 60 || inputs.seed_directory && 60 || inputs.pro_demo && 30 || 15 }}
+    timeout-minutes: ${{ inputs.directory_data && 120 || inputs.directory_trim && 60 || inputs.seed_directory && 60 || inputs.pro_demo && 75 || 15 }}
     environment: ${{ inputs.target }}
     permissions:
       contents: read

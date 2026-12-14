@@ -110,6 +110,10 @@ try{
   // Sections are repeat-safe: a failure (often a timeout of the busy test database) gets one more try.
   let error=null;
   for(let attempt=1;attempt<=2;attempt++){try{await mod.seed(ctx);error=null;break;}catch(e){error=e;if(name==='core'||attempt===2)break;log(name,`failed (${e.message.slice(0,160)}), trying once more`);}}
+  // Target mode: the ids generated so far are recorded after every section, so even a run that is killed (job
+  // timeout) can be removed later.
+  if(targetInfo&&apply){const old=await loadManifest(db,targetInfo.ownerId)??emptyManifest(targetInfo.ownerId,targetInfo.short);
+   await saveManifest(db,{...mergeManifest(old,{uuids:[...RECORDED.uuids],tids:[...RECORDED.tids],accounts:[...ctx.created.accounts],availability:[...ctx.created.availability],uploads}),anchor:old.anchor??anchor,generation:targetInfo.generation});}
   if(!error)results.push([name,'ok']);
   else{results.push([name,`FAILED: ${error.message}`]);if(name==='core')break;}
  }
