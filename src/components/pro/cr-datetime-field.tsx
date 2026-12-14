@@ -56,3 +56,11 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
   {!required&&value&&<button type="button" onClick={()=>setValue('')} className="mt-1 min-h-11 text-[13px] font-semibold text-[#52627a]">{en?'Clear date':'Quitar fecha'}</button>}
  </div>;
 }
+
+const hm12=(t:string)=>{const h=Number(t.slice(0,2));return `${h%12||12}:${t.slice(3,5)} ${h>=12?'p. m.':'a. m.'}`;};
+/** Hora `HH:mm` con selector propio en formato 12 horas (a. m./p. m.), en lugar del campo nativo que sale en el idioma del teléfono. */
+export function CrTimeSelect({value,onChange,step=15,placeholder='Hora',disabled}:{value:string;onChange:(v:string)=>void;step?:number;placeholder?:string;disabled?:boolean}){
+ const options=[];for(let m=0;m<24*60;m+=step){const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`;options.push({value:t,label:hm12(t)});}
+ if(value&&!options.some(o=>o.value===value))options.push({value,label:hm12(value)});
+ return <SelectMenu value={value} onChange={onChange} options={options} placeholder={placeholder} disabled={disabled}/>;
+}

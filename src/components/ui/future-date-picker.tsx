@@ -4,7 +4,7 @@ import { SelectMenu } from "@/components/ui/select-menu";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-export function FutureDatePicker({ value, onChange, yearsAhead = 3 }: { value: string; onChange: (value: string) => void; yearsAhead?: number }) {
+export function FutureDatePicker({ value, onChange, yearsAhead = 3, clearable = true }: { value: string; onChange: (value: string) => void; yearsAhead?: number; clearable?: boolean }) {
   const [year = "", month = "", day = ""] = value.split("-");
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({ length: yearsAhead + 1 }, (_, index) => {
@@ -35,7 +35,7 @@ export function FutureDatePicker({ value, onChange, yearsAhead = 3 }: { value: s
         <SelectMenu value={month} onChange={(next) => update(day, next, year)} options={monthOptions} placeholder="Mes" />
         <SelectMenu value={year} onChange={(next) => update(day, month, next)} options={yearOptions} placeholder="Año" />
       </div>
-      {/^\d{4}-\d{2}-\d{2}$/.test(value) && (
+      {clearable && /^\d{4}-\d{2}-\d{2}$/.test(value) && (
         <button type="button" onClick={() => onChange("")} className="mt-2 text-xs font-semibold text-[#64748b] hover:text-[#162543]">
           Quitar fecha
         </button>

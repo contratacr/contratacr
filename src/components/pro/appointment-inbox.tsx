@@ -9,7 +9,7 @@ import {replaceProParams,pushProParams,closeProStep} from '@/lib/pro/navigation'
 import {useProSearchParams} from './use-pro-search-params';
 import {AppointmentRequestDetail} from './appointment-requests-workspace';
 import {appointmentDate} from './appointment-copy';
-import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {PanelEmptyState,PanelListSkeleton} from '@/components/ui/content-loading';
 type Row={id:string;source:'request'|'manual';client:string;service:string;start:string|null;status:string;detail_status:string};
 type Page={items:Row[];nextCursor:string|null};
 export function AppointmentInbox({ready}:{ready:boolean}){
@@ -30,11 +30,11 @@ export function AppointmentInbox({ready}:{ready:boolean}){
  <Button size="crear" className={'w-full '+PRO_ADD_BUTTON} disabled={!ready} onClick={()=>pushProParams({nueva:'1',cita:null,citaSolicitud:null})}><Plus aria-hidden="true" className="h-4 w-4 max-sm:hidden"/><ProAddLabel>{tr('Nueva cita','New appointment')}</ProAddLabel></Button>
  <div className="min-w-0 flex-1"><label className="block text-[13px] font-bold text-[#162543]"><span className="max-sm:sr-only">{tr('Mostrar citas','Show appointments')}</span><select aria-label={tr('Mostrar citas','Show appointments')} value={status} onChange={event=>replaceProParams({estadoCitas:event.target.value,estadoCitaSolicitud:null})} className="block sm:mt-1 min-h-11 w-full min-w-0 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-[15px]">{Object.entries(labels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label></div>
  </div>
- {error&&<div role="alert"><p>{tr('No se pudieron cargar las citas.','Could not load appointments.')}</p><Button variant="secondary" onClick={()=>void load()}>{tr('Reintentar','Retry')}</Button></div>}
+ {error&&<div role="alert" className="space-y-2 rounded-2xl border border-[#d7e1ea] p-4"><p className="whitespace-normal break-words text-sm text-red-700">{tr('No se pudieron cargar las citas. Revise su conexión e intente de nuevo.','Could not load appointments. Check your connection and try again.')}</p><Button variant="secondary" onClick={()=>void load()}>{tr('Reintentar','Retry')}</Button></div>}
  {!current&&!error?<PanelListSkeleton compacto rows={3} />:current&&<><div className="space-y-3">{current.items.map(row=><ProRecordCard key={row.source+row.id} icon={CalendarDays} title={row.service} subtitle={row.client}
  meta={<>{appointmentDate(row.start,locale)||tr('Horario por acordar','Time to be agreed')} · {row.detail_status==='proposed'?tr('Horario propuesto','Time proposed'):labels[row.status]}<span className="mt-1 block">{row.source==='manual'?tr('Agregada por usted','Added by you'):tr('Solicitud del cliente','Customer request')}</span></>}
  disabled={loading||error} onOpen={()=>pushProParams(row.source==='request'?{citaSolicitud:row.id,cita:null}:{cita:row.id,citaSolicitud:null})} openLabel={tr('Ver cita','View appointment')}
- />)}</div>{!current.items.length&&!error&&<p>{tr('No hay citas en esta vista.','No appointments in this view.')}</p>}{current.nextCursor&&<Button variant="secondary" disabled={loading||error} onClick={()=>void load(current.nextCursor!)}>{tr('Ver más','Show more')}</Button>}</>}
+ />)}</div>{!current.items.length&&!error&&<PanelEmptyState icon={CalendarDays} title={tr('No hay citas en esta vista','No appointments in this view')} description={tr('Cuando un cliente solicite una cita, o usted agregue una con «Nueva cita», aparecerá aquí.','When a customer requests an appointment, or you add one with "New appointment", it will appear here.')}/>}{current.nextCursor&&<Button variant="secondary" disabled={loading||error} onClick={()=>void load(current.nextCursor!)}>{tr('Ver más','Show more')}</Button>}</>}
  {id&&<AppointmentRequestDetail key={id} id={id} side="provider" onChanged={()=>void load()} onClose={()=>closeProStep('citaSolicitud')}/>}
  </section>;
 }
