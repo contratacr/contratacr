@@ -23,6 +23,7 @@
   "vars": {
     "DIR_ENABLED": "true",
     "PRO_ENABLED": "false",
+    "PRO_ACCESS": "admins",
     "EMAIL_PROVIDER": "brevo"
   },
   // Caché de datos de Next (unstable_cache) en R2. Sin esto OpenNext usa una

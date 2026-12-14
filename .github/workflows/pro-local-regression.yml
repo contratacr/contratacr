@@ -272,12 +272,12 @@ jobs:
             value=$(openssl rand -hex 32); echo "::add-mask::$value"; echo "$name=$value" >> "$GITHUB_ENV"; export "$name=$value"
           done
           {
-            echo "PRO_ENABLED=true"; echo "NEXT_PUBLIC_PRO_ENABLED=true"
+            echo "PRO_ENABLED=true"; echo "NEXT_PUBLIC_PRO_ENABLED=true"; echo "PRO_ACCESS=all"; echo "NEXT_PUBLIC_PRO_ACCESS=all"
             echo "DIR_ENABLED=true"; echo "NEXT_PUBLIC_DIR_ENABLED=true"; echo "DIR_TEST_MAILBOX=1"
             # Same as the test Worker: listings and assistant directory tools ON (the specs read them too).
             echo "DIRECTORY_LISTINGS_ENABLED=true"; echo "DIR_ASSISTANT_TOOLS_ENABLED=true"
           } >> "$GITHUB_ENV"
-          export PRO_ENABLED=true NEXT_PUBLIC_PRO_ENABLED=true DIR_ENABLED=true NEXT_PUBLIC_DIR_ENABLED=true DIR_TEST_MAILBOX=1
+          export PRO_ENABLED=true NEXT_PUBLIC_PRO_ENABLED=true PRO_ACCESS=all NEXT_PUBLIC_PRO_ACCESS=all DIR_ENABLED=true NEXT_PUBLIC_DIR_ENABLED=true DIR_TEST_MAILBOX=1
           export DIRECTORY_LISTINGS_ENABLED=true DIR_ASSISTANT_TOOLS_ENABLED=true
           # The type-check phase of `next build` passed the default ~4 GB heap on 14-dic-2026 (OOM in every shard);
           # the runner has 16 GB.

@@ -65,7 +65,7 @@ import { SaveStatusProvider } from "@/components/dashboard/save-status-context";
 import { VerificationPanel } from "@/components/dashboard/pro/verification-panel";
 import { ClientActivity, fetchClientProjects } from "@/components/dashboard/client-activity";
 import { ClientConnections } from "@/components/dashboard/client-connections";
-import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
+import {PRO_UI_ENABLED,PRO_UI_GATED} from '@/lib/pro/enabled-client';
 import { applyPendingSavedPro } from "@/components/professionals/save-button";
 import { BasicProfileSection } from "@/components/dashboard/basic-profile-section";
 import { isValidId } from "@/lib/cedula";
@@ -684,7 +684,7 @@ export default function DashboardPage() {
   const normalizedTab = rawRequestedTab === "guides" ? null : rawRequestedTab === "mis_mensajes" ? (directoryOn ? "chat" : null) : rawRequestedTab === "appointments"&&!LOCAL_APPOINTMENT_TABS.length?"sent_projects":rawRequestedTab === "pro_social" ? "home" : legacyVerificationTab ? "profile" : rawRequestedTab === "proposals" ? "sent_projects" : rawRequestedTab === "cv" && searchParams.get("doc") === "carta" ? "carta" : rawRequestedTab;
   // Un ?tab= desconocido mostraba una sección vacía titulada con el id crudo:
   // se ignora y cae al inicio del panel.
-  const requestedTab = (normalizedTab && ALL_TABS.has(normalizedTab as Tab) && (directoryOn || !DIRECTORY_TABS.has(normalizedTab as Tab)) && (PRO_UI_ENABLED || !PRO_PANEL_ONLY_TABS.has(normalizedTab as Tab)) ? normalizedTab : null) as Tab | null;
+  const requestedTab = (normalizedTab && ALL_TABS.has(normalizedTab as Tab) && (directoryOn || !DIRECTORY_TABS.has(normalizedTab as Tab)) && (PRO_UI_GATED || !PRO_PANEL_ONLY_TABS.has(normalizedTab as Tab)) ? normalizedTab : null) as Tab | null;
   const requestedMode = searchParams.get("mode");
   const urlModeParam: Mode | null = requestedMode === "use" || requestedMode === "offer" ? requestedMode : null;
   const requestedReturnTo = searchParams.get("returnTo");

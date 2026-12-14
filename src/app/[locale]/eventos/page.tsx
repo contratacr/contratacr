@@ -8,7 +8,7 @@ import {SELECT_CLASS,SELECT_STYLE} from '@/components/directory/select-style';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import type {PublicEventsPage} from '@/lib/directory/place-features';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
-import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 
 // LOCAL PRO ONLY (place features round, development only like /negocios): /eventos and /en/eventos. Events published by
 // claimed places (staff can hide them in /admin/directorio). Plain GET filters: ?desde=YYYY-MM-DD (from that day,
@@ -61,6 +61,6 @@ export default async function EventsRoute({params,searchParams}:{params:Promise<
      {page>1?<a className={`underline ${ring}`} href={`${prefix}/eventos${qs(page-1)}`}>{t('Anteriores','Previous')}</a>:<span/>}
      {page*30<data.total&&<a className={`underline ${ring}`} href={`${prefix}/eventos${qs(page+1)}`}>{t('Siguientes','Next')}</a>}</nav>}
    </>}
-  <p className="text-sm text-slate-700">{PRO_ENABLED?t('¿Tiene un negocio? Reclame su ficha gratis y publique sus eventos desde ContrataCR Pro.','Own a business? Claim your page for free and publish your events from ContrataCR Pro.'):t('¿Tiene un negocio? Reclame su ficha gratis desde la página de su negocio.','Own a business? Claim your page for free from your business page.')}</p>
+  <p className="text-sm text-slate-700">{PRO_PUBLIC_ENABLED?t('¿Tiene un negocio? Reclame su ficha gratis y publique sus eventos desde ContrataCR Pro.','Own a business? Claim your page for free and publish your events from ContrataCR Pro.'):t('¿Tiene un negocio? Reclame su ficha gratis desde la página de su negocio.','Own a business? Claim your page for free from your business page.')}</p>
  </main></DirectoryShell>;
 }

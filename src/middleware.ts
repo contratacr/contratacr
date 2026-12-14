@@ -1,7 +1,8 @@
 import { iosAppStoreFallback } from "@/lib/mobile/ios-app-entry";
 import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
-import { PRO_ENABLED, isProOnlyPath } from "@/lib/pro/enabled";
+import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
+import { isVerifiedAdminRequest } from "@/lib/pro/admin-gate";
 import { PRO_DEMO_ENABLED, isDemoBlockedWrite, isDemoSession } from "@/lib/pro/demo";
 import { proJobCanonicalPath, proJobRoutePath } from "@/lib/pro/job-route";
 import { MIDDLEWARE_PRINT_ROUTES, PRINT_NONCE_HEADER, newPrintNonce, printContentPolicy } from "@/lib/pro/print-csp";
@@ -157,6 +158,13 @@ export async function middleware(request: NextRequest) {
   // Pro-only page and /api/pro/* answers 404 here, before any session, workspace or locale rule. The page variant is
   // rewritten to a path with no route so the visitor gets the normal «not found» page in their language.
   if (!PRO_ENABLED && isProOnlyPath(sinPrefijoDeIdioma(pathname))) {
+    if (pathname.startsWith("/api/")) return conCabecerasDeSeguridad(NextResponse.json({ error: "No disponible" }, { status: 404, headers: { "Cache-Control": "no-store" } }));
+    return conCabecerasDeSeguridad(reescribirConIdioma(request, new URL(`/${idiomaDeRuta(pathname)}/pro-no-disponible`, request.url)));
+  }
+  // Pro «admins only» (PRO_ACCESS=admins, src/lib/pro/enabled.ts; the production default): every Pro-only page and
+  // /api/pro/* answers the same 404 as Pro off unless the session is a verified admin (src/lib/pro/admin-gate.ts). Signed
+  // out visitors get it too, before any login redirect. Only signed webhooks and the e-mail unsubscribe stay reachable.
+  if (PRO_ADMINS_ONLY && isProOnlyPath(sinPrefijoDeIdioma(pathname)) && !isProAdminGateExempt(sinPrefijoDeIdioma(pathname)) && !(await isVerifiedAdminRequest(request))) {
     if (pathname.startsWith("/api/")) return conCabecerasDeSeguridad(NextResponse.json({ error: "No disponible" }, { status: 404, headers: { "Cache-Control": "no-store" } }));
     return conCabecerasDeSeguridad(reescribirConIdioma(request, new URL(`/${idiomaDeRuta(pathname)}/pro-no-disponible`, request.url)));
   }

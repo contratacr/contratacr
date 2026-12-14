@@ -22,8 +22,8 @@ test('API access refuses anonymous, expired Pro, invalid origin and admin withou
  const fixture={user:null as null|{id:string},profile:{role:'professional',is_disabled:false},grant:null as null|{status:string,expires_at:null},mfa:false};
  const globals=globalThis as typeof globalThis & {proFixture?:typeof fixture};globals.proFixture=fixture;
  // PRO_ENABLED is a module constant read when the bundle loads, so each load fixes the flag it is evaluated under.
- const load=(flag:string)=>{const before=process.env.PRO_ENABLED;process.env.PRO_ENABLED=flag;try{const compiled={exports:{}};new Function('module','exports','require',bundle.outputFiles[0].text)(compiled,compiled.exports,()=>({}));return (compiled.exports as {proApiAccess:(r:Request,a?:boolean)=>Promise<{error?:Response}>}).proApiAccess;}finally{if(before===undefined)delete process.env.PRO_ENABLED;else process.env.PRO_ENABLED=before;}};
- const api=load('true'),apiOff=load('false');
+ const load=(flag:string,access='all')=>{const before=process.env.PRO_ENABLED,beforeAccess=process.env.PRO_ACCESS;process.env.PRO_ENABLED=flag;process.env.PRO_ACCESS=access;try{const compiled={exports:{}};new Function('module','exports','require',bundle.outputFiles[0].text)(compiled,compiled.exports,()=>({}));return (compiled.exports as {proApiAccess:(r:Request,a?:boolean)=>Promise<{error?:Response}>}).proApiAccess;}finally{if(before===undefined)delete process.env.PRO_ENABLED;else process.env.PRO_ENABLED=before;if(beforeAccess===undefined)delete process.env.PRO_ACCESS;else process.env.PRO_ACCESS=beforeAccess;}};
+ const api=load('true'),apiOff=load('false'),apiAdmins=load('true','admins');
  try{
  const req=()=>new Request('http://localhost/api/pro/workspace');
  expect((await api(req())).error?.status).toBe(401);fixture.user={id:'u'};
@@ -32,10 +32,13 @@ test('API access refuses anonymous, expired Pro, invalid origin and admin withou
  expect((await api(new Request('http://localhost:3185/api/pro/workspace',{method:'PUT',headers:{host:'127.0.0.1:3185',origin:'http://127.0.0.1:3185'}}))).error).toBeUndefined();
  expect((await api(req(),true)).error?.status).toBe(403);fixture.profile.role='admin';expect((await api(req(),true)).error?.status).toBe(403);fixture.mfa=true;expect((await api(req(),true)).error).toBeUndefined();
  expect((await apiOff(req())).error?.status).toBe(404);// Pro closed: no account is even read
+ // PRO_ACCESS=admins (owner 2026-12-14): a professional with an active grant gets 404; a verified admin (MFA) gets in.
+ fixture.profile.role='professional';fixture.mfa=false;expect((await apiAdmins(req())).error?.status).toBe(404);
+ fixture.profile.role='admin';fixture.mfa=true;expect((await apiAdmins(req())).error).toBeUndefined();
  }finally{delete globals.proFixture;}
 });
 test('account-backed workspace loads, saves revision and shows conflict without discarding draft',async({page})=>{
- const bundle=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{NextIntlClientProvider}from'next-intl';import messages from'./messages/es.json';import{ProWorkspace}from'./src/components/pro/pro-workspace';createRoot(document.getElementById('root')).render(<NextIntlClientProvider locale="es" timeZone="America/Costa_Rica" messages={messages}><ProWorkspace server/></NextIntlClientProvider>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,define:{'process.env':JSON.stringify({NODE_ENV:'test',NEXT_PUBLIC_PRO_ENABLED:'true'})},platform:'browser',format:'iife',jsx:'automatic',
+ const bundle=await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{NextIntlClientProvider}from'next-intl';import messages from'./messages/es.json';import{ProWorkspace}from'./src/components/pro/pro-workspace';createRoot(document.getElementById('root')).render(<NextIntlClientProvider locale="es" timeZone="America/Costa_Rica" messages={messages}><ProWorkspace server/></NextIntlClientProvider>);`,resolveDir:process.cwd(),loader:'tsx'},bundle:true,write:false,define:{'process.env':JSON.stringify({NODE_ENV:'test',NEXT_PUBLIC_PRO_ENABLED:'true',NEXT_PUBLIC_PRO_ACCESS:'all'})},platform:'browser',format:'iife',jsx:'automatic',
   // The workspace reads the session (internal-tester gate since 2026-12-10); the harness has no AuthProvider, so it runs signed out.
   plugins:[{name:'signed-out-auth',setup(b){b.onResolve({filter:/^@\/hooks\/use-auth$/},a=>({path:a.path,namespace:'signed-out-auth'}));b.onLoad({filter:/.*/,namespace:'signed-out-auth'},()=>({contents:'export const useAuth=()=>({user:null,loading:false});',loader:'js'}));}}],banner:{js:'globalThis.Buffer=globalThis.Buffer||{from:()=>new Uint8Array(0),byteLength:()=>0};'}});// server-only modules in the import graph build Buffer constants at load; Next polyfills it, this bare harness does not
  let revision=0;let document=emptyBusiness();let conflict=false;

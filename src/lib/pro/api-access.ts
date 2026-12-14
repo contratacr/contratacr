@@ -3,7 +3,7 @@ import { createClient } from '@/lib/supabase/server';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { getApiAdmin } from '@/lib/auth/admin';
 import { hasProAccess, proBannedFlag } from './access';
-import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {PRO_ADMINS_ONLY,PRO_ENABLED} from '@/lib/pro/enabled';
 export async function proApiAccess(req: Request, adminOnly = false) {
  if (!PRO_ENABLED) return { error: Response.json({error:'No disponible'}, {status:404}) };
  // Next may rewrite req.url to its internal hostname; Host retains the browser origin.
@@ -17,6 +17,8 @@ export async function proApiAccess(req: Request, adminOnly = false) {
  if (error || !profile || profile.is_disabled || banned!==false) return { error: Response.json({error:'Sin acceso'}, {status:403}) };
  const isAdmin = profile.role === 'admin' && Boolean(await getApiAdmin());
  if (adminOnly && !isAdmin || profile.role === 'admin' && !isAdmin) return { error: Response.json({error:'Se requiere acceso administrativo verificado'}, {status:403}) };
+ // Pro «admins only» (PRO_ACCESS=admins): defence in depth behind the middleware gate; same 404 as Pro off.
+ if (PRO_ADMINS_ONLY && !isAdmin) return { error: Response.json({error:'No disponible'}, {status:404}) };
  if (!isAdmin) {
   const {data:grant,error:grantError}=await db.from('pro_memberships').select('status,expires_at').eq('user_id',user.id).maybeSingle();
   if(grantError || !hasProAccess(profile,grant,banned)) return { error: Response.json({error:'Se requiere Pro activo'}, {status:403}) };

@@ -15,10 +15,10 @@ import { Button } from '@/components/ui/button';
 import { SectionHeadline } from '@/components/dashboard/section-headline';
 import { businessSchema, emptyBusiness, saveClient, saveProduct, moveStock, saveQuote, saveAppointment, quoteTotal, costaRicaDate, type Business } from '@/lib/pro/business';
 import { exportWork } from '@/lib/pro/workspace';
-import {PRO_UI_ENABLED} from '@/lib/pro/enabled-client';
+import {PRO_UI_GATED} from '@/lib/pro/enabled-client';
 /** The local test view (/pro-preview) exists only in development builds and keeps its fictitious data in
  * memory: nothing is persisted in the browser, and production builds refuse to run without the server. */
-const localPreviewAllowed=PRO_UI_ENABLED;
+const localPreviewAllowed=PRO_UI_GATED;
 const localPreviewUnavailable=(en:boolean)=>en?'The local test view only exists in development.':'La vista local de pruebas solo existe en desarrollo.';
 const tabLabels:Record<string,string>={Agenda:'Calendar',Clientes:'Customers',Cotizaciones:'Quotes',Inventario:'Inventory',Redes:'Social',Facturación:'Invoicing',Gastos:'Expenses'};
 const tabs=['Agenda','Clientes','Cotizaciones','Inventario'] as const;

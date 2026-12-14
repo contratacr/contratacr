@@ -27,7 +27,7 @@ import {cookies} from 'next/headers';
 import {PlacePriceReport} from '@/components/directory/place-price-report';
 import {PRICE_REPORT_KINDS} from '@/lib/directory/moderation-schemas';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
-import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {crTodayISO} from '@/lib/time-cr';
 import type {PublicMenu} from '@/lib/directory/menu-schemas';
 import {isServiceReviewVertical,placeSectionById,RESERVATION_VERTICALS} from '@/lib/directory/place-verticals';
@@ -71,7 +71,7 @@ async function replyTargets(db:ReturnType<typeof createAdminClient>,userId:strin
  const own=await db.rpc('dir_review_reply_targets',{p_actor:userId,p_slug:slug});
  if(!own.error&&own.data)return own.data as ReplyTarget[];
  // The Pro team path (a member of the owner's Pro workspace) exists only while Pro is on (PRO_ENABLED).
- if(!PRO_ENABLED)return null;
+ if(!PRO_PUBLIC_ENABLED)return null;
  const owner=(await cookies()).get(PRO_WS_COOKIE)?.value;
  if(!owner||!/^[0-9a-f-]{36}$/i.test(owner)||owner===userId)return null;
  const role=await db.rpc('pro_role_of',{p_actor:userId,p_owner:owner});

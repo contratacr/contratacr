@@ -1,7 +1,7 @@
 import {cookies} from 'next/headers';
 import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
-import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 import {PRO_WS_COOKIE} from '@/lib/pro/workspace-gate';
 import {reviewReplyWriteSchema} from '@/lib/directory/moderation-schemas';
 import {notifyReviewReplied} from '@/lib/directory/owner-notices';
@@ -22,7 +22,8 @@ export async function POST(req:Request){
  const body=reviewReplyWriteSchema.safeParse(raw);
  if(!body.success)return Response.json({error:body.error.issues[0]?.message??'Revise la respuesta.',reason:'invalid'},{status:400,headers:{'Cache-Control':'no-store, private'}});
  let actor=user,member:string|null=null;
- if(PRO_ENABLED){
+ // Pro team members act for the owner only while Pro is open to everyone (PRO_ACCESS=all).
+ if(PRO_PUBLIC_ENABLED){
   const owner=(await cookies()).get(PRO_WS_COOKIE)?.value;
   if(owner&&owner!==user&&/^[0-9a-f-]{36}$/i.test(owner)){
    const own=await db.from('dir_reviews').select('place_id').eq('id',body.data.reviewId).maybeSingle();

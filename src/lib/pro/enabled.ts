@@ -21,3 +21,30 @@ export function isProOnlyPath(pathWithoutLocale:string):boolean{
  const hit=(p:string)=>pathWithoutLocale===p||pathWithoutLocale.startsWith(p+'/');
  return PRO_ROUTE_PREFIXES.some(hit)||PRO_API_PREFIXES.some(hit);
 }
+
+// Access mode (owner 2026-12-14): who may use Pro («Administrar mi negocio» and every Pro-only path) when PRO_ENABLED is on.
+// Server variable PRO_ACCESS ('all' | 'admins', never NEXT_PUBLIC_): 'all' = every account Pro already lets in (today's test);
+// 'admins' = ONLY admin accounts (profiles.role='admin', not disabled, TOTP session); everyone else gets the same 404 as Pro
+// off. Unset: 'all' in local development, 'admins' in any production build (fail closed: production can never open Pro to
+// everyone by forgetting a variable). The test Workers set PRO_ACCESS=all explicitly (cloudflare-compatibility.yml, repo
+// variable TEST_PRO_ACCESS overrides it). Enforced by the middleware (src/lib/pro/admin-gate.ts) and proApiAccess.
+// Client mirror: NEXT_PUBLIC_PRO_ACCESS (src/lib/pro/enabled-client.ts, UI only).
+export type ProAccessMode='all'|'admins';
+export function proAccessMode(value:string|undefined,nodeEnv:string|undefined):ProAccessMode{
+ if(value==='all'||value==='admins')return value;
+ return nodeEnv==='development'?'all':'admins';
+}
+export const PRO_ACCESS_MODE:ProAccessMode=proAccessMode(process.env.PRO_ACCESS,process.env.NODE_ENV);
+export const PRO_ADMINS_ONLY=PRO_ENABLED&&PRO_ACCESS_MODE==='admins';
+/** Pro features woven into public (non-Pro) pages and routes: on only when Pro is open to everyone. */
+export const PRO_PUBLIC_ENABLED=PRO_ENABLED&&PRO_ACCESS_MODE==='all';
+/**
+ * Sessionless machine or recipient paths that stay reachable in 'admins' mode: provider webhooks (signed server-to-server
+ * calls) and the e-mail unsubscribe page/API (a recipient of a Pro e-mail must always be able to opt out). Each still
+ * checks PRO_ENABLED and its own token or signature.
+ */
+export function isProAdminGateExempt(pathWithoutLocale:string):boolean{
+ return /^\/api\/pro\/integrations\/webhooks(?:\/|$)/.test(pathWithoutLocale)
+  ||/^\/api\/pro\/marketing-unsubscribe(?:\/|$)/.test(pathWithoutLocale)
+  ||/^\/baja-pro\/?$/.test(pathWithoutLocale);
+}

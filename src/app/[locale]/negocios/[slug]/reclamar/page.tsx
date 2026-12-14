@@ -15,7 +15,7 @@ import {placeSlugSchema} from '@/lib/directory/schemas';
 import {DIR_CLAIM_SMS_ENABLED,healthKindPublic,DIR_ENABLED} from '@/lib/directory/feature-flags';
 import type {ClaimOptions} from '@/lib/directory/claim-schemas';
 import type {PublicPlace} from '@/lib/directory/types';
-import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {PRO_PUBLIC_ENABLED} from '@/lib/pro/enabled';
 
 // /negocios/<slug>/reclamar (2026-11-19, Yelp model): the claim flow on its own page, with the section's benefits
 // (place-verticals.ts claimBenefits). The place page keeps only a compact «Reclamar este negocio gratis» row.
@@ -59,6 +59,6 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
    <div className="min-w-0 flex-1"><ProfileIdentityName name={t(`Reclamar "${place.name}"`,`Claim "${place.name}"`)}/>
     {area&&<p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/>{area}</p>}</div>
   </header>
-  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_ENABLED}/>
+  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED}/>
  </main></DirectoryShell>;
 }
