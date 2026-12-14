@@ -2296,3 +2296,4 @@ Datos de ejemplo «ContrataCR» en una cuenta real (2026-12-14, solo test; workf
 - [ ] Negocio (directorio): sin cambios: sitio web, teléfono, WhatsApp, redes, «Cómo llegar» con la dirección e ícono de ruta, y «Sugerir un cambio».
 - [ ] Buscador del encabezado y hoja de búsqueda del teléfono en `/profesionales`: con Servicio y Ubicación vacíos, Enter no navega; se queda en el campo (la hoja sigue abierta). Spec `search-suggestion-confirmation` actualizada (antes esperaba ir a «todos los profesionales»).
 - Interno: specs `service-suggestion-flow` (repite el toque en «Agregar servicio» hasta que abre el catálogo en Safari) y `verification-badges` (el espacio entre el nombre y el sello se mide en proporción al tamaño de letra, 0,3em).
+- [ ] Teléfono (Información → Contacto del profesional): la fila de WhatsApp dice «WhatsApp» con el número escrito debajo cuando el teléfono es público; si no, solo «WhatsApp». Sin número válido no hay fila (2026-12-14).

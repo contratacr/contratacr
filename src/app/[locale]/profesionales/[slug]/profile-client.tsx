@@ -842,12 +842,17 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
 
   // The contact rows (phone, WhatsApp, website, networks) of «Información» (phones and tablets; computers have them in
   // the second side card, owner 2026-12-14).
+  // WhatsApp written out like the phone (owner 2026-12-14), with the phone's gating: the number only when it is public
+  // (telefono); otherwise just «WhatsApp». No valid number, no row.
+  const waDigitosTelefono = (professional.whatsapp ?? "").replace(/\D/g, "").replace(/^506(?=\d{8}$)/, "");
+  const waTextoTelefono = /^\d{8}$/.test(waDigitosTelefono) ? `+506 ${waDigitosTelefono.slice(0, 4)} ${waDigitosTelefono.slice(4)}` : null;
   const filasDeContacto = () => (
     <ContactRows lead={<>
               {telefono ? <li data-profile-contact-call><a href={`tel:+506${telefono}`} className={INFO_ROW} onClick={() => trackInteraction({ type: "phone_click", professionalId: professional.id, source: "profile", locale })}>
                 <InfoRowBody icon={<Phone />} label={enLocale ? "Phone" : "Teléfono"} value={`+506 ${telefono.slice(0, 4)} ${telefono.slice(4)}`} link />
               </a></li> : puedeLlamar && <li data-profile-contact-call><ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Call" : "Llamar"} className={FILA_DE_CONTACTO} /></li>}
-              {tieneWhatsapp && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={FILA_DE_CONTACTO} /></li>}
+              {waTextoTelefono && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={FILA_DE_CONTACTO}
+                rowContent={<InfoRowBody icon={<WhatsAppLogo className="h-5 w-5" />} label="WhatsApp" value={telefono ? waTextoTelefono : undefined} />} /></li>}
             </>} rows={redesDelProfesional.map(({ k, href, Icon }) => ({
               key: k,
               label: k === "website" ? (enLocale ? "Website" : "Sitio web") : ({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k,
