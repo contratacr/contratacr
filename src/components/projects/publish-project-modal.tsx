@@ -5,7 +5,8 @@ import { invalidateAppData } from "@/lib/app-data-invalidation";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 
 import { PantallaDeExito } from "@/components/ui/pantalla-de-exito";
-import { useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { crearControlDePasos, type ControlDePasos } from "@/lib/pasos-historial";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
@@ -83,7 +84,7 @@ export type ProyectoParaEditar = {
   cantonId: string;
 };
 
-export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiadoPedido }: {
+export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar, guiado: guiadoPedido }: {
   onClose: () => void;
   onSuccess?: () => void;
   editar?: ProyectoParaEditar;
@@ -123,6 +124,34 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   // 2026-12-10 (owner: ordered like «Solicitar cotización»): one step per screen. Service, the service's questions,
   // where, details, review. Same state, same handleSubmit and the same POST as the single form.
   const [paso, setPaso] = useState(0);
+  // «Atrás» paso a paso (ver pasos-historial.ts): cada paso abierto es una entrada del historial de esta pantalla.
+  const control = useRef<ControlDePasos | null>(null);
+  const recogiendo = useRef(false);
+  useEffect(() => {
+    if (!guiado || editar) return;
+    const c = crearControlDePasos(window.history, Math.random().toString(36).slice(2), 0, () => window.location.href);
+    control.current = c;
+    const alRecorrer = () => {
+      if (recogiendo.current) return;
+      const n = c.alRecorrerHistorial();
+      if (n !== null) { setError(null); setErrorField(null); setPaso(n); requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 })); }
+    };
+    window.addEventListener("popstate", alRecorrer);
+    return () => { window.removeEventListener("popstate", alRecorrer); if (control.current === c) control.current = null; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al abrir
+  }, []);
+  /** Recoge las entradas de pasos del historial (si hay) y luego ejecuta `despues`. */
+  const recoger = useCallback((despues: () => void) => {
+    const c = control.current;
+    if (!c || c.indice === 0) { despues(); return; }
+    recogiendo.current = true;
+    let hecho = false;
+    const fin = () => { if (hecho) return; hecho = true; window.removeEventListener("popstate", fin); recogiendo.current = false; despues(); };
+    window.addEventListener("popstate", fin);
+    window.setTimeout(fin, 400);
+    c.colapsar();
+  }, []);
+  const onClose = useCallback(() => recoger(cerrarSinPasos), [recoger, cerrarSinPasos]);
   // Identificación obligatoria: reutilizar la de la cuenta si ya está verificada.
   const [cedula, setCedula] = useState("");
   const [cedulaDeLaCuenta, setCedulaDeLaCuenta] = useState(false);
@@ -187,6 +216,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
       if (b.datos.respuestas) setRespuestas(b.datos.respuestas);
       // Back from signing in: everything is answered, so the review screen opens with «Publicar» at hand.
       setPaso(PASO_FINAL);
+      control.current?.reemplazar(PASO_FINAL);
       if (b.datos.telefono) { telefonoDelBorrador.current = true; setTelefono(b.datos.telefono); }
       setDesdeBorrador(true);
     });
@@ -245,7 +275,19 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   function irA(n: number) {
     setError(null);
     setErrorField(null);
-    setPaso(Math.max(0, Math.min(n, total - 1)));
+    const destino = Math.max(0, Math.min(n, total - 1));
+    control.current?.ir(destino);
+    setPaso(destino);
+    requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
+  }
+  /** «Atrás» (botón y flecha de la cabecera): un paso, por el historial cuando se puede. */
+  function atras() {
+    const destino = pasoActual - 1;
+    setError(null);
+    setErrorField(null);
+    const c = control.current;
+    if (c && c.atras(destino) === "historial") return; // el paso cambia en popstate
+    setPaso(destino);
     requestAnimationFrame(() => cuerpo.current?.scrollTo({ top: 0 }));
   }
   const avanzar = () => irA(pasoActual + 1);
@@ -254,7 +296,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
   const elegirYAvanzar = (aplicar: () => void) => {
     const desde = pasoActual;
     aplicar();
-    window.setTimeout(() => setPaso((p) => (Math.min(p, total - 1) === desde ? desde + 1 : p)), 180);
+    window.setTimeout(() => { if (Math.min(control.current?.paso ?? desde, total - 1) === desde) irA(desde + 1); }, 180);
   };
 
   useEffect(() => {
@@ -272,7 +314,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
     setError(null);
     setErrorField(null);
     if (!form.categoryId) {
-      if (conPreguntas) { setPaso(0); setError(t("errCategory")); setErrorField("category"); return; }
+      if (conPreguntas) { irA(0); setError(t("errCategory")); setErrorField("category"); return; }
       reportError(t("errCategory"), "category", categoryFieldRef); return;
     }
     if (conPreguntas) {
@@ -362,6 +404,8 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
       };
       trackMetaConversion(data.metaConversion);
       setAvisoDeIdentidad(typeof data.identidad === "string" ? avisos[data.identidad] ?? null : null);
+      // Publicada: las entradas de pasos se recogen antes de la pantalla de éxito, para que el siguiente «atrás» no vuelva a un paso.
+      await new Promise<void>((listo) => recoger(listo));
       setPublished({
         notifiedCount: typeof data.notifiedCount === "number" ? data.notifiedCount : 0,
         service: getCategoryLabel(form.categoryId, locale),
@@ -429,7 +473,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
           </div>
           <button
             type="button"
-            onClick={onClose}
+            onClick={conPreguntas && pasoActual > 0 ? atras : onClose}
             data-native-back="publish-project"
             aria-label={t("dismiss")}
             className="absolute left-4 top-1/2 flex h-10 w-10 -translate-y-1/2 shrink-0 items-center justify-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9] sm:static sm:h-8 sm:w-8 sm:translate-y-0 sm:rounded-lg"
@@ -680,7 +724,7 @@ export function PublishProjectModal({ onClose, onSuccess, editar, guiado: guiado
           <div className={cn(BARRA_ACCION_BASE, "flex shrink-0 gap-3 sm:justify-end sm:px-6 sm:pb-4", error && !published && "ccr-sin-linea border-t-0")}>
             {!published && conPreguntas && (
               pasoActual > 0
-                ? <Button type="button" variant="outline" size="lg" onClick={() => irA(pasoActual - 1)} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
+                ? <Button type="button" variant="outline" size="lg" onClick={atras} className="h-12 flex-1 sm:flex-none sm:px-6" data-publicar-atras>{t("atras")}</Button>
                 : <Button type="button" variant="outline" size="lg" onClick={onClose} className="h-12 flex-1 sm:flex-none sm:px-6">{t("cancel")}</Button>
             )}
             {!published && !conPreguntas && (
