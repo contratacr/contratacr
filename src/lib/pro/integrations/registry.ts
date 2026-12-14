@@ -206,7 +206,7 @@ export const providerRegistry:Record<IntegrationProvider,ProviderDescriptor>={
  site_domain:{
   id:'site_domain',kind:'domain',
   name:{es:'Dominio propio del sitio · Cloudflare for SaaS',en:'Custom website domain · Cloudflare for SaaS'},
-  purpose:{es:'Servir su sitio web en su propio dominio (por ejemplo, www.suempresa.cr) con certificado automático.',en:'Serve your website on your own domain (for example, www.yourcompany.cr) with an automatic certificate.'},
+  purpose:{es:'Servir su sitio web en su propio dominio (por ejemplo, www.sunegocio.cr) con certificado automático.',en:'Serve your website on your own domain (for example, www.yourcompany.cr) with an automatic certificate.'},
   env:{sandbox:['PRO_CLOUDFLARE_ZONE_ID','PRO_CLOUDFLARE_API_TOKEN'],production:['PRO_CLOUDFLARE_ZONE_ID','PRO_CLOUDFLARE_API_TOKEN'],optional:[]},
   docs:['https://developers.cloudflare.com/cloudflare-for-platforms/cloudflare-for-saas/','https://developers.cloudflare.com/api/resources/custom_hostnames/'],
   config:domainConfig,

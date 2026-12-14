@@ -106,7 +106,7 @@ export const MENU_ERROR_HINTS={
 export const menuErrorCopy:Record<string,{es:string;en:string}>={
  not_manager:{es:'Su cuenta no administra este negocio.',en:'Your account does not manage this business.'},
  place_unclaimed:{es:'Primero reclame y verifique el negocio para editar el menú.',en:'Claim and verify the business first to edit the menu.'},
- role:{es:'Su rol en esta empresa no permite editar el menú.',en:'Your role in this company does not allow editing the menu.'},
+ role:{es:'Su rol en este negocio no permite editar el menú.',en:'Your role in this company does not allow editing the menu.'},
  price_role:{es:'Su rol puede editar el menú y guardar borradores, pero solo un administrador o encargado publica platos y precios.',en:'Your role can edit the menu and save drafts, but only an administrator or manager publishes dishes and prices.'},
  module_unavailable:{es:'El módulo de menú no está activo en su edición Pro.',en:'The menu module is not active in your Pro edition.'},
  vertical:{es:'El menú solo está disponible para restaurantes.',en:'Menus are only available for restaurants.'},

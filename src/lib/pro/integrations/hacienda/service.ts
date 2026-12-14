@@ -45,14 +45,14 @@ export async function haciendaMode(db:Db,owner:string){
 }
 function requireReady(mode:Awaited<ReturnType<typeof haciendaMode>>){
  if(mode.status==='production_refused')throw new EinvoiceError(403,'production_refused','La producción no está habilitada en este servidor.');
- if(mode.status==='missing_keys')throw new EinvoiceError(409,'missing_keys','Faltan las credenciales de Hacienda de su empresa para este modo.');
+ if(mode.status==='missing_keys')throw new EinvoiceError(409,'missing_keys','Faltan las credenciales de Hacienda de su negocio para este modo.');
  if(mode.status==='disabled')throw new EinvoiceError(409,'disabled','La integración con Hacienda está desactivada.');
 }
 /** The business's own credentials for a real mode, decrypted server side; a clear 409 when they cannot be used. */
 async function credentialsFor(db:Db,owner:string,mode:'sandbox'|'production'){
  try{
   const credentials=await loadCredentials(db,owner,mode);
-  if(!credentials)throw new EinvoiceError(409,'missing_keys','Faltan las credenciales de Hacienda de su empresa.');
+  if(!credentials)throw new EinvoiceError(409,'missing_keys','Faltan las credenciales de Hacienda de su negocio.');
   return credentials;
  }catch(error){
   if(error instanceof CredentialsKeyMissing)throw new EinvoiceError(409,'missing_keys','El servidor no tiene la llave para leer las credenciales de Hacienda.');

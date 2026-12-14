@@ -19,14 +19,14 @@ export function sampleQuotePrintHtml(en:boolean){
  ];
  const totals=calculatePrivateEstimate(lines);
  const estimate={kind:'private_estimate',id:ids[0],ownerId:ids[1],revision:1,status:'draft',clientId:'sample',client:{id:'sample',name:t('Cliente de ejemplo','Sample customer'),email:'',phone:'',identification:null,address:t('San José, Costa Rica','San José, Costa Rica'),tradeName:null},clientFingerprint:'0'.repeat(32),source:null,
-  issuer:{issuerName:t('Su empresa','Your company'),issuerIdType:'',issuerId:'',issuerEmail:'',issuerPhone:'',issuerAddress:'',issuerActivity:''},title:t('Remodelación de baño (ejemplo)','Bathroom remodel (example)'),notes:t('Precios en colones. Incluye materiales y mano de obra.','Prices in colones. Includes materials and labour.'),currency:'CRC',validUntil:'2026-12-19',
+  issuer:{issuerName:t('Su negocio','Your company'),issuerIdType:'',issuerId:'',issuerEmail:'',issuerPhone:'',issuerAddress:'',issuerActivity:''},title:t('Remodelación de baño (ejemplo)','Bathroom remodel (example)'),notes:t('Precios en colones. Incluye materiales y mano de obra.','Prices in colones. Includes materials and labour.'),currency:'CRC',validUntil:'2026-12-19',
   lines,subtotalCents:totals.subtotalCents,discountCents:totals.discountCents,taxCents:totals.taxCents,totalCents:totals.totalCents,createdAt:STAMP,updatedAt:STAMP} as unknown as PrivateEstimate;
  return quotePrintHtml(estimate,'preview',en,true);
 }
 function lineOf(description:string,cabys:string,quantity:string,unitPrice:string):EditableInvoiceLine{return {kind:'service',productId:null,sku:'',description,unit:'Sp',cabys,quantity,unitPrice,discountType:'percent',discount:'0',discountReason:'',tax:null,taxTreatment:'vat',taxRate:'13'};}
 export function sampleInvoicePrintHtml(){
  const lines=[lineOf('Enchape de pared','4321000000000','18','15000'),lineOf('Instalación de mueble de lavatorio','4329900000000','1','250000')],amounts=invoiceAmounts(lines);
- const draft={id:'FAC-EJEMPLO',title:'Remodelación de baño (ejemplo)',receiver:{name:'Cliente de ejemplo',identification:'',email:'',phone:'',address:'San José'},preparation:{issuerName:'Su empresa',issuerId:'',issuerEmail:'',issuerPhone:'',issuerAddress:'',issuerActivity:'',plannedDate:'2026-11-30',saleCondition:'cash',paymentMethod:'transfer'},
+ const draft={id:'FAC-EJEMPLO',title:'Remodelación de baño (ejemplo)',receiver:{name:'Cliente de ejemplo',identification:'',email:'',phone:'',address:'San José'},preparation:{issuerName:'Su negocio',issuerId:'',issuerEmail:'',issuerPhone:'',issuerAddress:'',issuerActivity:'',plannedDate:'2026-11-30',saleCondition:'cash',paymentMethod:'transfer'},
   editedDetail:{lines},lines:[],charges:[],totalCents:amounts.totalCents,taxCents:amounts.taxCents,notes:'Gracias por su confianza.'} as unknown as InvoiceDraft;
  return invoicePrintHtml(draft,'preview');
 }

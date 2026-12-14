@@ -50,7 +50,7 @@ export async function POST(req:Request){
  const jar=await cookies();
  if(input.action==='enter'){
   const r=await a.db.rpc('pro_team_workspace_resolve',{p_member:a.user.id,p_owner:input.ownerId});
-  if(r.error)return proDbError(r.error,'El equipo cambió.');if(!r.data)return proFail(403,'No pertenece a esa empresa o ya no tiene acceso.');
+  if(r.error)return proDbError(r.error,'El equipo cambió.');if(!r.data)return proFail(403,'No pertenece a ese negocio o ya no tiene acceso.');
   jar.set(PRO_WS_COOKIE,input.ownerId,{httpOnly:true,sameSite:'lax',path:'/',secure:new URL(req.url).protocol==='https:',maxAge:60*60*12});
   return Response.json({workspace:r.data},{headers});
  }
@@ -70,7 +70,7 @@ export async function POST(req:Request){
   if(workspace){
    const gate=await a.db.rpc('pro_team_route_authorize',{p_member:a.user.id,p_owner:workspace.ownerId,p_method:'POST',p_path:'/api/pro/team-roles'});
    if(gate.error)return proDbError(gate.error,'El equipo cambió.');
-   const verdict=gate.data as {allowed?:boolean}|null;if(!verdict?.allowed)return Response.json({error:'Su rol en esta empresa no permite este cambio.',code:'pro_role'},{status:403,headers});
+   const verdict=gate.data as {allowed?:boolean}|null;if(!verdict?.allowed)return Response.json({error:'Su rol en este negocio no permite este cambio.',code:'pro_role'},{status:403,headers});
    actor=workspace.ownerId;
   }
   if(input.action==='invite'){const {code,...rest}=input;payload={...rest,codeHash:createHash('sha256').update(code).digest('hex')};}else payload={...input};

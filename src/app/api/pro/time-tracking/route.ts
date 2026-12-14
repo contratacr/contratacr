@@ -39,7 +39,7 @@ export async function POST(req:Request){
   const limited=await enforceRateLimit(req,'time-tracking-'+a.user.id,60,60000);if(limited)return limited;
   let input;try{input=timeMutationSchema.parse(await proBoundedJson(req,8192));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise las horas.');}
   // An activity carries the internal cost per hour: Member and Read-only (who never see it) cannot overwrite it.
-  if(input.action==='activity_save'&&!await proInternalFinanceAllowed())return Response.json({error:'Su rol en esta empresa no permite cambiar tarifas ni costos por hora.',code:'pro_role',capability:'finance.read'},{status:403,headers});
+  if(input.action==='activity_save'&&!await proInternalFinanceAllowed())return Response.json({error:'Su rol en este negocio no permite cambiar tarifas ni costos por hora.',code:'pro_role',capability:'finance.read'},{status:403,headers});
   const result=await a.db.rpc('pro_time_mutate_person',{p_actor:a.user.id,p_input:input});
   if(result.error){
    // A job that was cancelled (or whose customer was archived) cannot receive hours: say so instead of a generic 400.

@@ -47,7 +47,7 @@ function useReport<S extends z.ZodTypeAny>(actor:string,url:string|null,schema:S
 }
 function States({denied,error,data,load,children}:{denied:boolean;error:boolean;data:unknown;load:()=>void;children:()=>ReactNode}){
  const {t}=useText();
- if(denied)return <p role="status" data-pro-report-denied className={'text-sm '+muted}>{t('Su rol en esta empresa no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>;
+ if(denied)return <p role="status" data-pro-report-denied className={'text-sm '+muted}>{t('Su rol en este negocio no permite ver reportes financieros. Pídale acceso a un Administrador.','Your role in this company does not allow financial reports. Ask an Administrator for access.')}</p>;
  if(error)return <div role="alert" className="space-y-2 text-sm"><p>{t('No se pudo cargar el reporte.','Could not load the report.')}</p><Button type="button" variant="secondary" onClick={load}>{t('Reintentar','Retry')}</Button></div>;
  if(!data)return <PanelListSkeleton compacto rows={3} />;
  return <>{children()}</>;

@@ -102,13 +102,13 @@ const EVENT_TYPE = q("event", "¿Qué tipo de evento es?", "What kind of event i
   o("birthday", "Cumpleaños", "Birthday"),
   o("quince", "Quince años", "Quinceañera"),
   o("kids", "Fiesta infantil", "Kids' party"),
-  o("corporate", "Evento de empresa", "Company event"),
+  o("corporate", "Evento de un negocio", "Company event"),
   o("other", "Otro", "Other"),
 ]);
 const CLIENT_KIND = q("client", "¿Para quién es el servicio?", "Who is the service for?", [
   o("person", "Para mí (persona física)", "For me (individual)"),
   o("small_business", "Para mi negocio o pyme", "For my small business"),
-  o("company", "Para una empresa mediana o grande", "For a medium or large company"),
+  o("company", "Para un negocio mediano o grande", "For a medium or large company"),
 ]);
 const QUANTITY = q("quantity", "¿Cuántas piezas son?", "How many items?", [
   o("1", "1", "1"),
@@ -712,7 +712,7 @@ const SETS: Record<string, GuidedSet> = {
     q("frequency", "¿Cada cuánto?", "How often?", [
       o("once", "Una vez", "Once"),
       o("weekly", "Varias veces por semana", "Several times a week"),
-      o("daily", "Todos los días (empresa)", "Every day (business)"),
+      o("daily", "Todos los días (negocio)", "Every day (business)"),
     ]),
     URGENT,
   ] },
@@ -860,8 +860,8 @@ const SETS: Record<string, GuidedSet> = {
       o("security", "Revisión de seguridad", "Security review"),
       o("backups", "Respaldos y recuperación", "Backups and recovery"),
       o("cloud", "Correo, nube o Microsoft/Google", "Email, cloud or Microsoft/Google"),
-      o("infrastructure", "Servidores o red de la empresa", "Servers or company network"),
-      o("support", "Soporte mensual a la empresa", "Monthly company support"),
+      o("infrastructure", "Servidores o red del negocio", "Servers or company network"),
+      o("support", "Soporte mensual al negocio", "Monthly company support"),
       o("other", "Otro", "Other"),
     ]),
     q("users", "¿Cuántas personas usan los equipos?", "How many people use the systems?", [
@@ -1140,7 +1140,7 @@ const SETS: Record<string, GuidedSet> = {
       o("hall", "Salón o finca de eventos", "Event hall or venue"),
       o("home", "En una casa", "At a home"),
       o("outdoors", "Al aire libre o playa", "Outdoors or beach"),
-      o("company", "En una empresa u hotel", "At a company or hotel"),
+      o("company", "En un negocio u hotel", "At a company or hotel"),
       o("unknown", "Aún no tengo lugar", "No venue yet"),
     ]),
     EVENT_DATE,
@@ -1182,7 +1182,7 @@ const SETS: Record<string, GuidedSet> = {
       o("birthday", "Cumpleaños", "Birthday"),
       o("wedding", "Boda o quince años", "Wedding or quinceañera"),
       o("anniversary", "Aniversario o detalle", "Anniversary or gift"),
-      o("corporate", "Empresa o evento", "Company or event"),
+      o("corporate", "Negocio o evento", "Company or event"),
       o("sympathy", "Condolencias", "Sympathy"),
       o("other", "Otro", "Other"),
     ]),
@@ -1364,7 +1364,7 @@ const SETS: Record<string, GuidedSet> = {
       o("home", "Casa", "Home"),
       o("health", "Gastos médicos", "Health"),
       o("life", "Vida", "Life"),
-      o("business", "Empresa o riesgos del trabajo", "Business or workers' comp"),
+      o("business", "Negocio o riesgos del trabajo", "Business or workers' comp"),
       o("other", "Otro", "Other"),
     ]),
     CLIENT_KIND,
@@ -1407,7 +1407,7 @@ const SETS: Record<string, GuidedSet> = {
       o("day_tour", "Tour de un día", "Day tour"),
       o("national", "Paseo de varios días en Costa Rica", "Multi-day trip in Costa Rica"),
       o("international", "Viaje al exterior", "Trip abroad"),
-      o("group", "Viaje de grupo o empresa", "Group or company trip"),
+      o("group", "Viaje de grupo o de un negocio", "Group or company trip"),
     ]),
     q("people", "¿Cuántas personas?", "How many people?", [
       o("1_2", "1 o 2", "1 or 2"),

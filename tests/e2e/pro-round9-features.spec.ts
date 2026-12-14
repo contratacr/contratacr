@@ -122,9 +122,9 @@ for(const language of ['es','en'] as const)test(`Round 9: company library, brand
   // (2) Branded documents: theme, company line and footer on the printed account statement.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_company&empresa=documentos`,en);const brand=page.locator('[data-document-branding-settings]');await expect(brand).toBeVisible({timeout:90000});
   await brand.getByRole('radio',{name:tr('Verde bosque','Forest green')}).check();
-  await brand.getByLabel(tr('Nombre de la empresa en el encabezado','Company name in the header'),{exact:true}).fill('Constructora '+id);
+  await brand.getByLabel(tr('Nombre del negocio en el encabezado','Company name in the header'),{exact:true}).fill('Constructora '+id);
   await brand.getByLabel(tr('Pie de página (opcional)','Footer (optional)'),{exact:true}).fill(tr('Gracias por su confianza.','Thank you for your trust.'));
-  await brand.getByLabel(tr('Elegir el logo de la empresa','Choose the company logo'),{exact:true}).setInputFiles({name:'logo.png',mimeType:'image/png',buffer:await png('#0f7a3d')});
+  await brand.getByLabel(tr('Elegir el logo del negocio','Choose the company logo'),{exact:true}).setInputFiles({name:'logo.png',mimeType:'image/png',buffer:await png('#0f7a3d')});
   await expect(brand.locator('[data-document-branding-preview]')).toContainText('Constructora '+id);await shot(page,`r9-branding-${language}`,project,true);
   await brand.getByRole('button',{name:tr('Guardar marca','Save branding'),exact:true}).click();await expect(brand.getByRole('status')).toContainText(tr('Marca guardada.','Branding saved.'),{timeout:60000});
   const statement=await page.request.get('/api/pro/client-statement-print?'+new URLSearchParams({clientId:f.clientId,lang:language}));expect(statement.status()).toBe(200);

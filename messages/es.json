@@ -1658,7 +1658,7 @@
     "caseDescription": "Descripción",
     "caseDescriptionPlaceholder": "Cuéntele a sus clientes qué hizo en este caso.",
     "caseRecipient": "Para quién",
-    "caseRecipientPlaceholder": "Ejemplo: Empresa XYZ",
+    "caseRecipientPlaceholder": "Ejemplo: Negocio XYZ",
     "caseDate": "Fecha",
     "caseDatePlaceholder": "Ejemplo: Mayo 2024",
     "maxPhotosAlert": "Máximo {max} fotos por caso.",

@@ -17,7 +17,7 @@ const fail=(status:number,code:string,error:string)=>Response.json({error,code},
 function dbFail(error:{code?:string;hint?:string}){
  if(error.code==='40001')return fail(409,'conflict','La edición cambió. Recargue antes de elegir.');
  if(error.code==='42501'&&error.hint==='edition_inactive')return fail(403,'edition_inactive','Su edición está suspendida. Escríbanos a soporte.');
- if(error.code==='42501')return fail(403,'role','Solo el dueño o un administrador de la empresa puede elegir la edición.');
+ if(error.code==='42501')return fail(403,'role','Solo el dueño o un administrador del negocio puede elegir la edición.');
  if(error.code==='22023')return fail(400,'invalid','Revise la edición elegida.');
  return fail(503,'unavailable','No se pudo comprobar el guardado. Reintente la misma operación.');
 }

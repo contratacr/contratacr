@@ -32,7 +32,7 @@ export async function POST(req:Request){
   const a=await proActor(req);if(a.error)return a.error;
   // Closing round (security review B3): deciding a line answers «as the customer»; a person working inside
   // another company's Pro space cannot answer for that company (same rule as the e-mail-bound flows).
-  if(await proWorkspaceMember())return Response.json({error:'Responda desde su propia cuenta, no desde el espacio de una empresa.',code:'pro_workspace_member'},{status:403,headers});
+  if(await proWorkspaceMember())return Response.json({error:'Responda desde su propia cuenta, no desde el espacio de un negocio.',code:'pro_workspace_member'},{status:403,headers});
   const limited=await proAccountRateLimit('quote-line-decisions',a.user.id,120,60000);if(limited)return limited;
   let input;try{input=quoteLineDecideSchema.parse(await proBoundedJson(req,4096));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la decisión de la partida.');}
   const r=await a.db.rpc('pro_quote_line_decide',{p_actor:a.user.id,p_input:input});

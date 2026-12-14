@@ -135,7 +135,7 @@ export const FEATURE_REASON_TEXT:Record<string,[string,string]>={
  list_cap:['Alcanzó el límite de listas o cambios. Intente más tarde.','You reached the limit of lists or changes. Please try later.'],
  reload:['Los datos cambiaron en otra pestaña. Recargue la página.','The data changed in another tab. Please reload the page.'],
  tool_not_manager:['Solo el responsable del negocio puede hacer esto.','Only the business manager can do this.'],
- tool_role:['Su rol en la empresa no permite este cambio.','Your role in the company does not allow this change.'],
+ tool_role:['Su rol en el negocio no permite este cambio.','Your role in the company does not allow this change.'],
  module_unavailable:['Este módulo no está activo en su edición de Pro.','This module is not active in your Pro edition.'],
  order_value:['Revise el enlace o el número del botón "Pedir".','Please check the link or number for the "Order" button.'],
  order_section_off:['Esta sección no tiene botón "Pedir".','This section has no "Order" button.'],

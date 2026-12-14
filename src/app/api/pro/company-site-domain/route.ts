@@ -33,7 +33,7 @@ export async function POST(req:Request){
   if(input.action!=='revoke'){const soon=await proComingSoon(a.db,a.user);if(soon)return soon;}
   let payload:Record<string,unknown>=input;
   if(input.action==='register'){
-   if(!hostnameOk(input.hostname))return proFail(400,'Escriba un dominio válido, por ejemplo www.suempresa.cr.');
+   if(!hostnameOk(input.hostname))return proFail(400,'Escriba un dominio válido, por ejemplo www.sunegocio.cr.');
    payload={action:'register',hostname:input.hostname,cnameTarget:cnameTarget(),token:randomBytes(16).toString('hex')};
   }else if(input.action==='verify'){
    const read=await a.db.rpc('pro_site_domain_read',{p_actor:a.user.id});if(read.error)return proDbError(read.error,'Los datos cambiaron.');

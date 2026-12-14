@@ -76,7 +76,7 @@ export const aiLabel={es:'Texto sugerido automáticamente. Revíselo antes de gu
 export const aiErrorCopy:Record<string,{es:string;en:string}>={
  consent_outdated:{es:'La autorización de IA cambió: ahora incluye Cloudflare Workers AI. Acepte el texto actualizado en Negocio › Configuración › Integraciones.',en:'The AI authorization changed: it now includes Cloudflare Workers AI. Accept the updated text in Company › Settings › Integrations.'},
  consent_required:{es:'Active primero la autorización de uso de IA en Negocio › Configuración › Integraciones.',en:'First turn on the AI data-processing authorization in Company › Settings › Integrations.'},
- cap_reached:{es:'Se alcanzó el límite mensual de uso de IA de su empresa. Puede ampliarlo en Integraciones.',en:'Your company reached its monthly AI usage limit. You can raise it in Integrations.'},
+ cap_reached:{es:'Se alcanzó el límite mensual de uso de IA de su negocio. Puede ampliarlo en Integraciones.',en:'Your company reached its monthly AI usage limit. You can raise it in Integrations.'},
  missing_keys:{es:'Faltan las claves del proveedor de IA en el servidor.',en:'The AI provider keys are missing on the server.'},
  production_refused:{es:'Producción no está permitida en este servidor.',en:'Production is not allowed on this server.'},
  disabled:{es:'El asistente de IA está desactivado.',en:'The AI assistant is turned off.'},

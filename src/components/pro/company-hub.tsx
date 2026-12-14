@@ -191,7 +191,7 @@ function CompanyCategories(){
    <PreviewList {...products} unit={uses} empty={en?'You have no categories yet.':'Todavía no tiene categorías.'}/>
    <CatalogOrganizations kind="product_category" renderTrigger={open=><Button type="button" variant="secondary" onClick={open}>{en?'Manage categories':'Administrar categorías'}</Button>}/>
   </section>
-  <section className={card} aria-labelledby="company-client-groups"><h3 id="company-client-groups" className="font-bold">{en?'Customer groups':'Grupos de clientes'}</h3><p className="text-sm text-[#52627a]">{en?'For example, homes, companies or condominiums. They help you filter and export contacts.':'Por ejemplo, residencias, empresas o condominios. Le ayudan a filtrar y exportar contactos.'}</p>
+  <section className={card} aria-labelledby="company-client-groups"><h3 id="company-client-groups" className="font-bold">{en?'Customer groups':'Grupos de clientes'}</h3><p className="text-sm text-[#52627a]">{en?'For example, homes, companies or condominiums. They help you filter and export contacts.':'Por ejemplo, residencias, negocios o condominios. Le ayudan a filtrar y exportar contactos.'}</p>
    <PreviewList {...groups} unit={uses} empty={en?'You have no customer groups yet.':'Todavía no tiene grupos de clientes.'}/>
    <CatalogOrganizations kind="client_group" renderTrigger={open=><Button type="button" variant="secondary" onClick={open}>{en?'Manage groups':'Administrar grupos'}</Button>}/>
   </section>

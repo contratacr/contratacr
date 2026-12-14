@@ -15,8 +15,8 @@ const api='/api/pro/quote-proposals';
 const COPY={
  es:{design:'Diseñar propuesta visual',designTitle:'Propuesta visual',designIntro:'Prepare la portada, una introducción y fotos de sus archivos para cada sección o partida. El cliente la ve solo cuando usted la aplica a una versión compartida.',
   coverTitle:'Título de la portada',intro:'Introducción',closing:'Cierre',save:'Guardar textos',saved:'Se guardó la propuesta.',coverPhoto:'Foto de portada',sectionPhotos:'Fotos de la sección',linePhotos:'Fotos de la partida',
-  addPhoto:'Agregar foto',remove:'Quitar',up:'Subir',down:'Bajar',pick:'Elegir foto de sus archivos',search:'Buscar por nombre o trabajo',noFiles:'No hay fotos JPEG en Archivos de la empresa ni en los archivos de sus proyectos.',
-  company:'Archivos de la empresa',work:'Proyecto',caption:'Pie de foto (opcional)',unavailable:'Archivo no disponible',sections:'Secciones',lines:'Partidas',noSection:'Sin sección',
+  addPhoto:'Agregar foto',remove:'Quitar',up:'Subir',down:'Bajar',pick:'Elegir foto de sus archivos',search:'Buscar por nombre o trabajo',noFiles:'No hay fotos JPEG en Archivos del negocio ni en los archivos de sus proyectos.',
+  company:'Archivos del negocio',work:'Proyecto',caption:'Pie de foto (opcional)',unavailable:'Archivo no disponible',sections:'Secciones',lines:'Partidas',noSection:'Sin sección',
   apply:(v:number)=>`Mostrar al cliente en la versión ${v}`,applied:(v:number)=>`La versión ${v} muestra este diseño.`,older:(v:number)=>`La versión ${v} muestra un diseño anterior.`,notApplied:(v:number)=>`La versión ${v} todavía no muestra la propuesta.`,
   closed:'Las versiones aceptadas, rechazadas o retiradas conservan el diseño que tenían.',noOpen:'Comparta una versión para poder mostrarle la propuesta al cliente.',changed:'La propuesta cambió en otra pestaña. Se recargó.',
   failed:'No se pudo guardar. Intente de nuevo.',limit:'Llegó al máximo de fotos para este lugar.',loading:'Cargando…',loadFailed:'No se pudo cargar la propuesta.',retry:'Reintentar',close:'Cerrar',

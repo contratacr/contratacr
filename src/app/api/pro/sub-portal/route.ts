@@ -39,7 +39,7 @@ export async function POST(req:Request){
   if(input.action==='accept'){
    const verified=a.user.email_confirmed_at&&a.user.email?a.user.email:null;
    const r=await a.db.rpc('pro_sub_accept',{p_actor:a.user.id,p_verified_email:verified,p_input:{actionId:input.actionId,tokenSha256:createHash('sha256').update(subCode(input.code)).digest('hex')}});
-   if(r.error){if(r.error.code==='P0002')return proFail(404,'El código no es válido o ya venció.');if(r.error.code==='42501')return proFail(403,'Este código es para otro correo. Inicie sesión con la cuenta invitada.');return proDbError(r.error,'Ya tiene acceso con esta empresa.');}
+   if(r.error){if(r.error.code==='P0002')return proFail(404,'El código no es válido o ya venció.');if(r.error.code==='42501')return proFail(403,'Este código es para otro correo. Inicie sesión con la cuenta invitada.');return proDbError(r.error,'Ya tiene acceso con este negocio.');}
    return Response.json(r.data,{headers});
   }
   const r=await a.db.rpc('pro_sub_portal_mutate',{p_actor:a.user.id,p_input:input});if(r.error)return proDbError(r.error,'La tarea cambió. Recargue.');

@@ -22,7 +22,7 @@ export async function POST(req:Request){
  try{
   const a=await proActor(req);if(a.error)return a.error;
   // Answering is done «as the customer»: a person working inside a company's Pro space cannot answer for it.
-  if(await proWorkspaceMember())return Response.json({error:'Responda desde su propia cuenta, no desde el espacio de una empresa.',code:'pro_workspace_member'},{status:403,headers});
+  if(await proWorkspaceMember())return Response.json({error:'Responda desde su propia cuenta, no desde el espacio de un negocio.',code:'pro_workspace_member'},{status:403,headers});
   const limited=await proAccountRateLimit('quote-line-response',a.user.id,30,60000);if(limited)return limited;
   let input;try{input=lineResponseInputSchema.parse(await proBoundedJson(req,2048));}catch(cause){return proFail(cause instanceof RangeError?413:400,'Revise la respuesta.');}
   const r=await a.db.rpc('pro_quote_line_respond',{p_actor:a.user.id,p_input:input});

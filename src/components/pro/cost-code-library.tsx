@@ -37,7 +37,7 @@ function copy(en:boolean){return en?{
  archiveTitle:(code:string)=>`Archive "${code}"?`,archiveText:'It is hidden from new budgets. Projects that already use it keep it. Archive the codes of a group before the group.',
  restoreTitle:(code:string)=>`Restore "${code}"?`,limit:'The library reached 500 codes.',groupOnly:'Groups only have a code and a name.',capacity:'Capacity',
 }:{
- cardTitle:'Códigos de costo',cardText:'La lista de grupos y códigos de presupuesto de su empresa, con unidad, IVA y markup predeterminados. Aplíquelos al presupuesto de cualquier proyecto.',
+ cardTitle:'Códigos de costo',cardText:'La lista de grupos y códigos de presupuesto de su negocio, con unidad, IVA y markup predeterminados. Aplíquelos al presupuesto de cualquier proyecto.',
  manage:'Administrar códigos de costo',title:'Biblioteca de códigos de costo',intro:'Los códigos que reutiliza en el presupuesto de cada proyecto. Editar un código aquí nunca cambia los presupuestos que ya lo usan.',
  active:'Activos',archived:'Archivados',search:'Buscar código o nombre',newGroup:'Nuevo grupo',newCode:'Nuevo código',starter:'Agregar lista inicial',
  empty:'Su biblioteca está vacía. Agregue la lista inicial de construcción y remodelación o cree sus propios códigos.',emptyArchived:'No hay códigos archivados.',noMatch:'Ningún código coincide con esta búsqueda.',

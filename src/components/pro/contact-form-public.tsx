@@ -31,7 +31,7 @@ export function ContactFormPublic({formId}:{formId:string}){
  return <main data-contact-form-public className="mx-auto min-h-screen w-full max-w-xl space-y-5 px-4 py-6 text-[#162543]">
   <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[#e5e7eb] pb-4"><ContrataCRLogo/></header>
   {phase==='loading'&&<PanelListSkeleton compacto rows={3} />}
-  {phase==='gone'&&<p role="alert" data-contact-form-gone className="rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4 text-sm">{en?'This form is not available. Ask the company for a new link.':'Este formulario no está disponible. Pida un enlace nuevo a la empresa.'}</p>}
+  {phase==='gone'&&<p role="alert" data-contact-form-gone className="rounded-2xl border border-[#d7e1ea] bg-[#f7f9fc] p-4 text-sm">{en?'This form is not available. Ask the company for a new link.':'Este formulario no está disponible. Pida un enlace nuevo al negocio.'}</p>}
   {phase==='error'&&<div role="alert" className="space-y-3 rounded-2xl border border-[#f2c9c9] bg-[#fdf0f0] p-4 text-sm text-[#9b2c2c]"><p>{en?'Could not load the form.':'No se pudo cargar el formulario.'}</p><Button type="button" variant="secondary" className="min-h-11" onClick={()=>void load()}>{en?'Retry':'Reintentar'}</Button></div>}
   {phase==='sent'&&<section role="status" data-contact-form-sent className="space-y-2 rounded-2xl border border-[#cfe9f3] bg-[#eaf7fb] p-4"><h1 className="text-xl font-bold">{en?'Request sent':'Solicitud enviada'}</h1><p className="whitespace-pre-line break-words text-sm">{confirmation}</p></section>}
   {phase==='ready'&&config&&<form noValidate data-contact-form-form onSubmit={e=>void send(e)} className="space-y-4">

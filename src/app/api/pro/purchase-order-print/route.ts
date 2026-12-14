@@ -20,7 +20,7 @@ export async function GET(req:Request){
  try{
   const user=await safeGetUser(await createClient());if(!user)return fail(401,'Inicie sesión.');
   // Closing round (security review M2): the printable order shows internal costs.
-  if(!await proInternalFinanceAllowed())return fail(403,'Su rol en esta empresa no permite ver costos, márgenes ni reportes financieros.');
+  if(!await proInternalFinanceAllowed())return fail(403,'Su rol en este negocio no permite ver costos, márgenes ni reportes financieros.');
   const db=createAdminClient(),profile=await db.from('profiles').select('is_disabled,full_name').eq('id',user.id).maybeSingle();
   if(profile.error)return fail(503,'No se pudo comprobar el acceso.');if(!profile.data||profile.data.is_disabled)return fail(403,'Sin acceso.');
   const result=await db.rpc('pro_purchase_orders_read',{p_actor:user.id,p_query:{workId:parsed.data.workId,view:'detail',id:parsed.data.id}});

@@ -97,7 +97,7 @@ for(const language of ['es','en'] as const)test(`Round 10: customers import, boa
   }
   await board.locator(`[data-lead-board-mark="${leadB}"]`).click();const dialog=page.locator('[data-lead-outcome-dialog]');await expect(dialog).toBeVisible();
   await dialog.locator('[data-lead-outcome-reason]').selectOption('competitor');await page.locator('[data-lead-outcome-save]').click();
-  await expect(board.locator(`[data-lead-board-card="${leadB}"] [data-lead-board-outcome="lost"]`)).toContainText(tr('Eligió a otra empresa','Chose another company'),{timeout:60000});
+  await expect(board.locator(`[data-lead-board-card="${leadB}"] [data-lead-board-outcome="lost"]`)).toContainText(tr('Eligió otro negocio','Chose another company'),{timeout:60000});
   await expectNoHorizontalOverflow(page);await shot(page,`r10-board-${language}`,project);
   await board.locator('[data-lead-board-hide-lost]').check();await expect(board.locator(`[data-lead-board-card="${leadB}"]`)).toHaveCount(0,{timeout:60000});
   // Stale revision → 409 (no overwrite).

@@ -278,7 +278,7 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
           <div>
             <h1 className="text-xl font-bold text-[#162543]">{isJobs ? "Empleos" : "Promociones"}</h1>
             <p className="mt-0.5 text-sm text-[#6b7280]">
-              {isJobs ? "Vacantes publicadas por profesionales y empresas, con quién las creó y en qué estado están." : "Promociones, paquetes y productos publicados por profesionales, con quién los creó."}
+              {isJobs ? "Vacantes publicadas por profesionales y negocios, con quién las creó y en qué estado están." : "Promociones, paquetes y productos publicados por profesionales, con quién los creó."}
             </p>
           </div>
         </div>

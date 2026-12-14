@@ -36,7 +36,7 @@ export type SiteProfile={businessName:string|null;profileSlug:string|null;bio:st
 export function slugify(value:string){return value.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48).replace(/-+$/,'')||'mi-empresa';}
 /** First draft built only from the professional's own ContrataCR data. */
 export function defaultSiteContent(profile:SiteProfile,en:boolean):SiteContent{
- const name=(profile.businessName||(en?'My company':'Mi empresa')).slice(0,60),zone=[profile.area.canton,profile.area.provincia].filter(Boolean).join(', ');
+ const name=(profile.businessName||(en?'My company':'Mi negocio')).slice(0,60),zone=[profile.area.canton,profile.area.provincia].filter(Boolean).join(', ');
  return siteContentSchema.parse({
   title:name.slice(0,70),description:(profile.bio.trim()||(en?`${name}: quotes and projects${zone?' in '+zone:''}.`:`${name}: cotizaciones y proyectos${zone?' en '+zone:''}.`)).slice(0,170),language:en?'en':'es',
   sections:[

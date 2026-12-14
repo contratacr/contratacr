@@ -24,7 +24,7 @@ const deleteSchema=z.object({action:z.literal('delete'),actionId:z.string().uuid
 const mutationSchema=z.discriminatedUnion('action',[saveSchema,deleteSchema]);
 const fail=(status:number,error:string,reason:string)=>Response.json({error,reason},{status,headers});
 async function ownerOrAdmin(){const member=await proWorkspaceMember();return {allowed:!member||member.role==='admin',by:member?.memberId??null};}
-const denied=()=>fail(403,'Solo el dueño de la empresa o un Administrador puede ver o cambiar las credenciales de Hacienda.','pro_role');
+const denied=()=>fail(403,'Solo el dueño del negocio o un Administrador puede ver o cambiar las credenciales de Hacienda.','pro_role');
 function dbFailure(error:unknown){
  if(error instanceof CredentialsDbError&&error.code==='42501')return fail(403,'Sin acceso.','forbidden');
  return proFail(503,'No se pudo completar la operación. Reintente.');

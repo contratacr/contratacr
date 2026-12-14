@@ -50,7 +50,7 @@ export const editionViewSchema=z.object({
 
 /** ES (usted) / EN copy of each edition. */
 export const EDITION_COPY:Record<ProEdition,{es:{name:string;text:string};en:{name:string;text:string}}>={
- servicios:{es:{name:'Servicios',text:'Proyectos, tareas, cronograma, horas, cotizaciones y facturación para oficios y empresas de servicios.'},en:{name:'Services',text:'Projects, tasks, schedule, timesheets, quotes and invoicing for trades and service companies.'}},
+ servicios:{es:{name:'Servicios',text:'Proyectos, tareas, cronograma, horas, cotizaciones y facturación para oficios y negocios de servicios.'},en:{name:'Services',text:'Projects, tasks, schedule, timesheets, quotes and invoicing for trades and service companies.'}},
  autos:{es:{name:'Autos',text:'Inventario de vehículos, anuncios, pruebas de manejo y calculadora de financiamiento.'},en:{name:'Cars',text:'Vehicle inventory, listings, test drives and a financing calculator.'}},
  restaurantes:{es:{name:'Restaurantes',text:'Menú con precios, reservas de mesa y menú desde una foto para su restaurante o café.'},en:{name:'Restaurants',text:'Menu with prices, table reservations and menu from a photo for your restaurant or café.'}},
  comercio:{es:{name:'Comercio',text:'Inventario, lista de precios y alertas de existencias para tiendas y comercios.'},en:{name:'Retail',text:'Inventory, price list and stock alerts for shops and retailers.'}},
