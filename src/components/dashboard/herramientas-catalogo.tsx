@@ -2,6 +2,7 @@
 import { ArrowLeft, ChevronRight, Store } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
+import { MisDocumentos } from "./mis-documentos";
 import { PRO_ROW_TITLE, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 
 /**
@@ -60,6 +61,8 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
   </>;
   return (
     <div className="space-y-6" data-tools-panel>
+      {/* Lo ya hecho primero, para abrirlo de un toque (14-dic-2026); debajo, crear uno nuevo. */}
+      <MisDocumentos esProfesional={esProfesional} alAbrir={(tab) => alAbrirSeccion(tab)} />
       <ul className="space-y-2" data-tools-free>
         {freeTools(en, esProfesional).map(({ key, label, icon: Icon, panelTab }) => (
           <li key={key}>

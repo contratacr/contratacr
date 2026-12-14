@@ -15,6 +15,7 @@ import { QuoteEditorModal, type BorradorDeCotizacion } from "@/components/quotes
 import { QuoteDetailModal } from "@/components/quotes/quote-detail-modal";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { PanelEmptyState, PanelListSkeleton } from "@/components/ui/content-loading";
+import { COTIZACION_ABRIR } from "@/components/dashboard/cv-events";
 
 const DATE_LOCALE: Record<string, string> = { es: "es-CR", en: "en-US" };
 
@@ -80,6 +81,15 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
     // eslint-disable-next-line react-hooks/exhaustive-deps -- solo al entrar
   }, []);
   const [detalle, setDetalle] = useState<{ quote: Quote; recien: boolean } | null>(null);
+  // Tocada en «Mis documentos» de Herramientas (14-dic-2026): se abre directo.
+  useEffect(() => {
+    if (!quotes) return;
+    let id: string | null = null;
+    try { id = window.sessionStorage.getItem(COTIZACION_ABRIR); if (id) window.sessionStorage.removeItem(COTIZACION_ABRIR); } catch { /* sin almacenamiento */ }
+    const q = id ? quotes.find((x) => x.id === id) : undefined;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- abrir una sola vez lo pedido desde otra pantalla
+    if (q) setDetalle({ quote: q, recien: false });
+  }, [quotes]);
 
   // "Esperando respuesta" solo tiene sentido donde alguien PUEDE responder: en
   // una cita o un proyecto del app. Una cotización suelta es un documento que se

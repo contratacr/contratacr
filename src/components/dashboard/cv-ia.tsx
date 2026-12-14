@@ -23,10 +23,10 @@ const campo = "w-full rounded-xl border border-[#d7e1ea] bg-white px-3.5 py-2.5 
 const pastilla = "inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60";
 const enlace = "inline-flex min-h-9 items-center gap-1.5 rounded-full px-2.5 text-[13px] font-semibold text-[#007fae] hover:bg-[#eef6fb] disabled:opacity-50";
 
-type Fallo = "sesion" | "limite" | "no_disponible" | "respuesta" | "invalido" | "red";
+export type Fallo = "sesion" | "limite" | "no_disponible" | "respuesta" | "invalido" | "red";
 type Resultado<T> = { ok: true; datos: T } | { ok: false; fallo: Fallo };
 
-async function pedir<T>(accion: AccionIa, cuerpo: unknown): Promise<Resultado<T>> {
+export async function pedir<T>(accion: AccionIa, cuerpo: unknown): Promise<Resultado<T>> {
   try {
     const res = await fetch(`/api/cv/ai/${accion}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
     const datos = await res.json().catch(() => null);
@@ -38,10 +38,10 @@ async function pedir<T>(accion: AccionIa, cuerpo: unknown): Promise<Resultado<T>
   }
 }
 
-function mensajeDeFallo(f: Fallo, accion: AccionIa, en: boolean): string {
+export function mensajeDeFallo(f: Fallo, accion: AccionIa, en: boolean): string {
   const limite = LIMITE_DIARIO[accion];
   switch (f) {
-    case "limite": return en ? `You reached today's limit (${limite}). It resets tomorrow; meanwhile you can keep editing by hand.` : `Llegaste al límite de hoy (${limite}). Mañana se renueva; mientras, puede seguir editando a mano.`;
+    case "limite": return en ? `You reached today's limit (${limite}). It resets tomorrow; meanwhile you can keep editing by hand.` : `Llegó al límite de hoy (${limite}). Mañana se renueva; mientras, puede seguir editando a mano.`;
     case "no_disponible": return en ? "AI isn't available right now. You can keep editing by hand." : "La IA no está disponible en este momento. Puede seguir editando a mano.";
     case "respuesta": return en ? "The AI didn't return something we can use. Try again." : "La IA no dio un resultado que podamos usar. Pruebe de nuevo.";
     case "sesion": return en ? "Your session ended. Sign in again." : "Su sesión se cerró. Inicie sesión de nuevo.";

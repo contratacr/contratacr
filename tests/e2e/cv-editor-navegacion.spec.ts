@@ -35,7 +35,9 @@ async function sinDocumentosEnElDispositivo(page: Page) {
 async function abrirEditorNuevo(page: Page) {
   await sinDocumentosEnElDispositivo(page);
   await page.goto("/dashboard/profesional?tab=cv");
-  // Sin documentos, se abre uno nuevo directo.
+  // Sin documentos sale «¿Cómo quiere empezar?» (14-dic-2026); desde el perfil se abre el editor.
+  await expect(page.getByTestId("cv-empezar")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("cv-empezar-perfil").click();
   await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
 }
 
@@ -140,6 +142,8 @@ test.describe("editor de currículum", () => {
     // (20-nov-2026) Para quién, fecha, asunto, saludo, despedida y firma, como en FlowCV.
     await sinDocumentosEnElDispositivo(page);
     await page.goto("/dashboard/profesional?tab=carta");
+    await expect(page.getByTestId("cv-empezar")).toBeVisible({ timeout: 20_000 });
+    await page.getByTestId("carta-empezar-plantilla").click();
     await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
     // exact: the letter also has «¿A qué puesto se postula?» (rich text, 7417b5917), which a substring match picks too.
     await page.getByLabel("Puesto", { exact: true }).fill("Electricista de mantenimiento");

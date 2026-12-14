@@ -2120,3 +2120,24 @@ Idea tomada de AhorraYa (buscar primero, el más barato arriba, cuánto se ahorr
 - [ ] Lista de currículums/cartas vacía mientras la cuenta todavía responde: esqueleto, nunca "Todavía no tiene currículums" antes de tiempo.
 - [ ] `/dashboard/cotizaciones` (cotizaciones recibidas): al abrir sale el esqueleto y luego la lista o "Todavía no hay cotizaciones compartidas."; ya no aparece un botón "Reintentar" un instante antes de cargar.
 - Specs: `tests/e2e/cv-y-cotizaciones-sin-basura.spec.ts` ("volver a la lista y abrir uno nuevo sin escribir no sube nada"), `tests/e2e/cv-editor-navegacion.spec.ts` (se escribe un título antes de volver).
+
+## 2026-12-14 · Herramientas más fáciles: "Mis documentos", empezar por preguntas y foto del CV
+
+Herramientas (con Pro encendido y apagado):
+- [ ] Al entrar a Herramientas sale "Mis documentos" con todo lo creado (currículums, cartas y, si es profesional, cotizaciones), del más reciente al más viejo; máximo 5 y "Ver todos (N)". Con más de un tipo aparecen los filtros Todos / Currículums / Cartas / Cotizaciones.
+- [ ] Sin documentos: el texto "Aquí verá sus currículums…" (cliente sin cotizaciones). Mientras carga, dos filas esqueleto; nunca "Aquí verá…" antes de tiempo.
+- [ ] Tocar un currículum o carta abre ese documento en el editor; tocar una cotización abre su detalle.
+- [ ] Un documento guardado solo en la cuenta (otro dispositivo) también aparece y se abre.
+
+Currículum y carta:
+- [ ] Sin documentos ya NO se abre el editor solo: sale "¿Cómo quiere empezar?". "Nuevo currículum" / "Nueva carta" llevan a la misma pantalla, con "Cancelar" para volver a la lista (y el "←" del teléfono también vuelve).
+- [ ] CV "Contestar unas preguntas": 7 preguntas, una por pantalla (nombre, oficio, contacto, trabajos, estudios, habilidades, resumen), con barra de progreso, Atrás, Salir y "Saltar" en trabajos/estudios. Lo del perfil viene escrito. "Escribirlo por mí" arma un resumen solo con lo contestado; "Mejorar con IA" lo pule. "Ver mi currículum" abre el editor en "Revisar y descargar".
+- [ ] Salir a medio camino de las preguntas no guarda ningún documento.
+- [ ] CV "Subir el CV que ya tengo": PDF, Word o FOTO (se lee en el propio teléfono, muestra el porcentaje). Abre el editor en Contacto con el aviso verde "Agregamos N datos…". Un archivo sin datos útiles dice que no se encontró nada y no crea documento. "O pegue el texto" hace lo mismo con texto.
+- [ ] CV "Partir de mi perfil": abre el editor en Contacto; si no se toca nada y se vuelve, no queda en la lista ni se sube.
+- [ ] Carta "Escribirla con ayuda": puesto y empresa, luego el anuncio pegado o en foto (la foto también llena puesto y empresa si se leen). "Escribir mi carta con IA" abre la carta en "Revisar" con el aviso de los [corchetes]. Sin IA (límite o no disponible) se dice claro y queda "Escribirla yo".
+- [ ] Carta "Usar la plantilla": abre la carta para escribirla a mano.
+- [ ] "Adaptar a una oferta" ya no encabeza todos los pasos del CV: sale en "Revisar y descargar" y al llegar desde un empleo.
+- [ ] "¿Ya tiene un CV?" dentro del editor también acepta foto.
+- [ ] Límite de IA en usted: "Llegó al límite de hoy".
+- [ ] Llegar desde "Postularme" sigue igual: abre el CV o la carta de esa vacante directo, con "Volver a mi postulación".

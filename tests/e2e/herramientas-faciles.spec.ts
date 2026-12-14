@@ -1,0 +1,141 @@
+import { expect, test, type Page } from "playwright/test";
+import { gotoOK, loginAs } from "./helpers";
+import { canRunSeededRegression, E2E_USERS } from "./seed";
+
+/**
+ * HERRAMIENTAS MÁS FÁCILES (14-dic-2026).
+ *  - «¿Cómo quiere empezar?» en vez de abrir el editor completo.
+ *  - El currículum por preguntas, una por pantalla, termina en «Revisar y descargar».
+ *  - Salir de las preguntas no guarda nada.
+ *  - «Mis documentos» en Herramientas muestra lo creado y lo abre de un toque.
+ *  - La carta con plantilla abre el editor para escribirla a mano.
+ * Lo que crea, lo borra.
+ */
+
+const PRO = E2E_USERS.professional;
+const CV_DOCS = /\/rest\/v1\/cv_documents/;
+
+async function sinDocumentosLocales(page: Page) {
+  await page.addInitScript(() => {
+    if (window.sessionStorage.getItem("e2e:faciles-borrados")) return;
+    window.sessionStorage.setItem("e2e:faciles-borrados", "1");
+    for (const k of Object.keys(window.localStorage)) if (k.startsWith("ccr:cv-documentos")) window.localStorage.removeItem(k);
+  });
+}
+
+async function alEmpezar(page: Page, tab: "cv" | "carta") {
+  await gotoOK(page, `/dashboard/profesional?tab=${tab}`);
+  const lista = page.getByTestId("cv-documentos"), empezar = page.getByTestId("cv-empezar");
+  await expect(lista.or(empezar)).toBeVisible({ timeout: 20_000 });
+  if (await lista.isVisible()) await page.getByTestId("cv-nuevo").click();
+  await expect(empezar).toBeVisible();
+}
+
+async function borrarPorTitulo(page: Page, titulo: string) {
+  const volver = page.getByTestId("cv-volver-lista").or(page.locator('[data-ccr-section-back], [data-native-back="dashboard-section"]')).filter({ visible: true }).first();
+  if (await page.getByTestId("cv-builder").isVisible()) await volver.click();
+  const fila = page.getByTestId("cv-documento").filter({ hasText: titulo });
+  await expect(fila.first()).toBeVisible();
+  while (await fila.count()) {
+    const f = fila.first();
+    await f.getByRole("button", { name: "Más opciones" }).click();
+    await page.getByRole("menuitem", { name: "Eliminar" }).or(page.getByRole("button", { name: "Eliminar", exact: true })).first().click();
+    await f.getByRole("alert").getByRole("button", { name: "Eliminar" }).click();
+  }
+}
+
+test.describe("@seeded herramientas más fáciles", () => {
+  test.skip(!canRunSeededRegression(), "Necesita las cuentas de regresión.");
+  test.describe.configure({ mode: "serial" });
+
+  test("salir de las preguntas no guarda ningún documento", async ({ page }) => {
+    await loginAs(page, PRO.email, PRO.password);
+    const subidas: string[] = [];
+    page.on("request", (r) => { if (CV_DOCS.test(r.url()) && r.method() !== "GET") subidas.push(`${r.method()} ${r.url()}`); });
+    await sinDocumentosLocales(page);
+    await alEmpezar(page, "cv");
+    await page.getByTestId("cv-empezar-preguntas").click();
+    await expect(page.getByTestId("cv-asistente")).toHaveAttribute("data-paso", "nombre");
+    await page.getByRole("button", { name: "Salir" }).click();
+    await expect(page.getByTestId("cv-empezar")).toBeVisible();
+    await page.waitForTimeout(3_000);
+    expect(subidas, "salir sin terminar no sube documentos").toEqual([]);
+  });
+
+  test("el currículum por preguntas termina listo para descargar y sale en Mis documentos", async ({ page }) => {
+    await loginAs(page, PRO.email, PRO.password);
+    await sinDocumentosLocales(page);
+    await alEmpezar(page, "cv");
+    await page.getByTestId("cv-empezar-preguntas").click();
+    const asistente = page.getByTestId("cv-asistente");
+    const siguiente = page.getByTestId("cv-asistente-siguiente");
+
+    await page.getByLabel("Nombre completo").fill("Ana Prueba Fácil");
+    await siguiente.click();
+    await expect(asistente).toHaveAttribute("data-paso", "oficio");
+    await page.getByLabel("Oficio o puesto").fill("Cajera de prueba fácil");
+    await siguiente.click();
+    await expect(asistente).toHaveAttribute("data-paso", "contacto");
+    await page.getByLabel("Teléfono").fill("8888-0000");
+    await siguiente.click();
+
+    await expect(asistente).toHaveAttribute("data-paso", "experiencia");
+    // Si el perfil ya trae trabajos se agrega otro; si no, el formulario ya está abierto.
+    if (await page.getByTestId("cv-asistente-otro").isVisible()) await page.getByTestId("cv-asistente-otro").click();
+    await page.getByLabel("Puesto").fill("Cajera");
+    await page.getByLabel("Empresa o lugar").fill("Súper Prueba");
+    await page.getByLabel("Desde (año)").fill("2021");
+    await page.getByLabel("Trabajo aquí actualmente").check();
+    await page.getByLabel("¿Qué hacía ahí? (una cosa por línea)").fill("Atención al cliente\nManejo de caja");
+    await page.getByTestId("cv-asistente-agregar-experiencia").click();
+    await expect(page.getByTestId("cv-asistente-lista").getByText("Cajera", { exact: true })).toBeVisible();
+    await siguiente.click();
+
+    await expect(asistente).toHaveAttribute("data-paso", "estudios");
+    if (await page.getByTestId("cv-asistente-saltar").isVisible()) await page.getByTestId("cv-asistente-saltar").click();
+    else await siguiente.click();
+    await expect(asistente).toHaveAttribute("data-paso", "habilidades");
+    await page.getByLabel("Agregar una habilidad").fill("Manejo de caja");
+    await page.getByLabel("Agregar una habilidad").press("Enter");
+    await expect(page.getByTestId("cv-asistente-habilidades")).toContainText("Manejo de caja");
+    await siguiente.click();
+
+    await expect(asistente).toHaveAttribute("data-paso", "resumen");
+    await page.getByTestId("cv-asistente-resumen-auto").click();
+    await expect(page.getByLabel("Resumen")).toHaveValue(/Cajera de prueba fácil/);
+    await page.getByTestId("cv-asistente-terminar").click();
+
+    await expect(page.getByTestId("cv-builder")).toBeVisible();
+    await expect(page.getByTestId("cv-paso-revisar")).toBeVisible();
+
+    // En Herramientas sale en «Mis documentos» y se abre de un toque.
+    await page.waitForTimeout(2_000);
+    await gotoOK(page, "/dashboard/profesional?tab=tools");
+    const fila = page.getByTestId("mis-documentos-fila").filter({ hasText: "Cajera de prueba fácil" });
+    await expect(fila.first()).toBeVisible({ timeout: 20_000 });
+    await fila.first().click();
+    await expect(page).toHaveURL(/tab=cv/);
+    await expect(page.getByTestId("cv-builder")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByLabel("Título profesional")).toHaveValue("Cajera de prueba fácil");
+    await borrarPorTitulo(page, "Cajera de prueba fácil");
+  });
+
+  test("la carta con plantilla abre el editor para escribirla", async ({ page }) => {
+    await loginAs(page, PRO.email, PRO.password);
+    await sinDocumentosLocales(page);
+    await alEmpezar(page, "carta");
+    await page.getByTestId("carta-empezar-ayuda").click();
+    await expect(page.getByTestId("carta-asistente")).toHaveAttribute("data-paso", "puesto");
+    await page.getByTestId("carta-asistente-puesto").fill("Recepcionista de prueba fácil");
+    await page.getByTestId("carta-asistente-siguiente").click();
+    await expect(page.getByTestId("carta-asistente")).toHaveAttribute("data-paso", "anuncio");
+    // Sin anuncio, la IA no se ofrece todavía; escribirla a mano abre el editor.
+    await expect(page.getByTestId("carta-asistente-ia")).toBeDisabled();
+    await page.getByTestId("carta-asistente-a-mano").click();
+    await expect(page.getByTestId("cv-builder")).toBeVisible();
+    await expect(page.getByLabel("Puesto", { exact: true })).toHaveValue("Recepcionista de prueba fácil");
+    await page.getByLabel("Asunto").fill("Postulación de prueba");
+    await page.waitForTimeout(1_500);
+    await borrarPorTitulo(page, "Recepcionista de prueba fácil");
+  });
+});

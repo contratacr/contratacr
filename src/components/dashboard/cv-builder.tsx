@@ -28,13 +28,15 @@ import { FirmaDibujada } from "./cv-firma";
 import { Manija, moverEnLista, useArrastrar } from "./cv-arrastrar";
 import { PanelDiseno } from "./cv-diseno";
 import { AdaptarConIa, CartaConIa, MejorarConIa } from "./cv-ia";
+import { EmpezarDocumento, type ComoAbrir, type Inicio } from "./cv-empezar";
+import { ACEPTA_CV } from "@/lib/cv/leer-archivo-cv";
 import type { Diseno } from "@/lib/cv/diseno";
 import { htmlDeTexto, textoDeHtml } from "@/lib/cv/editor-formato";
 import { cn } from "@/lib/utils";
 import { formatFullPersonName } from "@/lib/display-name";
 import { borrarDeLaNube, elegirCvPublico, esUuid, guardarEnLaNube, leerDeLaNube } from "@/lib/cv/nube";
 import { enlacePerfil } from "@/lib/profile-url";
-import { CERRAR_EDITOR_CV } from "@/components/dashboard/cv-events";
+import { CERRAR_EDITOR_CV, CV_ABRIR } from "@/components/dashboard/cv-events";
 import { ROW_ICON } from "@/lib/visuals/row-icon";
 
 /**
@@ -571,7 +573,10 @@ type Auto = Record<string, string> | undefined;
 // deshaga lo escrito.
 const esIntacto = (d: Documento, auto: Auto) => !d.nube && auto?.[d.id] === JSON.stringify(d.borrador);
 /** Volver a la lista: lo que se abrió y no se tocó no queda como documento. */
-const aLaLista = <S extends { docs: Documento[]; abierto: string | null; oferta?: unknown; auto?: Auto }>(s: S): S => ({ ...s, docs: s.docs.filter((d) => !esIntacto(d, s.auto)), abierto: null, oferta: undefined });
+const aLaLista = <S extends { docs: Documento[]; abierto: string | null; oferta?: unknown; auto?: Auto; empezando?: boolean }>(s: S): S => ({ ...s, docs: s.docs.filter((d) => !esIntacto(d, s.auto)), abierto: null, oferta: undefined, empezando: false });
+function pedidoDeAbrir(): string | null {
+  try { const id = window.sessionStorage.getItem(CV_ABRIR); if (id) window.sessionStorage.removeItem(CV_ABRIR); return id; } catch { return null; }
+}
 
 function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: { pro: ProData; uid: string; tipo: Tipo; nombreCuenta: string; correo: string; alCambiarEditor?: (abierto: boolean) => void }) {
   const idiomaApp: Idioma = useLocale() === "en" ? "en" : "es";
@@ -591,7 +596,10 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
   // empleo sí se sube con «Volver a mi postulación»): antes cada visita desde un dispositivo nuevo dejaba
   // un documento vacío en la cuenta, que además contaba para el límite.
   // Si no hay ninguno, o se llegó desde una vacante, se abre uno nuevo directo.
-  const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto }>(() => {
+  // Lo que pidió abrir la lista de Herramientas (se lee una sola vez).
+  const [pedidoInicial] = useState<string | null>(() => (typeof window === "undefined" ? null : pedidoDeAbrir()));
+  const pedido = useRef<string | null>(pedidoInicial);
+  const [estado, setEstado] = useState<{ docs: Documento[]; abierto: string | null; oferta?: OfertaDeEmpleo & { id: string }; auto?: Auto; empezando?: boolean; como?: ComoAbrir & { id: string } }>(() => {
     const docs = leerDocumentos(uid);
     const v = leerVacante();
     const datos: OfertaDeEmpleo = { puesto: v?.puesto, empresa: v?.empresa, texto: v?.texto };
@@ -608,9 +616,9 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       const doc = nuevo(docs);
       return { docs: [doc, ...docs], abierto: doc.id, oferta: { id: doc.id, ...datos }, auto: { [doc.id]: JSON.stringify(doc.borrador) } };
     }
-    if (docs.some((d) => d.tipo === tipo)) return { docs, abierto: null };
-    const doc = nuevo(docs);
-    return { docs: [doc, ...docs], abierto: doc.id, auto: { [doc.id]: JSON.stringify(doc.borrador) } };
+    // 14-dic-2026: sin documentos ya no se abre el editor solo; sale «¿Cómo quiere empezar?».
+    if (pedidoInicial && docs.some((d) => d.id === pedidoInicial && d.tipo === tipo)) return { docs, abierto: pedidoInicial };
+    return { docs, abierto: null };
   });
   const [borrar, setBorrar] = useState<string | null>(null);
   useEffect(() => { try { window.sessionStorage.removeItem(VACANTE); } catch { /* sin almacenamiento */ } }, []);
@@ -681,7 +689,10 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
         // este tipo se muestra la lista; si es una carta, toma el encabezado del
         // currículum de la cuenta editado más reciente.
         // El que se abrió desde un empleo no: ese trae la oferta lista.
-        const auto = docs.find((d) => d.id === s.abierto && esIntacto(d, s.auto) && s.oferta?.id !== d.id);
+        // Lo que pidió abrir la lista de Herramientas y solo estaba en la cuenta.
+        if (pedido.current && !s.abierto && docs.some((d) => d.id === pedido.current && d.tipo === tipo)) { const id = pedido.current; pedido.current = null; return { ...s, docs, abierto: id }; }
+        // Lo elegido en «¿Cómo quiere empezar?» no se cierra aunque siga intacto.
+        const auto = docs.find((d) => d.id === s.abierto && esIntacto(d, s.auto) && s.oferta?.id !== d.id && s.como?.id !== d.id);
         if (auto && filas.some((f) => f.tipo === tipo)) return { ...s, docs: docs.filter((d) => d.id !== auto.id), abierto: null };
         if (auto && tipo === "carta") {
           const cv = docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv;
@@ -755,7 +766,8 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     return () => window.clearTimeout(t);
   }, []);
   const esperandoNube = !!abierto && esIntacto(abierto, estado.auto) && estado.oferta?.id !== abierto.id && nube === "cargando" && !sinEspera;
-  const hayAbierto = !!abierto && !esperandoNube;
+  // «¿Cómo quiere empezar?» con documentos ya hechos cuenta como abierto: el «←» del teléfono vuelve a la lista.
+  const hayAbierto = (!!abierto && !esperandoNube) || (!!estado.empezando && propios.length > 0);
   const avisarEditor = useRef(alCambiarEditor);
   useEffect(() => { avisarEditor.current = alCambiarEditor; }, [alCambiarEditor]);
   useEffect(() => {
@@ -773,10 +785,11 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
     try { await bajarPdf(d.borrador, d.tipo); } catch (error) { if (!esCancelacion(error)) setErrorPdf(true); } finally { setBajando(null); }
   };
   const lleno = propios.length >= MAX_DOCUMENTOS;
-  const crear = () => setEstado((s) => {
-    const lista = aLaLista(s);
-    const doc = nuevo(lista.docs);
-    return { ...lista, docs: [doc, ...lista.docs], abierto: doc.id, auto: { ...s.auto, [doc.id]: JSON.stringify(doc.borrador) } };
+  const crear = () => setEstado((s) => ({ ...aLaLista(s), empezando: true }));
+  // Lo elegido en «¿Cómo quiere empezar?» se vuelve documento recién ahora, ya con contenido.
+  const alCrear = (inicio: Inicio, como: ComoAbrir) => setEstado((s) => {
+    const doc: Documento = { id: nuevoId(), tipo, actualizado: Date.now(), borrador: { cv: inicio.cv, carta: inicio.carta } };
+    return { ...s, docs: [doc, ...s.docs], abierto: doc.id, empezando: false, oferta: undefined, como: { ...como, id: doc.id }, auto: como.intacto ? { ...s.auto, [doc.id]: JSON.stringify(doc.borrador) } : s.auto };
   });
   const duplicar = (id: string) => setEstado((s) => {
     const original = s.docs.find((d) => d.id === id);
@@ -849,7 +862,14 @@ function Documentos({ pro, uid, tipo, nombreCuenta, correo, alCambiarEditor }: {
       return { ...s, docs: [doc, ...s.docs], abierto: doc.id, oferta: undefined };
     });
     return <>{avisoPostulacion}<Editor key={abierto.id} pro={pro} documento={tipo} borrador={abierto.borrador} setBorrador={setBorrador} desdeElPerfil={desdeElPerfil} nube={nube} alVolver={() => setEstado(aLaLista)} alCrearCopia={alCrearCopia} ofertaInicial={estado.oferta?.id === abierto.id ? estado.oferta : undefined}
+      pasoInicial={estado.como?.id === abierto.id ? estado.como.paso : undefined} avisoInicial={estado.como?.id === abierto.id ? estado.como.aviso : undefined}
       disenoDelCv={tipo === "carta" ? estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv.diseno : undefined} /></>;
+  }
+
+  if (estado.empezando || (propios.length === 0 && (nube !== "cargando" || sinEspera))) {
+    const cvReciente = estado.docs.filter((d) => d.tipo === "cv").sort((x, y) => y.actualizado - x.actualizado)[0]?.borrador.cv;
+    return <>{avisoPostulacion}<EmpezarDocumento tipo={tipo} base={desdeElPerfil(idiomaApp)} cvReciente={cvReciente} en={en} alCrear={alCrear}
+      alCancelar={propios.length > 0 ? () => setEstado((s) => ({ ...s, empezando: false })) : undefined} /></>;
   }
 
   const fecha = (t: number) => new Date(t).toLocaleDateString(en ? "en-US" : "es-CR", { day: "numeric", month: "short", year: "numeric" });
@@ -1205,19 +1225,10 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
     setLeyendo(true); setMensaje(null);
     try {
       const archivo = await obtener();
-      const { readCvFile, CvReadError } = await import("@/lib/cv/read-file");
+      // PDF, Word o una foto del CV (14-dic-2026): la foto se lee en el propio dispositivo.
+      const { textoDelArchivo } = await import("@/lib/cv/leer-archivo-cv");
       const { reviewCv } = await import("@/lib/cv/model");
-      let texto: string;
-      try { texto = await readCvFile(archivo); } catch (err) {
-        const codigo = err instanceof CvReadError ? err.code : "unreadable";
-        const textos: Record<string, [string, string]> = {
-          format: ["Elija un PDF o un Word (.docx).", "Choose a PDF or a Word file (.docx)."],
-          size: ["El archivo está vacío o pesa más de 5 MB.", "The file is empty or larger than 5 MB."],
-          protected: ["El archivo tiene contraseña. Exporte una copia sin contraseña.", "The file is password-protected. Export an unprotected copy."],
-        };
-        const [es, eng] = textos[codigo] ?? ["No pudimos leerlo. Use un PDF con texto seleccionable o un Word.", "We couldn't read it. Use a PDF with selectable text or a Word file."];
-        throw new Error(en ? eng : es);
-      }
+      const texto = await textoDelArchivo(archivo, en);
       setMensaje(resultado(alLeer(reviewCv(texto).profile)));
     } catch (err) {
       setMensaje({ tipo: "error", texto: err instanceof Error && err.message ? err.message : (en ? "We couldn't read it." : "No pudimos leerlo.") });
@@ -1275,11 +1286,11 @@ function LlenarDesdeCv({ professionalId, vacio, en, alLeer }: { professionalId: 
           <p className="mt-0.5 text-[13px] leading-5 text-[#667085]">
             {destacado
               ? (en ? "Shall we use it to fill this in? Nothing you wrote is deleted." : "¿Lo usamos para llenar esto? No se borra nada de lo que ya tiene.")
-              : (en ? "Fill this in from your file (PDF or Word). Nothing you wrote is deleted." : "Llénelo desde su archivo (PDF o Word). No se borra nada de lo que ya tiene.")}
+              : (en ? "Fill this in from your file (PDF, Word or a photo). Nothing you wrote is deleted." : "Llénelo desde su archivo (PDF, Word o una foto). No se borra nada de lo que ya tiene.")}
           </p>
         </div>
       </div>
-      <input ref={input} hidden type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" aria-label={en ? "Choose CV file" : "Elegir archivo del CV"} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void leer(async () => f); }} />
+      <input ref={input} hidden type="file" accept={ACEPTA_CV} aria-label={en ? "Choose CV file" : "Elegir archivo del CV"} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void leer(async () => f); }} />
       <div className="mt-3 grid gap-2 @[560px]:grid-cols-2">
         {adjunto && (
           <button type="button" disabled={leyendo} onClick={() => void usarAdjunto()} className={cn(pastilla, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
@@ -1398,12 +1409,12 @@ function UsarEnMiPerfil({ professionalId, cv, en, avisar }: { professionalId: st
 type Vista = "editar" | "diseno" | "vista";
 const VISTAS = [["editar", Pencil, "Editar", "Edit"], ["diseno", Palette, "Diseño", "Design"], ["vista", Eye, "Vista previa", "Preview"]] as const;
 
-function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, alVolver, disenoDelCv, alCrearCopia, ofertaInicial }: { pro: ProData; documento: Tipo; borrador: Borrador; setBorrador: Dispatch<SetStateAction<Borrador>>; desdeElPerfil: (idioma: Idioma) => Borrador; nube: EstadoNube; alVolver: () => void; disenoDelCv?: Partial<Diseno>; alCrearCopia?: (b: Borrador) => void; ofertaInicial?: OfertaDeEmpleo }) {
+function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, alVolver, disenoDelCv, alCrearCopia, ofertaInicial, pasoInicial, avisoInicial }: { pro: ProData; documento: Tipo; borrador: Borrador; setBorrador: Dispatch<SetStateAction<Borrador>>; desdeElPerfil: (idioma: Idioma) => Borrador; nube: EstadoNube; alVolver: () => void; disenoDelCv?: Partial<Diseno>; alCrearCopia?: (b: Borrador) => void; ofertaInicial?: OfertaDeEmpleo; pasoInicial?: ComoAbrir["paso"]; avisoInicial?: string }) {
   const idiomaApp: Idioma = useLocale() === "en" ? "en" : "es";
   const en = idiomaApp === "en";
   const pestana = documento;
-  const [pasoCv, setPasoCv] = useState<PasoCv>("contacto");
-  const [pasoCarta, setPasoCarta] = useState<PasoCarta>("contenido");
+  const [pasoCv, setPasoCv] = useState<PasoCv>(pasoInicial === "revisar" ? "revisar" : "contacto");
+  const [pasoCarta, setPasoCarta] = useState<PasoCarta>(pasoInicial === "revisar" ? "revisar" : "contenido");
   // El ✓ es "ya pasaste por aquí y quedó completo", no "el dato existe": al
   // abrir por primera vez el CV viene lleno desde el perfil y todos los pasos
   // salían marcados sin haberlos visto (16-nov-2026). Se anota el paso que se
@@ -1414,6 +1425,8 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
   // En la computadora la vista previa está siempre a la derecha.
   const [vista, setVista] = useState<Vista>("editar");
   const [aviso, setAviso] = useState("");
+  // Lo que hay que saber al abrir (cuántos datos se tomaron del archivo, revisar los [corchetes]).
+  const [avisoFijo, setAvisoFijo] = useState(avisoInicial ?? "");
   const [generando, setGenerando] = useState(false);
   const arriba = useRef<HTMLDivElement>(null);
 
@@ -1689,6 +1702,12 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
     // El ancho que manda es el del panel, no el de la pantalla: lado a lado
     // solo cuando el panel mide 980 px o más; si no, la hoja va en su pestaña.
     <div ref={arriba} className="@container grid min-w-0 max-w-full grid-cols-[minmax(0,1fr)] scroll-mt-24 gap-4 overflow-x-clip" data-testid="cv-builder">
+      {avisoFijo && (
+        <div role="status" className="flex items-start gap-2 rounded-2xl border border-[#b7e4c7] bg-[#ecfdf3] px-4 py-3 text-[14px] font-semibold leading-5 text-[#14532d]" data-testid="cv-aviso-inicial">
+          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden /><span className="min-w-0 flex-1">{avisoFijo}</span>
+          <button type="button" onClick={() => setAvisoFijo("")} className="-my-1 shrink-0 rounded-full px-2 py-1 text-[13px] font-bold text-[#067647] hover:bg-white">{en ? "OK" : "Entendido"}</button>
+        </div>
+      )}
       {/* Debajo de lg la barra ya tiene la flecha que vuelve a la lista. */}
       <button type="button" onClick={alVolver} className="hidden min-h-11 items-center gap-1 justify-self-start rounded-full pr-3 text-sm font-bold text-[#007fae] hover:bg-[#eef6fb] lg:inline-flex" data-testid="cv-volver-lista">
         <ChevronLeft className="h-4 w-4" />{pestana === "cv" ? (en ? "My resumes" : "Mis currículums") : (en ? "My cover letters" : "Mis cartas")}
@@ -1712,7 +1731,9 @@ function Editor({ pro, documento, borrador, setBorrador, desdeElPerfil, nube, al
         </div>
         <EstadoGuardado estado={nube} en={en} className="ml-auto" />
       </div>
-      {pestana === "cv" && !enDiseno && (
+      {/* «Adaptar a una oferta» ya no encabeza cada paso (14-dic-2026): sale al llegar desde un empleo
+          y en «Revisar y descargar», cuando el currículum ya tiene con qué adaptarse. */}
+      {pestana === "cv" && !enDiseno && (ofertaInicial || paso === "revisar") && (
         <div className={cn("min-w-0", vista === "vista" && "hidden @[980px]:block")}>
           <AdaptarConIa cv={cv} en={en} puedeCrear={!!alCrearCopia} ofertaInicial={ofertaInicial} alAplicar={(nuevo, como) => {
             if (como.nuevo && alCrearCopia) alCrearCopia({ cv: nuevo, carta, etiqueta: como.nombre });
