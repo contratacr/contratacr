@@ -20,6 +20,8 @@
 // (rule set + place + revision + patch), and every rule requires the OLD value, so a re-run changes nothing.
 // The dry run executes the same writes inside a transaction that is rolled back, so the database validates them.
 //   node scripts/directory/taxonomy-reclassify.mjs [--pois <osm-pois.json>] [--samples 12] [--apply]
+// LEAN by default (migrations 770/771, docs/infra/directory-lean.md): no receipt/history in the DB, audit (on --apply) to
+// ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
 // Refuses any database host other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set (run-test-data.mjs sets it only
 // after checking that the database is the test project).
 import {readFileSync,existsSync} from 'node:fs';
@@ -28,6 +30,9 @@ import {spawnSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 import {classifyTags,osmMisHit,RETAIL,RETAIL_BEFORE_TAXONOMY,governmentKindFromName} from './stage-import.mjs';
 import {fold} from './osm-filter-attributes.mjs';
+import {homedir} from 'node:os';
+import {join} from 'node:path';
+import {leanArgs,leanSql,collectMutateEach,batchAuditEntries,warnIfNotLean,stripAudit,saveAudit,projectTag} from './lean-audit.mjs';
 
 export const RULES='taxonomy-v1';
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
@@ -130,7 +135,7 @@ function psql(sql){
 
 async function main(){
  const args=process.argv.slice(2),apply=args.includes('--apply'),val=n=>{const i=args.indexOf(n);return i>=0?args[i+1]:null;};
- const poisPath=val('--pois'),samples=Number(val('--samples')??12)||12;
+ const poisPath=val('--pois'),samples=Number(val('--samples')??12)||12,lean=leanArgs(args),isLean=!lean.fullAudit;
  const tagsByRef=new Map();
  if(poisPath&&existsSync(poisPath)){for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements??[])if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);}
  else console.log('Sin --pois: solo reglas por nombre (paso 4). / No --pois: name rules only (step 4).');
@@ -147,17 +152,24 @@ async function main(){
  if(!updates.length&&!moves.length){console.log('\nNada que cambiar. / Nothing to change.');return;}
  // Same writes in both modes; the dry run rolls them back (the database still validates every one).
  let sql="set statement_timeout=0; set lock_timeout='30s';\nbegin;\n";
- if(updates.length)sql+=`select 'updated|'||count(dir_place_mutate('${ACTOR}'::uuid,jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,
-  'place',jsonb_build_object('attributes',attrs),'source',case when ref is null then jsonb_build_object('id','contratacr') else jsonb_build_object('id','osm','ref',ref,'observedAt',now()) end)))
-  from jsonb_to_recordset(${lit(updates)}) as x(pid uuid,revision integer,ref text,attrs jsonb,aid uuid);\n`;
- const groups=new Map();for(const m of moves){const k=`${m.from}>${m.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({ref:m.ref,attributes:m.attributes});}
+ if(updates.length)sql+=`select 'updated|'||coalesce(jsonb_agg(jsonb_build_object('input',i,'data',dir_place_mutate('${ACTOR}'::uuid,i))),'[]')::text from (select jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,
+  'place',jsonb_build_object('attributes',attrs),'source',case when ref is null then jsonb_build_object('id','contratacr') else jsonb_build_object('id','osm','ref',ref,'observedAt',now()) end)${leanSql(isLean)} i
+  from jsonb_to_recordset(${lit(updates)}) as x(pid uuid,revision integer,ref text,attrs jsonb,aid uuid)) q;\n`;
+ const moveCalls=[];const groups=new Map();for(const m of moves){const k=`${m.from}>${m.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({ref:m.ref,attributes:m.attributes});}
  for(const [k,rows] of groups){const [from,to]=k.split('>');
   for(let i=0;i<rows.length;i+=5000){const input={sourceId:'osm',from,to,rows:rows.slice(i,i+5000)};
-   const call={actionId:uuidOf(`${RULES}:move:${createHash('sha256').update(JSON.stringify(input)).digest('hex')}`),...input};
-   sql+=`select 'moved ${k}|'||public.dir_import_reclassify('${ACTOR}'::uuid,${lit(call)})::text;\n`;}
+   const call={actionId:uuidOf(`${RULES}:move:${createHash('sha256').update(JSON.stringify(input)).digest('hex')}`),...input,...(isLean?{lean:true}:{})};
+   moveCalls.push(call);sql+=`select 'moved ${k}|'||public.dir_import_reclassify('${ACTOR}'::uuid,${lit(call)})::text;\n`;}
  }
  sql+=apply?'commit;':'rollback;';
- console.log('');for(const line of psql(sql).trim().split('\n').filter(l=>l.includes('|')))console.log(line.replace('|',': '));
+ console.log('');
+ for(const line of psql(sql).trim().split('\n').filter(l=>l.includes('|'))){
+  const cut=line.indexOf('|'),label=line.slice(0,cut),data=JSON.parse(line.slice(cut+1));
+  if(label==='updated'){console.log(`updated: ${collectMutateEach(data,{importer:'taxonomy-reclassify',actor:ACTOR,lean:isLean,audit:lean.audit})}`);continue;}
+  if(isLean){lean.audit.push(...batchAuditEntries('taxonomy-reclassify',ACTOR,'dir_import_reclassify',moveCalls.shift()??{},data));warnIfNotLean(lean.audit,data,'dir_import_reclassify');}
+  console.log(`${label}: ${JSON.stringify(stripAudit(data))}`);
+ }
+ if(apply)await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag(),null,'taxonomy-reclassify');
  console.log(apply?'Aplicado. / Applied.':'Simulación: se revirtió todo. Use --apply. / Dry run: rolled back. Use --apply.');
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href)await main();

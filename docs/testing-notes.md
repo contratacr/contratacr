@@ -2280,6 +2280,9 @@ Directorio liviano en test (2026-12-14, docs/infra/directory-lean.md):
 - [ ] Copia completa: artefacto del workflow (90 días), R2 dir-archive/test-…/ y en la Mac en /Users/contratacr/contratacr-archivo/db-export/. Filas exportadas = filas en la base (manifest.tsv).
 - [ ] Importadores en modo liviano (por omisión): import-collected.mjs y load-prod-daily.mjs ya no guardan recibos ni historial en la base (migración 770); van a un .jsonl.gz de auditoría. Con --full-audit se comporta como antes.
 - [ ] Carga diaria (scripts/directory/load-prod-daily.mjs): dry run contra test muestra el siguiente lote (nuevos/actualizados) y el tamaño estimado; producción se rechaza sin --prod-ok-from-isaac.
+- [ ] Todos los importadores del directorio, livianos por omisión (migración 771): workflow «Supabase migrations» con directory_data y dry_run=true en test cuenta sin crear negocios nuevos («modo muestra»); con dry_run=false no aumenta el número de negocios de test (~300 + los de usuarios), deja un artefacto directory-data-audit con .jsonl.gz y no crecen dir_place_actions, dir_place_history ni dir_import_rows.
+- [ ] seed_directory sobre test (que ya tiene negocios) se niega con «ya tiene N lugares» y no recarga los 42 000.
+- [ ] Logos y fotos de Commons (scripts logos.mjs / commons-photos.mjs) siguen encontrando el negocio por su referencia OSM aunque dir_import_rows esté vacía.
 
 Datos de ejemplo «ContrataCR» en una cuenta real (2026-12-14, solo test; workflow Supabase migrations, pro_demo + pro_demo_account):
 - [ ] Con pro_demo_account=target-check y dry_run=false, la corrida termina en verde: llena una cuenta ficticia, la vuelve a llenar sin duplicar y luego borra todo lo que creó.

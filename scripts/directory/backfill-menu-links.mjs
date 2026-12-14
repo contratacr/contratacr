@@ -5,15 +5,18 @@
 // only EMPTY fields, never claimed/managed places, every write through dir_place_mutate (revision, history, provenance
 // 'osm'), deterministic action ids → safe to re-run. Dry-run by default; --apply writes.
 // Usage: node scripts/directory/backfill-menu-links.mjs [--pois ~/dl/osm-data/out-v2/osm-pois.json] [--apply]
+// LEAN by default (migration 770, docs/infra/directory-lean.md): no receipt/history in the DB, audit to
+// ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
 // Refuses any database other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set. No network access, no scraping.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
+import {leanArgs,mutateEachSql,collectMutateEach,lastJson,saveAudit,projectTag} from './lean-audit.mjs';
 
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
-const args=process.argv.slice(2),apply=args.includes('--apply');
+const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
 const poisPath=args.includes('--pois')?args[args.indexOf('--pois')+1]:join(homedir(),'dl/osm-data/out-v2/osm-pois.json');
 export const OSM_MENU_TAGS=['website:menu','menu:url','contact:menu','menu'];
 /** Same rule as cleanExternalUrl in src/lib/directory/place-menu-link.ts (the page validates again). */
@@ -68,9 +71,11 @@ with v as (select * from jsonb_to_recordset($j$${payload}$j$::jsonb) as x(ref te
 const todo=JSON.parse(psql(`${body} select coalesce(jsonb_agg(jsonb_build_object('ref',ref,'place',place)),'[]') from patch where place<>'{}'::jsonb;`));
 console.log(`Por rellenar / to fill: ${todo.length} lugares con enlace al menú`);
 if(apply&&todo.length){
- const out=psql(`begin;${body} select count(dir_place_mutate('${ACTOR}'::uuid,jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,'place',place,
-  'source',jsonb_build_object('id','osm','ref',ref,'observedAt',now())))) from patch where place<>'{}'::jsonb; commit;`);
- console.log(`Aplicado / applied: ${out.trim().split('\n').filter(l=>/^\d+$/.test(l)).pop()} lugares`);
+ const calls=lastJson(psql(`begin;${body} ${mutateEachSql({actor:ACTOR,lean:!lean.fullAudit,
+  inputSql:`jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,'place',place,'source',jsonb_build_object('id','osm','ref',ref,'observedAt',now()))`,
+  fromSql:`from patch where place<>'{}'::jsonb`})} commit;`));
+ console.log(`Aplicado / applied: ${collectMutateEach(calls,{importer:'backfill-menu-links',actor:ACTOR,lean:!lean.fullAudit,audit:lean.audit})} lugares`);
+ await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag(),null,'backfill-menu-links');
 }
 const after=apply?counts():before;
 const rows=Object.keys(after).sort().filter(v=>after[v].menuUrl||before[v]?.menuUrl).map(v=>({section:v,places:after[v].places,'menu before':before[v]?.menuUrl,'menu after':after[v].menuUrl}));

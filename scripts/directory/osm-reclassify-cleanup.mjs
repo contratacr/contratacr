@@ -11,6 +11,9 @@
 //
 //   source ~/bin/pro-local-env.sh
 //   node scripts/directory/osm-reclassify-cleanup.mjs [--apply] [--osm <osm-pois.json>] [--actor <staff uuid>] [--remote-ok]
+// LEAN by default when the actor is the system importer (migrations 770/771, docs/infra/directory-lean.md): no receipt or
+// history in the DB, audit to ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
+// A staff --actor always writes receipts and history (the database ignores lean for any other actor).
 // Dry run by default. Refuses a non-local Supabase URL unless --remote-ok (only with the owner's OK).
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
@@ -18,6 +21,7 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {osmMisHit} from './stage-import.mjs';
+import {leanArgs,mutate,batchAuditEntries,warnIfNotLean,withLean,saveAudit,SYSTEM_ACTOR} from './lean-audit.mjs';
 
 const refOf=e=>e.type&&e.id!=null?`${e.type}/${e.id}`:null;
 /** Deterministic UUID (v4 layout) from text, for idempotent action ids. */
@@ -75,19 +79,27 @@ async function main(){
  for(const a of plan)console.log(`${a.decision.padEnd(12)} ${a.from.padEnd(14)} ${(a.to??'').padEnd(14)} ${a.reason.padEnd(30)} ${a.ref.padEnd(18)} ${a.name}`);
  if(!apply){console.log('Dry run: no se cambió nada. Use --apply.');return;}
 
- const result={hidden:0,moved:0,skipped:{}};
+ const result={hidden:0,moved:0,skipped:{}},lean=leanArgs(args);let isLean=!lean.fullAudit&&actor===SYSTEM_ACTOR;lean.serviceKey=key;
  for(const a of plan.filter(x=>x.decision==='hide')){
-  const r=await db.rpc('dir_place_mutate',{p_actor:actor,p_input:{action:'status',actionId:derivedUuid(`${actor}:osm-cleanup:hide:${a.ref}`),placeId:a.placeId,revision:a.revision,status:'hidden'}});
-  if(r.error)throw new Error(`${a.ref}: ${r.error.message}`);result.hidden++;
+  try{await mutate(db,{action:'status',actionId:derivedUuid(`${actor}:osm-cleanup:hide:${a.ref}`),placeId:a.placeId,revision:a.revision,status:'hidden'},{lean:isLean,audit:lean.audit,importer:'osm-reclassify-cleanup',actor});}
+  catch(e){throw new Error(`${a.ref}: ${e.message}`);}
+  result.hidden++;
  }
  const groups=new Map();
  for(const a of plan.filter(x=>x.decision==='move')){const k=`${a.from}>${a.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push({ref:a.ref,attributes:a.attributes});}
  for(const [k,rows] of groups){const [from,to]=k.split('>');
   const input={sourceId:'osm',from,to,rows};
-  const r=await db.rpc('dir_import_reclassify',{p_actor:actor,p_input:{actionId:derivedUuid(`${actor}:osm-cleanup:move:${JSON.stringify(input)}`),...input}});
+  let call=withLean({actionId:derivedUuid(`${actor}:osm-cleanup:move:${JSON.stringify(input)}`),...input},isLean);
+  let r=await db.rpc('dir_import_reclassify',{p_actor:actor,p_input:call});
+  if(r.error&&isLean&&/Invalid reclassification/.test(r.error.message)){// database without migration 771: the old way
+   console.log('AVISO: la base no tiene la migración 771 (lean): esta reclasificación sí guarda recibo e historial.');
+   isLean=false;call={actionId:call.actionId,...input};r=await db.rpc('dir_import_reclassify',{p_actor:actor,p_input:call});
+  }
   if(r.error)throw new Error(`${k}: ${r.error.message}`);
+  if(isLean){lean.audit.push(...batchAuditEntries('osm-reclassify-cleanup',actor,'dir_import_reclassify',call,r.data));warnIfNotLean(lean.audit,r.data,'dir_import_reclassify');}
   result.moved+=r.data?.moved??0;for(const [why,n] of Object.entries(r.data?.skipped??{}))result.skipped[why]=(result.skipped[why]??0)+n;
  }
  console.log('Aplicado:',JSON.stringify(result));
+ await saveAudit(lean,join(homedir(),'contratacr-archivo'),host,null,'osm-reclassify-cleanup');
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href)await main();

@@ -26,6 +26,7 @@ import {pathToFileURL} from 'node:url';
 import {homedir,tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {CHAINS,QID_DENY,PREFIX} from './logo-chains.mjs';
+import {osmPlaceRefs} from './lean-audit.mjs';
 
 export const USER_AGENT='ContrataCR-directory/1.0 (generic contact)';
 const BUCKET='dir-logos',SOURCE='logo-import',SIZE=256,MIN_PX=96;
@@ -492,11 +493,8 @@ async function main(){
  if(existsSync(snapshot))({places,refs}=JSON.parse(readFileSync(snapshot,'utf8')));
  else{
   places=await byId(()=>db.from('dir_places').select('id,slug,name,vertical_id,website,email,verification_level').eq('status','published'),'negocios');
-  refs=[];let b='00000000-0000-0000-0000-000000000000',n=-1;
-  for(;;){
-   const r=await gently(()=>db.from('dir_import_rows').select('batch_id,row_no,source_ref,place_id').eq('status','accepted').or(`batch_id.gt.${b},and(batch_id.eq.${b},row_no.gt.${n})`).order('batch_id').order('row_no').limit(500),'referencias');
-   refs.push(...r.data);if(r.data.length<500)break;({batch_id:b,row_no:n}=r.data.at(-1));
-  }
+  // OSM ref → place from the name provenance (import rows are archived after each lean commit; test trim emptied them).
+  refs=await osmPlaceRefs(db,{page:500,call:f=>gently(f,'referencias')});
   writeFileSync(snapshot,JSON.stringify({places,refs}));
  }
  const osm=JSON.parse(await readFile(val('--osm')??join(homedir(),'dl/osm-data/out-v2/osm-pois.json'),'utf8')).elements??[];

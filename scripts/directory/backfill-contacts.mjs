@@ -5,6 +5,8 @@
 // (dir_field_provenance source 'osm', field 'name', source_ref «node/123»). Only EMPTY fields are filled; claimed,
 // removed or owner-edited values are never touched. Every write goes through the dir_place_mutate RPC (action 'update':
 // revision check, history, provenance 'osm' + ref), one transaction, deterministic action ids → safe to re-run.
+// LEAN by default (migration 770, docs/infra/directory-lean.md): no receipt/history in the DB, audit to
+// ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
 // Dry-run by default (prints before/after counts per section, writes nothing); --apply writes.
 // Usage: node scripts/directory/backfill-contacts.mjs [--pois ~/dl/osm-data/out-v2/osm-pois.json] [--apply]
 // Needs `psql` in PATH (local Supabase: source ~/bin/pro-local-env.sh). Refuses any host other than 127.0.0.1/localhost
@@ -17,9 +19,10 @@ import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {phoneFromTags,whatsappFromTags} from './osm-contact.mjs';
 import {socialFromTags} from './osm-social.mjs';
+import {leanArgs,mutateEachSql,collectMutateEach,lastJson,saveAudit,projectTag} from './lean-audit.mjs';
 
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
-const args=process.argv.slice(2),apply=args.includes('--apply');
+const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
 const poisPath=args.includes('--pois')?args[args.indexOf('--pois')+1]:join(homedir(),'dl/osm-data/out-v2/osm-pois.json');
 
 function psql(sql){
@@ -63,9 +66,11 @@ const todo=JSON.parse(psql(`${body} select coalesce(jsonb_agg(jsonb_build_object
 const n={phone:0,whatsapp:0,social:0};for(const t of todo){if(t.place.phone)n.phone++;if(t.place.attributes?.whatsapp)n.whatsapp++;if(t.place.attributes?.social)n.social++;}
 console.log(`Por rellenar / to fill: ${todo.length} lugares · teléfonos ${n.phone} · WhatsApp ${n.whatsapp} · redes ${n.social}`);
 if(apply&&todo.length){
- const out=psql(`begin;${body} select count(dir_place_mutate('${ACTOR}'::uuid,jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,'place',place,
-  'source',jsonb_build_object('id','osm','ref',ref,'observedAt',now())))) from patch where place<>'{}'::jsonb; commit;`);
- console.log(`Aplicado / applied: ${out.trim().split('\n').pop()} lugares`);
+ const calls=lastJson(psql(`begin;${body} ${mutateEachSql({actor:ACTOR,lean:!lean.fullAudit,
+  inputSql:`jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,'place',place,'source',jsonb_build_object('id','osm','ref',ref,'observedAt',now()))`,
+  fromSql:`from patch where place<>'{}'::jsonb`})} commit;`));
+ console.log(`Aplicado / applied: ${collectMutateEach(calls,{importer:'backfill-contacts',actor:ACTOR,lean:!lean.fullAudit,audit:lean.audit})} lugares`);
+ await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag(),null,'backfill-contacts');
 }
 const after=apply?counts():before;
 const rows=Object.keys(after).sort().map(v=>({section:v,places:after[v].places,'phone before':before[v]?.phone,'phone after':after[v].phone,'wa before':before[v]?.whatsapp,'wa after':after[v].whatsapp,'social before':before[v]?.social,'social after':after[v].social}));

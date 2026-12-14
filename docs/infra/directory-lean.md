@@ -17,6 +17,30 @@ todo, pero liviano y cargado día a día. Lo pesado va a archivos: la Mac (`/Use
 procedencia, NO el recibo ni las fotos antes/después; las devuelve en `result.audit` y el script las guarda en
 `audit/*.jsonl.gz` (y en R2 `dir-archive/audit/<proyecto>/`). Dueños, staff y la app no cambian. `--full-audit` = como antes.
 
+## Todos los importadores, livianos (migración 771)
+`dir_import_stage` / `dir_import_commit`, `dir_import_extras_stage` / `dir_import_extras_commit` y `dir_import_reclassify` aceptan
+`lean:true` (otra vez solo del actor del sistema): sin recibo, cada llamada interna a `dir_place_mutate` también liviana, sin
+historial, y al confirmar un lote BORRAN sus `dir_import_rows` / `dir_import_extra_rows` y las devuelven en `result.audit` (el lote en
+`dir_import_batches` se queda: así se sabe qué parte ya se hizo). Ayudas comunes en `scripts/directory/lean-audit.mjs`.
+| Script | Liviano por omisión | Notas |
+|---|---|---|
+| import-collected, load-prod-daily | sí (770) | como antes |
+| osm-import-sections | sí (771) | `--sample`: no crea negocios nuevos; extras solo de referencias que ya tienen negocio |
+| osm-filter-attributes, backfill-contacts, backfill-menu-links | sí (770) | solo tocan negocios que ya existen |
+| taxonomy-reclassify, osm-reclassify-cleanup | sí (770 + 771) | con un `--actor` de personal se guarda todo como antes (la base ignora lean) |
+| logos, commons-photos | no escriben recibos ni historial | buscan el negocio por la procedencia (`dir_field_provenance` osm/name), ya no por `dir_import_rows` (vacía) |
+| openverse-photos, mapillary-streetview | no escriben recibos ni historial | solo filas de fotos / Street View (datos reales) |
+| health-cleanup, stage-brands, stage-import, stage-osm-extras | no conectan a la base | generan SQL o lotes; health-cleanup y marcas van por el camino de personal (con historial), dentro del paquete de siembra |
+Todos: `--full-audit` = como antes; `--audit-dir <dir>` (por omisión `~/contratacr-archivo/audit`); `--r2-via https://test.contratacr.com`.
+Sin la 771 en la base avisan y siguen a la manera vieja.
+
+## Volver a sembrar o llenar test sin recargar todo
+- `seed_directory` / `scripts/directory/seed/run-seed.zsh`: solo en un directorio SIN negocios. Si `dir_places` tiene filas se
+  niega (código 3). `SEED_DIRECTORY_FORCE=1` lo permite, solo con OK de Isaac (p. ej. retomar una siembra a medias en una base nueva).
+- `directory_data` / `scripts/directory/run-test-data.mjs`: modo muestra por omisión (no crea negocios; limpieza, filtros, menús y
+  contactos solo de los que ya están). `--full` vuelve a importar todas las secciones del extracto (decenas de miles: solo con OK).
+  En CI la auditoría va al artefacto `directory-data-audit-<run>` (90 días) y a R2 `dir-archive/audit/<ref de test>/`.
+
 ## Recorte de test
 Workflow «Supabase migrations» → target test, `directory_trim=true`, primero `dry_run=true`. Pasos: exportar todo en una sola
 foto (repeatable read) a `*.jsonl.gz`, verificar filas = líneas → artefacto (90 días) → R2 → recorte en UNA transacción (el

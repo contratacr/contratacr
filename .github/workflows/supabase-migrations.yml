@@ -21,12 +21,12 @@ on:
         type: boolean
         default: false
       seed_directory:
-        description: "Después de migrar, cargar el directorio (paquete cifrado en supabase/seed). Repetirlo es seguro."
+        description: "Después de migrar, cargar el directorio (paquete cifrado en supabase/seed) SOLO en una base sin lugares: si el directorio ya tiene lugares (test guarda una muestra de ~300) run-seed.zsh se niega, para no recargar los 42 000."
         required: false
         type: boolean
         default: false
       directory_data:
-        description: "SOLO TEST: secciones OSM que el paquete no trae (Educación, Trámites, Tiendas…), limpieza, filtros, menús y contactos (scripts/directory/run-test-data.mjs). Con dry_run solo cuenta. Repetirlo es seguro."
+        description: "SOLO TEST, modo muestra: limpieza, filtros, menús y contactos de los lugares que YA están (no crea lugares nuevos), liviano con auditoría en artefacto + R2 (scripts/directory/run-test-data.mjs). Con dry_run solo cuenta. Repetirlo es seguro."
         required: false
         type: boolean
         default: false
@@ -272,10 +272,20 @@ jobs:
           set -euo pipefail
           out="$RUNNER_TEMP/osm/out"
           if [ "$DRY_RUN" = "true" ]; then
-            node scripts/directory/run-test-data.mjs test --pois "$out/osm-pois.json" --admin-areas "$out/osm-admin-areas.json"
+            node scripts/directory/run-test-data.mjs test --pois "$out/osm-pois.json" --admin-areas "$out/osm-admin-areas.json" --audit-dir "$RUNNER_TEMP/dir-audit"
           else
-            node scripts/directory/run-test-data.mjs test --pois "$out/osm-pois.json" --admin-areas "$out/osm-admin-areas.json" --apply
+            node scripts/directory/run-test-data.mjs test --pois "$out/osm-pois.json" --admin-areas "$out/osm-admin-areas.json" --apply \
+              --audit-dir "$RUNNER_TEMP/dir-audit" --r2-via https://test.contratacr.com
           fi
+
+      - name: Keep the directory data audit (test)
+        if: ${{ always() && inputs.directory_data == true && inputs.target == 'test' && inputs.dry_run == false }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: directory-data-audit-${{ github.run_id }}
+          path: ${{ runner.temp }}/dir-audit/*.jsonl.gz
+          if-no-files-found: ignore
+          retention-days: 90
 
       # Disk IO diagnostic on TEST only (2026-11-29, docs/infra/supabase-io-budget.md): READ ONLY. The session is forced
       # read only (default_transaction_read_only=on), every statement has a 60 s limit, statistics are never reset and no

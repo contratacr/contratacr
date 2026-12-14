@@ -20,12 +20,15 @@
 //   source ~/bin/pro-local-env.sh
 //   node scripts/directory/osm-filter-attributes.mjs [--pois ~/dl/osm-data/out-v2/osm-pois.json] [--apply]
 // Refuses any database host other than 127.0.0.1/localhost unless PRO_LOCAL_DB_OK is set (test/prod only with the owner's OK).
+// LEAN by default (migration 770, docs/infra/directory-lean.md): no receipt/history in the DB, audit to
+// ~/contratacr-archivo/audit/*.jsonl.gz (--audit-dir, --r2-via); --full-audit = old behaviour.
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {leanArgs,mutateEachSql,collectMutateEach,lastJson,saveAudit,projectTag} from './lean-audit.mjs';
 
 export const RULES='filters-v1';
 const ACTOR='c0a7f0e5-0000-4000-8000-000000000536';// the system actor the importer already uses
@@ -103,7 +106,7 @@ const uuidOf=s=>{const h=createHash('sha256').update(s).digest('hex');return `${
 const VERTICALS=['restaurant','banking','fuel','grocery','health','education','lodging'];
 
 async function main(){
- const args=process.argv.slice(2),apply=args.includes('--apply');
+ const args=process.argv.slice(2),apply=args.includes('--apply'),lean=leanArgs(args);
  const poisPath=args.includes('--pois')?args[args.indexOf('--pois')+1]:join(homedir(),'dl/osm-data/out-v2/osm-pois.json');
  const tagsByRef=new Map();
  for(const e of JSON.parse(readFileSync(poisPath,'utf8')).elements)if(e.tags)tagsByRef.set(`${e.type}/${e.id}`,e.tags);
@@ -125,9 +128,11 @@ async function main(){
  for(const [k,o] of Object.entries(counts).sort())console.log(k.padEnd(28),Object.entries(o).sort((a,b)=>b[1]-a[1]).map(([v,n])=>`${v} ${n}`).join(' · '));
  if(!apply){console.log('Simulación: no se escribió nada. Use --apply. / Dry run: nothing written.');return;}
  const payload=JSON.stringify(todo);if(payload.includes('$j$'))throw new Error('payload');
- const out=psql(`begin; select count(dir_place_mutate('${ACTOR}'::uuid,jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,
-  'place',jsonb_build_object('attributes',attrs),'source',case when ref is null then jsonb_build_object('id','contratacr') else jsonb_build_object('id','osm','ref',ref,'observedAt',now()) end)))
-  from jsonb_to_recordset($j$${payload}$j$::jsonb) as x(pid uuid,revision integer,ref text,attrs jsonb,aid uuid); commit;`);
- console.log(`Aplicado / applied: ${out.trim().split('\n').filter(Boolean).slice(-2,-1)[0]??out.trim()} lugares`);
+ const calls=lastJson(psql(`begin; ${mutateEachSql({actor:ACTOR,lean:!lean.fullAudit,
+  inputSql:`jsonb_build_object('action','update','actionId',aid,'placeId',pid,'revision',revision,
+  'place',jsonb_build_object('attributes',attrs),'source',case when ref is null then jsonb_build_object('id','contratacr') else jsonb_build_object('id','osm','ref',ref,'observedAt',now()) end)`,
+  fromSql:`from jsonb_to_recordset($j$${payload}$j$::jsonb) as x(pid uuid,revision integer,ref text,attrs jsonb,aid uuid)`})} commit;`));
+ console.log(`Aplicado / applied: ${collectMutateEach(calls,{importer:'osm-filter-attributes',actor:ACTOR,lean:!lean.fullAudit,audit:lean.audit})} lugares`);
+ await saveAudit(lean,join(homedir(),'contratacr-archivo'),projectTag(),null,'osm-filter-attributes');
 }
 if(import.meta.url===pathToFileURL(process.argv[1]??'').href)await main();

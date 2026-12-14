@@ -8,6 +8,10 @@
 # - Requiere conexión de SESIÓN (directa db.<ref>.supabase.co:5432 o pooler en modo sesión :5432); el pooler de
 #   transacciones (:6543) se rechaza porque la sesión guarda el actor (set_config) y variables de psql entre pasos.
 # - psql con ON_ERROR_STOP=1; registro en logs/<destino>-<fecha>.log (sin secretos).
+# - SOLO en un directorio SIN lugares (2026-12-14, docs/infra/directory-lean.md): el paquete carga ~42 000 lugares con toda
+#   la contabilidad. Test guarda a propósito una muestra de ~300 y producción se carga día a día (load-prod-daily.mjs), así
+#   que si public.dir_places ya tiene filas se niega (código 3). SEED_DIRECTORY_FORCE=1 lo permite (solo con OK de Isaac,
+#   p. ej. para retomar una siembra que falló a medias en una base nueva).
 # - Volver a ejecutarlo es seguro: cada parte mira su lote (batchId / archivo+parte) y omite lo ya hecho; las demás
 #   llamadas tienen actionId fijo y la base devuelve el recibo guardado.
 setopt err_exit no_unset pipe_fail
@@ -68,6 +72,17 @@ fi
 
 export PGHOST=$host PGPORT=$port PGUSER=$user PGPASSWORD=$pass PGDATABASE=$dbname PGSSLMODE=$sslmode PGAPPNAME=contratacr-seed-directorio PGCONNECT_TIMEOUT=15
 unset pass PGSERVICE PGSERVICEFILE 2>/dev/null || true
+
+# ---- guardia: solo en un directorio vacío (test es una muestra de ~300 lugares; no recargar los 42 000)
+if [[ ${SEED_DIRECTORY_FORCE:-0} != 1 ]]; then
+  places=$("$PSQL" -X -q -At -v ON_ERROR_STOP=1 -c "select count(*) from public.dir_places") || { print -u2 "ABORTADO: no se pudo contar public.dir_places."; exit 2; }
+  places=${places//[^0-9]/}
+  if [[ -z $places ]]; then print -u2 "ABORTADO: no se pudo contar public.dir_places."; exit 2; fi
+  if (( places > 0 )); then
+    print -u2 "ABORTADO: el directorio de '$target' ya tiene $places lugares. La siembra es solo para una base sin lugares (test guarda una muestra a propósito; producción se carga día a día). SEED_DIRECTORY_FORCE=1 solo con OK de Isaac."
+    exit 3
+  fi
+fi
 
 mkdir -p "$LOG_DIR"
 stamp=$(date +%Y%m%d-%H%M%S)-$$

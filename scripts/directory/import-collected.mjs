@@ -28,11 +28,11 @@
 //   … --db-limit-mb 500 --storage-limit-mb 1024 · --full-audit · --audit-dir <dir>
 //   … --remove --slug <slug> | --source <google-maps|facebook|instagram|website> [--apply]     (takedown of media)
 // Refuses production (kskueodxaksxvjrysouw) always, and any non-local database without --remote-ok.
-import {readFileSync,writeFileSync,existsSync,readdirSync,statSync,mkdirSync} from 'node:fs';
+import {readFileSync,writeFileSync,existsSync,readdirSync,statSync} from 'node:fs';
 import {join,dirname,basename,resolve} from 'node:path';
-import {gzipSync} from 'node:zlib';
 import {pathToFileURL} from 'node:url';
 import {normalizePhone} from './osm-contact.mjs';
+import {mutate as leanMutate,saveAudit as saveLeanAudit} from './lean-audit.mjs';
 
 // Storage uploads sometimes fail with a transient «fetch failed» (2026-12-13). Retry only network errors; a 409 on a
 // retried upload means the first try landed, which the caller already treats as success.
@@ -267,31 +267,9 @@ export function estimateDbBytes(plan,place,{lean=true}={}){
 }
 
 // ── Lean audit (JSONL, never the DB) ──────────────────────────────────────────────────────────────────────
-/** One audit line for a lean dir_place_mutate call: what the DB would have kept in dir_place_actions + dir_place_history. */
-export function auditEntry(importer,actor,input,data){
- const {audit,...result}=data??{};
- return {at:new Date().toISOString(),importer,actor,actionId:input.actionId,placeId:input.placeId,action:input.action,input,result,
-  before:audit?.before??null,after:audit?.after??null,leanApplied:data?.lean===true};
-}
-/** Writes the audit lines as gzip JSONL (mode 600); returns {file,bytes} or null when there is nothing to write. */
-export function writeAudit(dir,name,entries){
- if(!entries.length)return null;
- mkdirSync(dir,{recursive:true});
- const file=join(dir,name),gz=gzipSync(entries.map(e=>JSON.stringify(e)).join('\n')+'\n',{level:9});
- writeFileSync(file,gz,{mode:0o600});
- return {file,bytes:gz.length,gz};
-}
-export async function mutate(db,input,{lean=true,audit=[],importer=IMPORTER,actor=ACTOR}={}){
- const body=lean?{...input,lean:true}:input;
- const r=await db.rpc('dir_place_mutate',{p_actor:actor,p_input:body});
- if(r.error)throw new Error(`dir_place_mutate: ${r.error.message}`);
- if(lean){
-  audit.push(auditEntry(importer,actor,body,r.data));
-  if(r.data?.lean!==true&&!audit.warned){audit.warned=true;console.log('AVISO: la base no tiene la migración 770 (lean): esta llamada sí guardó recibo e historial en la base.');}
- }
- const {audit:_a,...rest}=r.data??{};
- return rest;
-}
+// auditEntry, writeAudit, mutate and saveAudit live in lean-audit.mjs (shared by every directory importer).
+export {auditEntry,writeAudit} from './lean-audit.mjs';
+export const mutate=(db,input,opts={})=>leanMutate(db,input,{importer:IMPORTER,actor:ACTOR,...opts});
 
 // ── Takedown selection ─────────────────────────────────────────────────────────────────────────────────────
 /** Rows of this importer to take down: by place (slug → id) and/or by source. Never rows of other importers. */
@@ -568,19 +546,7 @@ async function main(){
  if(args.apply)console.log('Aplicado:',JSON.stringify(applied));else console.log('Dry run: no se escribió nada. Use --apply.');
 }
 /** Lean audit → <audit-dir>/<importer>-<host>-<time>.jsonl.gz and, with --r2-via, R2 dir-archive/audit/<host>/… */
-export async function saveAudit(args,root,host,report,importer=IMPORTER){
- if(!args.audit?.length)return;
- const stamp=new Date().toISOString().replace(/[:.]/g,'-');
- const name=`${importer}-${host.split('.')[0]}-${stamp}.jsonl.gz`;
- const w=writeAudit(resolve(args.auditDir??join(root,'audit')),name,args.audit);
- report.audit={file:w.file,lines:args.audit.length,bytes:w.bytes};
- console.log(`Auditoría (fuera de la base): ${w.file} · ${args.audit.length} líneas`);
- if(args.r2Via){
-  const {putArchivePart}=await import('./dir-archive-r2.mjs');
-  try{const r=await putArchivePart(args.r2Via,args.serviceKey,`dir-archive/audit/${host.split('.')[0]}/${name.toLowerCase()}`,w.gz);report.audit.r2=r.path;console.log('  copia en R2:',r.path);}
-  catch(e){report.audit.r2Error=String(e?.message??e);console.log('  AVISO: no se copió a R2:',report.audit.r2Error);}
- }
-}
+export const saveAudit=(args,root,host,report,importer=IMPORTER)=>saveLeanAudit(args,root,host,report,importer);
 function writeReport(args,root,report){
  const file=args.report??join(root,'import-report.json');
  writeFileSync(file,JSON.stringify(report,(k,v)=>k==='bytes'||k==='variants'?undefined:v,1),{mode:0o600});

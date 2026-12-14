@@ -15,6 +15,7 @@ import {readFile} from 'node:fs/promises';
 import {pathToFileURL} from 'node:url';
 import {homedir} from 'node:os';
 import {join} from 'node:path';
+import {osmPlaceRefs} from './lean-audit.mjs';
 
 export const USER_AGENT='ContrataCR-directory/1.0 (generic contact)';
 export const MIN_INTERVAL_MS=500; // ≤ 2 requests per second, shared by every API and download call
@@ -155,12 +156,9 @@ async function main(){
  const {createClient}=await import('@supabase/supabase-js');
  const db=createClient(url,key,{auth:{persistSession:false,autoRefreshToken:false}});
 
- // 1. OSM ref → place (accepted import rows), published places only.
+ // 1. OSM ref → place (name provenance: import rows are archived after each lean commit), published places only.
  const refs=new Map();
- for(let from=0;;from+=1000){
-  const r=await db.from('dir_import_rows').select('source_ref,place_id').eq('status','accepted').order('batch_id').order('row_no').range(from,from+999);
-  if(r.error)throw r.error;for(const x of r.data)refs.set(x.source_ref,x.place_id);if(r.data.length<1000)break;
- }
+ for(const x of await osmPlaceRefs(db))if(!refs.has(x.source_ref))refs.set(x.source_ref,x.place_id);
  const places=new Map();
  for(const part of chunks([...new Set(refs.values())],200)){
   const r=await db.from('dir_places').select('id,slug,vertical_id,status').in('id',part).eq('status','published');
