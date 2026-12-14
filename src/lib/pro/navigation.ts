@@ -66,9 +66,25 @@ export function proRoutedPath(path:string){
 export function currentCanonicalProPath(){return proCanonicalPath(window.location.pathname+window.location.search);}
 /** Same document: a job route keeps its document across its sections. */
 function documentKey(pathname:string){const job=proJobRoute(pathname);return job?'job:'+job.prefix+':'+job.id:pathname;}
-export type ProNavigationEntry = {account:string;parent:string;id:string};
+/** `origin` is the address the person was on when this SECTION (tab + grupo) was first opened; `depth` counts the
+ * entries pushed inside it since (sub-views, steps). «←» to the section's group goes back depth+1 entries, always. */
+export type ProNavigationEntry = {account:string;parent:string;id:string;origin?:string;depth?:number};
 type Entry = ProNavigationEntry;
 type SectionNavigator=(path:string,entry:ProNavigationEntry|null)=>void;
+function sectionKey(path:string|null){
+ if(!path)return '';try{const url=new URL(proCanonicalPath(path),window.location.origin);return url.pathname+'|'+(url.searchParams.get('tab')??'')+'|'+(url.searchParams.get('grupo')??'');}catch{return '';}
+}
+/** Entry of a new history step: inside the same section it inherits the origin and counts one more level. */
+export function proMakeEntry(target:string,parent:string,current:Entry|undefined,owner:string|null):ProNavigationEntry|null{
+ if(!owner)return null;
+ const same=current?.account===owner&&sectionKey(target)===sectionKey(parent);
+ return {account:owner,parent,id:crypto.randomUUID(),origin:same?(current?.origin??current?.parent):parent,depth:same?(current?.depth??0)+1:0};
+}
+function makeEntry(target:string,parent:string){return proMakeEntry(target,parent,window.history.state?.[key] as Entry|undefined,account);}
+/** Guard sentinels (unsaved changes, inner step) are extra entries with the same address on top of the screen. */
+function sentinelEntries(){const state=window.history.state as Record<string,unknown>|null;return (state?.ccrUnsavedGuard?1:0)+(state?.ccrPasoInterno?1:0);}
+/** Leaves `count` entries behind in ONE history move (sentinels included). */
+export function goBackProEntries(count:number){window.history.go(-Math.max(1,count+sentinelEntries()));}
 let sectionNavigator:SectionNavigator|null=null;
 let pendingSection:{path:string;entry:ProNavigationEntry|null;account:string|null}|null=null;
 /** The independent Pro route uses Next's public router for section transitions.
@@ -155,7 +171,7 @@ export function pushProPath(path:string){
  if(crossesPath(target)){window.location.assign(target);return;}
  const state=externalState();
  // The origin entry keeps its own parent. The new entry remembers this exact path.
- const entry:Entry|null=account?{account,parent,id:crypto.randomUUID()}:null;
+ const entry:Entry|null=makeEntry(target,parent);
  window.history.pushState({...state,[key]:entry},'',target);window.dispatchEvent(new Event(PRO_PATH_CHANGED));
 }
 export function navigatePro(tab:string,extra:Record<string,string>={}){
@@ -175,7 +191,7 @@ export function navigatePro(tab:string,extra:Record<string,string>={}){
  if(proRoutedPath(path)!==path){pushProPath(path);return;}
  if(sectionNavigator&&/^\/(?:es\/|en\/)?dashboard\/pro$/.test(window.location.pathname)){
   const target=proDashboardPath(path),parent=proDashboardPath(currentProPath());if(!target||!parent||target===parent||!permitPath(target))return;
-  const entry=account?{account,parent,id:crypto.randomUUID()}:null;
+  const entry=makeEntry(target,parent);
   pendingSection={path:target,entry,account};sectionNavigator(target,entry);return;
  }
  pushProPath(path);
@@ -192,7 +208,7 @@ export function pushProParams(changes:Record<string,string|null>){
 export function backPro(fallback?:string):boolean{
  const entry=window.history.state?.[key] as Entry|undefined;
  const parent=entry?.account===account&&account?proDashboardPath(entry.parent):null;
- if(parent&&parent!==currentProPath()&&window.history.length>1){if(crossesPath(parent)&&!permitPath(parent))return false;window.history.back();return true;}
+ if(parent&&parent!==currentProPath()&&window.history.length>1){if(crossesPath(parent)&&!permitPath(parent))return false;goBackProEntries(1);return true;}
  const target=parent??(typeof fallback==='string'?proDashboardPath(proRoutedPath(fallback)):null);
  if(!target||!permitPath(target))return false;
  if(crossesPath(target)){window.location.replace(target);return true;}
@@ -221,8 +237,12 @@ export function openProSection(tab:string,extra:Record<string,string>={},en=fals
  * Inicio. When that screen is the entry this one was opened from, it is a history step back (no loop); else it opens it. */
 export function proUp(group:string|null){
  const entry=window.history.state?.[key] as Entry|undefined;
- const parent=entry?.account===account&&account?proDashboardPath(entry.parent):null;
- if(parent){const url=new URL(proCanonicalPath(parent),window.location.origin),params=url.searchParams;
-  if(/\/dashboard\/(?:pro|profesional)$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===group&&[...params.keys()].every(name=>name==='tab'||name==='grupo')){window.history.back();return;}}
+ const valid=!!account&&entry?.account===account;
+ const origin=valid?proDashboardPath(entry.origin??entry.parent):null;
+ const wanted=new URLSearchParams(group?{tab:'pro_tools',grupo:group}:{tab:'pro_tools'});
+ if(origin){const url=new URL(proCanonicalPath(origin),window.location.origin),params=url.searchParams;
+  if(/\/dashboard\/(?:pro|profesional)$/.test(url.pathname)&&params.get('tab')==='pro_tools'&&(params.get('grupo')??null)===(group??null)&&[...params.keys()].every(name=>name==='tab'||name==='grupo')){goBackProEntries((entry?.depth??0)+1);return;}}
+ // Not opened from that screen (deep link, assistant, bottom bar): show it IN PLACE, never as an extra entry.
+ if(sentinelEntries()===0&&(entry?.depth??0)===0){replaceProPath(window.location.pathname+'?'+wanted);return;}
  navigatePro('pro_tools',group?{grupo:group}:{});
 }

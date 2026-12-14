@@ -2066,7 +2066,7 @@ export default function DashboardPage() {
       // Section → its group → «Administrar mi negocio» → where the person came from (owner 2026-12-12).
       const toolsScreen = activeTab === "pro_tools" && searchParams.get("prepararVisita") !== "1";
       if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
-      if (toolsScreen) { if (!backPro()) setTab("home"); return; }
+      if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
       const group = panelProGroup(locale === "en", null, activeTab, searchParams);
       // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
       if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : { tab: "home" })}`)) return;

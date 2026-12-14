@@ -2144,3 +2144,12 @@ Cotizaciones (mismo día):
 - [ ] El PDF de la cotización lleva la foto o logo del perfil a la izquierda del nombre de quien cotiza (recorte cuadrado, esquinas redondeadas). Sin foto, o si no carga en 4 s, sale como antes. También en el PDF que baja el cliente desde el enlace público.
 - Home «Los mejor calificados»: si la carga falla o tarda (por ejemplo con la base ocupada por una importación grande), se muestra la última lista buena de esa instancia en vez de ocultar la sección (2026-12-14).
 - Home «Los mejor calificados»: avanza solo una tarjeta cada 4.5 s (nunca una cinta continua). Se detiene al tocar, pasar el cursor o enfocar, y 6 s después de soltar; no corre con la pestaña oculta, fuera de pantalla ni con «reducir movimiento». Tarjetas con número de posición y puntos de avance debajo (2026-12-14). Verificar en el teléfono: desliza con el dedo sin pelear con el avance automático.
+
+Administrar mi negocio: atrás y flecha (2026-12-14):
+- [ ] Mi panel -> Administrar mi negocio -> un grupo -> una sección (p. ej. Inventario): la flecha de la pantalla y el gesto de atrás del teléfono suben EXACTAMENTE un nivel cada vez (sección -> grupo -> Administrar mi negocio -> Mi panel). Repetir abriendo la misma sección otra vez: sigue siendo un nivel por atrás.
+- [ ] Dentro de Mi negocio / Empresa, cambiar de vista (marca, correo, contabilidad) varias veces y pulsar la flecha: vuelve de una vez al grupo, sin pasar por las vistas anteriores.
+- [ ] Con cambios sin guardar en una sección, pulsar la flecha y elegir «Salir sin guardar»: llega al grupo en un solo paso (no se queda en la misma pantalla).
+- [ ] Abrir una sección por enlace directo (?tab=pro_inventory) o desde el asistente/barra inferior y pulsar la flecha: muestra el grupo sin añadir pantallas; el siguiente atrás sale de manera predecible.
+- [ ] Desde un enlace directo a Administrar mi negocio, la flecha muestra Mi panel sin crear un bucle (atrás no regresa a Administrar mi negocio).
+- [ ] La flecha de atrás es la misma (plana, 40 px, sin sombra ni círculo) en las ventanas a pantalla completa del teléfono (Nueva cita, formularios) y en las páginas de trabajo; en computadora el cierre de ventana sigue siendo la X redonda.
+- Prueba de pila de historial: `node scripts/verify-pro-navigation-stack.mjs`.

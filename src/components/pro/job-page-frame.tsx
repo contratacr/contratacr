@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useId,useRef,type ComponentProps} from 'react';
 import {ArrowLeft} from 'lucide-react';
+import {CABECERA_BOTON,CABECERA_GLIFO} from '@/components/layout/cabecera';
 import type {Modal} from '@/components/ui/modal';
 
 /**
@@ -15,9 +16,9 @@ export function JobPageFrame({title,ariaLabel,onBack,onClose,backLabel,footer,fo
  useEffect(()=>{heading.current?.focus({preventScroll:true});},[]);
  return <article data-job-route aria-labelledby={id} className="min-w-0 rounded-2xl border border-[#e5e7eb] bg-white max-sm:-mx-4 max-sm:rounded-none max-sm:border-0">
   <header className="flex min-w-0 items-center gap-2 border-b border-[#e5e7eb] px-3 py-3 sm:px-5">
-   <button type="button" onClick={onBack??onClose} data-native-back="page" aria-label={backLabel??'Volver'} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-[#52627a] transition-colors hover:bg-[#f3f8fb] hover:text-[#162543]"><ArrowLeft className="h-5 w-5"/></button>
+   <button type="button" onClick={onBack??onClose} data-native-back="page" aria-label={backLabel??'Volver'} className={CABECERA_BOTON}><ArrowLeft className={CABECERA_GLIFO}/></button>
    <h1 id={id} ref={heading} tabIndex={-1} aria-label={ariaLabel} style={{outline:"none",boxShadow:"none"}} className="min-w-0 break-words max-lg:flex-1 max-lg:text-center text-xl font-bold text-[#162543] outline-none focus:outline-none focus-visible:outline-none focus-visible:ring-0 sm:whitespace-normal sm:text-2xl">{title}</h1>
-   <span aria-hidden className="w-11 shrink-0 lg:hidden"/>
+   <span aria-hidden className="w-10 shrink-0 lg:hidden"/>
   </header>
   <div data-job-route-body className="min-w-0 px-3 py-4 sm:px-5 sm:py-5">{children}</div>
   {footerNotice&&<div className="border-t border-[#eef2f6] px-3 pt-3 sm:px-5">{footerNotice}</div>}

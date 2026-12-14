@@ -1,5 +1,5 @@
 "use client";
-import { CABECERA_TITULO } from "@/components/layout/cabecera";
+import { CABECERA_BOTON, CABECERA_TITULO } from "@/components/layout/cabecera";
 
 import { useLayoutEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
@@ -180,8 +180,12 @@ export function Modal({
         // The close X of a window is the raised round button of Filtros (owner 2026-12-11); a back arrow stays flat,
         // like every header arrow of the app.
         conFlecha
-          ? "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[#68778d] transition-colors hover:bg-[#f3f4f6] hover:text-[#374151]"
-          : "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_4px_14px_-6px_rgba(22,37,67,0.28)] transition-transform hover:bg-[#f7fafc] active:scale-95",
+          ? CABECERA_BOTON
+          : cn(
+              "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_4px_14px_-6px_rgba(22,37,67,0.28)] transition-transform hover:bg-[#f7fafc] active:scale-95",
+              // The phone's full-screen window shows the SAME flat back arrow as every «Mi panel» section (owner 2026-12-14).
+              fullscreenMobile && "max-sm:rounded-xl max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-[#eef5f9] max-sm:active:scale-100",
+            ),
         conFlecha || fullscreenMobile
           ? "absolute left-4 top-1/2 -translate-y-1/2 sm:static sm:translate-y-0"
           : "absolute right-4 top-1/2 -translate-y-1/2 sm:static sm:translate-y-0",
