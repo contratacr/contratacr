@@ -35,7 +35,7 @@ function copy(en:boolean){
   loading:'Loading customer access…',loadError:'Could not load customer access.',retry:'Retry',conflict:'This changed in another window. It was updated.',uncertain:'Could not confirm the result. Retry the same action.',failed:'Could not complete the action.',
   unlinked:'Customer unlinked.',
  }:{
-  title:'Acceso del cliente',intro:'Invite a su cliente para que siga este trabajo desde su cuenta: vista del cliente, contratos, archivos y tableros que usted comparta.',
+  title:'Acceso del cliente',intro:'Invite a su cliente para que siga este proyecto desde su cuenta: vista del cliente, contratos, archivos y tableros que usted comparta.',
   invite:'Invitar al cliente al proyecto',inviting:'Creando invitación…',newInvite:'Crear una invitación nueva',
   linked:(name:string)=>`Cuenta del cliente: ${name}`,linkedBooking:'Vinculado por una cita que reservó el cliente.',
   unlink:'Desvincular cliente',unlinkTitle:'¿Desvincular a este cliente?',unlinkHint:'El trabajo saldrá de su cuenta y no podrá compartirle nada nuevo. Lo que ya le compartió seguirá en su historial. Puede invitar de nuevo más adelante.',unlinkConfirm:'Desvincular',cancel:'Cancelar',

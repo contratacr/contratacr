@@ -133,7 +133,7 @@ export function WorkOverview({workId,dated,period,disabled,onOpen}:{workId:strin
 export function WorkQuoteNextStep({workId,fallback}:{workId:string;fallback:string}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es,{facts}=useFacts(workId),open=usePart(workId,'open');
  if(!facts)return <>{fallback}</>;
- if(facts.estimateAccepted)return <>{t('Cotización aceptada: planifique las fechas del trabajo y prepare el contrato.','Quote accepted: plan the job dates and prepare the contract.')}</>;
+ if(facts.estimateAccepted)return <>{t('Cotización aceptada: planifique las fechas del proyecto y prepare el contrato.','Quote accepted: plan the job dates and prepare the contract.')}</>;
  if(facts.estimateAwaitingContinue)return <>{t('El cliente aceptó la cotización: continúela en este proyecto.','The customer accepted the quote: continue it into this job.')}</>;
  if((open.data?.quotesWaiting??0)>0)return <>{t('Cotización compartida: espere la respuesta del cliente. Mientras tanto puede preparar el contrato o planificar las fechas.','Quote shared: wait for the customer\'s answer. Meanwhile you can prepare the contract or plan the dates.')}</>;
  return <>{fallback}</>;
