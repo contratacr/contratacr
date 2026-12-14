@@ -149,7 +149,7 @@ export function MenuEditor({initial,locale,endpoint='/api/pro/menu',expectedActo
     {menu.placeStatus==='published'&&<> <a className={`underline underline-offset-2 ${ring}`} href={(en?'/en':'')+`/negocios/${menu.slug}/menu`} target="_blank" rel="noopener">{t('Ver menú público','View public menu')}</a></>}</p>
   </header>
   {status}
-  {!canPublish&&<p data-menu-price-role role="note" className="rounded-xl bg-[#fff8eb] px-3 py-2 text-sm text-[#5c3b00]">{t('Puede editar el menú y guardar platos como borrador. Publicar platos y cambiar precios publicados lo hace un administrador o encargado de la empresa.','You can edit the menu and save dishes as drafts. Publishing dishes and changing published prices is done by a company administrator or manager.')}</p>}
+  {!canPublish&&<p data-menu-price-role role="note" className="rounded-xl bg-[#fff8eb] px-3 py-2 text-sm text-[#5c3b00]">{t('Puede editar el menú y guardar platos como borrador. Publicar platos y cambiar precios publicados lo hace un administrador o encargado del negocio.','You can edit the menu and save dishes as drafts. Publishing dishes and changing published prices is done by a company administrator or manager.')}</p>}
 
   <Card title={t('Cómo se muestran los precios','How prices are shown')}>
    <form className="space-y-3" inert={!canPublish} aria-disabled={!canPublish||undefined} onSubmit={e=>{e.preventDefault();void mutate({action:'settings',revision:s.revision,...draftSettings,pricesIncludeService:draftSettings.serviceCharge&&draftSettings.pricesIncludeService},t('Configuración guardada.','Settings saved.'));}}>

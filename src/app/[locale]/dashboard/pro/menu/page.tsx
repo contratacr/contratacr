@@ -37,7 +37,7 @@ export default async function MenuRoute({params,searchParams}:{params:Promise<{l
  if(!places.length)return box(<><h1 className="text-2xl font-bold">{t('Menú','Menu')}</h1>
   <div data-menu-no-place><ClaimPlaceNextStep locale={locale} sections={['restaurantes','cafes']} edition="restaurantes" intro={{es:'Primero reclame su restaurante o café. Luego podrá administrar el menú aquí.',en:'First claim your restaurant or café. Then you can manage the menu here.'}}/></div></>);
  if(ws.member&&!await memberCan(db,ws.member,actor,'menu.write'))return box(<><h1 className="text-2xl font-bold">{t('Menú','Menu')}</h1>
-  <p data-menu-role-readonly role="note" className="rounded-2xl bg-slate-50 p-5">{t('Su rol en esta empresa no permite editar el menú. Pida a un administrador que le asigne el rol de colaborador o encargado.','Your role in this company does not allow editing the menu. Ask an administrator to give you the member or manager role.')}</p></>);
+  <p data-menu-role-readonly role="note" className="rounded-2xl bg-slate-50 p-5">{t('Su rol en este negocio no permite editar el menú. Pida a un administrador que le asigne el rol de colaborador o encargado.','Your role in this business does not allow editing the menu. Ask an administrator to give you the member or manager role.')}</p></>);
  const place=places.find(p=>p.slug===lugar)??places[0]!;
  const read=await db.rpc('pro_menu_read',{p_actor:actor,p_member:ws.member,p_place:place.id});
  const prices=ws.member?await memberCan(db,ws.member,actor,'price.write'):true;

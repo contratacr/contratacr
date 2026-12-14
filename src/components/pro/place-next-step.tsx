@@ -29,7 +29,7 @@ export function EditionNextStep({locale,text,edition='restaurantes'}:{locale:str
  const en=locale==='en';
  const name=EDITION_COPY[edition][en?'en':'es'].name;
  return <div data-edition-next className="space-y-3 rounded-2xl bg-slate-50 p-5">
-  <p>{en?text.en:text.es} {en?'The owner or an administrator of your company can choose it in Pro › Pro edition; it is free during the launch.':'El dueño o un administrador de su empresa puede elegirla en Pro › Edición de Pro; es gratis durante el lanzamiento.'}</p>
+  <p>{en?text.en:text.es} {en?'The owner or an administrator of your company can choose it in Pro › Pro edition; it is free during the launch.':'El dueño o un administrador de su negocio puede elegirla en Administrar mi negocio › Edición de Pro; es gratis durante el lanzamiento.'}</p>
   <a data-edition-choose className={primary} href={editionSettingsPath(locale,edition)}>{en?`Choose the "${name}" edition`:`Elegir la edición "${name}"`}</a>
  </div>;
 }

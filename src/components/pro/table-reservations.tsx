@@ -90,7 +90,7 @@ export function TableReservations({locale,expectedActor,endpoint='/api/pro/table
     {waitlist.length?<ul className="divide-y divide-[#d7e1ea] rounded-2xl border border-[#d7e1ea]">{waitlist.map(row)}</ul>:<p className="text-slate-700">{t('Nadie en espera.','Nobody waiting.')}</p>}</section>}
    <SettingsForm key={`${data.placeId}:${data.settings.revision}`} settings={data.settings} en={en} busy={busy!==null}
     onSave={s=>post('settings:'+data.placeId,{op:'settings',input:{placeId:data.placeId,revision:data.settings.revision,...s}})}/>
-   <p className="text-sm text-slate-700">{t('Sin depósitos ni pagos. Los avisos al cliente se simulan en esta versión local (no se envían correos ni SMS reales).','No deposits or payments. Customer notices are simulated in this local build (no real e-mail or SMS is sent).')}</p>
+   <p className="text-sm text-slate-700">{tester?t('Sin depósitos ni pagos. Los avisos al cliente se simulan en esta versión de prueba (no se envían correos ni SMS reales).','No deposits or payments. Customer notices are simulated in this test build (no real e-mail or SMS is sent).'):t('Sin depósitos ni pagos. Avise al cliente por WhatsApp o llamada cuando confirme o cambie una reserva.','No deposits or payments. Let the customer know by WhatsApp or phone when you confirm or change a booking.')}</p>
   </>}
  </div>;
 }

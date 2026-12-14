@@ -2174,3 +2174,7 @@ Ventas: Cotizaciones, Facturación, Pagos y Gastos (2026-12-14, revisión de con
 - [ ] Pagos y Facturación: mensajes de vacío y de error con el mismo estilo; el cambio Tarjetas/Tabla no sale en el teléfono (siempre tarjetas, sin desplazamiento lateral).
 - [ ] Textos: «Negocio ›» en lugar de «Empresa ›» en los avisos de facturación electrónica e integraciones; «Cree un borrador nuevo» (usted); la hoja de cotización de impresión dice «la marca del negocio».
 - [ ] Fotos de la propuesta de una cotización (Pro): las miniaturas pasan a la línea siguiente en vez de deslizarse de lado.
+Negocio, inventario, menú y reservas (2026-12-14):
+- [ ] Inventario de vehículos e inmuebles, Menú, Reservas de mesa y Mi negocio en el directorio: arriba muestran la misma flecha plana de atrás que Mi panel (sin píldora «← Mi panel») y vuelve a Administrar mi negocio.
+- [ ] Reservas de mesa: el pie dice «Sin depósitos ni pagos…» y no menciona «versión local»; sin modo de prueba pide avisar por WhatsApp o llamada.
+- [ ] No aparece la palabra «empresa» en menú, edición de Pro, accesos a carpetas ni credenciales de facturación electrónica: dice «negocio».
