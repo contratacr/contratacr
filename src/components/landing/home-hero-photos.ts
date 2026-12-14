@@ -3,7 +3,7 @@
  * the most professionals in production (owner 2026-12-11; counted that day: electricidad 65, construccion 47,
  * remodelacion 42, aire_acondicionado 31, redes_internet 31, camaras_seguridad 26; air conditioning is left out
  * only because its photo is a blank white unit).
- * `es`/`en` is the short name on the slide's caption chip (the hero headline itself is fixed).
+ * `es`/`en` is the word that completes the headline «¿Busca ___ hoy?» (owner 2026-12-14), lower case.
  * Every photo is self-hosted (public/hero/slides/<key>-<p|l>-<width>.<avif|webp>, made by
  * scripts/generate-home-hero-slides.mjs from the same photo section-visuals.ts / category-images.ts show; keep both lists in
  * sync). A plain module, not the client component, so the server page can read it. Fixed order: the server and the browser
@@ -15,16 +15,16 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   // Owner 2026-12-14: a service first, then a business, and so on. The services are the five with the most professionals in
   // production (counted 2026-12-14: electricidad 65, construccion 47, remodelacion 42, redes_internet 31, camaras_seguridad 26;
   // aire_acondicionado 31 stays out because its photo is a blank white unit).
-  { key: "electricidad", categoria: "electricidad", es: "Electricistas", en: "Electricians" },
-  { key: "restaurantes", section: "restaurantes", es: "Restaurantes", en: "Restaurants" },
-  { key: "construccion", categoria: "construccion", es: "Construcción", en: "Construction" },
-  { key: "farmacias", section: "farmacias", es: "Farmacias", en: "Pharmacies" },
-  { key: "remodelacion", categoria: "remodelacion", es: "Remodelación", en: "Remodeling" },
-  { key: "veterinarias", section: "veterinarias", es: "Veterinarias", en: "Vets" },
-  { key: "redes_internet", categoria: "redes_internet", es: "Redes e internet", en: "Networks and internet" },
-  { key: "supermercados", section: "supermercados", es: "Supermercados", en: "Supermarkets" },
-  { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "Cámaras de seguridad", en: "Security cameras" },
-  { key: "cafes", section: "cafes", es: "Cafés", en: "Cafés" },
+  { key: "electricidad", categoria: "electricidad", es: "electricistas", en: "electricians" },
+  { key: "restaurantes", section: "restaurantes", es: "restaurantes", en: "restaurants" },
+  { key: "construccion", categoria: "construccion", es: "constructores", en: "builders" },
+  { key: "farmacias", section: "farmacias", es: "farmacias", en: "pharmacies" },
+  { key: "remodelacion", categoria: "remodelacion", es: "remodelaciones", en: "remodeling pros" },
+  { key: "veterinarias", section: "veterinarias", es: "veterinarias", en: "vets" },
+  { key: "redes_internet", categoria: "redes_internet", es: "técnicos de redes", en: "network technicians" },
+  { key: "supermercados", section: "supermercados", es: "supermercados", en: "supermarkets" },
+  { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "cámaras de seguridad", en: "security cameras" },
+  { key: "cafes", section: "cafes", es: "cafés", en: "cafés" },
 ];
 
 /** Every photo cut in public/hero/slides (some, like hospedaje and parqueos, are kept but not in the rotation). */

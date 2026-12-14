@@ -19,7 +19,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { isDuplicateServiceId } from "@/lib/directory/group-tree";
-import { HeroSlideChips, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
+import { HeroSlideHeadline, HeroSlidePhotos, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
 // location field autocompletes real addresses (not just province/cantón names).
@@ -792,7 +792,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
       <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0", conSlides && "pointer-events-none")}>
       {/* The slide's caption (icon + name, a link to its results) at the bottom-left of the photo, just above the panel. */}
-      {conSlides && <HeroSlideChips slides={slides!} rotation={rotacion} className="mb-3" />}
+      {conSlides && <HeroSlideHeadline slides={slides!} rotation={rotacion} className="mb-4" />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
       {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
       <div className={cn("ccr-hero-entra rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>

@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { preload } from "react-dom";
+import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
@@ -200,19 +201,24 @@ export function HeroSlideBars({ slides, rotation, className }: { slides: readonl
 }
 
 /**
- * Caption chip of each slide (icon + short name, linking to its results), cross-fading with the photo. All chips sit in
- * one fixed-height box, so nothing moves when the name changes length; only the current one is visible and focusable.
+ * Headline of the slides (owner 2026-12-14): «¿Busca electricistas hoy?» with the word following the photo, in place of the old
+ * caption chip. Every phrase sits in the same grid cell, so the box is as tall as the longest one and nothing moves; only the
+ * current phrase is visible and focusable. The coloured word links to that slide's results.
  */
-export function HeroSlideChips({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
+export function HeroSlideHeadline({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
   const { current } = rotation;
+  const en = useLocale() === "en";
+  const [before, after] = en ? ["Looking for ", " today?"] : ["¿Busca ", " hoy?"];
   return (
-    <div className={cn("relative h-9", className)} data-hero-slide-chips="">
+    <div className={cn("grid text-center lg:text-left", className)} data-hero-slide-chips="" data-hero-slide-headline="">
       {slides.map((s, i) => (
-        <Link key={s.key} href={s.href} prefetch={false} data-hero-slide-chip={s.key} tabIndex={i === current ? undefined : -1} aria-hidden={i === current ? undefined : true}
-          className={cn("absolute bottom-0 left-0 inline-flex h-9 max-w-full items-center gap-2 rounded-full bg-black/55 px-3.5 text-[14px] font-semibold text-white shadow-[0_2px_10px_rgba(0,0,0,0.3)] backdrop-blur-[2px] transition-opacity duration-[450ms] ease-out hover:bg-black/70",
-            i === current ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0")}>
-          {s.icon}<span className="whitespace-nowrap">{s.title}</span>
-        </Link>
+        <p key={s.key} aria-hidden={i === current ? undefined : true}
+          className={cn("col-start-1 row-start-1 text-[clamp(1.6rem,7vw,2.75rem)] font-extrabold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] transition-[opacity,transform] duration-[450ms] ease-out",
+            i === current ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0")}>
+          {before}
+          <Link href={s.href} prefetch={false} data-hero-slide-chip={s.key} tabIndex={i === current ? undefined : -1} className="text-[#7fd3f7] underline decoration-[#7fd3f7]/40 decoration-2 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">{s.title}</Link>
+          {after}
+        </p>
       ))}
     </div>
   );
