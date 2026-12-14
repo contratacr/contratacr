@@ -1,4 +1,5 @@
 'use client';
+import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
 import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {ArrowLeft,Maximize2} from 'lucide-react';
@@ -43,7 +44,7 @@ export function PlaceMapDialog({points,locale,label,zoom,apps}:{points:PlacesMap
      <div className="relative min-h-0 flex-1">
       <PlacesMap locale={locale} zoom={zoom} className="h-full w-full" label={label} points={points} cooperative={false} bare/>
       <button type="button" onClick={close} aria-label={en?'Close the map':'Cerrar el mapa'} data-place-map-close
-       className={`absolute left-3 top-[calc(env(safe-area-inset-top)+12px)] z-20 grid h-11 w-11 place-items-center rounded-full bg-white text-[#162543] shadow-md ${RING}`}><ArrowLeft className="h-5 w-5"/></button>
+       className={`absolute left-3 top-[calc(env(safe-area-inset-top)+12px)] z-20 ${CABECERA_BOTON} ${RING}`}><ArrowLeft className={CABECERA_GLIFO}/></button>
      </div>
      {apps&&<div className="border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3">{apps}</div>}
     </div>

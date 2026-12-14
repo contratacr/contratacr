@@ -1,4 +1,5 @@
 "use client";
+import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
 import type { ReactNode } from "react";
 import { ArrowLeft } from "lucide-react";
 import { useLocale } from "next-intl";
@@ -11,13 +12,13 @@ export function DirectoryAppHeader({ title, subtitle, right, backHref, className
   const router = useRouter();
   const en = locale === "en";
   const label = en ? "Back" : "Volver";
-  const boton = "grid h-10 w-10 shrink-0 place-items-center rounded-full border border-[#162543]/15 bg-white text-[#162543] transition-colors active:bg-[#162543]/5";
+  const boton = CABECERA_BOTON;
   return (
     <header data-directory-app-header="" className={className ?? "flex items-center gap-3 px-4 py-3"}>
       {backHref ? (
-        <Link href={backHref} aria-label={label} className={boton}><ArrowLeft className="h-5 w-5" aria-hidden /></Link>
+        <Link href={backHref} aria-label={label} className={boton}><ArrowLeft className={CABECERA_GLIFO} aria-hidden /></Link>
       ) : (
-        <button type="button" aria-label={label} onClick={() => (typeof window !== "undefined" && window.history.length > 1 ? router.back() : router.push("/"))} className={boton}><ArrowLeft className="h-5 w-5" aria-hidden /></button>
+        <button type="button" aria-label={label} onClick={() => (typeof window !== "undefined" && window.history.length > 1 ? router.back() : router.push("/"))} className={boton}><ArrowLeft className={CABECERA_GLIFO} aria-hidden /></button>
       )}
       <div className="min-w-0 flex-1">
         <h1 className="break-words text-[19px] font-extrabold leading-6 text-[#162543]">{title}</h1>

@@ -1,4 +1,5 @@
 "use client";
+import { CABECERA_BOTON, CABECERA_GLIFO } from "@/components/layout/cabecera";
 import { useEffect } from "react";
 import { useLocale } from "next-intl";
 import { ArrowLeft, Briefcase, ChevronRight, FileText, LayoutGrid, Megaphone, type LucideIcon } from "lucide-react";
@@ -68,12 +69,12 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     <div data-more-categories className="flex min-h-full flex-col bg-[#f4f7fa] text-[#162543]">
       <header className={`${variant === "page" ? "" : "ccr-tope-seguro "}sticky top-0 z-10 flex items-center gap-3 border-b border-[#e5e9ee] bg-white px-4 py-3`}>
         {variant === "sheet" ? (
-          <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-more-back className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]">
-            <ArrowLeft className="h-5 w-5" aria-hidden />
+          <button type="button" onClick={onClose} aria-label={t("Volver", "Back")} data-more-back className={`${CABECERA_BOTON} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]`}>
+            <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </button>
         ) : (
-          <Link href="/" aria-label={t("Volver", "Back")} data-more-back className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]">
-            <ArrowLeft className="h-5 w-5" aria-hidden />
+          <Link href="/" aria-label={t("Volver", "Back")} data-more-back className={`${CABECERA_BOTON} focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9]`}>
+            <ArrowLeft className={CABECERA_GLIFO} aria-hidden />
           </Link>
         )}
         <h1 className="text-[19px] font-extrabold leading-6">{t("Más categorías", "More categories")}</h1>
