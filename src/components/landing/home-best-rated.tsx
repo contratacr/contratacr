@@ -82,18 +82,20 @@ export async function HomeBestRated() {
   const items = await loadBestRated(locale).then((list) => { lastGood.set(locale, list); return list; }).catch(() => lastGood.get(locale) ?? ([] as Item[]));
   if (items.length < 4) return null;
   const tRow = await getTranslations("landing.topRated");
-  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt.
+  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-14: it also steps one card by itself every 4.5 s (never a continuous belt), pausing on any touch/hover/focus.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <ScrollRow center title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
-        {items.map((i) => (
+      <ScrollRow center autoplay={4500} title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+        {items.map((i, n) => (
           <li key={i.key} className="w-[72%] max-w-[260px] shrink-0 snap-start">
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
             <Link href={i.href} prefetch={false} data-home-best-rated-item
               className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
               <span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
-                <img src={i.photo} alt="" loading="eager" decoding="async" draggable={false} className="h-full w-full object-cover" />
+                <img src={i.photo} alt="" loading="eager" decoding="async" draggable={false} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                <span className="absolute left-2.5 top-2.5 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#162543]/90 px-2 text-[12.5px] font-extrabold text-white shadow-sm backdrop-blur-sm">{n + 1}</span>
+                <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent" />
               </span>
               <span className="flex flex-col gap-1 p-3.5">
                 <span className="break-words text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{i.name}</span>
