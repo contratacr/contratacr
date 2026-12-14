@@ -19,10 +19,10 @@ test('production is refused, by target name and by project ref',()=>{
 });
 
 test('target ids are namespaced per account and never equal the demo ids',async()=>{
- const lib=await import('./lib.mjs?demo');
+ const lib=await import('./lib.mjs?=demo');
  const demo=[lib.uuid('core:x'),lib.tid('p1')];
  assert.equal(demo[1],'ejemplo-p1');
- const a=await import('./lib.mjs?a'),b=await import('./lib.mjs?b');
+ const a=await import('./lib.mjs?=a'),b=await import('./lib.mjs?=b');
  a.configureTarget({ownerId:'00000000-0000-4000-8000-00000000000a',ownerEmail:'a@example.com',ownerName:'Ana Pérez'});
  b.configureTarget({ownerId:'00000000-0000-4000-8000-00000000000b',ownerEmail:'b@example.com',ownerName:'Beto Mora'});
  const ia=[a.uuid('core:x'),a.tid('p1')],ib=[b.uuid('core:x'),b.tid('p1')];
