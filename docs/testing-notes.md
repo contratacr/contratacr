@@ -2145,3 +2145,4 @@ Currículum y carta:
 Cotizaciones (mismo día):
 - [ ] Empezar una cotización y cerrarla sin crearla deja arriba "Cotización sin terminar" (nombre del cliente o título) con "Continuar" (abre el editor lleno) y "Descartar". Al crearla, el aviso desaparece. Abrir el editor vacío no borra un borrador que ya estaba.
 - [ ] El PDF de la cotización lleva la foto o logo del perfil a la izquierda del nombre de quien cotiza (recorte cuadrado, esquinas redondeadas). Sin foto, o si no carga en 4 s, sale como antes. También en el PDF que baja el cliente desde el enlace público.
+- Home «Los mejor calificados»: si la carga falla o tarda (por ejemplo con la base ocupada por una importación grande), se muestra la última lista buena de esa instancia en vez de ocultar la sección (2026-12-14).

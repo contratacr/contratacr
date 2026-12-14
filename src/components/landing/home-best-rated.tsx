@@ -72,10 +72,14 @@ const loadBestRated = cleanCache(
  * best-rated professionals and businesses, real photos only. Pauses on hover/touch; with reduced motion it is a plain
  * scrollable row.
  */
+const lastGood = new Map<string, Item[]>();
+
 export async function HomeBestRated() {
   const locale = await getLocale();
   const t = await getTranslations("landing.bestRated");
-  const items = await loadBestRated(locale).catch(() => [] as Item[]);
+  // A slow or failed load (the database busy with a bulk import, 2026-12-14) must not make the section disappear: keep the last
+  // good list of this Worker instance and show it until a fresh one loads.
+  const items = await loadBestRated(locale).then((list) => { lastGood.set(locale, list); return list; }).catch(() => lastGood.get(locale) ?? ([] as Item[]));
   if (items.length < 4) return null;
   const tRow = await getTranslations("landing.topRated");
   // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt.
