@@ -636,11 +636,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
     | { kind: "address"; provinceId?: string; cantonId?: string; lat?: number; lng?: number }
     | { kind: "nearMe"; lat: number; lng: number };
   function runSearch(serviceOverride?: SearchSuggestion, locationOverride?: LocOverride) {
-    // Owner 2026-12-12: an empty search (no service, no place) stays on the field with its suggestions instead of listing everything.
-    if (!serviceOverride && !locationOverride && !serviceSel && !service.trim() && !location.trim() && !nearMeRef.current) {
-      enfocarVisible(servicioInputRef, servicioMobileRef);
-      return;
-    }
+    // Owner 2026-12-14: Enter on an empty search (no service, no place) lists everything, with the map, like the modern apps do
+    // (it goes to /profesionales with no filters); it no longer stays on the field.
     const params = new URLSearchParams();
     // `serviceOverride` (from Enter) resolves a partial term to the best service
     // suggestion. Otherwise we infer the service from the typed text or send q.
