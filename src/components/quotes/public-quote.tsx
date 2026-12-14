@@ -83,7 +83,7 @@ export function PublicQuote({ locale, data }: { locale: string; data: PublicQuot
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[15px]">
-                <span className="min-w-0 flex-1 text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
                 <span className="shrink-0 font-bold text-[#162543]">{formatColones(Math.round(it.quantity * it.unit_price))}</span>
               </div>
             ))}

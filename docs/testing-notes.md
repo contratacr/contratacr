@@ -2164,3 +2164,13 @@ Asistente flotante de Pro (2026-12-14, solo test):
 - [ ] Textos completos, sin puntos suspensivos y sin desplazamiento horizontal en 320 px; mientras carga el panel sale el esqueleto de siempre una sola vez.
 - [ ] «Administrar mi negocio»: primera fila «Pregúntele al asistente» (mismo estilo que las demás) que abre el mismo panel.
 - [ ] Cuentas que no son de prueba interna ven en el cuadro del asistente el aviso «Próximamente», pero los botones para ir a cada pantalla funcionan.
+Ventas: Cotizaciones, Facturación, Pagos y Gastos (2026-12-14, revisión de controles):
+- [ ] Cotizaciones (con Pro): el encabezado lleva el subtítulo de la sección; el botón «Nueva cotización» es un «+» cuadrado en el teléfono (como Facturación); el estado se filtra con pastillas (no un menú), y en el teléfono quedan detrás del botón de filtros junto a la búsqueda. Cambiar de pastilla recarga la lista y «Limpiar búsqueda y filtros» las restablece.
+- [ ] Detalle de una cotización aceptada, vencida o retirada: el negocio puede igual «Descargar PDF» o «Compartir» (antes el botón solo salía en las cotizaciones abiertas). Las descripciones largas sin espacios bajan de línea en el detalle y en el enlace público.
+- [ ] Editor de cotización con la lista de productos del negocio (sin catálogo remoto): al elegir un producto con precio que da decimales con IVA, aparece el aviso de precio redondeado, igual que con el catálogo remoto.
+- [ ] Gastos: la lista no muestra el esqueleto encima de los gastos ya cargados al recargar; las fechas salen como 14/12/2026 (también el vencimiento); el mensaje vacío y los errores tienen el mismo estilo que el resto del panel.
+- [ ] Gastos, importe: se aceptan «25000», «25,50», «25.000», «1.250.000,50» y «₡25 000». «25.000» es veinticinco mil colones, no 25.
+- [ ] Gastos, captura con IA: pulsar Enter en un campo de la propuesta ya no guarda el gasto a medias; solo «Usar en el formulario» y «Guardar» actúan.
+- [ ] Pagos y Facturación: mensajes de vacío y de error con el mismo estilo; el cambio Tarjetas/Tabla no sale en el teléfono (siempre tarjetas, sin desplazamiento lateral).
+- [ ] Textos: «Negocio ›» en lugar de «Empresa ›» en los avisos de facturación electrónica e integraciones; «Cree un borrador nuevo» (usted); la hoja de cotización de impresión dice «la marca del negocio».
+- [ ] Fotos de la propuesta de una cotización (Pro): las miniaturas pasan a la línea siguiente en vez de deslizarse de lado.

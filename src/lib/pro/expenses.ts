@@ -26,5 +26,7 @@ export function expenseMethodLabel(method:string,en:boolean){const labels:Record
 export type ExpensePayment={id:string;kind:'payment'|'reverse';paymentId:string|null;amountCents:number;date:string;method:string;reference:string;note:string;createdAt:string;reversed:boolean};
 export type ExpensePage={revision:number;items:(ExpenseSupplier|InternalExpense)[];nextCursor:string|null;expense?:InternalExpense|null;payments?:ExpensePayment[]};
 /** Parse internal CRC amounts directly to integer cents, without float multiplication. */
-export function expenseCents(value:string):number|null{if(!/^\d{1,9}(?:[.,]\d{1,2})?$/.test(value))return null;const [whole,fraction='']=value.replace(',','.').split('.');const result=Number(whole)*100+Number(fraction.padEnd(2,'0'));return result>0&&result<=10000000000?result:null;}
+/** Accepts «25000», «25.50», «25,50» and also grouped colones typed the Costa Rican way («25.000», «1.250.000,50», «₡25 000»). */
+function expenseDigits(value:string){const clean=value.trim().replace(/[₡\s]/g,''),grouped=/^(\d{1,3}(?:[.,]\d{3})+)(?:[.,](\d{1,2}))?$/.exec(clean);return grouped?grouped[1].replace(/[.,]/g,'')+(grouped[2]?'.'+grouped[2]:''):clean;}
+export function expenseCents(raw:string):number|null{const value=expenseDigits(raw);if(!/^\d{1,9}(?:[.,]\d{1,2})?$/.test(value))return null;const [whole,fraction='']=value.replace(',','.').split('.');const result=Number(whole)*100+Number(fraction.padEnd(2,'0'));return result>0&&result<=10000000000?result:null;}
 export function expenseAmount(cents:number):string{return (Math.trunc(cents/100))+'.'+String(cents%100).padStart(2,'0');}

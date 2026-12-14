@@ -137,7 +137,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
         // boton de la ventana que se desplazaba con el contenido: en una
         // cotizacion larga habia que bajar hasta el fondo para encontrarlo,
         // mientras la franja blanca de abajo se quedaba vacia.
-        footer={role === "pro" && abierta ? (
+        footer={role === "pro" ? (
           <BotonCompartirCotizacion quote={quote} proName={proName ?? quote.professional_name ?? ""} proSlug={proSlug} className="min-w-0 flex-1 sm:w-auto sm:flex-none" />
         ) : role === "client" && PRO_UI_ENABLED && (quote.project_id||requestQuote) && (abierta||uncertain) ? (
           <div className="flex w-full flex-wrap gap-2">{uncertain?<><p role="alert" className="w-full text-sm">{qc("responseUnverified")}</p><Button disabled={busy} onClick={()=>void respond(pendingResponse.current?.action??'accept')}>{qc("checkSavedResult")}</Button></>:<><Button variant="secondary" disabled={busy} onClick={()=>void respond('decline')}>{t("decline")}</Button><Button disabled={busy} onClick={()=>void respond('accept')}>{t("accept")}</Button></>}</div>
@@ -164,7 +164,7 @@ export function QuoteDetailModal({ quote, role, open, onClose, onChanged, proNam
           <div className="divide-y divide-[#eef2f6] overflow-hidden rounded-2xl border border-[#e5e7eb]">
             {quote.items.map((it, i) => (
               <div key={i} className="flex items-start justify-between gap-3 px-4 py-3 text-[14px]">
-                <span className="min-w-0 flex-1 text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
+                <span className="min-w-0 flex-1 break-words text-[#162543]">{it.description}<span className="ml-1.5 text-[12px] text-[#68778d]">× {it.quantity}</span></span>
                 <span className="shrink-0 font-bold text-[#162543]">{formatColones(it.quantity * it.unit_price)}</span>
               </div>
             ))}
