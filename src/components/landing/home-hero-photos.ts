@@ -3,7 +3,8 @@
  * the most professionals in production (owner 2026-12-11; counted that day: electricidad 65, construccion 47,
  * remodelacion 42, aire_acondicionado 31, redes_internet 31, camaras_seguridad 26; air conditioning is left out
  * only because its photo is a blank white unit).
- * `es`/`en` is the word of the animated search hint «Busque ___» / «Find ___» (owner 2026-12-14), lower case.
+ * `es`/`en` is the word of the animated search hint «Busque ___» / «Find ___» (owner 2026-12-14), lower case; short enough
+ * that the whole phrase stays on one line at 320 px (overlay at 15 px there; widest now «Busque técnicos de redes», ~185 of 198 px).
  * Every photo is self-hosted (public/hero/slides/<key>-<p|l>-<width>.<avif|webp>, made by
  * scripts/generate-home-hero-slides.mjs from the same photo section-visuals.ts / category-images.ts show; keep both lists in
  * sync). A plain module, not the client component, so the server page can read it. Fixed order: the server and the browser
@@ -23,7 +24,7 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   { key: "veterinarias", section: "veterinarias", es: "veterinarias", en: "vets" },
   { key: "redes_internet", categoria: "redes_internet", es: "técnicos de redes", en: "network technicians" },
   { key: "supermercados", section: "supermercados", es: "supermercados", en: "supermarkets" },
-  { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "cámaras de seguridad", en: "security cameras" },
+  { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "cámaras", en: "security cameras" }, // short: «Busque cámaras» fits one line at 320 px
   { key: "cafes", section: "cafes", es: "cafés", en: "cafés" },
 ];
 

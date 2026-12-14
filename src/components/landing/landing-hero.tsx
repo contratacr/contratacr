@@ -878,7 +878,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                 {/* Directory on: «Busque electricistas», the word following the photo (owner 2026-12-14); static while focused. */}
                 {!service && (conSlides
                   ? <HeroSlidePlaceholder slides={slides!} rotation={rotacion} prefix={t("buscaPrefijo")} focused={foco === "svc"} focusedText={t("placeholderEnfocado")}
-                      className="pointer-events-none absolute inset-y-0 left-8 right-2 min-w-0 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg" />
+                      className="pointer-events-none absolute inset-y-0 left-8 right-2 min-w-0 text-[clamp(15px,4.7vw,16px)] text-[#6b7686] sm:left-0 sm:text-lg" />
                   : <RodilloDeEjemplos quieto={!!service} className="pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg" />)}
                 <SuggestionsDropdown anchorRef={pildoraRef} open={openSug} suggestions={listaSugerencias} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
               </div>

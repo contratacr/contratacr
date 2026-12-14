@@ -217,7 +217,7 @@ export function HeroSlideTimer({ rotation }: { rotation: Rotation }) {
 /**
  * Animated hint inside the empty search field (owner 2026-12-14, like Airbnb or Uber Eats): «Busque electricistas», with the
  * word following the photo and sliding up softly. The photo carries no text. «Busque» stays; every phrase sits in the same
- * grid cell, so the box is as tall as the longest one (two lines with «cámaras de seguridad» at 320 px) and nothing moves.
+ * grid cell, so nothing moves; every phrase fits one line at 320 px (it would wrap, never cut, on anything narrower).
  * Decorative (aria-hidden): the input keeps its own stable label. The first phrase is in the server HTML. While the field
  * has focus a static hint replaces it; with text in the field the caller does not render it.
  */
