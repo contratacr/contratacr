@@ -2258,3 +2258,10 @@ Tarjetas laterales de computadora, patrón Yelp (2026-12-14; perfil de profesion
 - [ ] Ajuste del dueño (2026-12-14), computadora: el perfil del profesional tiene tarjeta A «Solicite una cotización» (estado de horario, lista de servicios con botón de opción si ofrece 2 o más que reciben solicitudes, el primero marcado, y «Solicitar cotización»; el servicio elegido entra directo al formulario sin volver a preguntar) y tarjeta C con la lista de contacto. No hay tarjeta de cita (la agenda se eliminó, no hay citas reales) ni tiempo/tasa de respuesta ni «N personas solicitaron» (no existe el dato; no se inventan).
 - [ ] Tarjeta C: sin lugar fijo pero con zonas, «Ver zona de servicio» salta a Información; con lugar fijo, «Cómo llegar» y su dirección. El botón «Sugerir un cambio» (lápiz) abre el formulario de reporte con «Información incorrecta o desactualizada» ya marcada (también en inglés); no sale en el perfil propio. El «···» > Reportar sigue abriendo el formulario sin motivo marcado.
 
+
+## 2026-12-14 · CI de test en verde antes de producción
+
+- [ ] Tarjeta de resultado con fotos: el enlace bajo las miniaturas dice «Ver casos de éxito» (antes «Ver portafolio»); en inglés «See success stories».
+- [ ] `/api/internal/place-photo-put` sin la llave de servicio, o con una llave equivocada, responde 401 al subir (PUT) y al leer (GET). Spec nueva `place-photo-put.spec.ts`.
+- [ ] Dependencias: `cross-spawn` 7.1.2 y `websocket-driver` 0.8.3 por override (avisos de seguridad cerrados; 0.8.3 es del 1-dic, la única que cierra los dos avisos nuevos). Comprobar que `npm ci`, la compilación y las notificaciones push siguen igual.
+- Interno (sin cambio visible): el banco de pruebas de consultas del perfil profesional carga la tabla real de ids duplicados (`service-id-aliases.ts`); el presupuesto de textos bilingües se actualizó con los textos nuevos de las tarjetas, perfil, chat y galería (pendiente moverlos a `messages/*.json`).

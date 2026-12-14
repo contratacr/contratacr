@@ -378,7 +378,8 @@
     "verifiedShort": "Verified",
     "email": "Contact by email",
     "priceConsult": "Ask price",
-    "saveShort": "Save"
+    "saveShort": "Save",
+    "seeSuccessStories": "See success stories"
   },
   "locationPicker": {
     "searchPlaceholder": "Search your place's address… example: Escazú Centro",

@@ -404,6 +404,7 @@ const handlerRules = [
   [/^\/api\/internal\/meta(?:\/|$)/, "meta-growth-runtime.spec.ts"],
   [/^\/api\/internal\/email(?:\/|$)/, "email-delivery.spec.ts"],
   [/^\/api\/internal\/campaigns(?:\/|$)/, "lifecycle-email-policy.spec.ts"],
+  [/^\/api\/internal\/place-photo-put$/, "place-photo-put.spec.ts"],
   [/^\/api\/trabajos\/reportar(?:\/|$)/, "resumen-semanal.spec.ts"],
   [/^\/api\/block(?:\/|$)/, "bloqueo-de-usuarios.spec.ts"],
   [/^\/api\/webhooks(?:\/|$)/, "product-contract.spec.ts"],

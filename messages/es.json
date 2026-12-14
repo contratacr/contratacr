@@ -378,7 +378,8 @@
     "contactsThisMonth": "{count, plural, one {contacto este mes} other {contactos este mes}}",
     "verifiedShort": "Verificado",
     "email": "Contactar por correo",
-    "saveShort": "Guardar"
+    "saveShort": "Guardar",
+    "seeSuccessStories": "Ver casos de éxito"
   },
   "locationPicker": {
     "searchPlaceholder": "Busque la dirección de su local… ejemplo: Escazú Centro",

@@ -12,6 +12,11 @@ const cvModel = {};
 vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/cv/model.ts', import.meta.url), 'utf8'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText, { exports: cvModel });
+// The real duplicate-id table (pure, import-free): searches expand ids through it.
+const serviceIdAliases = {};
+vm.runInNewContext(ts.transpileModule(readFileSync(new URL('../src/lib/data/service-id-aliases.ts', import.meta.url), 'utf8'), {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText, { exports: serviceIdAliases });
 function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
   const queries = [];
   let revision = "test";
@@ -64,6 +69,7 @@ function setup({ signedIn = false, oldSchema = false, banned = false } = {}) {
       if (name === '@/lib/r2-image-url') return { r2Thumb: value => value };
       if (name === '@/lib/promise-timeout') return { withPromiseTimeout: p => p };
       if (name === '@/lib/cv/model') return cvModel;
+      if (name === '@/lib/data/service-id-aliases') return serviceIdAliases;
       // Nearby ranking is used by search, not by the profile-detail queries
       // exercised here. Keep this harness isolated from catalogue/geography IO.
       if (name === '@/lib/search/nearby') return { ensureCantonBoundaries: async () => {} };

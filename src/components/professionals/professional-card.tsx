@@ -499,7 +499,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
           photos={thumbPhotos}
           total={thumbTotal}
           href={localeHref(casesHref)}
-          moreLabel={locale === "en" ? "See portfolio" : "Ver portafolio"}
+          moreLabel={tCard("seeSuccessStories")}
           className="mt-1"
         />
       )}
