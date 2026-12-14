@@ -519,11 +519,15 @@ function verifyProfessionCoverage(owner) {
   }
 }
 
+// Cuentas con las que Isaac prueba a mano, una por papel (scripts/seed-cuentas-manuales.mjs).
+const CUENTAS_MANUALES = ["cliente.manual@contratacr.test", "profesional.manual@contratacr.test", "negocio.manual@contratacr.test", "admin.manual@contratacr.test"];
+
 async function verifyNoRetiredAuthUsers() {
   // `cliente.pruebas@…` es la cuenta con la que Isaac prueba a mano. Ya está
   // reconocida más abajo para el aislamiento de datos; aquí faltaba, así que la
   // verificación la tomaba por un resto de una prueba vieja y se ponía roja.
-  const allowed = new Set(["e2e.client@contratacr.test", "e2e.pro@contratacr.test", "cliente.pruebas@contratacr.test", ADVERTISING_EMAIL]);
+  // Las cuatro cuentas MANUALES (scripts/seed-cuentas-manuales.mjs, docs/testing/cuentas.md) también son legítimas.
+  const allowed = new Set(["e2e.client@contratacr.test", "e2e.pro@contratacr.test", "cliente.pruebas@contratacr.test", ADVERTISING_EMAIL, ...CUENTAS_MANUALES]);
   const unexpectedProfiles = await must(
     "unexpected test profiles",
     admin.from("profiles").select("email").ilike("email", "%@contratacr.test"),
@@ -753,7 +757,7 @@ async function main() {
   // conversaciones son legítimos y no deben leerse como datos de una persona
   // real. Se busca por correo, y si no existe simplemente no se ignora nada.
   const manuales = [];
-  const { data: perfilesManuales } = await admin.from("profiles").select("id, email").in("email", ["cliente.pruebas@contratacr.test"]);
+  const { data: perfilesManuales } = await admin.from("profiles").select("id, email").in("email", ["cliente.pruebas@contratacr.test", ...CUENTAS_MANUALES]);
   for (const perfil of perfilesManuales ?? []) manuales.push({ profile: perfil, professional: { id: null } });
 
   await verifyPrivateActorIsolation([contratacr, sg], [...(advertising ? [advertising] : []), ...manuales]);
