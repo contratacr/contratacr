@@ -37,7 +37,7 @@ export function WorkplaceDirections({ places, english = false }: { places?: Publ
  * networks. It opens the same sheet as the business pages. Only for a professional with a fixed public place on the map
  * (publicWorkplaces): someone who only works at the client's place shows nothing.
  */
-export function WorkplaceDirectionsButton({ places, english = false, className }: { places?: PublicWorkplace[]; english?: boolean; /** Replaces the chip look (computer side card). */ className?: string }) {
+export function WorkplaceDirectionsButton({ places, english = false, className, showAddress = false }: { places?: PublicWorkplace[]; english?: boolean; /** Replaces the chip look (computer side card). */ className?: string; /** The address under the label (computer side card). */ showAddress?: boolean }) {
   const locations = publicWorkplaces(places);
   const [open, setOpen] = useState<{ i: number; el: HTMLElement } | null>(null);
   if (!locations.length) return null;
@@ -47,7 +47,12 @@ export function WorkplaceDirectionsButton({ places, english = false, className }
     {locations.map((w, i) => (
       <button key={`${w.lat},${w.lng}`} type="button" data-pro-directions aria-haspopup="dialog" aria-expanded={open?.i === i} onClick={(e) => { const el = e.currentTarget; setOpen((o) => (o?.i === i ? null : { i, el })); }} className={className ?? "inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full border border-[#d7e1ea] bg-white px-4 py-2 text-sm font-bold text-[#162543] hover:border-[#009FD9]"}>
         <DirectionsIcon className="h-4 w-4 shrink-0" aria-hidden />
-        <span className="break-words">{locations.length > 1 && w.name ? `${label}: ${w.name}` : label}</span>
+        {showAddress ? (
+          <span className="flex min-w-0 flex-1 flex-col text-left">
+            <span className="break-words text-[#007fae]">{locations.length > 1 && w.name ? `${label}: ${w.name}` : label}</span>
+            {w.address && <span className="break-words text-[14px] font-normal text-[#68778d]">{w.address}</span>}
+          </span>
+        ) : <span className="break-words">{locations.length > 1 && w.name ? `${label}: ${w.name}` : label}</span>}
       </button>
     ))}
     {current && open && <DirectionsSheet key={open.i} name={current.name || label} maps={{ google: directionsUrl(current)!, waze: wazeUrl(current)! }} en={english} withMap={false} anchor={open.el} onClose={() => setOpen(null)} />}

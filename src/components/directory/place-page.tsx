@@ -3,7 +3,7 @@ import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
 import {cn} from '@/lib/utils';
 import {RecordRecentVisit} from '@/components/mobile/record-recent-visit';
 import {AccionesAlPie} from '@/components/ui/acciones-al-pie';
-import {Accessibility,ArrowLeftRight,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
+import {ExternalLink,Accessibility,ArrowLeftRight,Banknote,Bath,CalendarCheck,CalendarClock,Car,Check,ChevronRight,CircleParking,Clock,Coffee,CreditCard,Droplets,FileText,Fuel,Globe,Phone,Landmark,Leaf,PawPrint,PenLine,Percent,Pill,ShieldCheck,ShoppingBag,Siren,Smartphone,Store,Truck,Waves,Wifi,Wind,Wrench,Zap,type LucideIcon} from 'lucide-react';
 import {VERIFICATION_LABELS,WEEKDAYS,type PublicPlace} from '@/lib/directory/types';
 import {PlaceReportForm} from './place-report-form';
 import {DIRECTORY_LISTINGS_ENABLED,placeSectionPath} from '@/lib/directory/feature-flags';
@@ -38,6 +38,8 @@ import {WhatsAppLogo} from '@/components/ui/whatsapp-logo';
 import {placeSocialLinks,socialOfUrl} from '@/lib/directory/place-social';
 import {joinPlaceParts} from '@/lib/directory/place-address';
 import {SOCIAL_ICONS} from './place-social-links';
+import {SIDE_ROW,SideCard,SideCards,SideList,SideRowBody,SideSuggest,SIDE_TITLE} from '@/components/profile-page/side-cards';
+import {DirectionsIcon} from '@/components/icons/directions-icon';
 import {ContactRows,InfoRowBody,INFO_ROW,MapAppButtons,PROFILE_BLOCKS,PROFILE_H2,PROFILE_HEADER_FLAT,PROFILE_NAME_PHONE,PROFILE_SECTIONS,PROFILE_SIMILAR_BAND,PROFILE_TEXT,ProfileMetaLine,ProfileQuickActions,ProfileRatingLine,ProfileRatingValue,ProfileStatusLine,QUICK_ACTION,profileHeaderSpacing,shortUrl} from '@/components/profile-page/profile-layout';
 import {readableText} from '@/lib/readable-text';
 
@@ -176,21 +178,39 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const dirLinks=directions&&<MapAppButtons google={directions.google} waze={directions.waze} en={en}/>;
 
 
+ /** «+506 8888 8888» from the wa.me link, only for a Costa Rican number. */
+ const waNumber=(href:string)=>{const m=/(?:wa\.me\/|phone=)\+?506(\d{4})(\d{4})/.exec(href);return m?`+506 ${m[1]} ${m[2]}`:undefined;};
+
  // Right column from lg only (the professional profile's contact column: same card, sticky): the place's actions and
  // address. The claim box and «Sugerir un cambio» live at the end of «Información» (owner 2026-11-27).
- const sideCard=<div className="overflow-hidden lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:bg-white lg:shadow-sm" data-place-side-card>
-  <div className="flex flex-col gap-1.5 p-5">
-   <p className="text-[18px] font-extrabold leading-tight text-[#162543]">{t('Contacte a este negocio','Contact this business')}</p>
-   {statusText&&<ProfileStatusLine open={statusText.open} label={statusText.label} detail={statusText.detail} hoursHref={hoursTable?'#horario':undefined} hoursLabel={t('Ver horario','See hours')} data-place-side-status/>}
-   {priceNote&&<p data-place-price-note className="text-xl font-bold leading-tight text-[#009FD9]">{priceNote}</p>}
-   <div className="mt-3 flex flex-col gap-2" data-place-side-actions={sideActions.map(x=>x.id).join(' ')}>
-    {sideActions.map((x,i)=><ActionButton key={x.id} action={x} slug={place.slug} locale={locale} className={cn(i===0?(x.id==='whatsapp'?cn(BIZ.primary,'ccr-boton-whatsapp text-white'):BIZ.primary):BIZ.secondary,'h-12 w-full text-[15px] font-bold')}>
-     {x.id==='whatsapp'?<WhatsAppLogo className="h-5 w-5 shrink-0"/>:actionIcon(x.id,'h-5 w-5')}{x.label}{x.id==='call'&&phone?.kind==='cr'&&<>{' '}<span className="whitespace-nowrap">{phone.display}</span></>}
-     {x.id==='order'&&order&&<span className="text-sm font-normal">{order.channel==='whatsapp'?t('por WhatsApp','on WhatsApp'):order.channel==='web'?t('en su sitio','on its website'):t('por teléfono','by phone')}</span>}</ActionButton>)}
-   </div>
-   {(fullAddress??area)&&<p className="mt-2 text-center text-[13px] leading-snug text-[#68778d]">{fullAddress??area}</p>}
-  </div>
- </div>;
+ // Owner 2026-12-14, Yelp pattern: TWO stacked cards (components/profile-page/side-cards.tsx, shared with the
+ // professional profile). 1) «Planifique su visita»: status line, price note and the ONE primary action the place offers
+ // (Reservar, Pedir, Cotizar, Ver el menú…; call, WhatsApp, directions and website are rows of card 2). 2) the rows:
+ // website, phone written out, WhatsApp, social networks, Cómo llegar with the address, and «Sugerir un cambio».
+ const primarySide=sideActions.find(x=>!['call','whatsapp','directions','website'].includes(x.id))??null;
+ const hasSideInfo=!!(website||call||wa||social.length||go);
+ const sideCard=<SideCards data-place-side-card>
+  {(primarySide||statusText||priceNote)&&<SideCard data-place-side-visit>
+   <p className={SIDE_TITLE}>{t('Planifique su visita','Plan your visit')}</p>
+   {statusText&&<ProfileStatusLine className="mt-1.5" open={statusText.open} label={statusText.label} detail={statusText.detail} hoursHref={hoursTable?'#horario':undefined} hoursLabel={t('Ver horario','See hours')} data-place-side-status/>}
+   {priceNote&&<p data-place-price-note className="mt-1.5 text-xl font-bold leading-tight text-[#009FD9]">{priceNote}</p>}
+   {primarySide&&<div className="mt-4" data-place-side-actions={primarySide.id}>
+    <ActionButton action={primarySide} slug={place.slug} locale={locale} className={cn(BIZ.primary,'h-12 w-full text-[15px] font-bold')}>
+     {actionIcon(primarySide.id,'h-5 w-5')}{primarySide.label}
+     {primarySide.id==='order'&&order&&<span className="text-sm font-normal">{order.channel==='whatsapp'?t('por WhatsApp','on WhatsApp'):order.channel==='web'?t('en su sitio','on its website'):t('por teléfono','by phone')}</span>}</ActionButton>
+   </div>}
+  </SideCard>}
+  {(hasSideInfo||published)&&<SideCard data-place-side-info>
+   <SideList>
+    {website&&<li data-place-side-row="website"><a className={SIDE_ROW} href={website} target="_blank" rel="noopener noreferrer nofollow"><SideRowBody text={shortUrl(website)} icon={<ExternalLink/>}/></a></li>}
+    {published&&call&&<li data-place-side-row="phone"><ActionButton action={call} slug={place.slug} locale={locale} className={SIDE_ROW}><SideRowBody big={phone?.kind==='cr'} text={phone?.kind==='cr'?phone.display:t('Llamar','Call')} icon={<Phone/>}/></ActionButton></li>}
+    {published&&wa&&<li data-place-side-row="whatsapp"><ActionButton action={wa} slug={place.slug} locale={locale} className={SIDE_ROW}><SideRowBody text={waNumber(wa.href)??'WhatsApp'} sub={waNumber(wa.href)?'WhatsApp':undefined} icon={<WhatsAppLogo className="h-5 w-5"/>}/></ActionButton></li>}
+    {social.map(l=>{const Icon=SOCIAL_ICONS[l.network];return <li key={l.network} data-place-side-row={l.network}><a className={SIDE_ROW} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={t(`${l.label} de ${place.name}`,`${l.label} of ${place.name}`)}><SideRowBody text={l.label} icon={<Icon/>}/></a></li>;})}
+    {published&&go&&<li data-place-side-row="directions"><ActionButton action={go} slug={place.slug} locale={locale} placeName={place.name} className={SIDE_ROW}><SideRowBody tone="link" text={t('Cómo llegar','Directions')} sub={fullAddress??area??undefined} icon={<DirectionsIcon/>}/></ActionButton></li>}
+   </SideList>
+   {published&&<SideSuggest data-place-suggest-side href="#sugerir-cambio" label={t('Sugerir un cambio','Suggest an edit')}/>}
+  </SideCard>}
+ </SideCards>;
 
  // ── «Contacto» and «Ubicación» tabs ──
  const about=(summary||phone?.kind==='other'||place.vertical.id==='pharmacy'||section?.policy.health||brand)&&<section aria-label={t('Acerca de este lugar','About this place')} data-place-about className="space-y-2">
@@ -242,8 +262,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // «Contacto» inside «Información»: on phones the website and each social network, the same rows as the professional
  // profile, after the phone and WhatsApp with their numbers (owner 2026-12-10). Computers box each row.
  const hasContact=!!(call||wa||website||social.length);
- /** «+506 8888 8888» from the wa.me link, only for a Costa Rican number. */
- const waNumber=(href:string)=>{const m=/(?:wa\.me\/|phone=)\+?506(\d{4})(\d{4})/.exec(href);return m?`+506 ${m[1]} ${m[2]}`:undefined;};
  const rowBox=cn('lg:hover:text-[#007fae]',ring);
  const contactRows=published&&hasContact&&<section id="contacto" aria-labelledby="place-contact" data-place-contact-block className="scroll-mt-32 space-y-2">
   <h2 id="place-contact" className={PROFILE_H2}>{t('Contacto','Contact')}</h2>
@@ -478,7 +496,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
    </div>
 
    <aside aria-label={t('Contacto y ubicación','Contact and location')} className="min-w-0 max-lg:hidden">
-    <div className="lg:sticky lg:top-20">{sideCard}</div>
+    {sideCard}
    </aside>
   </div>
 
