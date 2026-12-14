@@ -12,16 +12,19 @@
 export type HomeHeroSlideDef = { key: string; es: string; en: string } & ({ section: string } | { categoria: string });
 
 export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
-  { key: "restaurantes", section: "restaurantes", es: "Restaurantes", en: "Restaurants" },
+  // Owner 2026-12-14: a service first, then a business, and so on. The services are the five with the most professionals in
+  // production (counted 2026-12-14: electricidad 65, construccion 47, remodelacion 42, redes_internet 31, camaras_seguridad 26;
+  // aire_acondicionado 31 stays out because its photo is a blank white unit).
   { key: "electricidad", categoria: "electricidad", es: "Electricistas", en: "Electricians" },
-  { key: "farmacias", section: "farmacias", es: "Farmacias", en: "Pharmacies" },
+  { key: "restaurantes", section: "restaurantes", es: "Restaurantes", en: "Restaurants" },
   { key: "construccion", categoria: "construccion", es: "Construcción", en: "Construction" },
-  { key: "veterinarias", section: "veterinarias", es: "Veterinarias", en: "Vets" },
+  { key: "farmacias", section: "farmacias", es: "Farmacias", en: "Pharmacies" },
   { key: "remodelacion", categoria: "remodelacion", es: "Remodelación", en: "Remodeling" },
+  { key: "veterinarias", section: "veterinarias", es: "Veterinarias", en: "Vets" },
+  { key: "redes_internet", categoria: "redes_internet", es: "Redes e internet", en: "Networks and internet" },
   { key: "supermercados", section: "supermercados", es: "Supermercados", en: "Supermarkets" },
   { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "Cámaras de seguridad", en: "Security cameras" },
   { key: "cafes", section: "cafes", es: "Cafés", en: "Cafés" },
-  { key: "redes_internet", categoria: "redes_internet", es: "Redes e internet", en: "Networks and internet" },
 ];
 
 /** Every photo cut in public/hero/slides (some, like hospedaje and parqueos, are kept but not in the rotation). */

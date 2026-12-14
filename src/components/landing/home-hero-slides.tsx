@@ -9,7 +9,7 @@ import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
 /** `title` is the short name on the caption chip; `icon` is drawn by the server (section-visuals.ts). */
 export type HeroSlide = { key: string; title: string; href: string; icon?: ReactNode };
 
-export const HERO_SLIDE_MS = 3000;
+export const HERO_SLIDE_MS = 2200; // owner 2026-12-14: «que pasen más rápido» (was 3000)
 // Two cuts of every photo: portrait 4:5 for phones (< 640 px), landscape 16:9 for tablets and computers.
 // The phone source comes first, so a computer never downloads a portrait cut and a phone never a landscape one.
 const PHONE = "(max-width: 639px)";
