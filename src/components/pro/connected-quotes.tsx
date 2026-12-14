@@ -117,7 +117,7 @@ export function ConnectedQuotes({
         </div>
       </SectionHeadline>
       {error && (
-        <p role="alert">
+        <p role="alert" className="text-sm font-semibold text-red-700">
           {error}
           <Button variant="secondary" disabled={loading} onClick={() => void load(failedAfter)}>
             {tr("Reintentar", "Retry")}
@@ -190,7 +190,7 @@ export function ConnectedQuotes({
       )}
       {detail&&(!detailReady||!quote&&!old)&&(
         <Modal title={ux("detail")} closeLabel={tr("Cerrar","Close")} onClose={closeDetail} mobilePresentation="sheet-compact">
-          {detailError&&errorFor===detailKey?<div className="space-y-4"><p role="alert">{ux("detailError")}</p><Button variant="secondary" onClick={()=>{setDetailError(false);setDetailRetry(v=>v+1);}}>{tr("Reintentar","Retry")}</Button></div>:<PanelListSkeleton compacto rows={3} />}
+          {detailError&&errorFor===detailKey?<div className="space-y-4"><p role="alert" className="text-sm font-semibold text-red-700">{ux("detailError")}</p><Button variant="secondary" onClick={()=>{setDetailError(false);setDetailRetry(v=>v+1);}}>{tr("Reintentar","Retry")}</Button></div>:<PanelListSkeleton compacto rows={3} />}
         </Modal>
       )}
       {detail&&detailReady&&quote && (

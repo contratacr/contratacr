@@ -48,7 +48,7 @@ function AiExpenseCaptureTool({onApply,disabled=false}:{onApply:(values:ExpenseP
   }catch{setError({reason:'microphone',text:t('No se pudo usar el micrófono. Puede elegir un archivo de audio.','The microphone could not be used. You can choose an audio file.')});}
  }
  const set=(values:Partial<ExpensePrefill>)=>setDraft(old=>old?{...old,values:{...old.values,...values}}:old);
- return <section data-ai-expense className="min-w-0 space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
+ return <section data-ai-expense onKeyDown={event=>{if(event.key==="Enter"&&event.target instanceof HTMLInputElement&&event.target.type!=="file")event.preventDefault();}} className="min-w-0 space-y-3 rounded-xl border border-[#d9ccff] bg-[#faf8ff] p-3">
   <h3 className="text-sm font-bold text-[#162543]">{t('Capturar gasto (opcional)','Capture expense (optional)')}</h3>
   <p className="text-xs text-[#52627a]">{t('Tome una foto del comprobante o dicte el gasto. Se proponen los datos y usted los revisa antes de guardar.','Take a photo of the receipt or dictate the expense. AI proposes the details and you review them before saving.')}</p>
   {/* Final verification 2026-11-14: the file input covers its pill (transparent) instead of sr-only, so

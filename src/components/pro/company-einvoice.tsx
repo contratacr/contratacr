@@ -9,7 +9,7 @@ import {EmisorSettingsForm} from './company-integrations';
 import {EINVOICE_COPY,EINVOICE_ERRORS,EINVOICE_PROVIDER_LABELS,EINVOICE_SETTINGS_COPY as S} from './einvoice-copy';
 
 /**
- * Ronda F2-A: Empresa › Facturación electrónica. Provider and mode (mode read-only: Prueba while the server has no real
+ * Ronda F2-A: Negocio › Facturación electrónica. Provider and mode (mode read-only: Prueba while the server has no real
  * provider configured), emisor data with branch/terminal/activity (the same form as Integraciones), and the answers to
  * documents RECEIVED from suppliers (MensajeReceptor: aceptar, aceptar parcialmente, rechazar) through the same adapter.
  */

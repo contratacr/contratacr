@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useState,type ReactNode} from 'react';
 import {useLocale} from 'next-intl';
+import {useIsSmallPhone} from './pro-phone-kit';
 import {nextSort,sanitizeColumns,sortRows,toggleColumn,type SortDirection,type SortValue} from '@/lib/pro/finance-table';
 
 /** Area D: table view shared by the money lists (quotes, invoices, purchase orders): sortable headers and a column picker kept per browser. */
@@ -11,12 +12,13 @@ function save(key:string,value:unknown){try{window.localStorage.setItem(key,JSON
 
 /** «Cards / Table» switch; the choice is a per-browser convenience. */
 export function useFinanceView(id:string){
- const [mode,setMode]=useState<FinanceViewMode>('cards');
+ const [mode,setMode]=useState<FinanceViewMode>('cards'),small=useIsSmallPhone();
  useEffect(()=>{const timer=setTimeout(()=>{const value=stored('pro-finance-view:'+id);if(value==='table'||value==='cards')setMode(value);},0);return()=>clearTimeout(timer);},[id]);
- return [mode,(value:FinanceViewMode)=>{setMode(value);save('pro-finance-view:'+id,value);}] as const;
+ // Phones never get the wide table (no sideways scrolling): the cards are the only view there.
+ return [small?'cards':mode,(value:FinanceViewMode)=>{setMode(value);save('pro-finance-view:'+id,value);}] as const;
 }
 export function FinanceViewSwitch({mode,onChange,groupLabel,cards,table}:{mode:FinanceViewMode;onChange:(mode:FinanceViewMode)=>void;groupLabel:string;cards:string;table:string}){
- return <div role="group" aria-label={groupLabel} data-finance-view-switch className="inline-flex overflow-hidden rounded-full border border-[#d7e1ea] bg-white">
+ return <div role="group" aria-label={groupLabel} data-finance-view-switch className="inline-flex max-sm:hidden overflow-hidden rounded-full border border-[#d7e1ea] bg-white">
   {(['cards','table'] as const).map(value=><button key={value} type="button" data-finance-view={value} aria-pressed={mode===value} onClick={()=>onChange(value)}
    className={`min-h-11 px-4 text-sm font-semibold ${mode===value?'bg-[#eaf7fb] text-[#006e90]':'text-[#52627a]'}`}>{value==='cards'?cards:table}</button>)}
  </div>;

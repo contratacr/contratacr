@@ -16,12 +16,12 @@ import {PRO_ENABLED} from '@/lib/pro/enabled';
 // or GTI unless the server env configures a real provider (it does not today).
 const light=(doc:Record<string,unknown>)=>Object.fromEntries(Object.entries(doc).filter(([key])=>!['xml','signedXml','responseXml','snapshot'].includes(key)));
 const draftQuery=z.object({draftId:z.string().uuid()}).strict(),receivedQuery=z.object({view:z.literal('received')}).strict();
-const MESSAGES:Record<string,string>={pro_einvoice_emitted:'Este borrador ya tiene un comprobante emitido. Para corregirlo emita una nota de crédito.',pro_einvoice_settings:'Complete los datos del emisor en Empresa › Facturación electrónica.',
+const MESSAGES:Record<string,string>={pro_einvoice_emitted:'Este borrador ya tiene un comprobante emitido. Para corregirlo emita una nota de crédito.',pro_einvoice_settings:'Complete los datos del emisor en Negocio › Facturación electrónica.',
  pro_einvoice_archived:'Restaure el borrador antes de emitir.',pro_einvoice_reference_state:'Solo se acredita o debita una factura o tiquete ACEPTADO por Hacienda.',pro_einvoice_credit_exceeds:'La nota supera lo que queda por acreditar del original.',
  pro_einvoice_reference_cancelled:'El original fue anulado con una nota de crédito: no admite notas de débito.',pro_einvoice_debit_amount:'La nota de débito debe ser mayor que cero.',
  pro_einvoice_totals:'El total cambió. Vuelva a abrir el borrador.',pro_einvoice_receiver_answered:'Ese comprobante recibido ya tiene una respuesta vigente.',pro_einvoice_receiver_clave:'La clave no corresponde a la identificación del emisor.',
- pro_einvoice_receiver_own:'No se responde un comprobante emitido por su propia empresa.',missing_keys:'Faltan las credenciales de Hacienda de su empresa para el modo elegido. Ingréselas en Empresa › Integraciones › Hacienda.',credentials_unreadable:'No se pudieron leer las credenciales de Hacienda guardadas. Vuelva a ingresarlas en Empresa › Integraciones › Hacienda.',production_refused:'Producción no está habilitada en este servidor.',
- disabled:'La integración con Hacienda está desactivada en Empresa › Integraciones.',mode_changed:'El modo de Hacienda cambió desde que se reservó este comprobante.',provider_refused:'El proveedor elegido no está disponible en este servidor. Se sigue en modo de prueba.'};
+ pro_einvoice_receiver_own:'No se responde un comprobante emitido por su propio negocio.',missing_keys:'Faltan las credenciales de Hacienda de su empresa para el modo elegido. Ingréselas en Negocio › Integraciones › Hacienda.',credentials_unreadable:'No se pudieron leer las credenciales de Hacienda guardadas. Vuelva a ingresarlas en Negocio › Integraciones › Hacienda.',production_refused:'Producción no está habilitada en este servidor.',
+ disabled:'La integración con Hacienda está desactivada en Negocio › Integraciones.',mode_changed:'El modo de Hacienda cambió desde que se reservó este comprobante.',provider_refused:'El proveedor elegido no está disponible en este servidor. Se sigue en modo de prueba.'};
 function failure(error:unknown){
  if(error instanceof EinvoiceError){
   const status=error.status;

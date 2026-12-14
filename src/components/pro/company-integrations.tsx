@@ -93,7 +93,7 @@ function PaymentOptions({provider,busy,onSave}:{provider:Provider;busy:boolean;o
  </form>;
 }
 const PROVINCES=[['1','San José'],['2','Alajuela'],['3','Cartago'],['4','Heredia'],['5','Guanacaste'],['6','Puntarenas'],['7','Limón']];
-/** Ronda F2-A: also rendered in Empresa › Facturación electrónica, with the provider choice. */
+/** Ronda F2-A: also rendered in Negocio › Facturación electrónica, with the provider choice. */
 export function EmisorSettingsForm({withProvider=false,onSaved}:{withProvider?:boolean;onSaved?:()=>void}={}){
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const [value,setValue]=useState<EmisorSettings>(blankEmisor()),[revision,setRevision]=useState<number|null>(null),[saved,setSaved]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false),[failed,setFailed]=useState(false);

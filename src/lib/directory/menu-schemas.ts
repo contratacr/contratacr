@@ -118,7 +118,7 @@ export const menuErrorCopy:Record<string,{es:string;en:string}>={
  import_reviewed:{es:'Esta importación ya se revisó.',en:'This import was already reviewed.'},
  import_failed:{es:'No se pudo leer el menú de la foto. Intente con otra foto más nítida.',en:'The menu could not be read from the photo. Try a sharper photo.'},
  import_draft_only:{es:'Los platos importados se agregan como borrador; publíquelos después de revisarlos.',en:'Imported dishes are added as drafts; publish them after reviewing.'},
- consent_required:{es:'Active primero la autorización de uso de IA en Empresa › Configuración › Integraciones.',en:'First turn on the AI data-processing authorization in Company › Settings › Integrations.'},
+ consent_required:{es:'Active primero la autorización de uso de IA en Negocio › Configuración › Integraciones.',en:'First turn on the AI data-processing authorization in Company › Settings › Integrations.'},
  unsupported_file:{es:'Use una foto JPG, PNG o WebP de hasta 5 MB.',en:'Use a JPG, PNG or WebP photo up to 5 MB.'},
  invalid:{es:'Revise los datos del menú.',en:'Please check the menu details.'},
  unavailable:{es:'No se pudo completar la operación. Reintente.',en:'The operation could not be completed. Please retry.'},

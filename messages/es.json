@@ -3839,7 +3839,7 @@
   "proBrandedQuotePrint": {
     "printOwner": "Imprimir con su marca",
     "printClient": "Imprimir o guardar en PDF",
-    "clientHint": "Incluye la marca de la empresa que le envió la cotización. Para guardarla, elija \"Guardar como PDF\" al imprimir."
+    "clientHint": "Incluye la marca del negocio que le envió la cotización. Para guardarla, elija \"Guardar como PDF\" al imprimir."
   },
   "proIdentityLookup": {
     "privacyTitle": "Cómo se usa esta consulta",

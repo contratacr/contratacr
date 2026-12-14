@@ -7,7 +7,7 @@ import {PanelListSkeleton} from '@/components/ui/content-loading';
 import type {CredentialStatus} from '@/lib/pro/integrations/hacienda/credentials-crypto';
 
 /**
- * 2026-12-10: Empresa › Integraciones › Hacienda. Each business enters its OWN ATV API user/password and «llave
+ * 2026-12-10: Negocio › Integraciones › Hacienda. Each business enters its OWN ATV API user/password and «llave
  * criptográfica» (.p12 + PIN) per environment. The server opens the .p12 with the PIN before saving and keeps
  * everything encrypted; this screen only ever receives the status (cédula and expiry of the certificate).
  */

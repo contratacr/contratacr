@@ -123,7 +123,7 @@ export type BuildResult={ok:true;model:EinvoiceModel;totalCents:number;taxCents:
 export function buildFromDraft(draft:InvoiceDraft,settings:EmisorSettings|null,docType:'01'|'04'):BuildResult{
  const issues:ValidationIssue[]=[];
  const emisor=settings?emisorSettingsSchema.safeParse(settings):null;
- if(!emisor||!emisor.success)issues.push(issue('settings','Complete los datos del emisor en Empresa › Integraciones › Hacienda.','Complete the issuer details in Company › Integrations › Hacienda.'));
+ if(!emisor||!emisor.success)issues.push(issue('settings','Complete los datos del emisor en Negocio › Integraciones › Hacienda.','Complete the issuer details in Company › Integrations › Hacienda.'));
  const detail=draft.editedDetail;
  if(!detail||!detail.lines.length)issues.push(issue('lines','Edite el detalle de factura: cada línea necesita CAByS, unidad e impuesto.','Edit the invoice details: every line needs CAByS, unit and tax.'));
  const built=(detail?.lines??[]).map(modelLine);for(const row of built)issues.push(...row.issues);

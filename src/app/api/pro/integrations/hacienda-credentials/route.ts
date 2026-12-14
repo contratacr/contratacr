@@ -8,7 +8,7 @@ import {CredentialsKeyMissing,credentialsKeyPresent} from '@/lib/pro/integration
 import {P12Error} from '@/lib/pro/integrations/hacienda/pkcs12';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 
-// 2026-12-10: Empresa › Integraciones › Hacienda: each business's OWN ATV API user/password and «llave criptográfica»
+// 2026-12-10: Negocio › Integraciones › Hacienda: each business's OWN ATV API user/password and «llave criptográfica»
 // (.p12 + PIN) per environment. GET: status only (configured, certificate cédula and expiry, updated at), never a
 // secret. POST save: opens the .p12 with the PIN (it must hold a key and its certificate, not expired), encrypts
 // password/.p12/PIN with PRO_HACIENDA_CREDENTIALS_KEY (AES-256-GCM) and replaces that environment's row. POST delete:

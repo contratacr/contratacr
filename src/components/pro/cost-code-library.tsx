@@ -12,7 +12,7 @@ import {
 } from '@/lib/pro/cost-codes';
 
 /**
- * Row 54 (Ronda F1-B): the company cost-code library (Empresa › Categorías). Two levels (group → code) with
+ * Row 54 (Ronda F1-B): the company cost-code library (Negocio › Categorías). Two levels (group → code) with
  * default unit, VAT tariff and markup. Codes are applied to a project from its Budget view; archived codes stay
  * linked to the projects that already use them.
  */
