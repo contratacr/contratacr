@@ -832,6 +832,25 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
           ...(isOwn ? [] : [{ id: "bloquear", icono: <Ban className="h-4 w-4" />, texto: tMenu("block"), peligro: true, onSelect: () => setBloqueando(true) }]),
   ];
 
+  // The contact rows (phone, WhatsApp, website, networks): in «Información» and, on computers, inside the side card
+  // (owner 2026-12-14: all the contact in the card). `sinWeb`: the side card already has its own «Sitio web» button.
+  const filasDeContacto = (sinWeb: boolean) => (
+    <ContactRows lead={<>
+              {telefono ? <li data-profile-contact-call><a href={`tel:+506${telefono}`} className={INFO_ROW} onClick={() => trackInteraction({ type: "phone_click", professionalId: professional.id, source: "profile", locale })}>
+                <InfoRowBody icon={<Phone />} label={enLocale ? "Phone" : "Teléfono"} value={`+506 ${telefono.slice(0, 4)} ${telefono.slice(4)}`} link />
+              </a></li> : puedeLlamar && <li data-profile-contact-call><ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Call" : "Llamar"} className={FILA_DE_CONTACTO} /></li>}
+              {tieneWhatsapp && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={FILA_DE_CONTACTO} /></li>}
+            </>} rows={redesDelProfesional.filter((x) => !sinWeb || x.k !== "website").map(({ k, href, Icon }) => ({
+              key: k,
+              label: k === "website" ? (enLocale ? "Website" : "Sitio web") : ({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k,
+              href: href as string,
+              value: shortUrl(href as string),
+              icon: <Icon />,
+              attrs: { "data-pro-chip": k },
+              onClick: () => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } }),
+            }))} />
+  );
+
   const bloqueContacto = (conAncla: boolean) => (
     // Precio y zona son UN bloque («cuánto y dónde»): con 16 px entre los dos,
     // y la línea alta del precio, se leían como dos secciones sueltas.
@@ -1008,20 +1027,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
         {(redesDelProfesional.length > 0 || telefono || puedeLlamar || tieneWhatsapp) && (
           <section id="perfil-contacto-redes" className="scroll-mt-32 lg:[&>ul]:max-w-3xl" data-profile-contact>
             <h2 className={cn(PROFILE_H2, "mb-2")}>{enLocale ? "Contact" : "Contacto"}</h2>
-            <ContactRows lead={<>
-              {telefono ? <li data-profile-contact-call><a href={`tel:+506${telefono}`} className={INFO_ROW} onClick={() => trackInteraction({ type: "phone_click", professionalId: professional.id, source: "profile", locale })}>
-                <InfoRowBody icon={<Phone />} label={enLocale ? "Phone" : "Teléfono"} value={`+506 ${telefono.slice(0, 4)} ${telefono.slice(4)}`} link />
-              </a></li> : puedeLlamar && <li data-profile-contact-call><ContactButton method="phone" professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} source="profile" isOwn={isOwn} label={enLocale ? "Call" : "Llamar"} className={FILA_DE_CONTACTO} /></li>}
-              {tieneWhatsapp && <li data-profile-contact-whatsapp><DirectChatLauncher professionalId={professional.id} professionalName={displayName.primaryMobile} categoryId={professional.categoryId ?? null} analyticsSource="profile" isOwn={isOwn} className={FILA_DE_CONTACTO} /></li>}
-            </>} rows={redesDelProfesional.map(({ k, href, Icon }) => ({
-              key: k,
-              label: k === "website" ? (enLocale ? "Website" : "Sitio web") : ({ instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", linkedin: "LinkedIn" } as Record<string, string>)[k] ?? k,
-              href: href as string,
-              value: shortUrl(href as string),
-              icon: <Icon />,
-              attrs: { "data-pro-chip": k },
-              onClick: () => trackInteraction({ type: "external_link_click", professionalId: professional.id, source: "profile_social", locale, metadata: { channel: k } }),
-            }))} />
+            {filasDeContacto(false)}
           </section>
         )}
       </div>
@@ -1806,20 +1812,18 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 </div>
               </div>
             </div>
-            {/* One page (test): «Profesionales similares cerca» after the last section, with the same grey band (2026-12-10). */}
-            {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
             </div>
 
             {/* ── COLUMNA DERECHA (solo computadora): contacto siempre a la vista ── */}
-            <aside className="order-2 hidden w-[352px] shrink-0 lg:block">
-              <div className={directoryOn ? "sticky top-24 rounded-2xl border border-[#e5e9ee] bg-white p-5 shadow-[0_8px_30px_rgba(22,37,67,0.08)]" : "sticky top-20 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm"}>
+            <aside className="order-2 hidden w-[380px] shrink-0 lg:block">
+              <div className={directoryOn ? "sticky top-24 rounded-2xl border border-[#e5e9ee] bg-white p-6 shadow-[0_8px_30px_rgba(22,37,67,0.08)]" : "sticky top-20 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm"}>
                 {directoryOn && <p className="mb-3 text-[17px] font-extrabold leading-tight text-[#162543]">{t("contactThisProfessional")}</p>}
                 {yelpOn ? (
                   // Computers (owner 2026-12-11, Yelp): the phone's bottom-bar actions in a sticky card, the same card as a
                   // business page. Hours, zones, website and networks are blocks of «Información», as on the phone.
                   <div className="flex flex-col gap-1.5" data-profile-side-card>
                     <div className="flex items-center justify-between gap-3">
-                      <p className="min-w-0 text-[18px] font-extrabold leading-tight text-[#162543]">{t("contactThisProfessional")}</p>
+                      <p className="min-w-0 text-[21px] font-extrabold leading-tight text-[#162543]">{t("contactThisProfessional")}</p>
                       {/* With the cover the name is on the photo, so the profile's «···» lives here (computers). */}
                       {portada && <MenuFicha className="-my-1.5 shrink-0" opciones={opcionesDeLaFicha} />}
                     </div>
@@ -1827,6 +1831,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     <div className="mt-3">
                       <ProfessionalSchedule stacked soloFranja pinBar={false} professional={professional} activeCategory={activeCategory} categoryName={catLabel(professional.categoryId)} isOwn={isOwn} onResenar={() => document.getElementById("perfil-resenas")?.scrollIntoView({ behavior: "smooth", block: "start" })} />
                     </div>
+                    {(redesDelProfesional.some((x) => x.k !== "website") || telefono || puedeLlamar || tieneWhatsapp) && <div className="mt-2" data-profile-side-contact>{filasDeContacto(true)}</div>}
                     {/* Sitio web and Cómo llegar, the same full-width buttons as a business card (owner 2026-12-11). */}
                     {(() => {
                       const web = redesDelProfesional.find((x) => x.k === "website")?.href;
@@ -1846,6 +1851,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             </aside>
 
           </div>
+            {/* Owner 2026-12-14: the similar professionals row spans the whole width (under both columns), not just the left one. */}
+          {(directoryOn || unaPagina) && similaresIniciales && <div className={unaPagina ? PROFILE_SIMILAR_BAND : undefined}><ProfileSimilar pros={similaresIniciales} en={locale === "en"} flush={unaPagina} /></div>}
         </div>
       </main>
 
