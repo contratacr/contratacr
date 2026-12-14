@@ -2300,3 +2300,8 @@ Datos de ejemplo «ContrataCR» en una cuenta real (2026-12-14, solo test; workf
 - [ ] Buscador del encabezado y hoja de búsqueda del teléfono en `/profesionales`: con Servicio y Ubicación vacíos, Enter no navega; se queda en el campo (la hoja sigue abierta). Spec `search-suggestion-confirmation` actualizada (antes esperaba ir a «todos los profesionales»).
 - Interno: specs `service-suggestion-flow` (repite el toque en «Agregar servicio» hasta que abre el catálogo en Safari) y `verification-badges` (el espacio entre el nombre y el sello se mide en proporción al tamaño de letra, 0,3em).
 - [ ] Teléfono (Información → Contacto del profesional): la fila de WhatsApp dice «WhatsApp» con el número escrito debajo cuando el teléfono es público; si no, solo «WhatsApp». Sin número válido no hay fila (2026-12-14).
+Cotizaciones sin cliente guardado → cita (2026-12-14, Pro «Administrar mi negocio»):
+- [ ] Envíe una cotización a un contacto (solo nombre, teléfono o correo, sin elegir cliente), acéptela y ábrala en Cotizaciones: aparece «Agendar cita». Al tocarlo se abre Agenda con el cliente y la cotización ya elegidos; en Clientes aparece el contacto como cliente nuevo (nombre de la cotización, o «Cliente» si no tenía).
+- [ ] Si ya existía un cliente activo con el mismo correo o teléfono, se usa ese (no se duplica). Tocar «Agendar cita» dos veces no crea dos clientes.
+- [ ] Si el cliente creado desde la cotización se archivó, sale el aviso para restaurarlo en Clientes; no se crea otro.
+- [ ] En Agenda, el selector de cotización de un cliente sin cotizaciones aceptadas explica cómo agendar una cotización enviada a un contacto. Texto completo, sin cortes, en teléfono y computadora.

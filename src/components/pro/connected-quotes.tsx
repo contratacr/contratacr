@@ -52,6 +52,7 @@ export function ConnectedQuotes({
   const editor=params.get("nueva")==="1",detail=editor?null:params.get("cotizacion"),legacyDetail=params.get("legacy")==="1";
   const [quote,setQuote]=useState<Quote|null>(null),[old,setOld]=useState<Business['quotes'][number]|null>(null),[link,setLink]=useState<{quoteId:string;clientId:string}|null>(null);
   const [owned,setOwned]=useState(false);
+  const [linking,setLinking]=useState(false),[linkError,setLinkError]=useState<{id:string;message:string}|null>(null);
   const [choicesBlocked,setChoicesBlocked]=useState(false);
   const [resolvedDetail,setResolvedDetail]=useState("");
   const detailKey=`${legacyDetail?"legacy":"quote"}:${detail||""}`;
@@ -99,6 +100,12 @@ export function ConnectedQuotes({
   const manualRevision=Number(params.get('revisionSolicitudManual')),validManualRevision=Number.isInteger(manualRevision)&&manualRevision>0?manualRevision:undefined;
   const projectCopy=useTranslations("ProProjectJourney");
   const schedule=(clientId:string,id:string,legacy=false)=>navigatePro("pro_agenda",{nueva:"1",cliente:clientId,[legacy?"anterior":"cotizacion"]:id});
+  // Accepted quote sent to a contact that is not a saved client: the server reuses or creates the client from the quote's contact data and links it, then the agenda opens with both.
+  async function scheduleFromContact(id:string){
+    if(linking)return;setLinking(true);setLinkError(null);
+    try{const r=await fetch("/api/pro/quote-link",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({quoteId:id,fromQuote:true})});const b=await r.json().catch(()=>({}));if(!r.ok||!b.clientId)throw Error(b.error||tr("No se pudo preparar la cita. Intente de nuevo.","Could not prepare the appointment. Try again."));setLink({quoteId:id,clientId:b.clientId});schedule(b.clientId,id);}
+    catch(e){setLinkError({id,message:(e as Error).message});}finally{setLinking(false);}
+  }
   const money = proMoney;
   const filtered=!!search.trim()||filter!=="all";
   function resetFilters(){invalidate();setRows([]);setCursor(null);setLoading(true);replaceProParams({q:null,estado:null});}
@@ -212,6 +219,8 @@ export function ConnectedQuotes({
             {manualOrigin&&<Button disabled={choicesBlocked} onClick={()=>backPro(manualOrigin)}>{tr('Volver a la solicitud','Back to lead')}</Button>}
             {fromRequest&&<Button disabled={choicesBlocked} onClick={()=>backPro(requestOrigin!)}>{journey('backRequest')}</Button>}
             {!fromRequest&&!manualOrigin&&link&&quote.status==='accepted'&&<Button onClick={()=>schedule(link.clientId,quote.id)}>{tr('Agendar cita','Schedule appointment')}</Button>}
+            {!fromRequest&&!manualOrigin&&!link&&owned&&quote.status==='accepted'&&<Button disabled={linking} onClick={()=>void scheduleFromContact(quote.id)}>{linking?tr('Preparando…','Preparing…'):tr('Agendar cita','Schedule appointment')}</Button>}
+            {linkError?.id===quote.id&&<p role="alert" className="w-full whitespace-normal break-words text-[13px] font-semibold text-red-700">{linkError.message}</p>}
           </div>}
         />
       )}
