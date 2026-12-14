@@ -438,7 +438,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ "$MODE" = "target-check" ]; then
-            export PRO_DEMO_TARGET_EMAIL="pro-demo-target-check@contratacr.test"
+            export PRO_DEMO_TARGET_EMAIL="pro-demo-target-check-2@contratacr.test"
           else
             test -n "$TARGET_SECRET" || { echo "::error::Missing the test Environment secret PRO_DEMO_TARGET_EMAIL."; exit 1; }
             echo "::add-mask::$TARGET_SECRET"

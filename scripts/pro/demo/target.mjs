@@ -126,11 +126,22 @@ const lit=v=>`'${String(v).replace(/'/g,"''")}'`;
 /** One transaction as the database owner, with triggers and foreign-key checks off for the session
  * (session_replication_role = replica): the Pro history tables are append-only by trigger, so the API cannot delete
  * them. Every statement names exact ids, the account's namespaced prefix or (settings) the account itself. */
-async function deleteWithSql(specs,log){
+async function deleteWithSql(specs,generated,log){
  const {spawnSync}=await import('node:child_process');
  const url=process.env.SUPABASE_DB_URL;
  if(url.includes(PRODUCTION_REF)||!url.includes(TEST_REF))throw new Error('SUPABASE_DB_URL is not the test project');
- const lines=['begin;','set local session_replication_role = replica;'];
+ const lines=['begin;','set local session_replication_role = replica;','create temp table seed_ids(v text primary key) on commit drop;'];
+ for(const ids of chunks(generated))lines.push(`insert into seed_ids values ${ids.map(v=>`(${lit(v)})`).join(',')} on conflict do nothing;`);
+ // Every pro_* id-like column (id, *_id) holding an id this seed generated: those ids are namespaced by the account,
+ // so a match is the seed's row (receipts and history included), never the account's own.
+ lines.push(`do $x$ declare c record; n bigint; total bigint := 0; begin
+  for c in select col.table_name, col.column_name from information_schema.columns col join information_schema.tables t on t.table_schema=col.table_schema and t.table_name=col.table_name
+   where col.table_schema='public' and t.table_type='BASE TABLE' and col.table_name like 'pro\\_%' and (col.column_name='id' or col.column_name like '%\\_id') and col.data_type in ('uuid','text')
+  loop
+   begin execute format('delete from public.%I where %I::text in (select v from seed_ids)', c.table_name, c.column_name); get diagnostics n = row_count; total := total + n;
+   exception when others then raise notice 'kept %.%: %', c.table_name, c.column_name, sqlerrm; end;
+  end loop;
+  raise notice 'deleted % generated-id rows', total; end $x$;`);
  for(const s of specs){
   if(!NAME.test(s.table)||s.where.some(([c])=>!NAME.test(c)))throw new Error('unsafe name in the record');
   const where=s.where.map(([c,op,v])=>op==='in'?`${c}::text in (${v.map(lit).join(',')})`:op==='like'?`${c}::text like ${lit(v)}`:`${c}::text = ${lit(v)}`).join(' and ');
@@ -192,7 +203,8 @@ export async function removeTarget(db,manifest,log){
  for(const name of workTables)for(const ids of chunks(tids))specs.push({table:name,where:[['work_id','in',ids]]});
  for(const t of textIdTables)specs.push({table:t.name,where:[[t.col,'eq',owner],['id','like',`${prefix}%`]]});
  specs.push(...settings);
- const done=process.env.SUPABASE_DB_URL?await deleteWithSql(specs,log):await deleteWithRest(db,specs,log);
+ const generated=[...new Set([...(manifest.uuids||[]),...tids])];
+ const done=process.env.SUPABASE_DB_URL?await deleteWithSql(specs,generated,log):await deleteWithRest(db,specs,log);
  stats.rows+=done.rows;stats.blocked.push(...done.blocked);
  // Workspace document: drop only the seeded items (ids with this target's prefix) and the seeded availability slots.
  const ws=await must('workspace',db.from('pro_workspaces').select('document,revision').eq('user_id',owner).maybeSingle());
