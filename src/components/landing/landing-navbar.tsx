@@ -2019,11 +2019,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             entra a este menú. Antes solo se llegaba escribiendo
                             en el buscador de la barra, así que quien no sabía
                             que ese campo llevaba a algún lado no llegaba nunca. */}
-                        {/* Owner 2026-12-14: «Buscar» opens the search page with its map and no search typed yet. */}
-                        <Link href="/profesionales" prefetch={false} data-explore-buscar onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <span className={ROW_ICON_SM} aria-hidden="true"><MapIcon /></span>
-                          {locale === "en" ? "Search" : "Buscar"}
-                        </Link>
                         {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
                         <Link href="/servicios" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                           <span className={ROW_ICON_SM} aria-hidden="true"><LayoutGrid /></span>
