@@ -422,7 +422,7 @@ test.describe("@mobile native shell contracts", () => {
     expect(sheetGeometry.top).toBeGreaterThanOrEqual(sheetGeometry.headerHeight + 57);
     expect(sheetGeometry.bottom).toBeLessThanOrEqual(sheetGeometry.viewportHeight + 1);
 
-    await page.getByRole("button", { name: /^(¿Qué servicio está buscando\?|Servicios, restaurantes, farmacias\.\.\.)$/ }).click();
+    await page.getByRole("button", { name: /^(¿Qué necesita hoy\?|¿Qué servicio está buscando\?|Servicios, restaurantes, farmacias\.\.\.)$/ }).click();
     const serviceInput = page.getByRole("combobox", { name: /^(Servicio|Servicios, restaurantes y más)$/ });
     await expect(serviceInput).toBeVisible();
     const overlayGeometry = await serviceInput.evaluate((element) => {

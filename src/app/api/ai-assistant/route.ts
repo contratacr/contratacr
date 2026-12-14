@@ -166,6 +166,10 @@ function repairWord(word: string) {
   if (word.length < 6 || CANONICAL_SKIP.has(word)) return word;
   const vocabulary = catalogWords();
   if (vocabulary.includes(word)) return word;
+  // A known verb with an attached pronoun («limpiarla», «arreglarlo») is a real word, not a typo: repairing it to the
+  // bare verb broke whole phrases the catalogue recognises («necesito limpiarla», 2026-12-14).
+  const clitic = /^(.{4,}?(?:ar|er|ir))(?:la|lo|las|los|le|les|me|nos|selo|sela)$/u.exec(word);
+  if (clitic && vocabulary.includes(clitic[1])) return word;
   const tolerance = word.length >= 8 ? 2 : 1;
   let best: string | null = null;
   let bestDistance = tolerance + 1;

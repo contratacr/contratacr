@@ -45,15 +45,20 @@ test("while the notice is open, the end of the page scrolls above it and stays c
   await gotoOK(page, "/privacidad");
   const notice = page.locator("[data-cookie-banner]");
   await expect(notice).toBeVisible();
-  await expect(page.locator("[data-cookie-banner-reserve]")).toHaveCount(1);
-  await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
-  const last = page.locator("footer a[href]").filter({ visible: true }).last();
-  await expect.poll(async () => {
-    const [n, l] = [await notice.boundingBox(), await last.boundingBox()];
-    return Boolean(n && l && l.y + l.height <= n.y + 1);
-  }).toBe(true);
-  // Actionability without clicking: Playwright refuses when the notice would receive the click.
-  await last.click({ trial: true });
+  // 2026-12-11 (owner): only phones reserve space under the full-width notice; from 640 px it is a small corner card and a
+  // reserve left a white band across the page.
+  const phone = (page.viewportSize()?.width ?? 1280) < 640;
+  await expect(page.locator("[data-cookie-banner-reserve]")).toHaveCount(phone ? 1 : 0);
+  if (phone) {
+    await page.evaluate(() => window.scrollTo(0, document.scrollingElement!.scrollHeight));
+    const last = page.locator("footer a[href]").filter({ visible: true }).last();
+    await expect.poll(async () => {
+      const [n, l] = [await notice.boundingBox(), await last.boundingBox()];
+      return Boolean(n && l && l.y + l.height <= n.y + 1);
+    }).toBe(true);
+    // Actionability without clicking: Playwright refuses when the notice would receive the click.
+    await last.click({ trial: true });
+  }
   await notice.locator("[data-cookie-continue]").click();
   await expect(notice).toHaveCount(0);
   await expect(page.locator("[data-cookie-banner-reserve]")).toHaveCount(0);

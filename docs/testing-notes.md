@@ -2334,3 +2334,6 @@ Guía: `docs/testing/cuentas.md`. Script: `scripts/seed-cuentas-manuales.mjs` (s
 - [ ] Admin ContrataCR (`admin.manual@`): al entrar pide activar la verificación en dos pasos (TOTP). Después, «Administrar mi negocio» muestra la empresa ContrataCR con datos de ejemplo.
 - [ ] Las cuentas del CI (Estudio Delta, Redes Bahía, `e2e.*`, `cliente.pruebas@`) no se usan a mano.
 - [ ] Después de cada sincronización de producción a test, volver a correr el script.
+- [ ] Asistente: «Hola, mi casa está muy sucia, necesito limpiarla» propone Limpieza (antes el corrector cambiaba «limpiarla» por «limpiar» y la frase dejaba de reconocerse). Probar también «arreglarlo», «pintarla».
+- [ ] Menú del teléfono con sesión a 320 px: English, las redes y «Salir» caben sin desplazamiento lateral (bajo 360 px se aprieta el espacio y la fila puede pasar a dos líneas).
+- Interno, specs al día con cambios decididos: «Categorías ▾» en la cabecera de computadora y «Categorías» en el menú (`public-smoke`), «¿Qué necesita hoy?» en la barra del teléfono, el orden «Más cercanos» dentro de «Filtros» en el teléfono (`search-nearby-cantons`), aviso de cookies sin reserva en computadora (`cookie-notice-fixed-bars`), «Opciones» en la cabecera de Notificaciones del teléfono (`notifications-delete-all`).

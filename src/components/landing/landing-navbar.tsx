@@ -3019,7 +3019,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 </div>
               )}
 
-              <div data-mobile-menu-footer className="mt-2 flex shrink-0 items-center justify-between gap-1 bg-white pb-2">
+              {/* 320 px (2026-12-14): English, the three networks and «Salir» did not fit in one line and the footer scrolled
+                  sideways; below 360 px the spacing tightens and the row may wrap instead of overflowing. */}
+              <div data-mobile-menu-footer className="mt-2 flex shrink-0 flex-wrap items-center justify-between gap-0.5 bg-white pb-2 min-[360px]:flex-nowrap min-[360px]:gap-1">
                 <div data-mobile-menu-account-actions className="contents">
                 <button
                   type="button"
@@ -3029,7 +3031,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     switchLang(alternateLocale);
                     setMobileOpen(false);
                   }}
-                  className="order-1 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white pr-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                  className="order-1 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white min-[360px]:pr-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                 >
                   <Globe2 className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 break-words">{alternateLanguageLabel}</span>
@@ -3042,7 +3044,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       cerrarCajon();
                       void handleSignOut();
                     }}
-                    className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
+                    className="order-3 inline-flex min-h-11 shrink-0 items-center gap-2 bg-white min-[360px]:pl-1 text-[14px] font-medium text-[#52627a] transition-colors hover:text-[#162543] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009fd9]"
                   >
                     <LogOut className="h-4 w-4 shrink-0" />
                     <span className="min-w-0 break-words">{locale === "en" ? "Sign out" : "Salir"}</span>

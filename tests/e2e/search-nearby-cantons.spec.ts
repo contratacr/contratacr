@@ -77,6 +77,8 @@ test('nearby API includes no-pin canton providers, expands to province and prese
   await page.goto('/buscar?'+query);
   await expect(page.locator('[data-pro-id]')).toHaveCount(Math.min(total,20));
   expect(await page.locator('[data-pro-id]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-pro-id')))).toEqual(found.slice(0,20));
+  // 2026-12-11: phones keep only «Filtros» in the row; the sort lives inside that panel (always open on computers).
+  if((page.viewportSize()?.width??1280)<1024)await page.getByRole('button',{name:'Filtros',exact:true}).filter({visible:true}).first().click();
   await expect(page.getByRole('button',{name:'Más cercanos',exact:true}).filter({visible:true}).first()).toBeVisible();
  }finally{for(const account of accounts)await cleanupDisposableAccount(account);}
 });

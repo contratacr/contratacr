@@ -22,7 +22,8 @@ for (const native of [false, true]) {
       }
       await loginAs(page, account.email, account.password);
       await gotoOK(page, '/es/notificaciones');
-      const options = page.getByRole('button', { name: 'Opciones de notificaciones', exact: true }).filter({ visible: true }).first();
+      // On phones the «···» sits in the header as «Opciones» (385d4f106); from lg it is «Opciones de notificaciones» in the list.
+      const options = page.getByRole('button', { name: /^(Opciones de notificaciones|Opciones)$/ }).filter({ visible: true }).first();
       await options.click();
       await page.getByRole('menuitem', { name: 'Eliminar todas', exact: true }).click();
       const dialog = page.getByRole('alertdialog');
