@@ -113,11 +113,19 @@ function SettingsForm({settings,en,busy,onSave}:{settings:ReservationSettings;en
    <fieldset className="sm:col-span-2"><legend className="text-sm font-semibold">{t('Días','Days')}</legend><div className="flex flex-wrap gap-2">
     {WEEKDAYS.map((d,i)=><label key={i} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-slate-300 px-3"><input type="checkbox" className="h-4 w-4" checked={days.includes(i)} onChange={e=>setDays(x=>e.target.checked?[...x,i]:x.filter(y=>y!==i))}/>{d[en?1:0]}</label>)}</div></fieldset>
    <label className="space-y-1 text-sm font-semibold sm:col-span-2">{t('Horas de inicio (separadas por coma)','Start times (comma separated)')}<input data-table-res-times className={field} value={times} onChange={e=>setTimes(e.target.value)}/></label>
-   <label className="space-y-1 text-sm font-semibold">{t('Personas por horario','People per time slot')}<input type="number" min={1} max={500} className={field} value={capacity} onChange={e=>setCapacity(Number(e.target.value)||1)}/></label>
-   <label className="space-y-1 text-sm font-semibold">{t('Máximo de personas por reserva','Max party size')}<input type="number" min={1} max={30} className={field} value={partyMax} onChange={e=>setPartyMax(Number(e.target.value)||1)}/></label>
-   <label className="space-y-1 text-sm font-semibold">{t('Días hacia adelante','Days ahead')}<input type="number" min={1} max={90} className={field} value={horizon} onChange={e=>setHorizon(Number(e.target.value)||1)}/></label>
-   <label className="space-y-1 text-sm font-semibold">{t('Anticipación mínima (minutos)','Minimum notice (minutes)')}<input type="number" min={0} max={2880} step={15} className={field} value={notice} onChange={e=>setNotice(Number(e.target.value)||0)}/></label>
+   <label className="space-y-1 text-sm font-semibold">{t('Personas por horario','People per time slot')}<NumberField min={1} max={500} value={capacity} onChange={setCapacity}/></label>
+   <label className="space-y-1 text-sm font-semibold">{t('Máximo de personas por reserva','Max party size')}<NumberField min={1} max={30} value={partyMax} onChange={setPartyMax}/></label>
+   <label className="space-y-1 text-sm font-semibold">{t('Días hacia adelante','Days ahead')}<NumberField min={1} max={90} value={horizon} onChange={setHorizon}/></label>
+   <label className="space-y-1 text-sm font-semibold">{t('Anticipación mínima (minutos)','Minimum notice (minutes)')}<NumberField min={0} max={2880} value={notice} onChange={setNotice}/></label>
    {err&&<p role="alert" className="text-sm font-semibold text-red-800 sm:col-span-2">{err}</p>}
    <div className="sm:col-span-2"><button type="submit" data-table-res-save disabled={busy} className={`${btn} bg-[#162543] text-white`}>{t('Guardar configuración','Save settings')}</button></div>
   </form></details>;
+}
+
+/** A number the person can clear and retype: it keeps what is typed and commits a valid, clamped value on leaving the field. */
+function NumberField({value,onChange,min,max}:{value:number;onChange:(n:number)=>void;min:number;max:number}){
+ const [raw,setRaw]=useState(String(value));
+ return <input type="text" inputMode="numeric" pattern="[0-9]*" className={field} value={raw}
+  onChange={e=>{const v=e.target.value.replace(/\D/g,'');setRaw(v);if(v!=='')onChange(Math.min(max,Math.max(min,Number(v))));}}
+  onBlur={()=>{const n=raw===''?value:Math.min(max,Math.max(min,Number(raw)));setRaw(String(n));onChange(n);}}/>;
 }

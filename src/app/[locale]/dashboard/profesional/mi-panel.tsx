@@ -2068,7 +2068,8 @@ export default function DashboardPage() {
       const toolsScreen = activeTab === "pro_tools" && searchParams.get("prepararVisita") !== "1";
       if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
       if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
-      const group = panelProGroup(locale === "en", null, activeTab, searchParams);
+      // A view without its own menu entry (old addresses such as ?empresa=contactos) still goes up to «Negocio», never past the hub.
+      const group = panelProGroup(locale === "en", null, activeTab, searchParams) ?? (activeTab === "pro_tools" ? null : "business");
       // An editor with unsaved changes keeps the screen (it shows its own notice), as any other move.
       if (!proMayLeave(`${window.location.pathname}?${new URLSearchParams(group ? { tab: "pro_tools", grupo: group } : { tab: "home" })}`)) return;
       // A step open inside the section (a customer, a quote, a filter…) closes first.

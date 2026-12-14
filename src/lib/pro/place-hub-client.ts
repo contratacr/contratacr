@@ -9,7 +9,7 @@ import type {ProPlaceHub} from './hub-sections';
 const cache=new Map<string,Promise<ProPlaceHub|null>>();
 function load(account:string){
  let p=cache.get(account);
- if(!p){p=fetch('/api/pro/place-hub',{cache:'no-store'}).then(r=>r.ok?r.json() as Promise<ProPlaceHub>:null).catch(()=>null);cache.set(account,p);}
+ if(!p){p=fetch('/api/pro/place-hub',{cache:'no-store'}).then(r=>r.ok?r.json() as Promise<ProPlaceHub>:null).catch(()=>null).then(value=>{if(!value&&cache.get(account)===p)cache.delete(account);return value;});cache.set(account,p);}
  return p;
 }
 export function useProPlaceHub(enabled=true){

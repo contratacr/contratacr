@@ -2216,3 +2216,12 @@ Clientes:
 - [ ] Estado de cuenta: error en rojo y estado vacío en tarjeta.
 - Nota para los specs e2e (tests/e2e/pro-*.spec.ts): Inicio/Final siguen respondiendo a `getByLabel('Inicio · Costa Rica').fill('AAAA-MM-DDTHH:mm')`; cambió el control visible (menús), no el campo.
 - [ ] Dentro de un proyecto, al abrir Contratos, Créditos, Tableros de ideas, Mediciones, Selecciones, Órdenes de compra, Montos previstos, Solicitudes de precio, Cronograma, Horas, Detalles del proyecto, Notas, Cotizaciones del proyecto, Presupuesto y previsión: mientras carga se ve el esqueleto de filas de Mi panel (no una línea de texto «Cargando…»). Igual en el detalle y el registro de una solicitud.
+
+Negocio: confirmaciones, campos numéricos y hub (2026-12-14, segunda tanda):
+- [ ] Constructor de anuncios: «Publicar en sandbox» y «Finalizar la campaña» ahora respetan «Cancelar» (antes se ejecutaban igual). Igual con «Desconectar el dominio» (Sitio web) y «Quitar el comprobante» (Gastos).
+- [ ] Reservas de mesa > Configuración: los campos numéricos (personas, máximo, días, anticipación) se pueden borrar y reescribir; al salir del campo quedan dentro del rango permitido.
+- [ ] Mi lugar (eventos y «Pedir»): al cambiar de negocio no se ve lo del negocio anterior mientras carga.
+- [ ] Enlaces de seguimiento: si el navegador no permite copiar, el botón dice «No se pudo copiar: selecciónelo abajo».
+- [ ] Atrás desde vistas de Mi negocio sin entrada propia (clientes, productos, archivos por enlace antiguo) vuelve a «Negocio» y no salta a Mi panel.
+- [ ] «Trabajo de hoy» en Administrar mi negocio muestra el esqueleto de carga, no el texto «Cargando».
+- [ ] Si falla una vez la carga de «Mi negocio en el directorio», se reintenta al volver al hub (ya no queda oculto hasta recargar).
