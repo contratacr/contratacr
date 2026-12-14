@@ -105,8 +105,11 @@ try{
   let mod;
   try{mod=await import(`./sections/${name}.mjs`);}catch(error){if(error?.code==='ERR_MODULE_NOT_FOUND'){results.push([name,'not implemented']);continue;}throw error;}
   if(name!=='core'&&!ctx.owner){results.push([name,'skipped: no demo account yet (run with --apply)']);continue;}
-  try{await mod.seed(ctx);results.push([name,'ok']);}
-  catch(error){results.push([name,`FAILED: ${error.message}`]);if(name==='core')break;}
+  // Sections are repeat-safe: a database statement timeout (busy test database) gets one more try.
+  let error=null;
+  for(let attempt=1;attempt<=2;attempt++){try{await mod.seed(ctx);error=null;break;}catch(e){error=e;if(!/statement timeout/i.test(e.message))break;log(name,'statement timeout, trying once more');}}
+  if(!error)results.push([name,'ok']);
+  else{results.push([name,`FAILED: ${error.message}`]);if(name==='core')break;}
  }
 }finally{
  // Target mode: the record is saved even after a failure, so --remove can always undo a partial run.
