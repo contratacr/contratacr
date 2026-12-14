@@ -40,7 +40,8 @@ export function defineCargaInmediataTests() {
       // Owner 2026-12-09: photo, fixed headline and search come with the first HTML. Owner 2026-12-12: no story bars.
       expect(html, "directory slides in the first HTML").toContain("data-home-hero-slides");
       expect(html, "no slide progress bars").not.toContain("data-hero-slide-bars");
-      expect(html, "slide caption chip in the first HTML").toContain("data-hero-slide-chip=");
+      expect(html, "first slide word inside the search field in the first HTML").toContain("data-hero-slide-word=");
+      expect(html, "no headline drawn on the photo").not.toContain("data-hero-slide-headline");
     }
     else expect(html, "no directory slides on the home").not.toContain("data-home-hero-slides");
     await context.close();

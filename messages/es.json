@@ -3008,6 +3008,7 @@
       "titularDirectorio": "Lo que necesita, cerca de usted",
       "subtituloDirectorio": "Servicios y negocios de Costa Rica, con reseñas reales",
       "placeholderDirectorio": "¿Qué necesita hoy?",
+      "placeholderEnfocado": "Busque un servicio o negocio",
       "ejemplosBusqueda": [
         "electricidad",
         "plomería",

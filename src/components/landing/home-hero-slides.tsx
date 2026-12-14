@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { preload } from "react-dom";
-import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
@@ -89,9 +88,9 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
     if (!el) return () => { reduce.removeEventListener("change", sync); document.removeEventListener("visibilitychange", vis); };
     const io = new IntersectionObserver(([e]) => setOffscreen(!e?.isIntersecting), { threshold: 0.25 });
     io.observe(el);
-    // Only the panel (search), the bars and the chip pause on hover: the photo covers the whole width, so a pointer resting
-    // anywhere on it would stop the rotation on computers. Focus pauses only inside the search form (a clicked bar keeps focus).
-    const inPanel = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("[data-hero-panel],[data-hero-slide-bars],[data-hero-slide-chips]");
+    // Only the panel (search) pauses on hover: the photo covers the whole width, so a pointer resting anywhere on it would
+    // stop the rotation on computers. Focus pauses only inside the search form.
+    const inPanel = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("[data-hero-panel]");
     const inForm = (t: EventTarget | null) => !!(t as Element | null)?.closest?.("form") && el.contains(t as Node);
     const over = (e: PointerEvent) => { if (e.pointerType === "mouse") setHover(inPanel(e.target)); };
     const leave = (e: PointerEvent) => { if (e.pointerType === "mouse") setHover(false); };
@@ -201,25 +200,43 @@ export function HeroSlideBars({ slides, rotation, className }: { slides: readonl
 }
 
 /**
- * Headline of the slides (owner 2026-12-14): «¿Busca electricistas hoy?» with the word following the photo, in place of the old
- * caption chip. Every phrase sits in the same grid cell, so the box is as tall as the longest one and nothing moves; only the
- * current phrase is visible and focusable. The coloured word links to that slide's results.
+ * Clock of the rotation (the story bars were removed 2026-12-12 and took the clock with them, so the photos stopped moving):
+ * an invisible element whose CSS animation lasts one slide; its end moves to the next one. Pausing the animation pauses the
+ * rotation (pointer on the search, focus in the form, hero off-screen, tab hidden). Nothing runs with reduced motion.
  */
-export function HeroSlideHeadline({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
-  const { current } = rotation;
-  const en = useLocale() === "en";
-  const [before, after] = en ? ["Looking for ", " today?"] : ["¿Busca ", " hoy?"];
+export function HeroSlideTimer({ rotation }: { rotation: Rotation }) {
+  const { current, auto, paused, advance } = rotation;
+  if (!auto) return null;
   return (
-    <div className={cn("grid text-center lg:text-left", className)} data-hero-slide-chips="" data-hero-slide-headline="">
+    <span key={current} aria-hidden data-hero-slide-timer="" className="pointer-events-none invisible absolute h-px w-px"
+      style={{ animation: `ccr-hero-progress ${HERO_SLIDE_MS}ms linear forwards`, animationPlayState: paused ? "paused" : "running" }}
+      onAnimationEnd={advance} />
+  );
+}
+
+/**
+ * Animated hint inside the empty search field (owner 2026-12-14, like Airbnb or Uber Eats): «Busque electricistas», with the
+ * word following the photo and sliding up softly. The photo carries no text. «Busque» stays; every phrase sits in the same
+ * grid cell, so the box is as tall as the longest one (two lines with «cámaras de seguridad» at 320 px) and nothing moves.
+ * Decorative (aria-hidden): the input keeps its own stable label. The first phrase is in the server HTML. While the field
+ * has focus a static hint replaces it; with text in the field the caller does not render it.
+ */
+export function HeroSlidePlaceholder({ slides, rotation, prefix, focused, focusedText, className }: {
+  slides: readonly HeroSlide[]; rotation: Rotation; prefix: string; focused: boolean; focusedText: string; className?: string;
+}) {
+  const { current, previous } = rotation;
+  if (focused) return <span aria-hidden className={cn("flex items-center", className)}><span className="min-w-0 break-words leading-tight">{focusedText}</span></span>;
+  return (
+    <span aria-hidden data-hero-slide-placeholder="" className={cn("grid items-center", className)}>
       {slides.map((s, i) => (
-        <p key={s.key} aria-hidden={i === current ? undefined : true}
-          className={cn("col-start-1 row-start-1 text-[clamp(1.6rem,7vw,2.75rem)] font-extrabold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)] transition-[opacity,transform] duration-[450ms] ease-out",
-            i === current ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-2 opacity-0")}>
-          {before}
-          <Link href={s.href} prefetch={false} data-hero-slide-chip={s.key} tabIndex={i === current ? undefined : -1} className="text-[#7fd3f7] underline decoration-[#7fd3f7]/40 decoration-2 underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-white">{s.title}</Link>
-          {after}
-        </p>
+        // Only the current phrase shows «Busque» (stacked copies would look bold); the words cross-fade, the new one rising
+        // from below and the old one leaving upwards. Reduced motion: an instant change.
+        <span key={s.key} data-hero-slide-word={i === current ? s.key : undefined} className="col-start-1 row-start-1 min-w-0 self-center break-words leading-tight">
+          <span className={i === current ? undefined : "invisible"}>{prefix} </span>
+          <span className={cn("inline-block transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transform-none motion-reduce:transition-none",
+            i === current ? "translate-y-0 opacity-100" : i === previous ? "-translate-y-2 opacity-0" : "translate-y-2 opacity-0")}>{s.title}</span>
+        </span>
       ))}
-    </div>
+    </span>
   );
 }
