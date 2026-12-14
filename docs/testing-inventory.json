@@ -94324,15 +94324,15 @@
           "title": "true"
         },
         {
-          "line": 123,
+          "line": 128,
           "title": "`ficha: estrellas de reseña, pestañas y hoja de compartir [${locale}]`"
         },
         {
-          "line": 126,
+          "line": 131,
           "title": "true"
         },
         {
-          "line": 128,
+          "line": 133,
           "title": "true"
         }
       ]
@@ -101379,11 +101379,11 @@
           "title": "'API access refuses anonymous, expired Pro, invalid origin and admin without MFA'"
         },
         {
-          "line": 37,
+          "line": 40,
           "title": "'account-backed workspace loads, saves revision and shows conflict without discarding draft'"
         },
         {
-          "line": 54,
+          "line": 57,
           "title": "'subscription verification refuses mismatched amounts, currencies and live responses'"
         }
       ]

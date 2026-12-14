@@ -92,9 +92,14 @@ for(const locale of ['es','en'] as const)for(const section of SECTIONS)test(`fic
  await expect(chips).toBeVisible();
  await expect(chips.locator('[data-place-write-review]')).toHaveCount(0);
  await expect(page.locator('[data-place-mobile-bar]')).toHaveCount(0);
- if(!mobile)await expect(page.locator('[data-place-side-card] [data-place-side-actions]')).toBeVisible();
+ // 2026-12-14 (Yelp, two stacked cards): «Planifique su visita» holds only the place's ONE primary action (Reservar,
+ // Pedir…) when it has one; call, WhatsApp, directions and website are rows of the second card.
+ if(!mobile){
+  await expect(page.locator('[data-place-side-card]')).toBeVisible();
+  await expect(page.locator('[data-place-side-card] [data-place-side-actions], [data-place-side-card] [data-place-side-info]').first()).toBeVisible();
+ }
  // Ningún botón de acción sin destino.
- for(const a of await page.locator('[data-place-side-actions] a, [data-place-actions-bar] a').all()){
+ for(const a of await page.locator('[data-place-side-card] a, [data-place-actions-bar] a').all()){
   const h=await a.getAttribute('href');expect(h,'botón sin enlace').toBeTruthy();expect(h).not.toBe('#');
  }
  // La ficha no se desborda (el encabezado global se mide aparte en navbar-brand-consistency).
