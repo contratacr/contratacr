@@ -34,7 +34,8 @@ export const PANEL_PRO_SECTION_TABS=['pro_company','pro_projects','pro_files','p
 export function panelProHeaderSlot(tab:string){return tab==='pro_files'?'pro-company-file-actions':tab==='pro_leads'?'pro-lead-actions':tab==='pro_estimates'?'pro-estimate-actions':null;}
 
 export function PanelProSections({tab,accountId,proName,proSlug,professional}:{tab:string;accountId:string;proName:string;proSlug:string|null;professional:boolean}){
- return <>
+ // data-pro-panel turns on the phone layout of pro-mobile.css (stacked tables, flat rows) inside Mi panel.
+ return <div data-pro-panel className="contents">
   {tab==='pro_estimates'&&<SalesWorkspace proName={proName} proSlug={proSlug} puedeCrear={professional} privateEstimates/>}
   {tab==='pro_projects'&&<ProjectsWorkspace key={accountId}/>}
   {tab==='pro_tasks'&&<TaskCenter key={accountId}/>}
@@ -45,7 +46,7 @@ export function PanelProSections({tab,accountId,proName,proSlug,professional}:{t
   {tab==='pro_files'&&<CompanyFiles key={accountId} headerActionsId="pro-company-file-actions"/>}
   {tab==='pro_team'&&<ProTeamSection key={accountId} accountId={accountId}/>}
   {tab==='pro_editions'&&<EditionSettings key={accountId}/>}
- </>;
+ </div>;
 }
 
 /** What the former Pro space showed above every section: the team workspace banner, the running timer, the

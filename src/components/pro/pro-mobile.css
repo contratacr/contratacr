@@ -3,9 +3,10 @@
    sideways. Everything here is scoped to the Pro space and to phones; desktop is untouched. */
 @media (max-width: 639px) {
   [data-independent-pro] { background: #fff; }
+  /* Mi panel renders the same sections inside [data-pro-panel]: same phone layout, but it keeps the site header and bottom bar. */
 
   /* ── Lists: one flat row per record, thin divider, no boxes inside boxes ── */
-  [data-independent-pro] :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) {
+  :is([data-independent-pro],[data-pro-panel]) :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) {
     position: relative;
     margin: 0;
     border-width: 0 0 1px;
@@ -17,59 +18,59 @@
     padding-left: 0;
     padding-right: 0;
   }
-  [data-independent-pro] :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) { row-gap: 0; }
-  [data-independent-pro] :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0; margin-bottom: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) { row-gap: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section):has(> :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0; margin-bottom: 0; }
   /* The grey band that separates the list from what is above it (search, filters, totals). */
-  [data-independent-pro] :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child,
-  [data-independent-pro] :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0.75rem; }
-  [data-independent-pro] :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child::before,
-  [data-independent-pro] :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])::before {
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child,
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]) { margin-top: 0.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate]):first-child::before,
+  :is([data-independent-pro],[data-pro-panel]) :is(div, ul, section) > :not(:is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])) + :is([data-pro-record-card], [data-project-card], [data-task-center-item], [data-pro-lead], [data-sales-estimate])::before {
     content: ""; position: absolute; left: -1rem; right: -1rem; top: -0.5rem; height: 8px; background: #f2f4f7;
   }
   /* An overdue task keeps its orange mark. */
-  [data-independent-pro] [data-task-center-item][data-task-center-overdue] { background: #fff6f1; padding-left: 0.5rem; padding-right: 0.5rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-task-center-item][data-task-center-overdue] { background: #fff6f1; padding-left: 0.5rem; padding-right: 0.5rem; }
 
   /* ── Totals: one short line each instead of a stack of boxes ── */
-  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) { display: block; }
-  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) > div {
+  :is([data-independent-pro],[data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) { display: block; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) > div {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 0.75rem;
     padding: 0.375rem 0; border-width: 0 0 1px; border-radius: 0;
   }
-  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) > div:last-child { border-bottom: 0; }
-  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) > div > * { margin: 0; }
-  [data-independent-pro] :is([data-expense-kpis], [data-finance-summary]) dd { font-size: 15px; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) > div:last-child { border-bottom: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) > div > * { margin: 0; }
+  :is([data-independent-pro],[data-pro-panel]) :is([data-expense-kpis], [data-finance-summary]) dd { font-size: 15px; }
 
   /* ── Compact rows (leads, tasks, quotes): two or three lines, the whole row opens the record; its controls wait
      behind «…» (data-pro-row-more). ── */
-  [data-independent-pro] [data-pro-row] { display: flex; flex-direction: column; gap: 0.125rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
-  [data-independent-pro] [data-pro-row] > * { margin: 0; min-width: 0; }
-  [data-independent-pro] [data-pro-row]:not([data-pro-row-open]) { padding-right: 2.75rem; }
-  [data-independent-pro] [data-pro-row]:not([data-pro-row-open]) [data-pro-row-extra] { display: none; }
-  [data-independent-pro] [data-pro-row] [data-pro-row-tap] { position: absolute; inset: 0 2.75rem 0 0; z-index: 1; width: auto; min-height: 0; }
-  [data-independent-pro] [data-pro-row] [data-pro-row-more] { position: absolute; top: 0.5rem; right: -0.5rem; z-index: 2; }
-  [data-independent-pro] [data-pro-row][data-pro-row-open] > :first-child:not([data-pro-row-more]) { padding-right: 2.5rem; }
-  [data-independent-pro] [data-pro-row] input[type="checkbox"] { position: relative; z-index: 2; }
-  [data-independent-pro] [data-pro-row][data-pro-row-open] [data-lead-cell="actions"] { margin-top: 0.5rem; }
-  [data-independent-pro] [data-pro-row][data-pro-row-open] [data-lead-cell="stage"] { margin-top: 0.5rem; }
-  [data-independent-pro] [data-pro-lead] [data-lead-name] { font-size: 16px; }
-  [data-independent-pro] [data-pro-lead] [data-lead-cell="when"] > p { margin: 0.125rem 0 0; }
-  [data-independent-pro] [data-pro-lead] [data-lead-assignee] select { min-height: 2.75rem; font-size: 14px; }
-  [data-independent-pro] [data-task-center-item] h3 { font-size: 15px; }
-  [data-independent-pro] [data-task-center-item] :is([data-task-row-job], [data-task-row-info]) { padding-left: 1.75rem; color: #52627a; font-size: 13px; }
-  [data-independent-pro] [data-task-center-item] [data-task-row-job] > p:first-child { font-weight: 500; }
-  [data-independent-pro] [data-sales-estimate] [data-quote-row-head] { column-gap: 0.75rem; row-gap: 0; }
-  [data-independent-pro] [data-sales-estimate] [data-quote-row-head] > p { font-weight: 700; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row] { display: flex; flex-direction: column; gap: 0.125rem; padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row] > * { margin: 0; min-width: 0; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row]:not([data-pro-row-open]) { padding-right: 2.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row]:not([data-pro-row-open]) [data-pro-row-extra] { display: none; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row] [data-pro-row-tap] { position: absolute; inset: 0 2.75rem 0 0; z-index: 1; width: auto; min-height: 0; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row] [data-pro-row-more] { position: absolute; top: 0.5rem; right: -0.5rem; z-index: 2; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] > :first-child:not([data-pro-row-more]) { padding-right: 2.5rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row] input[type="checkbox"] { position: relative; z-index: 2; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] [data-lead-cell="actions"] { margin-top: 0.5rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-row][data-pro-row-open] [data-lead-cell="stage"] { margin-top: 0.5rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-name] { font-size: 16px; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-cell="when"] > p { margin: 0.125rem 0 0; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-lead] [data-lead-assignee] select { min-height: 2.75rem; font-size: 14px; }
+  :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] h3 { font-size: 15px; }
+  :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] :is([data-task-row-job], [data-task-row-info]) { padding-left: 1.75rem; color: #52627a; font-size: 13px; }
+  :is([data-independent-pro],[data-pro-panel]) [data-task-center-item] [data-task-row-job] > p:first-child { font-weight: 500; }
+  :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] [data-quote-row-head] { column-gap: 0.75rem; row-gap: 0; }
+  :is([data-independent-pro],[data-pro-panel]) [data-sales-estimate] [data-quote-row-head] > p { font-weight: 700; }
 
   /* ── The top of a list: search and a square «+» in one row, the tabs, then the records. Explanations and totals
      go after the list. ── */
-  [data-independent-pro] [data-pro-listing] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; }
-  [data-independent-pro] [data-pro-listing] > * { flex: 0 0 100%; order: 5; min-width: 0; margin-top: 0; margin-bottom: 0.75rem; }
-  [data-independent-pro] [data-pro-listing] > [data-pro-record-card] { margin-bottom: 0; }
-  [data-independent-pro] [data-pro-listing] > [data-pro-list-search] { flex: 1 1 0; order: 1; }
-  [data-independent-pro] [data-pro-listing] > [data-pro-list-add] { flex: 0 0 auto; order: 2; }
-  [data-independent-pro] [data-pro-listing] > [data-pro-list-tabs] { order: 3; }
-  [data-independent-pro] [data-pro-listing] > :is([data-pro-list-after], [data-expense-kpis]) { order: 9; margin-top: 0.75rem; }
-  [data-independent-pro] [data-pro-listing] > :is([role="tablist"], [role="group"]) { order: 3; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] { display: flex; flex-wrap: wrap; align-items: center; column-gap: 0.5rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > * { flex: 0 0 100%; order: 5; min-width: 0; margin-top: 0; margin-bottom: 0.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-record-card] { margin-bottom: 0; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-list-search] { flex: 1 1 0; order: 1; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-list-add] { flex: 0 0 auto; order: 2; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > [data-pro-list-tabs] { order: 3; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > :is([data-pro-list-after], [data-expense-kpis]) { order: 9; margin-top: 0.75rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-pro-listing] > :is([role="tablist"], [role="group"]) { order: 3; }
 
   /* ── A project: its main sections as plain rows; the rest behind «Todas las secciones». ── */
   [data-job-workspace-nav][data-compact] { gap: 0; }
@@ -84,9 +85,9 @@
   [data-job-workspace-nav][data-compact] button[data-job-main]::after { content: "›"; margin-left: auto; color: #94a3b8; font-size: 22px; line-height: 1; }
 
   /* ── A form that is written inside a page takes the whole screen, with «Guardar» fixed below. ── */
-  [data-independent-pro] [data-work-task-form] { position: fixed; inset: 0; z-index: 90; overflow-y: auto; margin: 0; border: 0; border-radius: 0; background: #fff; padding: calc(var(--ccr-safe-top, env(safe-area-inset-top, 0px)) + 1rem) 1rem 7rem; }
-  [data-independent-pro] [data-work-task-form] [data-work-task-actions] { position: fixed; left: 0; right: 0; bottom: 0; border-top: 1px solid #e8edf3; background: #fff; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
-  [data-independent-pro] [data-work-task-form] [data-work-task-actions] > button { flex: 1 1 0; }
+  :is([data-independent-pro],[data-pro-panel]) [data-work-task-form] { position: fixed; inset: 0; z-index: 90; overflow-y: auto; margin: 0; border: 0; border-radius: 0; background: #fff; padding: calc(var(--ccr-safe-top, env(safe-area-inset-top, 0px)) + 1rem) 1rem 7rem; }
+  :is([data-independent-pro],[data-pro-panel]) [data-work-task-form] [data-work-task-actions] { position: fixed; left: 0; right: 0; bottom: 0; border-top: 1px solid #e8edf3; background: #fff; padding: 0.75rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px)); }
+  :is([data-independent-pro],[data-pro-panel]) [data-work-task-form] [data-work-task-actions] > button { flex: 1 1 0; }
 
   /* ── Inicio: each block is a section split by the grey band ── */
   [data-pro-home] > * { margin: 0 -1rem; padding: 1.25rem 1rem; border-top: 8px solid #f2f4f7; }
@@ -94,27 +95,27 @@
   [data-pro-home] > :first-child { padding-top: 0.25rem; border-top: 0; }
 
   /* ── Nothing scrolls sideways: strips wrap and tables become stacked rows ── */
-  body:has([data-independent-pro]) [data-pro-wrap] { flex-wrap: wrap; overflow-x: visible; }
-  body:has([data-independent-pro]) :is(div, section):has(> table[data-pro-stack]) { overflow-x: visible; }
-  body:has([data-independent-pro]) table[data-pro-stack],
-  body:has([data-independent-pro]) table[data-pro-stack] :is(tbody, tfoot, tr, caption) { display: block; width: 100%; min-width: 0; }
-  body:has([data-independent-pro]) table[data-pro-stack] :is(colgroup, thead) {
+  body:has(:is([data-independent-pro],[data-pro-panel])) [data-pro-wrap] { flex-wrap: wrap; overflow-x: visible; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) :is(div, section):has(> table[data-pro-stack]) { overflow-x: visible; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack],
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] :is(tbody, tfoot, tr, caption) { display: block; width: 100%; min-width: 0; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] :is(colgroup, thead) {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
-  body:has([data-independent-pro]) table[data-pro-stack] tr { padding: 0.625rem 0; border-top: 1px solid #e8edf3; }
-  body:has([data-independent-pro]) table[data-pro-stack] :is(td, th) {
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] tr { padding: 0.625rem 0; border-top: 1px solid #e8edf3; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] :is(td, th) {
     display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.25rem 0.75rem;
     width: 100%; min-width: 0; max-width: none; padding: 0.2rem 0; border: 0; text-align: right;
     white-space: normal; overflow-wrap: anywhere;
   }
-  body:has([data-independent-pro]) table[data-pro-stack] :is(td, th):empty { display: none; }
-  body:has([data-independent-pro]) table[data-pro-stack] tr > :first-child { justify-content: flex-start; text-align: left; font-weight: 600; }
-  body:has([data-independent-pro]) table[data-pro-stack] :is(td, th)[data-label]::before {
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] :is(td, th):empty { display: none; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] tr > :first-child { justify-content: flex-start; text-align: left; font-weight: 600; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) table[data-pro-stack] :is(td, th)[data-label]::before {
     content: attr(data-label); color: #52627a; font-size: 12px; font-weight: 500; text-align: left; text-transform: none;
   }
 }
 @media (max-width: 639px) {
-  body:has([data-independent-pro]) [data-pro-wrap] > * { flex: 1 1 auto; }
-  body:has([data-independent-pro]) [data-pro-board] { flex-direction: column; overflow-x: visible; }
-  body:has([data-independent-pro]) [data-pro-board] > * { width: 100%; max-width: none; flex: none; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) [data-pro-wrap] > * { flex: 1 1 auto; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) [data-pro-board] { flex-direction: column; overflow-x: visible; }
+  body:has(:is([data-independent-pro],[data-pro-panel])) [data-pro-board] > * { width: 100%; max-width: none; flex: none; }
 }
