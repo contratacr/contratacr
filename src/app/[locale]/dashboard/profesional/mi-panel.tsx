@@ -580,6 +580,7 @@ const SalesWorkspace = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <O
 const PANEL_PRO_SECTION_TABS = new Set<string>(["pro_company","pro_projects","pro_files","pro_tasks","pro_hours","pro_notifications","pro_leads","pro_team","pro_editions","pro_estimates"]);
 const PanelProSections = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => <OpenInProSpace />) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProSections), { loading: ProSectionLoading });
 const PanelProExtras = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProExtras));
+const PanelProStatistics = process.env.NEXT_PUBLIC_CCR_WORKER === "main" ? (() => null) : dynamic(() => reconnectingImport(() => import("@/components/pro/panel-pro-sections")).then((m) => m.PanelProStatistics), { loading: ProSectionLoading });
 const PANEL_PRO_HEADER_SLOTS: Record<string, string> = { pro_files: "pro-company-file-actions", pro_leads: "pro-lead-actions", pro_estimates: "pro-estimate-actions" };
 const AppointmentRequestsWorkspace = dynamic(() => reconnectingImport(() => import("@/components/pro/appointment-requests-workspace")).then((m) => m.AppointmentRequestsWorkspace), { loading: SectionLoading });
 // Cotizaciones: the panel already downloads this module while idle to fill the quotes cache (cargarCotizaciones below).
@@ -1323,12 +1324,15 @@ export default function DashboardPage() {
   useEffect(() => {
     if (authLoading || loading || pro || !user || proLoadError) return;
     if (!canOffer(user)) return;
+    // ContrataCR Pro can be used privately, without a public directory profile: an account with Pro access stays here
+    // (its business sections live in Mi panel since 2026-12-12) instead of being sent to finish the registration.
+    if (proEnabled || !proAccessReady) return;
     if (noProTries < 4) {
       const id = setTimeout(() => fetchPro(), 700);
       return () => clearTimeout(id);
     }
     router.replace("/registro/profesional");
-  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError]);
+  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady]);
 
 
 
@@ -2720,6 +2724,7 @@ export default function DashboardPage() {
                           />
                         )}
                         {proPanelTab && <PanelProExtras />}
+                        {activeTab === "statistics" && proEnabled && <PanelProStatistics />}
                         {activeTab === "statistics" && <StatisticsPanel professional={!!pro} callsEnabled={!!pro?.allow_phone_call && !!(pro?.call_phone || pro?.whatsapp)} />}
                         {activeTab === "pro_tools" && (proEnabled ? <ProTools taskCenter/> : proAccessPlaceholder)}
                         {PANEL_PRO_SECTION_TABS.has(activeTab) && (proEnabled ? <PanelProSections tab={activeTab} accountId={user?.id ?? ""} proName={professionalDisplayName} proSlug={typeof pro?.slug === "string" ? pro.slug : null} professional={!!pro?.id} /> : proAccessPlaceholder)}

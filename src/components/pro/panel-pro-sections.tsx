@@ -27,6 +27,8 @@ const LeadsWorkspace=dynamic(()=>reconnectingImport(()=>import('./leads-workspac
 const CompanyHub=dynamic(()=>reconnectingImport(()=>import('./company-hub')).then(module=>module.CompanyHub),{loading:SectionLoading});
 const ProTeamSection=dynamic(()=>reconnectingImport(()=>import('./pro-team-section')).then(module=>module.ProTeamSection),{loading:SectionLoading});
 const EditionSettings=dynamic(()=>reconnectingImport(()=>import('./edition-settings')).then(module=>module.EditionSettings),{loading:SectionLoading});
+const ProReports=dynamic(()=>reconnectingImport(()=>import('./pro-reports')).then(module=>module.ProReports),{loading:SectionLoading});
+const LeadOriginMetrics=dynamic(()=>reconnectingImport(()=>import('./lead-origin-metrics')).then(module=>module.LeadOriginMetrics),{loading:SectionLoading});
 
 /** Mi panel tabs rendered here (pro_estimates = the Pro quotes; «quotes» in Mi panel is the classic section). */
 export const PANEL_PRO_SECTION_TABS=['pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_team','pro_editions','pro_estimates'] as const;
@@ -57,4 +59,10 @@ export function PanelProExtras(){
   <div className="empty:hidden [&>div:not(:empty)]:mb-4"><RunningTimerIndicator/></div>
   <ProStackTables/><ProBlockedNavigationNotice/>
  </>;
+}
+
+/** Negocio › Estadísticas in Mi panel: the Pro reports and the lead channel metrics the former Pro space showed above
+ * the profile statistics (lost when Pro moved into Mi panel, 2026-12-12; restored 2026-12-14). */
+export function PanelProStatistics(){
+ return <div data-pro-panel className="mb-6 space-y-6"><ProReports/><LeadOriginMetrics/></div>;
 }

@@ -144,7 +144,8 @@ test('reservations: opt-in, booking + waitlist, capacity, owner decisions with m
    await openPlaceTab(page,'info');
    await expect(page.locator('html')).toHaveAttribute('lang',language);
    await expect(page.locator('[data-place-reservations][data-ready]')).toBeVisible({timeout:45000});
-   await expect(page.locator('[data-place-action="order"]').first()).toHaveAttribute('href','https://wa.me/50688880101');
+   // 2026-12-14 (Yelp side cards): a WhatsApp «Pedir» on the place's own number is its WhatsApp contact.
+   await expect(page.locator('[data-place-action="order"], [data-place-contact="whatsapp"]').first()).toHaveAttribute('href','https://wa.me/50688880101');
    // «Preguntar» left the place page (owner 2026-11-26): the questions block is no longer shown there.
    await expect(page.locator('[data-place-questions]')).toHaveCount(0);
    await featureShots(page,`place-page-${language}`,info);

@@ -45,7 +45,7 @@ for(const language of ['es','en'] as const)test(`F1/F2: place page, attribution,
  // Phones: Guardar/Compartir/Agregar fotos live in the bar's «…» sheet (owner 2026-11-26); inline from lg.
  if(!info.project.name.includes('mobile'))await expect(page.locator('[data-place-actions-bar] [data-share-button]')).toBeVisible();
  await expect(page.locator('[data-place-contact-buttons] [data-place-contact="call"]')).toHaveAttribute('href','tel:+50622000001');
- await expect(page.locator('[data-place-side-card] [data-place-contact="call"]')).toHaveAttribute('href','tel:+50622000001');
+ await expect(page.locator('[data-place-side-card] [data-place-side-row="phone"] [data-place-contact="call"]')).toHaveAttribute('href','tel:+50622000001');
  // 2026-11-27: the claim box and «Sugerir un cambio» sit only at the end of «Información», never in the side card.
  // 2026-12-11: business pages have no tab panels any more (testing-notes «Fichas y perfiles planos» 2026-12-10 and «Perfiles
  // en computadora iguales al teléfono»): «Información» is the flat [data-place-info] section, still ending with the claim row.

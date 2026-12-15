@@ -1,5 +1,5 @@
 import {test,expect} from 'playwright/test';
-import {collectPageErrors,expectNoHorizontalOverflow,gotoOK} from './helpers';
+import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,proSpaceTitle} from './helpers';
 import {local,login,origin,ownerFixture} from './pro-round2-fixture';
 import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount} from './disposable-account';
 import {chooseEdition,claimByEmail,hideSeededPlaces,label,seedPlace} from './pro-dir-fixture';
@@ -41,7 +41,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
    await page.locator('[data-pro-tools] [data-pro-hub-group="directory"]').click();
    const group=page.locator('[data-pro-group-screen="directory"]');
    await expect(group).toBeVisible({timeout:60000});
-   await expect(page.getByRole('heading',{level:1,name:en?'My business in the directory':'Mi negocio en el directorio'}).filter({visible:true})).toBeVisible();
+   await expect(proSpaceTitle(page)).toHaveText(en?'My business in the directory':'Mi negocio en el directorio');
    await expect(group.locator('[data-pro-hub-card]')).toHaveCount(3);
    for(const key of ['table_reservations','menu','place'])await expect(group.locator(`[data-pro-hub-card="${key}"]`)).toBeVisible();
    await expect(group.locator('[data-pro-hub-card="table_reservations"]')).toContainText(en?'Table reservations':'Reservas de mesa');

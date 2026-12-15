@@ -27,7 +27,7 @@ export async function seedPriceComparison(db:Db):Promise<PriceSeed>{
  const sinPermiso=await seedPlace(db,{slug:`farmacia-sin-${tag}`,vertical:'pharmacy',name:`Farmacia Sin Permiso ${tag}`});
  const rice=`arroz-e2e-${tag}`,otc=`acetaminofen-e2e-${tag}`,rx=`amoxicilina-e2e-${tag}`;
  const riceName=`Arroz E2E ${tag}`,otcName=`Acetaminofén E2E ${tag}`,rxName=`Amoxicilina E2E ${tag}`;
- await rpc(db,'price_catalog_upsert',staff,{actionId:uid(),slug:rice,kind:'grocery',name:riceName,brand:'Marca Sintética',category:'granos',gtin:gtin('200'+digits),presentation:'1 kg',unitBase:'kg',unitQty:1,aliases:['arroz']});
+ await rpc(db,'price_catalog_upsert',staff,{actionId:uid(),slug:rice,kind:'grocery',name:riceName,brand:'Marca Sintética',category:'granos',gtin:gtin('744'+digits),presentation:'1 kg',unitBase:'kg',unitQty:1,aliases:['arroz']});
  await rpc(db,'price_catalog_upsert',staff,{actionId:uid(),slug:otc,kind:'medicine',rxRequired:false,name:otcName,category:'otc_dolor',presentation:'10 tabletas',unitBase:'unit',unitQty:10});
  await rpc(db,'price_item_upsert',staff,{actionId:uid(),slug:rx,kind:'medicine',name:rxName,presentation:'12 cápsulas',unitBase:'unit',unitQty:12});
  // Synthetic official import (provenance: example.invalid URL, random sha256). Never a real MEIC file.

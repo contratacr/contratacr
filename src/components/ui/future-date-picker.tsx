@@ -4,7 +4,9 @@ import { SelectMenu } from "@/components/ui/select-menu";
 
 const MONTHS = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
-export function FutureDatePicker({ value, onChange, yearsAhead = 3, yearsBack = 0, clearable = true }: { value: string; onChange: (value: string) => void; yearsAhead?: number; yearsBack?: number; clearable?: boolean }) {
+/** `label`: accessible name of the whole date. It also names a visually hidden text field with the same AAAA-MM-DD
+ * value (as CrDateTimeField does), so keyboard-less tools and the e2e specs can type a date. */
+export function FutureDatePicker({ value, onChange, yearsAhead = 3, yearsBack = 0, clearable = true, label }: { value: string; onChange: (value: string) => void; yearsAhead?: number; yearsBack?: number; clearable?: boolean; label?: string }) {
   const [year = "", month = "", day = ""] = value.split("-");
   const currentYear = new Date().getFullYear();
   const yearOptions = Array.from({ length: yearsAhead + yearsBack + 1 }, (_, index) => {
@@ -30,6 +32,7 @@ export function FutureDatePicker({ value, onChange, yearsAhead = 3, yearsBack = 
 
   return (
     <div>
+      {label && <input aria-label={label} value={value} tabIndex={-1} autoComplete="off" onChange={(event) => { const next = event.target.value; if (!next || /^\d{4}-\d{2}-\d{2}$/.test(next)) onChange(next); }} className="sr-only" />}
       <div className="grid grid-cols-3 gap-2">
         <SelectMenu value={day} onChange={(next) => update(next, month, year)} options={dayOptions} placeholder="Día" />
         <SelectMenu value={month} onChange={(next) => update(day, next, year)} options={monthOptions} placeholder="Mes" />

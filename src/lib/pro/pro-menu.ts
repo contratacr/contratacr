@@ -103,7 +103,7 @@ export function proMenuLocate(en:boolean,placeHub:ProPlaceHub|null|undefined,tab
  * `tab` is Mi panel's tab («pro_estimates» is the Pro «Cotizaciones»). */
 export function panelProTitle(en:boolean,placeHub:ProPlaceHub|null|undefined,tab:string,params:{get:(key:string)=>string|null}):string|null{
  const menuTab=tab==='pro_estimates'?'quotes':tab;
- if(menuTab==='pro_tools'&&!params.get('prepararVisita')){const group=params.get('grupo');return (group&&proMenuGroups(en,placeHub).find(entry=>entry.key===group)?.label)||proMenuHomeLabel(en);}
+ if(menuTab==='pro_tools'&&!params.get('prepararVisita')){const group=params.get('grupo');return (group&&proMenuGroups(en,placeHub??{menu:true,reservations:true,place:true}).find(entry=>entry.key===group)?.label)||proMenuHomeLabel(en);}
  if(menuTab==='pro_company'){const view=params.get('empresa');return proCompanyViewTitle(en,view??'contactos');}
  return proMenuLocate(en,placeHub,menuTab,params)?.item.label??null;
 }

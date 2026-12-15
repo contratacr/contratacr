@@ -2337,3 +2337,11 @@ Guía: `docs/testing/cuentas.md`. Script: `scripts/seed-cuentas-manuales.mjs` (s
 - [ ] Asistente: «Hola, mi casa está muy sucia, necesito limpiarla» propone Limpieza (antes el corrector cambiaba «limpiarla» por «limpiar» y la frase dejaba de reconocerse). Probar también «arreglarlo», «pintarla».
 - [ ] Menú del teléfono con sesión a 320 px: English, las redes y «Salir» caben sin desplazamiento lateral (bajo 360 px se aprieta el espacio y la fila puede pasar a dos líneas).
 - Interno, specs al día con cambios decididos: «Categorías ▾» en la cabecera de computadora y «Categorías» en el menú (`public-smoke`), «¿Qué necesita hoy?» en la barra del teléfono, el orden «Más cercanos» dentro de «Filtros» en el teléfono (`search-nearby-cantons`), aviso de cookies sin reserva en computadora (`cookie-notice-fixed-bars`), «Opciones» en la cabecera de Notificaciones del teléfono (`notifications-delete-all`).
+
+## 2026-12-14 · Pro Local Regression: arreglos de la app (lote 1)
+- [ ] Negocio › Estadísticas (Administrar mi negocio): arriba vuelven los informes de Pro y las métricas por canal de solicitudes; debajo siguen las estadísticas del perfil. Se habían perdido al pasar Pro a Mi panel.
+- [ ] Una cuenta con Pro que todavía no tiene perfil público en el directorio puede abrir «Administrar mi negocio» y sus secciones (Solicitudes, Cotizaciones…) sin que la manden a «Ofrecer mis servicios».
+- [ ] «Mi negocio en el directorio» (grupo dentro de Administrar mi negocio): el título de la cabecera dice «Mi negocio en el directorio», no «Administrar mi negocio».
+- [ ] Mi lugar (eventos y «Pedir»): con un solo negocio, volver a elegir el mismo negocio en la lista ya no vacía la lista de eventos; un evento ocultado por el equipo sigue visible para el dueño con su motivo.
+- [ ] Página de un negocio en computadora: la fila «Sitio web» de la tarjeta lateral abre el sitio en otra pestaña igual que antes (enlace marcado como contenido de usuario).
+- [ ] Citas: disponibilidad del día, horario semanal, días sin atención, reprogramar y proponer otra hora siguen con los selectores en español (día, mes, año, hora a. m./p. m.). No debe verse ningún campo extra: el campo de texto nuevo es invisible y solo sirve para lectores de pantalla y pruebas automáticas.

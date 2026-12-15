@@ -202,7 +202,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
   </SideCard>}
   {(hasSideInfo||published)&&<SideCard data-place-side-info>
    <SideList>
-    {website&&<li data-place-side-row="website"><a className={SIDE_ROW} href={website} target="_blank" rel="noopener noreferrer nofollow"><SideRowBody text={shortUrl(website)} icon={<ExternalLink/>}/></a></li>}
+    {website&&<li data-place-side-row="website"><a data-place-action="website" className={SIDE_ROW} href={website} target="_blank" rel="nofollow ugc noopener noreferrer"><SideRowBody text={shortUrl(website)} icon={<ExternalLink/>}/></a></li>}
     {published&&call&&<li data-place-side-row="phone"><ActionButton action={call} slug={place.slug} locale={locale} className={SIDE_ROW}><SideRowBody big={phone?.kind==='cr'} text={phone?.kind==='cr'?phone.display:t('Llamar','Call')} icon={<Phone/>}/></ActionButton></li>}
     {published&&wa&&<li data-place-side-row="whatsapp"><ActionButton action={wa} slug={place.slug} locale={locale} className={SIDE_ROW}><SideRowBody text={waNumber(wa.href)??'WhatsApp'} sub={waNumber(wa.href)?'WhatsApp':undefined} icon={<WhatsAppLogo className="h-5 w-5"/>}/></ActionButton></li>}
     {social.map(l=>{const Icon=SOCIAL_ICONS[l.network];return <li key={l.network} data-place-side-row={l.network}><a className={SIDE_ROW} href={l.url} target="_blank" rel="noopener noreferrer" aria-label={t(`${l.label} de ${place.name}`,`${l.label} of ${place.name}`)}><SideRowBody text={l.label} icon={<Icon/>}/></a></li>;})}

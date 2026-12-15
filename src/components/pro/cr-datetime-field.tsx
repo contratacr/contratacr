@@ -59,8 +59,11 @@ export function CrDateTimeField({name,label,defaultValue,required,onCommit}:{nam
 
 const hm12=(t:string)=>{const h=Number(t.slice(0,2));return `${h%12||12}:${t.slice(3,5)} ${h>=12?'p. m.':'a. m.'}`;};
 /** Hora `HH:mm` con selector propio en formato 12 horas (a. m./p. m.), en lugar del campo nativo que sale en el idioma del teléfono. */
-export function CrTimeSelect({value,onChange,step=15,placeholder='Hora',disabled}:{value:string;onChange:(v:string)=>void;step?:number;placeholder?:string;disabled?:boolean}){
+/** `label` names a visually hidden HH:mm field with the same value (as CrDateTimeField), so the time can also be typed. */
+export function CrTimeSelect({value,onChange,step=15,placeholder='Hora',disabled,label}:{value:string;onChange:(v:string)=>void;step?:number;placeholder?:string;disabled?:boolean;label?:string}){
  const options=[];for(let m=0;m<24*60;m+=step){const t=`${pad(Math.floor(m/60))}:${pad(m%60)}`;options.push({value:t,label:hm12(t)});}
  if(value&&!options.some(o=>o.value===value))options.push({value,label:hm12(value)});
- return <SelectMenu value={value} onChange={onChange} options={options} placeholder={placeholder} disabled={disabled}/>;
+ const menu=<SelectMenu value={value} onChange={onChange} options={options} placeholder={placeholder} disabled={disabled}/>;
+ if(!label)return menu;
+ return <><input aria-label={label} value={value} tabIndex={-1} autoComplete="off" disabled={disabled} onChange={e=>{if(/^\d{2}:\d{2}$/.test(e.target.value))onChange(e.target.value);}} className="sr-only"/>{menu}</>;
 }
