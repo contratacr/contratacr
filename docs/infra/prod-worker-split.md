@@ -110,46 +110,83 @@ CI crea los dos nuevos en el primer despliegue con `wrangler deploy`.
 
 ## Lista para el día de la promoción
 
-### Antes de aprobar (dueño)
+### Qué hace CI solo (push a `main`, sin pasos a mano)
 
-1. En GitHub → Actions → «Cloudflare Compatibility», abra la última corrida de `test`. Confirme que el trabajo «Production split dry run (no deploy)» está en verde y anote los tres tamaños que muestra el resumen.
-2. En Cloudflare, revise el permiso del token de producción. Vaya a *My Profile → API Tokens* y abra el token que está guardado como `CLOUDFLARE_API_TOKEN` en el environment `production` de GitHub. Debe tener **Account → Workers Scripts: Edit** en la cuenta del sitio.
-   - Con ese permiso, CI crea `contratacr-pro` y `contratacr-aux` y les sube los secretos.
-   - No necesita permisos de DNS ni de rutas de zona.
-3. Solo si Pro (facturación electrónica) se va a usar en producción: en GitHub → *Settings → Environments → production → Secrets*, agregue `PRO_HACIENDA_CREDENTIALS_KEY` con un valor **nuevo**, no el de test. Si no se agrega, el despliegue no falla; esa función queda sin llave.
-4. Decida si Pro se enciende en producción. Hoy el workflow despliega producción con `PRO_ENABLED=false` y `PRO_ACCESS=admins`.
-   - Para abrir Pro solo a administradores hace falta un commit aparte que cambie `EFFECTIVE_PRO_ENABLED` para producción, con su OK.
-   - La separación funciona igual con Pro apagado o encendido.
+`cloudflare-compatibility.yml` en `main` hace todo esto, en este orden:
 
-### Al aprobar (dueño)
+1. Construye los tres Workers y revisa sus presupuestos. Si uno se pasa, no despliega nada.
+2. Crea o actualiza `contratacr-pro` y `contratacr-aux` con `wrangler deploy`. El primer despliegue crea el Worker.
+3. Copia a cada uno los secretos del environment `production` de GitHub, con `wrangler secret bulk` desde un archivo temporal del runner (permisos 600). Los valores nunca se imprimen en el log y GitHub los enmascara.
+4. Despliega `contratacr` con los service bindings `PRO_WORKER` y `AUX_WORKER`, y le copia los mismos secretos.
+5. Hace el chequeo en vivo.
 
-5. Apruebe y haga el merge de `test` a `main`. Ese push corre «Cloudflare Compatibility» en `main` y despliega en el orden de arriba. Nadie más tiene que tocar Cloudflare.
+**No hay rutas que crear.** Pro y aux no tienen rutas de zona ni DNS: el principal les pasa las peticiones por binding. Las rutas `contratacr.com/*` y `www.contratacr.com/*` ya existen y siguen en `contratacr`.
 
-### Después del despliegue (dueño, en el panel de Cloudflare)
+**Si algo falla, producción queda como estaba.** Los Workers nuevos y sus secretos van antes que el principal. Si falta un permiso o falla un secreto, la corrida se detiene antes de tocar `contratacr` y producción sigue con el Worker único de hoy.
 
-6. En *Workers & Pages* deben aparecer `contratacr-pro` y `contratacr-aux`.
-   - En cada uno, en *Settings → Domains & Routes*, no debe haber rutas y `workers.dev` debe estar desactivado.
-7. En `contratacr`, en *Settings → Bindings*, deben estar `PRO_WORKER` → `contratacr-pro` y `AUX_WORKER` → `contratacr-aux`.
-   - En *Settings → Domains & Routes* siguen `contratacr.com/*` y `www.contratacr.com/*`, sin cambios.
-8. En `contratacr-pro` y `contratacr-aux`, en *Settings → Variables and Secrets*, deben estar los mismos secretos que en `contratacr`.
-   - Si falta alguno porque el paso de CI falló, la corrida queda en rojo. Para corregirlo, vuelva a correr el workflow en `main`, o súbalo a mano en ese Worker con el mismo valor que tiene `contratacr`.
+### Pasos a mano: solo lo que CI no puede hacer
+
+Paso 1 es obligatorio. Los pasos 2 y 3 son decisiones o valores que solo tiene el dueño.
+
+1. **Permiso del token de Cloudflare (obligatorio, revisar una vez).** CI no puede darse permisos a sí mismo.
+   - Ruta: panel de Cloudflare → ícono de perfil (arriba a la derecha) → *My Profile* → *API Tokens*.
+   - Abra el token que está guardado como `CLOUDFLARE_API_TOKEN` en GitHub → repositorio `contratacr/contratacr` → *Settings* → *Environments* → `production` → *Environment secrets*.
+   - Pulse *Edit* en ese token y revise *Permissions*: debe tener **Account · Workers Scripts · Edit**. En *Account Resources* debe estar incluida la cuenta del sitio.
+   - Es el mismo permiso con el que ya despliega `contratacr`, así que lo más probable es que ya esté. No hace falta ningún permiso de DNS ni de *Workers Routes*.
+   - Si falta, la corrida falla en «Split Workers: deploy the Pro Worker and its secrets» con un error de autorización y producción no cambia. Agregue el permiso y vuelva a correr el workflow: *Actions → Cloudflare Compatibility → la corrida de `main` → Re-run all jobs*.
+2. **Solo si Pro (facturación electrónica) se va a usar en producción:** cree el secreto `PRO_HACIENDA_CREDENTIALS_KEY` con un valor **nuevo**, no el de test.
+   - Ruta: GitHub → *Settings* → *Environments* → `production` → *Add environment secret*.
+   - CI lo copia a los tres Workers en el siguiente despliegue.
+   - Si no se crea, nada falla: esa función queda sin llave.
+3. **Decisión de Pro en producción.** El workflow despliega producción con `PRO_ENABLED=false` y `PRO_ACCESS=admins`.
+   - Abrirlo solo a administradores es un cambio de una línea en el workflow (`EFFECTIVE_PRO_ENABLED`), que se hace en un commit aparte con el OK del dueño.
+   - Los tamaños son iguales con Pro apagado o encendido.
+
+### Antes de aprobar
+
+4. En GitHub → *Actions* → «Cloudflare Compatibility», abra la última corrida de `test`. Confirme que el trabajo «Production split dry run (no deploy)» está en verde.
+
+### Aprobar
+
+5. Haga el merge de `test` a `main`. CI despliega solo. Revise que la corrida de `main` termine en verde, incluido el paso «Split Workers (production): live check of the three Workers».
+
+### Revisión opcional después (solo lectura)
+
+6. Panel de Cloudflare → *Workers & Pages*: aparecen `contratacr-pro` y `contratacr-aux`. En cada uno, en *Settings* → *Domains & Routes*, no hay rutas y `workers.dev` está desactivado.
+7. *Workers & Pages* → `contratacr` → *Settings* → *Bindings*: `PRO_WORKER` → `contratacr-pro` y `AUX_WORKER` → `contratacr-aux`.
+8. *Workers & Pages* → `contratacr-pro` (y `contratacr-aux`) → *Settings* → *Variables and Secrets*: los mismos nombres de secretos que `contratacr`.
 9. Pruebas en vivo, en el teléfono y en la computadora:
    - abra la portada y un perfil;
-   - comparta un perfil por WhatsApp y confirme que la vista previa trae imagen, o abra `https://contratacr.com/opengraph-image`;
-   - descargue el CV de un perfil que lo tenga;
-   - inicie sesión y abra Mi panel.
-   - Si Pro está encendido, abra «Administrar mi negocio» con una cuenta de administrador.
+   - comparta un perfil por WhatsApp y confirme que trae imagen;
+   - descargue un CV;
+   - inicie sesión y abra Mi panel;
+   - si Pro está encendido, abra «Administrar mi negocio» con una cuenta de administrador.
 
 ### Si algo sale mal (rollback)
 
-10. En Cloudflare, vaya a `contratacr` → *Deployments*, elija la versión anterior y pulse *Rollback*. Desde una terminal con acceso es `npx wrangler rollback --name contratacr`.
-    - La versión anterior es el Worker único de antes. Trae todas las rutas y no usa bindings, así que vuelve a servir todo.
+10. Vuelva a la versión anterior de `contratacr`. Ruta: *Workers & Pages* → `contratacr` → *Deployments* → la versión anterior → *Rollback*. Desde una terminal es `npx wrangler rollback --name contratacr`.
+    - Esa versión es el Worker único de antes. Trae todas las rutas y no usa bindings, así que vuelve a servir todo.
     - `contratacr-pro` y `contratacr-aux` pueden quedarse: nadie les llega.
-    - El próximo push a `main` volvería a desplegar la separación. Si hace falta frenarlo, revierta el commit de la promoción.
+    - El siguiente push a `main` vuelve a desplegar la separación. Para frenarlo, revierta el commit de la promoción.
 
 ## Medido en CI
 
-(Se completa con la primera corrida del trabajo «Production split dry run (no deploy)» en `test`.)
+Cloudflare Compatibility, corrida 49440064789 (commit `8cd8e27da`, 2026-12-14), trabajo «Production split dry run (no deploy)», en verde:
+
+| Worker | Subida | gzip | Presupuesto |
+| --- | --- | --- | --- |
+| `contratacr` | 31 947 KiB | 6 428 KiB | 7 200 KiB |
+| `contratacr-pro` | 22 797 KiB | 5 107 KiB | 6 900 KiB |
+| `contratacr-aux` | 20 388 KiB | 4 371 KiB | 4 800 KiB |
+
+En el runtime de Workers, las páginas públicas del Worker principal también pasaron: /solicitudes, /empleos y /promociones (en español y en inglés), /profesionales y /login.
+
+Test en vivo después de esa corrida (curl, 2026-12-14). Ese mismo despliegue creó `contratacr-aux-preview`.
+- Principal: `/` (200) y `/dashboard/profesional`.
+- Pro: `/dashboard/pro` y `/en/dashboard/pro`.
+- Aux: `/api/pro/access` (401), `/opengraph-image` y `/es/solicitudes/opengraph-image` (PNG) y `/api/jobs/applications/x/documento` (404 JSON).
+
+La corrida quedó en rojo solo en el paso «place pages answer on the live site». Fueron tiempos de espera de la base de test (`supabase-timeout`), que hoy está limitada; no es por la separación.
 
 ## Mantenimiento
 
