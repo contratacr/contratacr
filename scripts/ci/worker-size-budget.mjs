@@ -2,7 +2,7 @@
 // started from scratch on every request (test: 59 MB / 12.4 MB gzip, a new isolate per request, ~0.4 s CPU each), so the
 // upload size has a budget per environment. Reads the "Total Upload: X KiB / gzip: Y KiB" line of `wrangler deploy
 // --dry-run` and fails when the gzip size passes the budget in scripts/ci/worker-size-budget.json.
-// Usage: node scripts/ci/worker-size-budget.mjs <wrangler-dry-run.log> <test|production>
+// Usage: node scripts/ci/worker-size-budget.mjs <wrangler-dry-run.log> <key in worker-size-budget.json: test, test-pro, test-aux, production, production-pro, production-aux>
 import { readFileSync } from "node:fs";
 
 const [logFile, environment] = process.argv.slice(2);

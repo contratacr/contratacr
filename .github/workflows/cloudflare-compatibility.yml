@@ -65,6 +65,13 @@ jobs:
       # 'admins' (only verified admin accounts reach «Administrar mi negocio»). Repo variable TEST_PRO_ACCESS=admins tries
       # the production rule on test.
       EFFECTIVE_PRO_ACCESS: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (vars.TEST_PRO_ACCESS || 'all')) || 'admins' }}
+      # Split Workers (docs/infra/pro-worker-split.md; production: docs/infra/prod-worker-split.md): main + Pro + aux.
+      # On for the test Worker (contratacr-preview) and for the production Worker (contratacr) ONLY when the run is on the
+      # main branch: nothing started from test (push or dispatch) can build or deploy the production Workers. Every other
+      # target (isolated previews) builds one Worker, as before. Not tied to PRO_ENABLED: production keeps Pro admins-only.
+      EFFECTIVE_SPLIT: ${{ (((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') || ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr' && github.ref == 'refs/heads/main')) && 'true' || 'false' }}
+      EFFECTIVE_PRO_WORKER_NAME: ${{ (github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && 'contratacr-pro' || 'contratacr-pro-preview' }}
+      EFFECTIVE_AUX_WORKER_NAME: ${{ (github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && 'contratacr-aux' || 'contratacr-aux-preview' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -78,16 +85,19 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Split Workers on test (docs/infra/pro-worker-split.md): the Pro space (/dashboard/pro, /pro-preview) and /api/pro go
-      # to their own Worker (contratacr-pro-preview), so neither Worker is big enough to start a new isolate on every page.
-      # Only where Pro is on (the isolated test Worker); production builds and deploys exactly as before. The Pro build
-      # gets an untouched copy of the checkout first; this checkout then keeps every route except the Pro ones.
-      - name: "Split Workers (test): copy the checkout for the Pro Worker and select the main routes"
-        if: ${{ env.EFFECTIVE_PRO_ENABLED == 'true' }}
+      # Split Workers (docs/infra/pro-worker-split.md, docs/infra/prod-worker-split.md): the Pro space pages (/dashboard/pro,
+      # /pro-preview) go to the Pro Worker; /api/pro, the social images and the two server PDFs (routes that draw no page)
+      # go to the aux Worker, so no Worker is big enough to start a new isolate on every page. Only where EFFECTIVE_SPLIT is on (the test Worker,
+      # and production from the main branch). The Pro and aux builds get untouched copies of the checkout first; this
+      # checkout then keeps every other route.
+      - name: "Split Workers: copy the checkout for the Pro and aux Workers and select the main routes"
+        if: ${{ env.EFFECTIVE_SPLIT == 'true' }}
         run: |
-          mkdir -p "$RUNNER_TEMP/pro-build"
-          tar --exclude=./node_modules --exclude=./.git -cf - . | tar -xf - -C "$RUNNER_TEMP/pro-build"
-          cp -al node_modules "$RUNNER_TEMP/pro-build/node_modules"
+          for copy in pro-build aux-build; do
+            mkdir -p "$RUNNER_TEMP/$copy"
+            tar --exclude=./node_modules --exclude=./.git -cf - . | tar -xf - -C "$RUNNER_TEMP/$copy"
+            cp -al node_modules "$RUNNER_TEMP/$copy/node_modules"
+          done
           node scripts/cloudflare/select-worker-routes.mjs main
           echo "NEXT_PUBLIC_CCR_WORKER=main" >> "$GITHUB_ENV"
 
@@ -180,8 +190,8 @@ jobs:
           npx wrangler deploy --dry-run --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
           node scripts/ci/worker-size-budget.mjs worker-size.log "$EFFECTIVE_TARGET_ENVIRONMENT"
 
-      - name: "Split Workers (test): build the Pro Worker and check its size"
-        if: ${{ env.EFFECTIVE_PRO_ENABLED == 'true' }}
+      - name: "Split Workers: build the Pro Worker and check its size"
+        if: ${{ env.EFFECTIVE_SPLIT == 'true' }}
         working-directory: ${{ runner.temp }}/pro-build
         env:
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
@@ -193,21 +203,51 @@ jobs:
           NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS: ${{ secrets.NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS }}
           NEXT_PUBLIC_FACEBOOK_APP_ID: ${{ secrets.NEXT_PUBLIC_FACEBOOK_APP_ID }}
           NEXT_PUBLIC_META_PIXEL_ID: ${{ secrets.NEXT_PUBLIC_META_PIXEL_ID }}
+          # Same flags as the main build of this run (test: Pro on; production: whatever EFFECTIVE_PRO_ENABLED says).
           DIR_ENABLED: "true"
-          PRO_ENABLED: "true"
-          NEXT_PUBLIC_PRO_ENABLED: "true"
+          PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          NEXT_PUBLIC_PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
           PRO_ACCESS: ${{ env.EFFECTIVE_PRO_ACCESS }}
           NEXT_PUBLIC_PRO_ACCESS: ${{ env.EFFECTIVE_PRO_ACCESS }}
           PRO_DEMO_ENABLED: "false"
           NEXT_PUBLIC_PRO_DEMO_ENABLED: "false"
-          DIRECTORY_LISTINGS_ENABLED: "true"
-          DIR_ASSISTANT_TOOLS_ENABLED: "true"
+          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
           NEXT_PUBLIC_CCR_WORKER: pro
         run: |
           node scripts/cloudflare/select-worker-routes.mjs pro
           npm run cloudflare:build
-          npx wrangler deploy --dry-run -c wrangler.pro.jsonc --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
-          node scripts/ci/worker-size-budget.mjs worker-size.log test-pro
+          npx wrangler deploy --dry-run -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log "$EFFECTIVE_TARGET_ENVIRONMENT-pro"
+
+      - name: "Split Workers: build the aux Worker and check its size"
+        if: ${{ env.EFFECTIVE_SPLIT == 'true' }}
+        working-directory: ${{ runner.temp }}/aux-build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
+          NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY }}
+          NEXT_PUBLIC_GOOGLE_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: ${{ secrets.NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID }}
+          NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS: ${{ secrets.NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS }}
+          NEXT_PUBLIC_FACEBOOK_APP_ID: ${{ secrets.NEXT_PUBLIC_FACEBOOK_APP_ID }}
+          NEXT_PUBLIC_META_PIXEL_ID: ${{ secrets.NEXT_PUBLIC_META_PIXEL_ID }}
+          DIR_ENABLED: "true"
+          PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          NEXT_PUBLIC_PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          PRO_ACCESS: ${{ env.EFFECTIVE_PRO_ACCESS }}
+          NEXT_PUBLIC_PRO_ACCESS: ${{ env.EFFECTIVE_PRO_ACCESS }}
+          PRO_DEMO_ENABLED: "false"
+          NEXT_PUBLIC_PRO_DEMO_ENABLED: "false"
+          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          NEXT_PUBLIC_CCR_WORKER: aux
+        run: |
+          node scripts/cloudflare/select-worker-routes.mjs aux
+          npm run cloudflare:build
+          npx wrangler deploy --dry-run -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log "$EFFECTIVE_TARGET_ENVIRONMENT-aux"
 
       # Test Worker only (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): Workers Logs at 5 % head sampling and the
       # Server-Timing header, to find where test spends its first-byte time. wrangler.jsonc (production) is not changed:
@@ -223,43 +263,27 @@ jobs:
             fs.writeFileSync("wrangler.jsonc", next);
           '
           echo "TEST_TIMING_VAR=--var CCR_SERVER_TIMING:1" >> "$GITHUB_ENV"
-          # Split Workers: the main Worker forwards the Pro paths to contratacr-pro-preview (cloudflare-worker.js PRO_PATH).
-          if [ "$EFFECTIVE_PRO_ENABLED" = "true" ]; then
-            node -e '
-              const fs = require("fs");
-              const text = fs.readFileSync("wrangler.jsonc", "utf8");
-              const next = text.replace(/"vars": \{/, `"services": [{ "binding": "PRO_WORKER", "service": "contratacr-pro-preview" }],\n  "vars": {`);
-              if (next === text) { console.error("vars block not found in wrangler.jsonc"); process.exit(1); }
-              fs.writeFileSync("wrangler.jsonc", next);
-            '
-          fi
 
-      # The Pro Worker goes first, so it exists before the main Worker forwards /dashboard/pro to it.
-      - name: "Split Workers (test): deploy the Pro Worker"
-        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_PRO_ENABLED == 'true' }}
-        working-directory: ${{ runner.temp }}/pro-build
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      # Split Workers: the main Worker forwards the Pro paths and the aux paths through service bindings
+      # (cloudflare-worker.js PRO_PATH, AUX_PATH). Added to the runner's copy only; wrangler.jsonc in the repo has none,
+      # so unsplit builds forward nothing.
+      - name: "Split Workers: bind the main Worker to the Pro and aux Workers"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
         run: |
           node -e '
             const fs = require("fs");
-            const text = fs.readFileSync("wrangler.pro.jsonc", "utf8");
-            const next = text.replace(/"observability":\s*\{\s*"enabled":\s*false\s*\}/, `"observability": { "enabled": true, "head_sampling_rate": 0.05 }`);
-            if (next === text) { console.error("observability block not found in wrangler.pro.jsonc"); process.exit(1); }
-            fs.writeFileSync("wrangler.pro.jsonc", next);
+            const text = fs.readFileSync("wrangler.jsonc", "utf8");
+            const services = [{ binding: "PRO_WORKER", service: process.env.EFFECTIVE_PRO_WORKER_NAME }, { binding: "AUX_WORKER", service: process.env.EFFECTIVE_AUX_WORKER_NAME }];
+            const next = text.replace(/"vars": \{/, `"services": ${JSON.stringify(services)},\n  "vars": {`);
+            if (next === text) { console.error("vars block not found in wrangler.jsonc"); process.exit(1); }
+            fs.writeFileSync("wrangler.jsonc", next);
+            console.log("main Worker bindings:", JSON.stringify(services));
           '
-          npx wrangler deploy -c wrangler.pro.jsonc --var "PRO_ENABLED:true" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:true" --var "DIR_ASSISTANT_TOOLS_ENABLED:true" --var "CCR_SERVER_TIMING:1"
 
-      - name: Deploy isolated preview Worker
-        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
-        env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
-
-      - name: Sync Worker runtime secrets
+      # Written once, before any deploy, so each Worker of the split gets its secrets right after it is deployed.
+      - name: Prepare Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_APP_URL: ${{ secrets.NEXT_PUBLIC_APP_URL }}
@@ -372,21 +396,68 @@ jobs:
             const value = process.env[name]?.trim();
             if (value) secrets[name] = value;
           }
-          fs.writeFileSync("worker-secrets.json", JSON.stringify(secrets));
+          fs.writeFileSync(`${process.env.RUNNER_TEMP}/worker-secrets.json`, JSON.stringify(secrets), { mode: 0o600 });
           console.log(`Prepared ${Object.keys(secrets).length} Worker runtime secrets.`);
           NODE
+
+      # The Pro and aux Workers go first, with their secrets, so they are ready before the main Worker forwards to them.
+      - name: "Split Workers: deploy the Pro Worker and its secrets"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
+        working-directory: ${{ runner.temp }}/pro-build
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          # Test only: Workers Logs at 5 % head sampling, like the main test Worker. Production keeps observability off.
+          if [ "$EFFECTIVE_TARGET_ENVIRONMENT" = "test" ]; then
+            node -e '
+              const fs = require("fs");
+              const text = fs.readFileSync("wrangler.pro.jsonc", "utf8");
+              const next = text.replace(/"observability":\s*\{\s*"enabled":\s*false\s*\}/, `"observability": { "enabled": true, "head_sampling_rate": 0.05 }`);
+              if (next === text) { console.error("observability block not found in wrangler.pro.jsonc"); process.exit(1); }
+              fs.writeFileSync("wrangler.pro.jsonc", next);
+            '
+          fi
+          npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+          npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_PRO_WORKER_NAME"
+
+      - name: "Split Workers: deploy the aux Worker and its secrets"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' }}
+        working-directory: ${{ runner.temp }}/aux-build
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          # Test only: Workers Logs at 5 % head sampling, like the main test Worker. Production keeps observability off.
+          if [ "$EFFECTIVE_TARGET_ENVIRONMENT" = "test" ]; then
+            node -e '
+              const fs = require("fs");
+              const text = fs.readFileSync("wrangler.aux.jsonc", "utf8");
+              const next = text.replace(/"observability":\s*\{\s*"enabled":\s*false\s*\}/, `"observability": { "enabled": true, "head_sampling_rate": 0.05 }`);
+              if (next === text) { console.error("observability block not found in wrangler.aux.jsonc"); process.exit(1); }
+              fs.writeFileSync("wrangler.aux.jsonc", next);
+            '
+          fi
+          npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+          npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
+
+      - name: Deploy isolated preview Worker
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+
+      - name: Sync Worker runtime secrets
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
           # Cloudflare rechaza el cambio de secretos cuando el Worker tiene una
           # versión subida que todavía no está desplegada (queda así si una
           # corrida anterior se cayó entre el subir y el desplegar). Volver a
           # desplegar deja la última versión en línea y el segundo intento pasa.
-          if ! npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"; then
+          if ! npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"; then
             echo "Los secretos no entraron; se vuelve a desplegar la última versión y se reintenta."
             npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
-            npx wrangler secret bulk worker-secrets.json --name "$EFFECTIVE_WORKER_NAME"
-          fi
-          # Split Workers on test: the Pro Worker needs the same runtime secrets.
-          if [ "$EFFECTIVE_PRO_ENABLED" = "true" ]; then
-            npx wrangler secret bulk worker-secrets.json --name contratacr-pro-preview
+            npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"
           fi
 
       # Test Worker only, diagnostic, never fails the deploy (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md): every
@@ -423,10 +494,11 @@ jobs:
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview' }}
         run: node scripts/ci/verify-live-place-pages.mjs https://test.contratacr.com
 
-      # Which Worker answers each path on test (Server-Timing names "main" or "pro") and the Pro build files under /_pro.
-      # Fails the run when a path lands on the wrong Worker.
-      - name: "Split Workers (test): smoke both Workers"
-        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_PRO_ENABLED == 'true' }}
+      # Which Worker answers each path on test (Server-Timing names "main", "pro" or "aux"), the Pro build files under /_pro
+      # and a social image from the aux Worker (the main build only has a 404 stub for it). Fails the run when a path lands
+      # on the wrong Worker.
+      - name: "Split Workers (test): smoke the three Workers"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -444,10 +516,30 @@ jobs:
           check /dashboard/pro pro '^(200|307)$'
           check /es/dashboard/pro pro '^(200|307|308)$'
           check /en/dashboard/pro pro '^(200|307)$'
-          check /api/pro/access pro '^401$'
+          check /api/pro/access aux '^401$'
           asset=$(cd "$RUNNER_TEMP/pro-build/.open-next/assets" && find _next/static -name '*.js' | head -1)
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://test.contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
+          og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "https://test.contratacr.com/opengraph-image")
+          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
+          exit $fail
+
+      # Production, main branch only (docs/infra/prod-worker-split.md): after the deploy, the live site still answers, a Pro
+      # build file is served under /_pro (main -> Pro binding) and the home social image is a PNG (main -> aux binding).
+      # Production has no Server-Timing header, so this checks what each Worker serves instead of its name. Read-only.
+      - name: "Split Workers (production): live check of the three Workers"
+        if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' }}
+        run: |
+          sleep 15
+          fail=0
+          home=$(curl -s -o /dev/null -w "%{http_code}" "https://contratacr.com/")
+          echo "/ -> $home"; [ "$home" = "200" ] || { echo "::error::home did not answer 200"; fail=1; }
+          asset=$(cd "$RUNNER_TEMP/pro-build/.open-next/assets" && find _next/static -name '*.js' | head -1)
+          code=$(curl -s -o /dev/null -w "%{http_code}" "https://contratacr.com/_pro/$asset")
+          echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
+          og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "https://contratacr.com/opengraph-image")
+          echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
+          if [ "$fail" = 1 ]; then echo "::error::Rollback: docs/infra/prod-worker-split.md, section Rollback."; fi
           exit $fail
 
       - name: Route test traffic to Worker
@@ -660,10 +752,104 @@ jobs:
           }
           NODE
 
+  # Production split dry run (docs/infra/prod-worker-split.md). On test, builds the three production Workers exactly as the
+  # main-branch deploy will (production flags, production Worker names and bindings) and checks each one against its
+  # production budget, so test always shows whether it can be promoted. Build and `wrangler deploy --dry-run` only: no
+  # Cloudflare token, no secrets, no GitHub environment, nothing is deployed. Public build values are placeholders with the
+  # production shape; they only change a few inlined strings.
+  production-split-dry-run:
+    needs: plan
+    if: needs.plan.outputs.run == 'true' && github.ref_name == 'test'
+    name: Production split dry run (no deploy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://dryrunplaceholder00.supabase.co
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: dry-run-placeholder
+      NEXT_PUBLIC_APP_URL: https://contratacr.com
+      NEXT_PUBLIC_GOOGLE_MAPS_API_KEY: dry-run-placeholder
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: dry-run-placeholder
+      NEXT_PUBLIC_GOOGLE_IOS_CLIENT_ID: dry-run-placeholder
+      NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS: https://contratacr.com
+      NEXT_PUBLIC_FACEBOOK_APP_ID: dry-run-placeholder
+      NEXT_PUBLIC_META_PIXEL_ID: dry-run-placeholder
+      # The production values of the build job (EFFECTIVE_* for target production, worker contratacr).
+      DIR_ENABLED: "true"
+      PRO_ENABLED: "false"
+      NEXT_PUBLIC_PRO_ENABLED: "false"
+      PRO_ACCESS: admins
+      NEXT_PUBLIC_PRO_ACCESS: admins
+      PRO_DEMO_ENABLED: "false"
+      NEXT_PUBLIC_PRO_DEMO_ENABLED: "false"
+      DIRECTORY_LISTINGS_ENABLED: "false"
+      DIR_ASSISTANT_TOOLS_ENABLED: "false"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Copy the checkout for the Pro and aux builds
+        run: |
+          for copy in pro-build aux-build; do
+            mkdir -p "$RUNNER_TEMP/$copy"
+            tar --exclude=./node_modules --exclude=./.git -cf - . | tar -xf - -C "$RUNNER_TEMP/$copy"
+            cp -al node_modules "$RUNNER_TEMP/$copy/node_modules"
+          done
+
+      - name: "Main Worker (contratacr): build, runtime smoke and size"
+        env:
+          NEXT_PUBLIC_CCR_WORKER: main
+        run: |
+          node scripts/cloudflare/select-worker-routes.mjs main
+          npm run cloudflare:build
+          npx wrangler dev --local --port 8788 --no-show-interactive-dev-session > worker-smoke.log 2>&1 &
+          WORKER_SMOKE_PID=$!
+          if ! node scripts/ci/verify-worker-pages.mjs http://127.0.0.1:8788; then tail -80 worker-smoke.log; kill "$WORKER_SMOKE_PID" 2>/dev/null; exit 1; fi
+          kill "$WORKER_SMOKE_PID" 2>/dev/null || true
+          # Same bindings as the production deploy step "bind the main Worker to the Pro and aux Workers".
+          node -e '
+            const fs = require("fs");
+            const text = fs.readFileSync("wrangler.jsonc", "utf8");
+            const services = [{ binding: "PRO_WORKER", service: "contratacr-pro" }, { binding: "AUX_WORKER", service: "contratacr-aux" }];
+            const next = text.replace(/"vars": \{/, `"services": ${JSON.stringify(services)},\n  "vars": {`);
+            if (next === text) { console.error("vars block not found in wrangler.jsonc"); process.exit(1); }
+            fs.writeFileSync("wrangler.jsonc", next);
+          '
+          npx wrangler deploy --dry-run --name contratacr --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log production | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: "Pro Worker (contratacr-pro): build and size"
+        working-directory: ${{ runner.temp }}/pro-build
+        env:
+          NEXT_PUBLIC_CCR_WORKER: pro
+        run: |
+          node scripts/cloudflare/select-worker-routes.mjs pro
+          npm run cloudflare:build
+          npx wrangler deploy --dry-run -c wrangler.pro.jsonc --name contratacr-pro --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log production-pro | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: "Aux Worker (contratacr-aux): build and size"
+        working-directory: ${{ runner.temp }}/aux-build
+        env:
+          NEXT_PUBLIC_CCR_WORKER: aux
+        run: |
+          node scripts/cloudflare/select-worker-routes.mjs aux
+          npm run cloudflare:build
+          npx wrangler deploy --dry-run -c wrangler.aux.jsonc --name contratacr-aux --outdir worker-size-check > worker-size.log 2>&1 || { tail -40 worker-size.log; exit 1; }
+          node scripts/ci/worker-size-budget.mjs worker-size.log production-aux | tee -a "$GITHUB_STEP_SUMMARY"
+
   result:
     name: CI selection result
     if: always()
-    needs: [plan, build]
+    needs: [plan, build, production-split-dry-run]
     runs-on: ubuntu-latest
     steps:
       - name: Require successful selected checks
@@ -671,12 +857,17 @@ jobs:
           PLAN_RESULT: ${{ needs.plan.result }}
           RUN_SELECTED: ${{ needs.plan.outputs.run }}
           CHECK_0: ${{ needs.build.result }}
+          # Runs only on test; skipped on main and mobile.
+          CHECK_1: ${{ needs.production-split-dry-run.result }}
+          IS_TEST: ${{ github.ref_name == 'test' }}
         run: |
           test "$PLAN_RESULT" = "success"
           if [ "$RUN_SELECTED" = "true" ]; then
             test "$CHECK_0" = "success"
+            if [ "$IS_TEST" = "true" ]; then test "$CHECK_1" = "success"; else test "$CHECK_1" = "skipped"; fi
           else
             test "$RUN_SELECTED" = "false"
             test "$CHECK_0" = "skipped"
+            test "$CHECK_1" = "skipped"
           fi
           echo "Selected checks completed; unselected jobs were not executed." >> "$GITHUB_STEP_SUMMARY"

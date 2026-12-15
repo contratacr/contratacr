@@ -2360,3 +2360,11 @@ Solo cambió dónde viven los textos; el español («usted») y el inglés deben
 - [ ] En una cita dentro de Mi panel, «Abrir página del proyecto» abre la página del proyecto (/dashboard/pro/trabajo/…); antes no pasaba nada.
 - Interno: unas 70 pruebas de Pro se pusieron al día con los cambios ya decididos (títulos de Mi panel, «←» de un nivel, Administrar mi negocio, filas compactas en el teléfono, buscadores que solo aparecen con más de 7 opciones, «negocio» en lugar de «empresa»).
 - [ ] Tablero de solicitudes (lote 2): al mover una tarjeta con el teclado (flechas), el foco queda en la tarjeta movida en su nueva columna, también dentro de Mi panel.
+## 2026-12-14 · Tres Workers en test (principal, Pro y aux), listos para producción
+Detalle y lista del día de la promoción: `docs/infra/prod-worker-split.md`. Producción no cambia hasta la promoción.
+- [ ] Compartir un perfil, una solicitud y un empleo de test por WhatsApp o Facebook: la vista previa trae imagen. Ahora la dibuja el Worker aux; el principal solo imprime la etiqueta.
+- [ ] Abrir `https://test.contratacr.com/opengraph-image` y `/en/profesionales/<slug>/opengraph-image`: se ve la tarjeta PNG.
+- [ ] «Descargar CV» en un perfil público con CV, y el documento de una postulación desde el panel de quien publicó el empleo: baja el PDF igual que antes.
+- [ ] «Administrar mi negocio»: agenda, clientes, facturas y archivos cargan y guardan. Todo `/api/pro` lo responde ahora el Worker aux.
+- [ ] Mi panel, portada y búsqueda: sin cambios visibles.
+- Interno: el trabajo de CI «Production split dry run (no deploy)» debe quedar en verde en cada push a test.

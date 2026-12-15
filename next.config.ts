@@ -43,6 +43,9 @@ const nextConfig: NextConfig = {
   // Its build drops every non-Pro route file, so files that import types from those routes do not type-check there; the
   // same source is type-checked by the main and unsplit builds.
   ...(process.env.NEXT_PUBLIC_CCR_WORKER === "pro" ? { assetPrefix: "/_pro", typescript: { ignoreBuildErrors: true } } : {}),
+  // Aux Worker (docs/infra/prod-worker-split.md): /api/pro, social images and server PDFs, no pages, so no assetPrefix;
+  // same type-check exemption as the Pro build for the same reason.
+  ...(process.env.NEXT_PUBLIC_CCR_WORKER === "aux" ? { typescript: { ignoreBuildErrors: true } } : {}),
   // Worker size (2026-11-29, docs/qa/carga-inmediata-2026-11-29.md section 8): jspdf and pdfjs-dist run only in the
   // browser (PDF exports on a click, reading an uploaded CV), but their client components were compiled into every server
   // layer too. Server builds get a stub; the browser gets the real package (by file path, so the alias does not loop).

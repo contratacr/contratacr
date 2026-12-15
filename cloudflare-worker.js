@@ -3,20 +3,35 @@ import { runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
+import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
 const isolateBootedAt = Date.now();
 let isolateRequests = 0;
 // Preserve OpenNext's fetch context and every generated Durable Object export.
 export * from "./.open-next/worker.js";
-// Split Workers on test (docs/infra/pro-worker-split.md): these paths belong to the Pro Worker. The test deploy adds the
-// PRO_WORKER service binding; without it (production, local) nothing is forwarded. Keep in sync with
-// scripts/cloudflare/select-worker-routes.mjs.
-const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/api\/pro(?:\/|$)|^\/_pro\//;
+// Split Workers (docs/infra/pro-worker-split.md, production: docs/infra/prod-worker-split.md). The split deploys (test, and
+// production from the main branch) add the PRO_WORKER and AUX_WORKER service bindings; without them (unsplit builds,
+// local) nothing is forwarded. Keep both patterns in sync with scripts/cloudflare/select-worker-routes.mjs.
+// Pro Worker: the Pro space pages and their build files under /_pro.
+const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_pro\//;
+// Aux Worker: routes that draw no page. /api/pro, the social images (…/opengraph-image, …/twitter-image) and the two server
+// PDFs (public CV, application document): @vercel/og and the Node build of jspdf stay out of the page Workers.
+const AUX_PATH = /^\/api\/pro(?:\/|$)|\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
+// The short CV link contratacr.com/<slug>/cv (and /en/…, /@…) is rewritten by the middleware to /profesionales/<slug>/cv,
+// which only the aux Worker has: same pattern and the same site-section exclusion as src/middleware.ts (cvCorto).
+const SHORT_CV = /^\/(?:(en)\/)?@?([a-z0-9][a-z0-9-]{2,80})\/cv\/?$/;
+function isAuxPath(pathname) {
+  if (AUX_PATH.test(pathname)) return true;
+  const short = SHORT_CV.exec(pathname.toLowerCase());
+  return !!short && !RUTAS_DEL_SITIO.has(short[2]);
+}
 const worker = {
   // Supabase IO budget (2026-11-29): anonymous directory pages come from the edge cache (src/lib/edge-cache/page-cache.ts).
   fetch(request, env, ctx) {
-    if (env?.PRO_WORKER && PRO_PATH.test(new URL(request.url).pathname)) return env.PRO_WORKER.fetch(request);
+    const { pathname } = new URL(request.url);
+    if (env?.PRO_WORKER && PRO_PATH.test(pathname)) return env.PRO_WORKER.fetch(request);
+    if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
     // Test Worker only (CCR_SERVER_TIMING, set by the test deploy; docs/qa/carga-inmediata-2026-11-29.md): how long the
     // Worker itself takes until the response headers, so a slow first byte can be split into "inside the Worker" and
     // "before it". Production never sets the variable and gets no header.

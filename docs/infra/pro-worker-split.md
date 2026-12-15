@@ -2,6 +2,8 @@
 
 Approved by Isaac on 2026-11-29. The full analysis is in `docs/qa/carga-inmediata-2026-11-29.md`, sections 8 to 10.
 
+**Update 2026-12-14:** there is now a third Worker, **aux** (`contratacr-aux-preview` on test). It serves the routes that draw no page: `/api/pro/*`, the social images (`…/opengraph-image`) and the two server PDFs. The same three-Worker split is ready for production, but only from the main branch. See `docs/infra/prod-worker-split.md`, in Spanish; where it differs from this page, that page is current.
+
 ## Why
 
 Built as one Worker, test reached 59 MB (12.4 MB gzip). That is twice production (31 MB / 6.9 MB), and Cloudflare started a new isolate on every page request. That meant about 1 s before the first byte, plus 0.2-0.5 s of CPU per request.
@@ -19,7 +21,7 @@ Pro is about 40 % of the application code. With Pro in its own Worker:
 The **Pro Worker** serves these paths:
 
 - `/dashboard/pro` and everything under it, `/pro-preview` and everything under it, with or without the `/es` and `/en` prefixes;
-- `/api/pro/*`;
+- `/api/pro/*` (moved to the aux Worker on 2026-12-14);
 - `/_pro/*`: the Pro build's own files. `next.config.ts` sets `assetPrefix: "/_pro"` when `NEXT_PUBLIC_CCR_WORKER=pro`, and `cloudflare-worker-pro.js` maps `/_pro/_next/...` to its assets.
 
 The **main Worker** keeps the existing catch-all route `test.contratacr.com/*` and serves everything else. `/dashboard/profesional` and `/dashboard/proyectos` stay on it.
@@ -77,5 +79,6 @@ Only when Pro is launched in production, and with Isaac's OK. Nothing in this se
 
 ## Rollback on test
 
-- **Fast:** re-run the Cloudflare workflow with the split steps off (`EFFECTIVE_PRO_ENABLED` unset for that run). That deploys an unsplit main Worker with no binding, which serves everything again. The Pro Worker can stay; nothing reaches it.
-- **Note:** the `test` size budget (7 700 KiB) only fits the split main Worker. An unsplit test deploy needs the old budget (11 200 KiB) back.
+- **Fastest:** `wrangler rollback --name contratacr-preview` (or Deployments → Rollback in the dashboard) to the version before the split change. The Pro and aux Workers can stay; nothing reaches them without the bindings.
+- **By workflow:** the split steps key on `EFFECTIVE_SPLIT` (since 2026-12-14), not `EFFECTIVE_PRO_ENABLED`; forcing it to false for one run deploys an unsplit main Worker with no bindings, which serves everything again.
+- **Note:** the `test` size budget (7 200 KiB since 2026-12-14) only fits the split main Worker. An unsplit test deploy needs about 11 200 KiB.

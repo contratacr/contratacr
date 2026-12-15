@@ -1,38 +1,75 @@
-// Split Workers on test (docs/infra/pro-worker-split.md). CI-only: prunes the route files of a FRESH checkout before
-// `opennextjs-cloudflare build`, so one codebase gives two Worker bundles. Never run it in a working tree you keep.
-//   main: everything except the Pro space (/dashboard/pro, /pro-preview) and /api/pro, which the Pro Worker serves.
-//   pro:  only the Pro space, /pro-preview and /api/pro, plus the shared root, locale and dashboard layouts.
+// Split Workers (docs/infra/pro-worker-split.md, production: docs/infra/prod-worker-split.md). CI-only: prunes the route
+// files of a FRESH checkout before `opennextjs-cloudflare build`, so one codebase gives three Worker bundles. Never run it
+// in a working tree you keep.
+//   main: every page and route except what the Pro and aux Workers serve.
+//   pro:  only the Pro space pages (/dashboard/pro, /pro-preview), plus the shared root, locale and dashboard layouts.
+//   aux:  only routes that draw no page: /api/pro, the social images (opengraph-image, twitter-image) and the two server
+//         PDFs (public CV, application document). The images carry @vercel/og (resvg.wasm, about 0.6 MB gzip) and the PDFs
+//         the Node build of jspdf (about 0.27 MB gzip); /api/pro is about a third of the Pro code.
+// In the main build each social image file becomes a stub with the same metadata exports (size, alt, contentType), so the
+// pages still print their og:image tags; the image itself is drawn by the aux Worker (cloudflare-worker.js AUX_PATH).
 // Only Next route files are removed (page, route, metadata images, robots, sitemap); other modules stay, unused.
-// Usage: node scripts/cloudflare/select-worker-routes.mjs <main|pro>
-import { readdirSync, rmSync, statSync, existsSync } from "node:fs";
+// Usage: node scripts/cloudflare/select-worker-routes.mjs <main|pro|aux>
+import { readdirSync, rmSync, statSync, readFileSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const mode = process.argv[2];
-if (mode !== "main" && mode !== "pro") throw new Error("Usage: select-worker-routes.mjs <main|pro>");
+if (!["main", "pro", "aux"].includes(mode)) throw new Error("Usage: select-worker-routes.mjs <main|pro|aux>");
 if (!process.env.CI && !process.env.CCR_ALLOW_ROUTE_PRUNE) throw new Error("Refusing to prune routes outside CI (set CCR_ALLOW_ROUTE_PRUNE=1 in a disposable copy).");
 
 const APP = "src/app";
-// Pro Worker paths (keep in sync with PRO_PATH in cloudflare-worker.js).
-const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$)/, /^api\/pro(\/|$)/];
+// Pro Worker folders (keep in sync with PRO_PATH in cloudflare-worker.js).
+const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$)/];
+// Aux Worker folders and files (keep in sync with AUX_PATH in cloudflare-worker.js).
+const AUX_DIRS = [/^api\/pro(\/|$)/];
+const SOCIAL_IMAGE = /(^|\/)(opengraph-image|twitter-image)\.(tsx?|jsx?)$/;
+const AUX_FILES = [SOCIAL_IMAGE, /^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/];
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
 
+// The metadata exports of a social image file, as literals: the stub must not import the card helpers (they import next/og).
+function socialImageStub(source, file) {
+  const literals = { OG_TAMANO: "{ width: 1200, height: 630 }", OG_TIPO: '"image/png"' };
+  const out = [`// Stub written by scripts/cloudflare/select-worker-routes.mjs (main build): the aux Worker draws this image.`];
+  if (/generateImageMetadata/.test(source)) throw new Error(`${file}: generateImageMetadata is not supported by the stub.`);
+  for (const name of ["size", "contentType", "alt", "revalidate"]) {
+    const m = source.match(new RegExp(`export const ${name}\\s*=\\s*([^;]+);`));
+    if (!m) continue;
+    const value = m[1].trim();
+    if (literals[value]) out.push(`export const ${name} = ${literals[value]};`);
+    else if (/^(\{[\s\w:,]*\}|"[^"]*"|'[^']*'|\d+)$/.test(value)) out.push(`export const ${name} = ${value};`);
+    else throw new Error(`${file}: cannot copy "export const ${name} = ${value}" into the stub; make it a literal.`);
+  }
+  out.push(`export default function Image() { return new Response(null, { status: 404 }); }`, "");
+  return out.join("\n");
+}
+
 const removed = [];
+const stubbed = [];
 function walk(dir) {
   for (const name of readdirSync(dir)) {
     const full = join(dir, name);
     const rel = relative(APP, full).split("\\").join("/");
     if (statSync(full).isDirectory()) {
-      if (mode === "main" && PRO.some((re) => re.test(rel + "/"))) { rmSync(full, { recursive: true }); removed.push(rel + "/"); continue; }
+      const pro = PRO.some((re) => re.test(rel + "/"));
+      const aux = AUX_DIRS.some((re) => re.test(rel + "/"));
+      if ((mode === "main" && (pro || aux)) || (mode === "pro" && aux) || (mode === "aux" && pro)) {
+        rmSync(full, { recursive: true }); removed.push(rel + "/"); continue;
+      }
       walk(full);
       continue;
     }
+    if (!ROUTE_FILE.test(name)) continue;
+    const auxFile = AUX_FILES.some((re) => re.test(rel));
+    if (mode === "main" && auxFile) {
+      if (SOCIAL_IMAGE.test(rel)) { writeFileSync(full, socialImageStub(readFileSync(full, "utf8"), rel)); stubbed.push(rel); }
+      else { rmSync(full); removed.push(rel); }
+    }
     // Mi panel itself is dashboard/profesional/mi-panel.tsx (not a route file): /dashboard/pro draws it in the browser only.
-    if (mode === "pro" && ROUTE_FILE.test(name) && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
+    if (mode === "pro" && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
+    if (mode === "aux" && !auxFile && !AUX_DIRS.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
   }
 }
 walk(APP);
-// Route folders named like files (favicon.ico/route.ts) are covered by the route-file rule above.
-if (mode === "pro" && existsSync(join(APP, "favicon.ico"))) { /* keeps its route only if listed above */ }
-console.log(`select-worker-routes ${mode}: removed ${removed.length} route entries`);
-for (const r of removed.slice(0, 20)) console.log("  -", r);
-if (removed.length > 20) console.log(`  … and ${removed.length - 20} more`);
+console.log(`select-worker-routes ${mode}: removed ${removed.length} route entries, stubbed ${stubbed.length} social images`);
+for (const r of [...removed, ...stubbed.map((s) => s + " (stub)")].slice(0, 30)) console.log("  -", r);
+if (removed.length + stubbed.length > 30) console.log(`  … and ${removed.length + stubbed.length - 30} more`);

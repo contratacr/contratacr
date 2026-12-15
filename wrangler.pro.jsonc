@@ -1,6 +1,7 @@
-// Pro Worker, TEST ONLY (docs/infra/pro-worker-split.md). Same bindings and vars as wrangler.jsonc except: its own name and
-// entry, no cron triggers (the main Worker runs them), and no public URL: the main Worker forwards the Pro paths to it
-// through a service binding (PRO_WORKER), so it needs no zone routes. Production does not use this file.
+// Pro Worker (docs/infra/pro-worker-split.md; production: docs/infra/prod-worker-split.md). Same bindings and vars as
+// wrangler.jsonc except: its own name and entry, no cron triggers (the main Worker runs them), and no public URL: the main
+// Worker forwards the Pro paths to it through a service binding (PRO_WORKER), so it needs no zone routes. The name below is
+// the test one; the production deploy (main branch only) passes --name contratacr-pro.
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "contratacr-pro-preview",

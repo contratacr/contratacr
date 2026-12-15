@@ -1,14 +1,26 @@
 {
   "test": {
-    "gzipKiB": 7700,
-    "note": "2026-11-29: 12406 KiB before; 10898 after step 0; 7383 measured for the main Worker after the Pro split (docs/infra/pro-worker-split.md). Lower it as the bundle shrinks."
+    "gzipKiB": 7200,
+    "note": "2026-12-14: same as production since the aux Worker (docs/infra/prod-worker-split.md); 6.4 MB measured for the main Worker. Before: 7700 (7584 measured)."
   },
   "test-pro": {
     "gzipKiB": 6900,
-    "note": "2026-11-29: 6593 KiB measured for the Pro Worker (contratacr-pro-preview)."
+    "note": "2026-12-14: 5.1 MB measured for the Pro Worker (contratacr-pro-preview) once /api/pro moved to the aux Worker. Before: 6826."
+  },
+  "test-aux": {
+    "gzipKiB": 4800,
+    "note": "2026-12-14: aux Worker (contratacr-aux-preview): /api/pro, social images, server PDFs; 4.4 MB measured."
   },
   "production": {
     "gzipKiB": 7200,
-    "note": "2026-11-29: 6850 KiB measured on main."
+    "note": "2026-12-14: split main Worker (contratacr), 6424 KiB measured by the production dry run (docs/infra/prod-worker-split.md). Unsplit main was 6855 on 2026-12-14."
+  },
+  "production-pro": {
+    "gzipKiB": 6900,
+    "note": "2026-12-14: Pro Worker (contratacr-pro), 5103 KiB measured by the production dry run."
+  },
+  "production-aux": {
+    "gzipKiB": 4800,
+    "note": "2026-12-14: aux Worker (contratacr-aux), 4381 KiB measured by the production dry run."
   }
 }
