@@ -4,6 +4,7 @@ import {placeCardExtras} from '@/lib/directory/card-extras';
 import {parseSectionParams,type DirectorySearchResult,type PlaceSearchItem} from '@/lib/directory/search-schemas';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
+import {getTranslations} from 'next-intl/server';
 
 /**
  * Businesses mixed into the professionals' list of a SERVICE category (owner 2026-11-22 / 2026-12-03): same cards and
@@ -72,7 +73,7 @@ export async function loadZoneBusinessMix(sections:readonly string[],locale:stri
   for(let r=0;r<3;r++)for(const list of pages){const it=list[r];if(it&&items.length<SHOWN*2)items.push(it);}
   if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
-  return {section:'zona',label:locale==='en'?'Businesses':'Negocios',href:'',total:items.length,items,extras};
+  return {section:'zona',label:(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel'),href:'',total:items.length,items,extras};
  })().catch(()=>null);
  return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),5000))]);
 }

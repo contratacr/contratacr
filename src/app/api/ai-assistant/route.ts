@@ -1,6 +1,7 @@
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 import { assistantExternalTopics } from "@/lib/privacy/assistant-topics";
 import { NextResponse } from "next/server";
+import { getTranslations } from "next-intl/server";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { directorySectionFor, requestRefusalMessage } from "@/lib/data/accepts-requests";
@@ -1440,6 +1441,7 @@ function normalizePayload(
   locale: Locale,
   history: HistoryMessage[] = [],
   labels: Map<string, string> = new Map(),
+  openDirectoryLabel = "",
 ): AssistantPayload {
   if (payload.documented) return payload;
   const normalized = normalizeText(message);
@@ -1826,8 +1828,8 @@ function normalizePayload(
         serviceId: publishService.id,
         searchQuery: serviceLabel,
         href: `${prefijoDeIdioma(locale)}/${publishSection}`,
-        answer: requestRefusalMessage((serviceLabel ?? "").toLocaleLowerCase(locale === "en" ? "en" : "es"), locale),
-        ctaLabel: locale === "en" ? "Open the directory" : "Abrir el directorio",
+        answer: requestRefusalMessage((serviceLabel ?? "").toLocaleLowerCase(locale), locale),
+        ctaLabel: openDirectoryLabel,
       };
     }
     if (!publishPlace) {
@@ -2196,7 +2198,7 @@ export async function POST(req: Request) {
     const aiPayload = workersPayload;
     // Safety guidance is terminal: ordinary search-intent normalization must never
     // turn an emergency response back into a professional search.
-    const payload = safetyPayload ?? normalizePayload(aiPayload ?? documentedPayload, rawMessage, locale, history, catalog.labels);
+    const payload = safetyPayload ?? normalizePayload(aiPayload ?? documentedPayload, rawMessage, locale, history, catalog.labels, (await getTranslations({ locale, namespace: "aiAssistantApi" }))("openDirectory"));
     const documented = payload.documented === true;
     const needsGenericClarification = !documented && ambiguousGenericServiceRequest(rawMessage);
     const hasValidResolvedService = !needsGenericClarification && !!payload.serviceId && catalog.labels.has(payload.serviceId);
@@ -2382,11 +2384,11 @@ export async function POST(req: Request) {
     if (refusedSection) {
       const refusedLabel = getCategoryLabel(payload.serviceId as string, locale);
       return NextResponse.json({
-        answer: requestRefusalMessage(refusedLabel.toLocaleLowerCase(locale === "en" ? "en" : "es"), locale),
+        answer: requestRefusalMessage(refusedLabel.toLocaleLowerCase(locale), locale),
         action: "answer",
         serviceId: payload.serviceId ?? null,
         searchHref: `${prefijoDeIdioma(locale)}/${refusedSection}`,
-        ctaLabel: locale === "en" ? "Open the directory" : "Abrir el directorio",
+        ctaLabel: (await getTranslations({ locale, namespace: "aiAssistantApi" }))("openDirectory"),
         professionals: assistantProfessionals,
         suggestedService,
         selectedResultIndex: null,

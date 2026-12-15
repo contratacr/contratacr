@@ -616,21 +616,21 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const personFor = useCallback((item: Conversation) => user?.id === item.client_id
     ? {
       role: "professional" as const,
-      name: getProfessionalDisplayName(item.professionals?.profiles?.full_name || "", item.professionals?.business_name || undefined).primaryDesktop || (isEn ? "Professional" : "Profesional"),
+      name: getProfessionalDisplayName(item.professionals?.profiles?.full_name || "", item.professionals?.business_name || undefined).primaryDesktop || tChat("professional"),
       avatar: item.professionals?.profiles?.avatar_url,
       profileHref: item.professionals?.slug ? `/profesionales/${item.professionals.slug}` : null,
     }
     : {
       role: "client" as const,
-      name: formatPersonDisplayName(item.client_profile?.full_name || "") || (isEn ? "Client" : "Cliente"),
+      name: formatPersonDisplayName(item.client_profile?.full_name || "") || tChat("client"),
       avatar: item.client_profile?.avatar_url,
       profileHref: null,
-    }, [isEn, user?.id]);
+    }, [tChat, user?.id]);
   const contextFor = useCallback((item: Conversation) => {
     const type = item.context?.type ?? "profile";
     const labels = isEn ? { project: "Request", proposal: "Reply", profile: "Profile" } : { project: "Solicitud", proposal: "Respuesta", profile: "Perfil" };
-    return { type, label: labels[type], title: item.context?.title || item.subject || (isEn ? "General inquiry" : "Consulta general") };
-  }, [isEn]);
+    return { type, label: labels[type], title: item.context?.title || item.subject || tChat("generalInquiry") };
+  }, [tChat, isEn]);
   const contextSummaryFor = useCallback((item: Conversation) => {
     const context = contextFor(item);
     if (context.type === "profile") return context.title;
@@ -1452,13 +1452,13 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     <PanelEmptyState
       plano
       icon={MessageSquareMore}
-      title={isEn ? "We could not load your messages" : "No pudimos cargar sus mensajes"}
+      title={tChat("loadErrorTitle")}
       description={isEn
         ? "Check your connection and try again. Your conversations are safe."
         : "Revise su conexión y vuelva a intentarlo. Sus conversaciones están a salvo."}
       action={(
         <button type="button" onClick={() => window.location.reload()} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
-          {isEn ? "Try again" : "Reintentar"}
+          {tChat("retry")}
         </button>
       )}
     />
@@ -1509,7 +1509,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         {/* Lo mismo que el deslizado hacia la derecha, para quien no lo conoce. */}
         <button type="button" onClick={() => { const id = filaDeLaHoja.id; setHojaDeFila(null); void marcarLeida(id, hojaSinLeer); }} className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] font-bold text-[#162543] transition hover:bg-[#f2f8fb]">
           {hojaSinLeer ? <MessageSquareText className="h-5 w-5 text-[#009FD9]" /> : <IconoNoLeido className="text-[#009FD9]" anillo="ring-white" />}
-          {hojaSinLeer ? (isEn ? "Mark as read" : "Marcar como leído") : (isEn ? "Mark as unread" : "Marcar como no leído")}
+          {hojaSinLeer ? tChat("markAsRead") : tChat("markAsUnread")}
         </button>
         <button type="button" onClick={() => { const id = filaDeLaHoja.id; setHojaDeFila(null); void archivarFila(id, !showArchived); }} className="flex w-full items-center gap-3 px-5 py-3.5 text-left text-[15px] font-bold text-[#162543] transition hover:bg-[#f2f8fb]">
           {showArchived ? <ArchiveRestore className="h-5 w-5 text-[#009FD9]" /> : <Archive className="h-5 w-5 text-[#009FD9]" />}
@@ -1566,8 +1566,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     <PanelEmptyState
       plano
       icon={MessageSquareMore}
-      title={isEn ? "No conversations yet" : "No hay conversaciones todavía"}
-      description={isEn ? "Messages about profiles, requests, promotions and jobs are organized here." : "Aquí se organizan los mensajes sobre perfiles, solicitudes, promociones y empleos."}
+      title={tChat("emptyTitle")}
+      description={tChat("emptyDescription")}
       action={(
         <button type="button" onClick={() => updateArchiveView(true)} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
           {tChat("viewArchived")}
@@ -1593,7 +1593,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             </button>);
             if (item.id === DRAFT_CONVERSATION_ID) return <div key={item.id} className="ccr-fila-chat relative">{fila}<SeparadorDeChat /></div>;
             const desktopActions = [
-              { label: !!unread ? (isEn ? "Mark as read" : "Marcar como leído") : (isEn ? "Mark as unread" : "Marcar como no leído"), icon: <MessageSquareText className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void marcarLeida(item.id, !!unread); } },
+              { label: !!unread ? tChat("markAsRead") : tChat("markAsUnread"), icon: <MessageSquareText className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void marcarLeida(item.id, !!unread); } },
               { label: showArchived ? tChat("unarchive") : tChat("archive"), icon: showArchived ? <ArchiveRestore className="h-4 w-4 text-[#009FD9]" /> : <Archive className="h-4 w-4 text-[#009FD9]" />, onClick: () => { void archivarFila(item.id, !showArchived); } },
               ...(!showArchived ? [{ label: tChat("reportAndBlock"), icon: <Flag className="h-4 w-4" />, destructive: true, onClick: () => { setActiveId(item.id);setReportMessageId(null); setReportOpen(true); } }] : []),
               { label: tChat("delete"), icon: <Trash2 className="h-4 w-4" />, destructive: true, onClick: () => void preguntarYBorrarFila(item.id) },
@@ -1603,7 +1603,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <div className="ccr-desktop-conversation-row relative hidden lg:block [&>button]:pr-14" onContextMenu={(event) => { event.preventDefault(); event.currentTarget.querySelector<HTMLButtonElement>('[aria-haspopup="menu"]')?.click(); }}>
                   {fila}
                   <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                    <CardActionsMenu label={`${isEn ? "More" : "Más"}: ${person.name}`} placement="down" actions={desktopActions} triggerClassName="h-8 w-8 border-transparent hover:border-transparent hover:bg-[#e5f1f8]" menuClassName="min-w-[245px]" />
+                    <CardActionsMenu label={`${tChat("more")}: ${person.name}`} placement="down" actions={desktopActions} triggerClassName="h-8 w-8 border-transparent hover:border-transparent hover:bg-[#e5f1f8]" menuClassName="min-w-[245px]" />
                   </div>
                   <SeparadorDeChat />
                 </div>
@@ -1633,7 +1633,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   <button type="button" onClick={() => void marcarLeida(item.id, !!unread)} className="relative min-w-[88px] flex-1 shrink-0 bg-[#009FD9] text-white">
                     <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "right")}>
                       {unread ? <MessageSquareText className="h-5 w-5" /> : <IconoNoLeido />}
-                      <span className="text-[11px] font-extrabold">{unread ? (isEn ? "Read" : "Leído") : (isEn ? "Unread" : "No leído")}</span>
+                      <span className="text-[11px] font-extrabold">{unread ? tChat("read") : tChat("unread")}</span>
                     </span>
                   </button>
                 )}
@@ -1643,7 +1643,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                         vive solo dentro de la hoja, con su doble confirmación. */}
                     <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
                       <MoreHorizontal className="h-5 w-5" />
-                      <span className="text-[11px] font-extrabold">{isEn ? "More" : "Más"}</span>
+                      <span className="text-[11px] font-extrabold">{tChat("more")}</span>
                     </button>
                     <button type="button" onClick={() => void archivarFila(item.id, false)} className="relative flex-1 shrink-0 bg-[#009FD9] text-white">
                       <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "left")}>
@@ -1658,7 +1658,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                         hoja de abajo que la pulsación larga. */}
                     <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
                       <MoreHorizontal className="h-5 w-5" />
-                      <span className="text-[11px] font-extrabold">{isEn ? "More" : "Más"}</span>
+                      <span className="text-[11px] font-extrabold">{tChat("more")}</span>
                     </button>
                     <button type="button" onClick={() => void archivarFila(item.id, true)} className="relative flex-1 shrink-0 bg-[#009FD9] text-white">
                       <span className="absolute top-1/2 flex w-16 -translate-y-1/2 flex-col items-center gap-1" style={iconoDeAccion(completando, "left")}>
@@ -1678,7 +1678,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // Sin deslizar ni menú: archivar o bloquear no existen para estas.
   const filaDeNegocio = (h: PlaceInboxThread) => {
     const comoDueno = h.side === "business";
-    const nombre = comoDueno ? (h.customerName ?? (isEn ? "Customer" : "Cliente")) : h.placeName;
+    const nombre = comoDueno ? (h.customerName ?? tChat("customer")) : h.placeName;
     const tipo = h.kind === "quote" ? (isEn ? "Quote request" : "Solicitud de cotización") : h.kind === "review" ? (isEn ? "About a review" : "Sobre una reseña") : (isEn ? "Message" : "Mensaje");
     const sobre = comoDueno ? `${isEn ? "For" : "Para"} ${h.placeName} · ${tipo}` : `${isEn ? "Business" : "Negocio"} · ${tipo}`;
     return (
@@ -1692,7 +1692,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             <span className="mt-0.5 block break-words text-[11px] font-semibold text-[#52627a]">{sobre}{h.subject ? `: ${h.subject}` : ""}</span>
             <span className="mt-1 flex items-center gap-2">
               <span className="min-w-0 flex-1 break-words text-xs text-[#6b7a90]">{h.last ? `${h.last.sender === h.side ? `${tChat("you")}: ` : ""}${h.last.body}` : ""}</span>
-              {h.unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white"><span aria-hidden>1</span><span className="sr-only">{isEn ? "Unread" : "Sin leer"}</span></span>}
+              {h.unread && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1 text-[10px] font-bold text-white"><span aria-hidden>1</span><span className="sr-only">{tChat("unreadSr")}</span></span>}
             </span>
           </span>
         </button>
@@ -1757,8 +1757,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             <div className={cn("flex h-11 w-full items-center gap-3 rounded-[10px] border border-[#e5e7eb] bg-white px-4 transition-colors focus-within:ring-2 focus-within:ring-[#009FD9]/20", (showArchived || !nativeApp) && "mt-3")}>
               <Search className="h-5 w-5 shrink-0 text-[#162543]" />
               <div className="relative min-w-0 flex-1">
-                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={isEn ? "Search conversations" : "Buscar conversaciones"} className="h-11 w-full min-w-0 bg-transparent pr-9 text-[15px] font-semibold text-[#162543] outline-none placeholder:text-[#8f9aaa] lg:text-base lg:font-normal lg:text-gray-700 lg:placeholder:text-gray-400" />
-                {query && <button type="button" onClick={() => setQuery("")} aria-label={isEn ? "Clear search" : "Borrar búsqueda"} className="absolute right-0 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-[#8b96a5] hover:bg-[#edf3f7]"><X className="h-4 w-4" /></button>}
+                <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={tChat("searchPlaceholder")} className="h-11 w-full min-w-0 bg-transparent pr-9 text-[15px] font-semibold text-[#162543] outline-none placeholder:text-[#8f9aaa] lg:text-base lg:font-normal lg:text-gray-700 lg:placeholder:text-gray-400" />
+                {query && <button type="button" onClick={() => setQuery("")} aria-label={tChat("clearSearch")} className="absolute right-0 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full text-[#8b96a5] hover:bg-[#edf3f7]"><X className="h-4 w-4" /></button>}
               </div>
             </div>
           )}
@@ -1814,7 +1814,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
           {!vistaBloqueados && mezcla.map((fila) => fila.tipo === "negocio" ? filaDeNegocio(fila.hilo) : filaDeChat(fila.item))}
           {!vistaBloqueados && showArchived && !displayedConversations.length ? (
             <PanelEmptyState plano icon={Archive} title={tChat("archivedEmptyTitle")} description={tChat("archivedEmptyHint")} />
-          ) : !mezcla.length && <p className="p-6 text-center text-sm text-[#6b7a90]">{isEn ? "No matching conversations." : "No hay conversaciones que coincidan."}</p>}
+          ) : !mezcla.length && <p className="p-6 text-center text-sm text-[#6b7a90]">{tChat("noMatches")}</p>}
         </div>
       </aside>
 
@@ -1826,7 +1826,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             threadId={negocioAbierto}
             expectedActor={userId ?? undefined}
             onBack={cerrarNegocio}
-            backLabel={isEn ? "← Messages" : "← Mensajes"}
+            backLabel={tChat("backToMessages")}
             className="px-4 py-4 text-[#162543] sm:px-6"
             onRead={() => {
               setNegocios((lista) => (lista ?? negociosEnCache)?.map((h) => h.threadId === negocioAbierto ? { ...h, unread: false } : h) ?? lista);
@@ -2205,10 +2205,10 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         <div className="fixed inset-0 z-[1000] grid place-items-center bg-[#0f172a]/55 p-4" role="dialog" aria-modal="true" aria-labelledby="chat-report-title">
           <div className="w-full max-w-md rounded-3xl bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-start justify-between gap-3">
-              <div><h2 id="chat-report-title" className={CABECERA_TITULO}>{isEn ? "Report and block" : "Reportar y bloquear"}</h2><p className="mt-1 text-sm leading-5 text-[#64748b]">{isEn ? "The conversation is blocked immediately and ContrataCR receives the report for review within 24 hours." : "La conversación se bloquea inmediatamente y ContrataCR recibe el reporte para revisarlo en un máximo de 24 horas."}</p></div>
-              <button type="button" onClick={() => {setReportOpen(false);setReportMessageId(null);}} aria-label={isEn ? "Close" : "Cerrar"} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#64748b] hover:bg-[#f1f5f9]"><X className="h-5 w-5" /></button>
+              <div><h2 id="chat-report-title" className={CABECERA_TITULO}>{tChat("reportTitle")}</h2><p className="mt-1 text-sm leading-5 text-[#64748b]">{tChat("reportIntro")}</p></div>
+              <button type="button" onClick={() => {setReportOpen(false);setReportMessageId(null);}} aria-label={tChat("close")} className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[#64748b] hover:bg-[#f1f5f9]"><X className="h-5 w-5" /></button>
             </div>
-            <label className="mt-5 block text-sm font-bold text-[#334155]" htmlFor="chat-report-reason">{isEn ? "What happened?" : "¿Qué ocurrió?"}</label>
+            <label className="mt-5 block text-sm font-bold text-[#334155]" htmlFor="chat-report-reason">{tChat("reportReasonLabel")}</label>
             <textarea id="chat-report-reason" value={reportReason} onChange={(event) => setReportReason(event.target.value.slice(0, 1000))} rows={4} autoFocus className="mt-2 w-full resize-none rounded-2xl border border-[#d8e5ee] p-3 text-sm outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10" placeholder={isEn ? "Describe the abusive content or conduct" : "Describa el contenido o la conducta abusiva"} />
             <div className="mt-5 flex gap-3"><button type="button" onClick={() => {setReportOpen(false);setReportMessageId(null);}} className="flex-1 rounded-xl border border-[#d8e5ee] px-4 py-3 text-sm font-bold text-[#526277]">{isEn ? "Cancel" : "Cancelar"}</button><button type="button" disabled={reportBusy || reportReason.trim().length < 3} onClick={() => void reportAndBlockActive()} className="flex-1 rounded-xl bg-red-600 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{reportBusy ? (isEn ? "Sending..." : "Enviando...") : (isEn ? "Report and block" : "Reportar y bloquear")}</button></div>
           </div>

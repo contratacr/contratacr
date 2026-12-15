@@ -25,7 +25,7 @@ export function ModerationDecisions(){
   // Corto: se vuelve a preguntar con lo ya escrito, en vez de cerrar sin decir nada.
   let reason="",short=false;
   do{
-   const answer=await confirm({title:t("requestReview"),detail:short?(locale==="en"?"Write at least 15 characters.":"Escriba al menos 15 caracteres."):undefined,input:{label:t("appealPrompt"),defaultValue:reason},confirmLabel:locale==="en"?"Send":"Enviar"});
+   const answer=await confirm({title:t("requestReview"),detail:short?t("appealTooShort"):undefined,input:{label:t("appealPrompt"),defaultValue:reason},confirmLabel:t("send")});
    if(!answer.confirmed)return;
    reason=(answer.value??"").slice(0,1000);short=reason.length<15;
   }while(short);

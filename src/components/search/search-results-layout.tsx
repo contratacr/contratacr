@@ -3,6 +3,7 @@
 import { useSheetExit } from "@/lib/ui/sheet-exit";
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
+import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Loader2, LocateFixed } from "lucide-react";
 import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
@@ -203,6 +204,7 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
 export function SearchResultsLayout({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
+  const t = useTranslations("searchLayout");
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const filtersSheet = useSheetExit(showFilters);
   const sheetRef = useRef<HTMLDivElement | null>(null);
@@ -631,14 +633,12 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
             <div className="min-h-0 flex-1 overflow-y-auto">{drawerFilters ?? filters}</div>
             <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:px-5" data-filters-footer>
               {limpiar
-                ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{locale === "en" ? "Clear" : "Limpiar"}</Link>
-                : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{locale === "en" ? "Clear" : "Limpiar"}</span>}
+                ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</Link>
+                : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</span>}
               <button type="button" onClick={() => setShowFilters(false)} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
                 {resultsTotal == null
-                  ? (locale === "en" ? "Show results" : "Ver resultados")
-                  : locale === "en"
-                    ? `Show ${String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ",")} ${resultsTotal === 1 ? "result" : "results"}`
-                    : `Ver ${String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ".")} ${resultsTotal === 1 ? "resultado" : "resultados"}`}
+                  ? t("showResults")
+                  : t("showCount", { count: String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ({ en: "," } as Record<string, string>)[locale] ?? "."), unit: t(resultsTotal === 1 ? "resultOne" : "resultMany") })}
               </button>
             </div>
           </div>
@@ -763,7 +763,7 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
               className="flex h-8 touch-none items-start justify-center rounded-t-[20px] pt-2"
               role="button"
               tabIndex={0}
-              aria-label={locale === "en" ? "Resize results panel" : "Cambiar tamaño del panel de resultados"}
+              aria-label={t("resizePanel")}
             >
               <span className="h-1.5 w-10 rounded-full bg-[#d1d5db]" />
             </div>
@@ -777,7 +777,7 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
             {(quickFilters || countLabel) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
                 {countLabel && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{countLabel}</p>}
-                {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{locale === "en" ? "Clear" : "Limpiar"}</Link>}
+                {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
                 {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
@@ -815,15 +815,15 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
             {areaSearching && <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin text-[#009FD9]" aria-hidden />}
             <span className="break-words">
               {areaSearching
-                ? locale === "en" ? "Searching..." : "Buscando..."
-                : locale === "en" ? "Search this area" : "Buscar en esta zona"}
+                ? t("searching")
+                : t("searchArea")}
             </span>
           </button>
           <button
             type="button"
             data-locate-me
             onClick={() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}
-            aria-label={locale === "en" ? "Center on my location" : "Centrar en mi ubicación"}
+            aria-label={t("centerOnMe")}
             className="pointer-events-auto grid min-h-9 w-9 shrink-0 place-items-center self-stretch rounded-[5px] bg-white text-[#0a7cff] shadow-[0_1px_6px_rgba(15,23,42,0.22)]"
           >
             <LocateFixed className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />

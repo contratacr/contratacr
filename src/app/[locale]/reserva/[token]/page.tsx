@@ -25,7 +25,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
 export default async function ReservationRoute({params}:{params:Promise<{locale:string;token:string}>}){
  if(!DIR_ENABLED)notFound();
  const {locale,token}=await params,r=await load(token);if(!r)notFound();
- const title=locale==='en'?'My reservation':'Mi reserva';
+ const title=(await getTranslations({locale,namespace:'directoryRoutes'}))('reservationTitle');
  return <DirectoryShell section={{title:title}}><SectionHeaderTitle title={title} fallbackHref="/" tambienEnLaWeb/><main id="contenido" data-reservation-page className="mx-auto max-w-2xl px-4 py-8 text-[#162543] sm:py-12">
   <ReservationStatus token={token} locale={locale} initial={r}/>
  </main></DirectoryShell>;

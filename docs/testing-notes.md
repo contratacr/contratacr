@@ -2345,3 +2345,11 @@ Guía: `docs/testing/cuentas.md`. Script: `scripts/seed-cuentas-manuales.mjs` (s
 - [ ] Mi lugar (eventos y «Pedir»): con un solo negocio, volver a elegir el mismo negocio en la lista ya no vacía la lista de eventos; un evento ocultado por el equipo sigue visible para el dueño con su motivo.
 - [ ] Página de un negocio en computadora: la fila «Sitio web» de la tarjeta lateral abre el sitio en otra pestaña igual que antes (enlace marcado como contenido de usuario).
 - [ ] Citas: disponibilidad del día, horario semanal, días sin atención, reprogramar y proponer otra hora siguen con los selectores en español (día, mes, año, hora a. m./p. m.). No debe verse ningún campo extra: el campo de texto nuevo es invisible y solo sirve para lectores de pantalla y pruebas automáticas.
+## 2026-12-14 · Textos en línea movidos a los archivos de traducción
+Solo cambió dónde viven los textos; el español («usted») y el inglés deben verse idénticos a antes.
+- [ ] Buscador: en el panel de filtros del teléfono «Limpiar» y «Ver resultados» / «Ver N resultados» (inglés «Show N results»); en el mapa «Buscar en esta zona», «Buscando...» y «Centrar en mi ubicación».
+- [ ] Perfil público: botón de regreso («Volver a resultados», «Volver a mi panel»…), pestañas Promociones / Empleos / Fotos, «Secciones del perfil» y las etiquetas de imagen «Ver imagen de …».
+- [ ] Tarjeta de profesional: «caso(s) de éxito», «año(s) experiencia», «seguidor(es)» y «Consultar precio» en singular y plural, en español e inglés.
+- [ ] Mensajes (chat directo): «Marcar como leído / no leído», «Más», estado vacío, error de carga, buscador de conversaciones y el diálogo «Reportar y bloquear».
+- [ ] Mi panel: Fotos (portada del perfil) y Cotizaciones (aviso «Cotización sin terminar» con Descartar / Continuar).
+- [ ] Títulos de /inmuebles/i/…, /vehiculos/v/…, solicitud de un anuncio, /reserva/… y el rótulo «Negocios» de la búsqueda; en el asistente, el botón «Abrir el directorio». Moderación («Escriba al menos 15 caracteres.», «Enviar») e inicio con Apple.

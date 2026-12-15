@@ -154,12 +154,12 @@ function BasicQuotesSection({ proName, proSlug, proId, puedeCrear = true }: { pr
       {pendiente && !editor && puedeCrear && (
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-[#f5d58b] bg-[#fffbeb] px-4 py-3" data-testid="cotizacion-sin-terminar">
           <span className="min-w-0 flex-1">
-            <span className="block text-[14px] font-extrabold text-[#7a4b00]">{locale === "en" ? "Unfinished quote" : "Cotización sin terminar"}</span>
-            <span className="block break-words text-[13px] text-[#8a5a00]">{pendiente.datos.clientName?.trim() || pendiente.datos.title?.trim() || (locale === "en" ? "No client yet" : "Todavía sin cliente")}</span>
+            <span className="block text-[14px] font-extrabold text-[#7a4b00]">{t("pendingTitle")}</span>
+            <span className="block break-words text-[13px] text-[#8a5a00]">{pendiente.datos.clientName?.trim() || pendiente.datos.title?.trim() || t("pendingNoClient")}</span>
           </span>
           <span className="flex gap-2">
-            <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{locale === "en" ? "Discard" : "Descartar"}</button>
-            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{locale === "en" ? "Continue" : "Continuar"}</button>
+            <button type="button" onClick={descartarPendiente} className="min-h-10 rounded-full px-3 text-[13px] font-bold text-[#8a5a00] hover:bg-white">{t("pendingDiscard")}</button>
+            <button type="button" onClick={() => { setInicial(pendiente.datos); setEsCopia(true); setEditor(true); }} className="min-h-10 rounded-full bg-[#162543] px-4 text-[13px] font-bold text-white hover:bg-[#0f1b33]" data-testid="cotizacion-continuar">{t("pendingContinue")}</button>
           </span>
         </div>
       )}

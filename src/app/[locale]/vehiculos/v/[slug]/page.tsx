@@ -7,6 +7,7 @@ import {listingPhotoUrl} from '@/lib/directory/listing-photo-url';
 import {ListingClient} from '@/components/directory/listing-client';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
+import {getTranslations} from 'next-intl/server';
 
 // LOCAL PRO ONLY (V4, development only like /negocios): /vehiculos/v/<slug>-<code>. The code is authoritative; a stale
 // slug redirects to the canonical one. dir_listing_public only returns public data (no ids, plate, VIN, exact point).
@@ -33,6 +34,6 @@ export default async function VehicleListingRoute({params}:{params:Promise<{loca
  const {locale,slug}=await params,loaded=await load(slug);if(!loaded)notFound();
  const path=listingPath(loaded.listing,locale);if(!path.endsWith('/'+slug))permanentRedirect(path);
  // Financing declared by the dealer (dir_listing_public.financing, < 180 days); always shown with the fixed notice.
- const title=locale==='en'?'Vehicles':'Vehículos';
+ const title=(await getTranslations({locale,namespace:'directoryRoutes'}))('vehiclesTitle');
  return <DirectoryShell section={{title:title}}><SectionHeaderTitle title={title} fallbackHref="/vehiculos" tambienEnLaWeb/><ListingClient listing={loaded.listing} locale={locale} path={path} financing={loaded.financing}/></DirectoryShell>;
 }

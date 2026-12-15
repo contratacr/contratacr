@@ -121,23 +121,23 @@ function safeProfileReturnHref(value: string | null): string {
   return allowed ? sinPrefijoDeIdioma(href) : "/profesionales";
 }
 
-function profileReturnLabel(href: string, locale: string) {
+function profileReturnLabel(href: string, t: (key: string) => string) {
   const path = href.split(/[?#]/u)[0]?.replace(/^\/(?:es|en)(?=\/|[?#]|$)/u, "") || "/";
   const params = new URLSearchParams(href.includes("?") ? href.split("?")[1]?.split("#")[0] : "");
-  if (path.startsWith("/promociones")) return locale === "en" ? "Back to promotions" : "Volver a promociones";
-  if (path.startsWith("/empleos")) return locale === "en" ? "Back to jobs" : "Volver a empleos";
+  if (path.startsWith("/promociones")) return t("backToPromotions");
+  if (path.startsWith("/empleos")) return t("backToJobs");
   if (path.startsWith("/dashboard/profesional")) {
-    if (params.get("tab") === "saved") return locale === "en" ? "Back to favorites" : "Volver a favoritos";
-    return locale === "en" ? "Back to my dashboard" : "Volver a mi panel";
+    if (params.get("tab") === "saved") return t("backToFavorites");
+    return t("backToMyDashboard");
   }
   if (path.startsWith("/dashboard/cliente")) {
-    if (params.get("tab") === "connections") return locale === "en" ? "Back to connections" : "Volver a conexiones";
-    if (params.get("tab") === "saved") return locale === "en" ? "Back to favorites" : "Volver a favoritos";
-    return locale === "en" ? "Back to my dashboard" : "Volver a mi panel";
+    if (params.get("tab") === "connections") return t("backToConnections");
+    if (params.get("tab") === "saved") return t("backToFavorites");
+    return t("backToMyDashboard");
   }
-  if (path.startsWith("/mensajes")) return locale === "en" ? "Back to messages" : "Volver a mensajes";
-  if (path === "/") return locale === "en" ? "Back to home" : "Volver al inicio";
-  return locale === "en" ? "Back to results" : "Volver a resultados";
+  if (path.startsWith("/mensajes")) return t("backToMessages");
+  if (path === "/") return t("backToHome");
+  return t("backToResults");
 }
 
 // El regreso calculado se guarda por ficha: al limpiar la dirección (?from= se
@@ -413,7 +413,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // El nombre no se pierde: es el h1 de la tarjeta, y está a un dedo de
   // distancia hacia arriba.
   // Notificaciones usa el rótulo compartido de las fichas (en messages/*.json).
-  const rotuloDeRegreso = assistantReturn ? tVolver("backToAssistant") : profileReturnHref === "/notificaciones" ? tVolver("backToNotifications") : profileReturnLabel(profileReturnHref, locale);
+  const rotuloDeRegreso = assistantReturn ? tVolver("backToAssistant") : profileReturnHref === "/notificaciones" ? tVolver("backToNotifications") : profileReturnLabel(profileReturnHref, tVolver);
   const tituloBarra = rotuloDeRegreso;
   // El «...» (guardar, compartir, reportar) solo tiene sentido con una ficha que mostrar.
   const hayFicha = !loading && !proNotFound && !!professional;
@@ -780,9 +780,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     ...(directoryOn && hasCasos ? [{ id: "casos" as Tab, label: t("tabs.casos") }] : []),
     { id: "resenas",        label: t("tabs.resenas") },
     // Directory on (owner 2026-12-10): the same tab name as a business page for the pictures.
-    ...(!directoryOn && hasCasos ? [{ id: "casos" as Tab, label: unaPagina ? (locale === "en" ? "Photos" : "Fotos") : t("tabs.casos") }] : []),
-    ...(publicOffers.length > 0 ? [{ id: "promociones" as Tab, label: locale === "en" ? "Promotions" : "Promociones" }] : []),
-    ...(EMPLEOS_VISIBLE && publicJobs.length > 0 ? [{ id: "empleos" as Tab, label: locale === "en" ? "Jobs" : "Empleos" }] : []),
+    ...(!directoryOn && hasCasos ? [{ id: "casos" as Tab, label: unaPagina ? t("tabPhotos") : t("tabs.casos") }] : []),
+    ...(publicOffers.length > 0 ? [{ id: "promociones" as Tab, label: t("tabPromotions") }] : []),
+    ...(EMPLEOS_VISIBLE && publicJobs.length > 0 ? [{ id: "empleos" as Tab, label: t("tabJobs") }] : []),
     // La formación vuelve a tener pestaña propia: solo aparece si hay algo que mostrar.
     ...(hasCerts ? [{ id: "certificaciones" as Tab, label: t("tabs.certificaciones") }] : []),
     { id: "sobre",          label: t("tabs.sobre") },
@@ -1218,8 +1218,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   <ImagePreviewDialog
                     src={professional.avatarUrl}
                     alt={professional.fullName}
-                    openLabel={locale === "en" ? "View profile photo" : "Ver foto de perfil"}
-                    closeLabel={locale === "en" ? "Close" : "Cerrar"}
+                    openLabel={t("openProfilePhoto")}
+                    closeLabel={t("close")}
                     className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", portada && "!hidden")}
                   >
                     {/* LA FOTO LA PINTA EL SERVIDOR, Y LAS INICIALES SON LAS DEL
@@ -1362,7 +1362,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               <div className={directoryOn || unaPagina ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
                 {unaPagina ? (
-                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={locale === "en" ? "Profile sections" : "Secciones del perfil"} />
+                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={t("profileSections")} />
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div data-profile-tabs="" className={directoryOn
@@ -1371,7 +1371,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   <FlechasDeCarril carril={carrilPestanasRef} />
                   <div
                     role="tablist"
-                    aria-label={locale === "en" ? "Profile sections" : "Secciones del perfil"}
+                    aria-label={t("profileSections")}
                     ref={carrilPestanasRef}
                     style={{ maskImage: mascaraPestanas, WebkitMaskImage: mascaraPestanas }}
                     data-ccr-degradado={mascaraPestanas ? "" : undefined}
@@ -1513,7 +1513,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               const priced = items.find((s) => s.priceAmount || s.price || (s as { priceType?: string }).priceType === "a_convenir");
                               const priceLabel = priced
                                 ? formatServicePrice(priced.priceAmount, priced.priceType, locale)
-                                  ?? (priced.price ? addTaxIncludedToPriceLabel(priced.price.replaceAll("/hora", locale === "en" ? " /hour" : " /hora").replaceAll("Precio a consultar", t("priceConsult")).replaceAll("Consultar precio", t("priceConsult"))) : t("priceConsult"))
+                                  ?? (priced.price ? addTaxIncludedToPriceLabel(priced.price.replaceAll("/hora", t("perHour")).replaceAll("Precio a consultar", t("priceConsult")).replaceAll("Consultar precio", t("priceConsult"))) : t("priceConsult"))
                                 : t("priceConsult");
                               const title = getCategoryLabel(cat, locale);
                               const description = rep?.description?.trim() ?? "";
@@ -1526,7 +1526,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                 professionalCredentialIssuer?: string;
                               } | undefined;
                               const credentialNumber = credential?.professionalCredentialNumber?.trim();
-                              const credentialLabel = credential?.professionalCredentialLabel?.trim() || (locale === "en" ? "Professional credential" : "Credencial profesional");
+                              const credentialLabel = credential?.professionalCredentialLabel?.trim() || t("professionalCredential");
                               const credentialIssuer = credential?.professionalCredentialIssuer?.trim();
                               const hasFullDescription = description.length > 150;
                               const priceParts = splitPricingLabel(priceLabel);
@@ -1552,8 +1552,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                       <ImagePreviewDialog
                                         src={serviceImageUrl}
                                         alt={title}
-                                        openLabel={locale === "en" ? `View image for ${title}` : `Ver imagen de ${title}`}
-                                        closeLabel={locale === "en" ? "Close" : "Cerrar"}
+                                        openLabel={t("viewImageFor", { title })}
+                                        closeLabel={t("close")}
                                         className="mt-3 block w-full !rounded-2xl"
                                         imageClassName="sm:max-w-[900px]"
                                       >
@@ -1573,8 +1573,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                     <ImagePreviewDialog
                                       src={serviceImageUrl}
                                       alt={title}
-                                      openLabel={locale === "en" ? `View image for ${title}` : `Ver imagen de ${title}`}
-                                      closeLabel={locale === "en" ? "Close" : "Cerrar"}
+                                      openLabel={t("viewImageFor", { title })}
+                                      closeLabel={t("close")}
                                       className="block w-full"
                                       imageClassName="sm:max-w-[900px]"
                                     >
@@ -1659,7 +1659,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     <section className={cn("space-y-5", unaPagina && "max-lg:space-y-4")}>
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543]">
-                          {locale === "en" ? "Promotions" : "Promociones"}
+                          {t("tabPromotions")}
                         </h2>
                         <p className="mt-1 text-sm text-[#68778d]">
                           {locale === "en"
@@ -1710,7 +1710,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     <section className={cn("space-y-5", unaPagina && "max-lg:space-y-4")}>
                       <div>
                         <h2 className="text-lg font-semibold text-[#162543]">
-                          {locale === "en" ? "Jobs" : "Empleos"}
+                          {t("tabJobs")}
                         </h2>
                         <p className="mt-1 text-sm text-[#68778d]">
                           {locale === "en"
@@ -1752,7 +1752,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   {montada("casos") && <div id="perfil-casos" data-profile-section="casos" hidden={!unaPagina && tabEfectiva !== "casos"} className={unaPagina ? "scroll-mt-36" : undefined}>{(
                     <div className={cn("flex flex-col gap-6", unaPagina && "max-lg:gap-4")}>
                       <div>
-                        <h2 className="text-lg font-semibold text-[#162543] mb-1">{unaPagina ? (locale === "en" ? "Photos" : "Fotos") : t("tabs.casos")}</h2>
+                        <h2 className="text-lg font-semibold text-[#162543] mb-1">{unaPagina ? t("tabPhotos") : t("tabs.casos")}</h2>
                         <p className="text-sm text-[#68778d]">{t("casosSubtitle", { name: nombreDeSaludo(professional.fullName) })}</p>
                       </div>
                       {hasCasos ? (

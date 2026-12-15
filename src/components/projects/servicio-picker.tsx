@@ -87,7 +87,7 @@ export function ServicioPicker({ value, onPick, onAdvance, error }: {
           )}
         />
         {query && (
-          <button type="button" onClick={() => setQuery("")} aria-label={locale === "en" ? "Clear search" : "Borrar búsqueda"} className="absolute right-2 grid h-9 w-9 place-items-center rounded-full text-[#68778d] hover:bg-[#f1f5f9]">
+          <button type="button" onClick={() => setQuery("")} aria-label={t("clearSearch")} className="absolute right-2 grid h-9 w-9 place-items-center rounded-full text-[#68778d] hover:bg-[#f1f5f9]">
             <X className="h-4 w-4" />
           </button>
         )}

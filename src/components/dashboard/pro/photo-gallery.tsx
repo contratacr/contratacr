@@ -91,7 +91,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
   const t = useTranslations("photoGallery");
   const tSub = useTranslations("proPanel.subtitles");
   const { dialogNode, showMessage, confirm } = useAppDialog();
-  const errorTitle = locale === "en" ? "Something went wrong" : "No se pudo completar la acción";
+  const errorTitle = t("errorTitle");
   const rich = { strong: (c: React.ReactNode) => <strong>{c}</strong> };
   const primary = professions[0];
   // The public profile only has a cover while the directory is on.
@@ -143,7 +143,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
     } catch {
       void showMessage({
         title: errorTitle,
-        description: locale === "en" ? "We couldn't save your success stories. Try again." : "No pudimos guardar sus casos de éxito. Intente de nuevo.",
+        description: t("saveCasesError"),
         tone: "danger",
       });
       return false;
@@ -396,16 +396,16 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
 
       {hasCover && allPhotos.length > 1 && (
         <section data-cover-picker className="rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm">
-          <h3 className="text-sm font-bold text-[#162543]">{locale === "en" ? "Profile cover" : "Portada del perfil"}</h3>
-          <p className="mt-1 text-[13px] text-[#68778d]">{locale === "en" ? "Tap the photo you want at the top of your profile on phones." : "Toque la foto que quiere arriba en su perfil en el teléfono."}</p>
+          <h3 className="text-sm font-bold text-[#162543]">{t("coverTitle")}</h3>
+          <p className="mt-1 text-[13px] text-[#68778d]">{t("coverHint")}</p>
           <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
             {allPhotos.map((url, i) => (
               <button key={url} type="button" onClick={() => makeCover(url)} disabled={saving || i === 0} aria-pressed={i === 0}
-                aria-label={i === 0 ? (locale === "en" ? "Current cover" : "Portada actual") : (locale === "en" ? `Use photo ${i + 1} as cover` : `Usar la foto ${i + 1} como portada`)}
+                aria-label={i === 0 ? t("coverCurrent") : t("coverUsePhoto", { n: i + 1 })}
                 className={`relative aspect-square overflow-hidden rounded-xl border-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9] ${i === 0 ? "border-[#009FD9]" : "border-[#e5e7eb]"}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={r2Thumb(url, 220)} alt="" loading="lazy" className="h-full w-full object-cover" />
-                {i === 0 && <span className="absolute inset-x-0 bottom-0 bg-[#162543]/85 py-0.5 text-center text-[11px] font-semibold text-white">{locale === "en" ? "Cover" : "Portada"}</span>}
+                {i === 0 && <span className="absolute inset-x-0 bottom-0 bg-[#162543]/85 py-0.5 text-center text-[11px] font-semibold text-white">{t("coverBadge")}</span>}
               </button>
             ))}
           </div>

@@ -3,7 +3,12 @@
     "listsTitle": "My lists",
     "reservationsTitle": "My reservations",
     "reservationTitle": "My reservation",
-    "reviewAuthorFallback": "ContrataCR user"
+    "reviewAuthorFallback": "ContrataCR user",
+    "propertiesTitle": "Properties",
+    "vehiclesTitle": "Vehicles",
+    "requestVehicleTitle": "Request about this vehicle",
+    "requestPropertyTitle": "Request about this property",
+    "businessesLabel": "Businesses"
   },
   "moderation": {
     "reportReview": "Report review",
@@ -14,7 +19,9 @@
     "appealPrompt": "Explain why this decision should be reviewed (15–1000 characters).",
     "appealError": "Could not request a review. Please contact support.",
     "requestReview": "Request a review",
-    "followSupport": "Contact support to follow up on this case."
+    "followSupport": "Contact support to follow up on this case.",
+    "appealTooShort": "Write at least 15 characters.",
+    "send": "Send"
   },
   "panelStatistics": {
     "viewProject": "View request",
@@ -379,7 +386,14 @@
     "email": "Contact by email",
     "priceConsult": "Ask price",
     "saveShort": "Save",
-    "seeSuccessStories": "See success stories"
+    "seeSuccessStories": "See success stories",
+    "successStory": "success story",
+    "successStories": "success stories",
+    "yearExperience": "year experience",
+    "yearsExperience": "years experience",
+    "follower": "follower",
+    "followers": "followers",
+    "priceOnRequest": "Price on request"
   },
   "locationPicker": {
     "searchPlaceholder": "Search your place's address… example: Escazú Centro",
@@ -755,7 +769,15 @@
       "moreCategories": "{count, plural, one {+# more service} other {+# more services}}"
     },
     "experienceYears": "{years, plural, one {# year} other {# years}} of experience",
-    "previewHeader": "Preview"
+    "previewHeader": "Preview",
+    "tabPhotos": "Photos",
+    "tabPromotions": "Promotions",
+    "tabJobs": "Jobs",
+    "openProfilePhoto": "View profile photo",
+    "profileSections": "Profile sections",
+    "perHour": " /hour",
+    "professionalCredential": "Professional credential",
+    "viewImageFor": "View image for {title}"
   },
   "auth": {
     "login": {
@@ -1671,7 +1693,14 @@
     "deleteCancel": "Cancel",
     "casePhotosRequired": "Add at least one photo of the success story.",
     "optional": "optional",
-    "caseTitleRequired": "Write what you did in this success story."
+    "caseTitleRequired": "Write what you did in this success story.",
+    "errorTitle": "Something went wrong",
+    "saveCasesError": "We couldn't save your success stories. Try again.",
+    "coverTitle": "Profile cover",
+    "coverHint": "Tap the photo you want at the top of your profile on phones.",
+    "coverCurrent": "Current cover",
+    "coverUsePhoto": "Use photo {n} as cover",
+    "coverBadge": "Cover"
   },
   "unsavedGuard": {
     "title": "You have unsaved changes",
@@ -2377,7 +2406,8 @@
     "filaDetalles": "Details",
     "sinZona": "Not specified",
     "sinDetalles": "No details",
-    "editarFila": "Edit"
+    "editarFila": "Edit",
+    "clearSearch": "Clear search"
   },
   "notifications": {
     "title": "Notifications",
@@ -3318,7 +3348,27 @@
     "you": "You",
     "originalMessage": "Original message",
     "photo": "Photo",
-    "file": "File"
+    "file": "File",
+    "unread": "Unread",
+    "markAsRead": "Mark as read",
+    "markAsUnread": "Mark as unread",
+    "loadErrorTitle": "We could not load your messages",
+    "retry": "Try again",
+    "emptyTitle": "No conversations yet",
+    "emptyDescription": "Messages about profiles, requests, promotions and jobs are organized here.",
+    "unreadSr": "Unread",
+    "searchPlaceholder": "Search conversations",
+    "clearSearch": "Clear search",
+    "noMatches": "No matching conversations.",
+    "backToMessages": "← Messages",
+    "reportTitle": "Report and block",
+    "reportIntro": "The conversation is blocked immediately and ContrataCR receives the report for review within 24 hours.",
+    "reportReasonLabel": "What happened?",
+    "close": "Close",
+    "customer": "Customer",
+    "client": "Client",
+    "professional": "Professional",
+    "generalInquiry": "General inquiry"
   },
   "bottomNav": {
     "tabHome": "Home",
@@ -3531,7 +3581,11 @@
     "proWholePriceError": "Use whole colones without dots or commas (for example, 1250).",
     "proWholePriceHint": "Prices use whole colones, without dots or commas. Catalog prices with decimals are rounded; review the line before creating the quote.",
     "proCatalogPriceRounded": "The catalog price was rounded to whole colones. Review the unit price.",
-    "proArchivedCustomer": "This customer is archived. Choose an active customer before creating the quote."
+    "proArchivedCustomer": "This customer is archived. Choose an active customer before creating the quote.",
+    "pendingTitle": "Unfinished quote",
+    "pendingNoClient": "No client yet",
+    "pendingDiscard": "Discard",
+    "pendingContinue": "Continue"
   },
   "menuFicha": {
     "more": "More options",
@@ -3626,7 +3680,12 @@
     "backToProjects": "Back to requests",
     "allProjects": "See all requests",
     "backToAssistant": "Back to assistant",
-    "backToNotifications": "Back to notifications"
+    "backToNotifications": "Back to notifications",
+    "backToMyDashboard": "Back to my dashboard",
+    "backToConnections": "Back to connections",
+    "backToMessages": "Back to messages",
+    "backToHome": "Back to home",
+    "backToResults": "Back to results"
   },
   "tableroBuscador": {
     "empleos": "Search jobs",
@@ -4332,5 +4391,19 @@
   },
   "proSplit": {
     "open": "Open in the Pro space"
+  },
+  "searchLayout": {
+    "clear": "Clear",
+    "showResults": "Show results",
+    "showCount": "Show {count} {unit}",
+    "resultOne": "result",
+    "resultMany": "results",
+    "resizePanel": "Resize results panel",
+    "searching": "Searching...",
+    "searchArea": "Search this area",
+    "centerOnMe": "Center on my location"
+  },
+  "aiAssistantApi": {
+    "openDirectory": "Open the directory"
   }
 }

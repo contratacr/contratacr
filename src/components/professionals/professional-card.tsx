@@ -219,7 +219,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       return (
         <Link href={casesHref} className={desktopMetricClass} aria-label={casesLabel}>
           <span className="font-semibold tabular-nums text-[#5f6f86]">{portfolioCount}</span>
-          <span>{portfolioCount === 1 ? (locale === "en" ? "success story" : "caso de éxito") : (locale === "en" ? "success stories" : "casos de éxito")}</span>
+          <span>{portfolioCount === 1 ? tCard("successStory") : tCard("successStories")}</span>
         </Link>
       );
     }
@@ -228,7 +228,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       return (
         <span className={desktopMetricClass}>
           <span className="font-semibold tabular-nums text-[#5f6f86]">{yearsExperience}</span>
-          <span>{yearsExperience === 1 ? (locale === "en" ? "year experience" : "año experiencia") : (locale === "en" ? "years experience" : "años experiencia")}</span>
+          <span>{yearsExperience === 1 ? tCard("yearExperience") : tCard("yearsExperience")}</span>
         </span>
       );
     }
@@ -237,7 +237,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       return (
         <span className={desktopMetricClass}>
           <span className="font-semibold tabular-nums text-[#5f6f86]">{followerCount}</span>
-          <span>{followerCount === 1 ? (locale === "en" ? "follower" : "seguidor") : (locale === "en" ? "followers" : "seguidores")}</span>
+          <span>{followerCount === 1 ? tCard("follower") : tCard("followers")}</span>
         </span>
       );
     }
@@ -275,7 +275,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       return (
         <span className={mobileMetricClass} data-testid="professional-card-mobile-experience">
           <span className="font-bold tabular-nums text-[#162543]">{yearsExperience}</span>
-          <span className="whitespace-nowrap">{yearsExperience === 1 ? (locale === "en" ? "year experience" : "año experiencia") : (locale === "en" ? "years experience" : "años experiencia")}</span>
+          <span className="whitespace-nowrap">{yearsExperience === 1 ? tCard("yearExperience") : tCard("yearsExperience")}</span>
         </span>
       );
     }
@@ -284,7 +284,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       return (
         <Link href={casesHref} className={mobileMetricClass} aria-label={casesLabel}>
           <span className="font-bold tabular-nums text-[#162543]">{portfolioCount}</span>
-          <span className="whitespace-nowrap">{portfolioCount === 1 ? (locale === "en" ? "success story" : "caso de éxito") : (locale === "en" ? "success stories" : "casos de éxito")}</span>
+          <span className="whitespace-nowrap">{portfolioCount === 1 ? tCard("successStory") : tCard("successStories")}</span>
         </Link>
       );
     }
@@ -293,7 +293,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
       return (
         <span className={mobileMetricClass}>
           <span className="font-bold tabular-nums text-[#162543]">{followerCount}</span>
-          <span className="whitespace-nowrap">{followerCount === 1 ? (locale === "en" ? "follower" : "seguidor") : (locale === "en" ? "followers" : "seguidores")}</span>
+          <span className="whitespace-nowrap">{followerCount === 1 ? tCard("follower") : tCard("followers")}</span>
         </span>
       );
     }
@@ -312,7 +312,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
   })();
   const mobilePriceText = priceLabel
     ? mobileIsPriceOnRequest
-      ? (locale === "en" ? "Price on request" : "Consultar precio")
+      ? tCard("priceOnRequest")
       : priceLabel
     : "";
   // Computers: the price is a meta line under the location (owner 2026-12-12), not a box floating beside the name.
