@@ -15,6 +15,7 @@ import { WhyContratacr } from "@/components/landing/why-contratacr";
 import { FindByZone } from "@/components/landing/find-by-zone";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
+import { NieveNavidena } from "@/components/landing/nieve-navidena";
 import { getZoneCoverage } from "@/lib/queries/professionals";
 import { CheckCircle2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
@@ -120,6 +121,7 @@ export default async function HomePage({
   return (
     <div className="min-h-screen flex flex-col bg-white">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: DATOS_ESTRUCTURADOS(locale) }} />
+      <NieveNavidena />
       <LandingNavbar />
       {/* Computers: room for the fixed navbar (the groups live in its «Categorías ▾» menu since 2026-12-11). */}
       <div className="hidden h-16 lg:block" aria-hidden />

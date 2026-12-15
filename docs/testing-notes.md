@@ -2368,3 +2368,12 @@ Detalle y lista del día de la promoción: `docs/infra/prod-worker-split.md`. Pr
 - [ ] «Administrar mi negocio»: agenda, clientes, facturas y archivos cargan y guardan. Todo `/api/pro` lo responde ahora el Worker aux.
 - [ ] Mi panel, portada y búsqueda: sin cambios visibles.
 - Interno: el trabajo de CI «Production split dry run (no deploy)» debe quedar en verde en cada push a test.
+
+Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
+- [ ] En temporada, el logo completo (cabecera, menú, pie) lleva un gorro navideño sobre la parte superior del símbolo (no sobre el nombre); al abrir la página cae y rebota y después se mece suave. Con "reducir movimiento" activado aparece ya quieto. Donde solo se muestra el símbolo también lleva el gorro. Fuera de temporada (7 ene en adelante) no se ve gorro y el logo queda exactamente como antes; el espacio entre símbolo y nombre no cambia.
+- [ ] Solo en la portada: caen copos de nieve con forma de cristal (tamaños y velocidades distintos, algunos desenfocados) unos 10 segundos, se desvanece y no vuelve en esa visita (se guarda en la sesión). No tapa botones ni textos (no recibe clics), no retrasa la primera pintura (arranca cuando la página está lista) y no aparece con "reducir movimiento" ni fuera de temporada.
+- [ ] Ninguna otra pantalla tiene nieve.
+- [ ] Íconos de tienda con gorro (solo preparados, NO publicados): `marca/navidad/AppIcon-navidad-1024.png` (App Store) y `marca/navidad/play-store-icon-navidad-512.png` (Google Play), gorro quieto sobre la R. Salir a tienda requiere una versión nueva con OK de Isaac y registro en `docs/mobile-release-history.md`; después del 6 de enero habría que volver al ícono normal con otra versión.
+- [ ] Pantalla de carga de la app móvil: en temporada el logo de la carga inicial web (prepaint) lleva el mismo gorro sobre la R del símbolo. El splash nativo (imagen) con gorro está preparado, sin publicar, en `marca/navidad/splash/` (iOS 2732 y 26 imágenes Android); requiere versión nueva de tienda con OK de Isaac.
+
+- Navidad (1 dic–6 ene): gorro sobre el símbolo y guirnalda de 20 luces sobre «ContrataCR» en cabecera, menú, footer, móvil y pantalla de carga de la app (prepaint). Luces titilan alternadas; con reducir movimiento quedan quietas. Fuera de temporada no se ve nada. Verificar que no cambie el wordmark ni su separación.
