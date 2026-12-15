@@ -28,9 +28,19 @@ export function defineCargaInmediataTests() {
     const photo = await hero.locator("img").first().evaluate((img: HTMLImageElement) => ({ complete: img.complete, width: img.naturalWidth, src: img.currentSrc }));
     expect(photo.complete && photo.width > 1, `hero photo decoded without JS: ${JSON.stringify(photo)}`).toBe(true);
     expect(new URL(photo.src).pathname, "hero photo is self-hosted").toMatch(/^\/hero\//);
-    const title = hero.locator("[data-titular-portada]").filter({ visible: true }).first();
+    // Directory on (owner 2026-12-15): no visible headline, only the photo and the search; the H1 stays, screen-reader only,
+    // and what paints first over the photo is the search hint with its first word. Directory off: production's headline.
+    if (directorio) {
+      await expect(hero.locator("[data-titular-portada]"), "no visible headline on the photo").toHaveCount(0);
+      const h1 = hero.locator("h1");
+      await expect(h1).toHaveCount(1);
+      await expect(h1).toHaveText(/\S/);
+      const box = await h1.evaluate((el) => { const r = el.getBoundingClientRect(); return { w: r.width, h: r.height }; });
+      expect(box.w <= 1 && box.h <= 1, `H1 is screen-reader only: ${JSON.stringify(box)}`).toBe(true);
+    }
+    const title = hero.locator(directorio ? "[data-hero-slide-word]" : "[data-titular-portada]").filter({ visible: true }).first();
     await expect(title).toBeVisible();
-    // No entry animation on the first headline: fully opaque from the first paint.
+    // No entry animation on the first headline (or first search word): fully opaque from the first paint.
     const opacity = await title.evaluate((el) => { let o = 1; for (let e: Element | null = el; e; e = e.parentElement) o *= Number(getComputedStyle(e).opacity); return o; });
     expect(opacity).toBeGreaterThan(0.99);
     // Directory on (owner 2026-12-09): the hero rotates business and service slides, the first one in the first HTML.
@@ -60,7 +70,7 @@ export function defineCargaInmediataTests() {
     } else {
       expect(slides, "directory slide photo downloaded on the home").toEqual([]);
     }
-    expect(m.heroTitleFirstOpacity, "headline drawn opaque at its first frame").toBeGreaterThan(0.99);
+    expect(m.heroTitleFirstOpacity, "headline (directory on: first search word) drawn opaque at its first frame").toBeGreaterThan(0.99);
     expect(m.heroImageReadyAt, `hero photo decoded within ${HERO_IMAGE_BUDGET_MS} ms of the first byte`).not.toBeNull();
     expect(m.heroImageReadyAt!).toBeLessThan(HERO_IMAGE_BUDGET_MS);
     expect(new URL(m.heroImageSrc!).pathname).toMatch(/^\/hero\//);

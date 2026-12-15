@@ -216,10 +216,14 @@ export function HeroSlideTimer({ rotation }: { rotation: Rotation }) {
 
 /**
  * Animated hint inside the empty search field (owner 2026-12-14, like Airbnb or Uber Eats): «Busque electricistas», with the
- * word following the photo and sliding up softly. The photo carries no text. «Busque» stays; every phrase sits in the same
- * grid cell, so nothing moves; every phrase fits one line at 320 px (it would wrap, never cut, on anything narrower).
- * Decorative (aria-hidden): the input keeps its own stable label. The first phrase is in the server HTML. While the field
- * has focus a static hint replaces it; with text in the field the caller does not render it.
+ * word following the photo. «Busque» is static; only the word moves, as a vertical ticker (owner 2026-12-15): the current
+ * word slides up and fades out while the next one rises from below into place, 400 ms ease-out, transform and opacity only.
+ * Every word sits in the same grid cell of a clipped slot (overflow hidden), so nothing reflows and no word shows outside
+ * it. The slot is as wide as the longest word, and «Busque» + the longest word fits one line at 320 px (it would wrap,
+ * never cut, on anything narrower). Words that are neither entering nor leaving wait below with no transition.
+ * prefers-reduced-motion: instant swap. Decorative (aria-hidden): the input keeps its own stable label. The first word is
+ * in the server HTML. While the field has focus a static hint replaces it; with text in the field the caller does not
+ * render it.
  */
 export function HeroSlidePlaceholder({ slides, rotation, prefix, focused, focusedText, className }: {
   slides: readonly HeroSlide[]; rotation: Rotation; prefix: string; focused: boolean; focusedText: string; className?: string;
@@ -227,16 +231,22 @@ export function HeroSlidePlaceholder({ slides, rotation, prefix, focused, focuse
   const { current, previous } = rotation;
   if (focused) return <span aria-hidden className={cn("flex items-center", className)}><span className="min-w-0 break-words leading-tight">{focusedText}</span></span>;
   return (
-    <span aria-hidden data-hero-slide-placeholder="" className={cn("grid items-center", className)}>
-      {slides.map((s, i) => (
-        // Only the current phrase shows «Busque» (stacked copies would look bold); the words cross-fade, the new one rising
-        // from below and the old one leaving upwards. Reduced motion: an instant change.
-        <span key={s.key} data-hero-slide-word={i === current ? s.key : undefined} className="col-start-1 row-start-1 min-w-0 self-center break-words leading-tight">
-          <span className={i === current ? undefined : "invisible"}>{prefix} </span>
-          <span className={cn("inline-block transition-[opacity,transform] duration-[400ms] ease-out motion-reduce:transform-none motion-reduce:transition-none",
-            i === current ? "translate-y-0 opacity-100" : i === previous ? "-translate-y-2 opacity-0" : "translate-y-2 opacity-0")}>{s.title}</span>
+    <span aria-hidden data-hero-slide-placeholder="" className={cn("flex items-center", className)}>
+      <span className="min-w-0 break-words leading-tight">
+        {prefix}{" "}
+        <span className="inline-grid max-w-full overflow-hidden align-bottom">
+          {slides.map((s, i) => (
+            <span key={s.key} data-hero-slide-word={i === current ? s.key : undefined}
+              className={cn("col-start-1 row-start-1 min-w-0 break-words",
+                i === current || i === previous
+                  ? "transition-[opacity,translate] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[translate,opacity] motion-reduce:transition-none"
+                  : "invisible translate-y-full opacity-0",
+                i === current ? "translate-y-0 opacity-100" : i === previous ? "-translate-y-full opacity-0" : undefined)}>
+              {s.title}
+            </span>
+          ))}
         </span>
-      ))}
+      </span>
     </span>
   );
 }

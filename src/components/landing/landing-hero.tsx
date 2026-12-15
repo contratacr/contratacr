@@ -781,7 +781,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   }
 
   return (
-    <section ref={sectionRef} className="ccr-hero-foto relative isolate flex min-h-[440px] items-end overflow-hidden sm:min-h-[480px] sm:items-center lg:min-h-[640px] lg:items-end">
+    <section ref={sectionRef} className={cn("ccr-hero-foto relative isolate flex min-h-[440px] overflow-hidden sm:min-h-[480px] lg:min-h-[640px]", conSlides ? "items-center" : "items-end sm:items-center lg:items-end")}>
       {/* Medidas de Angi en el teléfono: foto de ~373 px de alto, panel abajo
           con 35 px de margen inferior y 24 a los lados, negro al 32 %. En
           computadora, centrado. */}
@@ -791,7 +791,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* Directory on (owner 2026-12-09, «demasiado texto»): no box; a soft bottom shade keeps the headline and search readable. */}
       {conSlides && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[62%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />}
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
-      <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0", conSlides && "pointer-events-none")}>
+      <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-6 lg:max-w-none lg:px-[10%]", conSlides ? "pointer-events-none py-10 lg:py-12" : "pb-6 pt-40 sm:py-10 lg:pb-9 lg:pt-0")}>
       {/* The clock of the slides (invisible); the changing word lives in the search field, the photo carries no text. */}
       {conSlides && <HeroSlideTimer rotation={rotacion} />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
@@ -801,11 +801,9 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       <div className={cn("relative mx-auto max-w-3xl text-center lg:mx-0 lg:text-left", !conSlides && "pb-3.5 sm:pb-7")}>
         <div>
         {conSlides ? (
-          // Directory on: a static headline over the search (owner 2026-12-14); the slide's word changes inside the search
-          // field (HeroSlidePlaceholder), never on the photo. Wraps instead of cutting on narrow phones.
-          <h1 className="mb-4 break-words text-[clamp(1.6rem,7vw,2.75rem)] font-extrabold leading-[1.12] tracking-tight text-white drop-shadow-[0_2px_12px_rgba(0,0,0,0.45)]" data-titular-portada="">
-            {t("titularDirectorio")}
-          </h1>
+          // Directory on: no visible headline (owner 2026-12-15, only the photo and the search, centred); the H1 stays for
+          // SEO and screen readers. The slide's word changes inside the search field (HeroSlidePlaceholder).
+          <h1 className="sr-only" data-hero-titulo-oculto="">{t("titularDirectorio")}</h1>
         ) : (
         <h1
           className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"

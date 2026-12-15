@@ -88,7 +88,8 @@ export async function installInstantLoadMonitor(page: Page) {
     const start = performance.now();
     const frame = () => {
       const now = performance.now() - start;
-      const title = [...document.querySelectorAll("[data-titular-portada]")].find((e) => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== "none");
+      // Directory on (owner 2026-12-15) the home has no visible headline: the first search word is what paints over the photo.
+      const title = [...document.querySelectorAll("[data-titular-portada], [data-hero-slide-word]")].find((e) => e.getBoundingClientRect().height > 0 && getComputedStyle(e).display !== "none");
       if (title && m.heroTitleFirstOpacity === null) { m.heroTitleFirstOpacity = shown(title); m.heroTitleFirstAt = now; }
       const hero = [...document.querySelectorAll<HTMLImageElement>("[data-home-hero-slides] img, .ccr-hero-foto img")].find((img) => shown(img) > 0.5);
       if (hero && m.heroImageReadyAt === null && hero.complete && hero.naturalWidth > 1) {
