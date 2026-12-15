@@ -2359,3 +2359,4 @@ Solo cambió dónde viven los textos; el español («usted») y el inglés deben
 - [ ] Computadora: con un cliente nuevo a medio escribir, tocar «Administrar mi negocio» en el menú lateral pide confirmar antes de salir y, si elige seguir editando, el borrador queda igual.
 - [ ] En una cita dentro de Mi panel, «Abrir página del proyecto» abre la página del proyecto (/dashboard/pro/trabajo/…); antes no pasaba nada.
 - Interno: unas 70 pruebas de Pro se pusieron al día con los cambios ya decididos (títulos de Mi panel, «←» de un nivel, Administrar mi negocio, filas compactas en el teléfono, buscadores que solo aparecen con más de 7 opciones, «negocio» en lugar de «empresa»).
+- [ ] Tablero de solicitudes (lote 2): al mover una tarjeta con el teclado (flechas), el foco queda en la tarjeta movida en su nueva columna, también dentro de Mi panel.
