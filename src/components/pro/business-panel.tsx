@@ -13,7 +13,8 @@ import {ProRecordCard} from "./record-card";
 import {ProPhoneFilters} from "./pro-phone-filters";
 import {ProAddLabel,PRO_ADD_BUTTON,ProMoreOptions,ProQuickContact,useIsSmallPhone} from "./pro-phone-kit";
 import {ProSectionActions} from "./section-actions";
-import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath} from "@/lib/pro/navigation";
+import {navigatePro,pushProParams,replaceProParams,PRO_BEFORE_PATH_CHANGE,closeProStep,currentProPath,currentCanonicalProPath,proDashboardPath,proJobRoute,backPro,openProSection,pushProPath,proMayLeave} from "@/lib/pro/navigation";
+import {proJobRoutePath} from "@/lib/pro/job-route";
 import {AppointmentReschedule} from "./appointment-reschedule";
 import {WorkAcceptedEstimate} from "./work-accepted-estimate";
 import {JobWorkspace} from "./job-workspace";
@@ -1218,7 +1219,7 @@ export function BusinessPanel({
               <div className="flex flex-wrap gap-2">
               <Button variant="secondary" disabled={nestedBlocked} onClick={()=>navigate("pro_clients",{cliente:appointment.clientId})}>{tr("Ver cliente","View customer")}</Button>
               {/* Round 8: from Mi panel the job also opens as its own page in the Pro space. */}
-              {agenda&&!proSpace&&<Button variant="secondary" data-open-job-page disabled={nestedBlocked} onClick={()=>openProSection("pro_agenda",{cita:appointment.id},en)}>{tr("Abrir página del proyecto","Open job page")}</Button>}
+              {agenda&&!proSpace&&<Button variant="secondary" data-open-job-page disabled={nestedBlocked} onClick={()=>{/* Its own page (2026-12-14): openProSection only changed Mi panel's query and nothing opened. */const target=proJobRoutePath(en?"en":"es",new URLSearchParams({tab:"pro_agenda",cita:appointment.id}));if(target&&proMayLeave(target))window.location.assign(target);}}>{tr("Abrir página del proyecto","Open job page")}</Button>}
               {(appointment.quoteId || appointment.externalQuoteId) && (
                 <Button
                   variant="secondary"

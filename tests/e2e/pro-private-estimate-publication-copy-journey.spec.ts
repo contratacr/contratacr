@@ -2,6 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {publicationCopyFixture,cleanupPublicationCopy,copyBusiness,estimateRows,json} from './private-estimate-publication-copy-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 
 async function reloadActual(page:Page){
  const before=await page.evaluate(()=>performance.timeOrigin);
@@ -42,7 +43,7 @@ for(const language of ['es','en'] as const){
 
    // Produce a real newer editor draft, then retain those exact validated bytes as
    // an independent local fixture while the historical publication is opened.
-   await row.getByRole('button',{name:en?'Quote actions':'Acciones de cotización',exact:true}).click();
+   await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();
    await page.getByRole('menuitem',{name:en?'Edit draft':'Editar borrador',exact:true}).click();
    const form=page.locator('[data-private-estimate-form]'),title=form.getByLabel(en?'Service or title':'Servicio o título',{exact:true});
    await expect(title).toHaveValue('CURRENT_DRAFT_B');await title.fill('NEWER_LOCAL_B_UNSAVED');
@@ -56,7 +57,7 @@ for(const language of ['es','en'] as const){
    const shared=page.getByRole('dialog',{name:en?'Shared quote':'Cotización compartida',exact:true});
    const copy=page.locator('[data-estimate-publication-copy-action]');
    const recovery=page.locator('[data-estimate-publication-copy-recovery]');
-   const openSource=async()=>{await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();await expect(shared.locator(`[data-estimate-publication-document="${f.publication.publicationId}"]`)).toContainText('HISTORICAL_PUBLICATION_A');};
+   const openSource=async()=>{await (await rowButton(row,en?'Review shared version':'Revisar versión compartida')).click();await expect(shared.locator(`[data-estimate-publication-document="${f.publication.publicationId}"]`)).toContainText('HISTORICAL_PUBLICATION_A');};
    await openSource();
    const create=copy.getByRole('button',{name:en?'Create draft from this version':'Crear borrador de esta versión',exact:true});
    await expect(create).toBeEnabled();

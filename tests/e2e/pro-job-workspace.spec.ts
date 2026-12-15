@@ -5,7 +5,7 @@ import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {clientOperationRecoveryKey} from '../../src/lib/pro/client-operation-recovery';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openProGroupsScreen} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,onAppPageError,openProGroupsScreen,proOpenFromHome} from './helpers';
 import {stableSnapshotRows} from './stable-rows';
 
 for(const language of ['es','en'] as const)test(`Job workspace preserves context, edits and data across management panels [${language}]`,async({page,baseURL},info)=>{
@@ -48,16 +48,14 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await gotoOK(page,`/${language}/dashboard/${route}?tab=pro_tools`);
   const tools=page.locator('[data-pro-tools]');
   await expect(tools).toBeVisible({timeout:90000});
-  for(const label of en?['Customers and sales','Projects and work','Finances','My business']:['Clientes y ventas','Proyectos y trabajo','Finanzas','Mi negocio'])await expect(tools.getByRole('heading',{name:label,exact:true})).toBeVisible();
-  const businessNav=page.getByRole('navigation',{name:en?'Business navigation':'Navegación del negocio',exact:true});
+  // 2026-12-12: «Administrar mi negocio» lists the groups of Mi panel's menu (one button each; no per-group headings).
+  for(const [key,label] of en?[['sales','Customers and sales'],['work','Work'],['business','Business'],['marketing','Marketing']]:[['sales','Clientes y ventas'],['work','Trabajo'],['business','Negocio'],['marketing','Marketing']])await expect(tools.locator(`[data-pro-hub-group="${key}"]`).filter({hasText:label}).first()).toBeVisible();
   if((page.viewportSize()?.width??0)>=1024){
-   await expect(businessNav).toBeVisible();
-   // Round 2: in the independent space «Proveedores» opens the supplier directory of the company hub.
-   await businessNav.getByRole('button',{name:en?'Suppliers':'Proveedores',exact:true}).click();
-   if(new URL(page.url()).pathname.endsWith('/dashboard/pro')){await expect(page).toHaveURL(/tab=pro_company&empresa=proveedores/);await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible();}
-   else await expect(page).toHaveURL(/gastosVista=suppliers/);// the embedded panel has no company hub
-   /* 2026-12-12: no «Inicio de Pro»; the groups screen is Herramientas › «Administrar mi negocio». */await openProGroupsScreen(page);await expect(tools).toBeVisible();
-  }else await expect(businessNav).toBeHidden();
+   // «Proveedores» (Negocio) opens the supplier directory of the company hub inside Mi panel.
+   await proOpenFromHome(page,en?'Suppliers':'Proveedores',{en});
+   await expect(page).toHaveURL(/tab=pro_company/);await expect(page).toHaveURL(/empresa=proveedores/);await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible();
+   await openProGroupsScreen(page);await expect(tools).toBeVisible();
+  }
   await expectNoHorizontalOverflow(page);
   await page.screenshot({path:info.outputPath('tools-groups-'+language+'.png'),fullPage:false});
   if((page.viewportSize()?.width??0)>=1024){await page.setViewportSize({width:1024,height:1000});await expect(tools).toBeVisible();await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath('tools-groups-1024-'+language+'.png'),fullPage:false});await page.setViewportSize({width:1440,height:1000});}

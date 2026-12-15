@@ -48,7 +48,7 @@ test('Pro editions: owner chooses (CAS + idempotent), member reads only, Menú e
    await page.locator(en?'[data-place-claim-edition]':'[data-edition-choose]').click();
    await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_editions&edicion=restaurantes$/,{timeout:90000});
    const settings=page.locator('[data-edition-settings]');await expect(settings).toBeVisible({timeout:90000});
-   await expect(page.getByRole('heading',{level:1,name:en?'Pro edition':'Edición de Pro',exact:true})).toBeVisible();
+   await expect(proSpaceTitle(page)).toHaveText(en?'Pro edition':'Edición de Pro');
    await expect(settings).toContainText(en?'During the launch every feature':'Durante el lanzamiento todas');
    // Four launch editions; Bienes raíces is a fifth only where classified listings are ON (DIRECTORY_LISTINGS_ENABLED).
    await expect(settings.locator('[data-edition-option]')).toHaveCount(process.env.DIRECTORY_LISTINGS_ENABLED==='true'?5:4);
@@ -103,7 +103,7 @@ test('Equipo is a section of Mi panel (same document and chrome)',async({page,co
    await expect(page.getByRole('button',{name:en?'Back to Pro':'Volver a Pro',exact:true})).toHaveCount(0);
    // One way back (2026-11-26): a section shows «Volver» next to its title; «Volver a Mi panel» belongs to Inicio.
    await expect(page.locator('[data-pro-space-back], [data-independent-pro]')).toHaveCount(0);await expect(page.getByRole('button',{name:en?'Back to My panel':'Volver a Mi panel',exact:true})).toHaveCount(0);
-   if((page.viewportSize()?.width??0)>=1024)await expect(page.locator('[data-pro-hub-entry="team"]')).toHaveAttribute('aria-current','page');
+   if((page.viewportSize()?.width??0)>=1024)await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();// the side menu keeps «Administrar mi negocio» (no per-section entries any more)
    await shots(page,`team-${language}`);
    // The team page keeps working (invitation links) with the same chrome.
    await gotoOK(page,`${prefix}/dashboard/pro/equipo`);

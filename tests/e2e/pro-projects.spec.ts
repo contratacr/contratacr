@@ -4,7 +4,7 @@ import {createDisposableAccount,cleanupDisposableAccount,type DisposableAccount}
 import {regressionAdminClient} from './seed';
 import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,proSpaceTitle} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {ProjectsPage} from '../../src/lib/pro/projects';
 
@@ -59,7 +59,7 @@ for(const language of ['es','en'] as const)test(`Projects hub: derived status, c
   const runtime=collectPageErrors(page);
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_projects`);
   const hub=page.locator('[data-projects-workspace]');await expect(hub).toBeVisible({timeout:60000});
-  await expect(page.getByRole('heading',{level:1,name:en?'Projects':'Proyectos'})).toBeVisible();
+  await expect(proSpaceTitle(page)).toHaveText(en?'Projects':'Proyectos');
   const mobile=(page.viewportSize()?.width??1366)<1024,entry=(id:string)=>hub.locator(mobile?`[data-project-card="${id}"]`:`[data-project-row="${id}"]`);
   await expect(entry('p-progress')).toBeVisible();await expect(entry('p-done')).toHaveCount(0);await expect(entry('p-cancel')).toHaveCount(0);
   await expect(hub.locator('[data-projects-total]')).toHaveText(en?'23 projects in total':'23 proyectos en total');

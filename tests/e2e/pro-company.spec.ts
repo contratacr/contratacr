@@ -7,7 +7,7 @@ import {crTodayISO} from '../../src/lib/time-cr';
 import {proMoney} from '../../src/lib/pro/money';
 import {detectCsvDelimiter,parseCatalogCsv,previewCatalogImport} from '../../src/lib/pro/catalog-import';
 import {parseLeadImportCsv} from '../../src/lib/pro/lead-inboxes';
-import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,proGoToSection,proOpenFromHome} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,collectPageErrors,proGoToSection,proOpenFromHome,proSpaceTitle} from './helpers';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import type {CompanyVendor,CompanyVendorPage,CompanyVendorDetail} from '../../src/lib/pro/company-vendors';
 
@@ -49,7 +49,7 @@ async function openHub(page:Page,language:'es'|'en',view:string,extra:Record<str
 async function goView(page:Page,en:boolean,label:string,view:string){
  if(view==='contactos')await openHub(page,en?'en':'es',view);
  else await proGoToSection(page,'pro_company',label,{en});
- await expect(page.getByRole('heading',{level:1,name:label,exact:true}).filter({visible:true})).toHaveCount(1);
+ await expect(proSpaceTitle(page)).toHaveText(label);
  await expect(page.locator(`[data-company-hub="${view}"]`)).toBeVisible({timeout:45000});
 }
 
@@ -83,7 +83,7 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   if(desktop(page)&&(page.viewportSize()?.width??0)>=1024)await page.setViewportSize({width:1366,height:1000});
   await openHub(page,language,'proveedores');
   const hub=page.locator('[data-company-hub]');
-  await expect(page.getByRole('heading',{level:1,name:tr('Proveedores','Suppliers'),exact:true}).filter({visible:true})).toBeVisible();
+  await expect(proSpaceTitle(page)).toHaveText(tr('Proveedores','Suppliers'));
   await expect(hub.getByRole('heading',{level:2,name:tr('Proveedores y subcontratistas','Suppliers and subcontractors'),exact:true})).toBeVisible();
   await expect(page.locator('[data-company-vendors-empty]')).toContainText(tr('Todavía no tiene proveedores.','You have no suppliers yet.'));
   // The hub has no menu of its own: the Pro menu marks the view (desktop side menu).
@@ -271,13 +271,12 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await gotoOK(page,`/${language}/dashboard/pro?tab=pro_tools`);await proOpenFromHome(page,tr('Proveedores','Suppliers'),{en});await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible({timeout:45000});
   // An unknown section in the link falls back to Contacts (marked as current), never to an empty view.
   await openHub(page,language,'contactos',{empresa:'no-existe'});
-  await expect(page.getByRole('heading',{level:1,name:tr('Clientes','Customers'),exact:true}).filter({visible:true})).toBeVisible();
+  // The header title of an unknown view stays the section's («Negocio»); the view itself is Contacts.
+  await expect(page.locator('[data-company-hub="contactos"]')).toBeVisible();
   // Let the contacts list finish loading before leaving (WebKit reports fetches cut by navigation as page errors).
   await expect(page.getByText('Condominio Las Palmas · Condominios',{exact:false}).filter({visible:true})).toBeVisible({timeout:45000});
-  // The hub lives only in the independent Pro space, not in My panel.
-  await gotoOK(page,`/${language}/dashboard/profesional?tab=pro_tools`);await expect(page.locator('[data-pro-tools]').filter({visible:true})).toHaveCount(1,{timeout:45000});
-  await expect(page.locator('[data-pro-hub-entry="company"]')).toHaveCount(0);await page.waitForLoadState('networkidle').catch(()=>{});
-  await gotoOK(page,`/${language}/dashboard/profesional?tab=pro_company&empresa=proveedores`);await expect(page.locator('main').first()).toBeVisible({timeout:45000});await page.waitForLoadState('networkidle').catch(()=>{});await expect(page.locator('[data-company-hub]')).toHaveCount(0);
+  // Both addresses (/dashboard/pro and /dashboard/profesional) render the same hub inside Mi panel.
+  await gotoOK(page,`/${language}/dashboard/profesional?tab=pro_company&empresa=proveedores`);await expect(page.locator('[data-company-hub="proveedores"]')).toBeVisible({timeout:45000});
   expect(runtime()).toEqual([]);
  }finally{await other?.close();await anonymous?.close();await cleanupDisposableAccount(owner);await cleanupDisposableAccount(rival);await cleanupDisposableAccount(plain);}
 });

@@ -5,6 +5,7 @@ import {workFixture,cleanupWorkFixture,local,post,json,snapshot,state,oldDocumen
 import {estimateInput} from './pro-private-estimate-publications-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 async function reloadActual(page:Page){
  const timeOrigin=await page.evaluate(()=>performance.timeOrigin),accept=async(dialog:import('playwright/test').Dialog)=>{expect(dialog.type()).toBe('beforeunload');await dialog.accept();};
  page.once('dialog',accept);try{expect((await page.reload())?.status()).toBe(200);}finally{page.off('dialog',accept);}
@@ -32,7 +33,7 @@ for(const language of ['es','en'] as const){
    });
    await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
    const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);
-   await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
+   await (await rowButton(row,en?'Preview':'Vista previa')).click();
    const publications=page.locator('[data-estimate-publications]');
    await publications.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
    const share=publications.locator('[data-estimate-share-form]');
@@ -68,7 +69,7 @@ for(const language of ['es','en'] as const){
    expect(workBodies).toHaveLength(1);const exact=workBodies[0],command=JSON.parse(exact),journal='ccr:pro:private-estimate-work-write:v1:'+f.owner.id;
    expect(command).toMatchObject({publicationId:published.publicationId,target:{kind:'new',conversionActionId:null,leadRevision:null}});
    await reloadActual(page);
-   await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();
+   await (await rowButton(row,en?'Review shared version':'Revisar versión compartida')).click();
    await expect(page.locator('[data-private-estimate-publication-review]').locator(`[data-estimate-publication-document="${published.publicationId}"]`)).toBeVisible();
    await expect(recovery.getByRole('button',{name:en?'Check job link':'Comprobar vínculo del proyecto',exact:true})).toBeEnabled();expect(workBodies).toEqual([exact]);blockProof=false;
    await recovery.getByRole('button',{name:en?'Check job link':'Comprobar vínculo del proyecto',exact:true}).click();

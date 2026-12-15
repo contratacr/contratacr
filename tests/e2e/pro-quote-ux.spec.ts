@@ -2,7 +2,7 @@ import { test,expect,type BrowserContext } from 'playwright/test';
 import { createServerClient } from '@supabase/ssr';
 import { createDisposableAccount,cleanupDisposableAccount } from './disposable-account';
 import { regressionAdminClient } from './seed';
-import { expectNoHorizontalOverflow ,hideNextDevOverlay,retryInterruptedNavigation} from './helpers';
+import { expectNoHorizontalOverflow ,hideNextDevOverlay,retryInterruptedNavigation,proSpaceUrl} from './helpers';
 import { emptyBusiness } from '../../src/lib/pro/business';
 
 test('Pro quote UX: six exact states, filtered recovery and retrying the selected detail',async({page,baseURL},testInfo)=>{hideNextDevOverlay(page);retryInterruptedNavigation(page);
@@ -36,7 +36,7 @@ test('Pro quote UX: six exact states, filtered recovery and retrying the selecte
   legacy.work.push({id:'legacy-appointment',clientId:'legacy-client',client:'Cliente anterior UX',service:'Cita con cotización anterior',stage:'scheduled',start:'2026-11-01T09:00:00-06:00',end:'2026-11-01T10:00:00-06:00',quoteId:quotes[0].id,cancelled:false});
   await db.from('pro_workspaces').insert({user_id:owner.id,document:legacy,revision:1}).throwOnError();
   // From a Mi panel job, «View quote» opens the legacy quote in the Pro space (navigatePro), with legacy=1.
-  await page.goto('/en/dashboard/profesional?tab=pro_agenda&cita=legacy-appointment');await expect(page.getByRole('dialog')).toContainText('Cita con cotización anterior');await page.getByRole('button',{name:'View quote',exact:true}).click();await expect(page).toHaveURL(/\/dashboard\/pro\?/);await expect(page).toHaveURL(/legacy=1/);await expect(page.getByRole('dialog')).toContainText('Cotización anterior UUID UX',{timeout:60000});await expect(page.getByRole('dialog')).not.toContainText('Servicio UX 0');
+  await page.goto('/en/dashboard/profesional?tab=pro_agenda&cita=legacy-appointment');await expect(page.getByRole('dialog')).toContainText('Cita con cotización anterior');await page.getByRole('button',{name:'View quote',exact:true}).click();await expect(page).toHaveURL(proSpaceUrl('quotes'));await expect(page).toHaveURL(/legacy=1/);await expect(page.getByRole('dialog')).toContainText('Cotización anterior UUID UX',{timeout:60000});await expect(page.getByRole('dialog')).not.toContainText('Servicio UX 0');
   await page.goto('/es/dashboard/pro?tab=quotes&cotizacion='+quotes[0].id+'&legacy=1');await expect(page.getByRole('dialog')).toContainText('Cotización anterior UUID UX',{timeout:60000});await expect(page.getByRole('dialog')).not.toContainText('Servicio UX 0');
   // Only the detail transport is interrupted: authentication and the successful retry use the real local backend.
   let detailRequests=0;

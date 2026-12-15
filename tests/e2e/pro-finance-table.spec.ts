@@ -18,6 +18,11 @@ for(const language of ['es','en'] as const)test(`Invoices table view [${language
   await gotoOK(page,`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,vistaTrabajo:'invoices'}));
   const view=page.locator('[data-work-invoices]');await expect(view).toBeVisible({timeout:90000});
   await expect(view.locator('[data-work-invoice]')).toHaveCount(2);
+  // 2026-12-14: phones never get the table (no sideways scrolling): the Cards/Table switch is hidden and the cards are the only view.
+  if((page.viewportSize()?.width??0)<640){
+   await expect(view.locator('[data-finance-view-switch]')).toBeHidden();await expect(view.locator('[data-finance-table="invoices"]')).toHaveCount(0);
+   await expectNoHorizontalOverflow(page);return;
+  }
   await view.locator('[data-finance-view="table"]').click();
   const table=view.locator('[data-finance-table="invoices"]');await expect(table).toBeVisible();
   await expect(table.locator('[data-finance-row]')).toHaveCount(2);

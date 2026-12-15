@@ -33,7 +33,7 @@ for(const locale of ['es','en'] as const)test(`Tools keep their title and locali
   await stabilizeLocalProRuntime(page.context(),baseURL!);
   for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(endpoint)).status()).toBe(200);
   let pending=Promise.resolve(),accessRequests=0;await page.route('**/api/pro/access',async route=>{accessRequests++;await pending;await route.continue();});
-  const cases=locale==='en'?[['pro_tools','Tools','Customers'],['pro_inventory','Products and services','New product or service'],['pro_clients','Customers','New customer'],['pro_agenda','Appointments','New appointment'],['pro_expenses','Expenses','New expense']]:[['pro_tools','Herramientas','Clientes'],['pro_inventory','Productos y servicios','Nuevo producto o servicio'],['pro_clients','Clientes','Nuevo cliente'],['pro_agenda','Citas','Nueva cita'],['pro_expenses','Gastos','Nuevo gasto']];
+  const cases=locale==='en'?[['pro_tools','Run my business','Customers and sales'],['pro_inventory','Products and services','New product or service'],['pro_clients','Customers','New customer'],['pro_agenda','Appointments','New appointment'],['pro_expenses','Expenses','New expense']]:[['pro_tools','Administrar mi negocio','Clientes y ventas'],['pro_inventory','Productos y servicios','Nuevo producto o servicio'],['pro_clients','Clientes','Nuevo cliente'],['pro_agenda','Citas','Nueva cita'],['pro_expenses','Gastos','Nuevo gasto']];
   for(const [tab,title,button] of cases){
    pending=new Promise<void>(resolve=>{release=resolve;});
    const before=accessRequests;
@@ -41,12 +41,14 @@ for(const locale of ['es','en'] as const)test(`Tools keep their title and locali
    // The navbar section title is lg:hidden; desktop titles the section with the card <h2>.
    const heading=((page.viewportSize()?.width??0)<1024?page.locator('[data-ccr-section-title]'):page.getByRole('heading',{level:2,name:title,exact:true})).filter({visible:true}),placeholder=page.locator('[data-pro-access-placeholder]');
    await expect(heading).toHaveText(title);await expect(placeholder.locator('[data-panel-loading]')).toBeVisible();
-   await expect(page.getByRole('button',{name:button,exact:true})).toHaveCount(0);
+   // The groups screen lists business groups (hint included in the row name): look it up by its hook.
+   const target=()=>tab==='pro_tools'?page.locator('[data-pro-hub-group="sales"]'):page.getByRole('button',{name:button,exact:true});
+   await expect(target()).toHaveCount(0);
    await expect(placeholder).not.toContainText('Comprobando acceso');
    await expect(placeholder.locator('[data-panel-loading]')).toHaveCSS('opacity','1');
    await page.screenshot({path:testInfo.outputPath('loading-'+locale+'-'+tab+'.png')});
-   // Desktop adds the business side menu (same «Clientes» name) once access resolves: check the hub row itself.
-   release();await expect((tab==='pro_tools'?page.locator('[data-pro-tools]'):page).getByRole('button',{name:button,exact:true})).toBeEnabled();if(diagnostic)navigation.push({kind:'test-ui-ready',at:Date.now(),tab,url:safeURL(page.url())});await expect(heading).toHaveText(title);await expect(placeholder).toHaveCount(0);
+   // Once access resolves the groups screen shows its rows (desktop adds the side menu too).
+   release();await expect(target()).toBeEnabled();if(diagnostic)navigation.push({kind:'test-ui-ready',at:Date.now(),tab,url:safeURL(page.url())});await expect(heading).toHaveText(title);await expect(placeholder).toHaveCount(0);
   }
   await page.unroute('**/api/pro/access');await page.route('**/api/pro/access',route=>route.fulfill({status:403,json:{error:'Se requiere Pro activo'}}));
   await page.goto('/'+locale+'/dashboard/profesional?tab=pro_tools');await expect(page.locator('[data-pro-access-placeholder]')).toHaveText(locale==='en'?"These tools aren't available for this account.":'Estas herramientas no están disponibles para esta cuenta.');await expect(page.locator('[data-pro-tools]')).toHaveCount(0);await expect(page.locator('[data-pro-workspace]')).toHaveCount(0);

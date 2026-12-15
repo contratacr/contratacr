@@ -66,8 +66,8 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   const rows=(await f.db.from('pro_work_tasks').select('id,assignee,revision').in('id',[t1,t2])).data!;expect(rows.every(row=>row.assignee===ownerName&&row.revision===2)).toBe(true);
   expect((await f.db.from('pro_work_task_history').select('task_id').in('task_id',[t1,t2])).data!.length).toBeGreaterThanOrEqual(2);
   // (3) Notifications: bell count, center, mark read, preferences with an email draft (never sent).
-  await openPro(page,`${prefix}/dashboard/pro?tab=pro_tools`,en);const bell=page.locator('[data-pro-notification-bell]');await expect(bell.locator('[data-pro-notification-count]')).toBeVisible({timeout:90000});
-  await expect(async()=>{await bell.click();await expect(page).toHaveURL(/tab=pro_notifications/,{timeout:5000});}).toPass({timeout:60000});const centerN=page.locator('[data-notification-center]');
+  // Pro notifications are a Mi panel section now (the Pro header bell went away with the Pro space): open Avisos directly.
+  await openPro(page,`${prefix}/dashboard/pro?tab=pro_notifications`,en);await expect(page).toHaveURL(/tab=pro_notifications/,{timeout:60000});const centerN=page.locator('[data-notification-center]');
   await expect(centerN.locator('[data-notification="task_assigned"]').filter({hasText:tr('Medir ventanas','Measure windows')})).toBeVisible({timeout:60000});
   await expect(centerN.locator('[data-notification="task_due"]').filter({hasText:tr('Medir ventanas','Measure windows')})).toContainText(tr('Vencida','Overdue'));
   await expect(centerN.locator('[data-notification]').filter({hasText:tr('Revisar techo','Inspect roof')})).toHaveCount(0);
@@ -75,11 +75,11 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   // 2026-12-11 (Pro like «Mi panel»): on phones (<1024) a section's header has no bell (only Pro Inicio has it); inside
   // Avisos the unread count is the «Sin leer (N)» filter. Desktop keeps the header bell.
   const phone=(page.viewportSize()?.width??0)<1024,unreadPill=centerN.getByRole('button',{name:new RegExp('^'+tr('Sin leer','Unread')+'( \\(\\d+\\))?$')});
-  const unreadCount=async()=>phone?Number(/\((\d+)\)/.exec(await unreadPill.innerText())?.[1]??0):Number(await bell.locator('[data-pro-notification-count]').innerText());
+  const unreadCount=async()=>Number(/\((\d+)\)/.exec(await unreadPill.innerText())?.[1]??0);
   if(phone)await expect(page.locator('[data-pro-phone-header]')).toHaveCount(0);
   const before=await unreadCount();expect(before).toBeGreaterThan(0);
   await centerN.locator('[data-notification="task_assigned"]').first().getByRole('button',{name:tr('Marcar como leído','Mark as read'),exact:true}).click();
-  if(phone)await expect(unreadPill).toHaveText(before-1?`${tr('Sin leer','Unread')} (${before-1})`:tr('Sin leer','Unread'),{timeout:30000});else await expect(bell.locator('[data-pro-notification-count]')).toHaveText(String(before-1),{timeout:30000});
+  await expect(unreadPill).toHaveText(before-1?`${tr('Sin leer','Unread')} (${before-1})`:tr('Sin leer','Unread'),{timeout:30000});
   const pref=centerN.locator('[data-notification-pref="task_due"]');await pref.getByLabel(tr('Borrador de correo','Email draft'),{exact:true}).check();
   await centerN.locator('[data-notification-settings]').getByLabel(tr('Recordar tareas antes del vencimiento','Remind me about tasks before they are due'),{exact:true}).selectOption('14');
   await centerN.getByRole('button',{name:tr('Guardar preferencias','Save preferences'),exact:true}).click();await expect(centerN.getByRole('status').filter({hasText:tr('Preferencias guardadas.','Preferences saved.')})).toBeVisible({timeout:30000});
@@ -88,7 +88,7 @@ for(const language of ['es','en'] as const)test(`Round 9: hours, task center and
   const drafts=(await f.db.from('pro_notification_email_drafts').select('delivery').eq('owner_id',owner)).data!;expect(drafts.every(row=>row.delivery==='draft_not_sent')).toBe(true);
   // A stale revision is refused (409); read-all clears the badge.
   expect((await page.request.post('/api/pro/notifications',{headers:{Origin:origin},data:{action:'settings',actionId:crypto.randomUUID(),revision:0,dueSoonDays:2,overdueGraceDays:0,prefs:{}}})).status()).toBe(409);
-  await centerN.getByRole('button',{name:tr('Marcar todo como leído','Mark all as read'),exact:true}).click();if(phone)await expect(unreadPill).toHaveText(tr('Sin leer','Unread'),{timeout:30000});else await expect(bell.locator('[data-pro-notification-count]')).toHaveCount(0,{timeout:30000});
+  await centerN.getByRole('button',{name:tr('Marcar todo como leído','Mark all as read'),exact:true}).click();await expect(unreadPill).toHaveText(tr('Sin leer','Unread'),{timeout:30000});
   await expectNoHorizontalOverflow(page);await shot(page,`r9-notification-settings-${language}`,project,true);
  }finally{await f.cleanup();}
 });

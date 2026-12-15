@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync} from 'node:fs';
 import {join} from 'node:path';
-import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes} from './helpers';
+import {gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proSpaceTitle} from './helpers';
 import {ownerFixture,local} from './pro-round2-fixture';
 
 // Round 9 (2026-11-15): the job is its own route and document (/dashboard/pro/trabajo/<id>/<section>),
@@ -61,7 +61,7 @@ for(const language of ['es','en'] as const)test(`Round 9: job route, header and 
   // WebKit treats a location change before the document finished loading as a replacement; wait for load like a person would.
   await page.waitForLoadState('load');
   await route.getByRole('button',{name:tr('Volver','Back'),exact:true}).first().click();
-  await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_agenda$/,{timeout:60000});await expect(page.getByRole('heading',{level:1,name:tr('Citas','Appointments'),exact:true})).toBeVisible({timeout:60000});await expect(route).toHaveCount(0);
+  await expect(page).toHaveURL(/\/dashboard\/pro\?tab=pro_agenda$/,{timeout:60000});/* Pro lives in Mi panel now: the section title is Mi panel's header (h2 / phone top bar), not an h1. */await expect(proSpaceTitle(page)).toHaveText(tr('Citas','Appointments'),{timeout:60000});await expect(route).toHaveCount(0);
   await page.goBack();await expect(page).toHaveURL(new RegExp(`/trabajo/${job}/schedule$`),{timeout:60000});await expect(route).toBeVisible({timeout:60000});
   // (6) Opening a job from the jobs list (client navigation) lands on the route, summary first.
   await gotoOK(page,`${prefix}/dashboard/pro?tab=pro_agenda&cita=${job}`);await expect(page).toHaveURL(new RegExp(`/dashboard/pro/trabajo/${job}$`),{timeout:60000});

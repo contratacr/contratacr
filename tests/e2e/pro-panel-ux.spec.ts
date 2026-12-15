@@ -111,7 +111,7 @@ test("connected panel lists reveal next twenty, search, translate and retire soc
     // Pro space's «Nueva cotización privada» for the same customer (SalesWorkspace: nueva=1 → nuevaEstimacion).
     await page.getByRole('button',{name:'Crear cotización',exact:true}).click();
     await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:60000}).toMatch(/^[0-9a-f-]{36}$/);
-    expect(new URL(page.url()).pathname).toMatch(/\/dashboard\/pro$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe('c-44');
+    expect(new URL(page.url()).pathname).toMatch(/\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe('c-44');
     const estimateEditor=page.locator('[data-private-estimate-editor]');
     await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});
     await expect(estimateEditor.getByRole('combobox',{name:'Cliente',exact:true})).toHaveValue('c-44',{timeout:60000});

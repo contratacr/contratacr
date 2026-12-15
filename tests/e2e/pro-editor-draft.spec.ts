@@ -35,8 +35,9 @@ test('Pro editor: saved identity, account-scoped recovery and confirmed quote ve
   await expect(page).toHaveURL(/nuevaEstimacion=/,{timeout:60000});await expect(page).toHaveURL(/cotizacionCliente=identified/);await expect(page).not.toHaveURL(/[?&]nueva=1/);
   const editor=page.locator('[data-private-estimate-editor]'),form=editor.locator('[data-private-estimate-form]');await expect(editor).toBeVisible({timeout:90000});
   const customer=form.getByRole('combobox',{name:'Cliente',exact:true});await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
-  await form.getByLabel('Buscar clientes guardados',{exact:true}).fill('sin identificación');await customer.selectOption('no-id');await expect(customer).toHaveValue('no-id');await expect(form).toContainText('Cliente sin identificación');
-  await form.getByLabel('Buscar clientes guardados',{exact:true}).fill('identificación guardada');await customer.selectOption('identified');await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
+  // The saved-customer search box only appears with more than 7 customers (PagedSelect); two customers switch through the select itself.
+   await customer.selectOption('no-id');await expect(customer).toHaveValue('no-id');await expect(form).toContainText('Cliente sin identificación');
+  await customer.selectOption('identified');await expect(customer).toHaveValue('identified');await expect(form).toContainText('Cliente identificación guardada');
   const title=form.getByLabel('Servicio o título',{exact:true}),line=form.locator('[data-private-estimate-line]').first();
   await title.fill('Servicio que no debe perderse');await line.getByLabel('Descripción',{exact:true}).fill('Alcance que no debe perderse');await line.getByLabel('Precio unitario',{exact:true}).fill('2000');
   const plannedId=new URL(page.url()).searchParams.get('nuevaEstimacion')!;expect(plannedId).toMatch(/^[a-f0-9-]{36}$/);

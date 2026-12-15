@@ -2,6 +2,7 @@ import {test,expect} from 'playwright/test';
 import {commercialFixture,cleanupCommercial,local,savedDraft,publishState,post,estimates,publications,snapshot,state,oldDocuments,estimateRows,publicationRows} from './private-estimate-commercial-list-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 
 for(const language of ['es','en'] as const){
  test(`Commercial quote list journey: shared versions stay immutable while the current draft is edited separately (${language})`,async({page,browser,baseURL},info)=>{
@@ -36,7 +37,7 @@ for(const language of ['es','en'] as const){
    await expect.poll(()=>clientPage.evaluate(key=>localStorage.getItem(key),'ccr:pro:private-estimate-publication-write:v1:'+f.recipient.id)).toBeNull();
    await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await expect(row).toContainText(en?'Changes requested':'Cambios solicitados');
-   await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();
+   await (await rowButton(row,en?'Review shared version':'Revisar versión compartida')).click();
    const sharedModal=page.getByRole('dialog',{name:en?'Shared quote':'Cotización compartida',exact:true}),review=sharedModal.locator('[data-private-estimate-publication-review]');
    const firstDocument=review.locator(`[data-estimate-publication-document="${first.publication.publicationId}"]`);
    await expect(firstDocument).toContainText('VERSION_1_SNAPSHOT');expect(privateDetailReads).toEqual([]);
@@ -91,7 +92,7 @@ for(const language of ['es','en'] as const){
    await expect(filters.getByRole('button',{name:en?'Accepted':'Aceptadas',exact:true})).toHaveAttribute('aria-pressed','true');
    await expectNoHorizontalOverflow(page);await filters.scrollIntoViewIfNeeded();
    await page.screenshot({path:info.outputPath('commercial-list-filters-'+language+'.png'),animations:'disabled',fullPage:true});
-   await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();
+   await (await rowButton(row,en?'Review shared version':'Revisar versión compartida')).click();
    const acceptedDocument=review.locator(`[data-estimate-publication-document="${next.publicationId}"]`);
    await expect(acceptedDocument).toContainText('VERSION_2_SNAPSHOT');await expect(acceptedDocument).not.toContainText('PRIVATE_DRAFT_B_NOT_PUBLISHED');await expect(acceptedDocument).toContainText('Cliente privado sin cuenta');
    expect(privateDetailReads).toEqual([]);await expectNoHorizontalOverflow(page);
@@ -99,12 +100,12 @@ for(const language of ['es','en'] as const){
    await page.screenshot({path:info.outputPath('commercial-list-shared-'+language+'.png'),animations:'disabled'});
    await sharedModal.getByRole('button',{name:en?'Close':'Cerrar',exact:true}).filter({hasText:en?/^Close$/:/^Cerrar$/}).click();await expect(sharedModal).toHaveCount(0);
 
-   await row.getByRole('button',{name:en?'View draft':'Ver borrador',exact:true}).click();
+   await (await rowButton(row,en?'View draft':'Ver borrador')).click();
    const currentPreview=page.locator('[data-private-estimate-preview]');
    await expect(currentPreview).toContainText(draftB.title);await expect(currentPreview).toContainText('Cliente alternativo');await expect(currentPreview).toContainText('PRIVATE_DRAFT_B_NOT_PUBLISHED');
    expect(privateDetailReads.length).toBeGreaterThan(0);expect(privateDetailReads.every(id=>id===draft.estimate.id)).toBe(true);
    await page.getByRole('dialog',{name:en?'Quote preview':'Vista previa de la cotización',exact:true}).getByRole('button',{name:en?'Close':'Cerrar',exact:true}).filter({hasText:en?/^Close$/:/^Cerrar$/}).click();
-   await row.getByRole('button',{name:en?'Quote actions':'Acciones de cotización',exact:true}).click();
+   await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();
    await page.getByRole('menuitem',{name:en?'Edit draft':'Editar borrador',exact:true}).click();
    const form=page.locator('[data-private-estimate-form]'),title=form.getByLabel(en?'Service or title':'Servicio o título',{exact:true});
    await expect(title).toHaveValue(draftB.title);await expect(form.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true})).toHaveValue(f.secondClient);await expect(form.getByLabel(en?'Currency':'Moneda',{exact:true})).toHaveValue('CRC');

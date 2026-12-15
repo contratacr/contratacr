@@ -71,7 +71,7 @@ test('Pro navigation: standard panel plus everyday destinations, optional tools 
    if(primaryLabels[tab])await expect(page.getByRole('button',{name:primaryLabels[tab],exact:true})).toBeEnabled();
    if(tab==='pro_clients')await expect(page.getByRole('heading',{name:'Cliente que se conserva',exact:true})).toBeVisible();
    if(tab==='pro_inventory')await expect(page.getByRole('heading',{name:'Producto que se conserva · NAV',exact:true})).toBeVisible();
-   if(tab==='pro_agenda'){await expect(page.locator('[data-appointment-inbox]')).toContainText('No hay citas en esta vista.');await expect(page.locator('[data-reservation-calendar]')).not.toBeVisible();}
+   if(tab==='pro_agenda'){await expect(page.locator('[data-appointment-inbox]')).toContainText('No hay citas en esta vista');await expect(page.locator('[data-reservation-calendar]')).not.toBeVisible();}
    await expect(page.getByText('Comprobando acceso…',{exact:true})).toHaveCount(0);await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('section-'+tab+'.png'),fullPage:true});
    // 2026-12-12 (owner decision): Mi panel «Cotizaciones» (?tab=pro_quotes → quotes) is always the classic section (d599503da):
    // with no quotes it shows its empty state with «Crear cotización» and no Pro quote options (frequent services: Pro space, above).

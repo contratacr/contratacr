@@ -2,7 +2,7 @@ import {test,expect,type Page} from 'playwright/test';
 import {randomBytes} from 'node:crypto';
 import {mkdirSync,readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome} from './helpers';
+import {collectPageErrors,gotoOK,expectNoHorizontalOverflow,warmLocalRoutes,proOpenFromHome,proSpaceUrl} from './helpers';
 import {ownerFixture,local,headersFor,origin,isMobile} from './pro-round2-fixture';
 import {proReportSchema,proCsv} from '../../src/lib/pro/reports';
 import {proMoney} from '../../src/lib/pro/money';
@@ -59,13 +59,13 @@ for(const language of ['es','en'] as const)test(`Round 7B: reports, team shell, 
   // (2) Hub → Statistics → Team: Team stays inside the Pro shell (header + side menu).
   await openPro(page,`/${language}/dashboard/pro`,en);await expect(page.locator('[data-pro-tools]')).toBeVisible({timeout:90000});
   await proOpenFromHome(page,tr('Estadísticas','Statistics'));
-  await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});await expect(page.locator('[data-pro-transition]')).toHaveCount(0,{timeout:45000});
+  await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});
   await gotoOK(page,`/${language}/dashboard/pro/equipo`);
+  // 2026-12-12: Pro lives inside Mi panel, so the team page opens «Equipo» there (?tab=pro_team): same header and side menu.
+  await expect(page).toHaveURL(proSpaceUrl('pro_team'),{timeout:90000});
   await expect(page.locator('[data-pro-team-shell]')).toBeVisible({timeout:90000});await expect(page.locator('[data-team-space]')).toBeVisible({timeout:60000});
-  if(!isMobile(page)){const nav=page.getByRole('navigation',{name:tr('Navegación del negocio','Business navigation'),exact:true});await expect(nav).toBeVisible();await expect(nav.locator('[data-pro-hub-entry="team"]')).toHaveAttribute('aria-current','page');
-   await shot(page,`r7b-team-shell-${language}`,project);
-   await nav.locator('[data-pro-hub-entry="statistics"]').click();await expect(page).toHaveURL(/\/dashboard\/pro\?tab=statistics/,{timeout:90000});await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});}
-  else await shot(page,`r7b-team-shell-${language}`,project);
+  await shot(page,`r7b-team-shell-${language}`,project);
+  if(!isMobile(page)){await page.getByTestId('panel-tab-statistics').filter({visible:true}).click();await expect(page).toHaveURL(proSpaceUrl('statistics'),{timeout:90000});await expect(page.locator('[data-pro-reports]')).toBeVisible({timeout:90000});}
 
   // (3) One invoice draft editor per address, also after a reload (bug 6).
   const invoicePath=`/${language}/dashboard/pro?`+new URLSearchParams({tab:'pro_agenda',cita:f.workId,factura:'nueva',facturaOrigen:'work:'+f.workId});

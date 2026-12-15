@@ -52,7 +52,7 @@ for(const language of ['es','en'] as const)test(`native shell sections open at t
    const independent=tab==='pro_tools'||nested;
    await expect(page).toHaveURL(tab==='pro_tools'?PRO_SPACE_HOME_URL:nested?proSpaceUrl(tab):new RegExp('tab='+tab+'(?:&|$)'));
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,window.document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
-   if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
+   if(tab==='pro_tools')await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();else if(independent)await proSpaceBack(page,language==='en');else{await expect(page.locator('[data-ccr-section-back]').filter({visible:true})).toBeVisible();await page.locator('[data-ccr-section-back]').filter({visible:true}).click();}
    await expect(page).toHaveURL(nested?PRO_SPACE_HOME_URL:/tab=home(?:&|$)/);
    await expect.poll(()=>page.evaluate(()=>Math.max(window.scrollY,document.querySelector('main')?.scrollTop??0))).toBeLessThanOrEqual(1);
   }

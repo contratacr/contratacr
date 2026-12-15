@@ -74,6 +74,8 @@ for(const language of ['es','en'] as const)test(`F1-C: quote margins for allowed
   await warmLocalRoutes(page,['/api/pro/private-estimates?view=detail&estimateId='+estimateId,'/api/pro/team-roles?view=me',`${prefix}/dashboard/pro?tab=quotes`]);
   // (1) Editor (owner): cost, profit, margin and markup per line; per section; total.
   const openEditor=async(p:Page,required=true)=>{await openPro(p,`${prefix}/dashboard/pro?tab=quotes`,en);const row=p.locator(`[data-sales-estimate="private_estimate:${estimateId}"]`);await expect(row).toBeVisible({timeout:90000});
+   // Phones keep the row's buttons behind its «…».
+   const more=row.locator('[data-pro-row-more]');if(await more.isVisible()&&(await more.getAttribute('aria-expanded'))==='false')await more.click();
    const edit=row.getByRole('button',{name:tr('Editar','Edit'),exact:true});if(!await edit.isVisible())return null;await edit.click();const e=p.locator('[data-private-estimate-editor]');
    if(!required){try{await e.waitFor({state:'visible',timeout:20000});}catch{return null;}}else await expect(e).toBeVisible({timeout:90000});return e;};
   const editor=(await openEditor(page))!;expect(editor).not.toBeNull();
@@ -180,7 +182,7 @@ for(const language of ['es','en'] as const)test(`F1-C: document templates with p
   // (3) Settings: options and live preview before saving.
   await openPro(page,`${prefix}/dashboard/pro?tab=pro_company&empresa=documentos`,en);const brand=page.locator('[data-document-branding-settings]');await expect(brand).toBeVisible({timeout:90000});
   const settings=brand.locator('[data-document-template-settings]');await expect(settings).toBeVisible();
-  await brand.getByLabel(tr('Nombre de la empresa en el encabezado','Company name in the header'),{exact:true}).fill('Remodelaciones '+id);
+  await brand.getByLabel(tr('Nombre del negocio en el encabezado','Company name in the header'),{exact:true}).fill('Remodelaciones '+id);
   const frame=page.frameLocator('[data-document-preview-frame]');
   await expect(frame.locator('main[data-quote-print]')).toBeVisible({timeout:30000});await expect(frame.locator('main')).not.toHaveAttribute('data-document-template',/./);
   await expectNoHorizontalOverflow(page);await brand.locator('[data-document-branding-preview]').scrollIntoViewIfNeeded();await shot(page,`f1c-settings-preview-classic-${language}`,project);

@@ -1459,6 +1459,8 @@ export default function DashboardPage() {
     // Next integrates native history with useSearchParams, including Back/Forward.
     // Commit the destination content before updating history or scrolling.
     // Flushing pushState alone does not flush Next's internal transition.
+    // Unsaved business drafts are asked first: committing the new tab below unmounts their editor (and its guard).
+    if (proEnabled && !proMayLeave(`${window.location.pathname}?tab=${tab}`)) return;
     flushSync(() => setPendingPanelTab({ from: rawRequestedTab, tab }));
     // «Cotizaciones» of the panel is the classic section; navigatePro("quotes") means the Pro quotes (owner 2026-12-11).
     if(proEnabled&&tab==="quotes")pushProPath(`${window.location.pathname}?tab=quotes`);

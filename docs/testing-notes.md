@@ -2353,3 +2353,9 @@ Solo cambió dónde viven los textos; el español («usted») y el inglés deben
 - [ ] Mensajes (chat directo): «Marcar como leído / no leído», «Más», estado vacío, error de carga, buscador de conversaciones y el diálogo «Reportar y bloquear».
 - [ ] Mi panel: Fotos (portada del perfil) y Cotizaciones (aviso «Cotización sin terminar» con Descartar / Continuar).
 - [ ] Títulos de /inmuebles/i/…, /vehiculos/v/…, solicitud de un anuncio, /reserva/… y el rótulo «Negocios» de la búsqueda; en el asistente, el botón «Abrir el directorio». Moderación («Escriba al menos 15 caracteres.», «Enviar») e inicio con Apple.
+
+## 2026-12-14 · Pro Local Regression: arreglos de la app (lote 2)
+- [ ] Teléfono: en Solicitudes, Archivos y Cotizaciones de «Administrar mi negocio» se ve y funciona el botón «…» de la cabecera (Opciones de solicitudes, Opciones de archivos del negocio, opciones de cotizaciones). Antes quedaba dentro de una cabecera oculta y no se podía tocar.
+- [ ] Computadora: con un cliente nuevo a medio escribir, tocar «Administrar mi negocio» en el menú lateral pide confirmar antes de salir y, si elige seguir editando, el borrador queda igual.
+- [ ] En una cita dentro de Mi panel, «Abrir página del proyecto» abre la página del proyecto (/dashboard/pro/trabajo/…); antes no pasaba nada.
+- Interno: unas 70 pruebas de Pro se pusieron al día con los cambios ya decididos (títulos de Mi panel, «←» de un nivel, Administrar mi negocio, filas compactas en el teléfono, buscadores que solo aparecen con más de 7 opciones, «negocio» en lugar de «empresa»).

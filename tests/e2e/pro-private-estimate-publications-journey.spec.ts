@@ -3,6 +3,7 @@ import {createDisposableAccount,cleanupDisposableAccount} from './disposable-acc
 import {fixture,cleanup,local,login,post,json,snapshot,state,oldDocuments,estimateInput} from './pro-private-estimate-publications-fixture';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 const endpoint='/api/pro/private-estimate-publications';
 async function reloadActual(page:Page){
  const before=await page.evaluate(()=>performance.timeOrigin);
@@ -42,7 +43,7 @@ for(const language of ['es','en'] as const){
    });
    await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
    const row=page.locator(`[data-sales-estimate="private_estimate:${estimate.id}"]`);
-   await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();
+   await (await rowButton(row,en?'Preview':'Vista previa')).click();
    const owner=page.locator('[data-estimate-publications]');
    await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
    const share=owner.locator('[data-estimate-share-form]');
@@ -57,7 +58,7 @@ for(const language of ['es','en'] as const){
    expect(code).toMatch(/^[0-9A-HJKMNP-TV-Z]{20}$/);const shown=code.match(/.{5}/g)!.join('-');
    expect(page.url()).not.toContain(code);
    await reloadActual(page);
-   await row.getByRole('button',{name:en?'Review shared version':'Revisar versión compartida',exact:true}).click();
+   await (await rowButton(row,en?'Review shared version':'Revisar versión compartida')).click();
    await expect(recovery.getByRole('button',{name:en?'Check saved result':'Comprobar guardado',exact:true})).toBeEnabled();
    expect(ownerPosts).toEqual([exact]);blockProof=false;
    await recovery.getByRole('button',{name:en?'Check saved result':'Comprobar guardado',exact:true}).click();
@@ -146,13 +147,13 @@ for(const language of ['es','en'] as const){
    await page.getByRole('dialog').last().getByRole('button',{name:en?'Save reply':'Guardar respuesta',exact:true}).click();
    await expect(ownerDetail.getByRole('button',{name:en?'Withdraw version':'Retirar versión',exact:true})).toBeEnabled();
    await page.getByRole('dialog',{name:en?'Shared quote':'Cotización compartida',exact:true}).getByRole('button',{name:en?'Close':'Cerrar',exact:true}).filter({hasText:en?/^Close$/:/^Cerrar$/}).click();
-   await row.getByRole('button',{name:en?'Quote actions':'Acciones de cotización',exact:true}).click();
+   await (await rowButton(row,en?'Quote actions':'Acciones de cotización')).click();
    await page.getByRole('menuitem',{name:en?'Edit draft':'Editar borrador',exact:true}).click();
    const form=page.locator('[data-private-estimate-form]');
    await form.getByLabel(en?'Service or title':'Servicio o título',{exact:true}).fill('Alcance aclarado para aceptación explícita');
    await page.locator('[data-private-estimate-actions]').getByRole('button',{name:en?'Save draft':'Guardar borrador',exact:true}).click();
    await expect(form).toHaveCount(0);
-   await row.getByRole('button',{name:en?'View draft':'Ver borrador',exact:true}).click();
+   await (await rowButton(row,en?'View draft':'Ver borrador')).click();
    await owner.getByRole('button',{name:en?'Share':'Compartir',exact:true}).click();
    await share.getByLabel(en?'Sharing recipient':'Destinatario de la cotización',{exact:true}).selectOption('existing');
    await share.getByRole('button',{name:en?'Share version':'Compartir versión',exact:true}).click();

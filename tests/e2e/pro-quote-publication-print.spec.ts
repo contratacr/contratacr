@@ -66,7 +66,7 @@ for(const language of ['es','en'] as const)test(`F2-D: the customer prints the s
   const link=cust.locator('[data-quote-publication-print-link="client"]');await expect(link).toBeVisible({timeout:60000});
   await expect(link).toHaveText(tr('Imprimir o guardar en PDF','Print or save as PDF'));
   expect(await link.getAttribute('href')).toBe(printUrl);expect(await link.getAttribute('target')).toBe('_blank');
-  await expect(cust.getByText(tr('Incluye la marca de la empresa que le envió la cotización.','Includes the brand of the company that sent you the quote.'),{exact:false})).toBeVisible();
+  await expect(cust.getByText(tr('Incluye la marca del negocio que le envió la cotización.','Includes the brand of the company that sent you the quote.'),{exact:false})).toBeVisible();
   await expect(cust.getByRole('button',{name:tr('Descargar PDF','Download PDF'),exact:true})).toBeVisible();
   await expectNoHorizontalOverflow(cust);await link.scrollIntoViewIfNeeded();await shot(cust,`45-client-quote-print-link-${language}`,project);
   const [popup]=await Promise.all([cust.waitForEvent('popup',{timeout:60000}),link.click()]);

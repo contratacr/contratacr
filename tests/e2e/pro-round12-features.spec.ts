@@ -116,7 +116,7 @@ for(const language of ['es','en'] as const)test(`Round 12: getting started check
   const quote=card.locator('[data-getting-started-step="quote"]');await quote.getByRole('button',{name:tr('Prepare una cotización','Prepare a quote')}).click();
   await expect(quote.locator('[data-getting-started-help]')).toContainText(tr('compártala con el cliente','share it'));
   await expectNoHorizontalOverflow(page);await card.scrollIntoViewIfNeeded();await shot(page,`r12-getting-started-${language}`,project);
-  await quote.getByRole('button',{name:tr('Abrir cotizaciones','Open quotes')}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('quotes');
+  await quote.getByRole('button',{name:tr('Abrir cotizaciones','Open quotes')}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('tab'),{timeout:30000}).toBe('pro_estimates');
   // (2) Floor plan with a level and a sofa through the API (existing writer), then in the editor: place a bed,
   // save, start the next level from the same walls and save it; the plan list is ordered by level.
   const planId=crypto.randomUUID(),content={walls:[{id:'w1',a:[0,0],b:[5,0],thickness:0.15},{id:'w2',a:[5,0],b:[5,4],thickness:0.15},{id:'w3',a:[5,4],b:[0,4],thickness:0.15},{id:'w4',a:[0,4],b:[0,0],thickness:0.15}],openings:[],

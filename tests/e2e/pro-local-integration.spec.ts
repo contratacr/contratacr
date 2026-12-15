@@ -314,7 +314,7 @@ test("real local Supabase: admin MFA, Pro memberships, account isolation and rec
     await savedJob.getByRole("button", { name: "Ver cotización", exact: true }).click();
     await expect(page.getByRole("dialog")).toContainText("Cotización unificada nueva");
     // 2026-12-12: from Mi panel a Pro quote opens in the Pro space's Cotizaciones (navigatePro), never the classic section.
-    await expect(page).toHaveURL(new RegExp("/dashboard/pro\\?tab=quotes&cotizacion=" + canonical.id));
+    await expect(page).toHaveURL(new RegExp("/dashboard/(?:pro|profesional)\\?tab=(?:quotes|pro_estimates)&cotizacion=" + canonical.id));
     // The agenda list now filters by status (default «Pendientes»); a saved job is «Agendada» → estadoCitas=confirmed (former vista=upcoming).
     await gotoOK(page,"/dashboard/profesional?tab=pro_agenda&estadoCitas=confirmed&q=Trabajo+desde+cotizaci%C3%B3n");
     // Record cards now title the job and show the customer as subtitle

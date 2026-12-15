@@ -6,6 +6,7 @@ import {emptyBusiness} from '../../src/lib/pro/business';
 import {crTodayISO} from '../../src/lib/time-cr';
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 import {gotoOK,expectNoHorizontalOverflow,onAppPageError} from './helpers';
+import {rowButton} from './pro-quote-row-phone';
 import {mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 const origin='http://127.0.0.1:3185',api='/api/pro/private-estimates';
@@ -33,7 +34,7 @@ for(const language of ['es','en'] as const)for(const mode of ['normal','long'] a
   const writes:string[]=[],errors:string[]=[],downloads:string[]=[];page.on('download',download=>downloads.push(download.suggestedFilename()));page.on('request',request=>{if(['POST','PATCH','PUT','DELETE'].includes(request.method())&&new URL(request.url()).pathname.startsWith('/api/pro/'))writes.push(request.method()+' '+new URL(request.url()).pathname);});onAppPageError(page,message=>errors.push(message));
   await gotoOK(page,`/${language}/dashboard/pro?tab=quotes`);
   const row=page.locator(`[data-sales-estimate="private_estimate:${estimateId}"]`);await expect(row).toContainText(input.title,{timeout:45000});
-  await row.getByRole('button',{name:en?'Preview':'Vista previa',exact:true}).click();const preview=page.locator('[data-private-estimate-preview]');await expect(preview).toContainText(input.issuer.issuerName);await expect(preview).toContainText(input.notes);
+  await (await rowButton(row,en?'Preview':'Vista previa')).click();const preview=page.locator('[data-private-estimate-preview]');await expect(preview).toContainText(input.issuer.issuerName);await expect(preview).toContainText(input.notes);
   await expectNoHorizontalOverflow(page);await page.screenshot({path:info.outputPath(`private-estimate-pdf-${mode}-${language}.png`),animations:'disabled'});
   const downloadPromise=page.waitForEvent('download',{timeout:120000});await page.getByRole('button',{name:en?'Download PDF':'Descargar PDF',exact:true}).click();const download=await downloadPromise;expect(download.suggestedFilename()).toBe(`${en?'estimate':'cotizacion'}-${estimateId.slice(0,8)}-v1-${input.currency}.pdf`);
   const target=join(process.cwd(),'tmp','pdfs');await mkdir(target,{recursive:true});const file=join(target,`private-estimate-${mode}-${language}.pdf`);await download.saveAs(file);expect(await download.failure()).toBeNull();await info.attach(`private-estimate-${mode}-${language}.pdf`,{path:file,contentType:'application/pdf'});

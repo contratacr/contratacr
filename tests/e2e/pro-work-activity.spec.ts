@@ -88,7 +88,7 @@ for(const language of ['es','en'] as const)test(`Job activity: real events newes
   for(const [i,text] of labels.entries())await expect(items.nth(i)).toContainText(text);
   await expect(items.nth(0)).toContainText('Instalar fregadero '+label);await expect(items.nth(3)).toContainText('Isla adicional '+label);
   const date=new Intl.DateTimeFormat(en?'en-US':'es-CR',{dateStyle:'medium',timeZone:'America/Costa_Rica'}).format(new Date(one.items[0].at));
-  await expect(items.nth(0).locator('time')).toContainText(date);await expect(items.nth(0)).toContainText(en?'(Company)':'(Empresa)');
+  await expect(items.nth(0).locator('time')).toContainText(date);await expect(items.nth(0)).toContainText(en?'(Company)':'(Negocio)');
   await expect(page.locator('[data-job-workspace-nav]').getByRole('button',{name:en?'Activity':'Actividad',exact:true})).toHaveAttribute('aria-current','page');
   mkdirSync(shots,{recursive:true});const width=page.viewportSize()!.width;
   await expectNoHorizontalOverflow(page);await section.scrollIntoViewIfNeeded();await page.screenshot({path:`${shots}/activity-${language}-${width}.png`});
