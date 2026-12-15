@@ -10,7 +10,7 @@ Por eso producción usará la misma separación que `test`, ahora en tres Worker
 
 ## Tamaños
 
-Medición local con las banderas de producción (`PRO_ENABLED=false`, `PRO_ACCESS=admins`, listados y herramientas del asistente apagados), igual que el trabajo de CI «Production split dry run». Los números del primer dry run en CI se agregan en la sección «Medido en CI».
+Medición local con las banderas de producción (`PRO_ACCESS=admins`, listados y herramientas del asistente apagados), igual que el trabajo de CI «Production split dry run». Los números del primer dry run en CI se agregan en la sección «Medido en CI».
 
 | Worker | Nombre en producción | gzip | Presupuesto | Margen |
 | --- | --- | --- | --- | --- |
@@ -138,9 +138,7 @@ Paso 1 es obligatorio. Los pasos 2 y 3 son decisiones o valores que solo tiene e
    - Ruta: GitHub → *Settings* → *Environments* → `production` → *Add environment secret*.
    - CI lo copia a los tres Workers en el siguiente despliegue.
    - Si no se crea, nada falla: esa función queda sin llave.
-3. **Decisión de Pro en producción.** El workflow despliega producción con `PRO_ENABLED=false` y `PRO_ACCESS=admins`.
-   - Abrirlo solo a administradores es un cambio de una línea en el workflow (`EFFECTIVE_PRO_ENABLED`), que se hace en un commit aparte con el OK del dueño.
-   - Los tamaños son iguales con Pro apagado o encendido.
+3. **Pro en producción (decidido por Isaac el 2026-12-14):** se activa solo para cuentas de administrador. El workflow despliega producción con `PRO_ENABLED=true` y `PRO_ACCESS=admins`. Los listados de vehículos e inmuebles y las herramientas de directorio del asistente siguen apagados (`EFFECTIVE_LISTINGS_ENABLED`). Con Pro encendido, los crons de resumen Pro y de recordatorios de cita también corren en producción. No hay nada que hacer a mano.
 
 ### Antes de aprobar
 

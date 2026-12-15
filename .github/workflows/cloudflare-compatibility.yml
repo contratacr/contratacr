@@ -59,8 +59,11 @@ jobs:
       EFFECTIVE_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.mode || 'deploy-preview' }}
       EFFECTIVE_WORKER_NAME: ${{ github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview') }}
       EFFECTIVE_TARGET_ENVIRONMENT: ${{ github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test') }}
-      # ContrataCR Pro (PRO_ENABLED) is ON only in the isolated test Worker; production and every other target stay OFF.
-      EFFECTIVE_PRO_ENABLED: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') && 'true' || 'false' }}
+      # ContrataCR Pro (PRO_ENABLED): ON in the test Worker and, since 2026-12-14 (Isaac), in the production Worker deployed
+      # from main, where EFFECTIVE_PRO_ACCESS keeps it admins-only. Every other target stays OFF.
+      EFFECTIVE_PRO_ENABLED: ${{ (((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') || ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr' && github.ref == 'refs/heads/main')) && 'true' || 'false' }}
+      # Vehicle/property listings and the assistant directory tools: test Worker only (unchanged); production keeps them OFF.
+      EFFECTIVE_LISTINGS_ENABLED: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') && 'true' || 'false' }}
       # Pro access mode (src/lib/pro/enabled.ts, owner 2026-12-14): 'all' keeps test open as today; production stays
       # 'admins' (only verified admin accounts reach «Administrar mi negocio»). Repo variable TEST_PRO_ACCESS=admins tries
       # the production rule on test.
@@ -164,8 +167,8 @@ jobs:
           NEXT_PUBLIC_PRO_DEMO_ENABLED: "false"
           # Vehicle/property listings and the assistant directory tools: ON only where Pro is ON (the isolated test
           # Worker); production keeps them OFF (src/lib/directory/feature-flags.ts).
-          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
-          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
+          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
         run: npm run cloudflare:build
 
       - name: Smoke public pages in the Worker runtime
@@ -203,7 +206,7 @@ jobs:
           NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS: ${{ secrets.NEXT_PUBLIC_GOOGLE_IDENTITY_ORIGINS }}
           NEXT_PUBLIC_FACEBOOK_APP_ID: ${{ secrets.NEXT_PUBLIC_FACEBOOK_APP_ID }}
           NEXT_PUBLIC_META_PIXEL_ID: ${{ secrets.NEXT_PUBLIC_META_PIXEL_ID }}
-          # Same flags as the main build of this run (test: Pro on; production: whatever EFFECTIVE_PRO_ENABLED says).
+          # Same flags as the main build of this run (test: Pro on for all; production: Pro on, admins only).
           DIR_ENABLED: "true"
           PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
           NEXT_PUBLIC_PRO_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
@@ -211,8 +214,8 @@ jobs:
           NEXT_PUBLIC_PRO_ACCESS: ${{ env.EFFECTIVE_PRO_ACCESS }}
           PRO_DEMO_ENABLED: "false"
           NEXT_PUBLIC_PRO_DEMO_ENABLED: "false"
-          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
-          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
+          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
           NEXT_PUBLIC_CCR_WORKER: pro
         run: |
           node scripts/cloudflare/select-worker-routes.mjs pro
@@ -240,8 +243,8 @@ jobs:
           NEXT_PUBLIC_PRO_ACCESS: ${{ env.EFFECTIVE_PRO_ACCESS }}
           PRO_DEMO_ENABLED: "false"
           NEXT_PUBLIC_PRO_DEMO_ENABLED: "false"
-          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
-          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_PRO_ENABLED }}
+          DIRECTORY_LISTINGS_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
+          DIR_ASSISTANT_TOOLS_ENABLED: ${{ env.EFFECTIVE_LISTINGS_ENABLED }}
           NEXT_PUBLIC_CCR_WORKER: aux
         run: |
           node scripts/cloudflare/select-worker-routes.mjs aux
@@ -417,7 +420,7 @@ jobs:
               fs.writeFileSync("wrangler.pro.jsonc", next);
             '
           fi
-          npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+          npx wrangler deploy -c wrangler.pro.jsonc --name "$EFFECTIVE_PRO_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_PRO_WORKER_NAME"
 
       - name: "Split Workers: deploy the aux Worker and its secrets"
@@ -436,14 +439,14 @@ jobs:
               fs.writeFileSync("wrangler.aux.jsonc", next);
             '
           fi
-          npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+          npx wrangler deploy -c wrangler.aux.jsonc --name "$EFFECTIVE_AUX_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
           npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_AUX_WORKER_NAME"
 
       - name: Deploy isolated preview Worker
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' }}
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+        run: npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
 
       - name: Sync Worker runtime secrets
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && ((env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' && env.EFFECTIVE_WORKER_NAME == 'contratacr') || (env.EFFECTIVE_TARGET_ENVIRONMENT == 'test' && env.EFFECTIVE_WORKER_NAME == 'contratacr-preview')) }}
@@ -456,7 +459,7 @@ jobs:
           # desplegar deja la última versión en línea y el segundo intento pasa.
           if ! npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"; then
             echo "Los secretos no entraron; se vuelve a desplegar la última versión y se reintenta."
-            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_PRO_ENABLED" $TEST_TIMING_VAR
+            npx wrangler deploy --name "$EFFECTIVE_WORKER_NAME" --var "PRO_ENABLED:$EFFECTIVE_PRO_ENABLED" --var "PRO_DEMO_ENABLED:false" --var "PRO_ACCESS:$EFFECTIVE_PRO_ACCESS" --var "DIRECTORY_LISTINGS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" --var "DIR_ASSISTANT_TOOLS_ENABLED:$EFFECTIVE_LISTINGS_ENABLED" $TEST_TIMING_VAR
             npx wrangler secret bulk "$RUNNER_TEMP/worker-secrets.json" --name "$EFFECTIVE_WORKER_NAME"
           fi
 
@@ -775,8 +778,8 @@ jobs:
       NEXT_PUBLIC_META_PIXEL_ID: dry-run-placeholder
       # The production values of the build job (EFFECTIVE_* for target production, worker contratacr).
       DIR_ENABLED: "true"
-      PRO_ENABLED: "false"
-      NEXT_PUBLIC_PRO_ENABLED: "false"
+      PRO_ENABLED: "true"
+      NEXT_PUBLIC_PRO_ENABLED: "true"
       PRO_ACCESS: admins
       NEXT_PUBLIC_PRO_ACCESS: admins
       PRO_DEMO_ENABLED: "false"
