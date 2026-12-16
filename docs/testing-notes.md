@@ -2471,3 +2471,4 @@ Seguimiento del trabajo (enlace público):
 - [ ] Impresiones de Pro (factura, contrato, orden de compra, estado de cuenta, recibo de pago, selecciones, cotización): vuelven a abrir. Desde el gorro navideño del logo daban error 503; ahora salen con el logo normal (sin gorro).
 - [ ] Transiciones de página: al cambiar de pantalla rápido o volver atrás no aparece ningún error en la consola («Transition was aborted…»).
 - Interno: specs de Pro al día con buscadores que solo salen con más de 7 clientes, la pestaña pro_estimates y el menú de secciones plegado del proyecto en el teléfono.
+- [ ] (lote 5) Conectores, correo y contabilidad de Pro: al salir o volver rápido de una pantalla ya no aparece en consola «Transition was aborted…» (las transiciones que el navegador cancela se ignoran en silencio).

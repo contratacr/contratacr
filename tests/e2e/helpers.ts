@@ -610,7 +610,7 @@ function panelBack(page: Page) {
 /** Opens the screen with every business group the way a person does: Herramientas › «Administrar mi negocio». */
 export async function openProGroupsScreen(page: Page) {
   // Already there (e.g. a group's «←» landed on it): nothing to open.
-  if (PRO_SPACE_HOME_URL.test(page.url()) && (await page.locator("[data-pro-groups]").isVisible())) return;
+  if (PRO_SPACE_HOME_URL.test(page.url()) && (await page.locator("[data-pro-groups]").first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false))) return;
   const phone = (page.viewportSize()?.width ?? 0) < 1024;
   // «Administrar mi negocio»: its own row of Mi panel (list and side menu) and a row inside Herramientas (owner 2026-12-12).
   const row = page.locator("[data-tools-pro-row]").filter({ visible: true }), entry = page.getByTestId("panel-tab-pro_tools").filter({ visible: true });
