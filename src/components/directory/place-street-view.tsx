@@ -66,7 +66,7 @@ export function PlaceStreetView({view,en,placeName,className=''}:{view:StreetVie
   <button ref={trigger} type="button" onClick={()=>setOpen(true)} aria-label={t(`Ver en grande: ${alt}`,`View large: ${alt}`)}
    className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#dfe8ef] ${ring}`}>
    {/* eslint-disable-next-line @next/next/no-img-element -- same-origin redirect to Mapillary's CDN (CC BY-SA 4.0) */}
-   <img src={view.src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-[1.02]"/>
+   <img src={view.src} alt={alt} loading="lazy" decoding="async" referrerPolicy="no-referrer" className="absolute inset-0 h-full w-full object-cover"/>
    <Label en={en}/>
   </button>
   <figcaption className="space-y-0.5 text-[12px] leading-snug text-[#526277]">

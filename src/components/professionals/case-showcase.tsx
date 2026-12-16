@@ -173,7 +173,7 @@ export function CaseShowcase({
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openCase(c); } }}
-              className="group relative cursor-pointer overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]"
+              className="ccr-alza group relative cursor-pointer rounded-2xl border border-[#e5e9ee] bg-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]"
             >
               {/* La foto manda y ocupa el ancho entero. Antes el trabajo se
                   mostraba en tres miniaturas de 56 px apiladas a la derecha: no
@@ -182,13 +182,12 @@ export function CaseShowcase({
                   y el conteo de fotos encima, que son las dos cosas que había
                   que decir sin escribirlas. */}
               {c.photos.length > 0 && (
-                <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#eef3f8]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-t-2xl bg-[#eef3f8]">
                   <ProgressiveImage
                     src={r2Thumb(c.photos[0], 900)}
                     alt={c.title ?? ""}
                     fit="cover"
                     wrapperClassName="h-full w-full"
-                    className="transition-transform duration-300 group-hover:scale-[1.03]"
                   />
                   {/* Las demás fotos asomadas sobre la portada: un rótulo que
                       dice «4 fotos» hay que leerlo; estas se VEN. La última

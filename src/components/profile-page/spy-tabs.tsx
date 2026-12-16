@@ -11,7 +11,7 @@ import './movimiento-perfil.css';
  * active on first paint (the page opens at the top), so nothing changes before the person scrolls.
  * `phoneOnly` tabs (and their sections) exist below lg only, e.g. «Contactar» while computers keep the side card.
  */
-export type SpyTab={id:string;label:string;phoneOnly?:boolean};
+export type SpyTab={id:string;label:string;phoneOnly?:boolean;/** Shorter label on phones, so every tab fits in one row (no sideways scroll). */corta?:string};
 const OFFSET=64+48+8;
 /** Where a section counts as reached: under the app bar and this bar. The bar wraps (movimiento fase 2: tabs never scroll
  *  sideways), so its real height is read; without the bar measured, the classic 48 px. */
@@ -100,9 +100,9 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
     className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
      active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+    {tab.corta?<><span className="sm:hidden">{tab.corta}</span><span className="max-sm:hidden">{tab.label}</span></>:tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
-  {nombre&&<p aria-hidden="true" data-spy-nombre="" className="ccr-spy-nombre pointer-events-none absolute inset-x-0 top-full border-b border-[#e5e9ee] bg-white px-4 py-2 text-[15px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:px-6 lg:px-3">{nombre}</p>}
+  {nombre&&<p aria-hidden="true" data-spy-nombre="" className="ccr-spy-nombre pointer-events-none absolute max-sm:hidden inset-x-0 top-full border-b border-[#e5e9ee] bg-white px-4 py-2 text-[15px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:px-6 lg:px-3">{nombre}</p>}
  </nav>;
 }

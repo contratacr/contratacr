@@ -667,7 +667,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
             {desktopAfterLocation && <div className="hidden min-w-0 flex-col gap-1.5 lg:flex">{desktopAfterLocation}</div>}
           </div>
           <div className="relative z-10 flex min-w-0 flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-3 lg:gap-y-2">
-            {desktopFooterStart && <div className="hidden min-w-0 flex-1 lg:flex">{desktopFooterStart}</div>}
+            {desktopFooterStart && <div className="hidden min-w-0 lg:flex lg:flex-[1_1_16rem]">{desktopFooterStart}</div>}
             <div className="min-w-0 lg:ml-auto">
               {PRO_UI_ENABLED ? <PublicReservations professional={professional.id} professionalName={getProfessionalDisplayName(professional.fullName, professional.businessName).primaryDesktop} service={categoryName} isOwn={isOwn} fallback={botonesDeTarjeta}/> : botonesDeTarjeta}
             </div>

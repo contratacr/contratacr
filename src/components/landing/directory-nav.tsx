@@ -275,7 +275,7 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
               if (window.history.length > 1 && (desdeLaApp || window.history.state?.__NA || window.history.state?.__PRIVATE_NEXTJS_INTERNALS_TREE)) window.history.back();
               else router.push("/");
             }}
-            className="grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
+            className="ccr-boton-tactil grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
             <ArrowLeft className="h-[22px] w-[22px]" strokeWidth={2.4} aria-hidden />
           </button>
         ) : (
@@ -346,7 +346,7 @@ function FloatingListToggle({ labels }: { labels: { list: string; map: string } 
   return (
     <button type="button" data-quick-nav-list aria-label={list ? labels.map : labels.list}
       onClick={() => { const next = !list; setList(next); window.dispatchEvent(new CustomEvent("ccr:set-search-view", { detail: { view: next ? "list" : "mid" } })); }}
-      className="relative grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
+      className="ccr-boton-tactil relative grid h-9 w-10 shrink-0 place-items-center rounded-[6px] text-[#162543]">
       <LayoutList className="ccr-card-icon-list col-start-1 row-start-1 h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
       <MapIcon className="ccr-card-icon-map col-start-1 row-start-1 h-[22px] w-[22px]" strokeWidth={2.2} aria-hidden />
     </button>

@@ -27,18 +27,18 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
     const kind=kindLabel(item.vertical.id,item.attributes.kind,en);
     const area=item.address.adminArea2??item.address.adminArea1??null,distance=item.distanceKm!=null&&item.distanceKm<0.1?(en?'very close':'muy cerca'):formatDistance(item.distanceKm,en);
     const rated=reviewsOn(item.vertical.id,item.attributes.kind)&&item.rating.count>0&&item.rating.average!=null;
-    return <li key={item.slug} className="w-[72%] max-w-[260px] shrink-0 snap-start">
-     <a href={`${en?'/en':''}/negocios/${item.slug}`} data-similar-place={item.slug} className="group block h-full overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+    return <li key={item.slug} className="ccr-alza w-[72%] max-w-[260px] shrink-0 snap-start rounded-2xl">
+     <a href={`${en?'/en':''}/negocios/${item.slug}`} data-similar-place={item.slug} className="group block h-full overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
       {/* Owner 2026-11-27: only real photos of the business; without one the card is text only (no gradient/initial). */}
       {/* Without a real photo (owner 2026-12-10, «en grande»): the logo fills a white tile over a soft blur of its own
           colours; without a logo, the business's initials. Never a stock or invented picture. */}
       {photo?<span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
        {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route */}
-       <img src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"/>
+       <img src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover"/>
       </span>:logo?<span className="relative grid aspect-[16/10] place-items-center overflow-hidden bg-[#f4f7fa]" data-similar-logo aria-hidden="true">
        {/* eslint-disable-next-line @next/next/no-img-element -- the same stored logo, blurred as its backdrop */}
        <img src={placePhotoSrc(logo,320)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-2xl"/>
-       <span className="relative block h-[82%] w-[72%] rounded-2xl bg-white p-3 shadow-lg transition duration-500 group-hover:scale-[1.03]">
+       <span className="relative block h-[82%] w-[72%] rounded-2xl bg-white p-3 shadow-lg">
         {/* eslint-disable-next-line @next/next/no-img-element -- small stored logo */}
         <img src={placePhotoSrc(logo,320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain"/>
        </span>

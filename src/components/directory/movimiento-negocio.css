@@ -6,18 +6,20 @@
    the photos already fade in tile by tile, and a whole section sliding under a sticky title read as two effects. */
 html [data-place-sections] > :nth-child(n) { animation: none; }
 
-/* B5: the title of each section sticks under the app bar + section bar while its section scrolls by, as a white strip
-   (SpyTabs publishes --ccr-tope-titulos, its own bottom edge). Full-bleed on phones, like the section bands. */
-[data-place-sections] section > h2:not(.sr-only) {
-  position: sticky;
-  top: var(--ccr-tope-titulos, 112px);
-  z-index: 10;
-  background: #fff;
-  padding-block: 8px;
-  margin-top: -8px;
-}
-@media (max-width: 639px) {
-  [data-place-sections] section > h2:not(.sr-only) { margin-inline: -16px; padding-inline: 16px; }
+/* B5, from 640 px: the title of each section sticks under the app bar + section bar while its section scrolls by, as a
+   white strip (SpyTabs publishes --ccr-tope-titulos, its own bottom edge). Not on phones: with the app bar and the
+   section bar the pinned stack would pass ~18 % of the screen. A section reached by a link stops with its title
+   exactly at that edge, so the title never covers its first row. */
+@media (min-width: 640px) {
+  [data-place-sections] section > h2:not(.sr-only) {
+    position: sticky;
+    top: var(--ccr-tope-titulos, 112px);
+    z-index: 10;
+    background: #fff;
+    padding-block: 8px;
+    margin-top: -8px;
+  }
+  [data-place-sections] section:has(> h2:not(.sr-only)) { scroll-margin-top: calc(var(--ccr-tope-titulos, 112px) + 8px); }
 }
 @media (min-width: 640px) and (max-width: 1023px) {
   [data-place-sections] section > h2:not(.sr-only) { margin-inline: -24px; padding-inline: 24px; }

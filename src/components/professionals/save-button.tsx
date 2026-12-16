@@ -437,7 +437,7 @@ function SaveButton({ pro, className, isOwn = false, withLabel = false, bubble =
           aria-label={saved ? t("unsave") : t("save")}
           aria-pressed={saved}
           className={cn(
-            "flex items-center justify-center p-1 transition-colors duration-200",
+            "ccr-boton-tactil flex items-center justify-center p-1 transition-colors duration-200",
             saved
               ? "text-[#009FD9]"
               : "text-[#009FD9] hover:text-[#007fae]",

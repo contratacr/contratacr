@@ -1362,7 +1362,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               <div className={directoryOn || unaPagina ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
                 {unaPagina ? (
-                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={t("profileSections")} nombre={displayName.primaryDesktop} nombreDe='[data-testid="professional-profile-name"]' />
+                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label, corta: x.id === "sobre" ? "Info" : x.id === "certificaciones" ? "CV" : undefined }))} label={t("profileSections")} nombre={displayName.primaryDesktop} nombreDe='[data-testid="professional-profile-name"]' />
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div data-profile-tabs="" className={directoryOn
@@ -1543,7 +1543,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                       {priceParts.amount}{priceParts.unit && <span className="ml-1 text-[11px] font-semibold text-[#6b7280]">{priceParts.unit}</span>}
                                       {priceParts.taxSuffix && <span className="ml-1 text-[10px] font-semibold text-[#68778d]">{priceParts.taxSuffix}</span>}
                                     </p>}
-                                    {description && <p lang="es" className="mt-1 hyphens-auto text-justify text-sm leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
+                                    {description && <p lang="es" className="mt-1 hyphens-auto text-left text-sm sm:text-justify leading-relaxed text-[#526277] [overflow-wrap:anywhere]">{readableText(description)}</p>}
                                     {credentialNumber && <p className="mt-1.5 flex items-start gap-1.5 text-xs leading-snug text-[#526277]">
                                       <BadgeCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#009FD9]" />
                                       <span className="min-w-0"><span className="font-bold text-[#162543]">{credentialLabel}:</span> {credentialNumber}{credentialIssuer && ` · ${credentialIssuer}`}</span>
@@ -1554,7 +1554,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                                         alt={title}
                                         openLabel={t("viewImageFor", { title })}
                                         closeLabel={t("close")}
-                                        className="mt-3 block w-full !rounded-2xl"
+                                        className="mt-3 block w-full !rounded-2xl sm:max-w-md [&>.pointer-events-none]:!rounded-2xl"
                                         imageClassName="sm:max-w-[900px]"
                                       >
                                         <span className="block aspect-[16/10] w-full overflow-hidden rounded-2xl bg-[#eef2f6] sm:max-w-md">
@@ -1567,7 +1567,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               }
                               return (
                                 <article key={cat} className={directoryOn
-                                  ? "flex flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-lg"
+                                  ? "flex flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white"
                                   : cn("flex flex-col overflow-hidden rounded-2xl sm:min-h-[280px] border border-[#e5e7eb] bg-white shadow-sm transition-colors hover:border-[#bdd7e5]", unaPagina && "max-lg:min-h-14 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:py-4 max-lg:shadow-none max-lg:first:pt-0 max-lg:last:pb-0")}>
                                   {serviceImageUrl && (
                                     <ImagePreviewDialog

@@ -2530,6 +2530,7 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Perfil profesional: al pasar el nombre bajo la barra de secciones, aparece una franja con el nombre colgando de la barra; la barra no cambia de alto ni el rótulo de la barra superior.
 - [ ] Perfil profesional con reseñas: las barras por estrellas crecen una vez al verse (si estaban abajo). Sin reseñas: el ícono del vacío flota una vez.
 - Quitado: el aparecer-al-bajar de la fase 1 en las secciones de la ficha de negocio y del perfil profesional.
+- [ ] Revisión 2026-12-16: fotos sin zoom al pasar el ratón (similares, casos, vista de calle); las tarjetas de similares y casos suben 4 px con una sombra que aparece (solo con ratón). En el teléfono el texto del perfil va alineado a la izquierda, las pestañas caben en una fila («Info», «CV») y no hay títulos pegados ni franja de nombre (desde 640 px sí). La primera tarjeta de /profesionales en PC pone los servicios en su propia fila si los botones no dejan sitio. Pines, botones del mapa, marcador de guardar y botones de la tarjeta de búsqueda con zona de toque de 44 px.
 
 ## 2026-12-16 · Movimiento: reglas globales (zona GLOBAL)
 - [ ] Sin vidrio esmerilado: barra de abajo de la app, pestañas pegadas del perfil (SpyTabs), cabecera de sección de Mi panel en el teléfono, velo de ventanas (`Modal`, mismo negro al 50 %) y fondo del aviso de notificaciones son sólidos u opacos. Se ven igual de limpios; al desplazar rápido en iPhone nada se atrasa.

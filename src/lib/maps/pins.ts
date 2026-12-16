@@ -56,6 +56,11 @@ export const PIN_CSS =
   ".ccr-pin.no-label .ccr-pin-label{visibility:hidden;opacity:0;}" +
   "@media (prefers-reduced-motion: reduce){.ccr-pin.is-active :is(.ccr-pin-body,.ccr-pin-label){transition:none;}}" +
   ".ccr-pin[role=img]{cursor:default;}" +
+  // 44 px tap areas on touch screens, the drawing unchanged: an invisible square centred on the pin, and on the map's
+  // own buttons (zoom, fullscreen, attribution).
+  "@media (pointer: coarse){.ccr-pin:not([role=img])::after{content:'';position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);}}" +
+  ":is(.ccr-map,.ccr-pmap) .maplibregl-ctrl-group button{position:relative;}" +
+  ":is(.ccr-map,.ccr-pmap) :is(.maplibregl-ctrl-group button,.maplibregl-ctrl-attrib-button)::after{content:'';position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%);}" +
   ".ccr-popwrap{pointer-events:none;}" +
   ".ccr-pop{pointer-events:auto;position:relative;width:min(248px,calc(100vw - 32px));background:#fff;border-radius:14px;box-shadow:0 10px 30px -8px rgba(15,23,42,.30),0 2px 6px rgba(15,23,42,.10);padding:12px;font-family:Inter,system-ui,sans-serif;text-decoration:none;display:block;cursor:pointer;}" +
   ".ccr-pop-x{position:absolute;top:6px;right:6px;width:22px;height:22px;border:0;background:transparent;color:#9ca3af;font-size:16px;line-height:1;cursor:pointer;border-radius:6px;}" +
