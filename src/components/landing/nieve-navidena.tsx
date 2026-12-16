@@ -10,14 +10,14 @@ import { useEffect } from "react";
  * Con "reducir movimiento" no sale (reglas de diseño 2026-12-16: todo quieto; tampoco gasta la vez de la sesión).
  * Mientras la foto del hero no se ve o la pestaña está oculta, los copos SALEN del documento (no solo se pausan: un copo
  * pausado sigue siendo una capa) y vuelven con el fundido de entrada al verse otra vez; los 10 s solo corren a la vista.
- * Teléfonos (≤ 640 px): 12 copos en vez de 26, para quedar bajo 40 capas en la portada (2026-12-16).
+ * Teléfonos (≤ 640 px): 10 copos en vez de 50; cada copo es un solo elemento y una sola capa (sin <i> animado ni will-change fijo).
  */
 
 type Capa = { n: number; nMovil: number; r: [number, number]; caida: [number, number]; op: [number, number]; blur: number; giro: number; deriva: number };
-// nMovil: teléfonos de hasta 640 px (6 + 4 + 2 = 12 copos).
+// nMovil: teléfonos de hasta 640 px (5 + 3 + 2 = 10 copos; una capa por copo, revisión 2026-12-16).
 const CAPAS: Capa[] = [
-  { n: 24, nMovil: 6, r: [3.5, 5], caida: [16, 20], op: [0.6, 0.75], blur: 0.6, giro: 90, deriva: 10 },
-  { n: 20, nMovil: 4, r: [6, 8.5], caida: [8, 11], op: [0.75, 0.88], blur: 0, giro: 140, deriva: 16 },
+  { n: 24, nMovil: 5, r: [3.5, 5], caida: [16, 20], op: [0.6, 0.75], blur: 0.6, giro: 90, deriva: 10 },
+  { n: 20, nMovil: 3, r: [6, 8.5], caida: [8, 11], op: [0.75, 0.88], blur: 0, giro: 140, deriva: 16 },
   { n: 6, nMovil: 2, r: [9.5, 12], caida: [5, 7], op: [0.85, 0.95], blur: 0.6, giro: 180, deriva: 22 },
 ];
 
@@ -98,10 +98,8 @@ export function NieveNavidena() {
         const vueltas = calma ? 1 : Math.max(1, Math.ceil((genera - ret) / dur));
         const copo = document.createElement("span");
         copo.className = "nieve-copo";
-        copo.style.cssText = `--x:${aleatorio(0, ancho).toFixed(1)}px;--a:${aleatorio(capa.op[0], capa.op[1]).toFixed(2)};--t:${sp.tam.toFixed(1)}px;--dur:${dur.toFixed(2)}s;--ret:${ret.toFixed(2)}s;--n:${vueltas};--dd2:${aleatorio(3, 6).toFixed(1)}s`;
-        const i = document.createElement("i");
-        i.style.cssText = `background-image:url(${sp.url});--dd:${dd.toFixed(1)}px;--r0:${r0.toFixed(0)}deg;--r1:${r1.toFixed(0)}deg;--s:${aleatorio(0.9, 1.1).toFixed(2)}`;
-        copo.appendChild(i);
+        // One element and one layer per flake: the sprite, drift, turn and scale ride the fall animation (globals.css nieve-caer).
+        copo.style.cssText = `background-image:url(${sp.url});--x:${aleatorio(0, ancho).toFixed(1)}px;--a:${aleatorio(capa.op[0], capa.op[1]).toFixed(2)};--t:${sp.tam.toFixed(1)}px;--dur:${dur.toFixed(2)}s;--ret:${ret.toFixed(2)}s;--n:${vueltas};--dd:${dd.toFixed(1)}px;--r0:${r0.toFixed(0)}deg;--r1:${r1.toFixed(0)}deg;--s:${aleatorio(0.9, 1.1).toFixed(2)}`;
         // A flake that finished leaves for good (it must not fall again when the snow comes back on screen).
         copo.addEventListener("animationend", (e) => {
           if (e.target !== e.currentTarget || (e as AnimationEvent).animationName !== "nieve-caer") return;

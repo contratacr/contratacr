@@ -2554,3 +2554,5 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] La foto ya no tiene velo oscuro ni enlace al tocarla (como producción); tocar la foto no navega. «Cree una solicitud» abre el formulario.
 - [ ] 320 px: «Busque técnicos de redes» y «Find network technicians» se leen completas (letra un poco menor bajo 360 px), sin cortarse. Con «reducir movimiento»: foto fija y palabra fija.
 - [ ] Navidad: el gorro del logo y la nieve siguen; la nieve cae solo sobre la foto del hero, detrás del recuadro, y en teléfono con pocos copos.
+- [ ] Nieve (revisión 2026-12-16): mismo aspecto (copos de cristal que caen, se mecen a los lados y giran), pero cada copo es un solo elemento; en teléfono unos 10 copos. Con las herramientas de capas, la portada del teléfono queda bajo 40 capas mientras nieva.
+- [ ] Todas las páginas tienen un solo h1: la copia oculta de la bienvenida de la app (pantalla de espera) ya no usa h1. En la app, la bienvenida «¿Cómo quiere empezar?» se ve igual que antes.

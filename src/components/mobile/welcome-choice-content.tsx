@@ -8,7 +8,9 @@ export type WelcomeRole = "client" | "professional" | "business";
 // Also rendered before hydration: first paint and interactive welcome match.
 // businessOption (directory on, 2026-11-27): «Profesional» asks one more thing, like /registro — «Profesional»
 // (role professional) or «Negocio» (role business → /registro/empresa).
-export function WelcomeChoiceContent({english=false,onChoose,onLogin,titleId,businessOption=false}:{english?:boolean;onChoose?:(role:WelcomeRole)=>void;onLogin?:()=>void;titleId?:string;businessOption?:boolean}) {
+// prepaint (layout.tsx, hidden copy in every page's HTML): the title is a <p> styled the same, so a page keeps exactly one h1.
+export function WelcomeChoiceContent({english=false,onChoose,onLogin,titleId,businessOption=false,prepaint=false}:{english?:boolean;onChoose?:(role:WelcomeRole)=>void;onLogin?:()=>void;titleId?:string;businessOption?:boolean;prepaint?:boolean}) {
+  const Titulo=prepaint?"p":"h1";
   const [proStep,setProStep]=useState(false);
   // Step change: focus goes to the new heading (no ring), never to a card, so nothing looks pre-selected.
   const heading=useRef<HTMLHeadingElement>(null);
@@ -30,7 +32,7 @@ export function WelcomeChoiceContent({english=false,onChoose,onLogin,titleId,bus
   return <div className="w-full max-w-2xl">
     <div className="mb-8 text-center">
       <p className="mb-1.5 text-[15px] font-semibold text-[#009FD9]">{english?"Welcome to ContrataCR":"Le damos la bienvenida a ContrataCR"}</p>
-      <h1 id={titleId} className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-[#162543] sm:text-4xl">{english?"How do you want to start?":"¿Cómo quiere empezar?"}</h1>
+      <Titulo id={titleId} className="text-[1.75rem] font-extrabold leading-tight tracking-tight text-[#162543] sm:text-4xl">{english?"How do you want to start?":"¿Cómo quiere empezar?"}</Titulo>
     </div>
     <div className="grid grid-cols-2 gap-3 sm:gap-6">
       {([{role:"professional",Icon:BriefcaseBusiness,title:english?"Offer services":"Ofrezco servicios",label:english?"Professional":"Profesional",mosaic:"ccr-mosaico-pro"},{role:"client",Icon:UserRoundSearch,title:english?"Find services":"Busco servicios",label:english?"Client":"Cliente",mosaic:"ccr-mosaico-cliente"}] as const).map(({role,Icon,title,label,mosaic})=><button key={role} type="button" onClick={()=>{if(role==="professional"&&businessOption&&onChoose)setProStep(true);else onChoose?.(role);}} tabIndex={onChoose?0:-1} className="ccr-tarjeta-rol group focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#009FD9]/35">

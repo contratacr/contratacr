@@ -61,7 +61,8 @@ test.describe("bienvenida de la app", () => {
     await gotoOK(page, "/?nativePreview=1&resetNativeOnboarding=1");
     const titulo = page.getByRole("heading", { name: "¿Cómo quiere empezar?" });
     await expect(titulo).toBeVisible({ timeout: 30_000 });
-    const espera = page.locator("#ccr-native-first-run-prepaint h1").first();
+    // 2026-12-16: the hidden prepaint copy uses a <p> for its title, so every page keeps exactly one h1.
+    const espera = page.locator("#ccr-native-first-run-prepaint .ccr-welcome-choice-main p").filter({ hasText: "¿Cómo quiere empezar?" }).first();
     await expect(espera, "la pantalla de espera del arranque usa el mismo título").toHaveText("¿Cómo quiere empezar?");
 
     await page.getByRole("button", { name: /Ofrezco servicios/ }).tap();
