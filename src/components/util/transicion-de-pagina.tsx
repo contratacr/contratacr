@@ -62,17 +62,19 @@ export function TransicionDePagina() {
     const alMostrar = (e: PageTransitionEvent) => { if (e.persisted) limpiarTransicion(); };
     // Una transición que el navegador aborta (otra navegación, pestaña oculta) rechaza promesas que crea React y no
     // atiende: solo es una animación que no se hizo, no un error de la página. Únicamente ese caso se silencia.
-    const alRechazo = (e: PromiseRejectionEvent) => {
-      const r = e.reason as { name?: unknown; message?: unknown } | null;
-      if (r && r.name === "InvalidStateError" && typeof r.message === "string" && /^Transition was (aborted|skipped)/.test(r.message)) e.preventDefault();
-    };
+    const abortada = (r: unknown) => { const x = r as { name?: unknown; message?: unknown } | null; return !!x && x.name === "InvalidStateError" && typeof x.message === "string" && /^Transition was (aborted|skipped)/.test(x.message); };
+    const alRechazo = (e: PromiseRejectionEvent) => { if (abortada(e.reason)) e.preventDefault(); };
+    // React también la informa con reportError (evento «error» de window).
+    const alError = (e: ErrorEvent) => { if (abortada(e.error)) { e.preventDefault(); e.stopImmediatePropagation(); } };
     document.addEventListener("click", alTocar, { capture: true });
     window.addEventListener("pageshow", alMostrar);
     window.addEventListener("unhandledrejection", alRechazo);
+    window.addEventListener("error", alError, true);
     return () => {
       document.removeEventListener("click", alTocar, { capture: true });
       window.removeEventListener("pageshow", alMostrar);
       window.removeEventListener("unhandledrejection", alRechazo);
+      window.removeEventListener("error", alError, true);
     };
   }, []);
 

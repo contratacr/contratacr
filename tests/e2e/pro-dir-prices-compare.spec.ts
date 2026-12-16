@@ -31,7 +31,7 @@ for(const language of ['es','en'] as const)test(`P3: price comparison, neutral o
   await expect(page.locator('[data-price-invite-business]')).toHaveAttribute('href',`${prefix}/dashboard/negocio`);
   await form.getByLabel(t('Producto o código de barras','Product or barcode')).fill(`arroz ${seed.tag}`);
   await Promise.all([page.waitForURL(/\/precios\?q=/),form.getByRole('button',{name:t('Buscar','Search')}).click()]);
-  const result=page.locator(`[data-price-search-item="${seed.rice}"]`);
+  const result=page.locator(`[data-price-search-item="${seed.rice}"]`).first();
   await expect(result).toContainText(seed.riceName);await expect(result).toContainText(t('2 comercios con precio vigente','2 stores with a current price'));
   await expectNoHorizontalOverflow(page);
   if(info.project.name==='chromium-desktop'){await pricesShot(page,`precios-busqueda-${language}`,1440);await pricesShot(page,`precios-busqueda-${language}`,390);await page.setViewportSize({width:1440,height:900});}
