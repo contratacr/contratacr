@@ -57,8 +57,10 @@ export function TapFeedback() {
       stop();
       const from = window.location.href;
       const started = Date.now();
-      tapped = a;
-      a.setAttribute("data-ccr-tapped", "");
+      // A name split in two links (InlineIdentityName: the text and its last word with the seal) answers as ONE name:
+      // the whole name dims, never only the half that was pressed (owner 2026-12-16).
+      tapped = (a.closest("[data-identity-name-text]") as HTMLElement | null) ?? a;
+      tapped.setAttribute("data-ccr-tapped", "");
       setBusy(true);
       timer = window.setInterval(() => { if (window.location.href !== from || Date.now() - started > 8000) stop(); }, 100);
     };

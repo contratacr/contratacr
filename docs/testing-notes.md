@@ -2560,3 +2560,4 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Dirección inexistente (/esta-pagina-no-existe, /profesionales/no-existe-zz): responde 404 con «Página no encontrada», ícono, «Volver al inicio» y «Buscar servicios»; un perfil real por /<nombre> y /profesionales/<nombre> abre igual que antes.
 - [ ] Teléfono, áreas de toque de 44 px sin cambiar el dibujo: menú ☰, Volver y «···» de la cabecera, flechas de fotos y de carriles, provincias de «Buscar por zona», medias estrellas al calificar (alto), enlaces del pie y «Sugerir servicio».
 - [ ] WhatsApp: el verde oscuro solo con ratón encima o al tocar. La consola ya no muestra el error de `frame-ancestors` en la política de aviso.
+- [ ] Nombre en tarjetas (PC): al pasar el ratón todo el nombre, con el número, cambia igual (color y subrayado, también en dos renglones); al hacer clic se atenúa el nombre entero, no solo una parte.
