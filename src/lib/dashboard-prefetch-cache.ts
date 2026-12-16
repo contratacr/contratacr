@@ -78,6 +78,15 @@ export function dashboardCacheUpdatedAt(key: string): number {
   return (cache.get(key)?.updatedAt as number | undefined) ?? 0;
 }
 
+/** Deja el valor a la vista pero lo da por vencido: el próximo que lo mire lo
+ *  vuelve a pedir (en silencio, sin esqueleto). */
+export function expireDashboardCache(key: string) {
+  const current = getDashboardCache(key);
+  if (current === null) return;
+  cache.set(key, { data: current, updatedAt: 0 });
+  writeStoredCache(key, current, 1);
+}
+
 /** Guarda sin avisar a nadie: para sembrar, durante el render, el valor que
  *  vino del servidor con la página (avisar ahí actualizaría otros componentes
  *  en medio del render de este). */
@@ -98,7 +107,7 @@ export function setDashboardCache<T>(key: string, data: T) {
   // Mismo contenido: solo se renueva la fecha. Ni se avisa ni cambia la
   // referencia, así nadie vuelve a pintar (un número que «parpadea» al
   // confirmarse igual era justo esto).
-  if (previous && "data" in previous && sameData(previous.data, data)) {
+  if (key.startsWith(SESSION_KEY_PREFIX) && previous && "data" in previous && sameData(previous.data, data)) {
     cache.set(key, { data: previous.data, updatedAt });
     writeStoredCache(key, previous.data, updatedAt);
     return;

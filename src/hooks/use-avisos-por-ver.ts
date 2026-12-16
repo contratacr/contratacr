@@ -3,7 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
-import { getDashboardCache, setDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
+import { dashboardCacheUpdatedAt, expireDashboardCache, getDashboardCache, setDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
 import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
 // Cuántos avisos sin leer tiene la persona: globo de Notificaciones de la barra
@@ -12,6 +12,7 @@ import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 // arranca con el conteo que mandó el servidor con la página, no se vuelve a
 // pedir al cambiar de pantalla y se actualiza con cada aviso nuevo o cambio.
 const clave = (userId: string) => `avisos-sin-leer:${userId}`;
+let ultimoUsuario: string | null = null;
 
 // En la pantalla de Notificaciones la barra de abajo no está montada, así que
 // su cambio de «todas leídas» no le llegaba: al salir, la barra volvía con el
@@ -21,6 +22,9 @@ if (typeof window !== "undefined") {
   window.addEventListener("notificationsChanged", (event) => {
     const detalle = (event as CustomEvent<{ sinLeer?: number; userId?: string }>).detail;
     if (typeof detalle?.sinLeer === "number" && detalle.userId) recordarAvisos(detalle.userId, detalle.sinLeer);
+    // Sin número (marcar leídas, borrar…): el que está a la vista sigue, pero
+    // el próximo montaje lo vuelve a pedir en vez de esperar cinco minutos.
+    else if (ultimoUsuario) expireDashboardCache(`${SESSION_KEY_PREFIX}${clave(ultimoUsuario)}`);
   });
 }
 
@@ -29,7 +33,17 @@ export function avisosRecordados(userId: string | undefined): number | null {
   return userId ? getDashboardCache<number>(`${SESSION_KEY_PREFIX}${clave(userId)}`) : null;
 }
 
+/** Cuándo se anotó ese total (0 si nunca). */
+export function avisosRecordadosEn(userId: string): number {
+  return dashboardCacheUpdatedAt(`${SESSION_KEY_PREFIX}${clave(userId)}`);
+}
+
+function anotarUsuario(userId: string) {
+  ultimoUsuario = userId;
+}
+
 export function recordarAvisos(userId: string, total: number) {
+  anotarUsuario(userId);
   setDashboardCache(`${SESSION_KEY_PREFIX}${clave(userId)}`, total);
 }
 
@@ -47,6 +61,7 @@ export function useAvisosPorVer(activo: boolean): number {
 
   useEffect(() => {
     if (!userId) return;
+    anotarUsuario(userId);
     const quitar = suscribirseAAvisos(userId, revalidar);
     // Un «notificationsChanged» que ya trae el número lo deja el oyente de
     // arriba; sin número, hay que preguntar.

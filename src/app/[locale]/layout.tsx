@@ -188,8 +188,10 @@ export default async function LocaleLayout({
         // nazcan en su estado de verdad (ver `savedKeys` en use-auth).
         supabase.from("saved_items").select("item_type, item_id").eq("user_id", initialUser.id).limit(500),
         supabase.from("saved_professionals").select("professional_id").eq("client_id", initialUser.id).limit(500),
-        contarMensajesDirectosSinLeer(supabase, initialUser.id).catch(() => null),
-        conDirectorio ? contarConversacionesDeNegocioSinLeer(createAdminClient(), initialUser.id).catch(() => null) : Promise.resolve(0),
+        // Cada conteo con su propio plazo corto: si tarda, el globo lo pide el navegador como antes, sin arrastrar
+        // la foto, el nombre ni los guardados de arriba.
+        withPromiseTimeout(contarMensajesDirectosSinLeer(supabase, initialUser.id), 700, "layout-dm-unread-timeout").catch(() => null),
+        conDirectorio ? withPromiseTimeout(contarConversacionesDeNegocioSinLeer(createAdminClient(), initialUser.id), 700, "layout-place-unread-timeout").catch(() => null) : Promise.resolve(0),
       ]), 2_500, "layout-account-bootstrap-timeout");
       if (mensajesDirectos !== null && mensajesNegocios !== null) initialDirectMessageUnread = mensajesDirectos + mensajesNegocios;
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;

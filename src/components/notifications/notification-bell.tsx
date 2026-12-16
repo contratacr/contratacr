@@ -16,7 +16,7 @@ import { NotificationBadge } from "@/components/notifications/notification-sourc
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { notificationActorInitials, useActorPhotos } from "@/lib/notifications/use-actor-photos";
 import { pedirAvisos, pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
-import { avisosRecordados, recordarAvisos } from "@/hooks/use-avisos-por-ver";
+import { avisosRecordados, avisosRecordadosEn, recordarAvisos } from "@/hooks/use-avisos-por-ver";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { useNativeApp } from "@/hooks/use-native-app";
 
@@ -34,8 +34,18 @@ type Notification = {
 // al recargar se vuelve a preguntar). Ver el efecto de montaje más abajo.
 const listaSincronizadaEn = new Map<string, number>();
 const LISTA_FRESCA_MS = 5 * 60_000;
+// Cualquier cambio avisado por la app (marcar leídas en Notificaciones, donde
+// la campana no está montada) deja la lista por confirmar: la próxima campana
+// que se monte vuelve a preguntar, en silencio.
+if (typeof window !== "undefined") window.addEventListener("notificationsChanged", () => listaSincronizadaEn.clear());
 function listaAlDia(userId: string | undefined) {
   return !!userId && Date.now() - (listaSincronizadaEn.get(userId) ?? 0) < LISTA_FRESCA_MS && readCachedNotifications(userId) !== null;
+}
+
+// El total recordado vale si se supo en ESTA carga de página (lo de una carga
+// anterior, guardado en la pestaña, puede ser viejo: ahí manda el del servidor).
+function avisosDeEstaCarga(userId: string | undefined) {
+  return !!userId && typeof performance !== "undefined" && avisosRecordadosEn(userId) > performance.timeOrigin;
 }
 
 export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "offer" }) {
@@ -56,7 +66,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   // Arranca con lo último que se supo (la campana no está montada en la
   // pantalla de Notificaciones; al volver, salía con el número que vino con
   // la página —viejo— medio segundo, hasta hablar con el servidor).
-  const [unreadTotal, setUnreadTotal] = useState<number | null>(() => (listaAlDia(user?.id) ? avisosRecordados(user?.id) : null));
+  const [unreadTotal, setUnreadTotal] = useState<number | null>(() => (avisosDeEstaCarga(user?.id) ? avisosRecordados(user?.id) : null));
   const [menuOpen, setMenuOpen] = useState(false);
   const portalHost = typeof document === "undefined" ? null : document.body;
   const [posicionPanel, setPosicionPanel] = useState<{ top: number; right: number } | null>(null);
