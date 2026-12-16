@@ -37,18 +37,3 @@ html.ccr-js .ccr-portada .fade-in-up.ccr-b3 #servicios-de-la-seccion > a {
     animation-delay: calc(min(var(--b3, 0), 5) * 60ms);
   }
 }
-
-/* B6 · Paso activo de «Así funciona»: la caja del paso se llena por opacidad (capa encima, sin cambiar el fondo)
-   y las cajas de los otros pasos bajan a 0,72. Se arma cuando la guía entra en pantalla (IntersectionObserver en
-   guia-de-la-app.tsx, data-guia-en-vista). Sin líneas: la barra del video es del video, no del paso. */
-[data-guia-relleno] {
-  opacity: 0;
-  transition: opacity 320ms var(--ease-ccr);
-}
-[data-guia-en-vista] [data-guia-paso][data-activo] [data-guia-relleno] { opacity: 1; }
-[data-guia-en-vista] [data-guia-paso][data-activo] [data-guia-caja] { color: #fff; }
-[data-guia-caja] { transition: opacity 320ms var(--ease-ccr), color 320ms var(--ease-ccr); }
-[data-guia-en-vista] [data-guia-paso]:not([data-activo]) [data-guia-caja] { opacity: 0.72; }
-@media (prefers-reduced-motion: reduce) {
-  [data-guia-relleno], [data-guia-caja] { transition: none; }
-}

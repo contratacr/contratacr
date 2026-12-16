@@ -1,0 +1,18 @@
+/* Guía «Así funciona», movimiento (2026-12-16). Va con el componente, no con la página. */
+/* B6 · Paso activo de «Así funciona»: la caja del paso se llena por opacidad (capa encima, sin cambiar el fondo)
+   y las cajas de los otros pasos bajan a 0,72. Se arma cuando la guía entra en pantalla (IntersectionObserver en
+   guia-de-la-app.tsx, data-guia-en-vista). Sin líneas: la barra del video es del video, no del paso. */
+[data-guia-relleno] {
+  opacity: 0;
+  transition: opacity 320ms var(--ease-ccr);
+}
+[data-guia-en-vista] [data-guia-paso][data-activo] [data-guia-relleno] { opacity: 1; }
+[data-guia-en-vista] [data-guia-paso][data-activo] [data-guia-caja] { color: #fff; }
+[data-guia-caja] { transition: opacity 320ms var(--ease-ccr), color 320ms var(--ease-ccr); }
+[data-guia-en-vista] [data-guia-paso]:not([data-activo]) [data-guia-caja] { opacity: 0.72; }
+/* En la app el WebView puede no avisar del desplazamiento: el paso activo se ve lleno siempre. */
+html.ccr-native-app [data-guia-paso][data-activo] [data-guia-relleno] { opacity: 1; }
+html.ccr-native-app [data-guia-paso][data-activo] [data-guia-caja] { color: #fff; }
+@media (prefers-reduced-motion: reduce) {
+  [data-guia-relleno], [data-guia-caja] { transition: none; }
+}

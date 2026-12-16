@@ -2507,6 +2507,9 @@ Seguimiento del trabajo (enlace público):
 - [ ] 404 (`/una-direccion-que-no-existe`): el ícono sube una vez al abrir; en computadora se inclina un poco hacia el ratón (máx. 6°). En teléfono no se inclina.
 - [ ] Con «reducir movimiento»: nada de lo anterior se mueve; todo visible y los estados (paso activo, menú abierto) cambian al instante.
 - [ ] Pie de página: sin movimiento nuevo.
+- [ ] Categorías de la portada: la ficha tocada se queda hundida (marco, no foto) hasta que abre la página nueva.
+- [ ] App (WebView): en «Así funciona» el paso activo se ve lleno de azul aunque no se haya desplazado.
+- C23 (fichas de sugerencias que «saltan» en estados vacíos): no hay ningún estado vacío con fichas de sugerencias en esta zona; no se aplicó.
 
 ## 2026-12-16 · Movimiento: Mi panel, Mi negocio, formularios y seguimiento
 

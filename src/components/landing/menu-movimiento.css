@@ -10,7 +10,7 @@
 .ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
   animation: ccr-menu-opcion 260ms var(--ease-ccr) backwards;
-  animation-delay: calc(320ms + min(var(--ccr-menu-i, 6), 6) * 30ms);
+  animation-delay: calc(340ms + min(var(--ccr-menu-i, 6), 6) * 30ms);
 }
 
 /* C20 · El ☰ se vuelve X: tres barras (no un svg, así no lo toca el giro de globals). Cerrado son el ☰;

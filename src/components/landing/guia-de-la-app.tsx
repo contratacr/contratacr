@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { BriefcaseBusiness, ClipboardList, Search, Store, Tag, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
+import "./guia-de-la-app.css";
 
 export type PasoDeLaGuia = {
   clave: "profesionales" | "empresas" | "proyectos" | "empleos" | "promociones";

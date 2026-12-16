@@ -128,7 +128,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
                 // B3 on the home: only the first tab's tiles join the entry cascade; a tab opened later never replays it.
                 data-b3={indice === 0 || undefined}
                 style={indice === 0 ? { ["--b3" as string]: 2 + n } : undefined}
-                className={cn("ccr-toque group relative block overflow-hidden rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)]", "aspect-[4/5] lg:aspect-[4/5.2]")}
+                className={cn("ccr-toque group relative block overflow-hidden data-[tocado]:scale-[0.97] rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)]", "aspect-[4/5] lg:aspect-[4/5.2]")}
               >
                 {/* Start the four prepared photos together, including the second
                     mobile row. Unvisited groups still mount no photos, and the

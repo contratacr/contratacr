@@ -87,7 +87,7 @@ export async function HomeBestRated() {
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
       <ScrollRow center drift title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
         {[0, 1].flatMap((copy) => items.map((i, n) => (
-          <li key={`${i.key}:${copy}`} {...(copy ? { "aria-hidden": true, "data-drift-copy": "" } : {})} {...(!copy && n < 3 ? { "data-b3": "", style: { ["--b3" as string]: n + 1 } } : {})} className={`w-[72%] max-w-[260px] shrink-0 snap-start${copy ? " motion-reduce:hidden" : ""}`}>
+          <li key={`${i.key}:${copy}`} {...(copy ? { "aria-hidden": true, "data-drift-copy": "" } : {})} {...(!copy && n < 6 ? { "data-b3": "", style: { ["--b3" as string]: Math.min(n + 1, 5) } } : {})} className={`w-[72%] max-w-[260px] shrink-0 snap-start${copy ? " motion-reduce:hidden" : ""}`}>
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
             <Link href={i.href} prefetch={false} tabIndex={copy ? -1 : undefined} data-home-best-rated-item={copy ? undefined : ""}
               className="ccr-toque group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
