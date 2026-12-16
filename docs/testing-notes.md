@@ -2522,11 +2522,11 @@ Seguimiento del trabajo (enlace público):
 
 ## 2026-12-16 · Movimiento: búsqueda, mapa, ficha de negocio y perfil profesional
 Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`; con «reducir movimiento» nada se mueve.
-- [ ] `/buscar` (teléfono): al tocar un pin, ese pin crece a 1.15 (300 ms) y los demás quedan al 60 % mientras la tarjeta del pin está abierta; la tarjeta sube desde abajo en 300 ms, sin rebote.
-- [ ] `/buscar`: al cambiar un filtro, el número de la insignia de «Filtros» da un pequeño salto; «N resultados» (hoja y título de computadora) cambia con un fundido cruzado; las primeras 8 filas suben 8 px escalonadas. Nada de esto al abrir la página.
+- [ ] `/buscar` (teléfono): al tocar un pin, ese pin crece a 1.15 (300 ms) y los círculos de los demás quedan al 78 % (los nombres no se atenúan) mientras la tarjeta del pin está abierta; la tarjeta sube desde abajo en 300 ms, sin rebote.
+- [ ] `/buscar`: al cambiar un filtro, el número de la insignia de «Filtros» da un pequeño salto; «N resultados» (hoja y título de computadora) cambia con un fundido cruzado; las primeras 6 filas suben 8 px escalonadas (30 ms). Nada de esto al abrir la página.
 - [ ] `/buscar` (teléfono): la hoja de resultados se acomoda en 350 ms y la tarjeta de búsqueda flotante la sigue al mismo ritmo.
 - [ ] `/restaurantes` y demás secciones con mapa (teléfono): al bajar la lista de la hoja, su cabecera se compacta (conteo un poco más chico, agarre atenuado, sombra suave abajo) sin cambiar de alto.
-- [ ] `/negocios/<slug>`: los títulos de cada bloque (Ubicación, Contacto, Precios, Fotos…) quedan pegados bajo la barra de secciones mientras se recorre su bloque; las fotos que estaban fuera de la pantalla aparecen con un fundido, una tras otra; en el teléfono la barra de contacto entra desde abajo al primer desplazamiento (o a los 2.5 s).
+- [ ] `/negocios/<slug>`: los títulos de cada bloque (Ubicación, Contacto, Precios, Fotos…) quedan pegados bajo la barra de secciones mientras se recorre su bloque; las fotos que estaban fuera de la pantalla aparecen con un fundido, una tras otra; la barra de contacto del teléfono está siempre en pantalla desde el primer pintado (se revirtió C27).
 - [ ] `/negocios/<slug>`: las fotos no se agrandan al pasar el ratón y ya no hay vidrio esmerilado (barra de secciones, contador de fotos, botones sobre las fotos).
 - [ ] Perfil profesional: al pasar el nombre bajo la barra de secciones, aparece una franja con el nombre colgando de la barra; la barra no cambia de alto ni el rótulo de la barra superior.
 - [ ] Perfil profesional con reseñas: las barras por estrellas crecen una vez al verse (si estaban abajo). Sin reseñas: el ícono del vacío flota una vez.

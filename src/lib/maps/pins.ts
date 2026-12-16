@@ -3,7 +3,7 @@
 // no list number and no tail; under it the name (bold) and the category in grey while there is room (layoutPinLabels
 // hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Every result pin looks
 // the same (verified / claimed shows on the card, never on the pin); the selected pin is the same circle, 1.15x (movimiento 2026-12-16, C6), white with a 2.5px ring and the icon in the
-// ring's colour, a soft shadow, drawn on top; while the phone pin card is open the other pins dim to .6. Grouped places use the same round pin, without a number.
+// ring's colour, a soft shadow, drawn on top; while the phone pin card is open the other pins' circles dim to .78. Grouped places use the same round pin, without a number.
 // Markers use anchor «center»: the circle's centre is the place. search-map-panel.tsx and places-map.tsx both import
 // from here so they cannot drift.
 
@@ -48,8 +48,9 @@ export const PIN_CSS =
   // The label under the pin: the whole name (it wraps, never cut) and the category, on a white halo. It never takes taps.
   ".ccr-pin-label{position:absolute;left:50%;top:" + (PIN_SIZE + 2) + "px;width:max-content;max-width:128px;transform:translateX(-50%);pointer-events:none;text-align:center;font-family:Inter,system-ui,sans-serif;text-shadow:" + HALO + ";}" +
   ".ccr-pin.is-active .ccr-pin-label{transform:translate(-50%,2px);transition:transform .3s " + EASE + ";}" +
-  // While the phone pin card is open (and not swiped away), the other pins dim at once (no transition on them).
-  ":is(.ccr-map,.ccr-pmap):has(> [data-map-carousel]:not(.is-away)) .ccr-pin:not(.is-active) :is(.ccr-pin-body,.ccr-pin-label){opacity:.6;}" +
+  // While the phone pin card is open (and not swiped away), the other pins' circles dim to .78 at once (no
+  // transition; the white-on-blue icon keeps 3:1 and the labels stay at full contrast).
+  ":is(.ccr-map,.ccr-pmap):has(> [data-map-carousel]:not(.is-away)) .ccr-pin:not(.is-active) .ccr-pin-body{opacity:.78;}" +
   ".ccr-pin-label b{display:block;color:" + PIN_NAVY + ";font-size:11.5px;line-height:1.2;font-weight:800;overflow-wrap:anywhere;}" +
   ".ccr-pin-label span{display:block;color:#5f6f86;font-size:10.5px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;}" +
   ".ccr-pin.no-label .ccr-pin-label{visibility:hidden;opacity:0;}" +

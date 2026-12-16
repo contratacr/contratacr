@@ -222,15 +222,15 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
   const listRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
 
-  // C3 (/buscar only): when the results change after a filter or a page (resetKey), the first 8 rows rise 8 px and fade
-  // in, 20 ms apart. Never on the first paint of a visit, never on rows the infinite list appends later. The page
+  // C3 (/buscar only): when the results change after a filter or a page (resetKey), the first 6 rows rise 8 px and fade
+  // in, 30 ms apart (reglas.md §8: 24–40 ms, at most 6). Never on the first paint of a visit, never on rows the infinite list appends later. The page
   // remounts on each filter, so the previous key is remembered for a moment (valorPrevio).
   useEffect(() => {
     if (movimiento !== "busqueda" || !resetKey) return;
     if (valorPrevio("busqueda-filas", resetKey) !== undefined) {
       const filas = listRef.current?.querySelectorAll<HTMLElement>(".ccr-search-results-list > .ccr-search-card-slot");
-      Array.from(filas ?? []).slice(0, 8).forEach((fila, i) => {
-        animar(fila, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: i * 20, fill: "backwards" });
+      Array.from(filas ?? []).slice(0, 6).forEach((fila, i) => {
+        animar(fila, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: i * 30, fill: "backwards" });
       });
     }
     return () => recordar("busqueda-filas", resetKey);

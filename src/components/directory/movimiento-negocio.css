@@ -28,17 +28,7 @@ html [data-place-sections] > :nth-child(n) { animation: none; }
 [data-place-photos] [data-tesela] { transition: opacity 400ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)); }
 [data-place-photos] [data-tesela][data-tesela-espera] { opacity: 0; }
 
-/* C27, phones: the fixed contact bar waits below the screen until the first scroll (or 2.5 s), then slides up in
-   300 ms. The wait is set by an inline script before the first paint (place-page.tsx), so there is no flash; without
-   JavaScript, with «reduce motion» or on a client-side visit it is simply there. */
-@media (max-width: 639px) {
-  .ccr-barra-negocio { transition: translate 300ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)); }
-  html[data-ccr-barra-espera] .ccr-barra-negocio { translate: 0 100%; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   [data-place-photos] [data-tesela] { transition: none; }
   [data-place-photos] [data-tesela][data-tesela-espera] { opacity: 1; }
-  .ccr-barra-negocio { transition: none; }
-  html[data-ccr-barra-espera] .ccr-barra-negocio { translate: none; }
 }

@@ -44,10 +44,6 @@ import {DirectionsIcon} from '@/components/icons/directions-icon';
 import {ContactRows,InfoRowBody,INFO_ROW,MapAppButtons,PROFILE_BLOCKS,PROFILE_H2,PROFILE_HEADER_FLAT,PROFILE_NAME_PHONE,PROFILE_SECTIONS,PROFILE_SIMILAR_BAND,PROFILE_TEXT,ProfileMetaLine,ProfileQuickActions,ProfileRatingLine,ProfileRatingValue,ProfileStatusLine,QUICK_ACTION,profileHeaderSpacing,shortUrl} from '@/components/profile-page/profile-layout';
 import {readableText} from '@/lib/readable-text';
 
-/** C27 (movimiento 2026-12-16): on phones, opened at the top, the fixed contact bar waits below the screen until the
- *  first scroll (or 2.5 s) and then slides up (movimiento-negocio.css). Runs while the HTML is parsed, before the first
- *  paint, so nothing flashes; plain JS, so it does not wait for hydration. Skipped with «reduce motion». */
-const BARRA_ESPERA="(function(){var d=document.documentElement,w=window;if(w.scrollY>0||!w.matchMedia||!w.matchMedia('(max-width: 639px)').matches||w.matchMedia('(prefers-reduced-motion: reduce)').matches)return;d.setAttribute('data-ccr-barra-espera','');var t=0;function f(){d.removeAttribute('data-ccr-barra-espera');w.removeEventListener('scroll',f);clearTimeout(t);}w.addEventListener('scroll',f,{passive:true});t=setTimeout(f,2500);})();";
 
 /**
  * Canonical page of a place, /negocios/<slug> (owner 2026-11-26: «que se vea como el perfil del profesional de
@@ -392,7 +388,7 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  const barActions=(barAll.length?barAll:reviewAction?[reviewAction]:[]).slice(0,2);
  const BAR_ICON='inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] transition-colors hover:bg-[#f6f9fb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
  const barLabel=(x:PlaceAction)=>x===wa?'WhatsApp':x.id==='call'?t('Llamar','Call'):x.id==='directions'?t('Cómo llegar','Directions'):x.id==='review'?t('Reseñar','Review'):x.id==='reserve'?t('Reservar','Reserve'):x.short;
- const contactBar=published&&barActions.length>0&&<AccionesAlPie className="ccr-barra-negocio lg:hidden max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:shadow-[0_-8px_24px_rgba(22,37,67,0.08)] sm:mt-4">
+ const contactBar=published&&barActions.length>0&&<AccionesAlPie className="lg:hidden max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:shadow-[0_-8px_24px_rgba(22,37,67,0.08)] sm:mt-4">
   <div className="flex w-full gap-2" data-place-contact-buttons={barActions.map(x=>x.id).join(' ')}>
    {barActions.map((x,i)=>i<2?<ActionButton key={x.id} action={x} slug={place.slug} locale={locale} menuVariant="bar" placeName={place.name} className={x===wa?BAR_WA:i===0?BAR_PRIMARY:BAR_SECONDARY}>
     {x===wa?<WhatsAppLogo className="h-5 w-5 shrink-0"/>:actionIcon(x.id,'h-5 w-5 shrink-0')}<span>{barLabel(x)}</span></ActionButton>
@@ -483,7 +479,6 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
      </div>}
     </header>
     {!hasPhotos&&slots.streetView&&<div className="mb-6">{slots.streetView}</div>}
-    {contactBar&&<script dangerouslySetInnerHTML={{__html:BARRA_ESPERA}}/>}
     {contactBar}
     {published&&viewer&&<PlaceFichaMenu slug={place.slug} vertical={photoVertical} name={place.name} locale={locale} signedIn={viewer.signedIn} loginHref={viewer.loginHref} isManager={viewer.isManager}/>}
 
