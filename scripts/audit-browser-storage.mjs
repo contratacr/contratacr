@@ -68,6 +68,7 @@ const reviewed = new Map([
   ["src/components/pro/lead-onboarding-tiles.tsx", { count: 2, reason: "presentation preference: the lead onboarding tiles were hidden on this device; no records" }],
   ["src/components/pro/leads-table-view.tsx", { count: 4, reason: "presentation preference: lead table column order/visibility and cards/table view; no lead data" }],
   ["src/lib/pro/quote-start-payload.ts", { count: 4, reason: "sessionStorage: per-account one-navigation handoff of the quote draft (title, notes, lines) that starts a new private estimate (ccr:pro:private-estimate-import:v1:<account>:<id>), removed once the estimate editor reads it; estimates live in Supabase; cleared by the Pro cleanup on sign-out, account disable/deletion and after 30 idle days" }],
+  ["src/app/global-error.tsx", { count: 3, reason: "marca de una sola recarga por página y sesión cuando la raíz falla durante una publicación (comentario + lectura + escritura); nada de la cuenta" }],
   ["src/app/[locale]/error.tsx", { count: 2, reason: "marca de una sola recarga cuando la pantalla pide un archivo de la versión anterior; nada de la cuenta" }],
   ["src/lib/app-data-invalidation.ts", { count: 2, reason: "cross-tab cache invalidation timestamp/domain signal; no account-owned records" }],
   ["src/components/notifications/notification-live-toast.tsx", { count: 5, reason: "notification presentation state; records persist in backend; plus a per-app-open flag so the entry summary is checked once" }],
