@@ -28499,7 +28499,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 20,
+          "line": 19,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -66035,7 +66035,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 27,
+          "line": 28,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>window.location.assign(clientProjectPath(locale,state.requestId!))}",
@@ -66043,7 +66043,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 30,
+          "line": 31,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event=>setChecked(event.target.checked)}",
@@ -66051,7 +66051,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 31,
+          "line": 32,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>void join()}",
@@ -66059,7 +66059,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 40,
+          "line": 47,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>window.location.assign((en?'/en':'')+'/dashboard/unirse-proyecto')}",
@@ -66067,7 +66067,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 44,
+          "line": 51,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>window.location.assign(clientProjectPath(locale,item.requestId))}",
@@ -92106,6 +92106,7 @@
       "group": "Otros: clasificación manual pendiente",
       "route": null,
       "exports": [
+        "useMyBusinesses",
         "useManagesBusiness"
       ],
       "methods": [],

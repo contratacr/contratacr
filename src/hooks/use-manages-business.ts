@@ -1,26 +1,24 @@
 'use client';
-import {useEffect,useState} from 'react';
 import {useAuth} from '@/hooks/use-auth';
+import {useDatoDeSesion} from '@/lib/use-dato-de-sesion';
 
-// Launch without Pro (2026-11-18): true when the signed-in account manages at least one claimed place, so the account
-// menu can offer «Mi negocio» (/dashboard/negocio) to business owners who are not professionals. One GET /api/negocio
-// per page load and account (shared promise); any error, 401 or 404 (directory off) → false, so the entry stays hidden.
-// The answer, once known, is the first state of every later mount for the SAME account (the header remounts per
-// screen): «Mi negocio» does not disappear and reappear on each navigation (docs/diseno/reglas.md §12.1).
-let pending:{userId:string;promise:Promise<boolean>}|null=null;
-let known:{userId:string;value:boolean}|null=null;
-export function useManagesBusiness(signedIn:boolean){
+// Launch without Pro (2026-11-18): the claimed places this account manages (GET /api/negocio), for «Mi negocio» in
+// the account menu and the entry card in Mi panel. Any error, 401 or 404 (directory off) → no places, so both stay
+// hidden. One request per session and account, shared by every mount (docs/diseno/reglas.md §12.1): the header and
+// Mi panel remount per screen, and fetching again each time made the card appear late and push the panel down.
+export type BusinessHub={places:{id:string;slug:string;name:string}[]};
+const sinNegocios:BusinessHub={places:[]};
+async function cargarNegocios():Promise<BusinessHub>{
+ const r=await fetch('/api/negocio',{cache:'no-store'}).catch(()=>null);
+ if(!r)throw new Error('negocio-red');
+ if(!r.ok)return sinNegocios;
+ const j=await r.json().catch(()=>null) as BusinessHub|null;
+ return Array.isArray(j?.places)?{places:j.places.map(p=>({id:p.id,slug:p.slug,name:p.name}))}:sinNegocios;
+}
+export function useMyBusinesses(signedIn:boolean):BusinessHub|null{
  const userId=useAuth().user?.id??null;
- const [manages,setManages]=useState(()=>known!==null&&known.userId===userId?known.value:false);
- useEffect(()=>{
-  if(!signedIn||!userId){pending=null;known=null;return;}
-  let alive=true;
-  if(pending?.userId!==userId){
-   const promise=fetch('/api/negocio',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>Array.isArray(j?.places)&&j.places.length>0).catch(()=>false).then(v=>{known={userId,value:v};return v;});
-   pending={userId,promise};
-  }
-  void pending.promise.then(v=>{if(alive)setManages(v);});
-  return ()=>{alive=false;};
- },[signedIn,userId]);
- return signedIn&&manages;
+ return useDatoDeSesion<BusinessHub>(signedIn&&userId?`mi-negocio:${userId}`:null,cargarNegocios).valor??null;
+}
+export function useManagesBusiness(signedIn:boolean){
+ return (useMyBusinesses(signedIn)?.places.length??0)>0;
 }

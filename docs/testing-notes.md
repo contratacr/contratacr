@@ -543,6 +543,7 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] Profesional de prueba con un mensaje sin leer: al abrir o refrescar cualquier página, el globo de Mensajes ya sale con «1» desde el primer cuadro (computadora: junto a la campana; teléfono: barra de abajo). Antes aparecía ~1 s después.
 - [ ] Ir portada → búsqueda → un perfil → atrás → Mi panel → Mensajes → atrás: el globo no se apaga ni vuelve a aparecer, la foto y el nombre de la cabecera no se recargan, y en Red no se repite `/api/direct-chat`, `/api/mis-mensajes`, `notifications`, `insurers` ni `/api/buscar/opciones` en cada pantalla (una vez por sesión).
 - [ ] Volver atrás del perfil a la búsqueda pinta los resultados al instante, sin el esqueleto de la búsqueda entero.
+- [ ] Negocio de prueba: volver a Mi panel no hace aparecer tarde la tarjeta «Mi negocio en el directorio» empujando el panel, ni vuelve el esqueleto de «Proyectos con profesionales».
 - [ ] Tiempo real: con la sesión abierta, que la otra cuenta mande un mensaje; el globo sube sin recargar. Al abrir la conversación, baja.
 - [ ] Marcar avisos como leídos en Notificaciones y volver: el globo de la campana y el de la barra de abajo ya dicen 0, sin el número viejo un instante.
 - [ ] Cerrar sesión y entrar con otra cuenta en la misma pestaña: nunca se ve un número, foto ni lista de la cuenta anterior.

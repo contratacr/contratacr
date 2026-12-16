@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {Skeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
+import {useDatoDeSesion} from '@/lib/use-dato-de-sesion';
 import {clientProjectPath,type ClientProjectLink,type ProjectLinkConsent} from '@/lib/pro/work-client-invitations';
 
 const api='/api/pro/project-invitation';
@@ -34,8 +35,14 @@ export function ProjectLinkConsentPanel({publicationId}:{publicationId:string}){
 }
 /** Customer panel ("Mis proyectos"): jobs this account follows with a professional. */
 export function ClientProjectLinks({onCount}:{onCount?:(count:number)=>void}={}){
- const en=useLocale()==='en',locale=en?'en':'es',{user}=useAuth();const [items,setItems]=useState<ClientProjectLink[]|null>(null),[failed,setFailed]=useState(false);
- useEffect(()=>{if(!user)return;let alive=true;fetch(api,{cache:'no-store',headers:{'X-Pro-Expected-Actor':user.id}}).then(r=>r.ok?r.json():null).then((body:{items?:ClientProjectLink[]}|null)=>{if(!alive)return;if(Array.isArray(body?.items)){setItems(body.items);onCount?.(body.items.length);}else{setFailed(true);onCount?.(0);}}).catch(()=>{if(alive){setFailed(true);onCount?.(0);}});return()=>{alive=false;};},[user,onCount]);
+ const en=useLocale()==='en',locale=en?'en':'es',{user}=useAuth();
+ // Session data (docs/diseno/reglas.md §12.1): Mi panel remounts this list on every visit, and asking again each time
+ // showed its skeleton on every return. `items: null` = the request failed (nothing shown, as before).
+ const userId=user?.id??null;
+ const cargar=useCallback(async():Promise<{items:ClientProjectLink[]|null}>=>{if(!userId)return {items:[]};try{const r=await fetch(api,{cache:'no-store',headers:{'X-Pro-Expected-Actor':userId}});const body=r.ok?await r.json() as {items?:ClientProjectLink[]}:null;return {items:Array.isArray(body?.items)?body.items:null};}catch{return {items:null};}},[userId]);
+ const dato=useDatoDeSesion(userId?`proyectos-con-profesionales:${userId}`:null,cargar,{frescoMs:2*60_000}).valor;
+ const items=dato?.items??null,failed=dato!==undefined&&dato.items===null;
+ useEffect(()=>{if(dato)onCount?.(dato.items?.length??0);},[dato,onCount]);
  return <section data-client-project-links className="mb-4 space-y-3 rounded-2xl border border-[#e5e7eb] bg-white p-4">
   <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-[15px] font-bold text-[#162543]">{en?'Jobs with professionals':'Proyectos con profesionales'}</h3><Button type="button" variant="outline" data-client-project-join onClick={()=>window.location.assign((en?'/en':'')+'/dashboard/unirse-proyecto')}>{en?'I have an invitation code':'Tengo un código de invitación'}</Button></div>
   <p data-client-project-join-help className="text-sm text-[#52627a]">{en?'If a professional sent you an invitation link or code by WhatsApp or email, use it here to follow that job. If you have no code, simply wait for the invitation.':'Si un profesional le envió un enlace o código de invitación por WhatsApp o correo, úselo aquí para seguir ese proyecto. Si no tiene un código, solo espere la invitación.'}</p>

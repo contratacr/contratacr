@@ -1,15 +1,14 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {useMyBusinesses} from '@/hooks/use-manages-business';
 
 /**
  * Launch without Pro (2026-11-18): entry to «Mi negocio» from the account panel (/dashboard/profesional). Shows only
  * when the account manages a claimed place (GET /api/negocio); renders nothing otherwise (also while the directory is
- * off: the API answers 404). Plain anchor with the locale prefix.
+ * off: the API answers 404). Plain anchor with the locale prefix. The answer is session data (useMyBusinesses): asked
+ * once per session, so returning to Mi panel paints the card at once instead of pushing the panel down a second later.
  */
-type Hub={places:{id:string;slug:string;name:string}[]};
 export function BusinessDashboardEntry({locale}:{locale:string}){
- const en=locale==='en',[hub,setHub]=useState<Hub|null>(null);
- useEffect(()=>{let alive=true;fetch('/api/negocio',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(j=>{if(alive&&j)setHub(j as Hub);}).catch(()=>{});return ()=>{alive=false;};},[]);
+ const en=locale==='en',hub=useMyBusinesses(true);
  if(!hub||!hub.places.length)return null;
  const first=hub.places[0]!.name,more=hub.places.length-1;
  return <div data-business-entry className="flex w-full flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-[#F7FAFC] p-4 text-[#162543] sm:flex-row sm:items-center sm:justify-between">
