@@ -25,26 +25,25 @@ function LucesNavidenas() {
   const foco: React.ReactNode[] = [];
   let n = 0;
   TRAMOS_LUCES.forEach((x0) => {
-    const ancho = 25.75;
-    for (let i = 0; i < 5; i++) {
-      const t = (i + 0.5) / 5;
-      const x = x0 + ancho * t;
-      const y = 2.2 + 14.4 * t * (1 - t);
+    for (let i = 0; i < 4; i++) {
+      const t = (i + 0.5) / 4;
+      const x = x0 + 25.75 * t;
+      const y = 1.6 + 12 * t * (1 - t);
       const c = COLORES_LUCES[n % 4];
       foco.push(
         <g key={n} className={n % 2 ? "ccr-luz ccr-luz-b" : "ccr-luz"}>
-          <circle cx={x} cy={y + 2.6} r="2.5" fill={c} opacity=".28" />
-          <rect x={x - 0.5} y={y + 1.3} width="1" height="1" fill="#2a3d2f" />
-          <ellipse cx={x} cy={y + 3.2} rx="1.05" ry="1.35" fill={c} />
-          <ellipse cx={x - 0.3} cy={y + 2.7} rx=".32" ry=".45" fill="#fff" opacity=".8" />
+          <circle cx={x} cy={y + 3.6} r="3.1" fill={c} opacity=".26" />
+          <rect x={x - 0.75} y={y + 1.2} width="1.5" height="1.5" fill="#2a3d2f" />
+          <ellipse cx={x} cy={y + 4.1} rx="1.6" ry="2" fill={c} />
+          <ellipse cx={x - 0.5} cy={y + 3.4} rx=".5" ry=".7" fill="#fff" opacity=".85" />
         </g>,
       );
       n++;
     }
   });
   return (
-    <svg aria-hidden="true" viewBox="0 0 105 9" className="ccr-luces-navidad pointer-events-none absolute left-0 top-[-6.5px] hidden h-[9px] w-[105px] overflow-visible">
-      <path d="M1 2.2 Q13.88 9.4 26.75 2.2 M26.75 2.2 Q39.62 9.4 52.5 2.2 M52.5 2.2 Q65.38 9.4 78.25 2.2 M78.25 2.2 Q91.12 9.4 104 2.2" fill="none" stroke="#2a3d2f" strokeWidth=".55" strokeLinecap="round" />
+    <svg aria-hidden="true" viewBox="0 0 105 11" className="ccr-luces-navidad pointer-events-none absolute left-0 top-[-6.5px] hidden h-[11px] w-[105px] overflow-visible">
+      <path d="M1 1.6 Q13.88 7.6 26.75 1.6 M26.75 1.6 Q39.62 7.6 52.5 1.6 M52.5 1.6 Q65.38 7.6 78.25 1.6 M78.25 1.6 Q91.12 7.6 104 1.6" fill="none" stroke="#2a3d2f" strokeWidth=".7" strokeLinecap="round" />
       {foco}
     </svg>
   );
