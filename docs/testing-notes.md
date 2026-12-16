@@ -2481,3 +2481,5 @@ Seguimiento del trabajo (enlace público):
 - [ ] Teclado: la lista desplegable (Select) muestra un anillo azul al llegar con Tab; el campo del asistente en resultados se marca en azul al escribir; las provincias del mapa de la portada se marcan con borde oscuro al recorrerlas con Tab.
 - [ ] «Reducir movimiento» activado: la barra de carga de arriba aparece fija (sin correr) y el enlace tocado solo se atenúa. La nieve sigue igual.
 - [ ] Ventanas en tableta/computadora: la X sigue en su lugar.
+
+- Solicitudes vs empleos: /publicar-solicitud muestra arriba «Solicitudes es para pedir un servicio» con el botón «Publicar un empleo» (/empleos/publicar). Si el texto suena a vacante («estamos buscando», «se solicita personal», «vacante», «unirse a nuestro equipo», «enviar currículum»…) aparece «Parece una oferta de empleo» con «Publicar como empleo», sin bloquear el envío; una solicitud normal («se requiere un electricista para mi casa») no debe avisar. La lista vacía de /solicitudes explica Solicitudes vs Empleos. Revisar en español e inglés, móvil y computadora, sin texto cortado.

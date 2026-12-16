@@ -32,6 +32,7 @@ import { cn } from "@/lib/utils";
 import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { AvisoDeBorrador } from "@/components/ui/aviso-de-borrador";
 import { borrarBorrador, guardarBorrador, leerBorrador, rutaParaEntrar } from "@/lib/borrador-sin-sesion";
+import { pareceEmpleo } from "@/lib/solicitudes/parece-empleo";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 
 import { canOffer } from "@/lib/auth/capabilities";
@@ -431,6 +432,25 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
       </Link>
     </div>
   ) : null;
+  // Solicitudes piden un servicio; contratar personal es un empleo (gratis en /empleos). Aviso fijo arriba y,
+  // si el texto suena a vacante, un segundo aviso suave junto al campo. Nada bloquea el envío.
+  const avisoEmpleoArriba = editar ? null : (
+    <div data-solicitud-aviso-empleo className="flex flex-col gap-2 rounded-xl border border-[#cfe3ee] bg-[#f4f9fc] px-3.5 py-3 text-[13px] leading-relaxed text-[#32465f]">
+      <p className="font-semibold text-[#162543]">{t("avisoEmpleoTitulo")}</p>
+      <p>{t("avisoEmpleoTexto")}</p>
+      <Link href="/empleos/publicar" className="inline-flex min-h-9 w-fit items-center rounded-full border border-[#009FD9] bg-white px-3.5 text-[13px] font-bold text-[#007fae] transition-colors hover:bg-[#eef5f9]">
+        {t("avisoEmpleoCta")}
+      </Link>
+    </div>
+  );
+  const avisoParecEmpleo = pareceEmpleo(form.description) ? (
+    <div role="status" data-solicitud-parece-empleo className="mt-2.5 flex flex-col gap-2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-3 text-[13px] leading-relaxed text-[#92400e]">
+      <p className="font-medium">{t("parecEmpleo")}</p>
+      <Link href="/empleos/publicar" className="inline-flex min-h-9 w-fit items-center rounded-full bg-[#b45309] px-3.5 text-[13px] font-bold text-white transition-colors hover:bg-[#92400e]">
+        {t("parecEmpleoCta")}
+      </Link>
+    </div>
+  ) : null;
   const zonaElegida = [cantons.find((c) => c.id === form.cantonId)?.name, selectedProvincia?.name].filter(Boolean).join(", ");
   const tituloPaso = "mb-3 text-[19px] font-extrabold leading-snug text-[#162543]";
   const zonaCampos = (
@@ -502,6 +522,8 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
                 </div>
               </div>
 
+              {pasoActual === 0 && avisoEmpleoArriba}
+
               {pasoActual === 0 && (
                 <div ref={categoryFieldRef}>
                   <p className={tituloPaso}>{t("category")}</p>
@@ -564,6 +586,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
                       <p className="mt-1 text-xs text-[#b45309]">{t("charLimit", { max: PROJECT_DESCRIPTION_MAX_LENGTH })}</p>
                     )}
                     {avisoDeAnuncio}
+                    {avisoParecEmpleo}
                   </div>
                   {user && <RequestPhotosField value={fotos} onChange={setFotos} />}
                 </div>
@@ -618,6 +641,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
             </div>
           ) : (
             <div ref={cuerpo} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none">
+              {avisoEmpleoArriba && <div className="mb-4">{avisoEmpleoArriba}</div>}
               <div className="flex flex-col gap-6 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm">
                 <div ref={categoryFieldRef}>
                   <label className={fieldLabel}>{t("category")}{obligatorio}</label>
@@ -660,6 +684,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
                     <p className="mt-1 text-xs text-[#b45309]">{t("charLimit", { max: PROJECT_DESCRIPTION_MAX_LENGTH })}</p>
                   )}
                   {avisoDeAnuncio}
+                    {avisoParecEmpleo}
                 </div>
 
                 <div>
