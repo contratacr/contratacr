@@ -49,24 +49,21 @@ export function PildoraDelMenu({ menu, clave }: { menu: RefObject<HTMLElement | 
  * nada (el primer pintado sigue siendo inmediato). Devuelve si hay que pintar el esqueleto que sale.
  */
 export function useSalidaDeEsqueleto(cargando: boolean) {
-  const desde = useRef<number | null>(null);
-  const primera = useRef(true);
+  const visto = useRef(false);
   const [sale, setSale] = useState(false);
   useLayoutEffect(() => {
     if (cargando) {
-      if (desde.current === null) {
-        // Al hidratar, el esqueleto ya estaba en pantalla desde el primer pintado del servidor.
-        const fcp = primera.current ? performance.getEntriesByName("first-contentful-paint")[0]?.startTime : undefined;
-        desde.current = fcp ?? performance.now();
-      }
-      primera.current = false;
-      return;
+      visto.current = false;
+      // ¿Ya se ve? (pintado por el servidor antes de hidratar, o sin espera por venir de otro esqueleto). Si no, cuenta
+      // como visto cuando pasa su espera de 180 ms.
+      const yaSeVe = [...document.querySelectorAll<HTMLElement>('[role="status"][aria-busy="true"]')]
+        .some((el) => el.getClientRects().length > 0 && parseFloat(getComputedStyle(el).opacity) > 0.5);
+      if (yaSeVe) { visto.current = true; return; }
+      const t = window.setTimeout(() => { visto.current = true; }, 220);
+      return () => window.clearTimeout(t);
     }
-    primera.current = false;
-    if (desde.current === null) return;
-    const visto = performance.now() - desde.current >= 200;
-    desde.current = null;
-    if (visto && !reducido()) setSale(true);
+    if (visto.current && !reducido()) setSale(true);
+    visto.current = false;
   }, [cargando]);
   const terminar = useCallback(() => setSale(false), []);
   return { sale, terminar };
