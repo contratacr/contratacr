@@ -781,7 +781,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   }
 
   return (
-    <section ref={sectionRef} className={cn("ccr-hero-foto relative isolate flex min-h-[440px] overflow-hidden sm:min-h-[480px] lg:min-h-[640px]", conSlides ? "items-center" : "items-end sm:items-center lg:items-end")}>
+    <section ref={sectionRef} className="ccr-hero-foto relative isolate flex min-h-[440px] items-stretch overflow-hidden sm:min-h-[480px] lg:min-h-[640px]">
       {/* Medidas de Angi en el teléfono: foto de ~373 px de alto, panel abajo
           con 35 px de margen inferior y 24 a los lados, negro al 32 %. En
           computadora, centrado. */}
@@ -791,14 +791,18 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* Directory on (owner 2026-12-09, «demasiado texto»): no box; a soft bottom shade keeps the headline and search readable. */}
       {conSlides && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[62%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />}
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
-      <div className={cn("relative z-10 mx-auto w-full max-w-7xl px-5 sm:px-6 lg:max-w-none lg:px-[10%]", conSlides ? "pointer-events-none py-10 lg:py-12" : "pb-6 pt-40 sm:py-10 lg:pb-9 lg:pt-0")}>
+      {/* The search bar sits exactly in the vertical centre of the photo you see: the fixed header (64 px) covers the top
+          of the hero, so the top padding adds those 64 px to the same space as the bottom (owner 2026-12-16). */}
+      <div className={cn("relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center px-5 pb-6 pt-[calc(4rem+1.5rem)] sm:px-6 lg:max-w-none lg:px-[10%]", conSlides && "pointer-events-none")}>
       {/* The clock of the slides (invisible); the changing word lives in the search field, the photo carries no text. */}
       {conSlides && <HeroSlideTimer rotation={rotacion} />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
       {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
-      <div className={cn("ccr-hero-entra rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
+      <div className={cn("ccr-hero-entra grid grid-rows-[1fr_auto_1fr] rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
-      <div className={cn("relative mx-auto max-w-3xl text-center lg:mx-0 lg:text-left", !conSlides && "pb-3.5 sm:pb-7")}>
+      {/* Three rows, the outer two always equal (1fr in an auto-height grid): the headline above and the line below
+          never move the search bar off the centre. */}
+      <div className={cn("relative mx-auto w-full max-w-3xl self-end text-center lg:mx-0 lg:text-left", !conSlides && "pb-3.5 sm:pb-7")}>
         <div>
         {conSlides ? (
           // Directory on: no visible headline (owner 2026-12-15, only the photo and the search, centred); the H1 stays for
@@ -828,7 +832,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       </div>
 
       {/* ── Buscador ── */}
-      <div className="mx-auto max-w-3xl lg:mx-0 lg:max-w-none">
+      <div className="mx-auto w-full max-w-3xl lg:mx-0 lg:max-w-none">
         <form
           onSubmit={handleSearch}
           className="w-full"
@@ -917,6 +921,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
           </div>
 
         </form>
+      </div>
+      <div className="mx-auto w-full max-w-3xl self-center lg:mx-0 lg:max-w-none">
         {/* La otra forma de conseguir quien te ayude, en una línea: pedirlo y que te escriban. */}
         {!conSlides && (
         <p className={cn("mt-3 text-center whitespace-nowrap text-[12.5px] font-semibold sm:text-[14px] text-white/90 drop-shadow lg:text-left")}>

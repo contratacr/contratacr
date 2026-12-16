@@ -17,6 +17,7 @@ import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
 import { NieveNavidena } from "@/components/landing/nieve-navidena";
 import { getZoneCoverage } from "@/lib/queries/professionals";
+import "@/components/landing/portada-pila.css";
 import { CheckCircle2 } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import type { Metadata } from "next";
@@ -141,16 +142,19 @@ export default async function HomePage({
 
         {/* Negocios reales justo bajo el hero, antes de los servicios: la
             prueba de que ContrataCR ya tiene negocios de verdad. */}
-        {DIR_ENABLED ? <HomeBestRated /> : <FeaturedBrands />}
-        {/* Services carousel. */}
-        <FadeInUp>
-          <Suspense fallback={null}><ProsSection /></Suspense>
-        </FadeInUp>
+        {/* Secciones apiladas (portada-pila.css): cada una sube como tarjeta sobre la anterior. Solo CSS. */}
+        <div className="ccr-pila">
+          <div className="ccr-pila-base">{DIR_ENABLED ? <HomeBestRated /> : <FeaturedBrands />}</div>
+          {/* Services carousel. */}
+          <FadeInUp className="ccr-pila-tapa">
+            <Suspense fallback={null}><ProsSection /></Suspense>
+          </FadeInUp>
 
-        {/* How it works + trust, merged into one sticky-phone story. */}
-        <FadeInUp>
-          <WhyContratacr />
-        </FadeInUp>
+          {/* How it works + trust, merged into one sticky-phone story. */}
+          <FadeInUp className="ccr-pila-tapa">
+            <WhyContratacr />
+          </FadeInUp>
+        </div>
 
         {/* Zones: find professionals by province using real coverage. */}
         <div className="ccr-fin-de-portada">

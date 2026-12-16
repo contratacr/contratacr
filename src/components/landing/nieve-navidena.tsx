@@ -2,9 +2,11 @@
 import { useEffect } from "react";
 
 /**
- * Nieve navideña solo en la portada (modelo de SG Solutions): un único copo de cristal de 6 brazos en tres capas
+ * Nieve navideña solo en la foto del hero de la portada (modelo de SG Solutions): un único copo de cristal de 6 brazos en tres capas
  * de profundidad, dibujado una vez por tamaño y animado solo con CSS (transform y opacity). Arranca de inmediato,
  * dura 10 s, una vez por sesión, no recibe clics y no se muestra fuera de temporada (html[data-navidad]).
+ * Desde 2026-12-16 vive DENTRO de .ccr-hero-foto, detrás del buscador y los textos: cae solo sobre la foto y nunca
+ * sobre tarjetas, textos ni el campo de búsqueda. La cabecera es blanca y opaca, así que la tapa arriba.
  * Con "reducir movimiento" sale una versión calma (la mitad de copos, más lentos, sin giro ni deriva, 5 s).
  */
 
@@ -54,11 +56,17 @@ export function NieveNavidena() {
     if (!document.documentElement.hasAttribute("data-navidad")) return;
     try { if (sessionStorage.getItem("ccr_nieve") === "1") return; } catch { if (yaSalio) return; }
     if (yaSalio) return;
+    const hero = document.querySelector<HTMLElement>(".ccr-hero-foto");
+    if (!hero) return;
     yaSalio = true;
     try { sessionStorage.setItem("ccr_nieve", "1"); } catch {}
 
     const calma = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const movil = window.innerWidth < 768;
+    const ancho = hero.clientWidth;
+    const alto = hero.clientHeight;
+    const movil = ancho < 768;
+    // Las caídas se pensaron para toda la pantalla; en el hero, la misma velocidad.
+    const escala = Math.min(1, Math.max(0.4, alto / Math.max(1, window.innerHeight)));
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const total = calma ? 5 : 10; // segundos
     const genera = calma ? 7 * 0.5 : 7;
@@ -66,6 +74,7 @@ export function NieveNavidena() {
     const cont = document.createElement("div");
     cont.className = "nieve-navidena";
     cont.setAttribute("aria-hidden", "true");
+    cont.style.setProperty("--alto", `${alto}px`);
     let pendientes = 0;
     let terminada = false;
     const retirar = () => { terminada = true; cont.remove(); };
@@ -75,7 +84,7 @@ export function NieveNavidena() {
       const cantidad = Math.round((movil ? capa.nMovil : capa.n) * (calma ? 0.5 : 1));
       for (let k = 0; k < cantidad; k++) {
         const sp = sprites[Math.floor(Math.random() * sprites.length)];
-        const dur = aleatorio(capa.caida[0], capa.caida[1]) * (calma ? 1.4 : 1);
+        const dur = aleatorio(capa.caida[0], capa.caida[1]) * escala * (calma ? 1.4 : 1);
         const ret = calma || Math.random() < 0.6 ? -aleatorio(0, dur * 0.75) : aleatorio(0, genera * 0.55);
         const r0 = calma ? 0 : aleatorio(0, 360);
         const r1 = calma ? 0 : r0 + aleatorio(-capa.giro, capa.giro);
@@ -83,7 +92,7 @@ export function NieveNavidena() {
         const vueltas = calma ? 1 : Math.max(1, Math.ceil((genera - ret) / dur));
         const copo = document.createElement("span");
         copo.className = "nieve-copo";
-        copo.style.cssText = `--x:${aleatorio(0, window.innerWidth).toFixed(1)}px;--a:${aleatorio(capa.op[0], capa.op[1]).toFixed(2)};--t:${sp.tam.toFixed(1)}px;--dur:${dur.toFixed(2)}s;--ret:${ret.toFixed(2)}s;--n:${vueltas};--dd2:${aleatorio(3, 6).toFixed(1)}s`;
+        copo.style.cssText = `--x:${aleatorio(0, ancho).toFixed(1)}px;--a:${aleatorio(capa.op[0], capa.op[1]).toFixed(2)};--t:${sp.tam.toFixed(1)}px;--dur:${dur.toFixed(2)}s;--ret:${ret.toFixed(2)}s;--n:${vueltas};--dd2:${aleatorio(3, 6).toFixed(1)}s`;
         const i = document.createElement("i");
         i.style.cssText = `background-image:url(${sp.url});--dd:${dd.toFixed(1)}px;--r0:${r0.toFixed(0)}deg;--r1:${r1.toFixed(0)}deg;--s:${aleatorio(0.9, 1.1).toFixed(2)}`;
         copo.appendChild(i);
@@ -95,7 +104,7 @@ export function NieveNavidena() {
         cont.appendChild(copo);
       }
     }
-    document.body.appendChild(cont);
+    hero.appendChild(cont);
 
     const salir = window.setTimeout(() => cont.setAttribute("data-saliendo", ""), (total - 1.5) * 1000);
     const quitar = window.setTimeout(retirar, total * 1000);
