@@ -85365,7 +85365,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 383,
+          "line": 394,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -85373,7 +85373,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 400,
+          "line": 411,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -85381,7 +85381,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 417,
+          "line": 428,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
@@ -85389,7 +85389,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 434,
+          "line": 445,
           "tag": "button",
           "label": "{saved ? t(\"unsave\") : t(\"save\")}",
           "handler": "{toggle}",
