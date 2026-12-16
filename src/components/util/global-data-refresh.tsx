@@ -49,7 +49,14 @@ export function GlobalDataRefresh() {
     const onVisible = () => {
       if (document.visibilityState === "visible") refresh(readLastAppDataInvalidation());
     };
-    const bridgeLegacyEvent = () => invalidateAppData("all");
+    // Una LECTURA que solo puso al día el caché de este dispositivo (detalle
+    // `soloLectura`) no cambió nada en el servidor: la pantalla que se ve ya
+    // vino con la verdad. Refrescar la ruta ahí vaciaba el caché del enrutador
+    // y volver atrás enseñaba otra vez el esqueleto (docs/diseno/reglas.md §12.1).
+    const bridgeLegacyEvent = (event: Event) => {
+      if ((event as CustomEvent<{ soloLectura?: boolean } | null>).detail?.soloLectura) return;
+      invalidateAppData("all");
+    };
 
     window.addEventListener(APP_DATA_INVALIDATED_EVENT, onInvalidated);
     window.addEventListener("storage", onStorage);

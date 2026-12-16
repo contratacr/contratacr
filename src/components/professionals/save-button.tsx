@@ -137,7 +137,9 @@ export function syncSavedPros(userId: string, force = false): Promise<SavedPro[]
   if (!force) {
     const pending = syncRequests.get(userId);
     if (pending) return pending;
-    if (Date.now() - (lastSyncAt.get(userId) ?? 0) < 2_000) {
+    // Una lectura por minuto como mucho: cada tarjeta y cada perfil montan un
+    // botón, y antes cada pantalla volvía a pedir los favoritos (§12.1).
+    if (Date.now() - (lastSyncAt.get(userId) ?? 0) < 60_000) {
       return Promise.resolve(getSavedPros(userId));
     }
   }
@@ -196,7 +198,9 @@ export function syncSavedPros(userId: string, force = false): Promise<SavedPro[]
     // "refresh" fantasma al entrar a una sección tras estar inactivo.
     if (JSON.stringify(getSavedPros(userId)) !== JSON.stringify(remote)) {
       setSavedPros(remote, userId);
-      window.dispatchEvent(new CustomEvent("savedProsChanged"));
+      // Los botones se ponen al día; la ruta no se vuelve a pedir (ver
+      // global-data-refresh: el servidor no cambió, solo este dispositivo).
+      window.dispatchEvent(new CustomEvent("savedProsChanged", { detail: { soloLectura: true } }));
     }
     return remote;
   })();
@@ -300,7 +304,14 @@ export function useGuardarProfesional({ pro, isOwn = false }: { pro: SavedPro; i
   useEffect(() => {
     // Stay in sync if the SAME pro is toggled elsewhere in this tab (e.g. another
     // SaveButton instance) — cross-PAGE sync already happens via localStorage on mount.
-    const sync = () => setSaved(user ? isSaved(pro.id, user.id) : false);
+    // Hasta la primera lectura de esta carga (y sin cambios hechos aquí), manda
+    // lo que vino con la página: el caché del dispositivo puede estar vacío o
+    // viejo, y pintarlo primero vaciaba el marcador y lo volvía a llenar.
+    const sync = () => {
+      if (!user) return setSaved(false);
+      if (!lastSyncAt.has(user.id) && !mutationEpochs.has(user.id) && !activeMutations.has(user.id)) return;
+      setSaved(isSaved(pro.id, user.id));
+    };
     sync();
     const syncRemote = () => {
       if (user) void syncSavedPros(user.id).then(sync);
