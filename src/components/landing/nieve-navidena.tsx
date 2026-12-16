@@ -57,6 +57,10 @@ export function NieveNavidena() {
     yaSalio = true;
     try { sessionStorage.setItem("ccr_nieve", "1"); } catch {}
 
+    // El gorro del logo cae y se acomoda una vez, junto con la nieve (solo la portada, una vez por sesión).
+    document.documentElement.setAttribute("data-navidad-entra", "");
+    window.setTimeout(() => document.documentElement.removeAttribute("data-navidad-entra"), 2500);
+
     const calma = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const movil = window.innerWidth < 768;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
