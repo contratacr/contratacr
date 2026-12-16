@@ -3075,8 +3075,8 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 /* B10 · La cabecera gana su sombra después de 8 px de desplazamiento. La sombra es una capa propia, fija, debajo de la
    cabecera; solo cambia su opacidad (nunca se anima box-shadow; el elemento mismo sigue sin box-shadow, ver
    tests/e2e/sombras-al-desplazar.spec.ts). `data-ccr-cabecera-sombra` en <body> lo pone SombrasAlDesplazar
-   (src/components/util/sombras-al-desplazar.tsx, montado en el layout) con sus mismos oyentes pasivos. Si debajo de la barra principal hay otra barra
-   pegada (pestañas del perfil, filtros, cabecera de sección), la sombra va solo en la de abajo, nunca entre las dos. */
+   (src/components/util/sombras-al-desplazar.tsx, montado en el layout) con sus mismos oyentes pasivos. Si debajo de la barra principal hay otra cabecera
+   pegada (filtros, cabecera de sección), la sombra va solo en la de abajo, nunca entre las dos. */
 .ccr-cabecera-pegada::after {
   content: "";
   position: absolute;
@@ -3090,17 +3090,16 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   transition: opacity 200ms var(--ease-ccr);
 }
 body[data-ccr-cabecera-sombra] .ccr-cabecera-pegada::after { opacity: 1; }
-html:has([data-spy-tabs]) .ccr-app-header.ccr-cabecera-pegada::after { display: none; }
-/* Las otras barras pegadas solo existen en el teléfono (lg:hidden). */
+/* Las otras cabeceras pegadas solo existen en el teléfono (lg:hidden). */
 @media (max-width: 1023px) {
-  html:has(.ccr-cabecera-pegada:not(.ccr-app-header):not(.hidden), .ccr-marketplace-sticky) .ccr-app-header.ccr-cabecera-pegada::after { display: none; }
+  html:has(.ccr-cabecera-pegada:not(.ccr-app-header):not(.hidden)) .ccr-app-header.ccr-cabecera-pegada::after { display: none; }
 }
 
 /* Marca en la selección de texto, el cursor de escritura y los subrayados. */
 @layer base {
   ::selection { background-color: #cdeefb; color: #162543; }
   input, textarea, [contenteditable="true"] { caret-color: #009FD9; }
-  a, .underline { text-underline-offset: 0.2em; text-decoration-thickness: from-font; }
+  a, .underline { text-underline-offset: 0.2em; }
 }
 
 /* Menos movimiento: todo queda quieto, pero los cambios de estado (color, borde, aparecer) se siguen viendo. Sin un

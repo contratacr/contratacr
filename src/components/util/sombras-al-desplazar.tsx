@@ -30,9 +30,12 @@ export function SombrasAlDesplazar() {
     // que se haya desplazado: lo que importa es si hay algo pasando por debajo,
     // no quién lleva la barra de desplazamiento.
     const CONTENEDOR_GRANDE = 300;
-    let interno = 0;
+    // El contenedor, no su número: el valor se lee en vivo y vuelve a 0 si el contenedor ya no está (otra pantalla, una
+    // hoja cerrada). Con el número guardado, la sombra de la cabecera quedaba encendida al cambiar de pantalla.
+    let contenedor: HTMLElement | null = null;
     const mirar = () => {
       const doc = document.scrollingElement ?? document.documentElement;
+      const interno = contenedor?.isConnected ? contenedor.scrollTop : 0;
       const alFinal = doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 2;
       document.body.toggleAttribute("data-ccr-al-final", alFinal);
       document.body.toggleAttribute("data-ccr-desplazado", doc.scrollTop > 1 || interno > 1);
@@ -41,7 +44,7 @@ export function SombrasAlDesplazar() {
     const alDesplazarDentro = (evento: Event) => {
       const nodo = evento.target;
       if (!(nodo instanceof HTMLElement) || nodo.clientHeight < CONTENEDOR_GRANDE) return;
-      interno = nodo.scrollTop;
+      contenedor = nodo;
       mirar();
     };
     // En captura: los eventos de desplazamiento de un elemento no burbujean.

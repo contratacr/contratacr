@@ -146,7 +146,7 @@ Toda `.ccr-cabecera-pegada` lleva debajo una capa de sombra fija (`::after`, deg
 con opacidad cuando `<body data-ccr-cabecera-sombra>` está puesto, después de 8 px. Lo pone `SombrasAlDesplazar`
 (`src/components/util/sombras-al-desplazar.tsx`, montado en el layout) con los mismos oyentes pasivos que ya tenía
 (documento y contenedores grandes como el de /buscar). El elemento de la cabecera no lleva `box-shadow`: la sombra es solo la capa.
-Si debajo de la barra principal hay otra barra pegada (pestañas del perfil, filtros), la sombra va solo en la de abajo.
+Si debajo de la barra principal hay otra `.ccr-cabecera-pegada` (filtros, cabecera de sección), la sombra va solo en la de abajo.
 
 ## 10. Menos movimiento (`prefers-reduced-motion`)
 
