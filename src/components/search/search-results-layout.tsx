@@ -10,6 +10,9 @@ import { Loader2, LocateFixed } from "lucide-react";
 import { LOCATE_ME_EVENT } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { SearchMapPanel, type MapFocusTarget, type MapProfessional } from "@/components/maps/search-map-panel";
+import { TextoCruzado } from "@/components/search/texto-cruzado";
+import { animar, recordar, valorPrevio } from "@/lib/motion/animar";
+import "./movimiento-busqueda.css";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { CAPA_HOJA } from "@/lib/capas";
 
@@ -57,6 +60,10 @@ interface SearchResultsLayoutProps {
   /** Mobile title row of the sheet header (Yelp app model): bold category, grey place and a Map/List toggle that
    *  moves the sheet between its lowest and highest stops. */
   titleRow?: { title: string; subtitle?: string; mapLabel: string; listLabel: string };
+  /** Movimiento 2026-12-16, each page its own combination: «busqueda» (/buscar) staggers the first rows and crossfades
+   *  the count when the results change (C3, C5); «seccion» (section map pages) compacts the sheet header as the list
+   *  scrolls (C4). Without it, neither. */
+  movimiento?: "busqueda" | "seccion";
 }
 
 // Three mobile detents, as in the Yelp app (owner 2026-12-09): PEEK (only the handle and the chips above the bottom bar,
@@ -77,8 +84,9 @@ const CARD_SHEET_GAP = 12;
 // El alto de reposo de la hoja, en unidades del navegador: idéntico en el
 // servidor y en el teléfono, así que no hay un segundo pintado que corrija.
 const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
-// Spring-like settle without overshoot (an overshoot would slide the sheet under the search card).
-const SHEET_TRANSITION = "transform .42s cubic-bezier(.22,1,.36,1)";
+// Settle without overshoot (an overshoot would slide the sheet under the search card). B9 (movimiento 2026-12-16):
+// 350 ms on the house easing; the floating card follows (movimiento-busqueda.css).
+const SHEET_TRANSITION = "transform .35s var(--ease-ccr, cubic-bezier(.22,1,.36,1))";
 
 function mobileSheetSnapPoints(): readonly number[] {
   if (typeof window === "undefined") return SSR_SNAP_POINTS;
@@ -204,7 +212,7 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  *  DESKTOP is unchanged (same `lg:` classes). The bottom-sheet wrapper is `lg:contents`, so on
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
-export function SearchResultsLayout({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow }: SearchResultsLayoutProps) {
+export function SearchResultsLayout({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const filtersSheet = useSheetExit(showFilters);
@@ -212,6 +220,34 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
   const arrastrarFiltros = useArrastrarParaCerrar({ cerrar: () => setShowFilters(false), media: "(max-width: 1023px)" });
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const headerRef = useRef<HTMLDivElement | null>(null);
+
+  // C3 (/buscar only): when the results change after a filter or a page (resetKey), the first 8 rows rise 8 px and fade
+  // in, 20 ms apart. Never on the first paint of a visit, never on rows the infinite list appends later. The page
+  // remounts on each filter, so the previous key is remembered for a moment (valorPrevio).
+  useEffect(() => {
+    if (movimiento !== "busqueda" || !resetKey) return;
+    if (valorPrevio("busqueda-filas", resetKey) !== undefined) {
+      const filas = listRef.current?.querySelectorAll<HTMLElement>(".ccr-search-results-list > .ccr-search-card-slot");
+      Array.from(filas ?? []).slice(0, 8).forEach((fila, i) => {
+        animar(fila, [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: i * 20, fill: "backwards" });
+      });
+    }
+    return () => recordar("busqueda-filas", resetKey);
+  }, [movimiento, resetKey]);
+
+  // C4 (section map pages only): the sheet header compacts once its list has scrolled (a discrete switch, CSS does the rest).
+  useEffect(() => {
+    const list = listRef.current, header = headerRef.current;
+    if (movimiento !== "seccion" || !list || !header) return;
+    let compacta = false;
+    const leer = () => {
+      const ahora = list.scrollTop > 12;
+      if (ahora !== compacta) { compacta = ahora; header.toggleAttribute("data-compacta", ahora); }
+    };
+    list.addEventListener("scroll", leer, { passive: true });
+    return () => { list.removeEventListener("scroll", leer); header.removeAttribute("data-compacta"); };
+  }, [movimiento]);
 
   // ── Cuánto de la zona desplazable quedó FUERA de la pantalla ──────────────
   // El panel asoma desplazándose hacia abajo, así que su parte final —y con
@@ -732,7 +768,8 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
             // floating search card (the settle has no overshoot either).
             transform: transformDeHoja(heightFr),
             transition: dragging ? "none" : SHEET_TRANSITION,
-            willChange: "transform",
+            // Promoted only while the finger moves it (the settle is a plain transform transition).
+            willChange: dragging ? "transform" : undefined,
           }}
         >
           {/* In-app browsers on iOS shift the sheet's bottom edge as their toolbar
@@ -752,6 +789,8 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
             // which bubbles here. Only the header itself losing capture ends a drag.
             onLostPointerCapture={(event) => { if (event.target === event.currentTarget) onHandleUp(); }}
             data-sheet-header
+            ref={headerRef}
+            data-movimiento={movimiento === "seccion" ? "seccion" : undefined}
             className="relative z-40 shrink-0 cursor-grab touch-none select-none overflow-visible rounded-t-[20px] active:cursor-grabbing lg:hidden"
           >
             <div
@@ -780,7 +819,7 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
             {(quickFilters || countLabel) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
-                {countLabel && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{countLabel}</p>}
+                {countLabel && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
                 {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
                 {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>

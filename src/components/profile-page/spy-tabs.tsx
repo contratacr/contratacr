@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {cn} from '@/lib/utils';
 import {usePildoraDeslizante} from '@/lib/ui/pildora-deslizante';
+import './movimiento-perfil.css';
 
 /**
  * Sticky section bar of a one-page profile (2026-12-09, Yelp pattern: Contactar · Destacados · Información · Reseñas).
@@ -14,8 +15,17 @@ export type SpyTab={id:string;label:string;phoneOnly?:boolean};
 const OFFSET=64+48+8;
 /** Where a section counts as reached: under the app bar and this bar. The bar wraps (movimiento fase 2: tabs never scroll
  *  sideways), so its real height is read; without the bar measured, the classic 48 px. */
-function offsetOf(nav:HTMLElement|null){if(!nav)return OFFSET;const top=parseFloat(getComputedStyle(nav).top);return (Number.isFinite(top)?top:64)+nav.offsetHeight+8;}
-export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;className?:string}){
+function offsetOf(nav:HTMLElement|null){if(!nav)return OFFSET;const top=parseFloat(getComputedStyle(nav).top);
+ // The name strip (C25) hangs under the bar while shown: a section reached must clear it too.
+ const strip=nav.hasAttribute('data-spy-compacta')?nav.querySelector<HTMLElement>('[data-spy-nombre]')?.offsetHeight??0:0;
+ return (Number.isFinite(top)?top:64)+nav.offsetHeight+strip+8;}
+/**
+ * `nombre` (movimiento 2026-12-16, C25, professional profile only): once the profile's name has scrolled under the bar,
+ * the header «compacts into» it: a white strip with the name hangs from the bar's bottom edge (absolute, so the bar
+ * keeps its height and nothing below moves), sliding 6 px and fading in. The app bar's own label never changes (owner
+ * rule in profile-client.tsx). The business page does not pass it: it has sticky section titles instead (B5).
+ */
+export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];label:string;className?:string;nombre?:string;/** The element whose bottom edge passing under the bar shows the name. */nombreDe?:string}){
  const [active,setActive]=useState(tabs[0]?.id??'');
  const rail=useRef<HTMLDivElement>(null);
  const nav=useRef<HTMLElement>(null);
@@ -56,12 +66,19 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
   const el=nav.current;if(!el)return;
   const root=document.documentElement;
   let raf=0;
-  const check=()=>{raf=0;const top=el.getBoundingClientRect().top,stick=parseFloat(getComputedStyle(el).top)||0;
-   if(Math.abs(top-stick)<1.5&&window.scrollY>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');};
+  const check=()=>{raf=0;const box=el.getBoundingClientRect(),top=box.top,stick=parseFloat(getComputedStyle(el).top)||0;
+   if(Math.abs(top-stick)<1.5&&window.scrollY>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');
+   // C25: the visible copy of the name (phone or computer header) has gone under the bar.
+   if(nombre&&nombreDe){const name=Array.from(document.querySelectorAll<HTMLElement>(nombreDe)).find(n=>n.offsetParent!==null);
+    el.toggleAttribute('data-spy-compacta',!!name&&name.getBoundingClientRect().bottom<box.bottom);}};
+  // Sticky section titles under this bar (B5, business page) stop at its bottom edge: published as a CSS variable,
+  // measured again when the bar's height changes (its tabs wrap).
+  const publish=()=>{const stick=parseFloat(getComputedStyle(el).top);root.style.setProperty('--ccr-tope-titulos',`${(Number.isFinite(stick)?stick:64)+el.offsetHeight}px`);};
+  const ro=typeof ResizeObserver==='undefined'?null:new ResizeObserver(publish);ro?.observe(el);
   const on=()=>{if(!raf)raf=requestAnimationFrame(check);};
-  check();window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);
-  return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf);root.removeAttribute('data-ccr-tabs-pegadas');};
- },[]);
+  check();publish();window.addEventListener('scroll',on,{passive:true});window.addEventListener('resize',on);
+  return()=>{window.removeEventListener('scroll',on);window.removeEventListener('resize',on);if(raf)cancelAnimationFrame(raf);ro?.disconnect();root.removeAttribute('data-ccr-tabs-pegadas');root.style.removeProperty('--ccr-tope-titulos');};
+ },[nombre,nombreDe]);
  // Keep the active tab in view inside the horizontal rail.
  useEffect(()=>{
   const btn=rail.current?.querySelector<HTMLElement>(`[data-spy-tab="${CSS.escape(active)}"]`);
@@ -77,8 +94,8 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
  if(tabs.length<2)return null;
  // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline
  // under the word only, more air between tabs; the rail fades at the right edge when more tabs are hidden.
- return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('ccr-vidrio sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
-  {/* Frosted glass only on this small sticky bar (solid white without backdrop-filter); the tabs wrap, never scroll sideways. */}
+ return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
+  {/* Solid white (movimiento 2026-12-16: no backdrop-filter on phones); the tabs wrap, never scroll sideways. */}
   <div ref={rail} className="flex flex-wrap gap-x-1 px-3 sm:px-4 lg:px-0">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
     className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
@@ -86,5 +103,6 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
     {tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
+  {nombre&&<p aria-hidden="true" data-spy-nombre="" className="ccr-spy-nombre pointer-events-none absolute inset-x-0 top-full border-b border-[#e5e9ee] bg-white px-4 py-2 text-[15px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:px-6 lg:px-3">{nombre}</p>}
  </nav>;
 }

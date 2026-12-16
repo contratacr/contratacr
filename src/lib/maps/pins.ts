@@ -2,8 +2,8 @@
 // mini map). Owner 2026-12-09 (Yelp app): a small ROUND pin in the brand colour with the white icon of what was searched,
 // no list number and no tail; under it the name (bold) and the category in grey while there is room (layoutPinLabels
 // hides the ones that would overlap a label, a pin, the pin card or the controls over the map). Every result pin looks
-// the same (verified / claimed shows on the card, never on the pin); the selected pin is the same circle, 1.3x, white with a 2.5px ring and the icon in the
-// ring's colour, a soft shadow and a short spring, drawn on top. Grouped places use the same round pin, without a number.
+// the same (verified / claimed shows on the card, never on the pin); the selected pin is the same circle, 1.15x (movimiento 2026-12-16, C6), white with a 2.5px ring and the icon in the
+// ring's colour, a soft shadow, drawn on top; while the phone pin card is open the other pins dim to .6. Grouped places use the same round pin, without a number.
 // Markers use anchor «center»: the circle's centre is the place. search-map-panel.tsx and places-map.tsx both import
 // from here so they cannot drift.
 
@@ -15,21 +15,26 @@ export const PIN_NAVY = "#162543";
 /** Size of the round pin (its marker box); markers are anchored at its centre. */
 export const PIN_SIZE = 28;
 export const PIN_RADIUS = PIN_SIZE / 2;
-/** Popups anchored above a pin: half the selected (1.3x) circle plus a gap. */
-export const PIN_POPUP_OFFSET = Math.round(PIN_RADIUS * 1.3) + 8;
+/** Selected pin scale (C6). */
+const PIN_SELECTED_SCALE = 1.15;
+/** Popups anchored above a pin: half the selected circle plus a gap. */
+export const PIN_POPUP_OFFSET = Math.round(PIN_RADIUS * PIN_SELECTED_SCALE) + 8;
 
 const HALO = "0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff";
-const SPRING = "cubic-bezier(.34,1.56,.64,1)";
+// House easing (docs/diseno/reglas.md): only the selected pin animates, and only its transform.
+const EASE = "var(--ease-ccr,cubic-bezier(.22,1,.36,1))";
 
 const selectedLook = (sel: string, ring: string) =>
-  sel + " .ccr-pin-body{background:#fff;border:2.5px solid " + ring + ";color:" + ring + ";transform:scale(1.3);box-shadow:0 4px 12px rgba(15,23,42,.30),0 1px 3px rgba(15,23,42,.20);}";
+  sel + " .ccr-pin-body{background:#fff;border:2.5px solid " + ring + ";color:" + ring + ";transform:scale(" + PIN_SELECTED_SCALE + ");box-shadow:0 4px 12px rgba(15,23,42,.30),0 1px 3px rgba(15,23,42,.20);}";
 
 export const PIN_CSS =
   // No position here: MapLibre positions every marker absolutely (.maplibregl-marker), which the body and label use.
   ".ccr-pin{display:block;width:" + PIN_SIZE + "px;height:" + PIN_SIZE + "px;padding:0;border:0;background:transparent;cursor:pointer;text-decoration:none;color:inherit;-webkit-tap-highlight-color:transparent;}" +
   ".ccr-pin:focus-visible{outline:none;}" +
   ".ccr-pin:focus-visible .ccr-pin-body{outline:3px solid " + PIN_NAVY + ";outline-offset:2px;}" +
-  ".ccr-pin-body{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:" + PIN_SIZE + "px;height:" + PIN_SIZE + "px;border-radius:9999px;background:" + PIN_BASE + ";border:2px solid #fff;color:#fff;box-shadow:0 2px 5px rgba(15,23,42,.30);transform-origin:50% 50%;transition:transform .28s " + SPRING + ",background-color .15s ease,border-color .15s ease,color .15s ease,box-shadow .15s ease;}" +
+  ".ccr-pin-body{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:" + PIN_SIZE + "px;height:" + PIN_SIZE + "px;border-radius:9999px;background:" + PIN_BASE + ";border:2px solid #fff;color:#fff;box-shadow:0 2px 5px rgba(15,23,42,.30);transform-origin:50% 50%;}" +
+  // C6 (2026-12-16): the transition lives on the selected pin only (it scales in; leaving, it snaps back), never will-change.
+  ".ccr-pin.is-active .ccr-pin-body{transition:transform .3s " + EASE + ";}" +
   ".ccr-pin .glyph{display:flex;align-items:center;justify-content:center;line-height:0;}" +
   ".ccr-pin .glyph svg{display:block;width:15px;height:15px;}" +
   ".ccr-pin .num{color:inherit;font:800 11.5px/1 Inter,system-ui,sans-serif;}" +
@@ -37,16 +42,18 @@ export const PIN_CSS =
   ".ccr-pin .dot{width:8px;height:8px;border-radius:9999px;background:currentColor;}" +
   // Selected (and hover on computers, never a sticky hover after a tap).
   selectedLook(".ccr-pin.is-active", PIN_BASE) +
-  "@media (hover: hover){" +
+  "@media (hover: hover) and (pointer: fine){" +
     selectedLook(".ccr-pin:not([role=img]):hover", PIN_BASE) +
   "}" +
   // The label under the pin: the whole name (it wraps, never cut) and the category, on a white halo. It never takes taps.
-  ".ccr-pin-label{position:absolute;left:50%;top:" + (PIN_SIZE + 2) + "px;width:max-content;max-width:128px;transform:translateX(-50%);pointer-events:none;text-align:center;font-family:Inter,system-ui,sans-serif;text-shadow:" + HALO + ";transition:opacity .15s ease,transform .28s " + SPRING + ";}" +
-  ".ccr-pin.is-active .ccr-pin-label{transform:translate(-50%,5px);}" +
+  ".ccr-pin-label{position:absolute;left:50%;top:" + (PIN_SIZE + 2) + "px;width:max-content;max-width:128px;transform:translateX(-50%);pointer-events:none;text-align:center;font-family:Inter,system-ui,sans-serif;text-shadow:" + HALO + ";}" +
+  ".ccr-pin.is-active .ccr-pin-label{transform:translate(-50%,2px);transition:transform .3s " + EASE + ";}" +
+  // While the phone pin card is open (and not swiped away), the other pins dim at once (no transition on them).
+  ":is(.ccr-map,.ccr-pmap):has(> [data-map-carousel]:not(.is-away)) .ccr-pin:not(.is-active) :is(.ccr-pin-body,.ccr-pin-label){opacity:.6;}" +
   ".ccr-pin-label b{display:block;color:" + PIN_NAVY + ";font-size:11.5px;line-height:1.2;font-weight:800;overflow-wrap:anywhere;}" +
   ".ccr-pin-label span{display:block;color:#5f6f86;font-size:10.5px;line-height:1.25;font-weight:600;overflow-wrap:anywhere;}" +
   ".ccr-pin.no-label .ccr-pin-label{visibility:hidden;opacity:0;}" +
-  "@media (prefers-reduced-motion: reduce){.ccr-pin-body,.ccr-pin-label{transition:none;}}" +
+  "@media (prefers-reduced-motion: reduce){.ccr-pin.is-active :is(.ccr-pin-body,.ccr-pin-label){transition:none;}}" +
   ".ccr-pin[role=img]{cursor:default;}" +
   ".ccr-popwrap{pointer-events:none;}" +
   ".ccr-pop{pointer-events:auto;position:relative;width:min(248px,calc(100vw - 32px));background:#fff;border-radius:14px;box-shadow:0 10px 30px -8px rgba(15,23,42,.30),0 2px 6px rgba(15,23,42,.10);padding:12px;font-family:Inter,system-ui,sans-serif;text-decoration:none;display:block;cursor:pointer;}" +

@@ -1,5 +1,5 @@
 'use client';
-import {Children,cloneElement,createContext,isValidElement,useContext,useState,type ReactElement,type ReactNode} from 'react';
+import {Children,cloneElement,createContext,isValidElement,useContext,useEffect,useRef,useState,type ReactElement,type ReactNode} from 'react';
 import {createPortal} from 'react-dom';
 import {useSearchParams} from 'next/navigation';
 import {useLocale} from 'next-intl';
@@ -9,6 +9,7 @@ import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 import {SHEET_EXIT_MS} from '@/lib/ui/sheet-exit';
 import {usePendingQuery} from '@/lib/ui/pending-query';
 import {AgarreDeHoja,useArrastrarParaCerrar} from '@/lib/ui/hoja-arrastrable';
+import {animar,recordar,valorPrevio} from '@/lib/motion/animar';
 
 /**
  * Chips of the app results (phones, inside the draggable sheet header). Two modes:
@@ -87,23 +88,36 @@ export function ServiceChipExtras({auto=false,videoOk=false}:{auto?:boolean;vide
 }
 
 
+/** C2 (movimiento 2026-12-16): the active-filter badge pops (scale 1.2 → 1, 300 ms) when its number changes after a
+ *  filter, never on first paint. The results page remounts per filter, so the last number is remembered (valorPrevio). */
+function useInsigniaQueSalta(count:number,kind:string){
+ const ref=useRef<HTMLSpanElement>(null);
+ useEffect(()=>{
+  const canal='filtros-'+kind,antes=valorPrevio(canal,String(count));
+  if(antes!==undefined&&count>0)animar(ref.current,[{transform:'scale(1.2)'},{transform:'scale(1)'}],{duration:300});
+  return()=>recordar(canal,String(count));
+ },[count,kind]);
+ return ref;
+}
+
 /** The small bottom sheet of one chip (portalled to <body>, see Sheet). */
 export const ChipSheet=Sheet;
 /** The single «Filtros» button of the phone results (owner 2026-12-10, Yelp/Airbnb): sliders icon, the number of active
  *  filters as a badge, 44 px tall. Everything else lives in the one sheet it opens. */
 export function FiltersButton({count,label,onOpen,kind,compact=false}:{count:number;label:string;onOpen:()=>void;kind:string;/** Square icon button that sits beside a search field (phone boards, owner 2026-12-10). */compact?:boolean}){
+ const badge=useInsigniaQueSalta(count,compact?kind+'-icono':kind);
  if(compact)return <div className="relative shrink-0" data-chip-row={kind}>
   <button type="button" data-chip="filters" aria-haspopup="dialog" aria-label={label} title={label} onClick={onOpen}
    className={`grid h-12 w-12 place-items-center rounded-xl border transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#e5e7eb] bg-white text-[#162543]'}`}>
    <SlidersHorizontal className="h-5 w-5" aria-hidden="true"/>
   </button>
-  {count>0&&<span data-filters-count={count} className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
+  {count>0&&<span ref={badge} data-filters-count={count} className="pointer-events-none absolute -right-1.5 -top-1.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
  </div>;
  return <div className="flex w-full min-w-0 items-center" data-chip-row={kind}>
   <button type="button" data-chip="filters" aria-haspopup="dialog" aria-label={label} onClick={onOpen}
    className={`inline-flex h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[14px] font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${count>0?'border-[#009FD9] bg-[#EBF5FB] text-[#00688f]':'border-[#d7e1ea] bg-white text-[#162543]'}`}>
    <SlidersHorizontal className="h-4 w-4 shrink-0" aria-hidden="true"/><span data-filters-label>{label}</span>
-   {count>0&&<span data-filters-count={count} className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
+   {count>0&&<span ref={badge} data-filters-count={count} className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-[#009FD9] px-1.5 text-[12px] font-extrabold text-white">{count}</span>}
   </button>
  </div>;
 }

@@ -1,0 +1,19 @@
+/* Movimiento 2026-12-16: profile pages (spy-tabs.tsx and the professional profile). Local to this zone.
+   Only transform and opacity move, on the house easing; «reduce motion» leaves everything still. */
+
+/* C25 (professional profile): the name strip under the section bar fades and slides 6 px into place once the
+   header's name has scrolled under the bar; it leaves the same way. The bar itself never changes height. */
+.ccr-spy-nombre {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)), transform 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1));
+}
+[data-spy-compacta] > .ccr-spy-nombre { opacity: 1; transform: none; }
+
+/* Phase 1's scroll-driven section reveal (globals.css, `[data-profile-section] ~ [data-profile-section]`) is replaced
+   on the professional profile by its own effects (name strip, histogram, empty-state icon). */
+html [data-profile-section] ~ [data-profile-section] { animation: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ccr-spy-nombre { transition: none; transform: none; }
+}

@@ -1,0 +1,44 @@
+/* Movimiento 2026-12-16: business page (/negocios/[slug], place-page.tsx). Its own combination: sticky section title
+   strips (B5), photo tiles that fade in (C24) and the contact bar that slides up after the first scroll (C27).
+   Local to this zone; globals.css is not touched. Only transform and opacity move. */
+
+/* Phase 1's scroll-driven section reveal (globals.css, `[data-place-sections] > :nth-child(n+3)`) is replaced here:
+   the photos already fade in tile by tile, and a whole section sliding under a sticky title read as two effects. */
+html [data-place-sections] > :nth-child(n) { animation: none; }
+
+/* B5: the title of each section sticks under the app bar + section bar while its section scrolls by, as a white strip
+   (SpyTabs publishes --ccr-tope-titulos, its own bottom edge). Full-bleed on phones, like the section bands. */
+[data-place-sections] section > h2:not(.sr-only) {
+  position: sticky;
+  top: var(--ccr-tope-titulos, 112px);
+  z-index: 10;
+  background: #fff;
+  padding-block: 8px;
+  margin-top: -8px;
+}
+@media (max-width: 639px) {
+  [data-place-sections] section > h2:not(.sr-only) { margin-inline: -16px; padding-inline: 16px; }
+}
+@media (min-width: 640px) and (max-width: 1023px) {
+  [data-place-sections] section > h2:not(.sr-only) { margin-inline: -24px; padding-inline: 24px; }
+}
+
+/* C24: photo tiles below the fold wait transparent and fade in (opacity only) when they come into view, 60 ms apart
+   (place-photo-gallery.tsx sets data-tesela-espera only on tiles that are off screen at load). */
+[data-place-photos] [data-tesela] { transition: opacity 400ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)); }
+[data-place-photos] [data-tesela][data-tesela-espera] { opacity: 0; }
+
+/* C27, phones: the fixed contact bar waits below the screen until the first scroll (or 2.5 s), then slides up in
+   300 ms. The wait is set by an inline script before the first paint (place-page.tsx), so there is no flash; without
+   JavaScript, with «reduce motion» or on a client-side visit it is simply there. */
+@media (max-width: 639px) {
+  .ccr-barra-negocio { transition: translate 300ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)); }
+  html[data-ccr-barra-espera] .ccr-barra-negocio { translate: 0 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-place-photos] [data-tesela] { transition: none; }
+  [data-place-photos] [data-tesela][data-tesela-espera] { opacity: 1; }
+  .ccr-barra-negocio { transition: none; }
+  html[data-ccr-barra-espera] .ccr-barra-negocio { translate: none; }
+}

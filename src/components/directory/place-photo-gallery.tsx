@@ -4,6 +4,7 @@ const noSubscribe=()=>()=>{};
 import {Camera,ChevronLeft,ChevronRight,Flag,Maximize2,X} from 'lucide-react';
 import {PHOTO_FLAG_REASONS,photoAlt,photoReasonText,placePhotoId,placePhotoSrc} from '@/lib/directory/place-photos';
 import { useDarkStatusBar } from "@/lib/native-status-bar";
+import {enPantalla,sinMovimiento} from "@/lib/motion/animar";
 
 /**
  * Launch round (2026-11-18): photo gallery of a place. Grid (first photo large from sm up) + lightbox dialog: arrows,
@@ -44,6 +45,23 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
  const cur=open===null?null:photos[open]!;
  useDarkStatusBar(open!==null);
  const [slide,setSlide]=useState(0);
+ // C24 (movimiento 2026-12-16, business page): the tiles that are below the screen when the page opens wait
+ // transparent and fade in by opacity only as they come into view, 60 ms apart (movimiento-negocio.css). Tiles already
+ // on screen stay exactly as painted; nothing moves inside a photo.
+ const lista=useRef<HTMLUListElement>(null);
+ useEffect(()=>{
+  const ul=lista.current;
+  if(!ul||sinMovimiento()||typeof IntersectionObserver==='undefined')return;
+  const teselas=Array.from(ul.querySelectorAll<HTMLElement>('[data-tesela]')).filter(el=>!enPantalla(el));
+  if(!teselas.length)return;
+  for(const el of teselas)el.setAttribute('data-tesela-espera','');
+  const io=new IntersectionObserver(entradas=>{
+   const vistas=entradas.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top||a.boundingClientRect.left-b.boundingClientRect.left);
+   vistas.forEach((e,i)=>{const el=e.target as HTMLElement;el.style.transitionDelay=`${Math.min(i,5)*60}ms`;el.removeAttribute('data-tesela-espera');io.unobserve(el);});
+  },{rootMargin:'0px 0px -5% 0px'});
+  for(const el of teselas)io.observe(el);
+  return()=>{io.disconnect();for(const el of teselas){el.removeAttribute('data-tesela-espera');el.style.transitionDelay='';}};
+ },[variant,photos.length]);
  const shown=photos.slice(0,5),n=shown.length;
  const heroGrid=n===1?'sm:grid-cols-1':n===2?'sm:grid-cols-2':n===3?'sm:grid-cols-3 sm:grid-rows-2':'sm:grid-cols-4 sm:grid-rows-2';
  return <>
@@ -55,12 +73,12 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
       aria-label={t(`Ver foto ${i+1} de ${photos.length}: ${alt(i)}`,`View photo ${i+1} of ${photos.length}: ${alt(i)}`)} className={`group relative block h-full w-full overflow-hidden bg-[#1c2b45] focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
       <img draggable={false} src={placePhotoSrc(p.url,i===0?1600:800)} alt={alt(i)} width={i===0?1600:800} height={i===0?1200:600} loading={i===0?'eager':'lazy'} fetchPriority={i===0?'high':undefined} decoding="async"
-       className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]"/>
+       className="h-full w-full object-cover"/>
       {i===4&&photos.length>5&&<span aria-hidden="true" className="absolute inset-0 hidden place-items-center bg-[#162543]/55 text-xl font-bold text-white sm:grid">+{photos.length-5}</span>}
      </button></li>)}
    </ul>
-   {n>1&&<span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/45 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white backdrop-blur sm:hidden">{Math.min(slide,n-1)+1} / {photos.length}</span>}
-   <a href="#fotos" data-place-strip-all className={`absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-white/95 px-3.5 text-[12.5px] font-bold text-[#162543] shadow-md backdrop-blur transition-colors hover:bg-white sm:bottom-5 sm:right-5 sm:top-auto sm:h-10 sm:px-4 sm:text-[13px] ${ring}`}>
+   {n>1&&<span aria-hidden="true" className="pointer-events-none absolute left-3 top-3 inline-flex items-center gap-1 rounded-full bg-black/60 px-2.5 py-1 text-[12px] font-bold tabular-nums text-white sm:hidden">{Math.min(slide,n-1)+1} / {photos.length}</span>}
+   <a href="#fotos" data-place-strip-all className={`absolute right-3 top-3 z-10 inline-flex h-9 items-center gap-1.5 rounded-full bg-white px-3.5 text-[12.5px] font-bold text-[#162543] shadow-md sm:bottom-5 sm:right-5 sm:top-auto sm:h-10 sm:px-4 sm:text-[13px] ${ring}`}>
     <Camera aria-hidden="true" className="h-4 w-4 shrink-0"/>{photos.length===1?t('Ver la foto','See the photo'):t(`Ver las ${photos.length} fotos`,`See all ${photos.length} photos`)}</a>
   </div>:variant==='strip'?<div data-place-photo-strip={Math.min(photos.length,5)}>
    <ul className={`flex snap-x gap-2 overflow-x-auto pb-1 sm:grid sm:h-[280px] sm:gap-2 sm:overflow-hidden sm:pb-0 ${photos.length===1?'sm:grid-cols-1':photos.length===2?'sm:grid-cols-2':'sm:grid-cols-4 sm:grid-rows-2'}`}>
@@ -68,7 +86,7 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
      <button type="button" onClick={e=>{opener.current=e.currentTarget;setOpen(i);}} data-place-strip-thumb={i}
       aria-label={t(`Ver foto ${i+1} de ${photos.length}: ${alt(i)}`,`View photo ${i+1} of ${photos.length}: ${alt(i)}`)} className={`group relative block h-full w-full overflow-hidden rounded-xl bg-slate-100 ${ring}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
-      <img draggable={false} src={placePhotoSrc(p.url,i===0?800:320)} alt={alt(i)} width={i===0?800:320} height={i===0?600:240} loading={i===0?'eager':'lazy'} decoding="async" className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"/>
+      <img draggable={false} src={placePhotoSrc(p.url,i===0?800:320)} alt={alt(i)} width={i===0?800:320} height={i===0?600:240} loading={i===0?'eager':'lazy'} decoding="async" className="h-full w-full object-cover"/>
       {i===4&&photos.length>5&&<span aria-hidden="true" className="absolute inset-0 grid place-items-center bg-[#162543]/60 text-lg font-bold text-white">+{photos.length-5}</span>}
      </button></li>)}
    </ul>
@@ -80,25 +98,25 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
      <button type="button" onClick={e=>{opener.current=e.currentTarget;setOpen(i);}} data-place-photo-thumb={i}
       aria-label={t(`Ver foto ${i+1} de ${photos.length}: ${alt(i)}`,`View photo ${i+1} of ${photos.length}: ${alt(i)}`)} className={`group block h-full w-full overflow-hidden bg-slate-100 ${ring}`}>
       {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
-      <img draggable={false} src={placePhotoSrc(p.url,i===0?1600:800)} alt={alt(i)} loading={i===0?'eager':'lazy'} className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"/>
+      <img draggable={false} src={placePhotoSrc(p.url,i===0?1600:800)} alt={alt(i)} loading={i===0?'eager':'lazy'} className="h-full w-full object-cover"/>
      </button></li>)}
    </ul>
    <button type="button" data-place-photos-all onClick={e=>{opener.current=e.currentTarget;setOpen(0);}}
-    className={`absolute bottom-3 right-3 inline-flex min-h-11 items-center rounded-full bg-white/95 px-4 text-sm font-bold text-[#162543] shadow-md backdrop-blur hover:bg-white ${ring}`}>
+    className={`absolute bottom-3 right-3 inline-flex min-h-11 items-center rounded-full bg-white px-4 text-sm font-bold text-[#162543] shadow-md ${ring}`}>
     {photos.length===1?t('Ver la foto','See the photo'):t(`Ver las ${photos.length} fotos`,`See all ${photos.length} photos`)}</button>
-  </div>:variant==='cases'?<ul className="grid grid-cols-1 gap-5 sm:grid-cols-2" data-place-gallery={photos.length} data-place-photo-cases data-ready={ready||undefined}>
+  </div>:variant==='cases'?<ul ref={lista} className="grid grid-cols-1 gap-5 sm:grid-cols-2" data-place-gallery={photos.length} data-place-photo-cases data-ready={ready||undefined}>
    {Array.from({length:Math.ceil(photos.length/3)},(_,g)=>g*3).map(start=>{const group=photos.slice(start,start+3),cover=group[0]!;
     const label=(i:number)=>t(`Ver foto ${i+1} de ${photos.length}: ${alt(i)}`,`View photo ${i+1} of ${photos.length}: ${alt(i)}`);
-    return <li key={cover.url} className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm transition-shadow hover:shadow-md">
+    return <li key={cover.url} data-tesela="" className="overflow-hidden rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
      <div className="relative aspect-[16/10] w-full overflow-hidden bg-[#eef3f8]">
       <button type="button" onClick={e=>{opener.current=e.currentTarget;setOpen(start);}} data-place-photo-thumb={start} aria-label={label(start)} className={`group block h-full w-full focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#009FD9]`}>
        {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
-       <img draggable={false} src={placePhotoSrc(cover.url,800)} alt={alt(start)} loading={start===0?'eager':'lazy'} decoding="async" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"/>
-       <span aria-hidden="true" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-[#08111f]/55 text-white backdrop-blur-sm transition-colors group-hover:bg-[#08111f]/75">
+       <img draggable={false} src={placePhotoSrc(cover.url,800)} alt={alt(start)} loading={start===0?'eager':'lazy'} decoding="async" className="h-full w-full object-cover"/>
+       <span aria-hidden="true" className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-[#08111f]/65 text-white">
         <Maximize2 className="h-[18px] w-[18px]" strokeWidth={2.4}/></span>
       </button>
       {group.length>1&&<div className="absolute bottom-3 left-3 flex items-center gap-1.5">
-       {group.slice(1).map((p,k)=><button key={p.url} type="button" onClick={e=>{opener.current=e.currentTarget;setOpen(start+1+k);}} data-place-photo-thumb={start+1+k} aria-label={label(start+1+k)} className={`relative h-10 w-10 overflow-hidden rounded-lg border border-white/70 bg-white/20 shadow-sm backdrop-blur-sm ${ring}`}>
+       {group.slice(1).map((p,k)=><button key={p.url} type="button" onClick={e=>{opener.current=e.currentTarget;setOpen(start+1+k);}} data-place-photo-thumb={start+1+k} aria-label={label(start+1+k)} className={`relative h-10 w-10 overflow-hidden rounded-lg border border-white/70 bg-white/20 shadow-sm ${ring}`}>
         {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
         <img draggable={false} src={placePhotoSrc(p.url,320)} alt={alt(start+1+k)} loading="lazy" decoding="async" className="h-full w-full object-cover"/></button>)}
       </div>}
@@ -106,12 +124,12 @@ export function PlacePhotoGallery({photos,placeName,en,variant='grid'}:{photos:G
      {cover.caption&&<p className="p-4 text-[14px] leading-relaxed text-[#374151] [overflow-wrap:anywhere]">{cover.caption}</p>}
     </li>;})}
   </ul>:
-  <ul className={`grid gap-2 ${photos.length===1?'grid-cols-1 sm:max-w-md':photos.length===2?'grid-cols-2 sm:max-w-2xl':'grid-cols-2 sm:grid-cols-4'}`} data-place-gallery={photos.length} data-ready={ready||undefined}>
-   {photos.slice(0,photos.length>5?5:photos.length).map((p,i)=><li key={p.url} className={i===0&&photos.length>2?'col-span-2 row-span-2':''}>
+  <ul className={`grid gap-2 ${photos.length===1?'grid-cols-1 sm:max-w-md':photos.length===2?'grid-cols-2 sm:max-w-2xl':'grid-cols-2 sm:grid-cols-4'}`} data-place-gallery={photos.length} data-ready={ready||undefined} ref={lista}>
+   {photos.slice(0,photos.length>5?5:photos.length).map((p,i)=><li key={p.url} data-tesela="" className={i===0&&photos.length>2?'col-span-2 row-span-2':''}>
     <button type="button" onClick={e=>{opener.current=e.currentTarget;setOpen(i);}} data-place-photo-thumb={i}
      aria-label={t(`Ver foto ${i+1} de ${photos.length}: ${alt(i)}`,`View photo ${i+1} of ${photos.length}: ${alt(i)}`)} className={`group relative block w-full overflow-hidden rounded-xl bg-slate-100 ${ring}`}>
      {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route or validated https seed URL */}
-     <img draggable={false} src={placePhotoSrc(p.url,i===0?800:320)} alt={alt(i)} loading={i===0?'eager':'lazy'} className={`w-full object-cover transition group-hover:scale-[1.02] ${i===0&&photos.length>2?'aspect-square sm:aspect-auto sm:h-full':'aspect-square'}`}/>
+     <img draggable={false} src={placePhotoSrc(p.url,i===0?800:320)} alt={alt(i)} loading={i===0?'eager':'lazy'} className={`w-full object-cover ${i===0&&photos.length>2?'aspect-square sm:aspect-auto sm:h-full':'aspect-square'}`}/>
      {i===4&&photos.length>5&&<span className="absolute inset-0 grid place-items-center bg-[#162543]/60 text-lg font-bold text-white">+{photos.length-5}</span>}
     </button></li>)}
   </ul>}

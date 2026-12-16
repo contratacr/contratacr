@@ -55,12 +55,14 @@ const SHADOW_PAD = 20;
 const CAROUSEL_CSS =
   ".ccr-mcards{scrollbar-width:none;-ms-overflow-style:none;scroll-padding-inline:24px;overscroll-behavior-x:contain;}" +
   ".ccr-mcards::-webkit-scrollbar{display:none;}" +
-  ".ccr-mcwrap{transition:bottom .32s cubic-bezier(.34,1.3,.64,1),opacity .2s ease-out,transform .2s ease-out;}" +
-  // Entrance spring: «backwards» fill only, so the hide transform below still applies afterwards.
-  ".ccr-mcwrap.is-in{animation:ccr-mc-in .38s cubic-bezier(.34,1.4,.64,1) backwards;}" +
+  // Movimiento 2026-12-16: `bottom` is never animated (layout); only opacity and transform move.
+  ".ccr-mcwrap{transition:opacity .2s var(--ease-ccr,cubic-bezier(.22,1,.36,1)),transform .2s var(--ease-ccr,cubic-bezier(.22,1,.36,1));}" +
+  // C8, the peek card under the selected pin: it slides up from its own height (300 ms, house easing), no bounce or
+  // scale. «backwards» fill only, so the hide transform below still applies afterwards.
+  ".ccr-mcwrap.is-in{animation:ccr-mc-in .3s var(--ease-ccr,cubic-bezier(.22,1,.36,1)) backwards;}" +
   ".ccr-mcwrap.is-away{opacity:0;transform:translateY(24px);pointer-events:none;}" +
-  "@keyframes ccr-mc-in{from{transform:translateY(28px) scale(.97);}to{transform:none;}}" +
-  "@media (prefers-reduced-motion: reduce){.ccr-mcwrap{transition:opacity .2s ease-out;}.ccr-mcwrap.is-in{animation:none;}.ccr-mcwrap.is-away{transform:none;}}";
+  "@keyframes ccr-mc-in{from{transform:translateY(100%);}to{transform:none;}}" +
+  "@media (prefers-reduced-motion: reduce){.ccr-mcwrap{transition:none;}.ccr-mcwrap.is-in{animation:none;}.ccr-mcwrap.is-away{transform:none;}}";
 
 /** A business's direct action on the pin card, with the same data-place-action ids as the result card buttons. */
 export function PlaceActionButton({ action }: { action: { id: "whatsapp" | "call" | "maps"; label: string; href: string; external: boolean } }) {

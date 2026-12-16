@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { alEntrarEnVista, animar, enPantalla, sinMovimiento } from "@/lib/motion/animar";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { Star, ThumbsUp } from "lucide-react";
 import { useTranslations, useLocale } from "next-intl";
@@ -31,6 +32,9 @@ interface ReviewSectionProps {
   /** "directory" (directory on, 2026-11-26 redesign): the place page's summary panel (big score + 5→1 bars when every
    *  review is loaded) and each review in its own card. Default: the classic layout, unchanged. */
   variant?: "classic" | "directory";
+  /** Movimiento 2026-12-16 (professional profile only): the star bars grow once in view (C26) and the empty state's
+   *  icon floats once (C21). The business page shares the summary and the empty state without either. */
+  movimiento?: boolean;
 }
 
 const normalizeReviewTitle = (value: string) =>
@@ -60,6 +64,7 @@ export function ReviewSection({
   onReviewSubmitted,
   isAuthenticated,
   variant = "classic",
+  movimiento = false,
 }: ReviewSectionProps) {
   const directory = variant === "directory";
   const t = useTranslations("profile");
@@ -170,7 +175,7 @@ export function ReviewSection({
   return (
     <>
       {directory ? (
-        <ReviewsSummary reviewCount={reviewCount} ratingAvg={ratingAvg} distribution={distribution} />
+        <ReviewsSummary reviewCount={reviewCount} ratingAvg={ratingAvg} distribution={distribution} crecer={movimiento} />
       ) : (
       <div className="mb-4 flex items-center justify-between">
         <div>
@@ -241,7 +246,7 @@ export function ReviewSection({
           );
         })}
 
-        {reviews.length === 0 && <ReviewsEmpty />}
+        {reviews.length === 0 && <ReviewsEmpty flotar={movimiento} />}
       </div>
 
       {reportedReview&&<ReportProfileModal professionalName={professionalName} professionalSlug={professionalId} targetType="review" targetId={reportedReview} titulo={tModeration("reportReview")} onClose={()=>setReportedReview(null)}/>}
@@ -259,9 +264,27 @@ export const REVIEW_EXTRAS = false as boolean;
  * The pieces of the Reseñas tab, shared with the place page (/negocios, owner 2026-11-27: «la reseña debe de ser igual a la
  * de los profesionales»). Same markup as before; the professional profile renders exactly what it rendered.
  */
-export function ReviewsSummary({ reviewCount, ratingAvg, distribution, note, hooks = false }: { reviewCount: number; ratingAvg: number; distribution: number[] | null; note?: React.ReactNode; /** data-rating-summary (place page tests). */ hooks?: boolean }) {
+export function ReviewsSummary({ reviewCount, ratingAvg, distribution, note, hooks = false, crecer = false }: { reviewCount: number; ratingAvg: number; distribution: number[] | null; note?: React.ReactNode; /** data-rating-summary (place page tests). */ hooks?: boolean; /** C26: the bars grow by scaleX once, when they first come into view (only if they were off screen). */ crecer?: boolean }) {
   const t = useTranslations("profile");
   const maxBand = Math.max(1, ...(distribution ?? []));
+  const barras = useRef<HTMLUListElement>(null);
+  const hayBarras = !!distribution;
+  useEffect(() => {
+    const ul = barras.current;
+    if (!crecer || !hayBarras || !ul || sinMovimiento()) return;
+    // Painted full by the server; only bars still off screen wait for their one growth (a transform, from the left).
+    if (enPantalla(ul)) return;
+    const lista = Array.from(ul.querySelectorAll<HTMLElement>("[data-barra-estrellas]"));
+    // Off screen, they wait empty (nobody sees the switch), so they never show full and then jump back to zero.
+    for (const barra of lista) barra.style.transform = "scaleX(0)";
+    const soltar = alEntrarEnVista(ul, () => {
+      lista.forEach((barra, i) => {
+        animar(barra, [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { duration: 600, delay: i * 40, fill: "backwards" });
+        barra.style.transform = "";
+      });
+    }, "0px");
+    return () => { soltar(); for (const barra of lista) barra.style.transform = ""; };
+  }, [crecer, hayBarras]);
   return (
     <div className="mb-6 space-y-4">
       <h2 className="text-xl font-extrabold tracking-tight text-[#162543]">{t("reviewsHeading", { count: reviewCount })}</h2>
@@ -274,13 +297,13 @@ export function ReviewsSummary({ reviewCount, ratingAvg, distribution, note, hoo
               <p className="text-sm font-medium text-[#526277]">{t("reviewCountLabel", { count: reviewCount })}</p></div>
           </div>
           {distribution && (
-            <ul className="space-y-2" aria-label={t("ratingsByStars")}>
+            <ul ref={barras} className="space-y-2" aria-label={t("ratingsByStars")}>
               {[5, 4, 3, 2, 1].map((st) => {
                 const n = distribution[st - 1] ?? 0;
                 return (
                   <li key={st} className="grid grid-cols-[64px_1fr_28px] items-center gap-3 text-[13px]">
                     <span className="whitespace-nowrap font-semibold text-[#334155]">{t("starsCount", { count: st })}</span>
-                    <span className="h-2 overflow-hidden rounded-full bg-[#e3eaf0]" aria-hidden="true"><span className="block h-full rounded-full bg-[#f5a623]" style={{ width: `${(n / maxBand) * 100}%` }} /></span>
+                    <span className="h-2 overflow-hidden rounded-full bg-[#e3eaf0]" aria-hidden="true"><span data-barra-estrellas="" className="block h-full origin-left rounded-full bg-[#f5a623]" style={{ width: `${(n / maxBand) * 100}%` }} /></span>
                     <span className="text-right tabular-nums text-[#526277]">{n}</span>
                   </li>
                 );
@@ -407,9 +430,21 @@ export function sortReviews<T extends { id: string; rating: number; createdAt: s
     : helpful(b.id) - helpful(a.id) || newest(a, b));
 }
 
-export function ReviewsEmpty() {
+export function ReviewsEmpty({ flotar = false }: { /** C21 (professional profile): the icon floats once, 6 px up and back, when it first comes into view. */ flotar?: boolean }) {
   const t = useTranslations("profile");
+  const caja = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = caja.current;
+    if (!flotar || !el || sinMovimiento()) return;
+    return alEntrarEnVista(el, () => {
+      // The icon's circle (the first child of the empty state): starts and ends at rest, so nothing differs from the paint.
+      animar(el.querySelector(".ccr-empty-state > :first-child"), [
+        { transform: "translateY(0)" }, { transform: "translateY(-6px)", offset: 0.45 }, { transform: "translateY(0)" },
+      ], { duration: 700, delay: 150 });
+    });
+  }, [flotar]);
   // El MISMO vacío del resto del app. El círculo naranja de antes era
   // el único de su color en toda la ficha y se leía como un aviso.
-  return <PanelEmptyState plano tamano="compacto" icon={Star} title={t("noReviews")} className="min-h-[10rem]" />;
+  const vacio = <PanelEmptyState plano tamano="compacto" icon={Star} title={t("noReviews")} className="min-h-[10rem]" />;
+  return flotar ? <div ref={caja} data-vacio-flota="">{vacio}</div> : vacio;
 }

@@ -1,0 +1,50 @@
+/* Movimiento 2026-12-16: results + map (search-results-layout.tsx). Local to this zone; globals.css is not touched.
+   Only transform and opacity move, on the house easing; «reduce motion» leaves everything still. */
+
+/* B9: the floating search card settles with the results sheet. The sheet now moves in 350 ms on the house easing
+   (SHEET_TRANSITION), so the card follows the same timing (globals.css still says 420 ms). Dragging keeps its
+   `transition: none` (higher specificity there). */
+@media (max-width: 1023px) {
+  html .ccr-floating-card,
+  html .ccr-floating-card .ccr-card-icon-list,
+  html .ccr-floating-card .ccr-card-icon-map {
+    transition-duration: 350ms;
+    transition-timing-function: var(--ease-ccr, cubic-bezier(.22, 1, .36, 1));
+  }
+}
+
+/* C4, section map pages only (/restaurantes, /farmacias…; SearchResultsLayout movimiento="seccion"): once the list
+   in the sheet scrolls, its header compacts. A discrete switch (data-compacta), transform and opacity only: the
+   header keeps its height (the sheet's peek stop reads it), the count shrinks toward its left edge, the grab handle
+   quiets and a soft shadow layer fades in under the header. */
+@media (max-width: 1023px) {
+  [data-sheet-header][data-movimiento="seccion"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    top: 100%;
+    height: 10px;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgb(22 37 67 / .08), rgb(22 37 67 / 0));
+    opacity: 0;
+    transition: opacity 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1));
+  }
+  [data-sheet-header][data-movimiento="seccion"] [data-results-count-row] > p:first-child,
+  [data-sheet-header][data-movimiento="seccion"] > [data-sheet-drag-handle] > span {
+    transform-origin: left center;
+    transition: transform 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)), opacity 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1));
+  }
+  [data-sheet-header][data-movimiento="seccion"] > [data-sheet-drag-handle] > span { transform-origin: center; }
+  [data-sheet-header][data-compacta]::after { opacity: 1; }
+  [data-sheet-header][data-compacta] [data-results-count-row] > p:first-child { transform: translateY(-2px) scale(.94); }
+  [data-sheet-header][data-compacta] > [data-sheet-drag-handle] > span { opacity: .55; transform: scaleX(.8); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html .ccr-floating-card,
+  html .ccr-floating-card .ccr-card-icon-list,
+  html .ccr-floating-card .ccr-card-icon-map,
+  [data-sheet-header][data-movimiento="seccion"]::after,
+  [data-sheet-header][data-movimiento="seccion"] [data-results-count-row] > p:first-child,
+  [data-sheet-header][data-movimiento="seccion"] > [data-sheet-drag-handle] > span { transition: none; }
+}

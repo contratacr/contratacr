@@ -29,6 +29,7 @@ import { primaryPricingLabel } from "@/lib/pricing";
 import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { SearchResultsLayout } from "@/components/search/search-results-layout";
+import { TextoCruzado } from "@/components/search/texto-cruzado";
 import { SearchResultsInfinite } from "@/components/search/search-results-infinite";
 import { WorkHoursChips } from "@/components/search/work-hours-chips";
 import { cardData, resolveSearchResults, RESULTS_PER_PAGE } from "@/lib/search/query-core";
@@ -175,7 +176,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
 /** A business card in the results list (no kind label: the card never says what kind it is, owner 2026-12-09). */
 function BusinessMixCard({ item, extra, locale, rank }: { item: PlaceSearchItem; extra: CardExtra | null; locale: string; rank?: number }) {
   return (
-    <div id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
+    <div id={`pro-card-biz-${item.slug}`} data-pro-id={`biz-${item.slug}`} data-business-card="" className="ccr-search-card-slot relative w-full scroll-mt-24 lg:max-w-none lg:rounded-2xl">
       <PlaceCard item={item} locale={locale} extra={extra} rank={rank} />
     </div>
   );
@@ -718,7 +719,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // One professional card (the list, and a provider inside a business section's list). data-pro-id + scroll-mt let the
   // map highlight/scroll to this card on pin hover; the number badge matches the map pin.
   const proCard = (pro: (typeof allResults)[number], rank?: number) => (
-    <div key={pro.id} id={`pro-card-${pro.id}`} data-pro-id={pro.id} className="ccr-search-card-slot relative w-full scroll-mt-24 transition-shadow lg:max-w-none lg:rounded-2xl">
+    <div key={pro.id} id={`pro-card-${pro.id}`} data-pro-id={pro.id} className="ccr-search-card-slot relative w-full scroll-mt-24 lg:max-w-none lg:rounded-2xl">
       <SearchCardContactBoundary professionalId={pro.id}>
       <SaveableCard pro={pro} isOwn={!!viewerProfileId && viewerProfileId === pro.profileId}>
         <ProfessionalCard
@@ -762,7 +763,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             <span className="h-5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" aria-hidden />
             {/* One line (owner 2026-12-11): «287 profesionales en Costa Rica». Long names wrap; nothing is cut. */}
             <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]">{nothingLoaded ? pageTitle : subtitle}</h1>
+              <h1 data-results-headline className="min-w-0 break-words text-lg font-bold leading-tight text-[#162543]"><TextoCruzado canal="busqueda-titulo" texto={nothingLoaded ? pageTitle : subtitle} /></h1>
               {/* La salida de los filtros, al lado del conteo (ver MarketplaceClearFilters). */}
               {hayFiltrosDePastilla && <Link href={sinFiltrosHref} className="text-[13px] font-semibold leading-tight text-[#007fae] hover:underline">{t("filters.clearAll")}</Link>}
             </div>
@@ -787,6 +788,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             hasActiveFilters={hasActiveFilters}
             mapFocusTarget={mapFocusTarget}
             mapPinIcon={mapPinIcon}
+            movimiento="busqueda"
             resetKey={`${currentPage}:${paginationParams.toString()}`}
             sinResultados={allResults.length === 0 && !businessMix && !hasSectionList}
             hojaAbiertaAlInicio={enLaApp}

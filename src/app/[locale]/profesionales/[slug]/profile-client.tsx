@@ -1362,11 +1362,11 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               <div className={directoryOn || unaPagina ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
                 {unaPagina ? (
-                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={t("profileSections")} />
+                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={t("profileSections")} nombre={displayName.primaryDesktop} nombreDe='[data-testid="professional-profile-name"]' />
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div data-profile-tabs="" className={directoryOn
-                  ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:mx-0 [.ccr-native-app_&]:top-0"
+                  ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-0"
                   : "group/carril relative sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-0 lg:static lg:rounded-t-2xl"}>
                   <FlechasDeCarril carril={carrilPestanasRef} />
                   <div
@@ -1820,6 +1820,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         onReviewSubmitted={reloadProfessional}
                         // Owner 2026-11-26: the reviews keep the summary with the rating bars while the directory is on.
                         variant={directorioEncendido ? "directory" : "classic"}
+                        movimiento
                       />
                     </div>
                   )}</div>}
