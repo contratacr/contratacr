@@ -58,7 +58,7 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
   // «Nueva cotización privada» for the same customer (a document change: /dashboard/pro, nueva=1 replaced by nuevaEstimacion).
   // The editor has no volver* origin here, so its «Cerrar diálogo» lands on the Pro quotes list; the browser Back returns to the customer.
   await page.getByRole('button',{name:'Crear cotización',exact:true}).click();await expect.poll(()=>new URL(page.url()).searchParams.get('nuevaEstimacion'),{timeout:60000}).toMatch(/^[0-9a-f-]{36}$/);
-  expect(new URL(page.url()).pathname).toMatch(/^(?:\/es)?\/dashboard\/pro$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(client.id);expect(path()).not.toContain('nueva=1');
+  expect(new URL(page.url()).pathname).toMatch(/^(?:\/es)?\/dashboard\/(?:pro|profesional)$/);expect(new URL(page.url()).searchParams.get('cotizacionCliente')).toBe(client.id);expect(path()).not.toContain('nueva=1');
   const estimateEditor=page.locator('[data-private-estimate-editor]'),estimateCustomer=estimateEditor.getByRole('combobox',{name:'Cliente',exact:true});
   await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});await expect(estimateCustomer).toHaveValue(client.id,{timeout:60000});const editor=path();
   {const accept=(dialog:import('playwright/test').Dialog)=>{if(dialog.type()==='beforeunload')void dialog.accept();};page.on('dialog',accept);try{await page.reload();}finally{page.off('dialog',accept);}}

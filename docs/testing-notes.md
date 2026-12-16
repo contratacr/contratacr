@@ -2461,3 +2461,8 @@ Seguimiento del trabajo (enlace público):
 - [ ] Configuración › Plantillas › «Estados del seguimiento»: cambiar la lista (uno por línea) y verla en los botones de estado.
 - [ ] Trabajo › inicio: «Órdenes abiertas» con «Pendiente por cobrar», «Listas para entregar» y filtros por estado; tocar una orden abre el trabajo.
 - [ ] Fotos en los avances: todavía no; solo nota.
+
+## 2026-12-16 · Pro Local Regression (lote 3)
+- [ ] Cuenta con Pro sin perfil público en el directorio: Mi panel ya no se queda en el esqueleto; tras unos segundos abre las secciones de «Administrar mi negocio». Una cuenta profesional SIN Pro y sin ficha sigue yendo a terminar el registro.
+- [ ] Profesional recién creado cuya ficha tarda en llegar: Mi panel reintenta y abre la sección pedida (p. ej. Empleos) cuando llega la ficha.
+- Interno: auditoría de almacenamiento con las transiciones de página revisadas (clave de un solo uso «ccr:vt» en sessionStorage); las pruebas de field-flow corren en el CI de Pro.

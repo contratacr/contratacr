@@ -83,6 +83,10 @@ jobs:
       - name: Validate the selector
         run: node --test tests/ci/pro-local-plan.test.mjs
 
+      - name: Pro unit tests (pure helpers, no network)
+        # Node 22 strips TypeScript types natively, so these import src/lib/pro/*.ts directly.
+        run: node --test scripts/pro/field-flow.test.mjs
+
       - name: Find the last compatible successful full run
         id: baseline
         if: github.event_name == 'push'

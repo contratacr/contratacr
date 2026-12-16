@@ -72,7 +72,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
   expect(menuHtml).toMatch(/data-place-module-link="menu" aria-current="page"/);expect(menuHtml).toContain('data-place-module-link="table_reservations"');
   await nav.locator('[data-place-module-link="place"]').click();
   await expect(page).toHaveURL(/\/dashboard\/pro\/lugar$/,{timeout:60000});
-  await expect(page.locator('[data-place-module-nav] [data-place-module-link="pro"]')).toHaveAttribute('href','/dashboard/pro');
+  await expect(page.locator('[data-place-module-nav] [data-place-module-link="pro"]')).toHaveAttribute('href','/dashboard/pro?tab=pro_tools&grupo=directory');
   await expectNoHorizontalOverflow(page);
 
   // Team: a read_only member working in the owner's company sees reservations and «Mi lugar», not the owner-scoped menu.

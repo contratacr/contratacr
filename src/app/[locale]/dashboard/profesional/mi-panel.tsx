@@ -879,7 +879,10 @@ export default function DashboardPage() {
   // (professionalRecordResolving), pero estos efectos la trataban como cliente: reescribían la
   // URL a ?tab=sent_projects&mode=use y fijaban el modo cliente, y cuando la ficha llegaba
   // 700 ms después el enlace directo ya se había perdido. Ahora esperan a que se resuelva.
-  const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError;
+  // Private ContrataCR Pro (no public directory profile): after the retries the record is genuinely absent and the
+  // account has Pro access, so the panel opens (business sections) instead of waiting forever on the skeleton.
+  const privateProAccount = proEnabled && noProTries >= 4;
+  const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError && !privateProAccount;
   useEffect(() => {
     if (authLoading || loading || !user || isProvider || providerRecordPending || !requestedOfferOnlyTab) return;
     const params = new URLSearchParams(searchParams.toString());
@@ -1325,13 +1328,12 @@ export default function DashboardPage() {
   useEffect(() => {
     if (authLoading || loading || pro || !user || proLoadError) return;
     if (!canOffer(user)) return;
-    // ContrataCR Pro can be used privately, without a public directory profile: an account with Pro access stays here
-    // (its business sections live in Mi panel since 2026-12-12) instead of being sent to finish the registration.
-    if (proEnabled || !proAccessReady) return;
     if (noProTries < 4) {
       const id = setTimeout(() => fetchPro(), 700);
       return () => clearTimeout(id);
     }
+    // Private ContrataCR Pro (no public directory profile) stays in the panel instead of finishing the registration.
+    if (proEnabled || !proAccessReady) return;
     router.replace("/registro/profesional");
   }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady]);
 
@@ -1859,7 +1861,7 @@ export default function DashboardPage() {
   // marked as a provider whose professional row is still missing. Keep the
   // route behind the loading guard while fetchPro retries, then the effect
   // below sends the account straight to professional registration.
-  const professionalRecordResolving = !!user && canOffer(user) && !pro && !proLoadError;
+  const professionalRecordResolving = providerRecordPending;
   if (isSigningOut()) return null;
   if (authLoading || loading || !user || professionalRecordResolving) {
     return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
