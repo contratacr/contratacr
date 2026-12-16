@@ -11,6 +11,7 @@ import {panelProGroup,panelProTitle} from "@/lib/pro/pro-menu";
 import {useIsProPhone} from "@/components/pro/use-is-pro-phone";
 import { ProWorkspaceLazy } from "@/components/pro/pro-workspace-lazy";
 import { OpenInProSpace } from "@/components/pro/open-in-pro-space";
+import { conTransicion } from "@/lib/motion/transiciones";
 import { ProSectionLoading } from "@/components/pro/pro-section-loading";
 import { ProfileIdentityName, profileIdentityAvatarClass } from "@/components/professionals/profile-identity-name";
 
@@ -2024,7 +2025,8 @@ export default function DashboardPage() {
         type="button"
         data-testid={`panel-tab-${tab}`}
         onClick={() => {
-          requestUnsavedAction(() => openPanelDestination(tab));
+          // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.
+          requestUnsavedAction(() => conTransicion("fila", null, () => openPanelDestination(tab)));
         }}
         className={cn(
           "relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold transition-colors",
@@ -2170,14 +2172,16 @@ export default function DashboardPage() {
         key={tab}
         type="button"
         data-testid={`panel-tab-${tab}`}
-        onClick={() => {
+        onClick={(e) => {
           if (tab === "home") {
             setMobilePanelOpen(true);
             scrollDashboardToPageTop();
             return;
           }
           if (tab === "guides") { setGuiasAbiertas(true); return; }
-          requestUnsavedAction(() => openPanelDestination(tab));
+          // Movimiento fase 2: la fila tocada se transforma en la cabecera de su pantalla.
+          const fila = e.currentTarget;
+          requestUnsavedAction(() => conTransicion("fila", fila, () => openPanelDestination(tab)));
         }}
         className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]"
       >
@@ -2463,8 +2467,8 @@ export default function DashboardPage() {
             <>
               {activeTab !== "home" && (
                 <>
-                <div ref={cabeceraRef as React.RefObject<HTMLDivElement>} style={COLUMNAS_CABECERA} className={cn(
-                  "ccr-cabecera-pegada sticky top-0 z-20 grid min-h-16 items-center border-b bg-white px-4 py-2 text-[#162543] transition-colors duration-200 lg:hidden",
+                <div ref={cabeceraRef as React.RefObject<HTMLDivElement>} data-ccr-vt-cabecera="" style={COLUMNAS_CABECERA} className={cn(
+                  "ccr-cabecera-pegada ccr-vidrio sticky top-0 z-20 grid min-h-16 items-center border-b px-4 py-2 text-[#162543] transition-colors duration-200 lg:hidden",
                   conLinea ? "border-[#e5e7eb]" : "border-transparent",
                   navbarOwnsHeader && "hidden",
                 )}>
@@ -2537,7 +2541,7 @@ export default function DashboardPage() {
                       singleSurfaceTab && "!border-0 !bg-transparent !shadow-none",
                       mobileSectionOpen && !singleSurfaceTab && "dashboard-section-card rounded-none border-0 bg-white shadow-none lg:overflow-hidden lg:rounded-[22px] lg:border lg:border-[#e5e7eb] lg:shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)]",
                     )}>
-                      {activeTab !== "chat" && activeTab !== "home" && !singleSurfaceTab && <CardHeader className="hidden border-b border-[#eef2f6] bg-white px-5 py-4 sm:px-6 lg:block">
+                      {activeTab !== "chat" && activeTab !== "home" && !singleSurfaceTab && <CardHeader data-ccr-vt-cabecera="" className="hidden border-b border-[#eef2f6] bg-white px-5 py-4 sm:px-6 lg:block">
                         <div className="relative">
                           <div className="flex min-w-0 items-center gap-2 pr-28">
                             {/* Business screens go up one step at a time on a computer too (owner 2026-12-12): section →

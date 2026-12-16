@@ -10,6 +10,7 @@ import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
 import {ROW_ICON} from '@/lib/visuals/row-icon';
 import {ProAssistant} from './pro-assistant';
 import {AssistantMark} from './assistant-mark';
+import {AgarreDeHoja,useArrastrarParaCerrar} from '@/lib/ui/hoja-arrastrable';
 
 /**
  * The assistant's panel (loaded only when opened): a bottom sheet on the phone, a side panel on larger screens. It knows
@@ -20,16 +21,19 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
  const en=useLocale()==='en',t=(es:string,english:string)=>en?english:es;
  const context=proAssistantContext(tab,en),dialog=useRef<HTMLDivElement>(null),closeRef=useRef(onClose),titleId=useId();
  useLayoutEffect(()=>{closeRef.current=onClose;},[onClose]);
+ // Movimiento fase 2: en el teléfono sube con la curva de iOS y se cierra arrastrándola hacia abajo desde la cabecera.
+ const arrastrar=useArrastrarParaCerrar({cerrar:()=>closeRef.current(),media:'(max-width: 639px)'});
  useLayoutEffect(()=>{
   const node=dialog.current;if(!node)return;
   const unlock=lockBodyScroll(),restore=manageModalFocus(node,()=>closeRef.current());
   return()=>{restore();unlock();};
  },[]);
  return <div data-pro-assistant-sheet className="fixed inset-0 z-[120]">
-  <div aria-hidden="true" onMouseDown={onClose} className="absolute inset-0 bg-[#071426]/40"/>
-  <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}
-   className="absolute inset-x-0 bottom-0 flex max-h-[min(90dvh,var(--app-visual-viewport-height,100dvh))] min-w-0 flex-col overflow-hidden rounded-t-3xl bg-white text-[#162543] shadow-[0_-18px_60px_-20px_rgba(4,37,77,0.6)] outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:max-w-full sm:rounded-none">
-   <header className="flex shrink-0 items-center gap-3 border-b border-[#e5e7eb] px-4 py-3">
+  <div aria-hidden="true" onMouseDown={onClose} className="ccr-hoja-velo absolute inset-0 bg-[#071426]/40"/>
+  <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} onPointerDown={arrastrar}
+   className="ccr-hoja absolute inset-x-0 bottom-0 flex max-h-[min(90dvh,var(--app-visual-viewport-height,100dvh))] min-w-0 flex-col overflow-hidden rounded-t-3xl bg-white text-[#162543] shadow-[0_-18px_60px_-20px_rgba(4,37,77,0.6)] outline-none sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[440px] sm:max-w-full sm:rounded-none">
+   <AgarreDeHoja className="sm:hidden"/>
+   <header className="flex shrink-0 items-center gap-3 border-b border-[#e5e7eb] px-4 py-3 max-sm:touch-none max-sm:pt-5">
     <span aria-hidden className={ROW_ICON}><AssistantMark/></span>
     <div className="min-w-0 flex-1"><h2 id={titleId} className="break-words text-lg font-extrabold">{t('Asistente','Assistant')}</h2>
      <p data-pro-assistant-context={context.key} className="break-words text-sm text-[#52627a]">{t('Usted está en: ','You are in: ')}{context.title}</p></div>

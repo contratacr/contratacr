@@ -8,6 +8,7 @@ import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 import {SHEET_EXIT_MS} from '@/lib/ui/sheet-exit';
 import {usePendingQuery} from '@/lib/ui/pending-query';
+import {AgarreDeHoja,useArrastrarParaCerrar} from '@/lib/ui/hoja-arrastrable';
 
 /**
  * Chips of the app results (phones, inside the draggable sheet header). Two modes:
@@ -47,14 +48,17 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // Phones (owner 2026-12-10): it rises from the bottom and goes back down; it unmounts once the slide ends.
  const [closing,setClosing]=useState(false);
  const close=(then:()=>void)=>{if(closing)return;setClosing(true);window.setTimeout(then,SHEET_EXIT_MS);};
+ // Movimiento fase 2: se cierra también arrastrándola hacia abajo desde la cabecera (el mismo cierre de la X).
+ const arrastrar=useArrastrarParaCerrar({cerrar:()=>close(onClose),media:'(max-width: 1023px)'});
  // Portalled to <body> (2026-11-27): the chips live inside the results sheet, which moves with a CSS transform, and a
  // transformed ancestor turns «fixed» into «relative to it» — the sheet opened below the screen, only its dimmer showed.
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
  // fixed under the scrolling groups. Phones (owner 2026-12-10, Yelp): nearly full height, «Filtros» centred, round X on
  // the right; the footer's «Limpiar» moves up to the left of this header (SheetFooter), hence the `relative`.
  return createPortal(<SheetClose.Provider value={close}><div className="ccr-sheet-dim fixed inset-0 z-[100] flex items-end bg-black/45 lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}>
-  <div onClick={e=>e.stopPropagation()} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
-   <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4 max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:px-24 max-lg:py-0"><h2 className="text-[18px] font-extrabold max-lg:text-center">{title}</h2>
+  <div onClick={e=>e.stopPropagation()} onPointerDown={arrastrar} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>
+   <AgarreDeHoja className="lg:hidden"/>
+   <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-4 max-lg:touch-none max-lg:h-[68px] max-lg:justify-center max-lg:border-b max-lg:border-[#e8edf2] max-lg:px-24 max-lg:py-0"><h2 className="text-[18px] font-extrabold max-lg:text-center">{title}</h2>
     <button type="button" data-filters-close onClick={()=>close(onClose)} aria-label={en?'Close':'Cerrar'} className="inline-flex h-11 w-11 items-center justify-center rounded-full hover:bg-[#f4f7fa] max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white"><X className="h-5 w-5" aria-hidden="true"/></button></div>
    <div className={`min-h-0 flex-1 overflow-y-auto px-5 ${footer?'pb-3':'pb-[calc(env(safe-area-inset-bottom)+88px)]'}`}>{children}</div>
    {footer&&<div className="shrink-0 px-5 pb-[calc(env(safe-area-inset-bottom)+12px)]">{footer}</div>}

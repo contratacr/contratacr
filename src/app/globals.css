@@ -2768,7 +2768,8 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 .ccr-sheet-dim[data-sheet-closing], [data-sheet-closing] .ccr-sheet-dim { animation: ccr-sheet-dim-out .24s ease forwards; }
 [data-sheet-closing] { pointer-events: none; }
 @media (max-width: 1023px) {
-  .ccr-sheet-panel { animation: ccr-sheet-up .34s cubic-bezier(.22, 1, .36, 1) backwards; }
+  /* Movimiento fase 2 (2026-12-16): sube en 400 ms con la curva de las hojas de iOS. */
+  .ccr-sheet-panel { animation: ccr-sheet-up .4s cubic-bezier(.32, .72, 0, 1) backwards; }
   [data-sheet-closing] .ccr-sheet-panel { animation: ccr-sheet-down .24s cubic-bezier(.4, 0, 1, 1) forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2913,4 +2914,107 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   .ccr-toque, .ccr-toque-tarjeta { transition: none; scale: none !important; translate: none !important; }
   .ccr-revelar { animation: none !important; }
   img[data-ccr-fundido] { transition: none !important; }
+}
+
+/* ── Movimiento fase 2 (2026-12-16): transiciones entre pantallas ─────────
+   API nativa View Transitions (src/lib/motion/transiciones.ts). Sin soporte, se navega igual que antes.
+   · Fundido de la pantalla entera (~200 ms) en la navegación de la app y en las cargas completas del mismo sitio
+     (principal ↔ Pro). La raíz lleva nombre en línea (TransicionDePagina) para que React no la cancele.
+   · «Morph»: SOLO el elemento tocado lleva nombre (en línea, `marcarOrigen`); el destino lo recibe aquí mientras
+     <html data-ccr-vt> está puesto y el origen ya salió del documento: nunca dos con el mismo nombre. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 200ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* El disparador de React (un <span> de 1 px) no se ve ni se anima. */
+.ccr-vt-pulso { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+::view-transition-group(*.ccr-pulso) { animation: none; opacity: 0; }
+
+/* Tarjeta de resultado → portada (o avatar) de la ficha. */
+html[data-ccr-vt="foto"]:not(:has([data-ccr-vt-origen])) :is([data-cover-hero], [data-desktop-cover]) { view-transition-name: ccr-foto; }
+html[data-ccr-vt="avatar"]:not(:has([data-ccr-vt-origen])) [data-profile-identity-avatar] { view-transition-name: ccr-avatar; }
+/* Fila de Mi panel / «Administrar mi negocio» → cabecera de su pantalla (la visible: teléfono o computadora). */
+html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] { view-transition-name: ccr-fila; }
+
+::view-transition-group(ccr-foto),
+::view-transition-group(ccr-avatar) {
+  animation-duration: 340ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-group(ccr-fila) {
+  /* Pantallas de trabajo de Pro: 250 ms como máximo. */
+  animation-duration: 240ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-old(ccr-foto), ::view-transition-new(ccr-foto),
+::view-transition-old(ccr-avatar), ::view-transition-new(ccr-avatar),
+::view-transition-old(ccr-fila), ::view-transition-new(ccr-fila) {
+  /* La foto cuadrada se recorta como la portada ancha, sin estirarse. */
+  height: 100%;
+  object-fit: cover;
+  animation-duration: inherit;
+  animation-timing-function: inherit;
+}
+::view-transition-image-pair(ccr-foto) { overflow: hidden; border-radius: 12px; }
+::view-transition-image-pair(ccr-avatar) { overflow: hidden; border-radius: 9999px; }
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
+}
+
+/* ── Movimiento fase 2: hojas que suben desde abajo (src/lib/ui/hoja-arrastrable.tsx) ──
+   Ventanas de tipo hoja (Modal «sheet»/«sheet-compact», el asistente de Pro) en el teléfono: suben en 400 ms con la
+   curva de iOS y esquinas de 24 px. La animación no conserva su transform (relleno «backwards»): nada de adentro queda
+   posicionado distinto una vez abierta. Arrastrada hasta cerrarse, ya no se reproduce la salida (sigue fuera de la vista). */
+@keyframes ccr-hoja-subir { from { transform: translateY(100%); } }
+@keyframes ccr-hoja-velo { from { opacity: 0; } }
+@media (max-width: 639px) {
+  .ccr-hoja { border-top-left-radius: 24px; border-top-right-radius: 24px; animation: ccr-hoja-subir .4s cubic-bezier(.32, .72, 0, 1) backwards; }
+  .ccr-hoja-velo { animation: ccr-hoja-velo .3s ease backwards; }
+}
+.ccr-sheet-panel[data-hoja-arrastrada], [data-sheet-closing] .ccr-sheet-panel[data-hoja-arrastrada] { animation: none !important; }
+/* El agarre: una franja angosta arriba al centro (no tapa la X ni la flecha) con la barrita. */
+.ccr-agarre { position: absolute; top: 0; left: 50%; z-index: 30; width: 40%; max-width: 160px; height: 24px; translate: -50% 0; touch-action: none; cursor: grab; }
+.ccr-agarre::before { content: ""; position: absolute; top: 7px; left: 50%; width: 36px; height: 5px; translate: -50% 0; border-radius: 9999px; background: #d3dbe4; }
+@media (prefers-reduced-motion: reduce) {
+  .ccr-hoja, .ccr-hoja-velo { animation: none !important; }
+}
+
+/* ── Movimiento fase 2: pestañas con marca que se desliza (src/lib/ui/pildora-deslizante.ts) ──
+   La marca de la opción activa es el `::before` de la pestaña: sale con el HTML del servidor, sin medir, y al cambiar
+   la nueva arranca desde la anterior (FLIP, 180 ms). `--ccr-pildora-fondo` / `--ccr-pildora-sombra` cambian su color. */
+.ccr-pildora { position: relative; isolation: isolate; }
+.ccr-pildora:is([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]))::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--ccr-pildora-fondo, #fff);
+  box-shadow: var(--ccr-pildora-sombra, 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1));
+  pointer-events: none;
+}
+
+/* Vidrio esmerilado SOLO en la cabecera pegada chica (SpyTabs del perfil, cabecera de sección de Mi panel en el
+   teléfono). El desenfoque va en un `::before`: un backdrop-filter en la cabecera misma la volvería el marco de los
+   `position: fixed` de adentro (menús de acciones de Pro). Sin soporte: blanco sólido. */
+.ccr-vidrio { background-color: #fff; }
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .ccr-vidrio { background-color: transparent; isolation: isolate; }
+  .ccr-vidrio::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(255 255 255 / 0.82);
+    -webkit-backdrop-filter: saturate(180%) blur(16px);
+    backdrop-filter: saturate(180%) blur(16px);
+  }
 }

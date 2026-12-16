@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {cn} from '@/lib/utils';
+import {usePildoraDeslizante} from '@/lib/ui/pildora-deslizante';
 
 /**
  * Sticky section bar of a one-page profile (2026-12-09, Yelp pattern: Contactar · Destacados · Información · Reseñas).
@@ -11,17 +12,24 @@ import {cn} from '@/lib/utils';
  */
 export type SpyTab={id:string;label:string;phoneOnly?:boolean};
 const OFFSET=64+48+8;
+/** Where a section counts as reached: under the app bar and this bar. The bar wraps (movimiento fase 2: tabs never scroll
+ *  sideways), so its real height is read; without the bar measured, the classic 48 px. */
+function offsetOf(nav:HTMLElement|null){if(!nav)return OFFSET;const top=parseFloat(getComputedStyle(nav).top);return (Number.isFinite(top)?top:64)+nav.offsetHeight+8;}
 export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;className?:string}){
  const [active,setActive]=useState(tabs[0]?.id??'');
  const rail=useRef<HTMLDivElement>(null);
+ const nav=useRef<HTMLElement>(null);
  const lock=useRef(false);
+ // Movimiento fase 2: el subrayado de la pestaña activa se desliza a la nueva.
+ usePildoraDeslizante(rail,active,'[data-spy-tab-line]');
  useEffect(()=>{
   let raf=0;
   const read=()=>{
    raf=0;if(lock.current)return;
    let current=tabs[0]?.id??'';
+   const offset=offsetOf(nav.current);
    for(const tab of tabs){const el=document.getElementById(tab.id);if(!el||el.offsetParent===null)continue;
-    if(el.getBoundingClientRect().top-OFFSET<=1)current=tab.id;}
+    if(el.getBoundingClientRect().top-offset<=1)current=tab.id;}
    // At the very bottom the last section may be too short to reach the bar: it counts as reached.
    if(window.innerHeight+window.scrollY>=document.documentElement.scrollHeight-2){const last=[...tabs].reverse().find(t=>{const el=document.getElementById(t.id);return el&&el.offsetParent!==null;});if(last)current=last.id;}
    setActive(prev=>prev===current?prev:current);
@@ -44,7 +52,6 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
  },[]);
  // Pinned under the app bar (owner 2026-12-10): the bar and the header read as ONE block, so the header's bottom line and
  // shadow are dropped while this bar is stuck (html[data-ccr-tabs-pegadas], globals.css).
- const nav=useRef<HTMLElement>(null);
  useEffect(()=>{
   const el=nav.current;if(!el)return;
   const root=document.documentElement;
@@ -65,17 +72,18 @@ export function SpyTabs({tabs,label,className}:{tabs:SpyTab[];label:string;class
  const go=(id:string)=>{
   const el=document.getElementById(id);if(!el)return;
   setActive(id);lock.current=true;window.setTimeout(()=>{lock.current=false;},700);
-  window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-OFFSET+8,behavior:'smooth'});
+  window.scrollTo({top:el.getBoundingClientRect().top+window.scrollY-offsetOf(nav.current)+8,behavior:'smooth'});
  };
  if(tabs.length<2)return null;
  // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline
  // under the word only, more air between tabs; the rail fades at the right edge when more tabs are hidden.
- return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
-  <div ref={rail} className="scrollbar-none flex gap-1 overflow-x-auto px-3 [mask-image:linear-gradient(to_right,#000_88%,transparent)] sm:px-4 lg:px-0 lg:[mask-image:none]">
+ return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('ccr-vidrio sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0',className)}>
+  {/* Frosted glass only on this small sticky bar (solid white without backdrop-filter); the tabs wrap, never scroll sideways. */}
+  <div ref={rail} className="flex flex-wrap gap-x-1 px-3 sm:px-4 lg:px-0">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
-    className={cn('relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
+    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-3 text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
      active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {tab.label}<span aria-hidden="true" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+    {tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-3 bottom-0 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
  </nav>;

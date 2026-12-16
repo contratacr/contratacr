@@ -2394,3 +2394,20 @@ Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
 - [ ] Al bajar en la página de un negocio, en el perfil de un profesional (modo una página) y en el Inicio de «Administrar mi negocio», las secciones de más abajo aparecen subiendo un poco al asomar. Lo que se ve al abrir nunca empieza oculto. Formularios, tablas y cotizaciones de Pro no se animan. En Firefox no hay efecto: todo se ve directo.
 - [ ] El visor de fotos y la hoja «Guardar en una lista» siguen abriéndose encima de todo, también justo después de bajar.
 - [ ] Con «reducir movimiento» activado en el sistema: nada se hunde, sube, se funde ni aparece; todo queda quieto y visible.
+
+## 2026-12-16 · Movimiento fase 2: transiciones entre pantallas, hojas tipo iOS y pestañas que se deslizan
+- [ ] Navegar con enlaces de la app (menú, tarjetas, filas con enlace): la pantalla nueva se funde con la anterior en unos 0,2 s, sin pantalla en blanco. Si la página tarda, se sigue viendo la anterior con su barra de carga (no se congela) y el fundido ocurre al llegar.
+- [ ] Atrás/adelante del navegador, el gesto de deslizar de iOS y cambiar solo filtros (misma página): sin fundido, como antes.
+- [ ] Tocar una tarjeta de resultado (profesional o negocio) en el teléfono y en computadora: su foto «vuela» y se convierte en la portada de la ficha (o el avatar en el avatar de la ficha si la tarjeta no tiene fotos). Desde una lista bajada a media página también. Sin portada en la ficha: solo el fundido.
+- [ ] Mi panel en el teléfono: tocar una fila (Servicios, Perfil, Mensajes…): la fila se convierte en la cabecera de la sección (0,24 s). En computadora, el menú lateral cambia la sección con un fundido corto.
+- [ ] «Administrar mi negocio» (Pro): tocar un grupo y luego una sección: la fila se convierte en la cabecera; nunca pasa de 0,25 s. «Pregúntele al asistente» abre su hoja sin transición.
+- [ ] Mi panel (principal) → «Administrar mi negocio» (Pro) y vuelta: es una carga completa; en Chrome/Edge/Safari reciente se ve un fundido, en el resto entra directo. No aparece nada duplicado ni saltos.
+- [ ] Hojas en el teléfono (Filtros de resultados y de negocios, ventanas tipo hoja como «Posponer solicitud», «Registrar pago», el asistente de Pro): suben en 0,4 s con frenado suave, esquinas de arriba redondeadas (24 px) y una barrita gris arriba al centro.
+- [ ] Arrastrar la hoja hacia abajo desde la barrita o la cabecera: la hoja sigue el dedo; soltando lejos (o rápido) se cierra; soltando cerca vuelve a su sitio. Arrastrar dentro de la lista no la mueve (la lista se desplaza normal). La X, el fondo oscuro y Esc siguen cerrando; el foco sigue dentro de la hoja.
+- [ ] Una hoja con cambios sin guardar o ocupada que no se deja cerrar: al arrastrarla vuelve a su sitio.
+- [ ] Después de abrir una hoja, las listas desplegables y calendarios de adentro se abren en su lugar (no corridos).
+- [ ] Pestañas y controles segmentados de Pro (Cotizaciones, Gastos, Facturas, Reportes, Seguimiento de selecciones, filtros de estado): al tocar otra opción, la pastilla blanca se desliza hasta ella (0,18 s), también entre filas cuando se envuelven. Al abrir la pantalla ya aparece en su sitio, sin moverse.
+- [ ] Perfil de profesional y página de negocio (modo una página): la barra de secciones pegada arriba se ve como vidrio esmerilado (el contenido se adivina debajo, el texto se lee bien); el subrayado se desliza a la sección activa al tocar y al bajar. Las pestañas se envuelven en dos filas si no caben: nunca hay desplazamiento horizontal y al tocar una sección queda justo debajo de la barra.
+- [ ] Cabecera de una sección de Mi panel en el teléfono: vidrio esmerilado al bajar; los menús «···» de Pro se abren en su lugar.
+- [ ] Navegadores sin soporte (Firefox): todo navega igual, sin animaciones de pantalla; las hojas suben y se arrastran igual.
+- [ ] Con «reducir movimiento»: sin fundidos, sin vuelo de fotos, hojas sin subida, pastillas sin deslizarse.

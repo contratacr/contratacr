@@ -7,6 +7,7 @@ import { usePantallaAngosta } from "@/hooks/use-pantalla-angosta";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { ScrollRail } from "@/components/ui/scroll-rail";
+import { usePildoraDeslizante } from "@/lib/ui/pildora-deslizante";
 
 // Segmented groups are a grid; rails scroll and hint the overflow with a chevron.
 //
@@ -122,6 +123,9 @@ export function StatusFilterTabs({
   const tr = useTranslations("statusTabs");
   const pocos = totalElementos != null && sinFiltros(totalElementos);
   const pantallaAngosta = usePantallaAngosta();
+  // Movimiento fase 2: la pastilla blanca de la opción activa se desliza a la nueva (no en los chips).
+  const pildorasRef = useRef<HTMLDivElement | null>(null);
+  usePildoraDeslizante(pildorasRef, value);
   const label = (id: string) => (labelFor ? labelFor(id) : tr(masculino ? etapaEnMasculino(id) : id));
   // Al marcar una etapa, el carril se corre para mostrarla entera y dejar
   // asomando a su vecina: así al tocar la tercera aparece la cuarta, y al
@@ -284,6 +288,7 @@ export function StatusFilterTabs({
     const usePillSegmentedLayout = dosOpciones || (tabs.length <= 4 && shortLabels);
     return (
       <div
+        ref={pildorasRef}
         data-status-filter-tabs=""
         data-filter-layout={usePillSegmentedLayout ? "segmented-pills" : "scroll-pills"}
         className={cn(
@@ -312,11 +317,11 @@ export function StatusFilterTabs({
                 aria-pressed={active}
                 onClick={() => onChange(tab.id)}
                 className={cn(
-                  "inline-flex min-h-10 max-w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-[13px] font-semibold leading-tight transition-all",
+                  "ccr-pildora inline-flex min-h-10 max-w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-[13px] font-semibold leading-tight transition-all",
                   usePillSegmentedLayout
                     ? cn("min-w-0", enDosRenglones ? "whitespace-normal [text-wrap:balance]" : "break-words")
                     : "min-w-[8.25rem] flex-none whitespace-nowrap",
-                  active ? "bg-white text-[#009FD9] shadow-sm" : "text-[#6b7280] hover:text-[#374151]"
+                  active ? "text-[#009FD9]" : "text-[#6b7280] hover:text-[#374151]"
                 )}
               >
                 {label(tab.id)}
@@ -349,7 +354,7 @@ export function StatusFilterTabs({
       // "segmented-scroll" = cuatro o cinco etapas: se deslizan en el teléfono y
       // se reparten la fila de 640 px en adelante.
       data-filter-layout={useSegmentedLayout ? (compacto ? "segmented-scroll" : "segmented") : "scroll"}
-      ref={useSegmentedLayout && compacto ? carrilSegmentadoContenedor : undefined}
+      ref={(nodo) => { pildorasRef.current = nodo; carrilSegmentadoContenedor.current = useSegmentedLayout && compacto ? nodo : null; }}
     >
       {useSegmentedLayout && compacto && <FlechasDeCarril carril={carrilRef} />}
       <div
@@ -376,7 +381,7 @@ export function StatusFilterTabs({
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              "group relative inline-flex min-h-9 max-w-full items-center justify-center rounded-lg py-1.5 text-center font-semibold leading-tight transition-all",
+              "ccr-pildora group relative inline-flex min-h-9 max-w-full items-center justify-center rounded-lg py-1.5 text-center font-semibold leading-tight transition-all",
               useSegmentedLayout
                 ? cn(
                     "min-w-0",
@@ -422,7 +427,7 @@ export function StatusFilterTabs({
                   ? "shrink-0 whitespace-nowrap px-3 sm:flex-1 sm:shrink sm:px-3"
                   : "shrink-0 whitespace-nowrap px-3 sm:flex-1 sm:shrink"),
               active
-                ? "bg-white text-[#009FD9] shadow-sm"
+                ? "text-[#009FD9]"
                 : "text-[#6b7280] hover:text-[#374151]"
             )}
             aria-pressed={active}

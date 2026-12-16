@@ -2,6 +2,7 @@
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import type {ReactNode} from 'react';
+import {TIPOS_NAVEGAR} from '@/lib/motion/tipos-de-transicion';
 
 /**
  * Link to a place page from a result card (owner 2026-12-09, «abrir un negocio tarda demasiado»): an in-app navigation
@@ -12,6 +13,6 @@ import type {ReactNode} from 'react';
 export function PlaceLink({href,className,children,tabIndex,ariaHidden}:{href:string;className?:string;children?:ReactNode;tabIndex?:number;ariaHidden?:boolean}){
  const router=useRouter();
  const warm=()=>router.prefetch(href,{kind:'full'} as Parameters<typeof router.prefetch>[1]);
- return <Link href={href} prefetch={false} className={className} tabIndex={tabIndex} aria-hidden={ariaHidden||undefined}
+ return <Link href={href} prefetch={false} transitionTypes={TIPOS_NAVEGAR} className={className} tabIndex={tabIndex} aria-hidden={ariaHidden||undefined}
   onTouchStart={warm} onMouseEnter={warm} onFocus={warm}>{children}</Link>;
 }

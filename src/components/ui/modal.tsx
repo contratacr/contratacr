@@ -9,6 +9,7 @@ import { PIE_VENTANA_BASE } from "@/components/ui/acciones-al-pie";
 import {manageModalFocus} from "@/lib/modal-focus";
 import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { useNativeFullscreenLayer } from "@/hooks/use-native-app";
+import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 
 // Shared modal/dialog primitive — the single source of truth for the app's modal
 // chrome (used by "Nuevo servicio", "Agregar profesión", "Publicar proyecto",
@@ -163,6 +164,11 @@ export function Modal({
     return()=>{if(previous===null)dialog.removeAttribute('aria-label');else dialog.setAttribute('aria-label',previous);};
   },[open,montado,manageFocus,ariaLabel,title]);
 
+  // Movimiento fase 2 (2026-12-16): en el teléfono las hojas suben con la curva de iOS, llevan agarre y se cierran
+  // arrastrándolas hacia abajo desde la cabecera (el mismo onClose de la X).
+  const hojaMovil = (mobilePresentation === "sheet" || mobilePresentation === "sheet-compact") && size !== "page";
+  const arrastrar = useArrastrarParaCerrar({ cerrar: onClose, media: "(max-width: 639px)" });
+
   if (!open) return null;
 
   const centeredMobile = mobilePresentation === "center";
@@ -227,7 +233,7 @@ export function Modal({
       )}
     >
       {/* Dimmed backdrop — click to close */}
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className={cn("absolute inset-0 bg-black/50 backdrop-blur-sm", hojaMovil && "ccr-hoja-velo")} onClick={onClose} />
 
       {/* Dialog: full-width bottom-sheet on mobile, centered card on desktop. */}
       <div
@@ -236,6 +242,7 @@ export function Modal({
         role="dialog"
         aria-label={ariaLabel}
         aria-modal="true"
+        onPointerDown={hojaMovil ? arrastrar : undefined}
         // Hay contenido escondido debajo. Muchos formularios dibujan su propio
         // pie DENTRO del cuerpo (soporte, publicar empleo): la regla
         // `[data-ccr-hay-mas] .ccr-pie-ventana` de layout.tsx se lo da a todos
@@ -252,9 +259,11 @@ export function Modal({
               ? "app-centered-modal max-h-[calc(var(--app-visual-viewport-height)-2rem)] rounded-2xl"
               : "max-h-[92vh] rounded-t-2xl",
           "app-bottom-sheet min-h-0",
+          hojaMovil && "ccr-hoja",
           SIZES[size]
         )}
       >
+        {hojaMovil && <AgarreDeHoja className="sm:hidden" />}
         {/* Header (pinned) */}
         {!hideHeader && <div
           className={cn(
@@ -270,6 +279,7 @@ export function Modal({
             // Con flecha, la salida va DELANTE del título también en pantalla
             // grande: una flecha a la derecha se lee como "siguiente".
             conFlecha && "sm:items-center sm:justify-start sm:gap-2",
+            hojaMovil && "max-sm:touch-none",
           )}
         >
           {/* Con flecha, la salida se dibuja ANTES del título en el propio orden

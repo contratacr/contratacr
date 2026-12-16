@@ -431,6 +431,14 @@ body:has(.ccr-error-screen) .ccr-navbar-spacer{display:none}
         />
         <style dangerouslySetInnerHTML={{ __html: APP_LINK_COVER_CSS }} />
         <script dangerouslySetInnerHTML={{ __html: APP_LINK_PREPAINT }} />
+        {/* Movimiento fase 2 (2026-12-16): en una carga completa con transición (tarjeta de resultado → ficha por un
+            <a> simple), el destino de la foto recibe su nombre antes del primer cuadro. Ver src/lib/motion/transiciones.ts. */}
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `try{addEventListener("pagereveal",function(e){try{var s=sessionStorage,v=s.getItem("ccr:vt");if(!v)return;s.removeItem("ccr:vt");var o=JSON.parse(v),h=document.documentElement;if(!e.viewTransition||!o||Date.now()-o.t>4000||!/^(foto|avatar)$/.test(o.k))return;h.setAttribute("data-ccr-vt",o.k);e.viewTransition.finished.finally(function(){h.removeAttribute("data-ccr-vt")})}catch(_){}})}catch(_){}`,
+          }}
+        />
       </head>
       {/* El script de abajo agrega clases al body antes de hidratar (por ruta,
           p. ej. en /buscar); React no las corrige, solo avisaría en consola. */}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useSheetExit } from "@/lib/ui/sheet-exit";
+import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
 import { useTranslations } from "next-intl";
@@ -207,6 +208,8 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
   const t = useTranslations("searchLayout");
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const filtersSheet = useSheetExit(showFilters);
+  // Movimiento fase 2: en el teléfono la hoja de filtros también se cierra arrastrándola hacia abajo desde arriba.
+  const arrastrarFiltros = useArrastrarParaCerrar({ cerrar: () => setShowFilters(false), media: "(max-width: 1023px)" });
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
 
@@ -629,7 +632,8 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
           {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
               sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
               the button closes). */}
-          <div className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl lg:inset-y-auto lg:left-1/2 lg:top-1/2 lg:max-h-[80dvh] lg:w-[calc(100%-3rem)] lg:max-w-xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-hidden lg:rounded-3xl lg:pb-1" data-filters-panel>
+          <div onPointerDown={arrastrarFiltros} className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl lg:inset-y-auto lg:left-1/2 lg:top-1/2 lg:max-h-[80dvh] lg:w-[calc(100%-3rem)] lg:max-w-xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-hidden lg:rounded-3xl lg:pb-1" data-filters-panel>
+            <AgarreDeHoja className="lg:hidden" />
             <div className="min-h-0 flex-1 overflow-y-auto">{drawerFilters ?? filters}</div>
             <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:px-5" data-filters-footer>
               {limpiar

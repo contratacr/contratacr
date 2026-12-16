@@ -1,6 +1,7 @@
 import { createNavigation } from "next-intl/navigation";
 import { createElement, type ComponentProps } from "react";
 import { routing } from "./routing";
+import { TIPOS_NAVEGAR } from "@/lib/motion/tipos-de-transicion";
 
 const navegacion = createNavigation(routing);
 export const { redirect, usePathname, useRouter } = navegacion;
@@ -16,5 +17,6 @@ type PropsDeEnlace = ComponentProps<typeof navegacion.Link>;
 // (tableros del menú, barra de abajo) piden `prefetch={true}` explícito, que
 // usa la precarga nueva por segmentos y no entra en bucle.
 export function Link(props: PropsDeEnlace) {
-  return createElement(navegacion.Link, { ...props, prefetch: props.prefetch ?? false });
+  // Movimiento fase 2: el tipo `ccr-navegar` deja que TransicionDePagina funda la pantalla nueva con la anterior.
+  return createElement(navegacion.Link, { ...props, prefetch: props.prefetch ?? false, transitionTypes: props.transitionTypes ?? TIPOS_NAVEGAR });
 }

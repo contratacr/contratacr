@@ -1,5 +1,6 @@
 'use client';
-import {useEffect,useMemo,useState} from 'react';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import {usePildoraDeslizante} from '@/lib/ui/pildora-deslizante';
 import {Button} from '@/components/ui/button';
 import {proMoney} from '@/lib/pro/money';
 import {proCsv} from '@/lib/pro/reports';
@@ -33,6 +34,8 @@ export function SelectionsTrackerPro({accountId,workId,en,areas,items,stateBadge
  },[accountId,workId]);
  const costsHidden=!!(tracking as (SelectionTracking&{costsHidden?:boolean})|null)?.costsHidden;
  const [panel,setPanel]=useState<'table'|'rooms'>('table'),[view,setView]=useState<string>('planning'),[custom,setCustom]=useState<CustomView[]>([]),[choosing,setChoosing]=useState(false),[draftColumns,setDraftColumns]=useState<TrackerColumn[]>([]),[viewName,setViewName]=useState('');
+ // Movimiento fase 2: la vista elegida lleva la pestaña blanca, que se desliza al cambiar.
+ const viewTabs=useRef<HTMLDivElement>(null),panelTabs=useRef<HTMLDivElement>(null);usePildoraDeslizante(viewTabs,view);usePildoraDeslizante(panelTabs,panel);
  useEffect(()=>{let live=true;const timer=setTimeout(()=>{
   void (async()=>{
    try{const r=await fetch('/api/pro/selection-tracker-views',{cache:'no-store',headers:{'X-Pro-Expected-Actor':accountId}});if(!r.ok)throw Error();const body=trackerViewsSchema.parse(await r.json());if(live)setCustom(parseCustomViews(JSON.stringify(body.views)));}
@@ -76,9 +79,9 @@ export function SelectionsTrackerPro({accountId,workId,en,areas,items,stateBadge
   const url=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');link.href=url;link.download=(en?'selections-tracker':'seguimiento-selecciones')+'.csv';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  }
  const rooms=sortRooms(summarizeRooms(areas,items).filter(room=>!roomQuery.trim()||room.name.toLocaleLowerCase('es').includes(roomQuery.trim().toLocaleLowerCase('es'))),roomSort);
- const seg=(on:boolean)=>`min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${on?'bg-white text-[#008bb5] shadow-sm':'text-[#52627a]'}`;
+ const seg=(on:boolean)=>`ccr-pildora min-h-11 shrink-0 whitespace-nowrap rounded-lg px-3 text-sm font-semibold ${on?'text-[#008bb5]':'text-[#52627a]'}`;
  return <div data-selections-tracker className="min-w-0 space-y-3">
-  <div role="group" aria-label={t('Vista de selecciones','Selections view')} className="inline-flex rounded-xl bg-[#e9eff5] p-1">{(['table','rooms'] as const).map(value=><button key={value} type="button" aria-pressed={panel===value} data-tracker-panel={value} onClick={()=>setPanel(value)} className={seg(panel===value)}>{value==='table'?t('Tabla','Table'):t('Habitaciones','Rooms')}</button>)}</div>
+  <div ref={panelTabs} role="group" aria-label={t('Vista de selecciones','Selections view')} className="inline-flex rounded-xl bg-[#e9eff5] p-1">{(['table','rooms'] as const).map(value=><button key={value} type="button" aria-pressed={panel===value} data-tracker-panel={value} onClick={()=>setPanel(value)} className={seg(panel===value)}>{value==='table'?t('Tabla','Table'):t('Habitaciones','Rooms')}</button>)}</div>
   {panel==='rooms'?<div data-selection-rooms className="space-y-3">
    <div className="grid gap-2 sm:grid-cols-2"><label className="block text-sm font-semibold">{t('Buscar habitaciones','Search rooms')}<input type="search" value={roomQuery} onChange={event=>setRoomQuery(event.target.value)} className={field}/></label>
     <label className="block text-sm font-semibold">{t('Ordenar por','Sort by')}<select value={roomSort} onChange={event=>setRoomSort(event.target.value as RoomSort)} className={field}>{roomSorts.map(value=><option key={value} value={value}>{roomSortText[l][value]}</option>)}</select></label></div>
@@ -90,7 +93,7 @@ export function SelectionsTrackerPro({accountId,workId,en,areas,items,stateBadge
     <div className="flex flex-wrap gap-2"><Button type="button" variant="secondary" onClick={()=>{setFilters(prev=>({...prev,area:room.areaId}));setPanel('table');}}>{t('Ver en la tabla','View in table')}</Button>{onOpenBoard&&<Button type="button" variant="secondary" onClick={onOpenBoard}>{t('Abrir tablero','Open board')}</Button>}</div>
    </li>)}</ul>}
   </div>:<>
-  <div role="tablist" aria-label={t('Vistas del seguimiento','Tracker views')} data-pro-wrap className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">
+  <div ref={viewTabs} role="tablist" aria-label={t('Vistas del seguimiento','Tracker views')} data-pro-wrap className="flex max-w-full gap-1 overflow-x-auto rounded-xl bg-[#e9eff5] p-1">
    {trackerViews.map(value=><button key={value} type="button" role="tab" aria-selected={view===value} data-tracker-view={value} onClick={()=>setView(value)} className={seg(view===value)}>{trackerViewLabels[value][l]}</button>)}
    {custom.map(row=><button key={row.id} type="button" role="tab" aria-selected={view===row.id} data-tracker-view={row.id} onClick={()=>setView(row.id)} className={seg(view===row.id)}>{row.name}</button>)}
    <button type="button" data-tracker-add-view aria-label={t('Agregar vista','Add view')} onClick={()=>{setDraftColumns(columns);setViewName('');setChoosing(true);}} className={seg(false)}>+</button>
