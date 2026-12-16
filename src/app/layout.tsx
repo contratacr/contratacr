@@ -1,4 +1,5 @@
 import { WelcomeChoiceContent } from "@/components/mobile/welcome-choice-content";
+import { esTemporadaNavidena } from "@/lib/navidad";
 import { APP_LINK_PREPAINT, APP_LINK_COVER_CSS } from "@/lib/mobile/app-link-pending";
 import { AppLinkCover } from "@/components/mobile/app-link-cover";
 import { NativeAppInicialProvider } from "@/hooks/native-app-inicial";
@@ -103,6 +104,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       style={{ backgroundColor: "#ffffff", colorScheme: "light" }}
       className={`${inter.variable} h-full antialiased${clasesNativas}`}
       data-scroll-behavior="smooth"
+      data-navidad={esTemporadaNavidena() ? "" : undefined}
       suppressHydrationWarning
     >
       <head>
