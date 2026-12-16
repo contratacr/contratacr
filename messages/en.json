@@ -777,7 +777,10 @@
     "profileSections": "Profile sections",
     "perHour": " /hour",
     "professionalCredential": "Professional credential",
-    "viewImageFor": "View image for {title}"
+    "viewImageFor": "View image for {title}",
+    "metaTitle": "Professional profile | ContrataCR",
+    "metaDescription": "Find and hire service professionals in Costa Rica.",
+    "metaNotFoundTitle": "Page not found | ContrataCR"
   },
   "auth": {
     "login": {
@@ -1656,7 +1659,8 @@
     "sectionErrorBody": "This was a problem drawing the screen, not with your data. Try again; we already got the report to fix it.",
     "sectionErrorRetry": "Try again",
     "salesHeading": "Sales and payments",
-    "salesProRequired": "Sales and payments is available with Pro."
+    "salesProRequired": "Sales and payments is available with Pro.",
+    "proRowSub": "Clients, quotes, jobs and payments"
   },
   "photoGallery": {
     "intro": "Up to {max} photos total.",

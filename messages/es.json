@@ -777,7 +777,10 @@
     "profileSections": "Secciones del perfil",
     "perHour": " /hora",
     "professionalCredential": "Credencial profesional",
-    "viewImageFor": "Ver imagen de {title}"
+    "viewImageFor": "Ver imagen de {title}",
+    "metaTitle": "Perfil profesional | ContrataCR",
+    "metaDescription": "Encuentre y contrate profesionales de servicios en Costa Rica.",
+    "metaNotFoundTitle": "Página no encontrada | ContrataCR"
   },
   "auth": {
     "login": {
@@ -1656,7 +1659,8 @@
     "sectionErrorBody": "Fue un problema al dibujar la pantalla, no de sus datos. Vuelva a intentarlo; ya nos llegó el aviso para arreglarlo.",
     "sectionErrorRetry": "Volver a intentar",
     "salesHeading": "Ventas y cobros",
-    "salesProRequired": "Ventas y cobros está disponible con Pro."
+    "salesProRequired": "Ventas y cobros está disponible con Pro.",
+    "proRowSub": "Clientes, cotizaciones, trabajos y cobros"
   },
   "photoGallery": {
     "intro": "Máximo {max} fotos en total.",

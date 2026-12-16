@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { getTranslations } from "next-intl/server";
 import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import { getProfessionalBySlug } from "@/lib/queries/professionals";
@@ -27,16 +28,15 @@ export async function generateMetadata({ params }: ProfileLayoutProps): Promise<
   const pro = await getProfessionalBySlug(slug).catch(() => undefined);
 
   if (!pro) {
-    const title = isEn ? "Professional profile | ContrataCR" : "Perfil profesional | ContrataCR";
-    const description = isEn
-      ? "Find and hire service professionals in Costa Rica."
-      : "Encuentre y contrate profesionales de servicios en Costa Rica.";
+    const t = await getTranslations({ locale, namespace: "profile" });
+    const title = t("metaTitle");
+    const description = t("metaDescription");
     // Una lectura fallida LANZA (getProfessionalBySlugUncached) y aquí llega como undefined: nunca se confunde con
     // «no existe» (null). Por eso page.tsx ya puede llamar a notFound() con null sin arriesgar a un perfil real.
     // A failed read (undefined) never asks to be left out of the index.
     if (pro === undefined) return { title, description };
     // null = no existe: la página responde 404 (page.tsx llama a notFound()) con su título genérico.
-    return { title: isEn ? "Page not found | ContrataCR" : "Página no encontrada | ContrataCR", robots: { index: false, follow: true } };
+    return { title: t("metaNotFoundTitle"), robots: { index: false, follow: true } };
   }
 
   const displayName = pro.businessName?.trim() || proDisplayName(pro.fullName);

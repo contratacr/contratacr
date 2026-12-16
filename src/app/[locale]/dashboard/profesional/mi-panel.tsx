@@ -44,7 +44,7 @@ import { Herramientas } from "@/components/dashboard/herramientas";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
 import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
-import { isToolsGroupId, toolsCatalogFor, PRO_ROW_SUB, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -2030,7 +2030,7 @@ export default function DashboardPage() {
     return (
       <span className={"min-w-0 flex-1 break-words"}>
         <span className="block">{label}</span>
-        <span data-pro-row-sub className="block text-[13px] font-normal leading-snug text-[#52627a]">{locale === "en" ? PRO_ROW_SUB.en : PRO_ROW_SUB.es}</span>
+        <span data-pro-row-sub className="block text-[13px] font-normal leading-snug text-[#52627a]">{t("proRowSub")}</span>
       </span>
     );
   }
