@@ -538,6 +538,16 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] Panel Pro (equipo, tareas, solicitudes de anuncios, archivos): esqueleto de lista en vez del texto "Cargando...". Las tarjetas de inicio de Clientes potenciales no aparecen de golpe empujando la lista.
 - [ ] En computadora (directorio encendido) no se descarga ninguna foto `/hero/slides/`. En el iPhone, la diapositiva siguiente baja una sola vez y en vertical (`-p-`), sin bajar también la horizontal `-l-`. (reemplazado 2026-12-09: con directorio el hero lleva las diapositivas nuevas, ver la línea "portada, primera sección" al final)
 
+### Carga una vez por sesión, sin parpadeos (2026-12-16, `docs/diseno/reglas.md` §12.1)
+
+- [ ] Profesional de prueba con un mensaje sin leer: al abrir o refrescar cualquier página, el globo de Mensajes ya sale con «1» desde el primer cuadro (computadora: junto a la campana; teléfono: barra de abajo). Antes aparecía ~1 s después.
+- [ ] Ir portada → búsqueda → un perfil → atrás → Mi panel → Mensajes → atrás: el globo no se apaga ni vuelve a aparecer, la foto y el nombre de la cabecera no se recargan, y en Red no se repite `/api/direct-chat`, `/api/mis-mensajes`, `notifications`, `insurers` ni `/api/buscar/opciones` en cada pantalla (una vez por sesión).
+- [ ] Volver atrás del perfil a la búsqueda pinta los resultados al instante, sin el esqueleto de la búsqueda entero.
+- [ ] Tiempo real: con la sesión abierta, que la otra cuenta mande un mensaje; el globo sube sin recargar. Al abrir la conversación, baja.
+- [ ] Marcar avisos como leídos en Notificaciones y volver: el globo de la campana y el de la barra de abajo ya dicen 0, sin el número viejo un instante.
+- [ ] Cerrar sesión y entrar con otra cuenta en la misma pestaña: nunca se ve un número, foto ni lista de la cuenta anterior.
+- [ ] Dejar la pestaña en segundo plano más de 5 minutos y volver: los números se revalidan en silencio (cambian solo si cambiaron).
+
 ## Horario de atención: "Atiende hoy" / "Atiende ahora" (2026-11-29, migración 630)
 
 Una sola fuente: el horario del panel se guarda en `pro_appointment_schedules` (franjas por día + días libres), la misma fila de la que el calendario de citas de Pro saca las horas reservables. `professionals.work_hours` es una copia derivada por disparador (630) que lee la búsqueda. Sin la 630 aplicada no se ve nada nuevo (ni tarjeta, ni chips, ni estado).

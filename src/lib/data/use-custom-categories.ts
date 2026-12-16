@@ -12,6 +12,7 @@ import {
 
 const CATEGORY_CATALOG_EVENT = "contratacr:category-catalog-updated";
 const MIN_REFRESH_GAP_MS = 4_000;
+const CATALOG_FRESH_MS = 5 * 60_000;
 // Último catálogo operativo que vio este navegador: se instala apenas hidrata,
 // así un servicio agregado desde el panel ya está en el primer cuadro y la red
 // solo confirma (la API responde 304 cuando nada cambió).
@@ -118,13 +119,18 @@ export function notifyCategoryCatalogChanged() {
 export function useCustomCategories() {
   const [, bump] = useState(0);
   useEffect(() => {
-    void refreshCustomCategories({ force: !lastRefreshAt });
+    // «Carga una vez por sesión» (docs/diseno/reglas.md §12): una revalidación
+    // por carga de página; montar otra pantalla no vuelve a preguntar. Al volver
+    // a la pestaña, solo pasados cinco minutos. Un cambio avisado por la app
+    // (servicio aprobado) sí pide al instante.
+    if (!lastRefreshAt && !inFlight) void refreshCustomCategories({ force: true });
 
     const unsubscribe = subscribeCustomCategories(() => bump((n) => n + 1));
     const onCatalogChanged = () => { void refreshCustomCategories({ force: true }); };
-    const onFocus = () => { void refreshCustomCategories(); };
+    const siVencio = () => { if (Date.now() - lastRefreshAt > CATALOG_FRESH_MS) void refreshCustomCategories(); };
+    const onFocus = siVencio;
     const onVisibility = () => {
-      if (document.visibilityState === "visible") void refreshCustomCategories();
+      if (document.visibilityState === "visible") siVencio();
     };
     window.addEventListener(CATEGORY_CATALOG_EVENT, onCatalogChanged);
     document.addEventListener("visibilitychange", onVisibility);

@@ -20,6 +20,20 @@ import { LANGUAGES, languageLabel } from "@/lib/data/languages";
 import { createClient } from "@/lib/supabase/client";
 import { loadGoogleMaps } from "@/lib/maps/loader";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
+import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
+
+async function cargarAseguradorasAprobadas(): Promise<{ id: string; label: string }[]> {
+  const { data, error } = await createClient().from("insurers").select("id, label").eq("approved", true);
+  if (error) throw error;
+  return ((data ?? []) as { id: string; label: string }[]).map((d) => ({ id: d.id, label: d.label }));
+}
+
+async function cargarOpcionesDeBusqueda(): Promise<{ languages: string[]; insurers: string[] }> {
+  const r = await fetch("/api/buscar/opciones");
+  const d = r.ok ? await r.json() : null;
+  if (!d || !Array.isArray(d.languages) || !Array.isArray(d.insurers)) throw new Error("buscar-opciones");
+  return { languages: d.languages, insurers: d.insurers };
+}
 import { cn } from "@/lib/utils";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
@@ -510,9 +524,17 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
   const NON_INSURER_ID = new Set(["ninguna", "none", "sin_seguros", "sin_seguro", "no_insurance", "todas", "todos", "all"]);
   const isRealInsurer = (i: { id: string; label: string }) =>
     !NON_INSURER_ID.has(i.id?.toLowerCase?.() ?? "") && !/^(ninguna|todas|todos|sin seguros?)$/i.test((i.label ?? "").trim());
-  const [insurerOptions, setInsurerOptions] = useState<{ id: string; label: string }[]>(
-    INSURERS.filter(isRealInsurer)
-  );
+  // Aprobadas en la base: un dato público de la sesión («Carga una vez por
+  // sesión», docs/diseno/reglas.md §12). Antes se pedía en cada visita a la
+  // búsqueda; ahora una vez por sesión, con la lista fija mientras tanto.
+  const { valor: aseguradorasAprobadas } = useDatoDeSesion<{ id: string; label: string }[]>("publico:aseguradoras", cargarAseguradorasAprobadas, { frescoMs: 30 * 60_000 });
+  const insurerOptions = useMemo(() => {
+    const map = new Map(INSURERS.map((i) => [i.id, { id: i.id, label: i.label }]));
+    for (const d of aseguradorasAprobadas ?? []) map.set(d.id, { id: d.id, label: d.label });
+    return Array.from(map.values()).filter(isRealInsurer);
+    // isRealInsurer depends on nothing that changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aseguradorasAprobadas]);
 
   useEffect(() => {
     const nextCategory = params.get("categoria") ?? initialValues?.categoria ?? "";
@@ -573,33 +595,10 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
     t,
   ]);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const supabase = createClient();
-        const { data } = await supabase.from("insurers").select("id, label").eq("approved", true);
-        if (Array.isArray(data) && data.length) {
-          const map = new Map(INSURERS.map((i) => [i.id, { id: i.id, label: i.label }]));
-          for (const d of data) map.set(d.id as string, { id: d.id as string, label: d.label as string });
-          setInsurerOptions(Array.from(map.values()).filter(isRealInsurer));
-        }
-      } catch { /* static list still works */ }
-    })();
-  }, []);
-
   // Solo se ofrecen los idiomas y aseguradoras que tienen al menos un profesional
   // publicado; mientras llega la respuesta (o si falla) se ofrece la lista completa.
-  const [disponibles, setDisponibles] = useState<{ languages: string[]; insurers: string[] } | null>(null);
-  useEffect(() => {
-    let vigente = true;
-    fetch("/api/buscar/opciones")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (vigente && d && Array.isArray(d.languages) && Array.isArray(d.insurers)) setDisponibles({ languages: d.languages, insurers: d.insurers });
-      })
-      .catch(() => {});
-    return () => { vigente = false; };
-  }, []);
+  // Una vez por sesión, como las aseguradoras.
+  const disponibles = useDatoDeSesion<{ languages: string[]; insurers: string[] }>("publico:opciones-busqueda", cargarOpcionesDeBusqueda, { frescoMs: 30 * 60_000 }).valor ?? null;
   const idiomasOfrecidos = disponibles
     ? LANGUAGES.filter((item) => disponibles.languages.includes(item.id) || languages.includes(item.id))
     : LANGUAGES;

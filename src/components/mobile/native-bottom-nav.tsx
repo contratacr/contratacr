@@ -16,6 +16,7 @@ import { useMode } from "@/hooks/use-mode";
 import { canOffer } from "@/lib/auth/capabilities";
 import { HojaDeCrear } from "@/components/mobile/hoja-de-crear";
 import { useAvisosPorVer } from "@/hooks/use-avisos-por-ver";
+import { precargarUnaVez, yaPrecargada } from "@/lib/precargar-una-vez";
 import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 
@@ -132,11 +133,12 @@ export function NativeBottomNav() {
   // Precarga de las pestañas UNA sola vez por sesión y escalonada (antes era en
   // cada navegación, las cinco a la vez: con sesión son renders pesados y el
   // siguiente toque del usuario esperaba detrás de ellos).
-  const precargadas = useRef<Set<string>>(new Set());
+  // La barra se vuelve a montar con la pantalla: el registro es de la sesión
+  // (src/lib/precargar-una-vez.ts), no del montaje.
   useEffect(() => {
     if (!visible) return;
-    const destinos = ["/", ...(EMPLEOS_VISIBLE ? ["/empleos"] : []), "/solicitudes", "/promociones", primaryPanelHref].filter((d) => !precargadas.current.has(d));
-    const ids = destinos.map((destino, i) => window.setTimeout(() => { precargadas.current.add(destino); router.prefetch(destino); }, 1500 + i * 400));
+    const destinos = ["/", ...(EMPLEOS_VISIBLE ? ["/empleos"] : []), "/solicitudes", "/promociones", primaryPanelHref].filter((d) => !yaPrecargada(d));
+    const ids = destinos.map((destino, i) => window.setTimeout(() => precargarUnaVez(router, destino), 1500 + i * 400));
     return () => ids.forEach((id) => window.clearTimeout(id));
   }, [pathname, primaryPanelHref, router, visible]);
 

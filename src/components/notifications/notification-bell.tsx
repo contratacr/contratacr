@@ -30,6 +30,14 @@ type Notification = {
   data?: Record<string, unknown> | null;
 };
 
+// Cuándo habló cada cuenta con el servidor en ESTA carga de página (memoria:
+// al recargar se vuelve a preguntar). Ver el efecto de montaje más abajo.
+const listaSincronizadaEn = new Map<string, number>();
+const LISTA_FRESCA_MS = 5 * 60_000;
+function listaAlDia(userId: string | undefined) {
+  return !!userId && Date.now() - (listaSincronizadaEn.get(userId) ?? 0) < LISTA_FRESCA_MS && readCachedNotifications(userId) !== null;
+}
+
 export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "offer" }) {
   const { user, notificationUnread } = useAuth();
   const router = useRouter();
@@ -39,16 +47,16 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
     userId: user?.id,
     items: [] as Notification[],
   }));
-  const [hasSyncedNotifications, setHasSyncedNotifications] = useState(false);
+  const [hasSyncedNotifications, setHasSyncedNotifications] = useState(() => listaAlDia(user?.id));
   // Distinto de lo anterior: esto solo se enciende cuando la campana HABLÓ CON
-  // EL SERVIDOR. Leer el caché del navegador no cuenta.
-  const [sincronizadoConServidor, setSincronizadoConServidor] = useState(false);
+  // EL SERVIDOR (en esta carga de página). Leer el caché del navegador no cuenta.
+  const [sincronizadoConServidor, setSincronizadoConServidor] = useState(() => listaAlDia(user?.id));
   // Conteo real de no leídas en el servidor: la lista local solo trae las 20 más
   // recientes y dejaba fuera las viejas sin leer, así el globo nunca bajaba.
   // Arranca con lo último que se supo (la campana no está montada en la
   // pantalla de Notificaciones; al volver, salía con el número que vino con
   // la página —viejo— medio segundo, hasta hablar con el servidor).
-  const [unreadTotal, setUnreadTotal] = useState<number | null>(() => avisosRecordados(user?.id));
+  const [unreadTotal, setUnreadTotal] = useState<number | null>(() => (listaAlDia(user?.id) ? avisosRecordados(user?.id) : null));
   const [menuOpen, setMenuOpen] = useState(false);
   const portalHost = typeof document === "undefined" ? null : document.body;
   const [posicionPanel, setPosicionPanel] = useState<{ top: number; right: number } | null>(null);
@@ -107,6 +115,7 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       const next = uniqueNotifications(filas);
       setNotificationState({ userId, items: next });
       cacheNotifications(userId, next);
+      listaSincronizadaEn.set(userId, Date.now());
       setHasSyncedNotifications(true);
       setSincronizadoConServidor(true);
       // Si la página de 20 no vino llena, ya tenemos TODOS los avisos de esta
@@ -131,13 +140,23 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
       const cached = readCachedNotifications(user?.id);
       setNotificationState({ userId: user?.id, items: cached ?? [] });
       setHasSyncedNotifications(cached !== null);
-      setSincronizadoConServidor(false);
+      setSincronizadoConServidor(listaAlDia(user?.id));
     });
   }, [user?.id]);
 
+  // «Carga una vez por sesión, sin parpadeos» (docs/diseno/reglas.md §12): la
+  // cabecera se vuelve a montar en cada pantalla, y antes cada montaje (y cada
+  // copia de la campana) volvía a pedir los avisos. Ahora se piden una vez por
+  // carga de página, y otra vez solo al volver a la pestaña pasados cinco
+  // minutos; el tiempo real y «notificationsChanged» los mantienen al día.
   useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
+    if (!listaAlDia(user?.id)) fetchNotifications();
+    const alVolver = () => {
+      if (document.visibilityState === "visible" && !listaAlDia(user?.id)) fetchNotifications();
+    };
+    document.addEventListener("visibilitychange", alVolver);
+    return () => document.removeEventListener("visibilitychange", alVolver);
+  }, [fetchNotifications, user?.id]);
 
   // Solo se escribe el caché tras una sincronización real y para el usuario
   // correcto. En el montaje este efecto corría con el estado inicial (vacío)

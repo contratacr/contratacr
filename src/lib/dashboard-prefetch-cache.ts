@@ -11,6 +11,12 @@ const listeners = new Map<string, Set<(data: unknown) => void>>();
 const STORAGE_PREFIX = "ccr:dashboard-cache:";
 const STORAGE_VERSION = 1;
 const STORAGE_TTL_MS = 5 * 60 * 1000;
+// «Carga una vez por sesión» (docs/diseno/reglas.md §12): las claves que empiezan
+// así son datos de la sesión (contadores, catálogos, opciones de filtros). No
+// vencen a los cinco minutos: se pintan siempre desde aquí y se revalidan en
+// segundo plano (ver src/lib/use-dato-de-sesion.ts). Sin esto, pasado el plazo
+// el contador volvía a cero y el esqueleto reaparecía.
+export const SESSION_KEY_PREFIX = "sesion:";
 
 type StoredCacheEntry<T> = {
   version: number;
@@ -36,7 +42,7 @@ function readStoredCache<T>(key: string): CacheEntry<T> | null {
       window.sessionStorage.removeItem(storageKey(key));
       return null;
     }
-    if (Date.now() - parsed.updatedAt > STORAGE_TTL_MS) {
+    if (!key.startsWith(SESSION_KEY_PREFIX) && Date.now() - parsed.updatedAt > STORAGE_TTL_MS) {
       window.sessionStorage.removeItem(storageKey(key));
       return null;
     }
@@ -66,8 +72,37 @@ export function getDashboardCache<T>(key: string): T | null {
   return stored.data as T;
 }
 
+/** Cuándo se guardó por última vez el valor de esta clave (0 si no hay). */
+export function dashboardCacheUpdatedAt(key: string): number {
+  if (getDashboardCache(key) === null) return 0;
+  return (cache.get(key)?.updatedAt as number | undefined) ?? 0;
+}
+
+/** Guarda sin avisar a nadie: para sembrar, durante el render, el valor que
+ *  vino del servidor con la página (avisar ahí actualizaría otros componentes
+ *  en medio del render de este). */
+export function seedDashboardCache<T>(key: string, data: T) {
+  const updatedAt = Date.now();
+  cache.set(key, { data, updatedAt });
+  writeStoredCache(key, data, updatedAt);
+}
+
+function sameData(a: unknown, b: unknown) {
+  if (a === b) return true;
+  try { return JSON.stringify(a) === JSON.stringify(b); } catch { return false; }
+}
+
 export function setDashboardCache<T>(key: string, data: T) {
   const updatedAt = Date.now();
+  const previous = cache.get(key) as CacheEntry<T> | undefined;
+  // Mismo contenido: solo se renueva la fecha. Ni se avisa ni cambia la
+  // referencia, así nadie vuelve a pintar (un número que «parpadea» al
+  // confirmarse igual era justo esto).
+  if (previous && "data" in previous && sameData(previous.data, data)) {
+    cache.set(key, { data: previous.data, updatedAt });
+    writeStoredCache(key, previous.data, updatedAt);
+    return;
+  }
   cache.set(key, { data, updatedAt });
   writeStoredCache(key, data, updatedAt);
   listeners.get(key)?.forEach((listener) => listener(data));

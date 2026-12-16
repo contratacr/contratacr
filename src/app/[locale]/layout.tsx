@@ -43,6 +43,9 @@ import { TapFeedback } from "@/components/layout/tap-feedback";
 import { TransicionDePagina } from "@/components/util/transicion-de-pagina";
 import { ProDemoAutoExit } from "@/components/pro/pro-demo-auto-exit";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { contarMensajesDirectosSinLeer } from "@/lib/direct-chat/unread-count";
+import { contarConversacionesDeNegocioSinLeer } from "@/lib/directory/place-unread-count";
 import { SombrasAlDesplazar } from "@/components/util/sombras-al-desplazar";
 import { GlobalActionLoading } from "@/components/global-action-loading";
 import { OptionalChoiceRecorder } from "@/components/privacy/optional-choice-recorder";
@@ -157,9 +160,14 @@ export default async function LocaleLayout({
   // quien sí tiene ficha, y tendría que quitarlo después.
   let initialHasProfessionalProfile: boolean | null = null;
   const initialSavedKeys: string[] = [];
+  // Mensajes sin leer (chat directo + conversaciones con negocios cuando el directorio está encendido), para que el
+  // globo de Mensajes salga ya con su número y no aparezca medio segundo después («Carga una vez por sesión, sin
+  // parpadeos», docs/diseno/reglas.md §12). `null` = no se pudo saber; el navegador lo pregunta como siempre.
+  let initialDirectMessageUnread: number | null = null;
   if (supabase && initialUser && !initialMfa.required) {
     try {
-      const [{ data }, { data: unreadNotifications }, { data: professionalRow }, { data: guardados }, { data: prosGuardados }] = await withPromiseTimeout(Promise.all([
+      const conDirectorio = sitemapSections().length > 0;
+      const [{ data }, { data: unreadNotifications }, { data: professionalRow }, { data: guardados }, { data: prosGuardados }, mensajesDirectos, mensajesNegocios] = await withPromiseTimeout(Promise.all([
         supabase
           .from("profiles")
           .select("avatar_url")
@@ -180,7 +188,10 @@ export default async function LocaleLayout({
         // nazcan en su estado de verdad (ver `savedKeys` en use-auth).
         supabase.from("saved_items").select("item_type, item_id").eq("user_id", initialUser.id).limit(500),
         supabase.from("saved_professionals").select("professional_id").eq("client_id", initialUser.id).limit(500),
+        contarMensajesDirectosSinLeer(supabase, initialUser.id).catch(() => null),
+        conDirectorio ? contarConversacionesDeNegocioSinLeer(createAdminClient(), initialUser.id).catch(() => null) : Promise.resolve(0),
       ]), 2_500, "layout-account-bootstrap-timeout");
+      if (mensajesDirectos !== null && mensajesNegocios !== null) initialDirectMessageUnread = mensajesDirectos + mensajesNegocios;
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;
       initialAccountName = String((professionalRow as { business_name?: string } | null)?.business_name ?? "").trim() || null;
       initialHasProfessionalProfile = !!professionalRow;
@@ -218,7 +229,7 @@ export default async function LocaleLayout({
       <ProDemoAutoExit />
       <GlobalDataRefresh />
       <RouteScrollReset />
-      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys}>
+      <AuthProvider initialUser={initialUser} initialAvatarUrl={initialAvatarUrl} initialAccountName={initialAccountName} initialNotificationUnread={initialNotificationUnread} initialHasProfessionalProfile={initialHasProfessionalProfile} initialSavedKeys={initialSavedKeys} initialDirectMessageUnread={initialDirectMessageUnread}>
         <DocumentLocale locale={locale} />
         <ProApiErrorLocalizer locale={locale} />
         <OptionalChoiceRecorder />

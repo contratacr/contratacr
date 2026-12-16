@@ -6,6 +6,7 @@ import {enforceRateLimit} from '@/lib/rate-limit';
 import {proBoundedJson,proSameOrigin} from '@/lib/pro/route-common';
 import {MESSAGE_REFUSED,messageTextOk,placeMessageReplySchema,type PlaceInboxThread,type PlaceThreadSummary} from '@/lib/directory/place-messages';
 import {businessPlaces} from '@/lib/directory/business-access';
+import {contarConversacionesDeNegocioSinLeer} from '@/lib/directory/place-unread-count';
 import {dirDbError,dirEnabledOnly,dirFail,dirOk} from '@/lib/directory/public-route';
 
 // Yelp parity Y20 (migration 581): conversations with businesses, for both sides. The SQL decides the side: the
@@ -47,9 +48,14 @@ export async function GET(req:Request){
  // The badge count runs on every screen change: its own, wider limit so it never eats the inbox's.
  const limited=q.get('conteo')?await enforceRateLimit(req,'dir-messages-count-'+user.id,240,60_000):await enforceRateLimit(req,'dir-messages-read-'+user.id,120,60_000);if(limited)return limited;
  const id=q.get('conversacion'),db=createAdminClient();
- if(q.get('bandeja')||q.get('conteo')){
+ if(q.get('conteo')){
+  // Only the count: no place metadata or logos (the root layout seeds the badge with this same function).
+  const unread=await contarConversacionesDeNegocioSinLeer(db,user.id);if(unread===null)return dirFail(500,'db','No se pudieron cargar los mensajes.');
+  return dirOk({unread});
+ }
+ if(q.get('bandeja')){
   const threads=await inboxThreads(db,user.id);if(!threads)return dirFail(500,'db','No se pudieron cargar los mensajes.');
-  return q.get('conteo')?dirOk({unread:threads.filter(t=>t.unread).length}):dirOk({threads});
+  return dirOk({threads});
  }
  if(id){
   if(!uuid.safeParse(id).success)return dirFail(400,'invalid');

@@ -38,8 +38,10 @@ import { SupportLink } from "@/components/support/support-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { prefetchDashboardBootstrap } from "@/lib/dashboard-bootstrap-cache";
+import { SESSION_KEY_PREFIX, dashboardCacheUpdatedAt, getDashboardCache, setDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import "./menu-movimiento.css";
 import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
+import { marcarPrecargada, precargarUnaVez } from "@/lib/precargar-una-vez";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { useNativeApp } from "@/hooks/use-native-app";
 import { NativeAppInicial } from "@/hooks/native-app-inicial";
@@ -1043,6 +1045,16 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     const guardada = leerCapacidadGuardada(user.id);
     if (guardada) queueMicrotask(() => { if (!cancelled) setAccountCapability(guardada); });
 
+    // La barra se vuelve a montar con cada pantalla: la consulta va una vez por
+    // sesión (cinco minutos de vigencia) y no en cada cambio de pantalla
+    // («Carga una vez por sesión», docs/diseno/reglas.md §12.1).
+    const claveSesion = `${SESSION_KEY_PREFIX}capacidad-cuenta:${user.id}`;
+    const deLaSesion = getDashboardCache<CapacidadGuardada>(claveSesion);
+    if (deLaSesion && Date.now() - dashboardCacheUpdatedAt(claveSesion) < 5 * 60_000) {
+      queueMicrotask(() => { if (!cancelled) setAccountCapability(deLaSesion); });
+      return () => { cancelled = true; };
+    }
+
     const loadAccountCapability = async () => {
       try {
         const supabase = createClient();
@@ -1062,7 +1074,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
           setAccountCapability(capacidad);
           // Solo se guarda lo que se supo de verdad: un error no debe quedar
           // recordado como «no ofrece servicios».
-          if (capacidad.capabilityKnown) guardarCapacidad(capacidad);
+          if (capacidad.capabilityKnown) {
+            guardarCapacidad(capacidad);
+            setDashboardCache(claveSesion, capacidad);
+          }
         }
       } catch {
         if (!cancelled) {
@@ -1091,13 +1106,16 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // keeps the initial render light while making the first panel/search transition
   // use Next's prefetched route payload instead of waiting after the click.
   useEffect(() => {
+    // La pantalla en la que se está ya quedó entera en el caché del enrutador:
+    // precargarla después la cambiaría por una versión a medias (esqueleto al volver).
+    marcarPrecargada(pathname);
     if (authRoute) return;
     const timeout = window.setTimeout(() => {
       // En la app la pestaña Profesionales abre el buscador, no la página: no
       // se precarga la búsqueda en cada pantalla. En la web sí se entra a ella.
-      if (!nativeApp) router.prefetch("/profesionales");
+      if (!nativeApp) precargarUnaVez(router, "/profesionales");
       if (user && !pathname.startsWith("/dashboard/profesional")) {
-        router.prefetch(primaryPanelHref);
+        precargarUnaVez(router, primaryPanelHref);
         prefetchDashboardBootstrap(user.id);
       }
     }, nativeApp ? 0 : 120);
@@ -1106,8 +1124,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   useEffect(() => {
     if (authRoute || !nativeApp || !user) return;
-    router.prefetch("/mensajes");
-    router.prefetch(primaryPanelHref);
+    precargarUnaVez(router, "/mensajes");
+    precargarUnaVez(router, primaryPanelHref);
     prefetchDashboardBootstrap(user.id);
     void prefetchConversations();
   }, [authRoute, nativeApp, primaryPanelHref, router, user]);

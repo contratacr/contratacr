@@ -1,93 +1,83 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
 import { useSiteFeatures } from "@/components/site-features";
+import { getDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
+import { sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
+import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
-type ConversationUnread = {
-  client_id?: string;
-  client_unread_count?: number;
-  professional_unread_count?: number;
-};
+// Una sola confirmación por carga de página cuando el servidor dijo que hay
+// algo sin leer: la lista de conversaciones marca «recibido» (✓✓) lo que llegó
+// mientras la persona no estaba. Con cero no hace falta preguntar.
+const confirmadosEnEstaCarga = new Set<string>();
 
-// El último conteo conocido, por cuenta. La cabecera se vuelve a montar en
-// cada navegación, y arrancar de cero hacía que la burbuja de mensajes
-// desapareciera y volviera en cada cambio de sección. Con esta memoria el
-// número que ya se conocía se pinta de una vez y la consulta lo confirma
-// después, sin parpadeo. Vive en memoria: se pierde al recargar, que es
-// justo cuando sí conviene volver a preguntar.
-let ultimoConteo: { userId: string; total: number } | null = null;
-
+/**
+ * Mensajes sin leer (globo de Mensajes en la cabecera y en la barra de abajo).
+ *
+ * «Carga una vez por sesión, sin parpadeos» (docs/diseno/reglas.md §12): el
+ * número llega con la página (diseño raíz) y queda en el caché de la sesión
+ * (`useDatoDeSesion`). Cambiar de pantalla ya no vuelve a pedir la lista de
+ * conversaciones; el tiempo real y los avisos de la app («directMessagesChanged»,
+ * «notificationsChanged») la vuelven a pedir, y un cambio hecho aquí
+ * («ccr:mensajes-sin-leer») mueve el número al instante.
+ */
 export function useDirectMessageUnread(enabled = true) {
-  const { user } = useAuth();
+  const { user, directMessageUnread } = useAuth();
   // One inbox (owner 2026-12-11): with the directory on, conversations with businesses count too. Off (production):
   // only the direct chat is asked, exactly as before.
   const directorio = useSiteFeatures().directorySections.length > 0;
-  const [unread, setUnread] = useState(() => (
-    user && ultimoConteo?.userId === user.id ? ultimoConteo.total : 0
-  ));
+  const userId = enabled && user ? user.id : null;
+  const clave = userId ? `mensajes-sin-leer:${userId}` : null;
 
-  const recordar = useCallback((total: number) => {
-    if (user) ultimoConteo = { userId: user.id, total };
-    setUnread(total);
-  }, [user]);
-
-  const refresh = useCallback(async () => {
-    if (!enabled || !user) {
-      ultimoConteo = null;
-      setUnread(0);
-      return;
-    }
+  const cargar = useCallback(async (): Promise<number> => {
+    if (!userId) return 0;
     const [response, negocios] = await Promise.all([
       fetch("/api/direct-chat", { cache: "no-store" }).catch(() => null),
       directorio ? fetch("/api/mis-mensajes?conteo=1", { cache: "no-store" }).catch(() => null) : null,
     ]);
-    if (!response?.ok) return;
+    if (!response?.ok) throw new Error("direct-chat-unread");
     const payload = await response.json().catch(() => ({ conversations: [] }));
     // A failed business count adds nothing rather than hiding the chat's.
     const conNegocios = negocios?.ok ? Number((await negocios.json().catch(() => null) as { unread?: number } | null)?.unread ?? 0) : 0;
-    const total = (payload.conversations ?? []).reduce((sum: number, conversation: ConversationUnread) => (
-      sum + (conversation.client_id === user.id
-        ? Number(conversation.client_unread_count ?? 0)
-        : Number(conversation.professional_unread_count ?? 0))
-    ), 0);
-    recordar(Math.max(0, total + conNegocios));
-  }, [directorio, enabled, recordar, user]);
+    return Math.max(0, sumarMensajesSinLeer(payload.conversations ?? [], userId) + conNegocios);
+  }, [directorio, userId]);
+
+  const { valor, revalidar, poner } = useDatoDeSesion<number>(clave, cargar, {
+    inicial: typeof directMessageUnread === "number" ? directMessageUnread : undefined,
+    frescoMs: 5 * 60_000,
+  });
 
   useEffect(() => {
-    if (!enabled || !user) {
-      queueMicrotask(() => setUnread(0));
-      return;
+    if (!userId || !clave) return;
+    if ((valor ?? 0) > 0 && !confirmadosEnEstaCarga.has(userId)) {
+      confirmadosEnEstaCarga.add(userId);
+      revalidar();
     }
-    // Al volver a montar con un conteo recordado, se pinta ya mismo.
-    if (ultimoConteo?.userId === user.id) setUnread(ultimoConteo.total);
+    // Solo al montar: la confirmación es una por carga de página.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clave]);
 
-    let stopped = false;
+  useEffect(() => {
+    if (!userId || !clave) return;
     const supabase = createClient();
-    const reload = () => {
-      if (!stopped) void refresh();
-    };
-    reload();
-    window.addEventListener("notificationsChanged", reload);
-    window.addEventListener("directMessagesChanged", reload);
+    window.addEventListener("notificationsChanged", revalidar);
+    window.addEventListener("directMessagesChanged", revalidar);
     // Un cambio hecho AQUÍ (marcar leído / no leído) mueve el número al instante;
     // el servidor lo confirma después con «directMessagesChanged».
     const ajustar = (event: Event) => {
       const delta = Number((event as CustomEvent<number>).detail) || 0;
       if (!delta) return;
-      setUnread((actual) => {
-        const siguiente = Math.max(0, actual + delta);
-        ultimoConteo = { userId: user.id, total: siguiente };
-        return siguiente;
-      });
+      const actual = getDashboardCache<number>(`${SESSION_KEY_PREFIX}${clave}`) ?? 0;
+      poner(Math.max(0, actual + delta));
     };
     window.addEventListener("ccr:mensajes-sin-leer", ajustar);
     // RealtimeClient reuses channels by topic. React can reconnect passive
     // effects before removeChannel() finishes, so a stable topic may return a
     // channel that has already subscribed and reject new postgres callbacks.
     // A per-mount topic keeps that race from taking down the whole route.
-    const channelTopic = `navbar-direct-message-unread-${user.id}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const channelTopic = `navbar-direct-message-unread-${userId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let channel: ReturnType<typeof supabase.channel> | null = null;
     try {
       // CON FILTRO: sin él, el servidor de tiempo real evaluaba CADA mensaje de
@@ -98,21 +88,20 @@ export function useDirectMessageUnread(enabled = true) {
       // dan las conversaciones.
       channel = supabase
         .channel(channelTopic)
-        .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${user.id}` }, reload)
-        .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${user.id}` }, reload)
+        .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${userId}` }, revalidar)
+        .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${userId}` }, revalidar)
         .subscribe();
     } catch (error) {
       console.warn("[direct-message-unread] realtime subscription unavailable", error);
     }
 
     return () => {
-      stopped = true;
-      window.removeEventListener("notificationsChanged", reload);
-      window.removeEventListener("directMessagesChanged", reload);
+      window.removeEventListener("notificationsChanged", revalidar);
+      window.removeEventListener("directMessagesChanged", revalidar);
       window.removeEventListener("ccr:mensajes-sin-leer", ajustar);
       if (channel) void supabase.removeChannel(channel);
     };
-  }, [enabled, refresh, user]);
+  }, [clave, poner, revalidar, userId]);
 
-  return unread;
+  return userId ? valor ?? 0 : 0;
 }

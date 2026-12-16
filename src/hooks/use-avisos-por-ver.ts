@@ -1,60 +1,64 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { pedirTotalSinLeer, suscribirseAAvisos } from "@/lib/notifications-live";
+import { getDashboardCache, setDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
+import { useDatoDeSesion } from "@/lib/use-dato-de-sesion";
 
-// Cuántos avisos sin leer tiene la persona, para el globo del icono de
-// Notificaciones del menú de abajo. Se recuerda entre pantallas (el menú vive
-// en el armazón y no se desmonta, pero así el número no arranca en cero tras
-// recargar) y se vuelve a pedir con cada aviso nuevo o cambio.
-let ultimo: { userId: string; total: number } | null = null;
+// Cuántos avisos sin leer tiene la persona: globo de Notificaciones de la barra
+// de abajo y de «Mi cuenta», y el número de la campana. Vive en el caché de la
+// sesión («Carga una vez por sesión, sin parpadeos», docs/diseno/reglas.md §12):
+// arranca con el conteo que mandó el servidor con la página, no se vuelve a
+// pedir al cambiar de pantalla y se actualiza con cada aviso nuevo o cambio.
+const clave = (userId: string) => `avisos-sin-leer:${userId}`;
 
 // En la pantalla de Notificaciones la barra de abajo no está montada, así que
 // su cambio de «todas leídas» no le llegaba: al salir, la barra volvía con el
 // número viejo medio segundo y luego lo quitaba. Este oyente vive aunque la
-// barra no, y deja la memoria en cero (o la olvida) para que vuelva limpia.
+// barra no, y deja el número al día (o lo olvida) para que vuelva limpia.
 if (typeof window !== "undefined") {
   window.addEventListener("notificationsChanged", (event) => {
     const detalle = (event as CustomEvent<{ sinLeer?: number; userId?: string }>).detail;
-    if (typeof detalle?.sinLeer === "number" && detalle.userId) ultimo = { userId: detalle.userId, total: detalle.sinLeer };
-    else ultimo = null;
+    if (typeof detalle?.sinLeer === "number" && detalle.userId) recordarAvisos(detalle.userId, detalle.sinLeer);
   });
 }
 
 /** Lo último que se supo del total sin leer de esta persona, o null. */
 export function avisosRecordados(userId: string | undefined): number | null {
-  return userId && ultimo?.userId === userId ? ultimo.total : null;
+  return userId ? getDashboardCache<number>(`${SESSION_KEY_PREFIX}${clave(userId)}`) : null;
 }
 
 export function recordarAvisos(userId: string, total: number) {
-  ultimo = { userId, total };
+  setDashboardCache(`${SESSION_KEY_PREFIX}${clave(userId)}`, total);
 }
 
 export function useAvisosPorVer(activo: boolean): number {
-  const { user } = useAuth();
-  const [total, setTotal] = useState(() => (user && ultimo?.userId === user.id ? ultimo.total : 0));
+  const { user, notificationUnread } = useAuth();
+  const userId = activo && user ? user.id : null;
+  const cargar = useCallback(async () => {
+    const n = userId ? await pedirTotalSinLeer(userId) : 0;
+    if (n === null) throw new Error("avisos-sin-leer");
+    return n;
+  }, [userId]);
+  const { valor, revalidar } = useDatoDeSesion<number>(userId ? clave(userId) : null, cargar, {
+    inicial: notificationUnread.offer + notificationUnread.use + notificationUnread.neutral,
+  });
 
   useEffect(() => {
-    if (!activo || !user) return;
-    const userId = user.id;
-    let vivo = true;
-    const pedir = () => {
-      void pedirTotalSinLeer(userId).then((n) => {
-        if (!vivo || n === null) return;
-        ultimo = { userId, total: n };
-        setTotal(n);
-      });
+    if (!userId) return;
+    const quitar = suscribirseAAvisos(userId, revalidar);
+    // Un «notificationsChanged» que ya trae el número lo deja el oyente de
+    // arriba; sin número, hay que preguntar.
+    const alCambiar = (event: Event) => {
+      if (typeof (event as CustomEvent<{ sinLeer?: number }>).detail?.sinLeer !== "number") revalidar();
     };
-    pedir();
-    const quitar = suscribirseAAvisos(userId, pedir);
-    window.addEventListener("notificationsChanged", pedir);
+    window.addEventListener("notificationsChanged", alCambiar);
     return () => {
-      vivo = false;
       quitar();
-      window.removeEventListener("notificationsChanged", pedir);
+      window.removeEventListener("notificationsChanged", alCambiar);
     };
-  }, [activo, user]);
+  }, [revalidar, userId]);
 
-  return activo && user ? total : 0;
+  return userId ? valor ?? 0 : 0;
 }

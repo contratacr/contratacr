@@ -33,6 +33,8 @@ type AuthState = {
   /** Nombre del negocio, resuelto en el servidor: la barra lo pinta de una vez. */
   accountName: string | null;
   notificationUnread: { offer: number; use: number; neutral: number };
+  /** Mensajes sin leer al cargar la página (servidor); `null` = no se supo. Ver use-direct-message-unread. */
+  directMessageUnread?: number | null;
   /**
    * ¿Esta cuenta tiene ficha profesional? Resuelto EN EL SERVIDOR, junto con la
    * foto y el nombre, y por el mismo motivo: la barra decide con esto si pinta
@@ -322,6 +324,13 @@ function useAuthState(
       setLoading(false);
       const u = freshestAuthUser(session?.user ?? null, usuarioConocidoRef.current);
       if (!u && usuarioConocidoRef.current) anotarCierreNoPedido(evento, true);
+      // Otra cuenta en esta pestaña (sin pasar por «cerrar sesión»): nada de lo
+      // guardado para la anterior se puede pintar. Las claves ya llevan el id,
+      // pero se borra igual para no dejar datos ajenos en la pestaña.
+      if (u && usuarioConocidoRef.current && u.id !== usuarioConocidoRef.current.id) {
+        clearDashboardCache();
+        clearConversationsCache();
+      }
       usuarioConocidoRef.current = u;
       // La renovación del token al volver de segundo plano trae un objeto
       // nuevo con el mismo usuario: aplicarlo re-renderizaba media app justo
@@ -436,8 +445,9 @@ function useAuthState(
   };
 }
 
-export function AuthProvider({ children, initialUser, initialAvatarUrl, initialAccountName, initialNotificationUnread, initialHasProfessionalProfile, initialSavedKeys }: { children: ReactNode; initialUser?: User | null; initialAvatarUrl?: string | null; initialAccountName?: string | null; initialNotificationUnread?: { offer: number; use: number; neutral: number }; initialHasProfessionalProfile?: boolean | null; initialSavedKeys?: readonly string[] }) {
-  const value = useAuthState(initialUser, initialAvatarUrl, initialNotificationUnread, initialAccountName, initialHasProfessionalProfile, initialSavedKeys);
+export function AuthProvider({ children, initialUser, initialAvatarUrl, initialAccountName, initialNotificationUnread, initialHasProfessionalProfile, initialSavedKeys, initialDirectMessageUnread }: { children: ReactNode; initialUser?: User | null; initialAvatarUrl?: string | null; initialAccountName?: string | null; initialNotificationUnread?: { offer: number; use: number; neutral: number }; initialHasProfessionalProfile?: boolean | null; initialSavedKeys?: readonly string[]; initialDirectMessageUnread?: number | null }) {
+  const state = useAuthState(initialUser, initialAvatarUrl, initialNotificationUnread, initialAccountName, initialHasProfessionalProfile, initialSavedKeys);
+  const value: AuthState = { ...state, directMessageUnread: initialDirectMessageUnread ?? null };
   return createElement(AuthContext.Provider, { value }, children);
 }
 

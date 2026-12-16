@@ -1,0 +1,112 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import {
+  SESSION_KEY_PREFIX,
+  dashboardCacheUpdatedAt,
+  getDashboardCache,
+  loadDashboardCache,
+  seedDashboardCache,
+  setDashboardCache,
+  subscribeDashboardCache,
+} from "@/lib/dashboard-prefetch-cache";
+
+const sembradasEnEstaCarga = new Set<string>();
+const enVuelo = new Map<string, Promise<unknown>>();
+const repetir = new Set<string>();
+
+/**
+ * «Carga una vez por sesión, sin parpadeos» (docs/diseno/reglas.md §12).
+ *
+ * El ÚNICO mecanismo para datos compartidos de la sesión: contadores (mensajes,
+ * avisos), opciones de filtros, catálogos. Vive sobre el caché de
+ * `dashboard-prefetch-cache` (memoria + almacenamiento de la pestaña, borrado
+ * al cerrar sesión), con claves `sesion:…` que no vencen.
+ *
+ * - Pinta YA lo que se sabe: el valor guardado o, si no hay, el que mandó el
+ *   servidor (`inicial`). Nunca arranca en cero para luego saltar.
+ * - Pide al servidor solo si no hay nada o si lo guardado tiene más de
+ *   `frescoMs`; también al volver a la pestaña pasado ese plazo. Navegar entre
+ *   pantallas no vuelve a pedir.
+ * - Varias copias del mismo componente (cabecera + barra de abajo) comparten
+ *   una sola petición.
+ * - Solo vuelve a pintar si el valor cambió de verdad.
+ * - Los datos de una cuenta llevan su id en la clave: nunca se ve lo de otra.
+ *
+ * `revalidar()` fuerza una lectura (tiempo real, «algo cambió»); `poner(v)`
+ * aplica un cambio local al instante (por ejemplo, marcar leído).
+ */
+export function useDatoDeSesion<T>(
+  clave: string | null,
+  cargar: () => Promise<T>,
+  opciones: { inicial?: T; frescoMs?: number } = {},
+): { valor: T | undefined; revalidar: () => void; poner: (valor: T) => void } {
+  const { inicial, frescoMs = 5 * 60_000 } = opciones;
+  const llave = clave ? `${SESSION_KEY_PREFIX}${clave}` : null;
+  const cargarRef = useRef(cargar);
+  useEffect(() => { cargarRef.current = cargar; });
+
+  // Lo que mandó el servidor con ESTA carga de página es lo más nuevo: entra al
+  // caché antes del primer pintado (durante el render, sin avisar), una sola
+  // vez por documento. Así la hidratación y lo guardado coinciden y cabecera y
+  // barra de abajo arrancan con el mismo número. En las navegaciones dentro de
+  // la app el diseño no se vuelve a pedir: `inicial` es el de la carga, y ahí
+  // manda lo guardado (que el tiempo real mantiene al día).
+  if (llave && inicial !== undefined && typeof window !== "undefined" && !sembradasEnEstaCarga.has(llave)) {
+    sembradasEnEstaCarga.add(llave);
+    seedDashboardCache(llave, inicial);
+  }
+
+  const suscribir = useCallback(
+    (avisar: () => void) => (llave ? subscribeDashboardCache(llave, avisar) : () => {}),
+    [llave],
+  );
+  const leer = useCallback(() => {
+    if (!llave) return undefined;
+    const guardado = getDashboardCache<T>(llave);
+    return guardado === null ? inicial : guardado;
+  }, [inicial, llave]);
+  const leerEnServidor = useCallback(() => inicial, [inicial]);
+  const valor = useSyncExternalStore(suscribir, leer, leerEnServidor);
+
+  const revalidar = useCallback(() => {
+    if (!llave) return;
+    // Cabecera y barra de abajo escuchan los mismos avisos: una sola petición.
+    // Si llega otro aviso mientras tanto, se pide UNA vez más al terminar
+    // (la que estaba en curso pudo salir antes del cambio).
+    if (enVuelo.has(llave)) { repetir.add(llave); return; }
+    const correr = () => {
+      repetir.delete(llave);
+      const promesa = loadDashboardCache<T>(llave, () => cargarRef.current(), { force: true })
+        .catch(() => undefined)
+        .finally(() => {
+          enVuelo.delete(llave);
+          if (repetir.has(llave)) correr();
+        });
+      enVuelo.set(llave, promesa);
+    };
+    correr();
+  }, [llave]);
+
+  const poner = useCallback((nuevo: T) => {
+    if (llave) setDashboardCache(llave, nuevo);
+  }, [llave]);
+
+  useEffect(() => {
+    if (!llave) return;
+    const siVencio = () => {
+      const edad = Date.now() - dashboardCacheUpdatedAt(llave);
+      if (getDashboardCache(llave) === null || edad > frescoMs) revalidar();
+    };
+    siVencio();
+    const alVolver = () => { if (document.visibilityState === "visible") siVencio(); };
+    document.addEventListener("visibilitychange", alVolver);
+    window.addEventListener("focus", siVencio);
+    return () => {
+      document.removeEventListener("visibilitychange", alVolver);
+      window.removeEventListener("focus", siVencio);
+    };
+  }, [frescoMs, llave, revalidar]);
+
+  return { valor, revalidar, poner };
+}
