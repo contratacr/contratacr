@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef, useTransition, type RefObject, type CSSProperties } from "react";
 import { createPortal, preload } from "react-dom";
-import { Loader2, Search, MapPin, Plus } from "lucide-react";
+import { Loader2, Search, MapPin } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import { useSiteFeatures } from "@/components/site-features";
 import { suggestDirectoryPlaces, withDirectoryLocation, type DirectoryLocation } from "@/lib/search/directory-search";
 import { dedupeSuggestionsByConcept } from "@/lib/search/suggestion-dedupe";
 import { isDuplicateServiceId } from "@/lib/directory/group-tree";
-import { HeroSlidePhotos, HeroSlidePlaceholder, HeroSlideTimer, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
+import { HeroSlidePhotos, HeroSlideTimer, useHeroSlides, type HeroSlide } from "@/components/landing/home-hero-slides";
 
 // A Google Places ADDRESS prediction shown alongside our province/cantón suggestions, so the
 // location field autocompletes real addresses (not just province/cantón names).
@@ -781,35 +781,20 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
   }
 
   return (
-    <section ref={sectionRef} className="ccr-hero-foto relative isolate flex min-h-[440px] items-stretch overflow-hidden sm:min-h-[480px] lg:min-h-[640px]">
+    <section ref={sectionRef} className="ccr-hero-foto relative isolate flex min-h-[440px] items-end overflow-hidden sm:min-h-[480px] sm:items-center lg:min-h-[640px] lg:items-end">
       {/* Medidas de Angi en el teléfono: foto de ~373 px de alto, panel abajo
           con 35 px de margen inferior y 24 a los lados, negro al 32 %. En
           computadora, centrado. */}
-      {/* Directory on: the slides replace the professional photos (FotoDeFondo is not rendered, so its photo is not preloaded). */}
+      {/* Owner 2026-12-16: the hero is production's (box, headline, search, «Cree una solicitud»); with the directory on only
+          the background photos and the rolling word in the search come from the slides, in sync. */}
       {conSlides ? <HeroSlidePhotos slides={slides!} rotation={rotacion} /> : <FotoDeFondo soloPc={soloPc} />}
-      {/* Story-style progress bars along the top of the photo (under the navbar), in the first HTML. */}
-      {/* Directory on (owner 2026-12-09, «demasiado texto»): no box; a soft bottom shade keeps the headline and search readable. */}
-      {conSlides && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[62%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />}
-      {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
-      {/* The search bar sits exactly in the vertical centre of the photo you see: on phones and tablets the fixed header
-          (64 px) covers the top of the hero, so the top padding adds those 64 px to the same space as the bottom; on
-          computers the page has its own 64 px spacer under the header, so the padding is even (owner 2026-12-16). */}
-      <div className={cn("relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center px-5 pb-6 pt-[calc(4rem+1.5rem)] sm:px-6 lg:max-w-none lg:pt-6 lg:px-[10%]", conSlides && "pointer-events-none")}>
-      {/* The clock of the slides (invisible); the changing word lives in the search field, the photo carries no text. */}
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-5 pb-6 pt-40 sm:px-6 sm:py-10 lg:max-w-none lg:px-[10%] lg:pb-9 lg:pt-0">
+      {/* The clock of the slides (invisible): its end moves photo and word together. */}
       {conSlides && <HeroSlideTimer rotation={rotacion} />}
-      {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
-      {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
-      <div className={cn("ccr-hero-entra grid grid-rows-[1fr_auto_1fr] rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
+      {/* El título y el buscador en un panel translúcido, centrado sobre la foto. Sin backdrop-filter (reglas de movimiento). */}
+      <div className="ccr-hero-entra rounded-lg bg-black/[0.32] px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:bg-black/[0.22] lg:max-w-[820px] lg:px-11 lg:py-9" data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
-      {/* Three rows, the outer two always equal (1fr in an auto-height grid): the headline above and the line below
-          never move the search bar off the centre. */}
-      <div className={cn("relative mx-auto w-full max-w-3xl self-end text-center lg:mx-0 lg:text-left", !conSlides && "pb-3.5 sm:pb-7")}>
-        <div>
-        {conSlides ? (
-          // Directory on: no visible headline (owner 2026-12-15, only the photo and the search, centred); the H1 stays for
-          // SEO and screen readers. The slide's word changes inside the search field (HeroSlidePlaceholder).
-          <h1 className="sr-only" data-hero-titulo-oculto="">{t("titularDirectorio")}</h1>
-        ) : (
+      <div className="relative mx-auto max-w-3xl pb-3.5 text-center sm:pb-7 lg:mx-0 lg:text-left">
         <h1
           className="font-extrabold text-white tracking-tight drop-shadow-[0_2px_12px_rgba(0,0,0,0.35)]"
           style={{ fontSize: "clamp(1.3rem, 5.9vw, 2.6rem)", lineHeight: 1.14 }}
@@ -817,8 +802,6 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
         >
           {/* Fijo, como Angi: con las fotos pasando de fondo, una palabra que
               además cambia eran dos cosas moviéndose a la vez. */}
-          {/* «|» marca los cortes: siempre tres líneas, como Angi, y cada una
-              entera (la letra se ajusta al ancho para que no se parta). */}
           {/* Dos líneas («|» marca el corte) y la palabra entre *asteriscos* en
               celeste: «verificados» es lo que distingue a ContrataCR. */}
           {/* En computadora cabe más: «verificados» sube a la primera línea. */}
@@ -828,12 +811,10 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
             </span>
           )))}
         </h1>
-        )}
-        </div>
       </div>
 
       {/* ── Buscador ── */}
-      <div className="mx-auto w-full max-w-3xl lg:mx-0 lg:max-w-none">
+      <div className="mx-auto max-w-3xl lg:mx-0 lg:max-w-none">
         <form
           onSubmit={handleSearch}
           className="w-full"
@@ -865,7 +846,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                   onFocus={() => { if (abrirBuscadorCompleto("servicio")) return; setFoco("svc"); if (listaSugerencias.length > 0) setOpenSug(true); }}
                   onBlur={() => { setFoco((f) => (f === "svc" ? null : f)); setTimeout(() => setOpenSug(false), 120); }}
                   placeholder=""
-                  aria-label={conSlides ? t("placeholderDirectorio") : t("searchPlaceholderShort")}
+                  aria-label={t("searchPlaceholderShort")}
                   className="min-w-0 flex-1 bg-transparent text-[16px] text-[#162543] placeholder:text-[#6b7686] focus:outline-none sm:text-lg"
                   role="combobox"
                   aria-expanded={openSug}
@@ -878,11 +859,10 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
                     nada: el toque llega al campo de abajo. */}
                 {/* «Busca» fijo y el servicio que rueda (ver RodilloDeEjemplos): encima
                     del campo vacío y sin tocar nada, el toque llega al campo. */}
-                {/* Directory on: «Busque electricistas», the word following the photo (owner 2026-12-14); static while focused. */}
-                {!service && (conSlides
-                  ? <HeroSlidePlaceholder slides={slides!} rotation={rotacion} prefix={t("buscaPrefijo")} focused={foco === "svc"} focusedText={t("placeholderEnfocado")}
-                      className="pointer-events-none absolute inset-y-0 left-8 right-2 min-w-0 text-[clamp(15px,4.7vw,16px)] text-[#6b7686] sm:left-0 sm:text-lg" />
-                  : <RodilloDeEjemplos quieto={!!service} className="pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg" />)}
+                {/* Directory on: the word is the slide's (owner 2026-12-16), with production's roll, changing with the photo. */}
+                {!service && <RodilloDeEjemplos quieto={!!service} {...(conSlides ? { palabras: slides!.map((x) => x.title), claves: slides!.map((x) => x.key), indice: rotacion.current, anterior: rotacion.previous } : {})}
+                  // «Busque técnicos de redes» is the longest slide word: under 360 px it gets 13 px so it is never cut.
+                  className={cn("pointer-events-none absolute inset-y-0 left-8 right-2 text-[16px] text-[#6b7686] sm:left-0 sm:text-lg", conSlides && "max-[359px]:text-[13px]")} />}
                 <SuggestionsDropdown anchorRef={pildoraRef} open={openSug} suggestions={listaSugerencias} activeIdx={activeIdx} onPick={(s) => selectSuggestion(s)} />
               </div>
               {/* Divider + location autocomplete */}
@@ -922,15 +902,11 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
           </div>
 
         </form>
-      </div>
-      <div className="mx-auto w-full max-w-3xl self-center lg:mx-0 lg:max-w-none">
         {/* La otra forma de conseguir quien te ayude, en una línea: pedirlo y que te escriban. */}
-        {!conSlides && (
-        <p className={cn("mt-3 text-center whitespace-nowrap text-[12.5px] font-semibold sm:text-[14px] text-white/90 drop-shadow lg:text-left")}>
+        <p className="mt-3 text-center whitespace-nowrap text-[12.5px] font-semibold sm:text-[14px] text-white/90 drop-shadow lg:text-left">
           {t("pidePrefijo")}{" "}
           <Link href="/publicar-solicitud" className="font-extrabold text-white underline decoration-[#7fd3f7] decoration-2 underline-offset-4">{t("pideEnlace")}</Link>
         </p>
-        )}
 
         {/* Sentinel — IntersectionObserver in navbar watches this */}
         <div id="hero-search-sentinel" aria-hidden className="h-0" />

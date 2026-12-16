@@ -1,7 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { preload } from "react-dom";
-import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
 
@@ -138,7 +137,8 @@ type Rotation = ReturnType<typeof useHeroSlides>;
  * the first HTML, self-hosted and preloaded from the <head> with the same candidates its <picture> picks (portrait on
  * phones, landscape from 640 px). Later photos mount only when needed (the one on screen, and the next one once the
  * current one is ready and the rotation is automatic). The previous photo stays visible under the new one while it fades in.
- * One link layer per current slide sits over the photo, so a tap on the photo opens that category.
+ * Owner 2026-12-16: production's hero over the photos (its translucent box gives the contrast), so no veil and no link
+ * layer on the photo; the word in the search changes with each photo (RodilloDeEjemplos, controlled).
  */
 export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSlide[]; rotation: Rotation }) {
   const { current, previous, ready, auto, next, onReady } = rotation;
@@ -147,7 +147,6 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
     preload(`/hero/slides/${first}-p-960.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "p", "avif"), imageSizes: SIZES, media: PHONE });
     preload(`/hero/slides/${first}-l-1280.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "l", "avif"), imageSizes: SIZES, media: NOT_PHONE });
   }
-  const slide = slides[current];
   const blur = first ? HERO_SLIDE_BLUR[first] : undefined;
   return (
     // A tiny blurred copy of the first photo, inline in the HTML (owner 2026-12-12: on a slow phone the hero stayed an empty
@@ -163,38 +162,6 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
               i === current ? "z-10 opacity-100 transition-opacity duration-[450ms] ease-out" : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
         ) : null;
       })}
-      {/* Legibility on any photo (owner 2026-12-09), even a white wall: a 20 % veil everywhere, darker at the top for the
-          progress bars and at the bottom for the caption chip and the panel. With the panel's own 45 % black, white text
-          over a pure white photo still reaches about 5:1 (WCAG AA 4.5:1). */}
-      <span aria-hidden className="absolute inset-0 z-20 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.55)_0%,rgba(0,0,0,0.2)_22%,rgba(0,0,0,0.2)_50%,rgba(0,0,0,0.6)_100%)]" />
-      {slide && <Link href={slide.href} prefetch={false} tabIndex={-1} aria-hidden data-hero-slide-link={slide.key} className="absolute inset-0 z-30" />}
-    </div>
-  );
-}
-
-/**
- * Progress bars at the top of the hero, like stories (owner 2026-12-09): one thin rounded segment per slide, white for the
- * slides already shown, a 40 % white track for the rest, and the current one filling over the slide's time. They are in
- * the first HTML and the current one fills from the first paint (the CSS animation needs no JavaScript); the rotation
- * moves on when it ends. Paused with the rotation; tapping a segment jumps to it. Hidden with reduced motion.
- */
-export function HeroSlideBars({ slides, rotation, className }: { slides: readonly HeroSlide[]; rotation: Rotation; className?: string }) {
-  const { current, reduced, paused, go, advance } = rotation;
-  const anima = slides.length > 1 && !reduced;
-  return (
-    <div className={cn("flex items-center gap-1 motion-reduce:hidden", className)} data-hero-slide-bars="">
-      {slides.map((s, i) => (
-        <button key={s.key} type="button" aria-label={s.title} aria-current={i === current ? "true" : undefined} onClick={() => go(i)} className="min-w-0 flex-1 py-2">
-          <span className="block h-[3px] overflow-hidden rounded-full bg-white/40 shadow-[0_1px_3px_rgba(0,0,0,0.45)]">
-            <span
-              key={i === current ? `on-${current}` : "off"}
-              className={cn("block h-full rounded-full bg-white", i < current ? "w-full" : "w-0")}
-              style={i === current && anima ? { animation: `ccr-hero-progress ${HERO_SLIDE_MS}ms linear forwards`, animationPlayState: paused ? "paused" : "running" } : undefined}
-              onAnimationEnd={i === current && anima ? advance : undefined}
-            />
-          </span>
-        </button>
-      ))}
     </div>
   );
 }
@@ -211,42 +178,5 @@ export function HeroSlideTimer({ rotation }: { rotation: Rotation }) {
     <span key={current} aria-hidden data-hero-slide-timer="" className="pointer-events-none invisible absolute h-px w-px"
       style={{ animation: `ccr-hero-progress ${HERO_SLIDE_MS}ms linear forwards`, animationPlayState: paused ? "paused" : "running" }}
       onAnimationEnd={advance} />
-  );
-}
-
-/**
- * Animated hint inside the empty search field (owner 2026-12-14, like Airbnb or Uber Eats): «Busque electricistas», with the
- * word following the photo. «Busque» is static; only the word moves, as a vertical ticker (owner 2026-12-15): the current
- * word slides up and fades out while the next one rises from below into place, 400 ms ease-out, transform and opacity only.
- * Every word sits in the same grid cell of a clipped slot (overflow hidden), so nothing reflows and no word shows outside
- * it. The slot is as wide as the longest word, and «Busque» + the longest word fits one line at 320 px (it would wrap,
- * never cut, on anything narrower). Words that are neither entering nor leaving wait below with no transition.
- * prefers-reduced-motion: instant swap. Decorative (aria-hidden): the input keeps its own stable label. The first word is
- * in the server HTML. While the field has focus a static hint replaces it; with text in the field the caller does not
- * render it.
- */
-export function HeroSlidePlaceholder({ slides, rotation, prefix, focused, focusedText, className }: {
-  slides: readonly HeroSlide[]; rotation: Rotation; prefix: string; focused: boolean; focusedText: string; className?: string;
-}) {
-  const { current, previous } = rotation;
-  if (focused) return <span aria-hidden className={cn("flex items-center", className)}><span className="min-w-0 break-words leading-tight">{focusedText}</span></span>;
-  return (
-    <span aria-hidden data-hero-slide-placeholder="" className={cn("flex items-center", className)}>
-      <span className="min-w-0 break-words leading-tight">
-        {prefix}{" "}
-        <span className="inline-grid max-w-full overflow-hidden align-bottom">
-          {slides.map((s, i) => (
-            <span key={s.key} data-hero-slide-word={i === current ? s.key : undefined}
-              className={cn("col-start-1 row-start-1 min-w-0 break-words",
-                i === current || i === previous
-                  ? "transition-[opacity,translate] duration-[400ms] ease-[cubic-bezier(.23,1,.32,1)] will-change-[translate,opacity] motion-reduce:transition-none"
-                  : "invisible translate-y-full opacity-0",
-                i === current ? "translate-y-0 opacity-100" : i === previous ? "-translate-y-full opacity-0" : undefined)}>
-              {s.title}
-            </span>
-          ))}
-        </span>
-      </span>
-    </span>
   );
 }
