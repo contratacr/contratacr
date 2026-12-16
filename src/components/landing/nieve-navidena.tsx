@@ -3,7 +3,7 @@ import { useEffect, useRef } from "react";
 
 const DURACION_MS = 10000;
 const DESVANECE_MS = 2500;
-const COPOS = 64;
+const COPOS = 80;
 
 /** Copo de nieve de seis puntas con ramas, dibujado una sola vez en un lienzo pequeño (variante 0-2). */
 function crearCopo(variante: number): HTMLCanvasElement {
@@ -73,7 +73,7 @@ export function NieveNavidena() {
         const z = Math.random();
         return {
           x: Math.random() * w, y: Math.random() * h * 1.0 - h * 0.35,
-          t: 13 + z * z * 30, v: 38 + z * 80, op: 0.55 + z * 0.4,
+          t: 7 + z * z * 13, v: 38 + z * 80, op: 0.55 + z * 0.4,
           a: Math.random() * Math.PI * 2, s: 0.5 + Math.random() * 1.1,
           rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 1.2,
           sp: sprites[Math.floor(Math.random() * 3)], desen: z > 0.85,
@@ -95,7 +95,7 @@ export function NieveNavidena() {
           ctx.save();
           ctx.globalAlpha = opacidad * c.op;
           ctx.translate(c.x, c.y); ctx.rotate(c.rot);
-          if (c.desen) ctx.filter = "blur(1.2px)";
+          if (c.desen) ctx.filter = "blur(0.7px)";
           ctx.drawImage(c.sp, -c.t / 2, -c.t / 2, c.t, c.t);
           ctx.restore();
         }
