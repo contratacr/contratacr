@@ -1,0 +1,12 @@
+/* /seguimiento (movimiento 2026-12-16, docs/diseno/reglas.md). Solo CSS: la página no carga JavaScript propio.
+   B7: la píldora del estado aparece con un «pop» al abrir. B6: en «Avances», el paso actual se llena y los demás quedan
+   atenuados, sin líneas entre pasos. Sin relleno salvo el retraso del punto: si no corre, todo se ve en su estado final. */
+@keyframes ccr-seg-pop { from { opacity: 0; transform: scale(.92); } }
+.ccr-seg-pop { animation: ccr-seg-pop 300ms var(--ease-ccr); transform-origin: left center; }
+
+@keyframes ccr-seg-llenar { from { transform: scale(0); } }
+.ccr-seg-punto-lleno { animation: ccr-seg-llenar 300ms var(--ease-ccr) 180ms backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ccr-seg-pop, .ccr-seg-punto-lleno { animation: none; }
+}

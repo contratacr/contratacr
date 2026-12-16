@@ -4,6 +4,7 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type 
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
+import "./movimiento-panel.css";
 
 /**
  * Shared vertical-ellipsis overflow menu for the panel list cards (sprint 441).
@@ -57,13 +58,18 @@ export function CardActionsMenu({ actions, label, placement = "up", triggerClass
       menu.style.maxWidth = `${Math.max(1, viewWidth)}px`;
       menu.style.maxHeight = `${Math.max(1, viewHeight)}px`;
       const anchor = trigger.getBoundingClientRect();
-      const box = menu.getBoundingClientRect();
+      // offsetWidth/Height, not getBoundingClientRect: while the menu grows from its trigger (scale .96→1) the scaled
+      // box is smaller and the menu would land a few pixels off.
+      const box = { width: menu.offsetWidth, height: menu.offsetHeight };
       const below = viewTop + viewHeight - anchor.bottom - 6;
       const above = anchor.top - viewTop - 6;
       const up = placement === "up" ? above >= box.height || above > below : below < box.height && above > below;
       const desiredTop = up ? anchor.top - box.height - 6 : anchor.bottom + 6;
       menu.style.top = `${Math.max(viewTop, Math.min(desiredTop, viewTop + viewHeight - box.height))}px`;
-      menu.style.left = `${Math.max(viewLeft, Math.min(anchor.right - box.width, viewLeft + viewWidth - box.width))}px`;
+      const left = Math.max(viewLeft, Math.min(anchor.right - box.width, viewLeft + viewWidth - box.width));
+      menu.style.left = `${left}px`;
+      // C19: the menu grows from the trigger that opened it (above it: from its bottom edge; below it: from its top).
+      menu.style.transformOrigin = `${Math.round(Math.min(box.width, Math.max(0, anchor.left + anchor.width / 2 - left)))}px ${up ? "100%" : "0"}`;
     };
     position();
     const observer = new ResizeObserver(position);
@@ -149,7 +155,7 @@ export function CardActionsMenu({ actions, label, placement = "up", triggerClass
             // este, mas palido. El dibujo que gana es el de Empleos —negrita y
             // color, que es lo que hace legible un menu de cuatro palabras— y
             // ahora vive aqui, no copiado en cada seccion.
-            "fixed z-[1200] max-h-[calc(100dvh-2rem)] min-w-[190px] overflow-y-auto rounded-xl border border-[#e5e7eb] bg-white p-1.5 shadow-[0_18px_45px_-22px_rgba(15,23,42,0.55)]",
+            "ccr-menu-origen fixed z-[1200] max-h-[calc(100dvh-2rem)] min-w-[190px] overflow-y-auto rounded-xl border border-[#e5e7eb] bg-white p-1.5 shadow-[0_18px_45px_-22px_rgba(15,23,42,0.55)]",
             menuClassName,
           )}
         >

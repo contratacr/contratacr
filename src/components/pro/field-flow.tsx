@@ -4,6 +4,7 @@ import {useLocale} from 'next-intl';
 import {MessageCircle} from 'lucide-react';
 import {Button} from '@/components/ui/button';
 import {PanelListSkeleton} from '@/components/ui/content-loading';
+import {CifraQueCambia} from '@/components/dashboard/movimiento-panel';
 import {navigatePro} from '@/lib/pro/navigation';
 import {proMoney} from '@/lib/pro/money';
 import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,WHATSAPP_TEMPLATE_LABELS,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
@@ -186,8 +187,8 @@ export function OpenOrdersCard(){
  return <section data-open-orders className="space-y-3">
   <h2 className="text-[17px] font-extrabold text-[#162543]">{t('Órdenes abiertas','Open orders')}</h2>
   <div className="grid grid-cols-2 gap-2">
-   <div data-open-orders-pending className="rounded-2xl border border-[#e5e7eb] bg-white p-3"><p className="text-xs font-semibold text-[#68778d]">{t('Pendiente por cobrar','Pending to collect')}</p><p className="break-words text-lg font-extrabold">{proMoney(data.pendingCents/100,en)}</p></div>
-   <div data-open-orders-ready className="rounded-2xl border border-[#e5e7eb] bg-white p-3"><p className="text-xs font-semibold text-[#68778d]">{t('Listas para entregar','Ready to deliver')}</p><p className="text-lg font-extrabold">{data.readyCount}</p></div>
+   <div data-open-orders-pending className="rounded-2xl border border-[#e5e7eb] bg-white p-3"><p className="text-xs font-semibold text-[#68778d]">{t('Pendiente por cobrar','Pending to collect')}</p><p className="break-words text-lg font-extrabold tabular-nums"><CifraQueCambia valor={data.pendingCents}>{proMoney(data.pendingCents/100,en)}</CifraQueCambia></p></div>
+   <div data-open-orders-ready className="rounded-2xl border border-[#e5e7eb] bg-white p-3"><p className="text-xs font-semibold text-[#68778d]">{t('Listas para entregar','Ready to deliver')}</p><p className="text-lg font-extrabold tabular-nums"><CifraQueCambia valor={data.readyCount}>{data.readyCount}</CifraQueCambia></p></div>
   </div>
   <div role="group" aria-label={t('Filtrar por estado','Filter by status')} className="flex flex-wrap gap-2">{[null,...used].map(status=><button key={status??'all'} type="button" aria-pressed={filter===status} onClick={()=>setFilter(status)} className={pill+' '+(filter===status?'border-[#008bb5] bg-[#e6f6fb] text-[#007aa0]':'border-[#d7e1ea] bg-white text-[#162543]')}>{status??t('Todas','All')}</button>)}</div>
   <ul className="space-y-2">{shown.map(order=><li key={order.workId}><button type="button" data-open-order={order.workId} onClick={()=>navigatePro('pro_agenda',{cita:order.workId})} className="block w-full rounded-2xl border border-[#e5e7eb] bg-white px-4 py-3 text-left"><span className="block break-words font-semibold text-[#162543]">{order.service}</span><span className="block break-words text-sm text-[#52627a]">{order.client} · {order.status}{order.balanceCents?' · '+t('Saldo ','Balance ')+proMoney(order.balanceCents/100,en):''}</span></button></li>)}</ul>

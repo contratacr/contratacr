@@ -12,6 +12,7 @@ import { Link } from "@/i18n/navigation";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { useEffect, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
+import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { useSearchParams } from "next/navigation";
 import { useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -410,8 +411,8 @@ export default function RegisterClientPage() {
                   (Apple, regla 1.2). */}
               <CasillaDeTerminos reuseRecordedAcceptance aceptado={terminosAceptados} onCambio={setTerminosAceptados} />
 
-              <Button type="submit" size="lg" className="w-full mt-1" loading={submitting} disabled={submitting || !terminosAceptados}>
-                {submitting ? t("creating") : user ? t("saveContinue") : t("createFree")}
+              <Button type="submit" size="lg" className={cn("w-full mt-1", submitting && "disabled:opacity-100")} aria-busy={submitting || undefined} disabled={submitting || !terminosAceptados}>
+                <ContenidoQueGira ocupado={submitting} textoOcupado={t("creating")}>{user ? t("saveContinue") : t("createFree")}</ContenidoQueGira>
               </Button>
 
               <div className="text-center text-sm text-[#6b7280]">

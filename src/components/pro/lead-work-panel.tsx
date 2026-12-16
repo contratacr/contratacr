@@ -1,4 +1,5 @@
 'use client';
+import '@/components/dashboard/movimiento-panel.css';
 import {useAppDialog} from '@/hooks/use-app-dialog';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {useLocale} from 'next-intl';
@@ -97,7 +98,7 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
    <h3 className="font-semibold">{t('Trabajo de la solicitud','Lead work')}</h3>
    <div data-lead-noprint className="relative">
     <Button type="button" variant="outline" data-lead-more aria-expanded={menu} aria-haspopup="menu" onClick={()=>setMenu(v=>!v)}>{t('Más acciones','More actions')}</Button>
-    {menu&&<ul role="menu" className="absolute right-0 z-20 mt-1 min-w-44 rounded-xl border border-[#d7e1ea] bg-white p-1 shadow-lg">
+    {menu&&<ul role="menu" className="ccr-menu-origen origin-top-right absolute right-0 z-20 mt-1 min-w-44 rounded-xl border border-[#d7e1ea] bg-white p-1 shadow-lg">
      <li role="none"><button role="menuitem" type="button" data-lead-print className="min-h-11 w-full rounded-lg px-3 text-left text-sm hover:bg-[#e8f6fb]" onClick={()=>{setMenu(false);setTimeout(()=>window.print(),0);}}>{t('Imprimir','Print')}</button></li>
      {canDelete&&<li role="none"><button role="menuitem" type="button" data-lead-delete disabled={busy||disabled} className="min-h-11 w-full rounded-lg px-3 text-left text-sm text-[#b42318] hover:bg-[#fef3f2]" onClick={()=>void deleteLead()}>{t('Eliminar','Delete')}</button></li>}
     </ul>}

@@ -91,6 +91,7 @@ import { useDirectMessageUnread } from "@/hooks/use-direct-message-unread";
 import { cn } from "@/lib/utils";
 import { SupportThreadSkeleton } from "@/components/support/support-thread-skeleton";
 import { PanelSkeleton } from "@/components/ui/section-skeletons";
+import { EsqueletoQueSale, PildoraDelMenu, useSalidaDeEsqueleto } from "@/components/dashboard/movimiento-panel";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
@@ -480,7 +481,7 @@ function GuidesBody({
                     <ChevronDown className={cn("h-4 w-4 shrink-0 text-[#9aa8b9] transition-transform", abierta && "rotate-180")} />
                   </button>
                   {abierta && (
-                    <div className="border-t border-[#eef2f6] px-4 pb-4 pt-3">
+                    <div className="ccr-expandir border-t border-[#eef2f6] px-4 pb-4 pt-3">
                       <p className="text-sm leading-relaxed text-[#526277]">{t(`items.${guide.id}.body`)}</p>
                       {hasVisualGuide(guide.id) ? <GuideVisualWalkthrough id={guide.id} title={t(`items.${guide.id}.title`)} steps={Array.from({ length: guide.stepCount }, (_, i) => t(`items.${guide.id}.steps.${i}`))} /> : <ol className="mt-3 space-y-2">
                         {Array.from({ length: guide.stepCount }, (_, stepIndex) => (
@@ -775,6 +776,7 @@ export default function DashboardPage() {
     () => typeof window !== "undefined" && !rawRequestedTab && window.matchMedia("(max-width: 1023px)").matches,
   );
   const contentRef = useRef<HTMLDivElement>(null);
+  const menuLateralRef = useRef<HTMLDivElement>(null);
   const headerPhotoInputRef = useRef<HTMLInputElement>(null);
   const headerPhotoMenuRef = useRef<HTMLDivElement>(null);
   const [headerPhotoMenuOpen, setHeaderPhotoMenuOpen] = useState(false);
@@ -1862,11 +1864,15 @@ export default function DashboardPage() {
   // route behind the loading guard while fetchPro retries, then the effect
   // below sends the account straight to professional registration.
   const professionalRecordResolving = providerRecordPending;
+  const panelCargando = authLoading || loading || !user || professionalRecordResolving;
+  // C11 (movimiento 2026-12-16): el esqueleto se funde sobre el contenido cuando llegó a verse.
+  const salidaEsqueleto = useSalidaDeEsqueleto(panelCargando);
+  const esqueletoDelPanel = requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} />;
   if (isSigningOut()) return null;
-  if (authLoading || loading || !user || professionalRecordResolving) {
+  if (panelCargando) {
     return <>{formularioPublicar}{/* La forma sale solo de la URL: la preferencia del teléfono no existe
         en el servidor y romper la hidratación rehacía toda la página. */}
-      {requestedTab === "soporte" && searchParams.get("ticket") ? <SupportThreadSkeleton fullPage /> : <PanelSkeleton seccion={requestedTab !== null && requestedTab !== "home"} />}</>;
+      {esqueletoDelPanel}</>;
   }
 
   const proProfile = Array.isArray(pro?.profiles) ? pro?.profiles[0] : pro?.profiles;
@@ -2037,14 +2043,16 @@ export default function DashboardPage() {
         key={tab}
         type="button"
         data-testid={`panel-tab-${tab}`}
+        data-panel-fila-activa={tabActiva(tab) ? "" : undefined}
         onClick={() => {
           // Movimiento fase 2: en computadora el menú lateral se queda; la sección cambia con un fundido corto.
           requestUnsavedAction(() => conTransicion("fila", null, () => openPanelDestination(tab)));
         }}
         className={cn(
           "relative flex min-h-[54px] w-full items-center gap-3 px-5 py-3 text-left text-[14px] font-semibold transition-colors",
+          // El fondo de la fila activa es la píldora que se desliza (PildoraDelMenu).
           tabActiva(tab)
-            ? "bg-[#f6fbfe] text-[#009FD9]"
+            ? "text-[#009FD9]"
             : "text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]"
         )}
       >
@@ -2131,8 +2139,9 @@ export default function DashboardPage() {
     return (
       <aside className="hidden lg:block lg:w-[260px] lg:shrink-0">
         <div className="sticky top-[6.5rem]">
-          <div className="overflow-hidden rounded-[22px] border border-[#e5e7eb] bg-white shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)]">
-            <div className="flex flex-col">
+          <div className="overflow-hidden rounded-[22px] border border-[#e5e7eb] bg-white shadow-[0_12px_34px_-28px_rgba(15,23,42,0.55)] [view-transition-name:ccr-panel-menu]">
+            <div ref={menuLateralRef} className="relative flex flex-col">
+              <PildoraDelMenu menu={menuLateralRef} clave={activeTab} />
               <nav className="flex flex-col divide-y divide-[#eef2f6]">
                 {agruparPestanas(desktopSidebarTabs).map((grupo, i) => (
                   <div key={grupo[0] ?? i} className="flex flex-col divide-y divide-[#eef2f6]">
@@ -2232,7 +2241,9 @@ export default function DashboardPage() {
       // costura. (En la app manda el CSS, que pinta los dos de #f4f7fa.)
       mobileSectionOpen && "bg-white lg:bg-white",
       mobileFullScreenTab && "bg-white lg:bg-white",
+      salidaEsqueleto.sale && "relative",
     )}>
+      {salidaEsqueleto.sale && <EsqueletoQueSale onFin={salidaEsqueleto.terminar}>{esqueletoDelPanel}</EsqueletoQueSale>}
       <Navbar mobileSearch={false} />
       {formularioPublicar}
       <main className={cn(

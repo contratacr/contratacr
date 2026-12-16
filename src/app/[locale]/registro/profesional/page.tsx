@@ -12,6 +12,7 @@ import { pareceFijoDeCostaRica } from "@/lib/telefono-movil";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { prefijoDeIdioma, rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { useTranslations, useLocale } from "next-intl";
+import { ContenidoQueGira } from "@/components/auth/contenido-que-gira";
 import { Link, useRouter } from "@/i18n/navigation";
 import {
   CheckCircle2, ArrowLeft, Loader2, AlertCircle, Circle, Camera, X, Plus, Search, ChevronDown,
@@ -1265,8 +1266,8 @@ export default function RegisterProfessionalPage() {
                   pide mostrar antes de registrarse (regla 1.2). */}
               <CasillaDeTerminos reuseRecordedAcceptance aceptado={terminosAceptados} onCambio={setTerminosAceptados} />
               <BarraDeAcciones activa={!!currentUser}>
-                <Button type="submit" size="lg" className="flex-1" loading={submitting} disabled={submitting || !terminosAceptados}>
-                  {t("continue")}
+                <Button type="submit" size="lg" className={cn("flex-1", submitting && "disabled:opacity-100")} aria-busy={submitting || undefined} disabled={submitting || !terminosAceptados}>
+                  <ContenidoQueGira ocupado={submitting} textoOcupado={t("creatingAccount")}>{t("continue")}</ContenidoQueGira>
                 </Button>
               </BarraDeAcciones>
             </form>

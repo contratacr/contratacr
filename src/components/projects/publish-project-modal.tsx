@@ -5,7 +5,8 @@ import { invalidateAppData } from "@/lib/app-data-invalidation";
 import { trackMetaConversion } from "@/lib/analytics/meta-pixel";
 
 import { PantallaDeExito } from "@/components/ui/pantalla-de-exito";
-import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { deslizarPaso, sacudirCampo } from "@/lib/motion/campo";
 import { crearControlDePasos, type ControlDePasos } from "@/lib/pasos-historial";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -167,6 +168,10 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
   const cuerpo = useRef<HTMLDivElement>(null);
   const categoryFieldRef = useRef<HTMLDivElement>(null);
   const descriptionFieldRef = useRef<HTMLDivElement>(null);
+  // Movimiento 2026-12-16 (docs/diseno/reglas.md): C14 los pasos entran de lado, C15 el campo inválido se sacude.
+  const pasoRef = useRef<HTMLDivElement>(null);
+  const pasoAnterior = useRef<number | null>(null);
+  const [intentos, setIntentos] = useState(0);
 
   // El teléfono solo se pregunta cuando la cuenta no tiene ninguno. Con
   // WhatsApp como única vía de respuesta, un proyecto sin número es un proyecto
@@ -300,6 +305,20 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
     window.setTimeout(() => { if (Math.min(control.current?.paso ?? desde, total - 1) === desde) irA(desde + 1); }, 180);
   };
 
+  // C14: adelante entra desde la derecha, atrás desde la izquierda. Al abrir no se mueve nada.
+  useLayoutEffect(() => {
+    const antes = pasoAnterior.current;
+    pasoAnterior.current = pasoActual;
+    if (antes === null || antes === pasoActual) return;
+    deslizarPaso(pasoRef.current, pasoActual > antes ? 1 : -1);
+  }, [pasoActual]);
+  // C15: con un error, el campo que lo tiene se sacude una vez (también si se repite el mismo error al reintentar).
+  useEffect(() => {
+    if (!error) return;
+    const porCampo = errorField === "category" ? categoryFieldRef.current : errorField === "description" ? descriptionFieldRef.current : null;
+    sacudirCampo(porCampo ?? cuerpo.current?.querySelector<HTMLElement>('[aria-invalid="true"]') ?? null);
+  }, [error, errorField, intentos]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     document.addEventListener("keydown", onKey);
@@ -309,6 +328,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    setIntentos((n) => n + 1);
     if (published) { onClose(); return; }
     // Enter on an earlier step moves forward; only the review step publishes.
     if (conPreguntas && !esRevisar) { if (respondido) avanzar(); return; }
@@ -514,14 +534,20 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
               {avisoDeIdentidad && <p data-aviso-identidad className="max-w-[22rem] text-sm leading-relaxed text-[#4b5b70]">{avisoDeIdentidad}</p>}
             </PantallaDeExito>
           ) : conPreguntas ? (
-            <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none sm:px-6">
+            <div ref={cuerpo} data-publicar-pasos data-publicar-paso={pasoActual + 1} className="flex min-h-0 flex-1 flex-col gap-5 overflow-x-hidden overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none sm:px-6">
               <div>
                 <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{t("pasoDe", { n: pasoActual + 1, total })}</p>
-                <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
-                  <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${((pasoActual + 1) / total) * 100 - 100}%)` }} />
+                {/* C17: una barra por paso; cada una se llena con scaleX desde la izquierda. */}
+                <div data-publicar-progreso className="mt-2 flex gap-1" aria-hidden>
+                  {Array.from({ length: total }, (_, i) => (
+                    <div key={i} className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-[#eef2f6]">
+                      <div className={cn("h-full w-full origin-left rounded-full bg-[#009FD9] transition-transform duration-300 ease-ccr motion-reduce:transition-none", i <= pasoActual ? "scale-x-100" : "scale-x-0")} />
+                    </div>
+                  ))}
                 </div>
               </div>
 
+              <div ref={pasoRef} className="flex flex-col gap-5">
               {pasoActual === 0 && avisoEmpleoArriba}
 
               {pasoActual === 0 && (
@@ -638,6 +664,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
                   )}
                 </div>
               )}
+              </div>
             </div>
           ) : (
             <div ref={cuerpo} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-white px-4 py-5 sm:max-h-[calc(90vh-145px)] sm:flex-none">

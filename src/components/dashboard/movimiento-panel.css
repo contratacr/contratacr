@@ -1,0 +1,37 @@
+/* Movimiento de Mi panel y «Mi negocio» (2026-12-16, docs/diseno/reglas.md). Solo transform y opacity, curva --ease-ccr,
+   sin relleno de animación: si una animación no corre, el contenido se ve igual. Pro: todo ≤ 250 ms. */
+
+/* C29: una sección que se abre en su lugar. La altura cambia en el acto; lo que se mueve es el contenido. */
+@keyframes ccr-expandir-entra { from { opacity: 0; transform: translateY(-8px); } }
+.ccr-expandir { animation: ccr-expandir-entra 220ms var(--ease-ccr); }
+
+/* C11: el esqueleto del panel se funde sobre el contenido ya pintado (solo si el esqueleto llegó a verse). */
+@keyframes ccr-esqueleto-sale { to { opacity: 0; } }
+.ccr-esqueleto-sale { animation: ccr-esqueleto-sale 200ms var(--ease-ccr) forwards; }
+/* Sin brillo después de cargar: el esqueleto que se va queda quieto. */
+.ccr-esqueleto-sale *, .ccr-esqueleto-sale *::before, .ccr-esqueleto-sale *::after { animation: none !important; }
+.ccr-esqueleto-sale .ccr-delayed-loading { opacity: 1; }
+
+/* C30: la píldora del menú lateral se desliza (220 ms). Durante el cambio de sección (View Transition) el menú se
+   muestra en vivo, sin fundirse con su foto anterior: así no queda un fantasma de la píldora vieja. Si el menú aparece o
+   desaparece (inicio ↔ sección), se funde como el resto. */
+@keyframes ccr-vt-menu-entra { from { opacity: 0; } }
+@keyframes ccr-vt-menu-sale { to { opacity: 0; } }
+::view-transition-group(ccr-panel-menu) { animation: none; }
+::view-transition-old(ccr-panel-menu) { animation: none; opacity: 0; }
+::view-transition-new(ccr-panel-menu) { animation: none; }
+::view-transition-old(ccr-panel-menu):only-child { opacity: 1; animation: ccr-vt-menu-sale 200ms var(--ease-ccr) forwards; }
+::view-transition-new(ccr-panel-menu):only-child { animation: ccr-vt-menu-entra 200ms var(--ease-ccr); }
+
+/* C28: una cifra de Mi negocio que cambia entra con un fundido (sin contador). */
+@keyframes ccr-cifra-entra { from { opacity: 0; } }
+.ccr-cifra-cambia { display: inline-block; animation: ccr-cifra-entra 200ms var(--ease-ccr); }
+
+/* C19: los menús «…» crecen desde el botón que los abrió (el origen lo pone el componente). */
+@keyframes ccr-menu-origen { from { opacity: 0; transform: scale(.96); } }
+.ccr-menu-origen { animation: ccr-menu-origen 180ms var(--ease-ccr); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ccr-expandir, .ccr-cifra-cambia, .ccr-menu-origen { animation: none; }
+  .ccr-esqueleto-sale { animation-duration: 1ms; }
+}

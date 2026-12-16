@@ -22,6 +22,7 @@ import { Link, usePathname } from "@/i18n/navigation";
 import { cn, formatRelativeOrDate } from "@/lib/utils";
 import { etapaEnMasculino, StatusFilterTabs, PUBLICACION_ESTADO_TABS, proyectoPublicacionBucket, bucketCounts } from "@/components/dashboard/status-filter-tabs";
 import { ExpandToggle } from "@/components/dashboard/expand-toggle";
+import "@/components/dashboard/movimiento-panel.css";
 import { SectionHeadline } from "@/components/dashboard/section-headline";
 import { ExpandableText } from "@/components/ui/expandable-text";
 import { PublishProjectModal } from "@/components/projects/publish-project-modal";
@@ -451,7 +452,8 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
 
                     {isExpanded && (
                       <div className="rounded-b-2xl border-t border-[#eef2f6] bg-gradient-to-b from-[#fcfdff] to-white px-4 pb-5 pt-4 sm:px-5">
-                        <div className="flex flex-col gap-4">
+                        {/* C29: el contenido entra en su lugar (se traslada); la altura no se anima. */}
+                        <div className="ccr-expandir flex flex-col gap-4">
                           {project.description && (
                             <div className="flex items-start gap-2.5">
                               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#68778d]" />

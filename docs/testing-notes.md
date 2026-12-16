@@ -2507,3 +2507,15 @@ Seguimiento del trabajo (enlace público):
 - [ ] 404 (`/una-direccion-que-no-existe`): el ícono sube una vez al abrir; en computadora se inclina un poco hacia el ratón (máx. 6°). En teléfono no se inclina.
 - [ ] Con «reducir movimiento»: nada de lo anterior se mueve; todo visible y los estados (paso activo, menú abierto) cambian al instante.
 - [ ] Pie de página: sin movimiento nuevo.
+
+## 2026-12-16 · Movimiento: Mi panel, Mi negocio, formularios y seguimiento
+
+- [ ] Mi panel (computadora): el fondo de la fila activa del menú lateral es una píldora que se desliza a la fila tocada (220 ms); al abrir el panel ya está en su sitio, sin deslizarse. «Mi negocio» (fila con subtítulo, más alta) también la ajusta sin estirar nada. Al cambiar de sección no queda un fantasma de la píldora anterior.
+- [ ] Mi panel: una guía de «Ayuda» o un proyecto de «Mis proyectos» que se abre muestra su contenido entrando 8 px desde arriba con fundido; la altura cambia de una vez (nunca se anima).
+- [ ] Mi panel: si el esqueleto llegó a verse (carga lenta), se funde sobre el contenido (200 ms) y no brilla mientras se va. Con carga rápida no aparece nada.
+- [ ] Mi negocio › Trabajo › «Órdenes abiertas»: «Pendiente por cobrar» y «Listas para entregar» cambian con un fundido (sin contador). Hoy la tarjeta pide los datos una sola vez, así que solo se ve si se vuelve a montar con otro valor.
+- [ ] Menús «…» (Mi panel y Mi negocio, y «Más acciones» de una solicitud): crecen desde el botón que los abrió (.96 → 1, 180 ms); hacia arriba si abren arriba. Su posición es la misma de antes.
+- [ ] /publicar-solicitud: cada paso entra de lado (desde la derecha al avanzar, desde la izquierda con «Atrás»); el progreso es una barra por paso que se llena; un campo con error (servicio, pregunta sin contestar, WhatsApp, cédula) se sacude una vez ±4 px, sin destello de color. Sin barra horizontal durante el movimiento.
+- [ ] /registro/cliente y /registro/profesional (paso 1): al enviar, el rótulo del botón se vuelve un giro en el mismo lugar; el botón no cambia de ancho ni se aclara. El lector de pantalla anuncia «Creando cuenta…». Etiquetas flotantes NO se hicieron: los campos ya tienen su etiqueta visible arriba.
+- [ ] /seguimiento/[token]: la píldora del estado aparece con un pequeño «pop» al abrir. En «Avances» el más reciente lleva el punto lleno (se llena al abrir) y su texto oscuro; los anteriores llevan el punto vacío y el texto atenuado. Sin líneas entre pasos. Sin JavaScript propio (solo CSS).
+- [ ] Con «reducir movimiento»: nada de lo anterior se mueve (el giro del botón puede seguir girando).
