@@ -258,3 +258,14 @@ Publicación iOS y cierre de 1.0.12 — 26 de octubre de 2026 (Costa Rica):
 - Se conservan fuente nativa c927aa6fac058f23ef3a0586d3764f542d61bc6c, hashes de los paquetes y notas exactas registradas. No se recompilaron ni volvieron a cargar paquetes durante el seguimiento. La corrección web de MFA es 7c58ef2f, con inventario d72303b3; el cierre documental compartido es 7fa53f8f y móvil 50824bb1. No se atribuyen al binario cambios entregados por web.
 - Demostración documental del selector completada: los siete runs 40416186513, 40416186745, 40416187193, 40416187225, 40416187300, 40416211020 y 40416211195 aprobaron. Sus planes fueron documents y todos los jobs pesados/build/deploy quedaron skipped; plan y resultado final success. No se usó skip ci en esa demostración. Evidencia conservada en el manifest local y /tmp/contratacr-doc-only-proof-20261026.json.
 - CI y validaciones físicas/distribución ya registrados permanecen válidos; no se repitieron pruebas para consultar revisión/publicación. Se cierra el seguimiento automático de este lanzamiento después de guardar esta confirmación.
+
+### Preparación 1.0.13 (temporada navideña) — 16 de diciembre de 2026, sin envío
+
+Cambio solo nativo, por temporada (1 de diciembre al 6 de enero): ícono de la app y pantallas de arranque con gorro navideño, estáticos. Estado al guardar este registro: paquetes compilados y firmados, **no subidos ni enviados a revisión**; la subida a Apple y Google queda pendiente (las llaves de API ya no están en esta Mac; la subida la hace el titular con Transporter y Play Console). Tras el 6 de enero hay que publicar una versión nueva con el ícono y la pantalla de arranque normales; la tienda no lo revierte sola.
+
+- Android: 1.0.13 / versionCode 17, `ContrataCR-1.0.13-versionCode17.aab`, SHA-256 `4bdf466fc89c010f9475a2564b04214994bcfaaefdb59337a6c3eb2422a6720c`. Firmado con la llave de subida; `jarsigner -verify` correcto.
+- iOS: 1.0.13 / build 18, `ContrataCR-1.0.13-build18.ipa`, SHA-256 `4b3a5e8dfa2fea44b37621728365fef34c6ad5431e020edfef4f507d7ec628a9`. Firma verificada (`codesign --verify --deep --strict`: válida, cumple su Designated Requirement), TeamIdentifier LPB3Q4LJ5Z, Apple Distribution.
+- Fuente nativa: la de este commit sobre `mobile` (base 7334aafb3). Cambios: AppIcon iOS, Splash iOS, mipmaps Android, `splash_icon_navidad.png`, `splash.png` por densidad, tema de arranque Android 12, versión y `app-link-policy.json` regenerado por `mobile:sync`. `mobile:validate`: válido.
+- Notas de la tienda (es): «Ícono y pantalla de inicio con detalle navideño.» (en): «Festive holiday touch on the app icon and launch screen.»
+- Estado de tiendas: Android 1.0.12/16 PUBLISHED e iOS 1.0.12/17 READY_FOR_SALE según el último registro (26 de octubre de 2026); no se consultó de nuevo.
+- Validación: compilación y firma locales. No se probó en dispositivos físicos ni se ejecutó regresión nativa; esta versión no cambia comportamiento.
