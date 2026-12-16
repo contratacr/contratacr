@@ -20,9 +20,13 @@ export function PildoraDelMenu({ menu, clave }: { menu: RefObject<HTMLElement | 
       const fila = nav.querySelector<HTMLElement>("[data-panel-fila-activa]");
       if (!fila) { el.style.opacity = "0"; return; }
       const navTop = nav.getBoundingClientRect().top, caja = fila.getBoundingClientRect();
+      const destino = `translateY(${caja.top - navTop}px) scaleY(${caja.height})`;
+      // La primera llamada de un ResizeObserver nuevo (justo después de empezar a deslizar) no cambia nada: sin esto
+      // cortaba el deslizamiento. Con la píldora a medio camino, la medida usa la fila, no la píldora.
+      if (!animar && el.style.transform === destino && el.style.opacity === "1") return;
       el.style.transition = animar && !reducido() ? "" : "none";
       el.style.opacity = "1";
-      el.style.transform = `translateY(${caja.top - navTop}px) scaleY(${caja.height})`;
+      el.style.transform = destino;
       if (!animar) void el.offsetHeight;
       el.style.transition = "";
     };

@@ -1542,16 +1542,14 @@ export default function RegisterProfessionalPage() {
                 <Button
                   type="submit"
                   size="lg"
-                  className="h-auto min-h-12 min-w-0 flex-1 px-4 py-2 sm:px-7"
-                  loading={submitting || uploadingPhoto}
+                  className={cn("h-auto min-h-12 min-w-0 flex-1 px-4 py-2 sm:px-7", (submitting || uploadingPhoto) && "disabled:opacity-100")}
+                  aria-busy={submitting || uploadingPhoto || undefined}
+                  disabled={submitting || uploadingPhoto}
                 >
-                  <span className="min-w-0 whitespace-normal break-words text-center">
-                    {uploadingPhoto
-                      ? t("uploadingPhoto")
-                      : submitting
-                      ? t("creating")
-                      : t("create")}
-                  </span>
+                  {/* C16: el rótulo se vuelve un giro sin cambiar el ancho; «Subiendo foto…» o «Publicando perfil…» se anuncian. */}
+                  <ContenidoQueGira ocupado={submitting || uploadingPhoto} textoOcupado={uploadingPhoto ? t("uploadingPhoto") : t("creating")}>
+                    <span className="min-w-0 whitespace-normal break-words text-center">{t("create")}</span>
+                  </ContenidoQueGira>
                 </Button>
               </BarraDeAcciones>
             </form>

@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
  */
 export function ContenidoQueGira({ ocupado, textoOcupado, children }: { ocupado: boolean; textoOcupado: string; children: ReactNode }) {
   return (
-    <span className="grid place-items-center">
-      <span aria-hidden={ocupado || undefined} className={cn("[grid-area:1/1] transition-[opacity,scale] duration-150 ease-ccr", ocupado && "scale-95 opacity-0")}>
+    <span className="grid min-w-0 place-items-center">
+      <span aria-hidden={ocupado || undefined} className={cn("[grid-area:1/1] min-w-0 transition-[opacity,scale] duration-150 ease-ccr", ocupado && "scale-95 opacity-0")}>
         {children}
       </span>
       <span
