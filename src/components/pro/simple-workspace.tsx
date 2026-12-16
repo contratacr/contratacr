@@ -1,4 +1,5 @@
 'use client';
+import {OpenOrdersCard} from './field-flow';
 import {useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {ProHubNav} from './management-shell';
 import {ProGroupRows,ProGroupSections} from './pro-panel-nav';
@@ -29,7 +30,7 @@ export function ProTools({taskCenter=false}:{taskCenter?:boolean}={}){
  const groups=proMenuGroups(en,placeHub),group=taskCenter?groups.find(entry=>entry.key===params.get('grupo')):undefined;
  // Each group screen carries the summary that belongs to it (owner 2026-12-11: Inicio shows only the big groups):
  // today's work in Trabajo, the follow-ups in Clientes y ventas, the first steps in Ayuda.
- const top=group?.key==='work'?<ProDay/>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
+ const top=group?.key==='work'?<><OpenOrdersCard/><ProDay/></>:group?.key==='sales'?<LeadFollowupSummary/>:group?.key==='help'?<ProGettingStarted/>:undefined;
  return <section data-pro-tools className="flex flex-col gap-6">
   {!taskCenter?<div><ProHubNav label={en?'Tools':'Herramientas'} activeTab="" taskCenter={false} placeHub={placeHub} variant="list" home={false}/></div>
    :group?<ProGroupSections group={group} top={top}/>:<ProGroupRows groups={groups}/>}

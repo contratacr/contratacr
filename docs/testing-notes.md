@@ -2420,3 +2420,44 @@ Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
 - [ ] Hero de la portada: la barra de búsqueda queda exactamente en el centro vertical de la parte visible de la foto (debajo de la cabecera blanca; en computadora la foto empieza bajo la cabecera), en teléfono (390 px), tableta y computadora (1440 px). El título queda arriba de la barra y «¿No sabe a quién llamar?» abajo, sin tocar la cabecera y sin cortarse.
 - [ ] Navidad (1 dic – 6 ene): la nieve cae solo sobre la foto del hero, por detrás del título y de la barra de búsqueda; no cae sobre la franja de marcas, las tarjetas ni los textos de más abajo, y al bajar se queda con la foto. No impide tocar la barra ni la foto. Dura unos 10 s, una vez por sesión. El gorro del logo no cambió.
 - Sin cambios (no aplicaba): la página pública de ContrataCR Pro (/contratacr-pro) da 404 en test, así que no se le puso la pila de tarjetas; el Inicio de «Administrar mi negocio» no tiene cifras (solo filas desde 2026-12-11), así que no hay conteo de números.
+
+## 2026-12-16 · «Administrar mi negocio» sencillo: WhatsApp, siguiente paso, modo sencillo, reseñas, historial y seguimiento
+
+Requiere la migración `773_pro_simple_flow.sql` en test. Pruebas unitarias: `node --test scripts/pro/field-flow.test.mjs`.
+
+WhatsApp con un toque (plantillas):
+- [ ] En un trabajo agendado: «Recordatorio de cita» y «Voy en camino» abren WhatsApp con el número `+506` del cliente y un texto de usted, profesional, con el nombre del negocio.
+- [ ] En el detalle de una cotización: «Enviar cotización» incluye el monto y el enlace `/cotizacion/<código>`.
+- [ ] En un borrador de factura: «Enviar factura»; en «Pagos del borrador» con saldo: «Recordar por WhatsApp» con el saldo.
+- [ ] Después de enviar, el historial del cliente muestra «Mensaje de WhatsApp enviado: …».
+- [ ] Cliente sin teléfono de 8 dígitos: no hay botón; aparece el aviso para agregar el teléfono.
+- [ ] Configuración › Plantillas: editar un texto, guardar, volver a enviar y ver el texto nuevo; «Restablecer» vuelve al texto original.
+
+Flujo con «Siguiente paso» (Solicitud → Cotización → Trabajo → Factura → Pagado):
+- [ ] El indicador aparece en la solicitud (sección Cotización), en la cotización, en el trabajo y en la factura, con la etapa actual resaltada.
+- [ ] Cotización aceptada: el texto indica agendar el trabajo (el botón «Agendar cita» de siempre).
+- [ ] Trabajo finalizado: «Crear factura» abre el borrador de factura del trabajo.
+- [ ] Factura con saldo: «Registrar pago» abre los pagos del borrador. Sin saldo: etapa «Pagado» y «Pedir reseña».
+
+Modo sencillo:
+- [ ] Cuenta nueva (sin trabajos al abrir Pro): el trabajo no muestra Montos previstos, Selecciones, Tableros de ideas, Mediciones, Solicitudes de precio, Cronograma, Subcontratistas, Presupuesto, Órdenes de compra ni Créditos y anticipos.
+- [ ] Cuentas existentes y las de prueba `@contratacr.test`: todo sigue visible (modo apagado).
+- [ ] Configuración › Plantillas › «Modo sencillo»: apagarlo muestra las secciones otra vez, con sus datos intactos.
+
+Pedir reseña:
+- [ ] En un trabajo finalizado o una factura pagada: «Pedir reseña» abre WhatsApp con el enlace de reseñas del perfil público de ContrataCR.
+- [ ] Después de pedirla, durante 6 meses ese cliente muestra «Ya se pidió una reseña…» con la fecha desde la que se puede volver a pedir.
+- [ ] Negocio sin perfil público: no aparece el botón. La página pública no acepta una calificación en el enlace, por eso solo se envía el enlace.
+
+Historial del cliente:
+- [ ] En la ficha del cliente, «Historial del cliente» junta citas y trabajos, cotizaciones, notas y llamadas, facturas, pagos y mensajes de WhatsApp, del más reciente al más antiguo. Las cotizaciones viejas sin fecha van al final.
+- [ ] «Ver más movimientos» trae 20 más sin repetir. El «Historial de citas y cotizaciones» de antes sigue igual.
+
+Seguimiento del trabajo (enlace público):
+- [ ] En el trabajo: «Activar enlace de seguimiento» crea el enlace y deja el estado «Recibido».
+- [ ] Tocar un estado lo cambia al instante y ofrece «Avisar al cliente por WhatsApp»; la nota opcional queda en «Avances».
+- [ ] «Enviar enlace por WhatsApp» manda `/seguimiento/<token>`. La página abre sin sesión, no se indexa y muestra: negocio y logo, solo el primer nombre del cliente, el servicio, la fecha de recibido, la fecha prometida, el saldo solo si se activó «Mostrar el saldo pendiente», la descripción, los «Avances» (el más reciente primero) y «Escribir por WhatsApp».
+- [ ] «Desactivar enlace»: el enlace viejo da 404. Si se vuelve a activar, el enlace es nuevo y los avances empiezan de cero.
+- [ ] Configuración › Plantillas › «Estados del seguimiento»: cambiar la lista (uno por línea) y verla en los botones de estado.
+- [ ] Trabajo › inicio: «Órdenes abiertas» con «Pendiente por cobrar», «Listas para entregar» y filtros por estado; tocar una orden abre el trabajo.
+- [ ] Fotos en los avances: todavía no; solo nota.

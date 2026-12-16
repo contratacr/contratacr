@@ -5,6 +5,7 @@ import {useLocale} from 'next-intl';
 import {Button} from '@/components/ui/button';
 import {AiDraftAssist} from './ai-assistant';
 import {LeadQuickQuoteButton} from './lead-quick-quote';
+import {FlowSteps} from './field-flow';
 import {navigatePro} from '@/lib/pro/navigation';
 import {leadFileKindLabel,leadFileSizeLabel,leadFilesSchema,leadTasksSchema,type LeadFile,type LeadFilePurpose,type LeadTask} from '@/lib/pro/lead-work';
 import {prepareProPhoto,proPhotoPrepMessage,ProPhotoPrepError} from '@/lib/pro/photo-prep';
@@ -113,6 +114,7 @@ export function LeadWorkPanel({actor,kind,leadId,service,disabled=false,canDelet
   </div>
   <div data-lead-section="estimate" data-lead-estimate className="space-y-2">
    <p className="text-sm font-semibold">{t('Cotización','Estimate')}</p>
+   <FlowSteps step="request"/>
    <div className="flex flex-wrap items-start gap-2">{kind==='manual'&&<LeadQuickQuoteButton actor={actor} kind={kind} id={leadId} service={service} size="md" disabled={disabled||busy}/>}{uploader('estimate',t('Subir cotización','Upload estimate'))}<AiDraftAssist feature="quote_scope" label={t('Crear','Create')} disabled={disabled||busy} getInput={()=>({title:service,notes:''})} onUse={setAiNote}/></div>
    {aiNote&&<div data-lead-ai-draft className="space-y-2"><textarea aria-label={t('Borrador de alcance','Scope draft')} value={aiNote} maxLength={1800} rows={4} onChange={e=>setAiNote(e.target.value)} className={field}/><Button type="button" onClick={()=>void saveAiNote()} disabled={busy||disabled}>{t('Guardar como nota','Save as note')}</Button></div>}
    <ul className="space-y-2">{byPurpose('estimate').map(fileRow)}</ul>

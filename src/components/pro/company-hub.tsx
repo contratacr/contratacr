@@ -1,4 +1,5 @@
 'use client';
+import {FieldFlowSettings} from './field-flow';
 import {templatePartCount} from '@/lib/pro/template-parts';
 import {ComingSoonGate,useProInternalTester} from './coming-soon-gate';
 import {DocumentBrandingSettings} from './document-branding';
@@ -100,7 +101,7 @@ export function CompanyHub({profileSlug,disabled=false}:{profileSlug:string|null
    {view==='articulos'&&user&&<CatalogWorkspace key={user.id+':products'} kind="products"/>}
    {view==='proveedores'&&<CompanyVendors/>}
    {view==='archivos'&&user&&<CompanyFiles key={user.id} headerActionsId="pro-company-hub-file-actions" disabled={disabled}/>}
-   {view==='plantillas'&&<CompanyTemplates/>}
+   {view==='plantillas'&&<div className="space-y-8"><FieldFlowSettings/><CompanyTemplates/></div>}
    {view==='categorias'&&<CompanyCategories/>}
    {view==='catalogos'&&<CompanyCatalogs/>}
    {view==='perfil'&&<CompanyProfile slug={profileSlug}/>}

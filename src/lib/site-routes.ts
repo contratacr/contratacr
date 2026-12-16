@@ -21,6 +21,8 @@ export const RUTAS_DEL_SITIO = new Set([
   "licitacion-proveedor", "orden-proveedor", "formulario-contacto",
   // Pro local (Ronda 6A): página pública de un enlace de pago (solo desarrollo).
   "pagar",
+  // Pro (2026-12-16): seguimiento público de un trabajo (/seguimiento/<token>), sin sesión y sin indexar.
+  "seguimiento",
   // Pro local (Ronda 6D): sitio web del profesional (/sitio/<slug>) y baja de sus campañas de correo (solo desarrollo).
   "sitio", "baja-pro",
   // Pro local (correcciones post-seguridad): confirmación de la suscripción del formulario del sitio (doble confirmación, solo desarrollo).
