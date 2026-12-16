@@ -21,7 +21,7 @@ import { cn } from "@/lib/utils";
 
 // La curva y los tiempos de iOS: arranca rápido y frena largo. Con 180ms
 // lineales la fila «saltaba»; así se desliza como en WhatsApp.
-const CURVA_IOS = "cubic-bezier(0.22, 1, 0.36, 1)";
+const CURVA_IOS = "cubic-bezier(.23, 1, .32, 1)"; // ease-ccr (docs/diseno/reglas.md §7)
 const SALIR_MS = 340;
 // Cuánto hay que pasar el ancho de reposo de los botones para que cuente.
 const MARGEN_DEL_PUNTO = 24;

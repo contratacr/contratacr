@@ -2531,3 +2531,15 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Perfil profesional: al pasar el nombre bajo la barra de secciones, aparece una franja con el nombre colgando de la barra; la barra no cambia de alto ni el rótulo de la barra superior.
 - [ ] Perfil profesional con reseñas: las barras por estrellas crecen una vez al verse (si estaban abajo). Sin reseñas: el ícono del vacío flota una vez.
 - Quitado: el aparecer-al-bajar de la fase 1 en las secciones de la ficha de negocio y del perfil profesional.
+## 2026-12-16 · Movimiento: reglas globales (zona GLOBAL)
+- [ ] Sin vidrio esmerilado: barra de abajo de la app, pestañas pegadas del perfil (SpyTabs), cabecera de sección de Mi panel en el teléfono, velo de ventanas (`Modal`) y fondo del aviso de notificaciones son sólidos u opacos. Se ven igual de limpios; al desplazar rápido en iPhone nada se atrasa.
+- [ ] Logos de «Marcas destacadas»: sin mezcla «multiplicar»; sobre la banda blanca se ven igual que antes, sin cajas.
+- [ ] Curvas: todo usa una sola curva suave sin rebote (el ícono de la barra de abajo ya no rebota al soltar; la X del menú gira sin pasarse).
+- [ ] B10 · Cabecera con sombra: al bajar más de 8 px aparece una sombra suave bajo la cabecera (web y app, en todas las pantallas con cabecera pegada); al volver arriba se va. Con otra barra pegada debajo (pestañas del perfil, filtros) la sombra queda solo bajo la de abajo, nunca entre las dos.
+- [ ] Hover solo con ratón: en tablet/teléfono tocar no deja nada «resaltado»; con ratón todo igual que antes.
+- [ ] Tarjetas de resultados en computadora y tarjetas de «¿Qué busca?»: la sombra al pasar el ratón aparece con fundido (capa aparte), igual que antes.
+- [ ] Selección de texto celeste, cursor de escritura azul en campos, subrayados un poco más separados del texto.
+- [ ] Reducir movimiento: nada se mueve; los colores de hover/activo siguen cambiando; la nieve no aparece.
+- [ ] Nieve: se detiene si se baja hasta que la foto del hero no se ve y sigue al volver; con la pestaña oculta se retira.
+- [ ] Hojas que se arrastran (filtros, chips, ventanas tipo hoja, asistente Pro) en el teléfono: un lanzamiento corto hacia abajo las cierra; arrastrar hacia arriba se resiste un poco; si el sistema cancela el gesto, la hoja vuelve a su sitio; en iPhone el gesto no se convierte en desplazamiento de la página.
+- [ ] Asistente del concierge: sigue flotando, el brillo ahora es fijo.

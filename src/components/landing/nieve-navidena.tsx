@@ -7,7 +7,8 @@ import { useEffect } from "react";
  * dura 10 s, una vez por sesión, no recibe clics y no se muestra fuera de temporada (html[data-navidad]).
  * Desde 2026-12-16 vive DENTRO de .ccr-hero-foto, detrás del buscador y los textos: cae solo sobre la foto y nunca
  * sobre tarjetas, textos ni el campo de búsqueda. La cabecera es blanca y opaca, así que la tapa arriba.
- * Con "reducir movimiento" sale una versión calma (la mitad de copos, más lentos, sin giro ni deriva, 5 s).
+ * Con "reducir movimiento" no sale (reglas de diseño 2026-12-16: todo quieto; tampoco gasta la vez de la sesión).
+ * Se detiene mientras la foto del hero no se ve (IntersectionObserver → `data-pausada`) y se retira si la pestaña se oculta.
  */
 
 type Capa = { n: number; nMovil: number; r: [number, number]; caida: [number, number]; op: [number, number]; blur: number; giro: number; deriva: number };
@@ -54,6 +55,7 @@ function crearSprite(R: number, desenfoque: number, dpr: number) {
 export function NieveNavidena() {
   useEffect(() => {
     if (!document.documentElement.hasAttribute("data-navidad")) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     try { if (sessionStorage.getItem("ccr_nieve") === "1") return; } catch { if (yaSalio) return; }
     if (yaSalio) return;
     const hero = document.querySelector<HTMLElement>(".ccr-hero-foto");
@@ -105,6 +107,11 @@ export function NieveNavidena() {
       }
     }
     hero.appendChild(cont);
+    // Fuera de la vista, los copos se detienen (animation-play-state en globals.css) y siguen al volver.
+    const io = typeof IntersectionObserver === "function"
+      ? new IntersectionObserver(([e]) => cont.toggleAttribute("data-pausada", !e?.isIntersecting))
+      : null;
+    io?.observe(hero);
 
     const salir = window.setTimeout(() => cont.setAttribute("data-saliendo", ""), (total - 1.5) * 1000);
     const quitar = window.setTimeout(retirar, total * 1000);
@@ -113,6 +120,7 @@ export function NieveNavidena() {
     return () => {
       window.clearTimeout(salir); window.clearTimeout(quitar);
       document.removeEventListener("visibilitychange", oculta);
+      io?.disconnect();
       cont.remove();
       // Si se desmontó antes de terminar (p. ej. el doble montaje de desarrollo), permitir que arranque de nuevo.
       if (!terminada) { yaSalio = false; try { sessionStorage.removeItem("ccr_nieve"); } catch {} }

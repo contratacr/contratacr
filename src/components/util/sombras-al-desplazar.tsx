@@ -7,6 +7,8 @@ import { useEffect } from "react";
  *
  * - `data-ccr-desplazado`: hay contenido pasando por debajo de la cabecera.
  * - `data-ccr-al-final`: no queda nada debajo de la franja del pie.
+ * - `data-ccr-cabecera-sombra` (B10, reglas de diseño 2026-12-16): se bajó más de 8 px. Enciende la capa de sombra de
+ *   `.ccr-cabecera-pegada` (un `::after` que solo cambia de opacidad, globals.css). Mismos oyentes pasivos de siempre.
  *
  * Vivían dentro de `useBarraAccionFija`, que solo corre en las pantallas que
  * montan una franja de acciones al pie. Resultado: en la mayoría del app la
@@ -18,6 +20,8 @@ import { useEffect } from "react";
  * Va montado en el layout, así que no depende de qué tenga cada pantalla.
  * Las reglas de CSS viven en `src/app/layout.tsx` (`data-ccr-sombras`).
  */
+const UMBRAL_SOMBRA = 8;
+
 export function SombrasAlDesplazar() {
   useEffect(() => {
     // HAY PANTALLAS QUE NO DESPLAZAN LA VENTANA. En /buscar el resultado se
@@ -32,6 +36,7 @@ export function SombrasAlDesplazar() {
       const alFinal = doc.scrollTop + doc.clientHeight >= doc.scrollHeight - 2;
       document.body.toggleAttribute("data-ccr-al-final", alFinal);
       document.body.toggleAttribute("data-ccr-desplazado", doc.scrollTop > 1 || interno > 1);
+      document.body.toggleAttribute("data-ccr-cabecera-sombra", doc.scrollTop > UMBRAL_SOMBRA || interno > UMBRAL_SOMBRA);
     };
     const alDesplazarDentro = (evento: Event) => {
       const nodo = evento.target;
@@ -56,6 +61,7 @@ export function SombrasAlDesplazar() {
       document.removeEventListener("scroll", alDesplazarDentro, { capture: true });
       document.body.removeAttribute("data-ccr-al-final");
       document.body.removeAttribute("data-ccr-desplazado");
+      document.body.removeAttribute("data-ccr-cabecera-sombra");
     };
   }, []);
   return null;

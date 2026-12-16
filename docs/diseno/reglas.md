@@ -1,6 +1,6 @@
 # Reglas de diseño y movimiento de ContrataCR
 
-Fecha: 2026-12-16. Este documento manda sobre `contratacr-design-guide.md` en tipografía, radios, sombras y movimiento.
+Fecha: 2026-12-16 (segunda versión: rediseño de movimiento, con las reglas del dueño y lo revisado de Emil Kowalski e Impeccable). Este documento manda sobre `contratacr-design-guide.md` en tipografía, radios, sombras y movimiento.
 Cada regla se puede revisar en el código o en pantalla. Si algo no cumple, se corrige o se anota como pendiente.
 
 Inspiración (solo páginas públicas, sin instalar nada de terceros):
@@ -15,7 +15,10 @@ Inspiración (solo páginas públicas, sin instalar nada de terceros):
 2. El movimiento explica algo, como de dónde viene una hoja o qué se tocó. Si no explica nada, se quita.
 3. Lo que se usa muchas veces al día (Pro, teclado, filas de listas) se anima poco o nada.
 4. Una sola forma de hacer cada cosa: los mismos tokens y las mismas primitivas (`Button`, `Input`, `Select`, `Modal`, `HojaArrastrable`).
-5. El sitio no debe verse genérico: nada de degradados morado-azul, brillos oscuros, tarjetas dentro de tarjetas ni rebotes en superficies grandes.
+5. El sitio no debe verse genérico: nada de degradados morado-azul, brillos oscuros, tarjetas dentro de tarjetas ni rebotes.
+6. Fluido en un iPhone de verdad, en computadora y en teléfono, siempre. Menos de 40 capas compuestas en la portada del teléfono.
+7. Cada página tiene SU combinación de efectos: no se repite el mismo efecto en todas partes.
+8. Los tiempos de respuesta no pueden empeorar (línea base medida antes de cada ronda) y no se agregan dependencias.
 
 ## 2. Tipografía
 
@@ -34,6 +37,7 @@ La escala sale del uso real (px · uso):
 - `h1` usa tracking −0.025em y `h2` −0.02em. Los `h1`–`h3` llevan `text-wrap: balance` y los `p` llevan `pretty` (ya está en globals).
 - No se usa nada por debajo de 11 px, salvo las etiquetas en mayúsculas de 10 px.
 - Los precios y las cifras llevan `tabular-nums`. No se saltan niveles de encabezado.
+- La letra de respaldo lleva `size-adjust`: `next/font/local` (layout raíz) genera la Arial ajustada por defecto (`adjustFontFallback`), así no hay salto cuando llega Inter. No se desactiva.
 
 ## 3. Espaciado
 
@@ -70,50 +74,88 @@ Una tarjeta interna lleva un radio menor que la que la contiene (24 → 16).
 - El texto fuerte es `#162543` y el secundario `#52627a`/`#68778d`. Nunca texto gris sobre fondo de color.
 - El naranja `#ff7c0a` se usa poco y solo como acento. El verde `#25D366` es solo para WhatsApp.
 - Los estados usan verde, ámbar y rojo en tinte claro con texto oscuro. El contraste mínimo es AA (4.5:1 para texto normal).
+- Controles, íconos que se tocan y bordes de campos: contraste de al menos 3:1 contra su fondo (WCAG 1.4.11).
+- Un estado nunca se comunica solo con color: va con texto, ícono o forma (error = borde rojo + mensaje; activo = color + subrayado o peso).
+- Selección de texto, cursor de escritura y subrayados llevan la marca: `::selection` celeste `#cdeefb` con texto `#162543`,
+  `caret-color: #009FD9` y `text-underline-offset: .2em` (globals.css).
 
 ## 7. Movimiento: curvas
 
+Una sola familia de curvas, sin rebote:
+
 | Token (utilidad) | Curva | Para qué |
 |---|---|---|
-| `ease-ccr` (también `ease-out` y `transition` por defecto) | `cubic-bezier(.22,1,.36,1)` | casi todo: entradas, colores, sombras, tocar |
-| `ease-hoja` | `cubic-bezier(.32,.72,0,1)` | hojas desde abajo y paneles laterales (curva de iOS) |
-| `ease-rebote` | `cubic-bezier(.34,1.5,.64,1)` | SOLO elementos chicos: ícono, chip, interruptor, gorro. Nunca superficies ni Pro |
-| `ease-salida` | `cubic-bezier(.4,0,1,1)` | salidas (cerrar hoja o menú) |
+| `--ease-ccr` / `ease-ccr` (también `ease-out` y `transition` por defecto) | `cubic-bezier(.23,1,.32,1)` | todo: entradas, salidas, hojas, menús, colores, tocar |
+| `ease-hoja`, `ease-rebote`, `ease-salida` | la misma `ease-ccr` | solo alias para no romper utilidades viejas; no se usan en código nuevo |
 | `linear` | — | solo barras de progreso y lo que avanza con el desplazamiento |
+| `ease-in-out` | — | solo bucles que respiran (esqueleto, marca de carga, deriva de la nieve) |
 
-Prohibido: `ease-in` en entradas, rebote o elástico en superficies grandes, y resortes que no se puedan interrumpir.
+En CSS se escribe `var(--ease-ccr)`; en JS, la cadena `"cubic-bezier(.23,1,.32,1)"`.
+Prohibido: curvas con rebote o elásticas (cualquier valor mayor que 1 en la segunda o cuarta cifra, p. ej. `(.34,1.56,.64,1)`),
+`ease-in` en entradas, resortes que no se puedan interrumpir y curvas nuevas fuera de esta tabla.
 
 ## 8. Movimiento: duraciones
+
+Todo entre 150 y 700 ms (la respuesta al tocar, de 80 a 150 ms, es la única excepción hacia abajo).
 
 | Interacción | Duración |
 |---|---|
 | Respuesta al tocar (hundirse, color) | 80–150 ms |
-| Hover, foco, cambio de color o sombra | 150–200 ms |
+| Hover, foco, cambio de color, aparecer una sombra | 150–200 ms |
 | Menú, desplegable, tooltip, píldora deslizante | 150–220 ms |
 | Cambio de pantalla (View Transition) | 200 ms; morph de foto/avatar 340 ms |
-| Hoja o panel que entra | 280–400 ms (`ease-hoja`) |
-| Cualquier salida | ≈ 60 % de la entrada, máx. 240 ms (`ease-salida`) |
-| Pantallas de trabajo de Pro (Mi negocio) | ≤ 250 ms: cambio de pantalla, respuesta, listas; sin cascadas. Las hojas siguen la fila de hojas (pendiente: bajarlas a 250 ms en Pro) |
+| Hoja o panel que entra | 280–400 ms |
+| Cualquier salida | ≈ 60 % de la entrada, máx. 240 ms |
+| Pantallas de trabajo de Pro (Mi negocio) | ≤ 250 ms: cambio de pantalla, respuesta, listas; sin cascadas |
 
-- Nada de interfaz pasa de 400 ms. Las excepciones son decorativas y no bloquean: la portada, la nieve y la barra del héroe.
-- Una cascada (stagger) va de 24 a 40 ms por elemento, con un máximo de 6 elementos.
+- **Tiempos asimétricos.** Lo que responde a la persona entra rápido y vuelve más despacio: hundirse 120 ms y volver
+  200 ms; una hoja sale en 220 ms y vuelve a su sitio en 300 ms; un menú se cierra antes de lo que tardó en abrirse.
+- Nada de interfaz pasa de 400 ms. Las excepciones son decorativas y no bloquean: la portada, la nieve y la barra del héroe (hasta 700 ms).
+- Una cascada (stagger) va de 20 a 60 ms por elemento, con un máximo de 8 elementos.
 
 ## 9. Qué se anima y qué no
 
-- Solo se animan `transform`/`translate`/`scale`, `opacity`, colores, `box-shadow` y `filter`.
-- Nunca se animan `width`, `height`, `max-height`, `top`/`left`, `padding`, `margin` ni `grid-template-*` en elementos grandes. Excepciones: los puntos de carrusel de 6 px y el plegado con `grid-template-rows` 0fr/1fr. Las barras de progreso se mueven con `translateX` dentro de su riel.
+- Solo se animan `transform`/`translate`/`scale` y `opacity`. Los cambios de color (fondo, borde, texto) de un estado pueden ir con transición corta.
+- **Nunca se anima `box-shadow`** ni `filter`: la sombra va en una capa aparte (`::after` con la sombra fija) y solo cambia su opacidad.
+  Ejemplos: `.ccr-toque-tarjeta::after`, `.ccr-tarjeta-rol::after` y la sombra de la cabecera (B10).
+- Nunca se animan `width`, `height`, `max-height`, `top`/`left`, `padding`, `margin` ni `grid-template-*`. Lo que se expande se
+  traslada (C29), las barras de progreso usan `scaleX` o `translateX` dentro de su riel. Excepción vieja: los puntos de carrusel de 6 px.
 - Nunca se usa `transition-all`. Se usa `transition` (la lista por defecto de Tailwind, sin medidas) o una lista explícita.
-- Una entrada empieza en `scale(.93–.97)` y nunca en `scale(0)`. Los menús se abren desde el botón que los abrió (`transform-origin`).
+- Una entrada empieza en `scale(.92–.97)` y nunca en `scale(0)`. Los menús se abren desde el botón que los abrió (`transform-origin`).
 - No se anima: lo que se ve al abrir la pantalla, las acciones de teclado repetidas, escribir, cambiar de pestaña en Pro ni el contenido que llega por datos.
+- El contenido es visible por defecto: una animación de entrada nunca deja algo invisible si el JS no corre.
 - Aparecer al bajar (`view()`) se usa solo debajo de la primera pantalla y sin relleno (`fill none`).
 - Entre pantallas se usan View Transitions nativas. Sin soporte, se navega sin animación.
+- **Nada se mueve DENTRO de una foto**: ni zoom, ni paralaje, ni efecto al pasar el ratón sobre los píxeles. Mover el marco de la foto sí se permite.
+- `will-change` solo mientras la animación corre (ponerlo al empezar y quitarlo al terminar). Nunca fijo en una hoja de estilos
+  para algo que casi siempre está quieto (los menús de 2026-12-16 ya no lo llevan).
+- Los bucles (nieve, rotación del héroe) se detienen fuera de la vista (IntersectionObserver) y con la pestaña oculta.
+
+### 9.1 Hover
+
+- Solo con ratón de verdad: `@media (hover: hover) and (pointer: fine)`. En globals.css la variante `hover:` de Tailwind ya está
+  redefinida así (también `group-hover:`), y todo `:hover` escrito a mano va dentro de esa misma consulta. En pantallas táctiles la respuesta es `:active`.
+- **Se mueve el hijo, no el que recibe el ratón.** Un elemento que se mueve a sí mismo se escapa del puntero cerca del borde y
+  parpadea. El contenedor queda quieto y un hijo lleva el movimiento (`.tarjeta:hover .tarjeta-cuerpo { translate: 0 -4px }`).
+  La sombra que acompaña es una capa que cambia de opacidad (C10). Pendiente: `.ccr-toque` (1 px) y `.ccr-tarjeta-rol` (3 px) todavía se mueven a sí mismos.
+- Una vista previa opcional espera a que el puntero se asiente: `transition-delay` solo en el estado `:hover`, así salir no se retrasa.
+
+### 9.2 Cabecera con sombra al desplazar (B10)
+
+Toda `.ccr-cabecera-pegada` lleva debajo una capa de sombra fija (`::after`, degradado azul marino al 7 %) que aparece
+con opacidad cuando `<body data-ccr-cabecera-sombra>` está puesto, después de 8 px. Lo pone `SombrasAlDesplazar`
+(`src/components/util/sombras-al-desplazar.tsx`, montado en el layout) con los mismos oyentes pasivos que ya tenía
+(documento y contenedores grandes como el de /buscar). El elemento de la cabecera no lleva `box-shadow`: la sombra es solo la capa.
+Si debajo de la barra principal hay otra barra pegada (pestañas del perfil, filtros), la sombra va solo en la de abajo.
 
 ## 10. Menos movimiento (`prefers-reduced-motion`)
 
+- Todo queda quieto, pero **la respuesta de estado se mantiene**: cambios de color, bordes, aparecer o desaparecer sin recorrido.
 - Toda animación nueva lleva su guarda: se quita el desplazamiento y queda a lo sumo un fundido corto. También se puede usar `motion-safe:`.
-- Se apagan las View Transitions, la respuesta `.ccr-toque`, el `view()` y la rotación del héroe.
+- Prohibido el «apagón» global (`* { animation-duration: .01ms !important }`): borra también la respuesta de estado.
+- Se apagan las View Transitions, el movimiento de `.ccr-toque` (el color sigue), el `view()` y la rotación del héroe.
 - Los indicadores de carga siguen visibles pero quietos (la barra queda fija). `animate-spin` puede seguir girando.
-- Excepción aprobada: la nieve navideña.
+- La nieve navideña no se muestra (2026-12-16: deja de ser excepción).
 
 ## 11. Tocar y foco
 
@@ -122,6 +164,18 @@ Prohibido: `ease-in` en entradas, rebote o elástico en superficies grandes, y r
 - El foco con teclado (`:focus-visible`) siempre se ve: anillo azul de 2 px con separación de 2 px. Los campos usan su propio `ring-2`.
 - Nunca se pone `outline-none` sin un reemplazo visible.
 - Entre dos objetivos tocables hay al menos 8 px. Los toques son instantáneos: no se espera a la animación para responder.
+
+### 11.1 Gestos (`HojaArrastrable`, `src/lib/ui/hoja-arrastrable.tsx`)
+
+- El arrastre empieza solo en la franja de arriba (agarre y cabecera), nunca en el cuerpo que se desplaza ni sobre un botón o campo.
+- **Captura del puntero** (`setPointerCapture`): el dedo sigue mandando aunque salga de la hoja.
+- **Cierre por velocidad**: se cierra si la velocidad media del gesto pasa de **0.11 px/ms** (y bajó más de 24 px), o si bajó más de un cuarto de su alto.
+- **Resistencia en el borde**: hacia arriba se mueve poco y cada vez menos (curva logarítmica, tope 24 px). Nunca se corta en seco.
+- **`touch-action`**: la franja que se arrastra no deja que el navegador convierta el gesto en scroll (`touch-action: none` en el
+  agarre y un `touchmove` no pasivo que cancela el desplazamiento mientras dura el gesto).
+- **Limpieza**: `pointercancel` y `lostpointercapture` devuelven la hoja a su sitio y quitan todos los oyentes y temporizadores.
+- `will-change: transform` solo mientras se arrastra; al soltar no queda `transform` en línea.
+- Tiempos asimétricos: salir 220 ms, volver a su sitio 300 ms, ambos con `ease-ccr`.
 
 ## 12. Carga y estados vacíos
 
@@ -144,9 +198,23 @@ Prohibido: `ease-in` en entradas, rebote o elástico en superficies grandes, y r
 - El tono es profesional y claro, sin jerga. Los botones dicen la acción («Guardar cambios», no «OK»).
 - Nunca se corta un texto: nada de `truncate`, `line-clamp` ni «…» en lo que la persona necesita leer. Se ajusta en varias líneas.
 
-## 15. Revisión antes de subir
+## 15. Patrones prohibidos
 
-- [ ] Ni `transition-all` ni `shadow-[…]` nuevos, ni curvas o duraciones fuera de las tablas.
+- `backdrop-filter` (vidrio esmerilado, `backdrop-blur-*`) y `mix-blend-mode`: lentos en el iPhone. Se usa blanco sólido o un velo opaco.
+- `clip-path` grande ligado al desplazamiento en el teléfono. Secuestrar el desplazamiento (scroll hijacking). Cursor propio.
+- Animar `box-shadow`, `filter`, medidas o posición (ver §9). `transition-all`.
+- Curvas con rebote o elásticas; curvas fuera de `ease-ccr`.
+- Zoom, paralaje o hover sobre los píxeles de una foto.
+- Líneas o curvas decorativas que se dibujan con el tiempo.
+- Hover sin `(hover: hover) and (pointer: fine)`; elemento con hover que se mueve a sí mismo.
+- `will-change` fijo; bucles que siguen corriendo fuera de la vista o con la pestaña oculta.
+- El «apagón» global de `prefers-reduced-motion` (`0.01ms`).
+- Texto cortado (`truncate`, `line-clamp`, «…»); estados solo por color; íconos de visto (✓) como adorno; fotos inventadas o datos inventados.
+- El mismo efecto repetido en todas las páginas.
+
+## 16. Revisión antes de subir
+
+- [ ] Ni `transition-all` ni `shadow-[…]` nuevos, ni curvas o duraciones fuera de las tablas, ni nada de la lista de §15.
 - [ ] Probado con «reducir movimiento» activado y con el teclado (el foco se ve).
 - [ ] A 360 px: sin desplazamiento horizontal y sin texto cortado.
 - [ ] Pro: nada pasa de 250 ms (salvo la entrada de hojas, ver §8).

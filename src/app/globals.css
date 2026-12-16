@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* Hover solo con ratón de verdad (reglas de diseño, 2026-12-16): `hover:` y `group-hover:` de Tailwind van dentro de
+   (hover: hover) and (pointer: fine). En pantallas táctiles la respuesta es `:active`. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
 @theme inline {
   /* TODO(brand): the brand direction may migrate the global typeface to Poppins
      (per the /buscar design handoff). Out of scope for that ticket — the search
@@ -69,15 +79,15 @@
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
 
-  /* Reglas de diseño (docs/diseno/reglas.md, 2026-12-16): curvas y sombras de la casa como
-     valores por defecto de Tailwind. `transition`/`transition-colors` ya usan la curva suave;
-     `ease-ccr`, `ease-hoja`, `ease-rebote`, `ease-salida` quedan como utilidades. */
-  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-ccr: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-hoja: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-rebote: cubic-bezier(0.34, 1.5, 0.64, 1);
-  --ease-salida: cubic-bezier(0.4, 0, 1, 1);
+  /* UNA sola familia de curvas (docs/diseno/reglas.md §7, 2026-12-16): `ease-ccr` = cubic-bezier(.23,1,.32,1), sin
+     rebote. `ease-out`, `ease-hoja`, `ease-rebote` y `ease-salida` quedan como alias de la misma curva para que las
+     utilidades que ya existan sigan funcionando. Valores literales: `@theme inline` los copia tal cual en cada utilidad. */
+  --default-transition-timing-function: cubic-bezier(.23, 1, .32, 1);
+  --ease-out: cubic-bezier(.23, 1, .32, 1);
+  --ease-ccr: cubic-bezier(.23, 1, .32, 1);
+  --ease-hoja: cubic-bezier(.23, 1, .32, 1);
+  --ease-rebote: cubic-bezier(.23, 1, .32, 1);
+  --ease-salida: cubic-bezier(.23, 1, .32, 1);
   /* Sombras en capas, tono azul marino y poca opacidad (sin filo blanco: los botones azules
      las usan). Misma fuerza aproximada que las de Tailwind, menos gris sucio. */
   --shadow-sm: 0 1px 2px rgb(22 37 67 / 0.06), 0 2px 6px rgb(22 37 67 / 0.04);
@@ -86,6 +96,8 @@
   --shadow-xl: 0 2px 4px rgb(22 37 67 / 0.05), 0 12px 28px rgb(22 37 67 / 0.08), 0 24px 48px -12px rgb(22 37 67 / 0.16);
   --shadow-2xl: 0 2px 6px rgb(22 37 67 / 0.06), 0 16px 36px rgb(22 37 67 / 0.10), 0 32px 64px -12px rgb(22 37 67 / 0.22);
 }
+
+:root { --ease-ccr: cubic-bezier(.23, 1, .32, 1); }
 
 /* Arranque del contenido pegado al encabezado: notificaciones y mensajes
    reservaban 27-35px de aire por sus paddings pensados para la web. */
@@ -439,7 +451,7 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
   }
 
   body.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-native-search-route) main {
-    transition: bottom 200ms ease-out;
+    transition: bottom 200ms var(--ease-ccr);
     position: fixed;
     inset-inline: 0;
     top: var(--ccr-native-header-height);
@@ -720,9 +732,8 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
 
 /* EL MENÚ DE ABAJO FLOTA (30-sep-2026), como el de Facebook: una pastilla
    despegada de los bordes y del fondo del teléfono. El contenedor es
-   transparente; lo que se ve es la pastilla, translúcida y con desenfoque, así
-   lo que se desplaza debajo se ve pasar a través de ella. Su propia capa
-   (translateZ) para que el desenfoque no se atrase al desplazar rápido. */
+   transparente; lo que se ve es la pastilla, blanca y sólida (sin desenfoque desde
+   2026-12-16), en su propia capa (translateZ). */
 .ccr-native-app .ccr-native-bottom-nav {
   isolation: isolate;
   background: transparent !important;
@@ -737,7 +748,7 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
 /* Al tocar una opción el ícono se encoge un poco y al soltar rebota apenas
    más grande antes de asentarse (curva con rebote), como en iOS. */
 .ccr-toque-barra > * {
-  transition: transform 420ms cubic-bezier(0.34, 1.8, 0.5, 1);
+  transition: transform 300ms var(--ease-ccr);
 }
 .ccr-toque-barra:active > * {
   transform: scale(0.86);
@@ -749,18 +760,10 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
 }
 
 .ccr-native-app .ccr-barra-flotante-pastilla {
-  /* BLANCO ESMERILADO, como las barras de Apple: casi sólido (combina con el
-     fondo del app) y con desenfoque fuerte, así lo que pasa detrás se nota
-     como una mancha suave sin estorbar los íconos. */
-  /* 4-oct-2026: más blanco (0.94) para que los íconos se lean bien sobre fotos
-     y videos; el poco de transparencia y el desenfoque se quedan. */
-  background: rgba(255, 255, 255, 0.94);
-  /* blur(12px) sin saturate: el de 28px + saturate se recalculaba en cada
-     cuadro mientras la página corría debajo y hacía pesado el desplazamiento
-     en WKWebView. Con el fondo al 0.86 el esmerilado se ve igual. */
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.9);
+  /* BLANCO SÓLIDO (reglas de diseño, 2026-12-16): sin backdrop-filter, que en el iPhone se recalculaba en cada
+     cuadro mientras la página corría debajo. La sombra y el filo de abajo siguen separando la barra del contenido. */
+  background: #fff;
+  border: 1px solid #fff;
   /* Sombra suave hacia arriba y abajo y un filo fino: separa la barra aunque
      el contenido de atrás también sea blanco. */
   box-shadow: 0 -2px 12px -6px rgba(15, 23, 42, 0.14), 0 6px 18px -8px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.06);
@@ -1089,7 +1092,7 @@ body.ccr-native-search-overlay-open .ccr-app-header {
   opacity: 0;
   /* 250ms: a navigation that completes sooner never shows the mark at all — a
      mark that starts fading in just as the page lands reads as a blink. */
-  animation: ccr-loading-reveal 180ms ease-out 250ms forwards;
+  animation: ccr-loading-reveal 180ms var(--ease-ccr) 250ms forwards;
 }
 
 @media (max-width: 767px) {
@@ -1171,7 +1174,7 @@ body {
 
 .ccr-delayed-loading {
   opacity: 0;
-  animation: ccr-loading-reveal 140ms ease-out 180ms forwards;
+  animation: ccr-loading-reveal 140ms var(--ease-ccr) 180ms forwards;
 }
 
 .ccr-skeleton-shimmer {
@@ -1409,17 +1412,10 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
   50%      { transform: translateY(-3px); }
 }
 
-@keyframes ai-concierge-glow {
-  0%, 72%, 100% { filter: drop-shadow(0 10px 18px rgba(0, 159, 217, 0.18)); }
-  80%           { filter: drop-shadow(0 12px 24px rgba(0, 159, 217, 0.34)); }
-  88%           { filter: drop-shadow(0 10px 18px rgba(0, 159, 217, 0.2)); }
-}
-
+/* El brillo queda fijo: animar `filter: drop-shadow` repintaba la sombra en cada cuadro. Solo flota (transform). */
 .ai-concierge-float {
-  animation:
-    ai-concierge-float 3.8s ease-in-out infinite,
-    ai-concierge-glow 8s ease-in-out infinite;
-  will-change: transform, filter;
+  filter: drop-shadow(0 10px 18px rgba(0, 159, 217, 0.18));
+  animation: ai-concierge-float 3.8s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1430,11 +1426,12 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
 
 /* Brief brand-blue flash when a "Completa tu perfil" item scrolls the user to the
    exact field to complete (profile editor). Border-radius keeps the ring rounded. */
+/* Cambia el color de un contorno fijo (nunca se anima box-shadow). */
 @keyframes fieldFlash {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 159, 217, 0); }
-  25%      { box-shadow: 0 0 0 3px rgba(0, 159, 217, 0.5); }
+  0%, 100% { outline-color: rgba(0, 159, 217, 0); }
+  25%      { outline-color: rgba(0, 159, 217, 0.5); }
 }
-.field-flash { animation: fieldFlash 1.5s ease-out; border-radius: 0.75rem; }
+.field-flash { outline: 3px solid rgba(0, 159, 217, 0); outline-offset: 0; animation: fieldFlash 1.5s var(--ease-ccr); border-radius: 0.75rem; }
 
 @media (max-width: 1023px) {
   body:not(.ccr-native-app) .ccr-support-thread {
@@ -1669,7 +1666,7 @@ body.ccr-native-app.ccr-native-fullscreen-layer nav.ccr-native-bottom-nav { disp
 html.ccr-js .fade-in-up > section > div > * {
   opacity: 0;
   transform: translate3d(0, 16px, 0);
-  transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.5s var(--ease-ccr), transform 0.7s var(--ease-ccr);
 }
 html.ccr-js .fade-in-up.visible > section > div > * {
   opacity: 1;
@@ -1688,9 +1685,8 @@ html.ccr-js .fade-in-up.visible > section > div > *:nth-child(3) { transition-de
 }
 
 /* Featured brands: a compact logo ribbon immediately above the footer. */
-/* Banda blanca propia, bajo el hero. Casi ningún logo trae fondo transparente:
-   con «multiplicar» su fondo blanco o crema se funde con el blanco de la banda
-   y queda solo la marca, sin cajas desparejas. */
+/* Banda blanca propia, bajo el hero. Casi ningún logo trae fondo transparente: su fondo blanco se funde con el
+   blanco puro de la banda (#fff), sin cajas desparejas. La banda tiene que seguir siendo #fff. */
 .featured-brands-ribbon {
   overflow: hidden;
   border: 0;
@@ -1744,7 +1740,8 @@ html.ccr-js .fade-in-up.visible > section > div > *:nth-child(3) { transition-de
   width: 100%;
   height: 100%;
   object-fit: contain;
-  mix-blend-mode: multiply;
+  /* Sin mix-blend-mode (reglas de diseño, 2026-12-16): la banda es blanca pura (#fff) y «multiplicar» sobre blanco
+     deja cada píxel igual, así que el logo se ve idéntico sin la mezcla y sin el costo de componerla en el iPhone. */
   transform: scale(1);
   transform-origin: center;
 }
@@ -2071,7 +2068,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
    Upwork o Airbnb. Entrada suave; nada se mueve si la persona pidió menos
    movimiento. ---- */
 .ccr-entrada {
-  animation: ccr-entrada-subir 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ccr-entrada-subir 0.5s var(--ease-ccr) both;
 }
 @keyframes ccr-entrada-subir {
   from { opacity: 0; transform: translateY(12px); }
@@ -2085,7 +2082,19 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   border: 1px solid #e5e7eb;
   background: #fff;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
-  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  position: relative;
+  transition: transform 0.25s var(--ease-ccr), border-color 0.25s var(--ease-ccr);
+}
+/* La sombra alzada vive en una capa aparte y solo cambia su opacidad (nunca se anima box-shadow). */
+.ccr-tarjeta-rol::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  box-shadow: 0 22px 44px -28px rgba(15, 23, 42, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s var(--ease-ccr);
 }
 /* Hover only where a real pointer hovers: on touch the tap that opened the step leaves :hover stuck on the card that
    renders under the finger, which looked selected by default. :active and focus-visible stay for everyone. */
@@ -2093,8 +2102,8 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   .ccr-tarjeta-rol:hover {
     transform: translateY(-3px);
     border-color: #cbd5e1;
-    box-shadow: 0 22px 44px -28px rgba(15, 23, 42, 0.45);
   }
+  .ccr-tarjeta-rol:hover::after { opacity: 1; }
 }
 .ccr-tarjeta-rol:active { transform: translateY(0) scale(0.99); }
 .ccr-tarjeta-rol-mosaico {
@@ -2107,7 +2116,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   overflow: hidden;
 }
 .ccr-tarjeta-rol-mosaico { position: relative; }
-.ccr-tarjeta-rol-mosaico > svg { transition: transform 0.3s ease; }
+.ccr-tarjeta-rol-mosaico > svg { transition: transform 0.3s var(--ease-ccr); }
 @media (hover: hover) and (pointer: fine) { .ccr-tarjeta-rol:hover .ccr-tarjeta-rol-mosaico > svg { transform: scale(1.06); } }
 /* Azul de marca pleno para quien ofrece; el mismo azul, más tenue, para quien busca. */
 .ccr-mosaico-pro { background: linear-gradient(135deg, #c9ecfa 0%, #7fd0f2 48%, #d9f1fb 100%); }
@@ -2159,20 +2168,19 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
 }
 @media (prefers-reduced-motion: reduce) {
   .ccr-entrada { animation: none; }
-  .ccr-tarjeta-rol, .ccr-tarjeta-rol-mosaico > svg { transition: none; }
+  .ccr-tarjeta-rol, .ccr-tarjeta-rol-mosaico > svg, .ccr-tarjeta-rol::after { transition: none; }
 }
 
 /* ---- Permiso de notificaciones (app): hoja desde abajo con la pantalla
    bloqueada del teléfono como ilustración. ---- */
 .ccr-aviso-fondo {
-  background: rgba(10, 18, 34, 0.55);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  animation: ccr-aviso-fondo-entrar 0.25s ease both;
+  /* Velo opaco, sin desenfoque (reglas de diseño: nada de backdrop-filter). */
+  background: rgba(10, 18, 34, 0.62);
+  animation: ccr-aviso-fondo-entrar 0.25s var(--ease-ccr) both;
 }
 @keyframes ccr-aviso-fondo-entrar { from { opacity: 0; } to { opacity: 1; } }
 .ccr-aviso-hoja {
-  animation: ccr-aviso-hoja-subir 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ccr-aviso-hoja-subir 0.45s var(--ease-ccr) both;
 }
 @keyframes ccr-aviso-hoja-subir {
   from { transform: translateY(40px); opacity: 0; }
@@ -2217,7 +2225,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
      como la pila de la pantalla bloqueada. */
   transform: translateY(calc((2 - var(--i)) * -16px)) scale(calc(1 - (2 - var(--i)) * 0.06));
   opacity: calc(1 - (2 - var(--i)) * 0.28);
-  animation: ccr-aviso-tarjeta-caer 0.6s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ccr-aviso-tarjeta-caer 0.6s var(--ease-ccr) both;
   animation-delay: calc(0.15s + var(--i) * 0.16s);
 }
 @keyframes ccr-aviso-tarjeta-caer {
@@ -2324,7 +2332,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   0%, 55% { background-color: rgba(0, 159, 217, 0.14); }
   100% { background-color: transparent; }
 }
-.ccr-mensaje-senalado { animation: ccr-senal-de-mensaje 1.4s ease-out; }
+.ccr-mensaje-senalado { animation: ccr-senal-de-mensaje 1.4s var(--ease-ccr); }
 
 /* La portada termina en «Buscar por zona», que trae 80 px abajo para separarse
    del pie del sitio. En la app no hay pie: ese aire se sumaba a la reserva de la
@@ -2357,7 +2365,7 @@ html.ccr-native-app .ccr-fin-de-portada > section {
 /* Sin animación de entrada: en la app el panel «aparecía» de nuevo cada vez que se volvía al inicio (parpadeo). */
 html.ccr-js .fade-in-up:not(.visible) #servicios-de-la-seccion > a { opacity: 0; }
 .fade-in-up.visible #servicios-de-la-seccion > a,
-#servicios-de-la-seccion.ccr-entrada > a { animation: ccr-aparece 0.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+#servicios-de-la-seccion.ccr-entrada > a { animation: ccr-aparece 0.6s var(--ease-ccr) both; }
 #servicios-de-la-seccion > a:nth-child(2) { animation-delay: 80ms; }
 #servicios-de-la-seccion > a:nth-child(3) { animation-delay: 160ms; }
 #servicios-de-la-seccion > a:nth-child(4) { animation-delay: 240ms; }
@@ -2386,13 +2394,12 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 /* Production (directory off): the menu slides in from the right as one surface. */
 .ccr-menu-completo {
   transform: translate3d(100%, 0, 0);
-  transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 220ms;
-  will-change: transform;
+  transition: transform 220ms var(--ease-ccr), visibility 0s linear 220ms;
   backface-visibility: hidden;
 }
 .ccr-menu-completo.ccr-menu-abierto {
   transform: translate3d(0, 0, 0);
-  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+  transition: transform 280ms var(--ease-ccr), visibility 0s;
 }
 /* Directory on only (data-menu-cortina). Owner 2026-12-10 (third pass): the WHOLE menu, logo row included, is one white
    surface that slides in from the right (the side of the ☰). The X turns in and the options fade in with a short stagger. */
@@ -2400,12 +2407,11 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   clip-path: none;
   background: #fff;
   transform: translate3d(100%, 0, 0);
-  transition: transform 240ms cubic-bezier(0.4, 0, 1, 1), visibility 0s linear 240ms;
-  will-change: transform;
+  transition: transform 240ms var(--ease-ccr), visibility 0s linear 240ms;
 }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto {
   transform: none;
-  transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s;
+  transition: transform 340ms var(--ease-ccr), visibility 0s;
 }
 /* Open: the final state is visible even if an engine skips the animation; the animation only adds the entry. */
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
@@ -2413,11 +2419,11 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 /* The X turns in once the surface is already on screen (turning during the slide could not be seen) and turns away on close
    (owner 2026-12-11). A transition, not an animation: Safari does not always restart an animation on reopening, and a
    transition also reverses cleanly when someone taps in the middle of it. */
-.ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: rotate(-180deg) scale(0.6); transition: transform 240ms ease-in; }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { transform: none; transition: transform 460ms cubic-bezier(0.34, 1.4, 0.5, 1) 140ms; }
+.ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: rotate(-180deg) scale(0.6); transition: transform 240ms var(--ease-ccr); }
+.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { transform: none; transition: transform 460ms var(--ease-ccr) 140ms; }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
-  animation: ccrMenuCae 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: ccrMenuCae 280ms var(--ease-ccr) both;
   animation-delay: calc(120ms + var(--ccr-menu-i, 10) * 20ms);
 }
 .ccr-menu-cuerpo nav > :nth-child(1) { --ccr-menu-i: 0; } .ccr-menu-cuerpo nav > :nth-child(2) { --ccr-menu-i: 1; }
@@ -2432,12 +2438,12 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 .ccr-menu-fondo {
   opacity: 0;
   visibility: hidden;
-  transition: opacity 220ms ease-in, visibility 0s linear 220ms;
+  transition: opacity 220ms var(--ease-ccr), visibility 0s linear 220ms;
 }
 .ccr-menu-fondo.ccr-menu-fondo-abierto {
   opacity: 1;
   visibility: visible;
-  transition: opacity 280ms ease-out, visibility 0s;
+  transition: opacity 280ms var(--ease-ccr), visibility 0s;
 }
 .ccr-menu-completo .ccr-menu-cuerpo { overscroll-behavior-y: contain; }
 html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-fondo { transition: none !important; }
@@ -2456,7 +2462,7 @@ html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-
 /* Submenú de «Ayuda y soporte» del menú completo: un nivel debajo, sin íconos, alineado con el texto de las filas. */
 .ccr-menu-sub { border-bottom: 1px solid #e5e9ee; padding-bottom: 0.5rem; padding-left: 3.25rem; }
 .ccr-menu-sub-fila { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid #f0f3f6; padding: 13px 0; font-size: 16px; font-weight: 600; color: #3c4a5c; transition: color .2s; }
-.ccr-menu-sub-fila:hover { color: #009FD9; }
+@media (hover: hover) and (pointer: fine) { .ccr-menu-sub-fila:hover { color: #009FD9; } }
 .ccr-menu-completo .ccr-menu-fila[aria-expanded="true"] { border-bottom-color: transparent; }
 
 /* Las opciones del submenú también llevan su flecha, más chica y gris. */
@@ -2475,7 +2481,7 @@ html.ccr-menu-sin-cierre .ccr-menu-completo, html.ccr-menu-sin-cierre .ccr-menu-
 .ccr-guia-video::-webkit-media-controls-overlay-play-button { display: none !important; -webkit-appearance: none; opacity: 0 !important; }
 
 /* El servicio de ejemplo del buscador de la portada entra subiendo y fundiéndose. */
-.ccr-rodillo-gira { animation: ccr-rodillo-gira 0.7s cubic-bezier(0.65, 0, 0.35, 1) both; }
+.ccr-rodillo-gira { animation: ccr-rodillo-gira 0.7s var(--ease-ccr) both; }
 @keyframes ccr-rodillo-gira { from { transform: translateY(0); } to { transform: translateY(-1.5em); } }
 @media (prefers-reduced-motion: reduce) { .ccr-rodillo-gira { animation: none; transform: translateY(-1.5em); } }
 
@@ -2679,9 +2685,9 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
      written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
      height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
   html:has([data-sheet-start="full"]) [data-quick-nav-floating] { --ccr-card-p: 1; }
-  .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); transition: min-height .42s cubic-bezier(.22,1,.36,1); }
-  .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s cubic-bezier(.22,1,.36,1); }
-  .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s cubic-bezier(.22,1,.36,1); }
+  .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); transition: min-height .42s var(--ease-ccr); }
+  .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s var(--ease-ccr); }
+  .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s var(--ease-ccr); }
   [data-sheet-dragging] .ccr-floating-card,
   [data-sheet-dragging] .ccr-floating-card .ccr-card-icon-list,
   [data-sheet-dragging] .ccr-floating-card .ccr-card-icon-map { transition: none; }
@@ -2730,12 +2736,12 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 }
 
 /* Tap feedback (tap-feedback.tsx): the link answers at once while the next screen loads. */
-[data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms ease-out, opacity 80ms ease-out; }
+[data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms var(--ease-ccr), opacity 80ms var(--ease-ccr); }
 .ccr-tap-bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 3px; z-index: 10090; pointer-events: none;
   background: linear-gradient(90deg, transparent, #009FD9, transparent) 0 0 / 45% 100% no-repeat;
   /* Only when the change takes a while (owner 2026-12-11: «hace creer que el app es lenta»): a screen that arrives within
      350 ms never shows the bar, like YouTube or GitHub; the tapped link already answered at once. */
-  opacity: 0; animation: ccrTapBar 900ms linear infinite, ccrTapBarIn 150ms ease-out 350ms forwards; }
+  opacity: 0; animation: ccrTapBar 900ms linear infinite, ccrTapBarIn 150ms var(--ease-ccr) 350ms forwards; }
 @keyframes ccrTapBarIn { to { opacity: 1; } }
 @keyframes ccrTapBar { from { background-position: -80% 0; } to { background-position: 180% 0; } }
 
@@ -2781,13 +2787,13 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 @keyframes ccr-sheet-dim-out { to { background-color: transparent; } }
 @keyframes ccr-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes ccr-sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
-.ccr-sheet-dim { animation: ccr-sheet-dim-in .3s ease backwards; }
-.ccr-sheet-dim[data-sheet-closing], [data-sheet-closing] .ccr-sheet-dim { animation: ccr-sheet-dim-out .24s ease forwards; }
+.ccr-sheet-dim { animation: ccr-sheet-dim-in .3s var(--ease-ccr) backwards; }
+.ccr-sheet-dim[data-sheet-closing], [data-sheet-closing] .ccr-sheet-dim { animation: ccr-sheet-dim-out .24s var(--ease-ccr) forwards; }
 [data-sheet-closing] { pointer-events: none; }
 @media (max-width: 1023px) {
   /* Movimiento fase 2 (2026-12-16): sube en 400 ms con la curva de las hojas de iOS. */
-  .ccr-sheet-panel { animation: ccr-sheet-up .4s cubic-bezier(.32, .72, 0, 1) backwards; }
-  [data-sheet-closing] .ccr-sheet-panel { animation: ccr-sheet-down .24s cubic-bezier(.4, 0, 1, 1) forwards; }
+  .ccr-sheet-panel { animation: ccr-sheet-up .4s var(--ease-ccr) backwards; }
+  [data-sheet-closing] .ccr-sheet-panel { animation: ccr-sheet-down .24s var(--ease-ccr) forwards; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ccr-sheet-dim, .ccr-sheet-panel { animation: none !important; }
@@ -2807,9 +2813,9 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
    joins that line and the button keeps only its icon and number, so everything fits in one row. */
 [data-results-count-row] [data-chip="filters"] { height: 36px; padding-inline: 12px; gap: 6px; font-size: 13.5px; box-shadow: none; }
 [data-results-count-row]:has([data-count-clear]) [data-filters-label] { display: none; }
-[data-chip="filters"] { transition: background-color .15s ease, border-color .15s ease, transform .1s ease; }
+[data-chip="filters"] { transition: background-color .15s var(--ease-ccr), border-color .15s var(--ease-ccr), transform .1s var(--ease-ccr); }
 [data-chip="filters"]:active { transform: scale(.95); background-color: #EBF5FB; border-color: #009FD9; }
-@media (hover: hover) { [data-chip="filters"]:hover { background-color: #f4f9fc; border-color: #009FD9; color: #00688f; } }
+@media (hover: hover) and (pointer: fine) { [data-chip="filters"]:hover { background-color: #f4f9fc; border-color: #009FD9; color: #00688f; } }
 
 /* «Limpiar» and the X of the filters sheet (owner 2026-12-10, like Yelp): floating round buttons with a soft shadow. */
 @media (max-width: 1023px) {
@@ -2846,18 +2852,14 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 /* Navidad: nieve (modelo SG). Solo transform y opacity; un copo de cristal dibujado una vez por tamaño.
    2026-12-16: solo dentro de la foto del hero, entre la foto (z 0) y el buscador y los textos (z 10): nunca cae sobre
    tarjetas, textos ni el campo de búsqueda. --alto = alto del hero (lo pone nieve-navidena.tsx). */
-.nieve-navidena{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict;opacity:1;transition:opacity 1.4s ease-out;animation:nieve-entra .5s ease-out}
+.nieve-navidena{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict;opacity:1;transition:opacity 1.4s var(--ease-ccr);animation:nieve-entra .5s var(--ease-ccr)}
 @keyframes nieve-entra{from{opacity:0}}
 .nieve-navidena[data-saliendo]{opacity:0}
 .nieve-copo{position:absolute;left:0;top:0;width:var(--t);height:var(--t);margin:calc(var(--t)/-2) 0 0 calc(var(--t)/-2);will-change:transform,opacity;animation:nieve-caer linear both;animation-duration:var(--dur);animation-delay:var(--ret);animation-iteration-count:var(--n);opacity:0}
 .nieve-copo>i{display:block;width:100%;height:100%;background-size:100% 100%;animation:nieve-deriva ease-in-out infinite alternate;animation-duration:var(--dd2)}
 @keyframes nieve-caer{0%{transform:translate3d(var(--x),-24px,0);opacity:0}6%{opacity:var(--a)}78%{opacity:var(--a)}100%{transform:translate3d(var(--x),calc(var(--alto,100dvh) + 24px),0);opacity:0}}
 @keyframes nieve-deriva{from{transform:translate3d(calc(var(--dd)*-1),0,0) rotate(var(--r0)) scale(var(--s))}to{transform:translate3d(var(--dd),0,0) rotate(var(--r1)) scale(var(--s))}}
-@media(prefers-reduced-motion:reduce){
- .nieve-navidena{transition:opacity 1.4s ease-out!important}
- .nieve-navidena .nieve-copo{animation-name:nieve-caer!important;animation-duration:var(--dur)!important;animation-delay:var(--ret)!important;animation-iteration-count:var(--n)!important;animation-timing-function:linear!important;animation-fill-mode:both!important}
- .nieve-navidena .nieve-copo>i{animation-name:nieve-deriva!important;animation-duration:var(--dd2)!important;animation-timing-function:ease-in-out!important;animation-iteration-count:infinite!important;animation-direction:alternate!important}
-}
+/* Con «reducir movimiento» la nieve no se muestra (ver el final del archivo). */
 
 :root {
   /* Sombras en capas, muy suaves (2026-12-16): tres capas de poca opacidad en vez de una oscura.
@@ -2880,30 +2882,46 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 
 /* Respuesta al tocar: filas y mosaicos se hunden un poco (scale, no transform: no pisa
    otros transform ni la regla de la app que anula transform en :active). */
+/* Nunca se anima box-shadow (reglas 2026-12-16): con ratón la pieza solo sube 1 px; los mosaicos con foto llevan
+   overflow-hidden y recortarían una capa de sombra exterior. Tiempos asimétricos: hundirse rápido (120 ms), volver
+   más despacio (200 ms). */
 .ccr-toque {
-  transition-property: color, background-color, border-color, box-shadow, scale, translate;
-  transition-duration: 120ms, 150ms, 150ms, 200ms, 120ms, 200ms;
-  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  transition-property: color, background-color, border-color, scale, translate;
+  transition-duration: 150ms, 150ms, 150ms, 200ms, 200ms;
+  transition-timing-function: var(--ease-ccr);
 }
-.ccr-toque:active { scale: 0.97; }
+.ccr-toque:active { scale: 0.97; transition-duration: 150ms, 150ms, 150ms, 120ms, 120ms; }
 @media (hover: hover) and (pointer: fine) {
-  .ccr-toque:hover { translate: 0 -1px; box-shadow: var(--ccr-sombra-alzada); }
+  .ccr-toque:hover { translate: 0 -1px; }
   .ccr-toque:active { translate: 0 0; }
 }
 /* Tarjetas de resultado: solo en computadora, donde son tarjetas con borde (en el teléfono son
    filas a todo lo ancho). Se hunden apenas, y no cuando se toca un botón suyo (guardar, flechas). */
 @media (min-width: 1024px) {
   .ccr-toque-tarjeta {
-    transition-property: border-color, box-shadow, scale;
-    transition-duration: 150ms, 200ms, 120ms;
-    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transition-property: border-color, scale;
+    transition-duration: 150ms, 200ms;
+    transition-timing-function: var(--ease-ccr);
   }
+  .ccr-toque-tarjeta:active { transition-duration: 150ms, 120ms; }
   .ccr-toque-tarjeta:active:not(:has(button:active, [role="button"]:active, [data-result-square-photo]:active, [role="dialog"])) { scale: 0.985; }
 }
 /* Al pasar el ratón solo la sombra, sin levantar: un `translate` haría de la tarjeta el marco de
-   la hoja «Guardar en una lista» (position: fixed, vive dentro de la tarjeta) y la descolocaría. */
+   la hoja «Guardar en una lista» (position: fixed, vive dentro de la tarjeta) y la descolocaría.
+   La sombra alzada es una capa `::after` (la tarjeta ya es `relative`) que solo cambia de opacidad: nunca se anima
+   box-shadow. Solo dibuja la sombra exterior, así que no tapa nada de adentro. */
 @media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
-  .ccr-toque-tarjeta:hover { box-shadow: var(--ccr-sombra-alzada); }
+  .ccr-toque-tarjeta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--ccr-sombra-alzada);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease-ccr);
+  }
+  .ccr-toque-tarjeta:hover::after { opacity: 1; }
 }
 
 /* Aparecer al bajar, SOLO debajo de la primera pantalla y solo donde el navegador lo sabe
@@ -2930,7 +2948,9 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ccr-toque, .ccr-toque-tarjeta { transition: none; scale: none !important; translate: none !important; }
+  /* Quieto, pero el color de hover/activo sigue cambiando (respuesta de estado) y la sombra aparece sin fundido. */
+  .ccr-toque, .ccr-toque-tarjeta { transition-property: color, background-color, border-color; scale: none !important; translate: none !important; }
+  .ccr-toque-tarjeta::after { transition: none !important; }
   .ccr-revelar { animation: none !important; }
   img[data-ccr-fundido] { transition: none !important; }
 }
@@ -2947,7 +2967,7 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 200ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: var(--ease-ccr);
 }
 /* El disparador de React (un <span> de 1 px) no se ve ni se anima. */
 .ccr-vt-pulso { position: fixed; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -2962,12 +2982,12 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 ::view-transition-group(ccr-foto),
 ::view-transition-group(ccr-avatar) {
   animation-duration: 340ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: var(--ease-ccr);
 }
 ::view-transition-group(ccr-fila) {
   /* Pantallas de trabajo de Pro: 250 ms como máximo. */
   animation-duration: 240ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-timing-function: var(--ease-ccr);
 }
 ::view-transition-old(ccr-foto), ::view-transition-new(ccr-foto),
 ::view-transition-old(ccr-avatar), ::view-transition-new(ccr-avatar),
@@ -2994,8 +3014,8 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 @keyframes ccr-hoja-subir { from { transform: translateY(100%); } }
 @keyframes ccr-hoja-velo { from { opacity: 0; } }
 @media (max-width: 639px) {
-  .ccr-hoja { border-top-left-radius: 24px; border-top-right-radius: 24px; animation: ccr-hoja-subir .4s cubic-bezier(.32, .72, 0, 1) backwards; }
-  .ccr-hoja-velo { animation: ccr-hoja-velo .3s ease backwards; }
+  .ccr-hoja { border-top-left-radius: 24px; border-top-right-radius: 24px; animation: ccr-hoja-subir .4s var(--ease-ccr) backwards; }
+  .ccr-hoja-velo { animation: ccr-hoja-velo .3s var(--ease-ccr) backwards; }
 }
 .ccr-sheet-panel[data-hoja-arrastrada], [data-sheet-closing] .ccr-sheet-panel[data-hoja-arrastrada] { animation: none !important; }
 /* El agarre: una franja angosta arriba al centro (no tapa la X ni la flecha) con la barrita. */
@@ -3020,23 +3040,10 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
   pointer-events: none;
 }
 
-/* Vidrio esmerilado SOLO en la cabecera pegada chica (SpyTabs del perfil, cabecera de sección de Mi panel en el
-   teléfono). El desenfoque va en un `::before`: un backdrop-filter en la cabecera misma la volvería el marco de los
-   `position: fixed` de adentro (menús de acciones de Pro). Sin soporte: blanco sólido. */
+/* Cabecera pegada chica (SpyTabs del perfil, cabecera de sección de Mi panel en el teléfono): BLANCO SÓLIDO. Antes era
+   vidrio esmerilado con backdrop-filter; las reglas de diseño (2026-12-16) lo prohíben por fluidez en el iPhone. La
+   clase se queda para no tocar a quien la usa. */
 .ccr-vidrio { background-color: #fff; }
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .ccr-vidrio { background-color: transparent; isolation: isolate; }
-  .ccr-vidrio::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background: rgb(255 255 255 / 0.82);
-    -webkit-backdrop-filter: saturate(180%) blur(16px);
-    backdrop-filter: saturate(180%) blur(16px);
-  }
-}
 
 /* ── Reglas de diseño (docs/diseno/reglas.md, 2026-12-16) ──
    Área de toque de 44 px en botones chicos (Button sm/icon, cabeceras, la X de las ventanas) sin cambiar su tamaño:
@@ -3059,6 +3066,51 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 /* Menos movimiento: lo que aún se movía sin guarda. La barra de carga queda fija (aparece igual a los 350 ms) y el
    enlace tocado solo se atenúa, sin encogerse. */
 @media (prefers-reduced-motion: reduce) {
-  .ccr-tap-bar { animation: ccrTapBarIn 150ms ease-out 350ms forwards; background-position: 50% 0; }
+  .ccr-tap-bar { animation: ccrTapBarIn 150ms var(--ease-ccr) 350ms forwards; background-position: 50% 0; }
   [data-ccr-tapped] { transform: none; }
 }
+
+/* ── Reglas de diseño, higiene global (docs/diseno/reglas.md, 2026-12-16) ───────────────────────────────────────── */
+
+/* B10 · La cabecera gana su sombra después de 8 px de desplazamiento. La sombra es una capa propia, fija, debajo de la
+   cabecera; solo cambia su opacidad (nunca se anima box-shadow; el elemento mismo sigue sin box-shadow, ver
+   tests/e2e/sombras-al-desplazar.spec.ts). `data-ccr-cabecera-sombra` en <body> lo pone SombrasAlDesplazar
+   (src/components/util/sombras-al-desplazar.tsx, montado en el layout) con sus mismos oyentes pasivos. Si debajo de la barra principal hay otra barra
+   pegada (pestañas del perfil, filtros, cabecera de sección), la sombra va solo en la de abajo, nunca entre las dos. */
+.ccr-cabecera-pegada::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 1px);
+  height: 10px;
+  pointer-events: none;
+  background: linear-gradient(to bottom, rgb(22 37 67 / 0.07), rgb(22 37 67 / 0));
+  opacity: 0;
+  transition: opacity 200ms var(--ease-ccr);
+}
+body[data-ccr-cabecera-sombra] .ccr-cabecera-pegada::after { opacity: 1; }
+html:has([data-spy-tabs]) .ccr-app-header.ccr-cabecera-pegada::after { display: none; }
+/* Las otras barras pegadas solo existen en el teléfono (lg:hidden). */
+@media (max-width: 1023px) {
+  html:has(.ccr-cabecera-pegada:not(.ccr-app-header):not(.hidden), .ccr-marketplace-sticky) .ccr-app-header.ccr-cabecera-pegada::after { display: none; }
+}
+
+/* Marca en la selección de texto, el cursor de escritura y los subrayados. */
+@layer base {
+  ::selection { background-color: #cdeefb; color: #162543; }
+  input, textarea, [contenteditable="true"] { caret-color: #009FD9; }
+  a, .underline { text-underline-offset: 0.2em; text-decoration-thickness: from-font; }
+}
+
+/* Menos movimiento: todo queda quieto, pero los cambios de estado (color, borde, aparecer) se siguen viendo. Sin un
+   corte global de 0.01 ms: cada animación lleva su propia guarda. */
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .ccr-cabecera-pegada::after { transition: none; }
+  /* La nieve no cae: con «reducir movimiento» no se muestra (nieve-navidena.tsx tampoco la crea). */
+  .nieve-navidena { display: none !important; }
+}
+/* La nieve se detiene mientras la foto del hero no se ve (nieve-navidena.tsx pone el atributo). */
+.nieve-navidena[data-pausada] .nieve-copo,
+.nieve-navidena[data-pausada] .nieve-copo > i { animation-play-state: paused; }

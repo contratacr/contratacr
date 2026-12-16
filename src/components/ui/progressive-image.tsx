@@ -92,7 +92,7 @@ export function ProgressiveImage({
         className={cn("h-full w-full", fit === "cover" ? "object-cover" : "object-contain", className)}
         style={{
           opacity: phase === "waiting" ? 0 : 1,
-          transition: phase === "ssr" ? undefined : "opacity 250ms cubic-bezier(0.22, 1, 0.36, 1)",
+          transition: phase === "ssr" ? undefined : "opacity 250ms cubic-bezier(.23, 1, .32, 1)",
           ...style,
         }}
         {...rest}

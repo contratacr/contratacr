@@ -35,7 +35,7 @@ export function usePildoraDeslizante(contenedor: RefObject<HTMLElement | null>, 
           { transform: `translate(${dx}px, ${dy}px)`, width: `${a.width}px`, height: `${a.height}px` },
           { transform: "translate(0px, 0px)", width: `${b.width}px`, height: `${b.height}px` },
         ],
-        { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)", ...(parte ? {} : { pseudoElement: "::before" }) },
+        { duration: 180, easing: "cubic-bezier(.23, 1, .32, 1)", ...(parte ? {} : { pseudoElement: "::before" }) },
       );
     } catch {}
   }, [contenedor, clave, parte]);

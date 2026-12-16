@@ -233,7 +233,7 @@ export function Modal({
       )}
     >
       {/* Dimmed backdrop — click to close */}
-      <div className={cn("absolute inset-0 bg-black/50 backdrop-blur-sm", hojaMovil && "ccr-hoja-velo")} onClick={onClose} />
+      <div className={cn("absolute inset-0 bg-black/55", hojaMovil && "ccr-hoja-velo")} onClick={onClose} />
 
       {/* Dialog: full-width bottom-sheet on mobile, centered card on desktop. */}
       <div
