@@ -7,7 +7,9 @@ const escape=(value:unknown)=>String(value??'').replace(/[&<>"']/g,char=>({'&':'
 // Whitelist only the approved shared logo tree; no user markup is rendered.
 function logo(node:ReactNode):string{
  if(node==null||typeof node==='boolean')return '';if(Array.isArray(node))return node.map(logo).join('');if(!isValidElement(node))return escape(node);
- const props=node.props as Record<string,unknown>;if(typeof node.type==='function')return logo((node.type as (props:Record<string,unknown>)=>ReactNode)(props));if(node.type!=='div'&&node.type!=='img')throw Error('Unsupported approved logo shape');
+ const props=node.props as Record<string,unknown>;if(typeof node.type==='function')return logo((node.type as (props:Record<string,unknown>)=>ReactNode)(props));// The brand mark wraps its image in a span with a seasonal decorative svg (2026-12-15): keep the image, drop the svg.
+ if(node.type==='svg')return '';if(node.type==='span')return logo(props.children as ReactNode);
+ if(node.type!=='div'&&node.type!=='img')throw Error('Unsupported approved logo shape');
  const attrs=['src','alt','width','height','aria-hidden'].filter(key=>props[key]!==undefined).map(key=>` ${key}="${escape(props[key])}"`).join('');return node.type==='img'?`<img${attrs}>`:`<div class="brand"${attrs}>${logo(props.children as ReactNode)}</div>`;
 }
 export function paymentReceiptPrintHtml(receipt:PaymentReceipt,nonce:string,preview=false){

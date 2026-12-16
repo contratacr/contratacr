@@ -14,6 +14,8 @@ function logoMarkup(node:ReactNode):string{
  if(!isValidElement(node))return escapePrint(node);
  const props=node.props as Record<string,unknown>;
  if(typeof node.type==='function')return logoMarkup((node.type as (props:Record<string,unknown>)=>ReactNode)(props));
+ // The brand mark wraps its image in a span with a seasonal decorative svg (2026-12-15): keep the image, drop the svg.
+ if(node.type==='svg')return '';if(node.type==='span')return logoMarkup(props.children as ReactNode);
  if(node.type!=='div'&&node.type!=='img')throw Error('Unsupported approved logo shape');
  const attributes=['src','alt','width','height','aria-hidden'].filter(key=>props[key]!==undefined).map(key=>` ${key}="${escapePrint(props[key])}"`).join('');
  return node.type==='img'?`<img${attributes}>`:`<div class="brand"${attributes}>${logoMarkup(props.children as ReactNode)}</div>`;

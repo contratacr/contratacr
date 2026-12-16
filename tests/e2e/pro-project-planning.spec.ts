@@ -134,7 +134,7 @@ for(const language of ['es','en'] as const)test(`Project planning UI: create pro
   await hub.locator('[data-project-create-open]').click();
   const dialog=page.getByRole('dialog',{name:en?'Create project':'Crear proyecto'});await expect(dialog).toBeVisible();
   await dialog.locator('[data-project-create-submit]').click();await expect(dialog.locator('[data-project-create-error]')).toContainText(en?'Choose a customer.':'Seleccione un cliente.');
-  await page.getByLabel(en?'Search saved customers':'Buscar clientes guardados',{exact:true}).fill('Cliente privado sin cuenta');
+  // PagedSelect shows its search only above 7 customers (2026-12-14): pick the customer directly.
   await dialog.getByRole('combobox',{name:en?'Customer':'Cliente',exact:true}).selectOption(f.clientId);
   const name=en?'Terrace remodel':'Remodelación de terraza';
   await dialog.getByLabel(en?'Project or service name':'Nombre del proyecto o servicio',{exact:true}).fill(name);

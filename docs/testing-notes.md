@@ -2466,3 +2466,8 @@ Seguimiento del trabajo (enlace público):
 - [ ] Cuenta con Pro sin perfil público en el directorio: Mi panel ya no se queda en el esqueleto; tras unos segundos abre las secciones de «Administrar mi negocio». Una cuenta profesional SIN Pro y sin ficha sigue yendo a terminar el registro.
 - [ ] Profesional recién creado cuya ficha tarda en llegar: Mi panel reintenta y abre la sección pedida (p. ej. Empleos) cuando llega la ficha.
 - Interno: auditoría de almacenamiento con las transiciones de página revisadas (clave de un solo uso «ccr:vt» en sessionStorage); las pruebas de field-flow corren en el CI de Pro.
+
+## 2026-12-16 · Pro Local Regression (lote 4)
+- [ ] Impresiones de Pro (factura, contrato, orden de compra, estado de cuenta, recibo de pago, selecciones, cotización): vuelven a abrir. Desde el gorro navideño del logo daban error 503; ahora salen con el logo normal (sin gorro).
+- [ ] Transiciones de página: al cambiar de pantalla rápido o volver atrás no aparece ningún error en la consola («Transition was aborted…»).
+- Interno: specs de Pro al día con buscadores que solo salen con más de 7 clientes, la pestaña pro_estimates y el menú de secciones plegado del proyecto en el teléfono.

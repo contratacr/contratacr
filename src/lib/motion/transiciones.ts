@@ -15,7 +15,7 @@ import { flushSync } from "react-dom";
 export { TIPO_NAVEGAR, TIPOS_NAVEGAR, CLAVE_VT_SESION } from "./tipos-de-transicion";
 const ORIGEN = "data-ccr-vt-origen";
 
-type DocumentoConVT = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void> } };
+type DocumentoConVT = Document & { startViewTransition?: (update: () => void) => { finished: Promise<void>; ready?: Promise<void> } };
 
 export function movimientoReducido(): boolean {
   return typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -60,7 +60,9 @@ export function conTransicion(clave: string, origen: HTMLElement | null, actuali
       if (origen) { origen.style.viewTransitionName = ""; origen.removeAttribute(ORIGEN); }
       flushSync(actualizar);
     });
-    transicion.finished.finally(limpiarTransicion);
+    // An aborted or skipped transition rejects its promises: handle them, or the page reports an unhandled rejection.
+    transicion.finished.then(limpiarTransicion, limpiarTransicion);
+    transicion.ready?.catch(() => {});
   } catch {
     limpiarTransicion();
     actualizar();
