@@ -2376,7 +2376,7 @@ Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
 - [ ] Íconos de tienda con gorro (solo preparados, NO publicados): `marca/navidad/AppIcon-navidad-1024.png` (App Store) y `marca/navidad/play-store-icon-navidad-512.png` (Google Play), gorro quieto sobre la R. Salir a tienda requiere una versión nueva con OK de Isaac y registro en `docs/mobile-release-history.md`; después del 6 de enero habría que volver al ícono normal con otra versión.
 - [ ] Pantalla de carga de la app móvil: en temporada el logo de la carga inicial web (prepaint) lleva el mismo gorro sobre la R del símbolo. El splash nativo (imagen) con gorro está preparado, sin publicar, en `marca/navidad/splash/` (iOS 2732 y 26 imágenes Android); requiere versión nueva de tienda con OK de Isaac.
 
-- Navidad (1 dic–6 ene): gorro sobre el símbolo y guirnalda de 20 luces sobre «ContrataCR» en cabecera, menú, footer, móvil y pantalla de carga de la app (prepaint). Luces titilan alternadas; con reducir movimiento quedan quietas. Fuera de temporada no se ve nada. Verificar que no cambie el wordmark ni su separación.
+- Navidad (1 dic–6 ene): gorro sobre el símbolo (sin luces ni destellos; solo el gorro) en cabecera, menú, footer, móvil y pantalla de carga de la app (prepaint). Fuera de temporada no se ve nada. Verificar que no cambie el wordmark ni su separación.
 
 ## 2026-12-15 · Portada (directorio): solo foto y buscador; palabra con efecto de rodillo
 - [ ] La portada ya no muestra el título «Lo que necesita, cerca de usted»: solo la foto y el buscador, centrado verticalmente en teléfono, tableta y computadora. El título sigue como H1 oculto (lector de pantalla y buscadores).

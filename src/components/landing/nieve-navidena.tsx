@@ -5,7 +5,7 @@ const DURACION_MS = 10000;
 const DESVANECE_MS = 2500;
 const COPOS = 80;
 
-/** Copo de nieve de seis puntas con ramas, dibujado una sola vez en un lienzo pequeño (variante 0-2). */
+/** Copo de nieve de seis puntas con ramas en ángulo cerrado (no se cruzan con los brazos vecinos), dibujado una sola vez (variante 0-2). */
 function crearCopo(variante: number): HTMLCanvasElement {
   const T = 96;
   const c = document.createElement("canvas");
@@ -13,28 +13,29 @@ function crearCopo(variante: number): HTMLCanvasElement {
   const g = c.getContext("2d");
   if (!g) return c;
   g.translate(T / 2, T / 2);
-  g.lineCap = "round";
-  const largo = T / 2 - 6;
+  g.lineCap = "round"; g.lineJoin = "round";
+  const largo = T / 2 - 7;
+  // [posición sobre el brazo (0-1), largo de la rama respecto al brazo]
+  const ramas: Array<[number, number]> = variante === 0 ? [[0.38, 0.2], [0.64, 0.19]] : variante === 1 ? [[0.32, 0.13], [0.5, 0.17], [0.7, 0.15]] : [[0.46, 0.25], [0.8, 0.14]];
+  const s60 = Math.sin(Math.PI * 0.24), c60 = Math.cos(Math.PI * 0.24);
   const dibujar = (ancho: number, color: string) => {
     g.strokeStyle = color; g.lineWidth = ancho;
     for (let i = 0; i < 6; i++) {
       g.save(); g.rotate((Math.PI / 3) * i);
       g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -largo);
-      const ramas = variante === 1 ? [0.38, 0.62, 0.82] : variante === 2 ? [0.5, 0.75] : [0.45, 0.7];
-      for (const f of ramas) {
-        const y = -largo * f; const l = largo * (variante === 2 ? 0.34 : 0.28) * (1.15 - f * 0.5);
-        g.moveTo(0, y); g.lineTo(-l * 0.8, y - l * 0.8);
-        g.moveTo(0, y); g.lineTo(l * 0.8, y - l * 0.8);
+      for (const [f, lf] of ramas) {
+        const y = -largo * f; const l = largo * lf;
+        g.moveTo(0, y); g.lineTo(-l * s60, y - l * c60);
+        g.moveTo(0, y); g.lineTo(l * s60, y - l * c60);
       }
       g.stroke(); g.restore();
     }
   };
-  // Trazo grueso y blanco sólido (se lee bien a tamaño chico); una sombra azul fina lo separa de los fondos claros.
-  g.shadowColor = "rgba(40,100,170,0.55)"; g.shadowBlur = 4;
-  dibujar(8.5, "rgba(255,255,255,1)");
-  g.shadowBlur = 0;
-  dibujar(8.5, "rgba(255,255,255,1)");
-  g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+  // Borde azul acero + relleno blanco: se ve sobre fotos oscuras y también sobre las secciones blancas.
+  dibujar(7.6, "rgba(96,140,190,0.95)");
+  g.beginPath(); g.arc(0, 0, 5.2, 0, Math.PI * 2); g.fillStyle = "rgba(96,140,190,0.95)"; g.fill();
+  dibujar(4, "#fff");
+  g.beginPath(); g.arc(0, 0, 3.4, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
   return c;
 }
 
