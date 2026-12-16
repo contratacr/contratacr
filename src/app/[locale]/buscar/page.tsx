@@ -174,6 +174,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // safeGetUser never throws on a stale session (would otherwise crash this
   // public page for returning users with an expired token).
   const viewerPromise = createClient().then((supabaseViewer) => safeGetUser(supabaseViewer));
+  // The blocked-profiles lookup only needs the viewer, so it runs while the search resolves (it used to wait for it).
+  // The no-op catch only avoids an unhandled rejection if the search throws first; the await below still surfaces errors.
+  const bloqueadosPromise = viewerPromise.then((v) => perfilesBloqueadosPor(v?.id));
+  bloqueadosPromise.catch(() => undefined);
 
   // "Buscar en esta area" filters to the map's visible viewport (ADDS to the active
   // filters; the map sends N/S/E/W when the user searches the moved area).
@@ -196,7 +200,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const viewerProfileId = viewer?.id;
 
   // Lo de un usuario bloqueado no se muestra (6-oct-2026, regla 1.2 de Apple).
-  const bloqueadosPorMi = await perfilesBloqueadosPor(viewerProfileId);
+  const bloqueadosPorMi = await bloqueadosPromise;
   const orderedResults = bloqueadosPorMi.size ? allResults.filter((pro) => !bloqueadosPorMi.has(String(pro.profileId ?? ""))) : allResults;
 
   const videoMode = videoOnly;
