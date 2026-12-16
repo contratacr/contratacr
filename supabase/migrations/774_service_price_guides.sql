@@ -43,16 +43,21 @@ alter table public.service_price_observations enable row level security;
 revoke all on public.service_price_observations from anon, authenticated;
 
 -- Vista pública agregada. Corre con los permisos de su dueño (sin security_invoker) A PROPÓSITO: expone solo agregados.
--- Mercado: últimos 365 días; cada observación aporta su valor típico (o el punto medio) y su sample_size.
+-- Mercado: últimos 365 días, la observación más reciente por fuente y variante, con su valor típico (o el punto medio)
+-- y su sample_size.
 -- Referencia oficial: la observación vigente más reciente de cada variante.
 create or replace view public.service_price_guides as
 with market as (
-  select service, region, unit,
+  -- Solo la observación más reciente de cada (fuente, servicio, variante, región, unidad): una corrida diaria no
+  -- vuelve a sumar los mismos aportantes cada día ni infla el mínimo de 5.
+  select distinct on (source, service, variant, region, unit)
+         service, region, unit,
          coalesce(typical, (low + coalesce(high, low)) / 2) as value,
          coalesce(sample_size, 1) as contributors,
          observed_on, source
   from public.service_price_observations
   where kind = 'market' and observed_on >= current_date - 365
+  order by source, service, variant, region, unit, observed_on desc
 ),
 market_agg as (
   select service, region, unit,
@@ -69,7 +74,7 @@ official as (
   select distinct on (service, variant, region, unit, kind)
          service, region, unit, kind, variant, low, valid_from, evidence_url, observed_on
   from public.service_price_observations
-  where kind <> 'market'
+  where kind <> 'market' and (valid_from is null or valid_from <= current_date)  -- un decreto futuro no se muestra antes de regir
   order by service, variant, region, unit, kind, observed_on desc
 )
 select m.service, m.region, m.unit, 'market'::text as kind, ''::text as variant,
