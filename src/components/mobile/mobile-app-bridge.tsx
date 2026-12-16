@@ -9,6 +9,7 @@ import { esRutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { isNativeAppRuntime, useNativeApp } from "@/hooks/use-native-app";
 import { NATIVE_ONBOARDING_COMPLETED_KEY } from "@/lib/mobile-onboarding";
+import { applyAppStatusBar } from "@/lib/native-status-bar";
 
 // The first history entry of a WebView session is tagged so the hardware back
 // button can tell "return to the previous screen" from "leave the app".
@@ -168,6 +169,8 @@ export function MobileAppBridge() {
     document.body.classList.add("ccr-native-app");
     // Server-side analytics read this to tell app traffic from web traffic.
     syncAnalyticsPlatform();
+    // iPhone: draw the web view under the status bar as early as possible (behind the splash).
+    void applyAppStatusBar();
 
     const firstRunPending = window.localStorage.getItem(NATIVE_ONBOARDING_COMPLETED_KEY) !== "1";
 
@@ -204,7 +207,10 @@ export function MobileAppBridge() {
       window.clearTimeout(maxTimer);
       window.cancelAnimationFrame(firstFrame);
       window.cancelAnimationFrame(secondFrame);
-      void import("@capacitor/splash-screen")
+      // iPhone: the web view goes under the status bar (src/lib/native-status-bar.ts) BEFORE the splash lifts, so the
+      // first screen never shifts down by the inset in view.
+      void applyAppStatusBar()
+        .then(() => import("@capacitor/splash-screen"))
         .then(({ SplashScreen }) => SplashScreen.hide({ fadeOutDuration: 220 }))
         .catch(() => {});
     };
@@ -252,6 +258,21 @@ export function MobileAppBridge() {
       document.body.classList.remove("ccr-native-app");
     };
   }, [esAppNativa]);
+
+  // Sin zoom en la app, como una app nativa: iOS ignora user-scalable=no del viewport, así que se
+  // frena también el gesto de pellizcar. El visor de fotos lo vuelve a permitir mientras está abierto
+  // (cambia el viewport a user-scalable=yes) y aquí se respeta ese permiso.
+  useEffect(() => {
+    if (!isNativeAppRuntime()) return;
+    const frenar = (e: Event) => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+      if (meta && /user-scalable=yes/.test(meta.content)) return;
+      e.preventDefault();
+    };
+    const tipos = ["gesturestart", "gesturechange"] as const;
+    for (const t of tipos) document.addEventListener(t, frenar, { passive: false });
+    return () => { for (const t of tipos) document.removeEventListener(t, frenar); };
+  }, []);
 
   // Every section opens from its top. In the app the scroll container is the
   // fixed <main>, not the window, so the router's own scroll reset never reaches
