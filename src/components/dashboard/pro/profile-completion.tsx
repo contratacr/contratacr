@@ -218,8 +218,8 @@ export function ProfileCompletion({
           </div>
           <span className="mt-4 block h-2 overflow-hidden rounded-full bg-[#edf4f8]">
             <span
-              className="block h-full rounded-full bg-[#009FD9] transition-[width]"
-              style={{ width: `${percent}%` }}
+              className="block h-full w-full rounded-full bg-[#009FD9] transition-transform"
+              style={{ transform: `translateX(${percent - 100}%)` }}
             />
           </span>
         </button>

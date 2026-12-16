@@ -24,7 +24,7 @@ const SelectTrigger = React.forwardRef<
       "transition duration-150 outline-none hover:border-[#8ccfe8] hover:bg-[#fbfdff] focus:outline-none focus-visible:border-[#009FD9] focus-visible:ring-2 focus-visible:ring-[#009FD9]/30 data-[state=open]:border-[#009FD9]",
       "disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
       "data-[placeholder]:text-[#68778d]",
-      "[&>span:first-child]:min-w-0 [&>span:first-child]:truncate",
+      "gap-2 text-left [&>span:first-child]:min-w-0 [&>span:first-child]:break-words [&>span:first-child]:leading-snug",
       className
     )}
     {...props}

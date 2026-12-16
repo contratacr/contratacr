@@ -518,7 +518,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
               <div>
                 <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{t("pasoDe", { n: pasoActual + 1, total })}</p>
                 <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
-                  <div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: `${((pasoActual + 1) / total) * 100}%` }} />
+                  <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${((pasoActual + 1) / total) * 100 - 100}%)` }} />
                 </div>
               </div>
 

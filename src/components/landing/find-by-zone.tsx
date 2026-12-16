@@ -76,7 +76,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* ── Interactive map ── */}
           <div className="relative">
-            <svg viewBox={CR_MAP_VIEWBOX} className="w-full h-auto drop-shadow-[0_18px_40px_rgba(16,39,68,0.12)]" role="group" aria-label={t("mapAria")}>
+            <svg viewBox={CR_MAP_VIEWBOX} className="w-full h-auto drop-shadow-xl" role="group" aria-label={t("mapAria")}>
               {PROVINCES.map((p) => (
                 <path
                   key={p.id}
@@ -122,7 +122,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
           </div>
 
           {/* ── Active-province panel ── */}
-          <div className="rounded-3xl bg-white border border-[#eef2f6] p-7 sm:p-8 shadow-[0_18px_50px_rgba(16,39,68,0.10)]">
+          <div className="rounded-3xl bg-white border border-[#eef2f6] p-7 sm:p-8 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
               <div className="flex items-center gap-2.5">
                 <span className={`${leadIconClass} h-11 w-11`}>

@@ -219,7 +219,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
           <span className="text-[13px] font-semibold text-[#667085]">{en ? `Question ${i + 1} of ${PASOS.length}` : `Pregunta ${i + 1} de ${PASOS.length}`}</span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-[#e8eef4]" role="progressbar" aria-valuemin={1} aria-valuemax={PASOS.length} aria-valuenow={i + 1}>
-          <div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: `${((i + 1) / PASOS.length) * 100}%` }} />
+          <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${((i + 1) / PASOS.length) * 100 - 100}%)` }} />
         </div>
       </div>
       <div className="grid gap-1">

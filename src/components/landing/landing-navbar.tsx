@@ -2014,7 +2014,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", openMenu === "explorar" && "rotate-180")} />
                     </button>
                     {openMenu === "explorar" && (
-                      <div className="absolute left-0 top-full z-50 mt-1.5 w-max min-w-[220px] overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-[0_24px_70px_-22px_rgba(15,23,42,0.45)]">
+                      <div className="absolute left-0 top-full z-50 mt-1.5 w-max min-w-[220px] overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl">
                                                 {/* Buscar profesionales, de primero: es a lo que se
                             entra a este menú. Antes solo se llegaba escribiendo
                             en el buscador de la barra, así que quien no sabía
@@ -2276,7 +2276,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     </button>
                     {openMenu === "recursos" && (
                       <div
-                        className="absolute top-full right-0 mt-1.5 bg-white rounded-2xl shadow-[0_24px_70px_-22px_rgba(15,23,42,0.45)] border border-gray-100 p-3 z-50 min-w-[300px]"
+                        className="absolute top-full right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-gray-100 p-3 z-50 min-w-[300px] motion-reduce:animate-none!"
                         style={{ animation: "tab-cards-in 0.15s ease both" }}
                       >
                         <ul className="space-y-1">

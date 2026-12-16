@@ -101,7 +101,7 @@ Prohibido: `ease-in` en entradas, rebote o elástico en superficies grandes, y r
 ## 9. Qué se anima y qué no
 
 - Solo se animan `transform`/`translate`/`scale`, `opacity`, colores, `box-shadow` y `filter`.
-- Nunca se animan `width`, `height`, `max-height`, `top`/`left`, `padding`, `margin` ni `grid-template-*` en elementos grandes. Excepción: los puntos de carrusel de 6 px.
+- Nunca se animan `width`, `height`, `max-height`, `top`/`left`, `padding`, `margin` ni `grid-template-*` en elementos grandes. Excepciones: los puntos de carrusel de 6 px y el plegado con `grid-template-rows` 0fr/1fr. Las barras de progreso se mueven con `translateX` dentro de su riel.
 - Nunca se usa `transition-all`. Se usa `transition` (la lista por defecto de Tailwind, sin medidas) o una lista explícita.
 - Una entrada empieza en `scale(.93–.97)` y nunca en `scale(0)`. Los menús se abren desde el botón que los abrió (`transform-origin`).
 - No se anima: lo que se ve al abrir la pantalla, las acciones de teclado repetidas, escribir, cambiar de pestaña en Pro ni el contenido que llega por datos.

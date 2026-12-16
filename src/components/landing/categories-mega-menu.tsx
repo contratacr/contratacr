@@ -173,7 +173,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
           className="absolute top-full z-50 pt-2"
           style={box ? { left: box.left, width: box.width } : { left: 0, width: MAX_WIDTH, visibility: "hidden" }}
         >
-          <div className="flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-[0_24px_70px_-22px_rgba(15,23,42,0.45)]">
+          <div className="flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl">
             <div className="flex min-h-0 flex-1">
               <ul className="w-[15.5rem] shrink-0 overflow-y-auto overscroll-contain border-r border-[#eef2f6] bg-[#f7f9fb] p-2" aria-label={en ? "Groups" : "Grupos"}>
                 {groups.map((g, i) => {
@@ -190,7 +190,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
                         onKeyDown={(e) => groupKeys(e, i)}
                         className={cn(
                           "flex min-h-8 w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-[13.5px] font-semibold leading-snug transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40",
-                          on ? "bg-white text-[#007fae] shadow-[0_1px_3px_rgba(15,23,42,0.12)]" : "text-[#162543] hover:bg-white/70",
+                          on ? "bg-white text-[#007fae] shadow-sm" : "text-[#162543] hover:bg-white/70",
                         )}
                       >
                         <span className="min-w-0 flex-1 break-words">{pick(g.label, locale)}</span>

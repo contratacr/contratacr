@@ -10,7 +10,7 @@ import {cn} from '@/lib/utils';
  *    row is the link; it ends with SideSuggest, a full-width outline button.
  * Only the look lives here; each page decides which rows exist (a row without data is never drawn).
  */
-export const SIDE_CARD='rounded-2xl border border-[#e5e9ee] bg-white p-6 shadow-[0_8px_30px_rgba(22,37,67,0.08)]';
+export const SIDE_CARD='rounded-2xl border border-[#e5e9ee] bg-white p-6 shadow-lg';
 export const SIDE_TITLE='min-w-0 text-[19px] font-extrabold leading-tight text-[#162543]';
 export const SIDE_ROW='flex min-h-14 w-full items-center justify-between gap-4 py-3 text-left transition-colors hover:text-[#007fae] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 /** Class for a button that must look like a row (icon first in the DOM, drawn on the right). */

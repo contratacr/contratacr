@@ -467,7 +467,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
               </form>
             </div>
           </div>
-          <div className="overflow-hidden rounded-[28px] border border-[#e5e7eb] bg-white shadow-[0_18px_44px_rgba(15,23,42,0.06)]">
+          <div className="overflow-hidden rounded-[28px] border border-[#e5e7eb] bg-white shadow-xl">
 
             {query.trim() && resultCount === 0 ? (
               <section className="text-center">

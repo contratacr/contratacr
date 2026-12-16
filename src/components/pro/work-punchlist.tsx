@@ -88,7 +88,7 @@ function PunchSession({accountId,workId,onStateChange}:{accountId:string;workId:
  const today=crTodayISO(),items=data.items.filter(i=>filter==='all'||i.status===filter),percent=data.counts.total?Math.round(data.counts.done/data.counts.total*100):0;
  return <section data-work-punchlist className="min-w-0 space-y-4">
   <header className="space-y-2"><div className="flex flex-wrap items-baseline justify-between gap-2"><h3 className="font-bold text-[#162543]">{c.title}</h3><p data-punchlist-counter={`${data.counts.done}/${data.counts.total}`} className="text-sm font-semibold text-[#162543]">{c.counter(data.counts.done,data.counts.total)}</p></div>
-   <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-[#e9eff5]"><span className="block h-full rounded-full bg-[#3aa776] transition-[width]" style={{width:percent+'%'}}/></span>
+   <span aria-hidden="true" className="block h-2 overflow-hidden rounded-full bg-[#e9eff5]"><span className="block h-full w-full rounded-full bg-[#3aa776] transition-transform duration-200" style={{transform:`translateX(${percent-100}%)`}}/></span>
    <p className="text-sm text-[#52627a]">{c.intro}</p>
    <p data-punchlist-share className="flex flex-wrap items-center gap-2 text-sm"><span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${data.showPunchlist?'bg-[#eaf5fb] text-[#006e90]':'bg-[#eef2f6] text-[#52627a]'}`}>{data.showPunchlist?c.shared:c.notShared}</span><button type="button" disabled={dirty||busy} onClick={()=>pushProParams({vistaTrabajo:'client'})} className="min-h-11 font-semibold text-[#008bb5] underline-offset-2 hover:underline disabled:opacity-50">{c.configureShare}</button></p>
   </header>

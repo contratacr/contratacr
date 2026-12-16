@@ -1162,7 +1162,7 @@ function Pasos<T extends PasoCv | PasoCarta>({ pasos, actual, hechos, alElegir, 
         <span className="text-[#162543]">{NOMBRE_PASO[actual][en ? "en" : "es"]}</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-[#eef3f7]" aria-hidden>
-        <div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: `${((indice + 1) / pasos.length) * 100}%` }} />
+        <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${((indice + 1) / pasos.length) * 100 - 100}%)` }} />
       </div>
       {/* En el teléfono los pasos caben en una fila (solo el número; el nombre
           del paso actual va arriba). Antes la fila se deslizaba de lado. */}

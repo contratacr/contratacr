@@ -294,7 +294,7 @@ export function MapResultCarousel({
                 data-map-cover
                 aria-current={item.id === activeId ? "true" : undefined}
                 onClick={() => onOpen(item)}
-                className="w-[calc(100%-32px)] max-w-[440px] shrink-0 cursor-pointer snap-center rounded-2xl bg-white px-3 pb-3 pt-2.5 text-left shadow-[0_6px_20px_rgba(15,23,42,0.16),0_1px_4px_rgba(15,23,42,0.08)]"
+                className="w-[calc(100%-32px)] max-w-[440px] shrink-0 cursor-pointer snap-center rounded-2xl bg-white px-3 pb-3 pt-2.5 text-left shadow-lg"
               >
                 <div className="flex items-start gap-3">
                   <div className="min-w-0 flex-1">

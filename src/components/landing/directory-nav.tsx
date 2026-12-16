@@ -266,7 +266,7 @@ export function DirectoryQuickNav({ className, floating }: { className?: string;
       </ul>
       {/* Floating card (Yelp): a wide white rectangle, 6px corners, ~60px tall over the map and ~42px when the results
           sheet is full — the height follows the sheet through --ccr-card-p (search-results-layout, .ccr-floating-card). */}
-      <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 lg:hidden", floating ? "ccr-floating-card rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-[0_2px_10px_rgba(15,23,42,0.16)]" : "px-3 pb-1.5 pt-2")}>
+      <div data-ccr-menu-row className={cn("order-first flex items-center gap-2 lg:hidden", floating ? "ccr-floating-card rounded-[6px] bg-white py-[3px] pl-1.5 pr-1.5 shadow-md" : "px-3 pb-1.5 pt-2")}>
         {/* Search and map screens (owner 2026-11-26): ← goes back to wherever the person was; straight in, to the home. */}
         {floating ? (
           <button type="button" data-quick-nav-back aria-label={floating.back ?? "Volver"}

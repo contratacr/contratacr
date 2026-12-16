@@ -70,7 +70,7 @@ export function AsistenteCarta({ cv, inicial, en, alTerminar, alSalir }: {
           <button type="button" onClick={alSalir} className="inline-flex min-h-10 items-center gap-1.5 rounded-full px-2 text-[14px] font-semibold text-[#475467] hover:bg-[#f2f4f7]"><X className="h-4 w-4" aria-hidden />{en ? "Exit" : "Salir"}</button>
           <span className="text-[13px] font-semibold text-[#667085]">{en ? `Step ${paso === "puesto" ? 1 : 2} of 2` : `Paso ${paso === "puesto" ? 1 : 2} de 2`}</span>
         </div>
-        <div className="h-1.5 overflow-hidden rounded-full bg-[#e8eef4]"><div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: paso === "puesto" ? "50%" : "100%" }} /></div>
+        <div className="h-1.5 overflow-hidden rounded-full bg-[#e8eef4]"><div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: paso === "puesto" ? "translateX(-50%)" : "none" }} /></div>
       </div>
 
       {paso === "puesto" ? (

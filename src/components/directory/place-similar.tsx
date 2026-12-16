@@ -38,7 +38,7 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
       </span>:logo?<span className="relative grid aspect-[16/10] place-items-center overflow-hidden bg-[#f4f7fa]" data-similar-logo aria-hidden="true">
        {/* eslint-disable-next-line @next/next/no-img-element -- the same stored logo, blurred as its backdrop */}
        <img src={placePhotoSrc(logo,320)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-2xl"/>
-       <span className="relative block h-[82%] w-[72%] rounded-2xl bg-white p-3 shadow-[0_6px_18px_rgba(22,37,67,0.12)] transition duration-500 group-hover:scale-[1.03]">
+       <span className="relative block h-[82%] w-[72%] rounded-2xl bg-white p-3 shadow-lg transition duration-500 group-hover:scale-[1.03]">
         {/* eslint-disable-next-line @next/next/no-img-element -- small stored logo */}
         <img src={placePhotoSrc(logo,320)} alt="" loading="lazy" decoding="async" className="h-full w-full object-contain"/>
        </span>

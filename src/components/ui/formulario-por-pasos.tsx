@@ -17,7 +17,7 @@ export function ProgresoDePasos({ paso, total, en = false }: { paso: number; tot
     <div data-pasos-progreso>
       <p className="text-[13px] font-semibold text-[#68778d]" aria-live="polite">{en ? `Step ${paso} of ${total}` : `Paso ${paso} de ${total}`}</p>
       <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#eef2f6]" aria-hidden>
-        <div className="h-full rounded-full bg-[#009FD9] transition-[width] duration-300" style={{ width: `${(paso / total) * 100}%` }} />
+        <div className="h-full w-full rounded-full bg-[#009FD9] transition-transform duration-300" style={{ transform: `translateX(${(paso / total) * 100 - 100}%)` }} />
       </div>
     </div>
   );

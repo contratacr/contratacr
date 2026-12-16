@@ -168,7 +168,7 @@ function FlechaFila({ lado, visible, label, onClick }: { lado: "izq" | "der"; vi
       tabIndex={visible ? undefined : -1}
       onClick={onClick}
       className={cn(
-        "hidden h-10 w-10 shrink-0 -translate-y-1.5 place-items-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_2px_8px_rgba(15,23,42,0.12)] transition hover:bg-[#f5f8fb] lg:grid",
+        "hidden h-10 w-10 shrink-0 -translate-y-1.5 place-items-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-md transition hover:bg-[#f5f8fb] lg:grid",
         !visible && "pointer-events-none invisible",
       )}
     >

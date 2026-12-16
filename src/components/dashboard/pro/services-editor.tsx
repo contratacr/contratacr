@@ -1080,7 +1080,7 @@ export function ServicesEditor({
                   value={pickerQuery}
                   onChange={(e) => { setPickerQuery(e.target.value); setActivePickerGroupId(null); }}
                   placeholder={t("pickerSearch")}
-                  className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-[15px] text-[#162543] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+                  className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-[15px] text-[#162543] shadow-sm transition placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
                 />
               </div>
             </div>

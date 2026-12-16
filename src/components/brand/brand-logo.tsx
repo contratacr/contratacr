@@ -36,11 +36,15 @@ export function ContrataCRMark({ className, tone = "light" }: { className?: stri
 // `as="span"` lets the same lockup sit inside a heading or other phrasing content.
 export function ContrataCRLogo({ className, tone = "light", as: Root = "div" }: { className?: string; tone?: "light" | "dark"; as?: "div" | "span" }) {
   return (
-    <Root className={cn("flex items-center gap-0 select-none", className)}>
-      <ContrataCRMark tone={tone} />
+    // El símbolo y el nombre son dos <img> hermanos (los mide la prueba del logo y los ajusta la franja de descarga);
+    // el gorro va al final, posicionado sobre el símbolo de 32 px centrado en la fila (misma posición de siempre).
+    <Root className={cn("relative flex items-center gap-0 select-none", className)}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={tone === "dark" ? "/logo-mark-dark.png" : "/logo-mark-transparent.png"} alt="ContrataCR" width={32} height={32} className="h-8 w-8 shrink-0 select-none" />
       {/* Outlined Inter 800: identical before/after fonts load, including cold starts. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={tone === "dark" ? "/brand/wordmark-dark.svg" : "/brand/wordmark-light.svg"} alt="" aria-hidden="true" width={105} height={24} className="h-6 w-[105px] shrink-0" />
+      <GorroNavideno />
     </Root>
   );
 }

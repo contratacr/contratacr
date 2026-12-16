@@ -103,7 +103,7 @@ function DirectionsMenu({ id, name, maps, en, withMap, onClose, optionsAttr, anc
   return createPortal(
     <div ref={menu} role="dialog" aria-label={en ? `Directions to ${name}` : `Cómo llegar a ${name}`} data-card-directions data-directions-menu
       style={{ position: "fixed", top: pos?.top ?? -9999, left: pos?.left ?? -9999, width: pos?.width ?? 240, visibility: pos ? "visible" : "hidden" }}
-      className="z-[10080] rounded-xl border border-[#e3eaf1] bg-white p-1.5 shadow-[0_12px_32px_-12px_rgba(15,23,42,0.35),0_2px_6px_rgba(15,23,42,0.08)]">
+      className="z-[10080] rounded-xl border border-[#e3eaf1] bg-white p-1.5 shadow-xl">
       <p className="px-3 pb-1 pt-1.5 text-[12px] font-semibold text-[#68778d]">{en ? "Open directions in" : "Abrir la ruta en"}</p>
       <div className="flex flex-col" data-place-directions-options={optionsAttr ? "" : undefined}>
         <a data-directions-app="google" href={maps.google} target="_blank" rel="noopener noreferrer" className={row} onClick={onClose}>

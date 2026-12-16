@@ -195,7 +195,7 @@ export function OffersManager({ initialOffers, embedded = false, backHref = "/da
             const imageUrl = offer.image_urls[0];
             const displayStatus = effectiveOfferStatus(offer, crTodayISO());
             return (
-              <article key={offer.id} className="relative overflow-visible rounded-2xl border border-[#e5e7eb] bg-white shadow-[0_2px_8px_rgba(15,23,42,0.06)]">
+              <article key={offer.id} className="relative overflow-visible rounded-2xl border border-[#e5e7eb] bg-white shadow-sm">
                 <button type="button" onClick={() => setOpenId(isOpen ? null : offer.id)} aria-expanded={isOpen} className="relative grid h-28 w-full grid-cols-[52px_minmax(0,1fr)] items-center gap-3 px-4 pr-11 text-left sm:h-24 sm:grid-cols-[56px_minmax(0,1fr)] sm:gap-4 sm:px-5 sm:pr-12">
                   {/* La misma caja que Mis proyectos y Favoritos: antes el icono
                       iba suelto, sin fondo, y la fila no se parecía a las de al

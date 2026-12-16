@@ -2483,3 +2483,8 @@ Seguimiento del trabajo (enlace público):
 - [ ] Ventanas en tableta/computadora: la X sigue en su lugar.
 
 - Solicitudes vs empleos: /publicar-solicitud muestra arriba «Solicitudes es para pedir un servicio» con el botón «Publicar un empleo» (/empleos/publicar). Si el texto suena a vacante («estamos buscando», «se solicita personal», «vacante», «unirse a nuestro equipo», «enviar currículum»…) aparece «Parece una oferta de empleo» con «Publicar como empleo», sin bloquear el envío; una solicitud normal («se requiere un electricista para mi casa») no debe avisar. La lista vacía de /solicitudes explica Solicitudes vs Empleos. Revisar en español e inglés, móvil y computadora, sin texto cortado.
+- [ ] (reglas, lote 2) Listas desplegables (Select): un valor largo se ve completo en varias líneas, sin «…».
+- [ ] Barras de progreso de pasos (solicitar cotización, publicar proyecto, CV, carta, perfil de Pro, lista de pendientes): avanzan suave y llegan al mismo largo que antes.
+- [ ] Logo con gorro navideño: igual que antes en cabecera, menú y pie; en la franja «Descargar la app» de teléfonos de menos de 390 px el símbolo vuelve a ser un poco más chico y el gorro lo acompaña.
+- [ ] Menú «Recursos» de computadora con «reducir movimiento»: abre sin animación.
+- [ ] Sombras: 22 sombras sueltas (menús, ventanas, tarjetas flotantes) pasan a las de la escala; deben verse casi iguales.

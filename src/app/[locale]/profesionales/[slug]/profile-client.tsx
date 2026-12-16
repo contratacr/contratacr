@@ -1567,7 +1567,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                               }
                               return (
                                 <article key={cat} className={directoryOn
-                                  ? "flex flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-[0_8px_24px_rgba(22,37,67,0.08)]"
+                                  ? "flex flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white transition-shadow hover:shadow-lg"
                                   : cn("flex flex-col overflow-hidden rounded-2xl sm:min-h-[280px] border border-[#e5e7eb] bg-white shadow-sm transition-colors hover:border-[#bdd7e5]", unaPagina && "max-lg:min-h-14 max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:py-4 max-lg:shadow-none max-lg:first:pt-0 max-lg:last:pb-0")}>
                                   {serviceImageUrl && (
                                     <ImagePreviewDialog
@@ -1903,7 +1903,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   })()}
                 </SideCards>
               ) : (
-                <div className={directoryOn ? "sticky top-24 rounded-2xl border border-[#e5e9ee] bg-white p-6 shadow-[0_8px_30px_rgba(22,37,67,0.08)]" : "sticky top-20 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm"}>
+                <div className={directoryOn ? "sticky top-24 rounded-2xl border border-[#e5e9ee] bg-white p-6 shadow-lg" : "sticky top-20 rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm"}>
                   {directoryOn && <p className="mb-3 text-[17px] font-extrabold leading-tight text-[#162543]">{t("contactThisProfessional")}</p>}
                   {bloqueContacto(false)}
                 </div>
