@@ -883,7 +883,9 @@ export default function DashboardPage() {
   // 700 ms después el enlace directo ya se había perdido. Ahora esperan a que se resuelva.
   // Private ContrataCR Pro (no public directory profile): after the retries the record is genuinely absent and the
   // account has Pro access, so the panel opens (business sections) instead of waiting forever on the skeleton.
-  const privateProAccount = proEnabled && noProTries >= 4;
+  // Only for the business sections: elsewhere a missing record keeps the old behaviour (wait, then finish the registration).
+  const proSectionRequested = !!rawRequestedTab && rawRequestedTab.startsWith("pro_");
+  const privateProAccount = proEnabled && noProTries >= 4 && proSectionRequested;
   const providerRecordPending = !!user && canOffer(user) && !pro && !proLoadError && !privateProAccount;
   useEffect(() => {
     if (authLoading || loading || !user || isProvider || providerRecordPending || !requestedOfferOnlyTab) return;
@@ -1335,9 +1337,9 @@ export default function DashboardPage() {
       return () => clearTimeout(id);
     }
     // Private ContrataCR Pro (no public directory profile) stays in the panel instead of finishing the registration.
-    if (proEnabled || !proAccessReady) return;
+    if ((proEnabled && proSectionRequested) || !proAccessReady) return;
     router.replace("/registro/profesional");
-  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady]);
+  }, [authLoading, loading, pro, user, router, noProTries, fetchPro, proLoadError, proEnabled, proAccessReady, proSectionRequested]);
 
 
 

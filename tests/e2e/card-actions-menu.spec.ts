@@ -9,7 +9,7 @@ test('card menus stay usable at viewport edges, in clipped cards and after scrol
         createRoot(document.getElementById('harness')).render(<CardActionsMenu label="More actions" actions={Array.from({length:6},(_,i)=>({label:'Action '+(i+1),onClick:()=>{document.body.dataset.selected=String(i+1)}}))}/>);`,
       loader: 'tsx', resolveDir: process.cwd(),
     },
-    bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
+    bundle: true, write: false,loader:{'.css':'empty'}, platform: 'browser', format: 'iife', jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"' }, tsconfig: 'tsconfig.json',
   });
   await page.route('**/card-menu-harness', route => route.fulfill({ contentType: 'text/html', body: `<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><title>Card menu</title>

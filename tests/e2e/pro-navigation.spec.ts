@@ -10,7 +10,7 @@ import {expectNoHorizontalOverflow,proOpenFromHome,proSpaceBack,proGoToSection} 
 import {stabilizeLocalProRuntime} from './pro-local-stable-runtime';
 
 test('Pro paths: preserve Next state, validate dashboard origins, retain history through reload and reject another account',async({page})=>{
- const bundle=await build({stdin:{contents:`import * as nav from './src/lib/pro/navigation';window.proNav=nav;`,resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,format:'iife',platform:'browser'});
+ const bundle=await build({stdin:{contents:`import * as nav from './src/lib/pro/navigation';window.proNav=nav;`,resolveDir:process.cwd(),loader:'ts'},bundle:true,write:false,loader:{'.css':'empty'},format:'iife',platform:'browser'});
  await page.route('**/dashboard/profesional?*',route=>route.fulfill({contentType:'text/html',body:'<main>Navigation harness</main>'}));
  await page.goto('/es/dashboard/profesional?tab=home');await page.addScriptTag({content:bundle.outputFiles[0].text});
  await page.evaluate(()=>{const nav=(window as unknown as ProNavWindow).proNav;history.replaceState({__NA:true,tree:{kept:'next-state'}},'',location.href);nav.setProNavigationAccount('account-a');nav.navigatePro('pro_clients',{q:'Cliente Álvarez'});});

@@ -62,7 +62,7 @@ export function TransicionDePagina() {
     const alMostrar = (e: PageTransitionEvent) => { if (e.persisted) limpiarTransicion(); };
     // Una transición que el navegador aborta (otra navegación, pestaña oculta) rechaza promesas que crea React y no
     // atiende: solo es una animación que no se hizo, no un error de la página. Únicamente ese caso se silencia.
-    const abortada = (r: unknown) => { const x = r as { name?: unknown; message?: unknown } | null; return !!x && x.name === "InvalidStateError" && typeof x.message === "string" && /^Transition was (aborted|skipped)/.test(x.message); };
+    const abortada = (r: unknown) => { const x = r as { message?: unknown } | null; return !!x && typeof x.message === "string" && /^Transition was (aborted|skipped)/.test(x.message); };
     const alRechazo = (e: PromiseRejectionEvent) => { if (abortada(e.reason)) e.preventDefault(); };
     // React también la informa con reportError (evento «error» de window).
     const alError = (e: ErrorEvent) => { if (abortada(e.error)) { e.preventDefault(); e.stopImmediatePropagation(); } };

@@ -2608,3 +2608,8 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 - [ ] `node --test tests/cv/convert-project-job.test.mjs tests/cv/empleos-clientes.test.mjs` pasa. Con una base local con las migraciones: `LOCAL_PG_CONTAINER=<contenedor> LOCAL_PG_DB=<base> node scripts/verify-empleos-clientes-local.mjs` (RLS y disparadores, dentro de una transacción que se revierte).
 - Límite conocido: las postulaciones a empleos de clientes guardan CV en el bucket del postulante; si el dueño borra su cuenta, esos archivos no se limpian solos (los de empleos de profesionales sí).
 - [ ] Error general durante una publicación (2026-12-16): si una versión nueva se publica mientras la portada carga, ya no queda la pantalla «Servicio temporalmente fuera de línea» (sin cabecera): la página se recarga sola una vez y vuelve con su cabecera. Si el error se repite en la misma página y sesión, sí aparece esa pantalla con «Reintentar» e «Ir al inicio».
+
+## 2026-12-16 · Pro Local Regression (lote 6)
+- [ ] Cuenta profesional cuya ficha tarda en llegar, abriendo Mi panel en Inicio o Guías: no cambia a modo cliente (Mis solicitudes); espera y abre Inicio. La apertura sin ficha solo aplica a las secciones de Mi negocio (Pro).
+- [ ] Ninguna página muestra en consola «Transition was aborted…» al navegar rápido o abrir impresiones y descargas.
+- Interno: specs que empaquetan componentes con esbuild ignoran los .css importados (movimiento-panel.css).

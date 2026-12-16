@@ -2,7 +2,7 @@ import { test, expect } from 'playwright/test';
 import { build } from 'esbuild';
 
 test('camera images preserve useful dimensions within the upload limit while small images stay intact', async ({ page }) => {
-  const bundle = await build({ entryPoints: ['src/lib/client-image-upload.ts'], bundle: true, write: false, platform: 'browser', format: 'iife', globalName: 'PhotoPreparation', tsconfig: 'tsconfig.json' });
+  const bundle = await build({ entryPoints: ['src/lib/client-image-upload.ts'], bundle: true, write: false,loader:{'.css':'empty'}, platform: 'browser', format: 'iife', globalName: 'PhotoPreparation', tsconfig: 'tsconfig.json' });
   await page.route('**/photo-budget-harness', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Photo budget</title>' }));
   await page.goto('/photo-budget-harness');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
@@ -66,7 +66,7 @@ test('migration photos remain transparent when needed and render in Open Graph c
 
 
 test('PNG logos keep transparent pixels and sharing symbols have native resolution', async ({ page }) => {
-  const bundle = await build({ entryPoints: ['src/lib/client-image-upload.ts'], bundle: true, write: false, platform: 'browser', format: 'iife', globalName: 'PhotoPreparation', tsconfig: 'tsconfig.json' });
+  const bundle = await build({ entryPoints: ['src/lib/client-image-upload.ts'], bundle: true, write: false,loader:{'.css':'empty'}, platform: 'browser', format: 'iife', globalName: 'PhotoPreparation', tsconfig: 'tsconfig.json' });
   await page.route('**/logo-quality-harness', route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Logo quality</title>' }));
   await page.goto('/logo-quality-harness');
   await page.addScriptTag({ content: bundle.outputFiles[0].text });
