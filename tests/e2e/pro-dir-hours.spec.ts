@@ -44,7 +44,7 @@ for(const language of ['es','en'] as const)test(`F2 extras: OSM hours note, webs
  await expect(page.locator('[data-place-open-status="open24"]')).toContainText(t('Abierto 24 horas','Open 24 hours'));
  await expectNoHorizontalOverflow(page);
  await gotoOK(page,`${prefix}/negocios/${openNow}`);
- await expect(page.locator('[data-place-open-status="open"]')).toContainText(t('Abierto ahora · cierra a las ','Open now · closes at '));
+ await expect(page.locator('[data-place-open-status="open"]')).toContainText(en?/Open now · closes at /:/Abierto ahora · cierra a las? /);
  await gotoOK(page,`${prefix}/negocios/${closed}`);
  // 2026-12-11 (testing-notes «Horas en formato 12 horas»): «8 am», «5 pm», with minutes only when not on the hour («2:24 am»).
  await expect(page.locator('[data-place-open-status="closed"]')).toContainText(en?/Closed · opens (today|tomorrow) at \d{1,2}(:\d\d)? (am|pm)\b/:/Cerrado · abre (hoy|mañana) a las? \d{1,2}(:\d\d)? (am|pm)\b/);
@@ -57,7 +57,7 @@ for(const language of ['es','en'] as const)test(`F2 extras: OSM hours note, webs
  await gotoOK(page,`${prefix}/restaurantes?q=${q}`);
  // ae761fd7f (2026-11-26): result cards use the place page's Maps-like status line (PlaceStatusLine, data-open open|closed).
  await expect(page.locator(`[data-search-item="p:${open247}"] [data-open="open"]`)).toHaveText(t('Abierto 24 horas','Open 24 hours'));
- await expect(page.locator(`[data-search-item="p:${openNow}"] [data-open="open"]`)).toContainText(t('Abierto · cierra a las ','Open · closes at '));
+ await expect(page.locator(`[data-search-item="p:${openNow}"] [data-open="open"]`)).toContainText(en?/Open · closes at /:/Abierto · cierra a las? /);
  await expect(page.locator(`[data-search-item="p:${closed}"] [data-open="closed"]`)).toContainText(t('Cerrado · abre ','Closed · opens '));
  await gotoOK(page,`${prefix}/restaurantes?q=${q}&openNow=1`);
  await expect(page.locator(`[data-search-item="p:${open247}"]`)).toBeVisible();

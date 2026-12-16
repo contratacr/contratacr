@@ -171,7 +171,7 @@ for(const locale of ['es','en'] as const){
    expect(more.professionals[0].workStatus.state).toBe('now');
    // Too few results with hours: no chips at all (and a requested filter is ignored, never an empty list).
    await page.goto(`/${locale}/buscar?q=${encodeURIComponent(solo)}&regression=1&atiende=hoy`);
-   await expect(page.locator(`#pro-card-${pros[3].professionalId}`)).toBeVisible();
+   await expect(page.locator(`#pro-card-${pros[3].professionalId}`).filter({visible:true}).first()).toBeVisible();
    await expect(page.locator('[data-chip="works-today"]')).toHaveCount(0);
   }finally{await page.goto('about:blank');for(const p of pros)await cleanupDisposableAccount(p);}
  });

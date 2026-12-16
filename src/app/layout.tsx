@@ -435,7 +435,7 @@ body:has(.ccr-error-screen) .ccr-navbar-spacer{display:none}
         <script
           suppressHydrationWarning
           dangerouslySetInnerHTML={{
-            __html: `try{addEventListener("pagereveal",function(e){try{var s=sessionStorage,v=s.getItem("ccr:vt");if(!v)return;s.removeItem("ccr:vt");var o=JSON.parse(v),h=document.documentElement;if(!e.viewTransition||!o||Date.now()-o.t>4000||!/^(foto|avatar)$/.test(o.k))return;h.setAttribute("data-ccr-vt",o.k);var c=function(){h.removeAttribute("data-ccr-vt")};e.viewTransition.finished.then(c,c)}catch(_){}})}catch(_){}`,
+            __html: `try{addEventListener("pagereveal",function(e){try{var t=e.viewTransition,n=function(){};if(t){t.ready.catch(n);t.finished.catch(n);t.updateCallbackDone&&t.updateCallbackDone.catch(n)}}catch(_){}try{var s=sessionStorage,v=s.getItem("ccr:vt");if(!v)return;s.removeItem("ccr:vt");var o=JSON.parse(v),h=document.documentElement;if(!e.viewTransition||!o||Date.now()-o.t>4000||!/^(foto|avatar)$/.test(o.k))return;h.setAttribute("data-ccr-vt",o.k);var c=function(){h.removeAttribute("data-ccr-vt")};e.viewTransition.finished.then(c,c)}catch(_){}})}catch(_){}`,
           }}
         />
       </head>
