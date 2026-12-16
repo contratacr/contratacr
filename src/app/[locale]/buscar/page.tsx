@@ -216,6 +216,8 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // safeGetUser never throws on a stale session (would otherwise crash this
   // public page for returning users with an expired token).
   const viewerPromise = createClient().then((supabaseViewer) => safeGetUser(supabaseViewer));
+  // The blocked-profiles lookup only needs the viewer, so it runs while the search resolves (it used to wait for it).
+  const bloqueadosPromise = viewerPromise.then((v) => perfilesBloqueadosPor(v?.id));
 
   // "Buscar en esta area" filters to the map's visible viewport (ADDS to the active
   // filters; the map sends N/S/E/W when the user searches the moved area).
@@ -238,18 +240,59 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     return null;
   })]);
   // A failed search is not «0 results».
-  if (!resolvedSearch) return <LoadFailedScreen />;
+  if (!resolvedSearch) { void bloqueadosPromise.catch(() => undefined); return <LoadFailedScreen />; }
   const allResults = resolvedSearch.ordered;
   // Horario de atención (630): the chips exist only when enough of the unfiltered results published hours.
   const workHours = resolvedSearch.workHours;
   const viewerProfileId = viewer?.id;
 
+  const businessSection = resolvedSearch.businessSection;
+  // Businesses named by the search (e.g. "farmacias") are mixed into the SAME list and map (page 1 only):
+  // one business after every two professionals, never ordered by payment.
+  const mixLocation = { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng };
+  const mixSections = sitemapSections().map((s) => s.section);
+  const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
+  // App results on phones: a search that names a place section ("restaurantes", "farmacias en Heredia") shows the places
+  // as the Yelp list (rows, place chips). Desktop keeps the mixed list below; services keep the professional cards.
+  const appEnglish = locale === "en";
+  const directorySectionIds = sitemapSections().map((s) => s.section as string);
+  const directoryOn = directorySectionIds.length > 0;
+  const placeFilters: PlaceFilters = {
+    abierto: params.abierto === "1" || params.mod === "open",
+    nivel: (params.nivel ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 4),
+    // «Para llevar» only exists for food and drink sections (owner 2026-12-09); elsewhere an old URL value is ignored.
+    llevar: (params.llevar === "1" || params.mod === "takeout") && TAKEOUT_SECTIONS.has(businessSection ?? ""),
+    orden: params.orden === "rating" || params.orden === "distance" || params.orden === "reviews" ? params.orden : "relevance",
+    // Taxonomy 2026-12-09: «Hotel», «Pizzería»… list only their subcategory of the section.
+    ...(sectionFilterForCategory(params.categoria) ?? {}),
+  };
+  const cargarMezcla = (pagina1: boolean) => {
+    // Owner 2026-12-03: a service category page lists professionals AND the businesses that offer that service together.
+    // A business section (a business category or a typed section) is one list instead (sectionEntries below).
+    const businessMixPromise = pagina1 && serviceCategory && !businessSection
+      ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
+      // «Ver todo en {provincia}»: only a zone, no service and no text → professionals and everyday businesses together.
+      : pagina1 && !serviceCategory && !businessSection && !params.q && selectedProvinceId && mixSections.length
+        ? loadZoneBusinessMix(mixSections, locale, mixLocation)
+        : Promise.resolve(null);
+    // Same 1.8 s race as the business mix: the list never waits for them (desktop ignores this block).
+    const placeResultsPromise = directoryOn && businessSection && pagina1
+      ? Promise.race([
+          loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
+        ])
+      : Promise.resolve(null);
+    return { businessMixPromise, placeResultsPromise };
+  };
+  // Page 1 is what the mix needs; asking for it early is only a head start (the final check below uses currentPage).
+  const requestedPage = Number.parseInt(params.page ?? "1", 10);
+  const empezoEnPagina1 = !(requestedPage > 1);
+  const mezcla0 = cargarMezcla(empezoEnPagina1);
   // Lo de un usuario bloqueado no se muestra (6-oct-2026, regla 1.2 de Apple).
-  const bloqueadosPorMi = await perfilesBloqueadosPor(viewerProfileId);
+  const bloqueadosPorMi = await bloqueadosPromise;
   const orderedResults = bloqueadosPorMi.size ? allResults.filter((pro) => !bloqueadosPorMi.has(String(pro.profileId ?? ""))) : allResults;
   // One list per business section (owner 2026-12-07): the section the search is about and its providers of the old model
   // (already out of the professionals' list, query-core.ts). They are listed with the section's places, page 1 only.
-  const businessSection = resolvedSearch.businessSection;
   const businessPros = bloqueadosPorMi.size ? resolvedSearch.businessPros.filter((pro) => !bloqueadosPorMi.has(String(pro.profileId ?? ""))) : resolvedSearch.businessPros;
 
   const videoMode = videoOnly;
@@ -277,19 +320,25 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   };
   // Map pins only represent exact workplace pins marked on the map. Broad
   // province/canton coverage and legacy professional coordinates stay card-only.
-  const requestedPage = Number.parseInt(params.page ?? "1", 10);
   const totalPages = Math.max(1, Math.ceil(orderedResults.length / RESULTS_PER_PAGE));
   const currentPage = Number.isFinite(requestedPage)
     ? Math.min(Math.max(requestedPage, 1), totalPages)
     : 1;
+  // Only when the requested page was clamped back to page 1 (a page past the end) was the mix not started yet.
+  const mezcla1 = currentPage === 1 && !empezoEnPagina1 ? cargarMezcla(true) : null;
+  const mezcla = mezcla1 ?? mezcla0;
   const resultOffset = (currentPage - 1) * RESULTS_PER_PAGE;
   const results = orderedResults.slice(resultOffset, resultOffset + RESULTS_PER_PAGE);
   // Resolve the first batch once, before hydration, instead of a separate browser round trip.
   // On timeout keep the existing client retry; never guess the channel.
   const shownBusinessPros = currentPage === 1 ? businessPros : [];
-  const [initialContacts, contactos] = await Promise.all([
+  // The business mix and the places list (started above, in parallel with the search) are awaited here, together with
+  // the contact lookups, so none of the four waits for another.
+  const [initialContacts, contactos, businessMix, placeResults] = await Promise.all([
     initialContactAvailability(viewerProfileId, [...shownBusinessPros, ...results]),
     contactosDelMes([...shownBusinessPros, ...results].map((pro) => pro.id)),
+    mezcla.businessMixPromise,
+    mezcla.placeResultsPromise,
   ]);
   if (currentPage === 1) {
     void recordServerInteraction({
@@ -369,40 +418,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // several pins, every pin repeats that same number.
   const numbering: Record<string, number> = {};
 
-  // Businesses named by the search (e.g. "farmacias") are mixed into the SAME list and map (page 1 only):
-  // one business after every two professionals, never ordered by payment.
-  const mixLocation = { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng };
-  const mixSections = sitemapSections().map((s) => s.section);
-  const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
-  // Owner 2026-12-03: a service category page lists professionals AND the businesses that offer that service together.
-  // A business section (a business category or a typed section) is one list instead (sectionEntries below).
-  const businessMix = currentPage === 1 && serviceCategory && !businessSection
-    ? await loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
-    // «Ver todo en {provincia}»: only a zone, no service and no text → professionals and everyday businesses together.
-    : currentPage === 1 && !serviceCategory && !businessSection && !params.q && selectedProvinceId && mixSections.length
-      ? await loadZoneBusinessMix(mixSections, locale, mixLocation)
-      : null;
-  // App results on phones: a search that names a place section ("restaurantes", "farmacias en Heredia") shows the places
-  // as the Yelp list (rows, place chips). Desktop keeps the mixed list below; services keep the professional cards.
-  const appEnglish = locale === "en";
-  const directorySectionIds = sitemapSections().map((s) => s.section as string);
-  const directoryOn = directorySectionIds.length > 0;
-  const placeFilters: PlaceFilters = {
-    abierto: params.abierto === "1" || params.mod === "open",
-    nivel: (params.nivel ?? "").split(",").map(Number).filter((n) => n >= 1 && n <= 4),
-    // «Para llevar» only exists for food and drink sections (owner 2026-12-09); elsewhere an old URL value is ignored.
-    llevar: (params.llevar === "1" || params.mod === "takeout") && TAKEOUT_SECTIONS.has(businessSection ?? ""),
-    orden: params.orden === "rating" || params.orden === "distance" || params.orden === "reviews" ? params.orden : "relevance",
-    // Taxonomy 2026-12-09: «Hotel», «Pizzería»… list only their subcategory of the section.
-    ...(sectionFilterForCategory(params.categoria) ?? {}),
-  };
-  // Same 1.8 s race as the business mix: the list never waits for them (desktop ignores this block).
-  const placeResults = directoryOn && businessSection && currentPage === 1
-    ? await Promise.race([
-        loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
-      ])
-    : null;
   // ONE list for the section: its places and its providers of the old model (minus the ones that are already one of these
   // places), ranked together by ranking.ts. No side note and no second list (owner 2026-12-07).
   const sectionPros = businessSection && currentPage === 1 ? withoutDuplicatePros(businessPros, placeResults?.items ?? []) : [];
