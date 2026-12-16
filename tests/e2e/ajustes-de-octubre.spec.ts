@@ -111,7 +111,7 @@ test.describe("la flecha vuelve a la pantalla de origen", () => {
     // anotada por la app y la ficha la lee.
     await page.waitForFunction(() => { try { return sessionStorage.getItem("ccr:ruta-actual") === "/"; } catch { return false; } }, null, { timeout: 10_000 });
     await page.evaluate(() => { window.location.href = "/profesionales/perfil-que-no-existe-zz9"; });
-    await expect(page.getByRole("heading", { name: /Perfil no encontrado/ })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: /Página no encontrada/ })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByText("Volver al inicio").filter({ visible: true }).first()).toBeVisible();
     await expect(page.getByText("Volver a resultados")).toHaveCount(0);
   });

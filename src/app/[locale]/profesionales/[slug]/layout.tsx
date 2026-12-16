@@ -31,15 +31,12 @@ export async function generateMetadata({ params }: ProfileLayoutProps): Promise<
     const description = isEn
       ? "Find and hire service professionals in Costa Rica."
       : "Encuentre y contrate profesionales de servicios en Costa Rica.";
-    // NO se llama a `notFound()` a propósito. Esta consulta devuelve lo mismo
-    // —nada— cuando la ficha no existe y cuando la base no contestó, y la
-    // página se guarda cinco minutos: un fallo pasajero dejaría a un
-    // profesional de verdad respondiendo 404 durante cinco minutos, y eso a
-    // Google le cuesta mucho más que un falso 404 (el 19-sep un nodo se cayó
-    // así). Lo que sí se puede decir sin riesgo es que esto no se indexa.
+    // Una lectura fallida LANZA (getProfessionalBySlugUncached) y aquí llega como undefined: nunca se confunde con
+    // «no existe» (null). Por eso page.tsx ya puede llamar a notFound() con null sin arriesgar a un perfil real.
     // A failed read (undefined) never asks to be left out of the index.
     if (pro === undefined) return { title, description };
-    return { title, description, robots: { index: false, follow: true } };
+    // null = no existe: la página responde 404 (page.tsx llama a notFound()) con su título genérico.
+    return { title: isEn ? "Page not found | ContrataCR" : "Página no encontrada | ContrataCR", robots: { index: false, follow: true } };
   }
 
   const displayName = pro.businessName?.trim() || proDisplayName(pro.fullName);

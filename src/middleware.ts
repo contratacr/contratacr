@@ -732,7 +732,8 @@ const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
     "base-uri 'self'",
     "object-src 'none'",
     "form-action 'self'",
-    "frame-ancestors 'self'",
+    // Sin frame-ancestors aquí: en una política de solo aviso el navegador lo ignora y lo dice como ERROR en la consola
+    // de cada página (WebKit y Chrome). Ya va, de verdad, en el `Content-Security-Policy` de arriba.
     `img-src 'self' data: blob: https://res.cloudinary.com https://assets.contratacr.com https://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com https://www.facebook.com https://*.fbcdn.net https://images.unsplash.com https://flagcdn.com ${ORIGENES_DE_MAPA}`, // *.fbcdn.net: Mapillary thumbs behind /api/vista-calle (302); images.unsplash.com: approved section photos (section-visuals.ts, category-images.ts); flagcdn.com: phone-input flags
     // cdn.jsdelivr.net: el lector de fotos de vacantes (tesseract.js) baja de ahí
     // su motor y el modelo de idioma; la imagen se lee en el dispositivo.

@@ -109,7 +109,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                   onClick={() => setActiveId(p.id)}
                   onMouseEnter={() => setHoverId(p.id)}
                   onMouseLeave={() => setHoverId((h) => (h === p.id ? null : h))}
-                  className={`ccr-toque px-3 py-1 rounded-full text-[13px] font-semibold ${
+                  className={`ccr-toque ccr-boton-tactil px-3 py-1 rounded-full text-[13px] font-semibold ${
                     p.id === activeId
                       ? "bg-gradient-to-br from-[#009FD9] to-[#0089bb] text-white shadow-[0_6px_16px_rgba(0,159,217,0.32)]"
                       : "bg-white text-[#6b7280] ring-1 ring-[#e5e7eb] hover:text-[#009FD9] hover:ring-[#bfe3f5]"

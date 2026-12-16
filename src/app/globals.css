@@ -3081,6 +3081,18 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* ── Reglas de diseño, higiene global (docs/diseno/reglas.md, 2026-12-16) ───────────────────────────────────────── */
 
+/* `transition` de Tailwind sin box-shadow ni filter (reglas 2026-12-16: nunca se animan). Los colores, la opacidad y
+   las transformaciones siguen igual. Quien de verdad necesite otra cosa la nombra (`transition-[…]`). */
+@layer utilities {
+  .transition {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to, opacity, transform, translate, scale, rotate, display, content-visibility, overlay, pointer-events;
+  }
+  /* Va después: si no, el `.transition` de arriba le ganaría (misma capa, misma especificidad). */
+  @media (prefers-reduced-motion: reduce) {
+    .motion-reduce\:transition-none { transition-property: none; }
+  }
+}
+
 /* Marca en la selección de texto, el cursor de escritura y los subrayados. */
 @layer base {
   ::selection { background-color: #cdeefb; color: #162543; }

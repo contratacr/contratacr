@@ -24,7 +24,7 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
   if (!list.length) return null;
   const n = list.length;
   const go = (e: MouseEvent, d: number) => { e.preventDefault(); e.stopPropagation(); setI((v) => (v + d + n) % n); };
-  const arrow = "absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] lg:opacity-0 lg:group-hover/sq:opacity-100";
+  const arrow = "ccr-boton-tactil absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] lg:opacity-0 lg:group-hover/sq:opacity-100";
   return (
     <div data-result-square-photo={n} className={`group/sq relative z-10 aspect-square shrink-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${className}`}>
       <a href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">

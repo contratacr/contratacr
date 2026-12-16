@@ -114,7 +114,7 @@ export function LandingFooter() {
               <ul id={`footer-${col.headingKey.replaceAll(".", "-")}`} className={`${openGroup === col.headingKey ? "grid" : "hidden"} grid-cols-1 gap-y-1 pb-5 md:grid md:pb-0`}>
                 {col.headingKey === "support.title" && user && (
                   <li>
-                    <Link href={panelHref} className="inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors">
+                    <Link href={panelHref} className="ccr-boton-tactil inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors">
                       {t("support.panel")}
                     </Link>
                   </li>
@@ -122,18 +122,18 @@ export function LandingFooter() {
                 {col.links.map(({ key, href }) => (
                   <li key={key}>
                     {href === "/registro/profesional" ? (
-                      <SmartRegisterLink className="inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors">
+                      <SmartRegisterLink className="ccr-boton-tactil inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors">
                         {t(key)}
                       </SmartRegisterLink>
                     ) : href === "/soporte" ? (
-                      <SupportLink className="inline-flex py-2 text-sm leading-5 text-left text-[#162543] hover:text-[#0083b0] transition-colors">
+                      <SupportLink className="ccr-boton-tactil inline-flex py-2 text-sm leading-5 text-left text-[#162543] hover:text-[#0083b0] transition-colors">
                         {t(key)}
                       </SupportLink>
                     ) : (
                       <Link
                         // Herramientas: signed in it is a section of «Mi panel» (owner, 2026-11-27).
                         href={user && href === "/herramientas" ? "/dashboard/profesional?tab=tools" : href}
-                        className="inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors"
+                        className="ccr-boton-tactil inline-flex py-2 text-sm leading-5 text-[#162543] hover:text-[#0083b0] transition-colors"
                       >
                         {t(key)}
                       </Link>
@@ -158,9 +158,9 @@ export function LandingFooter() {
             {t("rights", { year: new Date().getFullYear() })}
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Link href="/terminos" className="text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("terms")}</Link>
-            <Link href="/privacidad" className="text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("privacy")}</Link>
-            <Link href="/como-ordenamos" className="text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("howWeRank")}</Link>
+            <Link href="/terminos" className="ccr-boton-tactil text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("terms")}</Link>
+            <Link href="/privacidad" className="ccr-boton-tactil text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("privacy")}</Link>
+            <Link href="/como-ordenamos" className="ccr-boton-tactil text-xs text-[#162543] hover:text-[#0083b0] transition-colors">{t("howWeRank")}</Link>
             <AdvertisingPreferences variant="link" />
           </div>
         </div>

@@ -10,7 +10,7 @@ import { profileWorkHours } from "@/lib/work-hours-server";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { proDisplayName } from "@/lib/utils";
-import { permanentRedirect } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { movedLegacyProfile } from "@/lib/directory/legacy-links-server";
 import { legacyBusinessCategory } from "@/lib/directory/service-business-sections";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -41,6 +41,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   // it could not load.
   const base = await fichaEnCache(slug).catch(() => undefined);
   if (base === undefined) return <ProfileClient />;
+  // null = no existe (una lectura fallida lanza y queda en undefined): la página 404 de verdad, con estado 404, en vez
+  // de un «Perfil no encontrado» con 200 (falso 404). /esta-pagina-no-existe cae aquí por el enlace corto /<nombre>.
+  if (base === null) notFound();
   const negocio = !!base && [base.categoryId, ...(base.professions ?? [])].some((id) => !!legacyBusinessCategory(id));
   const [movedTo, ficha, publicaciones, horarios] = await Promise.all([
     negocio ? movedLegacyProfile(slug) : Promise.resolve(null),
@@ -51,6 +54,7 @@ export default async function ProfilePage({ params }: { params: Promise<{ locale
   ]);
   if (movedTo) permanentRedirect(`${prefijoDeIdioma(locale)}/negocios/${movedTo}`);
   if (ficha === undefined) return <ProfileClient />;
+  if (ficha === null) notFound(); // suspendida: tampoco existe para el público
   const horario = ficha && horarios && ficha.id === base?.id ? horarios : null;
   // «Profesionales similares» (rediseño 26-nov-2026) solo con el directorio encendido; en producción no se consulta.
   const similares = ficha && sitemapSections().length > 0 ? await profesionalesSimilares(ficha, locale) : undefined;

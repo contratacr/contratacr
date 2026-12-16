@@ -2556,3 +2556,6 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Navidad: el gorro del logo y la nieve siguen; la nieve cae solo sobre la foto del hero, detrás del recuadro, y en teléfono con pocos copos.
 - [ ] Nieve (revisión 2026-12-16): mismo aspecto (copos de cristal que caen, se mecen a los lados y giran), pero cada copo es un solo elemento; en teléfono unos 10 copos. Con las herramientas de capas, la portada del teléfono queda bajo 40 capas mientras nieva.
 - [ ] Todas las páginas tienen un solo h1: la copia oculta de la bienvenida de la app (pantalla de espera) ya no usa h1. En la app, la bienvenida «¿Cómo quiere empezar?» se ve igual que antes.
+- [ ] Dirección inexistente (/esta-pagina-no-existe, /profesionales/no-existe-zz): responde 404 con «Página no encontrada», ícono, «Volver al inicio» y «Buscar servicios»; un perfil real por /<nombre> y /profesionales/<nombre> abre igual que antes.
+- [ ] Teléfono, áreas de toque de 44 px sin cambiar el dibujo: menú ☰, Volver y «···» de la cabecera, flechas de fotos y de carriles, provincias de «Buscar por zona», medias estrellas al calificar (alto), enlaces del pie y «Sugerir servicio».
+- [ ] WhatsApp: el verde oscuro solo con ratón encima o al tocar. La consola ya no muestra el error de `frame-ancestors` en la política de aviso.

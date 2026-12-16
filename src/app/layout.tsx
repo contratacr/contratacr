@@ -257,7 +257,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style
           data-ccr-whatsapp=""
           dangerouslySetInnerHTML={{
-            __html: `.ccr-boton-whatsapp{background-color:#25D366!important;color:#fff!important}.ccr-boton-whatsapp:hover{background-color:#1EBE5B!important}.ccr-boton-whatsapp:focus-visible{--tw-ring-color:#25D366}`,
+            __html: `.ccr-boton-whatsapp{background-color:#25D366!important;color:#fff!important}@media (hover:hover) and (pointer:fine){.ccr-boton-whatsapp:hover{background-color:#1EBE5B!important}}.ccr-boton-whatsapp:active{background-color:#1EBE5B!important}.ccr-boton-whatsapp:focus-visible{--tw-ring-color:#25D366}`,
           }}
         />
         {/* Con la franja de acciones fija abajo (teléfono), la página reserva

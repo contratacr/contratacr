@@ -105,7 +105,7 @@ export function ScrollRow({ children, title, prevLabel, nextLabel, center = fals
     io.observe(el);
     return () => { on = false; cancelAnimationFrame(raf); io.disconnect(); ls.forEach(([n, f]) => el.removeEventListener(n, f)); };
   }, [drift]);
-  const btn = "grid h-8 w-8 place-items-center rounded-full border border-[#dfe5ec] bg-white text-[#162543] transition active:scale-95 disabled:cursor-default disabled:opacity-35 sm:h-9 sm:w-9 sm:enabled:hover:bg-[#f3f6f9]";
+  const btn = "ccr-boton-tactil grid h-8 w-8 place-items-center rounded-full border border-[#dfe5ec] bg-white text-[#162543] transition active:scale-95 disabled:cursor-default disabled:opacity-35 sm:h-9 sm:w-9 sm:enabled:hover:bg-[#f3f6f9]";
   const scrollable = !(edge.start && edge.end);
   return (
     <div className="relative mx-auto max-w-6xl">

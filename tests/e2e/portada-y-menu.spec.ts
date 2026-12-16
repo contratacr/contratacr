@@ -80,7 +80,7 @@ test.describe("portada y menú (1-oct-2026) @smoke", () => {
     await comoApp(page);
     await gotoOK(page, "/");
     await page.goto("/profesionales/no-existe-e2e-zz");
-    await expect(page.getByRole("heading", { name: /Perfil no encontrado/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /Página no encontrada/ })).toBeVisible();
     await expect(page.locator("[data-ccr-section-menu]")).toHaveCount(0);
     await page.locator("[data-ccr-section-back]").click();
     await expect(page).toHaveURL(/\/$/);

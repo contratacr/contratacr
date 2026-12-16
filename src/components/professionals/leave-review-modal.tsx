@@ -602,8 +602,8 @@ export function LeaveReviewModal({
                       <Star className={`fill-yellow-400 text-yellow-400 ${embedded ? "h-7 w-7" : "h-9 w-9 sm:h-10 sm:w-10"}`} />
                     </span>
                   )}
-                  <button type="button" aria-label={t("halfStarAria", { value: star - 0.5 })} onMouseEnter={() => setHovered(star - 0.5)} onClick={() => { touched.current = true; setRating(star - 0.5); }} className="absolute inset-y-0 left-0 z-10 w-1/2 cursor-pointer focus:outline-none" />
-                  <button type="button" aria-label={t("starAria", { value: star })} onMouseEnter={() => setHovered(star)} onClick={() => { touched.current = true; setRating(star); }} className="absolute inset-y-0 right-0 z-10 w-1/2 cursor-pointer focus:outline-none" />
+                  <button type="button" aria-label={t("halfStarAria", { value: star - 0.5 })} onMouseEnter={() => setHovered(star - 0.5)} onClick={() => { touched.current = true; setRating(star - 0.5); }} className="absolute inset-y-0 left-0 z-10 w-1/2 after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] cursor-pointer focus:outline-none" />
+                  <button type="button" aria-label={t("starAria", { value: star })} onMouseEnter={() => setHovered(star)} onClick={() => { touched.current = true; setRating(star); }} className="absolute inset-y-0 right-0 z-10 w-1/2 after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] cursor-pointer focus:outline-none" />
                 </div>
               );
             })}

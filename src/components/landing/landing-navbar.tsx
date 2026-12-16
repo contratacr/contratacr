@@ -1808,7 +1808,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
         >
           <div className="px-4 sm:px-6 lg:px-8">
             <div className={cn(
-              "relative h-16 transition-[height] duration-200",
+              "relative h-16",
               segundaLineaBuscador && "h-[124px] lg:h-16",
             )}>
               <div className={cn(
@@ -1826,7 +1826,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       type="button"
                       onClick={() => window.dispatchEvent(new Event("ccr:section-back"))}
                       data-ccr-section-back=""
-                      className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
+                      className="ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
                       aria-label={t("back")}
                     >
                       <ArrowLeft className="h-5 w-5" />
@@ -1899,7 +1899,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     data-ccr-menu-burger=""
                     type="button"
                     onClick={openMobileMenu}
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
+                    className="ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50"
                     aria-label={t("openMenu")}
                   >
                     <Menu className="h-5 w-5 stroke-[2.5]" />
@@ -1911,7 +1911,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     onClick={() => window.dispatchEvent(new Event("ccr:section-menu"))}
                     aria-label={locale === "en" ? "Options" : "Opciones"}
                     data-ccr-section-menu=""
-                    className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition-colors hover:bg-[#eef3f8]"
+                    className="ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-full text-[#162543] transition-colors hover:bg-[#eef3f8]"
                   >
                     {/* El mismo dibujo que el «...» de Empleos, Promociones y
                         Proyectos: antes este era más chico y con un anillo, así
@@ -2375,7 +2375,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                 <button
                   type="button"
                   onClick={openMobileMenu}
-                  className="lg:hidden ml-auto grid h-10 w-10 place-items-center rounded-xl text-[#162543] hover:bg-gray-50 transition-colors"
+                  className="ccr-boton-tactil lg:hidden ml-auto grid h-10 w-10 place-items-center rounded-xl text-[#162543] hover:bg-gray-50 transition-colors"
                   aria-label={t("openMenu")}
                 >
                   <Menu className="h-5 w-5 stroke-[2.5]" />
