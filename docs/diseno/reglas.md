@@ -93,7 +93,7 @@ Prohibido: `ease-in` en entradas, rebote o elástico en superficies grandes, y r
 | Cambio de pantalla (View Transition) | 200 ms; morph de foto/avatar 340 ms |
 | Hoja o panel que entra | 280–400 ms (`ease-hoja`) |
 | Cualquier salida | ≈ 60 % de la entrada, máx. 240 ms (`ease-salida`) |
-| Pantallas de trabajo de Pro (Administrar mi negocio) | ≤ 250 ms todo, sin cascadas |
+| Pantallas de trabajo de Pro (Administrar mi negocio) | ≤ 250 ms: cambio de pantalla, respuesta, listas; sin cascadas. Las hojas siguen la fila de hojas (pendiente: bajarlas a 250 ms en Pro) |
 
 - Nada de interfaz pasa de 400 ms. Las excepciones son decorativas y no bloquean: la portada, la nieve y la barra del héroe.
 - Una cascada (stagger) va de 24 a 40 ms por elemento, con un máximo de 6 elementos.
@@ -149,5 +149,5 @@ Prohibido: `ease-in` en entradas, rebote o elástico en superficies grandes, y r
 - [ ] Ni `transition-all` ni `shadow-[…]` nuevos, ni curvas o duraciones fuera de las tablas.
 - [ ] Probado con «reducir movimiento» activado y con el teclado (el foco se ve).
 - [ ] A 360 px: sin desplazamiento horizontal y sin texto cortado.
-- [ ] Pro: nada pasa de 250 ms.
+- [ ] Pro: nada pasa de 250 ms (salvo la entrada de hojas, ver §8).
 - [ ] Anotado en `docs/testing-notes.md`.
