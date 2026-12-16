@@ -48,6 +48,7 @@ import {proMoney} from '@/lib/pro/money';
 import {placeStreetViews} from '@/lib/directory/street-view-server';
 import {PlaceStreetView} from '@/components/directory/place-street-view';
 import {PlaceActivityBeacon} from '@/components/directory/place-activity-beacon';
+import {PlaceContactNudge} from '@/components/directory/place-contact-nudge';
 import {PlaceMessageBox} from '@/components/directory/place-message-box';
 import {PlaceCheckin} from '@/components/directory/place-checkin';
 import {PlaceOffers,type PublicOffer} from '@/components/directory/place-offers';
@@ -262,7 +263,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
     // Owner 2026-12-10: named after the section («Más restaurantes cerca»), not the generic «Negocios similares».
     title={loc?similarTitle(en?place.vertical.nameEn:place.vertical.nameEs,en):(en?`More in ${place.vertical.nameEn}`:`Más en ${place.vertical.nameEs}`)}
     moreHref={!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:`${en?'/en':''}/${placeSectionPath(place)}`}/></Suspense>:null,
-  }}/>{published&&!managesHere&&<PlaceActivityBeacon slug={slug}/>}</DirectoryShell>;
+  }}/>{published&&!managesHere&&<><PlaceActivityBeacon slug={slug}/><PlaceContactNudge/></>}</DirectoryShell>;
 }
 
 /** «Restaurantes similares» (owner 2026-12-10, same wording as «Profesionales similares»): plural section names read as
