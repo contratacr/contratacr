@@ -26,14 +26,14 @@ export async function GET(req:Request){
    const rows=await a.db.from('pro_work_tracking').select('work_id,status,updated_at').eq('user_id',a.user.id).is('revoked_at',null).order('updated_at',{ascending:false}).limit(200);
    if(rows.error)return proFail(503,'No se pudieron cargar las órdenes.');
    const open=(rows.data??[]).filter(row=>trackingOpen(statuses,row.status)).slice(0,50);
-   const works=open.length?await a.db.from('pro_work').select('id,service,client,"clientId",cancelled').eq('user_id',a.user.id).in('id',open.map(row=>row.work_id)):{data:[],error:null};
+   const works=open.length?await a.db.from('pro_work').select('id,service,client,clientId,cancelled').eq('user_id',a.user.id).in('id',open.map(row=>row.work_id)):{data:[],error:null};
    if(works.error)return proFail(503,'No se pudieron cargar las órdenes.');
    const byId=new Map((works.data??[]).map(w=>[w.id as string,w]));
    const orders=await Promise.all(open.filter(row=>byId.has(row.work_id)&&!byId.get(row.work_id)!.cancelled).map(async row=>{const w=byId.get(row.work_id)!;return {workId:row.work_id,service:w.service as string,client:w.client as string,status:row.status,ready:trackingReady(statuses,row.status),updatedAt:row.updated_at,balanceCents:await balance(a.db,a.user.id,row.work_id)};}));
    return Response.json({statuses,orders,pendingCents:orders.reduce((sum,o)=>sum+(o.balanceCents??0),0),readyCount:orders.filter(o=>o.ready).length},{headers:proRouteHeaders});
   }
   const parsed=workId.safeParse(params.get('work'));if(!parsed.success)return proFail(400,'Consulta inválida.');
-  const work=await a.db.from('pro_work').select('id,client,"clientId"').eq('user_id',a.user.id).eq('id',parsed.data).maybeSingle();
+  const work=await a.db.from('pro_work').select('id,client,clientId').eq('user_id',a.user.id).eq('id',parsed.data).maybeSingle();
   if(work.error)return proFail(503,'No se pudo cargar el trabajo.');
   if(!work.data)return proFail(404,'Trabajo no disponible.');
   const [tracking,events,client]=await Promise.all([

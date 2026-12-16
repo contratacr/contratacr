@@ -83,6 +83,12 @@ export function ReviewRequest({clientId,workId}:{clientId:string;workId?:string|
 const KIND_LABELS:Record<string,[string,string]>={work:['Cita o trabajo','Appointment or job'],quote:['Cotización','Quote'],note:['Nota','Note'],call:['Llamada','Call'],invoice:['Factura','Invoice'],payment:['Pago','Payment'],whatsapp:['WhatsApp','WhatsApp'],review_request:['Reseña pedida por WhatsApp','Review requested by WhatsApp']};
 /** One chronological feed of everything the client has (read-only). */
 export function ClientTimeline({clientId}:{clientId:string}){
+ const en=useLocale()==='en',t=tr(en),[open,setOpen]=useState(false);
+ // Mounted on demand: the record keeps its first screen (and its texts) as before; the feed loads when asked.
+ if(!open)return <section data-client-timeline data-client-timeline-closed aria-label={t('Historial del cliente','Customer timeline')}><Button variant="secondary" data-client-timeline-open onClick={()=>setOpen(true)}>{t('Ver historial completo','View full timeline')}</Button></section>;
+ return <ClientTimelineFeed clientId={clientId}/>;
+}
+function ClientTimelineFeed({clientId}:{clientId:string}){
  const en=useLocale()==='en',t=tr(en);
  const [rows,setRows]=useState<TimelineRow[]>([]),[cursor,setCursor]=useState<string|null>(null),[loading,setLoading]=useState(true),[error,setError]=useState(false);
  const load=useCallback(async(after='')=>{

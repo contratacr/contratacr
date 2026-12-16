@@ -123,7 +123,7 @@ begin
  if p_token is null or p_token !~ '^[A-Za-z0-9_-]{43}$' then return null;end if;
  select * into t from public.pro_work_tracking where token=p_token and revoked_at is null;
  if not found then return null;end if;
- select id,service,"clientId",start,created_at into w from public.pro_work where user_id=t.user_id and id=t.work_id;
+ select id,service,"clientId" into w from public.pro_work where user_id=t.user_id and id=t.work_id;
  if not found then return null;end if;
  select name into c from public.pro_clients where user_id=t.user_id and id=w."clientId";
  select pr.business_name,pr.whatsapp,pr.slug,pf.full_name,pf.avatar_url into p

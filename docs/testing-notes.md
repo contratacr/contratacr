@@ -2436,7 +2436,7 @@ WhatsApp con un toque (plantillas):
 Flujo con «Siguiente paso» (Solicitud → Cotización → Trabajo → Factura → Pagado):
 - [ ] El indicador aparece en la solicitud (sección Cotización), en la cotización, en el trabajo y en la factura, con la etapa actual resaltada.
 - [ ] Cotización aceptada: el texto indica agendar el trabajo (el botón «Agendar cita» de siempre).
-- [ ] Trabajo finalizado: «Crear factura» abre el borrador de factura del trabajo.
+- [ ] Trabajo finalizado: «Crear factura» (botón principal) abre el borrador de factura del trabajo; «Saldo y abonos» queda como botón secundario.
 - [ ] Factura con saldo: «Registrar pago» abre los pagos del borrador. Sin saldo: etapa «Pagado» y «Pedir reseña».
 
 Modo sencillo:
@@ -2450,7 +2450,7 @@ Pedir reseña:
 - [ ] Negocio sin perfil público: no aparece el botón. La página pública no acepta una calificación en el enlace, por eso solo se envía el enlace.
 
 Historial del cliente:
-- [ ] En la ficha del cliente, «Historial del cliente» junta citas y trabajos, cotizaciones, notas y llamadas, facturas, pagos y mensajes de WhatsApp, del más reciente al más antiguo. Las cotizaciones viejas sin fecha van al final.
+- [ ] En la ficha del cliente, «Ver historial completo» abre el «Historial del cliente», que junta citas y trabajos, cotizaciones, notas y llamadas, facturas, pagos y mensajes de WhatsApp, del más reciente al más antiguo. Las cotizaciones viejas sin fecha van al final.
 - [ ] «Ver más movimientos» trae 20 más sin repetir. El «Historial de citas y cotizaciones» de antes sigue igual.
 
 Seguimiento del trabajo (enlace público):
