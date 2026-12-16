@@ -2412,14 +2412,12 @@ Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
 - [ ] Navegadores sin soporte (Firefox): todo navega igual, sin animaciones de pantalla; las hojas suben y se arrastran igual.
 - [ ] Con «reducir movimiento»: sin fundidos, sin vuelo de fotos, hojas sin subida, pastillas sin deslizarse.
 
-## 2026-12-16 · Movimiento fase 3: secciones apiladas en la portada, buscador centrado en la foto, nieve solo en el hero
-- [ ] Portada, computadora (≥ 1024 px de ancho y ≥ 720 px de alto): al bajar, la franja de marcas (o «Los mejor calificados» con el directorio) se queda quieta bajo la cabecera y «Los servicios más buscados» sube encima como una tarjeta con esquinas redondeadas; lo de atrás se achica un poco y se oscurece levemente. Luego «Así se usa» sube igual sobre los servicios. El mapa de zonas y el pie no se apilan.
-- [ ] Teléfono: solo la franja de marcas / «Los mejor calificados» queda quieta y los servicios suben encima (los servicios solo se pegan en teléfonos angostos de ≤ 399 px con pantalla muy alta, ≥ 820 px). Entre 400 y 1023 px de ancho los servicios no se pegan (miden más que la pantalla). Ningún texto queda escondido ni cortado al apilarse, y no hay desplazamiento horizontal a 320 px.
-- [ ] La fila «Los mejor calificados» sigue deslizándose sola, se pausa al tocarla y sus flechas funcionan; las pestañas de servicios y los mosaicos responden al tocar; el buscador del hero y el mapa funcionan igual.
-- [ ] Con «reducir movimiento», en Firefox (sin soporte) y dentro de la app nativa: la portada es una página normal, sin tarjetas apiladas ni esquinas redondeadas.
+## 2026-12-16 · Movimiento fase 3: buscador centrado en la foto, nieve solo en el hero (pila de secciones quitada)
+- [ ] (reemplaza a la pila de secciones) Portada en teléfono (390 px), tableta y computadora (1440 px): al bajar, las secciones pasan con el flujo normal de la página, sin quedarse pegadas bajo la cabecera, sin tarjetas que suben encima, sin esquinas redondeadas arriba, sin achicarse y sin oscurecerse ni cambiar de color. El dueño no quería ese efecto.
+- [ ] La fila «Los mejor calificados» sigue deslizándose sola, se pausa al tocarla y sus flechas funcionan; las pestañas de servicios y los mosaicos responden al tocar; el buscador del hero y el mapa funcionan igual. El movimiento de fase 1 y 2 y el gorro navideño del logo siguen igual.
 - [ ] Hero de la portada: la barra de búsqueda queda exactamente en el centro vertical de la parte visible de la foto (debajo de la cabecera blanca; en computadora la foto empieza bajo la cabecera), en teléfono (390 px), tableta y computadora (1440 px). El título queda arriba de la barra y «¿No sabe a quién llamar?» abajo, sin tocar la cabecera y sin cortarse.
 - [ ] Navidad (1 dic – 6 ene): la nieve cae solo sobre la foto del hero, por detrás del título y de la barra de búsqueda; no cae sobre la franja de marcas, las tarjetas ni los textos de más abajo, y al bajar se queda con la foto. No impide tocar la barra ni la foto. Dura unos 10 s, una vez por sesión. El gorro del logo no cambió.
-- Sin cambios (no aplicaba): la página pública de ContrataCR Pro (/contratacr-pro) da 404 en test, así que no se le puso la pila de tarjetas; el Inicio de «Administrar mi negocio» no tiene cifras (solo filas desde 2026-12-11), así que no hay conteo de números.
+- Sin cambios (no aplicaba): la página pública de ContrataCR Pro (/contratacr-pro) da 404 en test; el Inicio de «Administrar mi negocio» no tiene cifras (solo filas desde 2026-12-11), así que no hay conteo de números.
 
 ## 2026-12-16 · «Administrar mi negocio» sencillo: WhatsApp, siguiente paso, modo sencillo, reseñas, historial y seguimiento
 
