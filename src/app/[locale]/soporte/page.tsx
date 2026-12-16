@@ -76,13 +76,13 @@ export default function SoportePage() {
                 <>
                   <Link
                     href={panelHref}
-                    className="inline-flex items-center justify-center gap-2 bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold px-6 py-3 rounded-full transition-all text-sm"
+                    className="inline-flex items-center justify-center gap-2 bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold px-6 py-3 rounded-full transition text-sm"
                   >
                     <Headset className="h-4 w-4" /> {t("viewTickets")}
                   </Link>
                   <Link
                     href={panelHomeHref}
-                    className="inline-flex items-center justify-center gap-2 bg-white border border-[#e5e7eb] text-[#374151] font-bold px-6 py-3 rounded-full transition-all text-sm hover:bg-gray-50"
+                    className="inline-flex items-center justify-center gap-2 bg-white border border-[#e5e7eb] text-[#374151] font-bold px-6 py-3 rounded-full transition text-sm hover:bg-gray-50"
                   >
                     {t("goPanel")}
                   </Link>
@@ -92,7 +92,7 @@ export default function SoportePage() {
                   {/* Primary: leave / continue (so the user is never stranded). */}
                   <Link
                     href="/"
-                    className="inline-flex items-center justify-center gap-2 bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold px-6 py-3 rounded-full transition-all text-sm"
+                    className="inline-flex items-center justify-center gap-2 bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold px-6 py-3 rounded-full transition text-sm"
                   >
                     <Home className="h-4 w-4" /> {t("backHome")}
                   </Link>
@@ -100,7 +100,7 @@ export default function SoportePage() {
                       page offers both). */}
                   <Link
                     href="/login"
-                    className="inline-flex items-center justify-center gap-2 bg-white border border-[#e5e7eb] text-[#374151] font-bold px-6 py-3 rounded-full transition-all text-sm hover:bg-gray-50"
+                    className="inline-flex items-center justify-center gap-2 bg-white border border-[#e5e7eb] text-[#374151] font-bold px-6 py-3 rounded-full transition text-sm hover:bg-gray-50"
                   >
                     {t("guestSignInOrRegister")}
                   </Link>

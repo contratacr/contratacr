@@ -121,7 +121,7 @@ export function ScrollRow({ children, title, prevLabel, nextLabel, center = fals
       <ul ref={ref} className={`relative flex ${drifting ? "motion-reduce:snap-x motion-reduce:snap-mandatory " : "snap-x snap-mandatory "}scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden${center ? " max-sm:scroll-px-0 max-sm:px-[11%] max-sm:[&>li]:w-full max-sm:[&>li]:max-w-none max-sm:[&>li]:snap-center" : ""}`}>{children}</ul>
       {autoplay > 0 && scrollable && (
         <div className="mt-1 flex justify-center gap-1.5" aria-hidden data-scroll-dots>
-          {Array.from({ length: Array.isArray(children) ? children.length : 0 }).map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all ${i === active ? "w-5 bg-[#009FD9]" : "w-1.5 bg-[#cfd9e3]"}`} />)}
+          {Array.from({ length: Array.isArray(children) ? children.length : 0 }).map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-[width,background-color] ${i === active ? "w-5 bg-[#009FD9]" : "w-1.5 bg-[#cfd9e3]"}`} />)}
         </div>
       )}
     </div>

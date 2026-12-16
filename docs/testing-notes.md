@@ -2473,3 +2473,11 @@ Seguimiento del trabajo (enlace público):
 - Interno: specs de Pro al día con buscadores que solo salen con más de 7 clientes, la pestaña pro_estimates y el menú de secciones plegado del proyecto en el teléfono.
 - [ ] (lote 5) Conectores, correo y contabilidad de Pro: al salir o volver rápido de una pantalla ya no aparece en consola «Transition was aborted…» (las transiciones que el navegador cancela se ignoran en silencio).
 - [ ] Buscar con Enter (lista de profesionales): al pulsar Enter la pantalla cambia al instante: se ve la barra superior y, tras unos 0,2 s si el servidor aún no responde, tarjetas de carga con la misma forma que los resultados (filtros, lista y mapa en computadora; mapa y hoja de resultados en teléfono), sin saltos al llegar la lista real. En el servidor, bloqueos, mezcla de negocios y lugares ya no esperan uno tras otro.
+
+## 2026-12-16 · Reglas de diseño y movimiento (docs/diseno/reglas.md)
+- [ ] Sombras: tarjetas, menús y ventanas tienen una sombra más limpia (azul muy suave, en capas) en lugar del gris; nada se ve plano ni más oscuro que antes.
+- [ ] Botones, campos y listas desplegables: al pasar el ratón o tocar, el cambio es suave e igual en todo el sitio; el botón se sigue hundiendo un poco al tocarlo.
+- [ ] Teléfono: botones chicos (flecha de volver, la X de las ventanas, botones de íconos) responden aunque el dedo caiga un poco fuera del dibujo; el botón de al lado sigue respondiendo bien.
+- [ ] Teclado: la lista desplegable (Select) muestra un anillo azul al llegar con Tab; el campo del asistente en resultados se marca en azul al escribir; las provincias del mapa de la portada se marcan con borde oscuro al recorrerlas con Tab.
+- [ ] «Reducir movimiento» activado: la barra de carga de arriba aparece fija (sin correr) y el enlace tocado solo se atenúa. La nieve sigue igual.
+- [ ] Ventanas en tableta/computadora: la X sigue en su lugar.

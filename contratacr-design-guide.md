@@ -314,6 +314,7 @@ Use the standard 4px Tailwind steps. Defaults for this app:
 - Prefer removing vertical space over adding it. If two blocks relate, keep them close.
 
 ### Radius & elevation
+> **2026-12-16:** `docs/diseno/reglas.md` takes precedence for type scale, radii (real values: `rounded-xl` = 16px, `rounded-2xl` = 24px), layered shadows and motion. The 12px / single `shadow-sm` notes below are historical.
 - Radius: cards/inputs/buttons `rounded-xl` (12px); chips/badges/pills `rounded-full`; small buttons `rounded-lg`. Big hero CTAs only `rounded-2xl`.
 - **Elevation convention — the ONE rule for card/container shadows (apply everywhere):** there is exactly ONE card elevation, **`shadow-sm`**, and a container gets it **only if it visually FLOATS as a separate, scannable/tappable ITEM**. Concretely:
   - **Item cards → `shadow-sm`** (the **`Card` primitive**: `rounded-2xl border border-[#e5e7eb] bg-white shadow-sm`): a discrete record in a `gap`-separated list — a received **solicitud / proyecto / propuesta**, a **support ticket**, a **/buscar result**. These are the only shadowed containers.

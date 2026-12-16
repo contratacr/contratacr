@@ -56,7 +56,7 @@ export function PriceInput({
           if (["e", "E", "+", "-", ".", ","].includes(e.key)) e.preventDefault();
         }}
         className={cn(
-          "w-full h-10 rounded-xl border border-[#e5e7eb] bg-white pr-3 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all",
+          "w-full h-10 rounded-xl border border-[#e5e7eb] bg-white pr-3 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition",
           colonPrefix ? "pl-7" : "pl-3",
           suffix && "pr-[4.75rem]",
           className

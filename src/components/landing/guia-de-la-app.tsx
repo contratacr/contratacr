@@ -161,7 +161,7 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
                 aria-pressed={elegido}
                 className="group flex min-w-0 flex-1 items-center gap-4 py-5 pl-5 text-left"
               >
-                <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-all", elegido ? "text-white" : "ccr-caja-icono")} style={elegido ? CAJA_ACTIVA : undefined}>
+                <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition", elegido ? "text-white" : "ccr-caja-icono")} style={elegido ? CAJA_ACTIVA : undefined}>
                   <Icono className="h-[22px] w-[22px]" strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1 self-center">

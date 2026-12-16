@@ -104,7 +104,7 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
       </button>
       <div aria-hidden className="mt-1.5 flex h-1.5 items-center justify-center gap-1" data-result-photo-dots>
         {Array.from({ length: stops }, (_, i) => (
-          <span key={i} className={`h-1.5 rounded-full transition-all ${i === active ? "w-3 bg-[#009FD9]" : "w-1.5 bg-[#c5d2de]"}`} />
+          <span key={i} className={`h-1.5 rounded-full transition-[width,background-color] ${i === active ? "w-3 bg-[#009FD9]" : "w-1.5 bg-[#c5d2de]"}`} />
         ))}
       </div>
     </div>

@@ -884,7 +884,7 @@ export function ServicesEditor({
                 {t("descBrief")} <span className="text-[#68778d] font-normal">{t("optional")}</span>
               </label>
               <textarea
-                className="min-h-[150px] w-full resize-y rounded-xl lg:min-h-[220px] border border-[#e5e7eb] bg-white px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all"
+                className="min-h-[150px] w-full resize-y rounded-xl lg:min-h-[220px] border border-[#e5e7eb] bg-white px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition"
                 placeholder={t("offerDescPlaceholder")}
                 value={form.description}
                 maxLength={SERVICE_DESCRIPTION_MAX_LENGTH}
@@ -1080,7 +1080,7 @@ export function ServicesEditor({
                   value={pickerQuery}
                   onChange={(e) => { setPickerQuery(e.target.value); setActivePickerGroupId(null); }}
                   placeholder={t("pickerSearch")}
-                  className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-[15px] text-[#162543] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-all placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+                  className="h-12 w-full rounded-2xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-[15px] text-[#162543] shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
                 />
               </div>
             </div>

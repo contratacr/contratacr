@@ -16,7 +16,7 @@ export const CABECERA_FILA = "flex min-h-16 items-center gap-2 px-4";
 export const CABECERA_FILA_CENTRADA = "relative flex min-h-16 items-center justify-center px-14";
 
 export const CABECERA_BOTON =
-  "grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9]";
+  "ccr-boton-tactil grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-[#eef5f9]";
 
 export const CABECERA_TITULO = "min-w-0 break-words text-[19px] font-extrabold leading-6 text-[#162543]";
 

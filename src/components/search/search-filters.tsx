@@ -297,7 +297,7 @@ function DesktopMultiSelect({
         type="button"
         onClick={() => setOpen((current) => !current)}
         className={cn(
-          "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-4 py-2.5 text-left text-sm transition-all duration-150 outline-none",
+          "flex min-h-10 w-full items-center justify-between gap-2 rounded-xl border bg-white px-4 py-2.5 text-left text-sm transition duration-150 outline-none",
           open
             ? "border-[#009FD9]"
             : "border-[#e5e7eb] hover:border-[#8ccfe8] hover:bg-[#fbfdff]",
@@ -1197,7 +1197,7 @@ export function SearchFilters({ variant = "sidebar", hideSearch = false, hideHea
                 onClick={() => window.dispatchEvent(new CustomEvent("ccr:close-filters"))}
                 data-filters-close
                 aria-label={t("close")}
-                className="-mr-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-[#162543] hover:bg-[#f4f7fa] active:scale-95 transition-all max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:mr-0 max-lg:h-11 max-lg:w-11 max-lg:rounded-full max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:text-[#162543]"
+                className="-mr-1 inline-flex h-11 w-11 items-center justify-center rounded-full text-[#162543] hover:bg-[#f4f7fa] active:scale-95 transition max-lg:absolute max-lg:right-4 max-lg:top-3 max-lg:mr-0 max-lg:h-11 max-lg:w-11 max-lg:rounded-full max-lg:border max-lg:border-[#d7e1ea] max-lg:bg-white max-lg:text-[#162543]"
               >
                 <X className="h-[18px] w-[18px]" />
               </button>

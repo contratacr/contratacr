@@ -150,7 +150,7 @@ export function ReviewEmailCode({
             onKeyDown={(e) => handleKeyDown(i, e)}
             disabled={busy}
             autoComplete={i === 0 ? "one-time-code" : "off"}
-            className="h-14 w-11 rounded-xl border-2 border-[#e5e7eb] bg-white text-center text-xl font-bold text-[#162543] transition-all focus:border-[#009FD9] focus:outline-none focus:ring-2 focus:ring-[#009FD9]/20 disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-14 w-11 rounded-xl border-2 border-[#e5e7eb] bg-white text-center text-xl font-bold text-[#162543] transition focus:border-[#009FD9] focus:outline-none focus:ring-2 focus:ring-[#009FD9]/20 disabled:cursor-not-allowed disabled:opacity-60"
           />
         ))}
       </div>

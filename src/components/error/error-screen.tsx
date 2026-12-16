@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
    clear recovery actions. Fully responsive / centered down to ~360px. */
 
 export const errorPrimaryBtn =
-  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold text-sm px-5 py-3 transition-all active:scale-[0.98] w-full sm:w-auto";
+  "inline-flex items-center justify-center gap-2 rounded-xl bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold text-sm px-5 py-3 transition active:scale-[0.98] w-full sm:w-auto";
 export const errorSecondaryBtn =
   "inline-flex items-center justify-center gap-2 rounded-xl border border-[#e5e7eb] bg-white text-[#374151] font-bold text-sm px-5 py-3 hover:border-[#009FD9] transition-colors w-full sm:w-auto";
 

@@ -294,7 +294,7 @@ export function BasicProfileSection({
   const cedulaVerified = profileData?.client_identity_status === "verified" || (!!savedCedula && detectIdType(savedCedula) === "cedula" && !profileData?.client_identity_status);
 
   const inputClass =
-    "w-full h-10 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all";
+    "w-full h-10 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";
 
   function cancelProfileChanges() {
     if (!profileData) return;

@@ -6,7 +6,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
-  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] cursor-pointer",
+  "relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full text-sm font-semibold transition duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50 active:scale-[0.98] cursor-pointer",
   {
     variants: {
       variant: {
@@ -34,11 +34,11 @@ const buttonVariants = cva(
           "ccr-boton-whatsapp text-white",
       },
       size: {
-        sm: "h-9 px-3.5 text-[13px]",
+        sm: "ccr-boton-tactil h-9 px-3.5 text-[13px]",
         md: "h-10 px-5",
         lg: "h-12 px-7 text-base",
         xl: "h-14 px-8 text-lg",
-        icon: "h-10 w-10",
+        icon: "ccr-boton-tactil h-10 w-10",
         // La medida de los botones de crear del panel: la cabecera de cada
         // sección los dibujaba a mano (h-11, px-6, negrita) y el mismo botón
         // dentro de un estado vacío salía más bajo y más liviano.

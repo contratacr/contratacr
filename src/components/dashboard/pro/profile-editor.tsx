@@ -999,7 +999,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
         {/* Description */}
         <div data-field="bio">
           <label className="text-sm font-medium text-[#374151] block mb-1.5">{t("description")} <span className="text-red-500">*</span></label>
-          <div className={`overflow-hidden rounded-xl border bg-white transition-all focus-within:border-transparent focus-within:ring-2 ${dirty && activeDirtySection === "basic" && !bio.trim() ? "border-red-400 focus-within:ring-red-400" : "border-[#e5e7eb] focus-within:ring-[#009FD9]"}`}>
+          <div className={`overflow-hidden rounded-xl border bg-white transition focus-within:border-transparent focus-within:ring-2 ${dirty && activeDirtySection === "basic" && !bio.trim() ? "border-red-400 focus-within:ring-red-400" : "border-[#e5e7eb] focus-within:ring-[#009FD9]"}`}>
             <textarea
               aria-invalid={dirty && activeDirtySection === "basic" && !bio.trim()}
               className="block min-h-[110px] w-full resize-none overflow-y-auto border-0 bg-transparent px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none"
@@ -1117,7 +1117,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
               value={website}
               maxLength={120}
               onChange={(e) => { setWebsite(e.target.value.slice(0, 120)); touch("social"); }}
-              className={`h-11 w-full rounded-xl border bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] outline-none transition-all focus:border-transparent focus:ring-2 focus:ring-[#009FD9] ${website.trim() && !isValidWebsiteUrl(website) ? "border-red-300" : "border-[#e5e7eb]"}`}
+              className={`h-11 w-full rounded-xl border bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] outline-none transition focus:border-transparent focus:ring-2 focus:ring-[#009FD9] ${website.trim() && !isValidWebsiteUrl(website) ? "border-red-300" : "border-[#e5e7eb]"}`}
             />
             {website.trim() && !isValidWebsiteUrl(website) && <p className="text-xs text-red-500 mt-1">{t("websiteInvalid")}</p>}
           </div>
@@ -1131,7 +1131,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
                   <Icon className="h-4 w-4 text-[#6b7280]" /> {label} <span className="text-[#68778d] font-normal">{t("optional")}</span>
                 </label>
                 {/* Prefix shows the network so the pro types ONLY their username. */}
-                <div className={`flex h-11 rounded-xl border bg-white overflow-hidden transition-all focus-within:ring-2 focus-within:ring-[#009FD9] ${invalid ? "border-red-300" : "border-[#e5e7eb]"}`}>
+                <div className={`flex h-11 rounded-xl border bg-white overflow-hidden transition focus-within:ring-2 focus-within:ring-[#009FD9] ${invalid ? "border-red-300" : "border-[#e5e7eb]"}`}>
                   {/* TODAS LAS RAYAS EN LA MISMA VERTICAL. El prefijo medía lo que medía
                       su dominio —«tiktok.com/@» corto, «linkedin.com/in/» largo— y la
                       raya divisoria saltaba de sitio en cada renglón, así que los cuatro

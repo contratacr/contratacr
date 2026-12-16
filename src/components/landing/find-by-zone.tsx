@@ -84,7 +84,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                   fill={fill(p.id)}
                   stroke="#ffffff"
                   strokeWidth={2}
-                  className="cursor-pointer transition-[fill] duration-200 focus:outline-none"
+                  className="cursor-pointer transition-[fill] duration-200 focus:outline-none focus-visible:stroke-[#162543] focus-visible:[stroke-width:3]"
                   style={{ filter: p.id === activeId ? "drop-shadow(0 4px 10px rgba(0,159,217,0.4))" : undefined }}
                   onClick={() => setActiveId(p.id)}
                   onMouseEnter={() => setHoverId(p.id)}
@@ -109,7 +109,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                   onClick={() => setActiveId(p.id)}
                   onMouseEnter={() => setHoverId(p.id)}
                   onMouseLeave={() => setHoverId((h) => (h === p.id ? null : h))}
-                  className={`px-3 py-1 rounded-full text-[13px] font-semibold transition-all duration-150 ${
+                  className={`px-3 py-1 rounded-full text-[13px] font-semibold transition duration-150 ${
                     p.id === activeId
                       ? "bg-gradient-to-br from-[#009FD9] to-[#0089bb] text-white shadow-[0_6px_16px_rgba(0,159,217,0.32)]"
                       : "bg-white text-[#6b7280] ring-1 ring-[#e5e7eb] hover:text-[#009FD9] hover:ring-[#bfe3f5]"

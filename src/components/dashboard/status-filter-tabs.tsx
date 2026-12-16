@@ -317,7 +317,7 @@ export function StatusFilterTabs({
                 aria-pressed={active}
                 onClick={() => onChange(tab.id)}
                 className={cn(
-                  "ccr-pildora inline-flex min-h-10 max-w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-[13px] font-semibold leading-tight transition-all",
+                  "ccr-pildora inline-flex min-h-10 max-w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-center text-[13px] font-semibold leading-tight transition",
                   usePillSegmentedLayout
                     ? cn("min-w-0", enDosRenglones ? "whitespace-normal [text-wrap:balance]" : "break-words")
                     : "min-w-[8.25rem] flex-none whitespace-nowrap",
@@ -381,7 +381,7 @@ export function StatusFilterTabs({
             type="button"
             onClick={() => onChange(tab.id)}
             className={cn(
-              "ccr-pildora group relative inline-flex min-h-9 max-w-full items-center justify-center rounded-lg py-1.5 text-center font-semibold leading-tight transition-all",
+              "ccr-pildora group relative inline-flex min-h-9 max-w-full items-center justify-center rounded-lg py-1.5 text-center font-semibold leading-tight transition",
               useSegmentedLayout
                 ? cn(
                     "min-w-0",

@@ -155,7 +155,7 @@ export function SelectMenu({ value, onChange, options, placeholder, label, error
         aria-haspopup="listbox"
         aria-expanded={open}
         className={cn(
-          "relative flex h-11 min-h-11 max-h-11 w-full items-center overflow-hidden rounded-xl border bg-white pl-3.5 pr-10 text-left text-sm font-medium transition-all",
+          "relative flex h-11 min-h-11 max-h-11 w-full items-center overflow-hidden rounded-xl border bg-white pl-3.5 pr-10 text-left text-sm font-medium transition",
           "focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent",
           // Mutually-exclusive states: open → ring + transparent border; error → red;
           // otherwise a neutral border that DARKENS on hover (#cbd5e1, the Input hover spec).

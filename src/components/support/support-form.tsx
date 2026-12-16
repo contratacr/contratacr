@@ -227,7 +227,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
   }
 
   const inputClass =
-    "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all";
+    "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";
 
   // noValidate: la validación la hace el formulario, no el navegador. Con la del
   // navegador salía su propio globo —«Please fill out this field», en el idioma
@@ -276,7 +276,7 @@ export function SupportForm({ onSuccess, onCancel }: { onSuccess?: (email: strin
         </label>
         <textarea
           id="support-message"
-          className="w-full rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] min-h-[130px] resize-none focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all"
+          className="w-full rounded-xl border border-[#e5e7eb] bg-white px-4 py-3 text-sm text-[#162543] placeholder:text-[#68778d] min-h-[130px] resize-none focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition"
           placeholder={t("messagePlaceholder")}
           maxLength={LONG_TEXT_MAX_LENGTH}
           data-campo="message" value={form.message} onChange={(e) => update("message", e.target.value)} required

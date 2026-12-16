@@ -338,7 +338,7 @@ export function AdminSupport() {
       ) : (
         <div className="flex flex-col gap-2">
           {items.map((t) => (
-            <button key={t.id} onClick={() => openTicket(t.id)} className="text-left bg-white rounded-xl border border-[#e5e7eb] p-4 hover:border-[#d7e1ea] hover:shadow-sm transition-all">
+            <button key={t.id} onClick={() => openTicket(t.id)} className="text-left bg-white rounded-xl border border-[#e5e7eb] p-4 hover:border-[#d7e1ea] hover:shadow-sm transition">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">

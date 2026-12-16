@@ -111,7 +111,7 @@ function StepIndicator({ current, labels }: { current: number; labels: string[] 
         <div key={label} className="flex items-center gap-2">
           <div
             className={cn(
-              "flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition-all",
+              "flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold transition",
               i < current
                 ? "bg-[#009FD9] text-white"
                 : i === current
@@ -131,7 +131,7 @@ function StepIndicator({ current, labels }: { current: number; labels: string[] 
           </span>
           {i < labels.length - 1 && (
             <div
-              className={cn("h-px w-8 sm:w-12 transition-all", i < current ? "bg-[#009FD9]" : "bg-[#e5e7eb]")}
+              className={cn("h-px w-8 sm:w-12 transition", i < current ? "bg-[#009FD9]" : "bg-[#e5e7eb]")}
             />
           )}
         </div>
@@ -272,7 +272,7 @@ function ServiceCatalogModal({
             value={query}
             onChange={(e) => { setQuery(e.target.value); setActiveGroupId(null); }}
             placeholder={t("pickerSearch")}
-            className="h-11 w-full rounded-xl border border-[#e5e7eb] bg-white pl-9 pr-4 text-sm text-[#162543] transition-all placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
+            className="h-11 w-full rounded-xl border border-[#e5e7eb] bg-white pl-9 pr-4 text-sm text-[#162543] transition placeholder:text-[#68778d] focus:border-transparent focus:outline-none focus:ring-2 focus:ring-[#009FD9]"
           />
         </div>
       </div>
@@ -284,7 +284,7 @@ function ServiceCatalogModal({
                 key={cat.id}
                 type="button"
                 onClick={() => select(cat.id)}
-                className="group flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-left text-sm font-medium text-[#374151] transition-all hover:border-[#009FD9] hover:bg-white hover:text-[#0089bb]"
+                className="group flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-left text-sm font-medium text-[#374151] transition hover:border-[#009FD9] hover:bg-white hover:text-[#0089bb]"
               >
                 <span className="min-w-0 [overflow-wrap:anywhere]">{getCategoryLabel(cat.id, locale)}</span>
                 <Plus className="h-4 w-4 shrink-0 text-[#009FD9]" />
@@ -346,7 +346,7 @@ function ServicePickerTrigger({
       onClick={onClick}
       aria-invalid={!!error}
       className={cn(
-        "group flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2 text-left text-sm transition-all hover:border-[#009FD9] hover:bg-white",
+        "group flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border bg-white px-3.5 py-2 text-left text-sm transition hover:border-[#009FD9] hover:bg-white",
         error ? "border-red-400" : "border-[#e5e7eb]"
       )}
     >

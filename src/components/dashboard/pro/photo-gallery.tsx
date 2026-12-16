@@ -117,7 +117,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
   const countFor = (prof: string) => cases.filter((c) => c.profession === prof).length;
   const selectedProf = professions.includes(activeProf) ? activeProf : professions[0] ?? "";
   const targetProf = selectedProf;
-  const inputClass = "h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all";
+  const inputClass = "h-11 w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";
 
   async function persist(next: SuccessCase[], options: { intent?: "section" | "internal" } = {}) {
     setCases(next);
@@ -511,7 +511,7 @@ export function PhotoGallery({ professionalId, initialUrls = [], initialItems, p
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t("caseDescription")} <span className="font-normal text-[#68778d]">({t("optional")})</span></label>
-              <textarea value={draft.description ?? ""} onChange={(e) => setDraft((d) => (d ? { ...d, description: e.target.value } : d))} placeholder={t("caseDescriptionPlaceholder")} maxLength={200} rows={3} className="w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-sm text-[#162543] placeholder:text-[#68778d] resize-none focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all" />
+              <textarea value={draft.description ?? ""} onChange={(e) => setDraft((d) => (d ? { ...d, description: e.target.value } : d))} placeholder={t("caseDescriptionPlaceholder")} maxLength={200} rows={3} className="w-full rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-sm text-[#162543] placeholder:text-[#68778d] resize-none focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition" />
             </div>
             <div>
               <label className="mb-1.5 block text-sm font-medium text-[#374151]">{t("caseRecipient")} <span className="font-normal text-[#68778d]">({t("optional")})</span></label>

@@ -188,13 +188,13 @@ export function Modal({
         conFlecha
           ? CABECERA_BOTON
           : cn(
-              "flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_4px_14px_-6px_rgba(22,37,67,0.28)] transition-transform hover:bg-[#f7fafc] active:scale-95",
+              "ccr-boton-tactil flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[#e3e9ef] bg-white text-[#162543] shadow-[0_4px_14px_-6px_rgba(22,37,67,0.28)] transition-transform hover:bg-[#f7fafc] active:scale-95",
               // The phone's full-screen window shows the SAME flat back arrow as every «Mi panel» section (owner 2026-12-14).
               fullscreenMobile && "max-sm:rounded-xl max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none max-sm:hover:bg-[#eef5f9] max-sm:active:scale-100",
             ),
         conFlecha || fullscreenMobile
-          ? "absolute left-4 top-1/2 -translate-y-1/2 sm:static sm:translate-y-0"
-          : "absolute right-4 top-1/2 -translate-y-1/2 sm:static sm:translate-y-0",
+          ? "absolute left-4 top-1/2 -translate-y-1/2 sm:relative sm:translate-y-0"
+          : "absolute right-4 top-1/2 -translate-y-1/2 sm:relative sm:translate-y-0",
         // Centrada, la SALIDA se queda a la IZQUIERDA en todos los tamaños,
         // que es donde ya estaba en el teléfono: la misma ventana tenía la
         // equis a un lado en el teléfono y al otro en computadora.

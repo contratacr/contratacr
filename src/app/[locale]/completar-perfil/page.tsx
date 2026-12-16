@@ -159,7 +159,7 @@ export default function CompleteProfilePage() {
   }
 
   const inputClass =
-    "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all";
+    "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white pl-10 pr-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";
 
   return (
     <div className="min-h-screen flex flex-col bg-white">
@@ -236,7 +236,7 @@ export default function CompleteProfilePage() {
             <button
               type="submit"
               disabled={saving}
-              className="mt-2 w-full h-11 rounded-full bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold text-sm transition-all active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
+              className="mt-2 w-full h-11 rounded-full bg-[#009FD9] hover:bg-[#0089bb] text-white font-bold text-sm transition active:scale-[0.98] disabled:opacity-60 flex items-center justify-center gap-2"
             >
               {saving && <span className="h-4 w-4 rounded-full border-2 border-white/30 border-t-white animate-spin" />}
               {saving ? t("saving") : t("saveContinue")}

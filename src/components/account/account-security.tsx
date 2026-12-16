@@ -75,7 +75,7 @@ function OAuthGuide({
  * confirmation + friendly feedback).
  */
 const inputClass =
-  "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition-all";
+  "w-full h-11 rounded-xl border border-[#e5e7eb] bg-white px-4 text-sm text-[#162543] placeholder:text-[#68778d] focus:outline-none focus:ring-2 focus:ring-[#009FD9] focus:border-transparent transition";
 const securitySummaryClass = "grid min-h-11 grid-cols-[minmax(0,1fr)_auto] items-center gap-3";
 const securityActionClass = "inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-[#009FD9] hover:underline";
 

@@ -33,7 +33,7 @@ export function RowPhotos({photos,href,eagerFirst,label,allLabel}:{photos:string
    <li className="shrink-0 snap-start"><a href={`${href}#fotos`} data-row-all-photos className="flex h-[132px] w-[132px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#EBF5FB] text-[13px] font-bold text-[#00688f]"><Camera className="h-5 w-5" aria-hidden="true"/>{allLabel}</a></li>
   </ul>
   {photos.length>1&&<div aria-hidden="true" className="mt-2 flex h-1.5 items-center justify-center gap-1" data-row-photo-dots>
-   {photos.map((p,i)=><span key={p} className={`h-1.5 rounded-full transition-all ${i===active?'w-3 bg-[#009FD9]':'w-1.5 bg-[#c5d2de]'}`}/>)}
+   {photos.map((p,i)=><span key={p} className={`h-1.5 rounded-full transition-[width,background-color] ${i===active?'w-3 bg-[#009FD9]':'w-1.5 bg-[#c5d2de]'}`}/>)}
   </div>}
  </div>;
 }

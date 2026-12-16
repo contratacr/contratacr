@@ -415,7 +415,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
                 const headlineClass = "text-[#6b7280]";
 
                 return (
-                  <Card id={`project-${project.id}`} key={project.id} className={cn("rounded-2xl border-[#e5e7eb] bg-white shadow-sm transition-all", isExpanded && "shadow-md ring-1 ring-[#cfe9f5]")}>
+                  <Card id={`project-${project.id}`} key={project.id} className={cn("rounded-2xl border-[#e5e7eb] bg-white shadow-sm transition", isExpanded && "shadow-md ring-1 ring-[#cfe9f5]")}>
                     <button
                       type="button"
                       onClick={async () => {

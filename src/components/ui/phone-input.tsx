@@ -136,7 +136,7 @@ export function PhoneInput({ value, onChange, label, error, required, optional, 
           focus ring highlights the whole control together (no mismatched ring). */}
       <div
         className={cn(
-          "flex items-stretch h-11 rounded-xl border bg-white overflow-hidden transition-all",
+          "flex items-stretch h-11 rounded-xl border bg-white overflow-hidden transition",
           "focus-within:ring-2 focus-within:ring-[#009FD9] focus-within:border-transparent",
           error ? "border-red-400" : "border-[#e5e7eb]"
         )}

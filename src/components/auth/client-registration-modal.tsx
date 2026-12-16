@@ -168,7 +168,7 @@ function OtpStep({ email, onVerified }: { email: string; onVerified: () => void 
             onKeyDown={(e) => handleKeyDown(i, e)}
             disabled={verifying}
             autoComplete={i === 0 ? "one-time-code" : "off"}
-            className="w-10 h-12 text-center text-lg font-bold border-2 rounded-xl border-[#e5e7eb] bg-white text-[#162543] focus:outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/20 transition-all disabled:opacity-60 disabled:cursor-not-allowed"
+            className="w-10 h-12 text-center text-lg font-bold border-2 rounded-xl border-[#e5e7eb] bg-white text-[#162543] focus:outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/20 transition disabled:opacity-60 disabled:cursor-not-allowed"
           />
         ))}
       </div>
@@ -438,7 +438,7 @@ export function ClientRegistrationModal({
                     <span
                       key={n}
                       className={cn(
-                        "h-1.5 rounded-full transition-all duration-300",
+                        "h-1.5 rounded-full transition-[width,background-color] duration-300",
                         n <= currentStepNum ? "bg-[#009FD9] w-5" : "bg-[#e5e7eb] w-2.5"
                       )}
                     />

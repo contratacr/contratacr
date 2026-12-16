@@ -68,6 +68,23 @@
   --radius-lg: 0.75rem;
   --radius-xl: 1rem;
   --radius-2xl: 1.5rem;
+
+  /* Reglas de diseño (docs/diseno/reglas.md, 2026-12-16): curvas y sombras de la casa como
+     valores por defecto de Tailwind. `transition`/`transition-colors` ya usan la curva suave;
+     `ease-ccr`, `ease-hoja`, `ease-rebote`, `ease-salida` quedan como utilidades. */
+  --default-transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-ccr: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-hoja: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-rebote: cubic-bezier(0.34, 1.5, 0.64, 1);
+  --ease-salida: cubic-bezier(0.4, 0, 1, 1);
+  /* Sombras en capas, tono azul marino y poca opacidad (sin filo blanco: los botones azules
+     las usan). Misma fuerza aproximada que las de Tailwind, menos gris sucio. */
+  --shadow-sm: 0 1px 2px rgb(22 37 67 / 0.06), 0 2px 6px rgb(22 37 67 / 0.04);
+  --shadow-md: 0 1px 2px rgb(22 37 67 / 0.05), 0 4px 10px rgb(22 37 67 / 0.05), 0 8px 20px -6px rgb(22 37 67 / 0.08);
+  --shadow-lg: 0 1px 3px rgb(22 37 67 / 0.05), 0 8px 18px rgb(22 37 67 / 0.06), 0 16px 32px -10px rgb(22 37 67 / 0.12);
+  --shadow-xl: 0 2px 4px rgb(22 37 67 / 0.05), 0 12px 28px rgb(22 37 67 / 0.08), 0 24px 48px -12px rgb(22 37 67 / 0.16);
+  --shadow-2xl: 0 2px 6px rgb(22 37 67 / 0.06), 0 16px 36px rgb(22 37 67 / 0.10), 0 32px 64px -12px rgb(22 37 67 / 0.22);
 }
 
 /* Arranque del contenido pegado al encabezado: notificaciones y mensajes
@@ -3019,4 +3036,29 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
     -webkit-backdrop-filter: saturate(180%) blur(16px);
     backdrop-filter: saturate(180%) blur(16px);
   }
+}
+
+/* ── Reglas de diseño (docs/diseno/reglas.md, 2026-12-16) ──
+   Área de toque de 44 px en botones chicos (Button sm/icon, cabeceras, la X de las ventanas) sin cambiar su tamaño:
+   en pantallas táctiles un `::after` invisible centrado alarga la zona que recibe el toque. La posición relativa va en
+   la capa components para que `absolute`/`fixed` de cada botón sigan ganando. */
+@layer components {
+  .ccr-boton-tactil { position: relative; }
+}
+@media (pointer: coarse) {
+  .ccr-boton-tactil::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    translate: -50% -50%;
+  }
+}
+/* Menos movimiento: lo que aún se movía sin guarda. La barra de carga queda fija (aparece igual a los 350 ms) y el
+   enlace tocado solo se atenúa, sin encogerse. */
+@media (prefers-reduced-motion: reduce) {
+  .ccr-tap-bar { animation: ccrTapBarIn 150ms ease-out 350ms forwards; background-position: 50% 0; }
+  [data-ccr-tapped] { transform: none; }
 }
