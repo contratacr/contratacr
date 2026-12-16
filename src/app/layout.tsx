@@ -390,7 +390,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <style
           data-ccr-franja=""
           dangerouslySetInnerHTML={{
-            __html: `@media (max-width:639px){.ccr-barra-accion{box-sizing:border-box;background:#fff;border-top:1px solid #e5e7eb;padding:16px max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(20px,env(safe-area-inset-left))}.ccr-barra-accion.ccr-sin-linea{border-top-color:transparent}:is(.ccr-barra-fija,.ccr-barra-ventana){position:fixed;left:0;right:0;bottom:var(--ccr-reserva-barra,0px);z-index:20;transition:box-shadow .18s ease-out}}
+            __html: `@media (max-width:639px){.ccr-barra-accion{box-sizing:border-box;background:#fff;border-top:1px solid #e5e7eb;padding:16px max(20px,env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 28px) max(20px,env(safe-area-inset-left))}.ccr-barra-accion.ccr-sin-linea{border-top-color:transparent}:is(.ccr-barra-fija,.ccr-barra-ventana){position:fixed;left:0;right:0;bottom:var(--ccr-reserva-barra,0px);z-index:20}}
 /* ccr-barra-ventana es la MISMA franja, pero dentro de una ventana: se coloca
    igual y NO lleva la sombra de estas reglas, porque estas miran el
    desplazamiento de la PÁGINA. Dentro de una ventana la página de atrás no
@@ -398,7 +398,6 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
    y eso lo decide data-ccr-hay-mas, que el propio Modal pone al medir su
    cuerpo. Sin esta separación, abrir «Contactar soporte» sobre una página larga
    pintaba la sombra aunque el formulario cupiera entero. */
-.ccr-pie-pegado{transition:box-shadow .18s ease-out}
 /* NI EL NAVBAR NI LAS FRANJAS DE ABAJO LLEVAN SOMBRA, NUNCA, tampoco al
    desplazar. Se separan con su linea fina y nada mas. Estuvieron encendiendola
    «cuando habia algo pasando por debajo» y el resultado era una mancha gris

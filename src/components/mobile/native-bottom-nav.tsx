@@ -258,7 +258,7 @@ export function NativeBottomNav() {
           // Una subida fuerte puede pedir todo el recorrido en un solo evento.
           // Mantener una entrada pausada al inicio, independiente de ese delta.
           duration: animar ? 240 : retirada < desde ? 160 : 60,
-          easing: retirada < desde ? "cubic-bezier(0.42,0,0.58,1)" : "linear",
+          easing: retirada < desde ? "cubic-bezier(.23,1,.32,1)" : "linear",
         });
       }
       const oculta = retirada >= limite;
@@ -415,7 +415,7 @@ export function NativeBottomNav() {
           // Pastilla FIJA (56×34) centrada bajo el ícono, igual en las cinco
           // opciones: estirada a lo ancho de la celda era un óvalo que en la
           // primera y la última tocaba el borde de la barra.
-          className="absolute top-1/2 h-[34px] w-14 -translate-y-1/2 rounded-full bg-[#009FD9]/12 transition-[left,opacity] duration-[380ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="absolute top-1/2 h-[34px] w-14 -translate-y-1/2 rounded-full bg-[#009FD9]/12 transition-[left,opacity] duration-[380ms] ease-[cubic-bezier(.23,1,.32,1)]"
           style={{ left: `calc(0.25rem + (100% - 0.5rem) / 5 * ${Math.max(indice, 0)} + ((100% - 0.5rem) / 5 - 3.5rem) / 2)`, opacity: indice < 0 ? 0 : 1 }}
         />
 

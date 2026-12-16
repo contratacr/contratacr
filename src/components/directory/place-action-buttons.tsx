@@ -28,7 +28,7 @@ export function ActionButton({action,slug,locale,className,menuVariant='pill',ch
 /** Sticky bottom bar of phones: up to four columns, icon over label. */
 export function PlaceMobileBar({actions,slug,locale,label,open}:{actions:PlaceAction[];slug:string;locale:string;label:string;open?:'open'|'closed'|null}){
  if(!actions.length)return null;
- return <nav aria-label={label} data-place-mobile-bar data-place-bar-actions={actions.map(a=>a.id).join(' ')} className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5e7eb] bg-white/95 px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 shadow-[0_-8px_24px_-16px_rgba(22,37,67,0.4)] backdrop-blur lg:hidden">
+ return <nav aria-label={label} data-place-mobile-bar data-place-bar-actions={actions.map(a=>a.id).join(' ')} className="fixed inset-x-0 bottom-0 z-40 border-t border-[#e5e7eb] bg-white px-3 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-2 shadow-[0_-8px_24px_-16px_rgba(22,37,67,0.4)] lg:hidden">
   <ul className="mx-auto flex max-w-md items-stretch gap-2">
    {actions.map((a,i)=><li key={a.id} className="flex min-w-0 flex-1" data-place-bar-item={a.id}>
     <ActionButton action={a} slug={slug} locale={locale} menuVariant="bar"

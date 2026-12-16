@@ -55,7 +55,7 @@ export function SelfActionModal({
 
   return createPortal(
     <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[1500] flex items-center justify-center p-4">
-      <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
+      <div className="absolute inset-0 bg-black/50" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"

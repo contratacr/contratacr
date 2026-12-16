@@ -31,7 +31,7 @@ export function ServiceImage({ categoryId, className, badge = true, sizes = "(ma
         </div>
       )}
       {badge && (
-        <span className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white/95 text-[#009FD9] shadow-sm backdrop-blur">
+        <span className="absolute left-3 top-3 flex h-9 w-9 items-center justify-center rounded-xl bg-white text-[#009FD9] shadow-sm">
           <Icon className="h-[18px] w-[18px]" strokeWidth={2} />
         </span>
       )}

@@ -2536,7 +2536,7 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Sin vidrio esmerilado: barra de abajo de la app, pestañas pegadas del perfil (SpyTabs), cabecera de sección de Mi panel en el teléfono, velo de ventanas (`Modal`, mismo negro al 50 %) y fondo del aviso de notificaciones son sólidos u opacos. Se ven igual de limpios; al desplazar rápido en iPhone nada se atrasa.
 - [ ] Logos de «Marcas destacadas»: sin mezcla «multiplicar»; sobre la banda blanca se ven igual que antes, sin cajas.
 - [ ] Curvas: todo usa una sola curva suave sin rebote (el ícono de la barra de abajo ya no rebota al soltar; la X del menú gira sin pasarse).
-- [ ] B10 · Cabecera con sombra: al bajar más de 8 px aparece una sombra suave bajo la cabecera (web y app, en todas las pantallas con cabecera pegada); al volver arriba se va. Con otra cabecera pegada debajo (filtros de Empleos/Proyectos/Promociones, cabecera de sección) la sombra queda solo bajo la de abajo, nunca entre las dos. En el perfil, al quedar pegadas las pestañas, la sombra de la cabecera cae suave sobre ellas.
+- [ ] Cabeceras: ni el navbar ni las cabeceras pegadas levantan sombra al desplazar (se descartó B10); solo su línea fina.
 - [ ] Hover solo con ratón: en tablet/teléfono tocar no deja nada «resaltado»; con ratón todo igual que antes.
 - [ ] Tarjetas de resultados en computadora y tarjetas de «¿Qué busca?»: la sombra al pasar el ratón aparece con fundido (capa aparte), igual que antes.
 - [ ] Selección de texto celeste, cursor de escritura azul en campos, subrayados un poco más separados del texto.
@@ -2544,3 +2544,5 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Nieve: se detiene si se baja hasta que la foto del hero no se ve y sigue al volver; con la pestaña oculta se retira.
 - [ ] Hojas que se arrastran (filtros, chips, ventanas tipo hoja, asistente Pro) en el teléfono: un lanzamiento corto hacia abajo las cierra; arrastrar hacia arriba se resiste un poco; si el sistema cancela el gesto, la hoja vuelve a su sitio; en iPhone el gesto no se convierte en desplazamiento de la página.
 - [ ] Asistente del concierge: sigue flotando, el brillo ahora es fijo.
+- [ ] (limpieza mecánica) Sin desenfoque en velos y barras de: ventanas de confirmación, chat (menús y hojas), crear, notificaciones, registro de cliente, publicar proyecto, admin de categorías, visor de casos, pestañas y botones de la ficha de negocio, barra del horario, pie del asistente de CV, carga global y asistente; las barras blancas quedan sólidas. El velo del asistente en el teléfono es un poco más oscuro para compensar.
+- [ ] Mapa (/buscar en teléfono): la tarjeta flotante cambia de alto sin animarse al subir la hoja; en la app, `main` ya no anima su borde inferior.

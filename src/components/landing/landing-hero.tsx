@@ -799,7 +799,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {conSlides && <HeroSlideTimer rotation={rotacion} />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
       {/* With slides the panel is darker (45 %): white text stays >= 4.5:1 even over a white photo. */}
-      <div className={cn("ccr-hero-entra grid grid-rows-[1fr_auto_1fr] rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:backdrop-blur-[1px] lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
+      <div className={cn("ccr-hero-entra grid grid-rows-[1fr_auto_1fr] rounded-lg px-3.5 py-4 sm:px-10 sm:py-10 lg:mx-0 lg:rounded-md lg:max-w-[820px] lg:px-11 lg:py-9", conSlides ? "pointer-events-auto px-0 py-0 sm:px-0 sm:py-0 lg:px-0 lg:py-0" : "bg-black/[0.32] lg:bg-black/[0.22]")} data-hero-panel={conSlides ? "" : undefined}>
       {/* En computadora el panel va a la IZQUIERDA y el texto alineado a la izquierda, como Angi. */}
       {/* Three rows, the outer two always equal (1fr in an auto-height grid): the headline above and the line below
           never move the search bar off the centre. */}
@@ -853,7 +853,7 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
               {/* El reparto de anchos va por CSS (sm:), no por un estado de
                   «es teléfono»: el servidor no sabe el ancho y pintaba el de
                   computadora, que el teléfono corregía al hidratar. */}
-              <div ref={svcDesktopRef} className="relative flex h-[54px] min-w-0 items-center gap-3 sm:h-full sm:[flex:0_0_var(--ccr-ancho-servicio)] sm:[transition:flex-basis_0.38s_cubic-bezier(0.22,1,0.36,1)]" style={{ "--ccr-ancho-servicio": "60%" } as CSSProperties}>
+              <div ref={svcDesktopRef} className="relative flex h-[54px] min-w-0 items-center gap-3 sm:h-full sm:[flex:0_0_var(--ccr-ancho-servicio)] sm:[transition:flex-basis_0.38s_cubic-bezier(.23,1,.32,1)]" style={{ "--ccr-ancho-servicio": "60%" } as CSSProperties}>
                 <Search className="h-5 w-5 shrink-0 text-[#162543] sm:hidden" aria-hidden />
                 <input
                   type="text"

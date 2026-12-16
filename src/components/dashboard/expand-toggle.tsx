@@ -18,7 +18,7 @@ export function ExpandToggle({ open, className }: { open: boolean; className?: s
     >
       <ChevronDown
         className={cn(
-          "h-5 w-5 stroke-[2.4] transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+          "h-5 w-5 stroke-[2.4] transition-transform duration-300 ease-[cubic-bezier(.23,1,.32,1)]",
           open && "rotate-180"
         )}
       />

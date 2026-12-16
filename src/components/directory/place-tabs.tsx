@@ -82,7 +82,7 @@ export function PlaceTabs({tabs,label,defaultTab,compact,variant='bar'}:{tabs:Pl
  // 2026-11-26 redesign: no card around the tabs; a full-bleed sticky bar (phones and computers) with a brand underline,
  // and the panels sit on the page. Once the hero has scrolled away the bar also shows the place's name and rating.
  return <div data-place-tabs>
-  <div data-profile-tabs="" className="sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0">
+  <div data-profile-tabs="" className="sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-0">
    {compact&&<div aria-hidden="true" data-place-compact-title={past||undefined} className={`grid overflow-hidden px-4 transition-[grid-template-rows,opacity] duration-200 sm:px-6 lg:px-0 ${past?'grid-rows-[1fr] opacity-100':'grid-rows-[0fr] opacity-0'}`}>
     <div className="min-h-0">{compact}</div></div>}
    <div role="tablist" aria-label={label} ref={rail} className="scrollbar-none flex gap-1 overflow-x-auto scroll-smooth px-2 sm:px-4 lg:px-0">

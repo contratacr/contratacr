@@ -117,7 +117,7 @@ Todo entre 150 y 700 ms (la respuesta al tocar, de 80 a 150 ms, es la única exc
 
 - Solo se animan `transform`/`translate`/`scale` y `opacity`. Los cambios de color (fondo, borde, texto) de un estado pueden ir con transición corta.
 - **Nunca se anima `box-shadow`** ni `filter`: la sombra va en una capa aparte (`::after` con la sombra fija) y solo cambia su opacidad.
-  Ejemplos: `.ccr-toque-tarjeta::after`, `.ccr-tarjeta-rol::after` y la sombra de la cabecera (B10).
+  Ejemplos: `.ccr-toque-tarjeta::after` y `.ccr-tarjeta-rol::after`.
 - Nunca se animan `width`, `height`, `max-height`, `top`/`left`, `padding`, `margin` ni `grid-template-*`. Lo que se expande se
   traslada (C29), las barras de progreso usan `scaleX` o `translateX` dentro de su riel. Excepción vieja: los puntos de carrusel de 6 px.
 - Nunca se usa `transition-all`. Se usa `transition` (la lista por defecto de Tailwind, sin medidas) o una lista explícita.
@@ -140,13 +140,10 @@ Todo entre 150 y 700 ms (la respuesta al tocar, de 80 a 150 ms, es la única exc
   La sombra que acompaña es una capa que cambia de opacidad (C10). Pendiente: `.ccr-toque` (1 px) y `.ccr-tarjeta-rol` (3 px) todavía se mueven a sí mismos.
 - Una vista previa opcional espera a que el puntero se asiente: `transition-delay` solo en el estado `:hover`, así salir no se retrasa.
 
-### 9.2 Cabecera con sombra al desplazar (B10)
+### 9.2 Cabeceras sin sombra (regla del dueño)
 
-Toda `.ccr-cabecera-pegada` lleva debajo una capa de sombra fija (`::after`, degradado azul marino al 7 %) que aparece
-con opacidad cuando `<body data-ccr-cabecera-sombra>` está puesto, después de 8 px. Lo pone `SombrasAlDesplazar`
-(`src/components/util/sombras-al-desplazar.tsx`, montado en el layout) con los mismos oyentes pasivos que ya tenía
-(documento y contenedores grandes como el de /buscar). El elemento de la cabecera no lleva `box-shadow`: la sombra es solo la capa.
-Si debajo de la barra principal hay otra `.ccr-cabecera-pegada` (filtros, cabecera de sección), la sombra va solo en la de abajo.
+Ni el navbar ni las cabeceras pegadas ni las franjas de abajo llevan sombra, nunca, tampoco al desplazar: se separan con
+su línea fina. La propuesta B10 (sombra al bajar 8 px) se descartó el 2026-12-16. Lo protege `tests/e2e/sombras-al-desplazar.spec.ts`.
 
 ## 10. Menos movimiento (`prefers-reduced-motion`)
 

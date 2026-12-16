@@ -1482,7 +1482,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // el borde de abajo, como la de WhatsApp.
   const hojaDeAcciones = filaDeLaHoja && (
     <div className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[200] flex items-end justify-center" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-[#071426]/45 backdrop-blur-[2px]" onClick={() => { setHojaDeFila(null); setConfirmaEliminar(null); }} />
+      <div className="absolute inset-0 bg-[#071426]/45" onClick={() => { setHojaDeFila(null); setConfirmaEliminar(null); }} />
       <div className="app-bottom-sheet app-sheet-compact relative z-10 w-full max-w-md rounded-t-[22px] bg-white pb-[calc(1rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_48px_-24px_rgba(15,23,42,0.55)]">
         {/* Se cierra con la X o arrastrando la hoja hacia abajo, como en
             WhatsApp; el renglón «Cancelar» era una opción más que competía con
@@ -1641,7 +1641,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   <>
                     {/* En Archivados también «Más», no «Eliminar»: borrar es irreversible y
                         vive solo dentro de la hoja, con su doble confirmación. */}
-                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
+                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(.23,1,.32,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
                       <MoreHorizontal className="h-5 w-5" />
                       <span className="text-[11px] font-extrabold">{tChat("more")}</span>
                     </button>
@@ -1656,7 +1656,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   <>
                     {/* «Más» a la par de «Archivar», como WhatsApp: abre la misma
                         hoja de abajo que la pulsación larga. */}
-                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
+                    <button type="button" tabIndex={completando ? -1 : 0} onClick={() => { setFilaAbierta(null); setHojaDeFila(item.id); }} className={cn("flex shrink-0 flex-col items-center justify-center gap-1 overflow-hidden whitespace-nowrap bg-white text-[#162543] transition-[width] duration-300 ease-[cubic-bezier(.23,1,.32,1)]", completando ? "w-0" : "w-[88px] shadow-[inset_1px_0_0_#e9eef3]")}>
                       <MoreHorizontal className="h-5 w-5" />
                       <span className="text-[11px] font-extrabold">{tChat("more")}</span>
                     </button>
@@ -2262,7 +2262,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
         // del lado de la burbuja; si abajo no cabe, arriba. Siempre en el mismo
         // sitio respecto al mensaje, nunca donde cayó el dedo.
         <div className="fixed inset-0 z-[1100]" role="presentation">
-          <div className="absolute inset-0 bg-[#071426]/40 backdrop-blur-[2px]" onClick={() => setMenuMensaje(null)} />
+          <div className="absolute inset-0 bg-[#071426]/40" onClick={() => setMenuMensaje(null)} />
           <div
             aria-hidden
             className="pointer-events-none absolute"
@@ -2320,7 +2320,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       {mensajeEliminable && createPortal(
         // Tarjeta centrada (6-oct-2026): dos botones no necesitan una hoja.
         <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label={tChat("deleteMessageTitle")}>
-          <div className="absolute inset-0 bg-[#071426]/45 backdrop-blur-[2px]" onClick={() => setMensajeAEliminar(null)} />
+          <div className="absolute inset-0 bg-[#071426]/45" onClick={() => setMensajeAEliminar(null)} />
           <div className="app-centered-modal relative z-10 w-full max-w-sm overflow-hidden rounded-2xl bg-white pb-2 pt-2 shadow-2xl">
             <div className="flex items-center justify-between gap-3 px-5 pb-2 pt-2">
               <p className="text-[16px] font-extrabold text-[#162543]">{tChat("deleteMessageTitle")}</p>

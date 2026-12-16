@@ -603,7 +603,7 @@ export function NotificationsList({ scope = "mode", titulo, enPanel = false }: {
 
       {confirmDelete && (
         <div className="app-modal-screen app-centered-modal-screen fixed inset-0 z-[200] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => { if (!deletingAll) setConfirmDelete(false); }} />
+          <div className="absolute inset-0 bg-black/50" onClick={() => { if (!deletingAll) setConfirmDelete(false); }} />
           <div
             role="alertdialog"
             aria-modal="true"

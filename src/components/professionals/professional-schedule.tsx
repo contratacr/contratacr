@@ -612,7 +612,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
     </div>
   );
   // Compact strip: less padding than the 48 px-button strip, same safe area.
-  const compactBar = "flex flex-col gap-2 max-sm:border-[#e5e9ee] max-sm:bg-white/95 max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:shadow-[0_-8px_24px_rgba(22,37,67,0.08)] max-sm:backdrop-blur";
+  const compactBar = "flex flex-col gap-2 max-sm:border-[#e5e9ee] max-sm:bg-white max-sm:px-4 max-sm:pt-2.5 max-sm:pb-[calc(env(safe-area-inset-bottom)+0.75rem)] max-sm:shadow-[0_-8px_24px_rgba(22,37,67,0.08)]";
   if (stacked && directoryOn) {
     return (
       <>

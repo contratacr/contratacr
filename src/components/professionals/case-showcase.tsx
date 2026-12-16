@@ -201,7 +201,7 @@ export function CaseShowcase({
                         return (
                           <span
                             key={`${c.id}-mini-${url}`}
-                            className="relative h-10 w-10 overflow-hidden rounded-lg border border-white/70 bg-white/20 shadow-sm backdrop-blur-sm"
+                            className="relative h-10 w-10 overflow-hidden rounded-lg border border-white/70 bg-white/20 shadow-sm"
                           >
                             <ProgressiveImage src={r2Thumb(url, 120)} alt="" fit="cover" wrapperClassName="h-full w-full" />
                             {esUltima && (
@@ -298,7 +298,7 @@ export function CaseShowcase({
               </div>
             </div>
           </div>
-          <div className="fixed inset-0 z-[300] hidden touch-none items-end justify-center overflow-hidden bg-[#08111f]/90 p-0 backdrop-blur-[3px] sm:flex sm:items-center sm:p-6" onClick={close}>
+          <div className="fixed inset-0 z-[300] hidden touch-none items-end justify-center overflow-hidden bg-[#08111f]/90 p-0 sm:flex sm:items-center sm:p-6" onClick={close}>
             <div
               className="relative flex h-[100dvh] max-h-[100dvh] w-full touch-auto flex-col overflow-hidden bg-[#0f172a] shadow-2xl sm:h-auto sm:max-h-[92vh] sm:max-w-5xl sm:rounded-2xl sm:bg-white sm:flex-row"
               onClick={(e) => e.stopPropagation()}
@@ -309,7 +309,7 @@ export function CaseShowcase({
               <button
                 onClick={close}
                 aria-label={tg("close")}
-                className="absolute right-4 top-[max(env(safe-area-inset-top),0.875rem)] z-30 grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/60 text-white shadow-lg backdrop-blur transition-colors hover:bg-black/75 sm:right-3 sm:top-3 sm:h-9 sm:w-9 sm:bg-white/90 sm:text-[#374151] sm:hover:bg-white"
+                className="absolute right-4 top-[max(env(safe-area-inset-top),0.875rem)] z-30 grid h-10 w-10 place-items-center rounded-full border border-white/15 bg-black/60 text-white shadow-lg transition-colors hover:bg-black/75 sm:right-3 sm:top-3 sm:h-9 sm:w-9 sm:bg-white/90 sm:text-[#374151] sm:hover:bg-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -323,13 +323,13 @@ export function CaseShowcase({
                   <ProgressiveImage key={cur} src={r2Large(cur, 1280)} alt={tg("workAlt", { n: pi + 1 })} fit="contain" priority wrapperClassName="relative z-10 h-full w-full bg-transparent" />
                   {photos.length > 1 && (
                     <>
-                      <button onClick={prev} aria-label={tg("prev")} className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#111827]/80 text-white shadow-lg backdrop-blur transition-colors hover:bg-[#111827] sm:left-4 sm:grid sm:h-11 sm:w-11">
+                      <button onClick={prev} aria-label={tg("prev")} className="absolute left-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#111827]/80 text-white shadow-lg transition-colors hover:bg-[#111827] sm:left-4 sm:grid sm:h-11 sm:w-11">
                         <ChevronLeft className="h-6 w-6 sm:h-7 sm:w-7" />
                       </button>
-                      <button onClick={next} aria-label={tg("next")} className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#111827]/80 text-white shadow-lg backdrop-blur transition-colors hover:bg-[#111827] sm:right-4 sm:grid sm:h-11 sm:w-11">
+                      <button onClick={next} aria-label={tg("next")} className="absolute right-3 top-1/2 z-20 hidden h-10 w-10 -translate-y-1/2 place-items-center rounded-full border border-white/20 bg-[#111827]/80 text-white shadow-lg transition-colors hover:bg-[#111827] sm:right-4 sm:grid sm:h-11 sm:w-11">
                         <ChevronRight className="h-6 w-6 sm:h-7 sm:w-7" />
                       </button>
-                      <span className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/25 bg-[#111827]/85 px-3 py-1.5 text-[12px] font-bold text-white shadow-lg backdrop-blur sm:bottom-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
+                      <span className="absolute bottom-5 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/25 bg-[#111827]/85 px-3 py-1.5 text-[12px] font-bold text-white shadow-lg sm:bottom-3 sm:px-2.5 sm:py-1 sm:text-[11px]">
                         {pi + 1} / {photos.length}
                       </span>
                     </>

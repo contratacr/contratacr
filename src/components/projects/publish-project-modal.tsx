@@ -495,7 +495,7 @@ export function PublishProjectModal({ onClose: cerrarSinPasos, onSuccess, editar
 
   return (
     <div className="app-modal-screen fixed inset-0 z-[100] flex items-stretch justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 hidden bg-black/50 backdrop-blur-sm sm:block" onClick={onClose} />
+      <div className="absolute inset-0 hidden bg-black/50 sm:block" onClick={onClose} />
 
       <div
         role="dialog"

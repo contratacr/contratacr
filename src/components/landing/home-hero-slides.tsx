@@ -239,7 +239,7 @@ export function HeroSlidePlaceholder({ slides, rotation, prefix, focused, focuse
             <span key={s.key} data-hero-slide-word={i === current ? s.key : undefined}
               className={cn("col-start-1 row-start-1 min-w-0 break-words",
                 i === current || i === previous
-                  ? "transition-[opacity,translate] duration-[400ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-[translate,opacity] motion-reduce:transition-none"
+                  ? "transition-[opacity,translate] duration-[400ms] ease-[cubic-bezier(.23,1,.32,1)] will-change-[translate,opacity] motion-reduce:transition-none"
                   : "invisible translate-y-full opacity-0",
                 i === current ? "translate-y-0 opacity-100" : i === previous ? "-translate-y-full opacity-0" : undefined)}>
               {s.title}

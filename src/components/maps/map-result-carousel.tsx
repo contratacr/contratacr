@@ -56,10 +56,10 @@ const CAROUSEL_CSS =
   ".ccr-mcards{scrollbar-width:none;-ms-overflow-style:none;scroll-padding-inline:24px;overscroll-behavior-x:contain;}" +
   ".ccr-mcards::-webkit-scrollbar{display:none;}" +
   // Movimiento 2026-12-16: `bottom` is never animated (layout); only opacity and transform move.
-  ".ccr-mcwrap{transition:opacity .2s var(--ease-ccr,cubic-bezier(.22,1,.36,1)),transform .2s var(--ease-ccr,cubic-bezier(.22,1,.36,1));}" +
+  ".ccr-mcwrap{transition:opacity .2s var(--ease-ccr,cubic-bezier(.23,1,.32,1)),transform .2s var(--ease-ccr,cubic-bezier(.23,1,.32,1));}" +
   // C8, the peek card under the selected pin: it slides up from its own height (300 ms, house easing), no bounce or
   // scale. «backwards» fill only, so the hide transform below still applies afterwards.
-  ".ccr-mcwrap.is-in{animation:ccr-mc-in .3s var(--ease-ccr,cubic-bezier(.22,1,.36,1)) backwards;}" +
+  ".ccr-mcwrap.is-in{animation:ccr-mc-in .3s var(--ease-ccr,cubic-bezier(.23,1,.32,1)) backwards;}" +
   ".ccr-mcwrap.is-away{opacity:0;transform:translateY(24px);pointer-events:none;}" +
   "@keyframes ccr-mc-in{from{transform:translateY(100%);}to{transform:none;}}" +
   "@media (prefers-reduced-motion: reduce){.ccr-mcwrap{transition:none;}.ccr-mcwrap.is-in{animation:none;}.ccr-mcwrap.is-away{transform:none;}}";

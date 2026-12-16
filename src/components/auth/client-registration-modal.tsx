@@ -417,7 +417,7 @@ export function ClientRegistrationModal({
   return (
     <Dialog.Root open={open} onOpenChange={(v) => !v && handleClose()}>
       <Dialog.Portal>
-        <Dialog.Overlay className={cn("fixed inset-0 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0", CAPA_HOJA)} />
+        <Dialog.Overlay className={cn("fixed inset-0 bg-black/60 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0", CAPA_HOJA)} />
         <Dialog.Content
           className={cn(
             "app-bottom-sheet fixed inset-x-0 bottom-0", CAPA_HOJA, // above the mobile tab bar

@@ -451,7 +451,7 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
   }
 
   body.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-native-search-route) main {
-    transition: bottom 200ms var(--ease-ccr);
+    /* Sin transición de `bottom` (reglas 2026-12-16: nunca se animan medidas ni posición): el borde cambia de una vez. */
     position: fixed;
     inset-inline: 0;
     top: var(--ccr-native-header-height);
@@ -2685,7 +2685,7 @@ html[data-pro-denied~="finance:export"] [data-pro-export="finance"] { display: n
      written by the results sheet while it moves; the card settles with the sheet's own duration and easing. The
      height is a minimum, so a long title wraps and the card grows instead of cutting the text. */
   html:has([data-sheet-start="full"]) [data-quick-nav-floating] { --ccr-card-p: 1; }
-  .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); transition: min-height .42s var(--ease-ccr); }
+  .ccr-floating-card { min-height: calc(60px - 18px * var(--ccr-card-p, 0)); } /* el alto no se anima (reglas 2026-12-16); los íconos sí se funden */
   .ccr-floating-card .ccr-card-icon-list { opacity: calc(1 - var(--ccr-card-p, 0)); transition: opacity .42s var(--ease-ccr); }
   .ccr-floating-card .ccr-card-icon-map { opacity: var(--ccr-card-p, 0); transition: opacity .42s var(--ease-ccr); }
   [data-sheet-dragging] .ccr-floating-card,
@@ -3072,29 +3072,6 @@ html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] 
 
 /* ── Reglas de diseño, higiene global (docs/diseno/reglas.md, 2026-12-16) ───────────────────────────────────────── */
 
-/* B10 · La cabecera gana su sombra después de 8 px de desplazamiento. La sombra es una capa propia, fija, debajo de la
-   cabecera; solo cambia su opacidad (nunca se anima box-shadow; el elemento mismo sigue sin box-shadow, ver
-   tests/e2e/sombras-al-desplazar.spec.ts). `data-ccr-cabecera-sombra` en <body> lo pone SombrasAlDesplazar
-   (src/components/util/sombras-al-desplazar.tsx, montado en el layout) con sus mismos oyentes pasivos. Si debajo de la barra principal hay otra cabecera
-   pegada (filtros, cabecera de sección), la sombra va solo en la de abajo, nunca entre las dos. */
-.ccr-cabecera-pegada::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: calc(100% + 1px);
-  height: 10px;
-  pointer-events: none;
-  background: linear-gradient(to bottom, rgb(22 37 67 / 0.07), rgb(22 37 67 / 0));
-  opacity: 0;
-  transition: opacity 200ms var(--ease-ccr);
-}
-body[data-ccr-cabecera-sombra] .ccr-cabecera-pegada::after { opacity: 1; }
-/* Las otras cabeceras pegadas solo existen en el teléfono (lg:hidden). */
-@media (max-width: 1023px) {
-  html:has(.ccr-cabecera-pegada:not(.ccr-app-header):not(.hidden)) .ccr-app-header.ccr-cabecera-pegada::after { display: none; }
-}
-
 /* Marca en la selección de texto, el cursor de escritura y los subrayados. */
 @layer base {
   ::selection { background-color: #cdeefb; color: #162543; }
@@ -3106,7 +3083,6 @@ body[data-ccr-cabecera-sombra] .ccr-cabecera-pegada::after { opacity: 1; }
    corte global de 0.01 ms: cada animación lleva su propia guarda. */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
-  .ccr-cabecera-pegada::after { transition: none; }
   /* La nieve no cae: con «reducir movimiento» no se muestra (nieve-navidena.tsx tampoco la crea). */
   .nieve-navidena { display: none !important; }
 }

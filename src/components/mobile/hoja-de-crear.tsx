@@ -54,7 +54,7 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
 
   return createPortal(
     <div data-testid="native-create-sheet" className="app-modal-screen app-sheet-compact-screen fixed inset-0 z-[240] flex items-end justify-center" role="dialog" aria-modal="true" aria-label={t("createTitle")}>
-      <div className="absolute inset-0 bg-[#071426]/40 backdrop-blur-[2px]" onClick={onCerrar} />
+      <div className="absolute inset-0 bg-[#071426]/40" onClick={onCerrar} />
       <div
         ref={hojaRef}
         className="app-bottom-sheet app-sheet-compact relative z-10 w-full max-w-md rounded-t-[26px] bg-white px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-2 shadow-[0_-18px_48px_-24px_rgba(15,23,42,0.55)]"

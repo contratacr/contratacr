@@ -22,7 +22,7 @@ export const PIN_POPUP_OFFSET = Math.round(PIN_RADIUS * PIN_SELECTED_SCALE) + 8;
 
 const HALO = "0 0 2px #fff,0 0 2px #fff,0 0 3px #fff,0 0 4px #fff";
 // House easing (docs/diseno/reglas.md): only the selected pin animates, and only its transform.
-const EASE = "var(--ease-ccr,cubic-bezier(.22,1,.36,1))";
+const EASE = "var(--ease-ccr,cubic-bezier(.23,1,.32,1))";
 
 const selectedLook = (sel: string, ring: string) =>
   sel + " .ccr-pin-body{background:#fff;border:2.5px solid " + ring + ";color:" + ring + ";transform:scale(" + PIN_SELECTED_SCALE + ");box-shadow:0 4px 12px rgba(15,23,42,.30),0 1px 3px rgba(15,23,42,.20);}";

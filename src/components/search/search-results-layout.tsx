@@ -86,7 +86,7 @@ const CARD_SHEET_GAP = 12;
 const ALTO_EXTENDIDO = `calc(100dvh - var(--ccr-native-header-height, 124px) - var(--ccr-sheet-top-gap, 58px))`;
 // Settle without overshoot (an overshoot would slide the sheet under the search card). B9 (movimiento 2026-12-16):
 // 350 ms on the house easing; the floating card follows (movimiento-busqueda.css).
-const SHEET_TRANSITION = "transform .35s var(--ease-ccr, cubic-bezier(.22,1,.36,1))";
+const SHEET_TRANSITION = "transform .35s var(--ease-ccr, cubic-bezier(.23,1,.32,1))";
 
 function mobileSheetSnapPoints(): readonly number[] {
   if (typeof window === "undefined") return SSR_SNAP_POINTS;

@@ -235,7 +235,7 @@ export function UnsavedChangesGuard({
   return (
     <Dialog.Root open={open} onOpenChange={(nextOpen) => { if (nextOpen) setOpen(true); }}>
       <Dialog.Portal>
-        <Dialog.Overlay className={`fixed inset-0 bg-[#162543]/55 backdrop-blur-[2px] data-[state=open]:animate-in data-[state=open]:fade-in-0 ${CAPA_CONFIRMACION}`} />
+        <Dialog.Overlay className={`fixed inset-0 bg-[#162543]/55 data-[state=open]:animate-in data-[state=open]:fade-in-0 ${CAPA_CONFIRMACION}`} />
         <Dialog.Content
           // Sin cuerpo de texto no hay descripción que anunciar; sin esto Radix
           // deja un aviso en consola en cada apertura.

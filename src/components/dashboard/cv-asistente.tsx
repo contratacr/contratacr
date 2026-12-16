@@ -240,7 +240,7 @@ export function AsistenteCv({ base, en, alTerminar, alSalir }: { base: CvDocumen
             )}
         </div>
       ) : cuerpo[paso]}
-      <div className="sticky bottom-0 -mx-1 flex items-center justify-between gap-2 border-t border-[#eef2f6] bg-white/95 px-1 py-3 backdrop-blur">
+      <div className="sticky bottom-0 -mx-1 flex items-center justify-between gap-2 border-t border-[#eef2f6] bg-white px-1 py-3">
         <button type="button" onClick={() => (i === 0 ? alSalir() : ir(PASOS[i - 1]))} className={cn(pastilla, "text-[#475467] hover:bg-[#f2f4f7]")}>
           <ArrowLeft className="h-4 w-4" aria-hidden />{en ? "Back" : "Atrás"}
         </button>

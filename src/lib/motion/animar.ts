@@ -4,7 +4,7 @@
  * markup: the final state is what the server painted, and an animation only plays from a start state back to it.
  * With «reduce motion» (or no WAAPI) nothing plays. `will-change` is never set: WAAPI promotes only while running.
  */
-const CURVA_RESPALDO = "cubic-bezier(.22,1,.36,1)";
+const CURVA_RESPALDO = "cubic-bezier(.23,1,.32,1)";
 
 export function sinMovimiento(): boolean {
   return typeof window === "undefined" || !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
