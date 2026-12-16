@@ -70,5 +70,5 @@ export const PRO_ROW_TITLE = { es: "Administrar mi negocio", en: "Run my busines
 export const PRO_ROW_SUB = { es: "Clientes, cotizaciones, facturas y citas, dentro de Mi panel.", en: "Clients, quotes, invoices and appointments, inside My panel." } as const;
 
 // Same row as «Mi panel»: separate rounded rows, the improved icon, name that wraps (never cut), chevron.
-export const TOOLS_ROW = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]";
+export const TOOLS_ROW = "flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]";
 export const TOOLS_ROW_ICON = ROW_ICON;

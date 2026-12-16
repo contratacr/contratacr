@@ -2384,3 +2384,13 @@ Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
 - [ ] Al tocar el campo o escribir, la palabra se detiene (texto fijo de ayuda); con «reducir movimiento» cambia de golpe, sin deslizarse.
 - [ ] A 320 px de ancho ninguna frase se corta. Al cargar no hay saltos del buscador ni parpadeos.
 - Zoom en la app (2026-12-16): dentro de la app nativa no se puede hacer zoom pellizcando (también en iPhone, que ignora el bloqueo del viewport). Verificar en iPhone y Android reales: pellizcar en cualquier pantalla no agranda; en el visor de fotos sí se puede acercar y al cerrarlo la pantalla vuelve a su tamaño. La web en navegador sigue permitiendo zoom.
+
+## 2026-12-16 · Movimiento fase 1: sombras suaves, respuesta al tocar, fotos y secciones que aparecen
+- [ ] Tocar (y mantener) una fila de Mi panel, una fila o mosaico de «Administrar mi negocio» o un mosaico de categoría de la portada: se hunde apenas (unos 0,12 s) y vuelve al soltar. Nada alrededor se mueve ni salta.
+- [ ] Computadora con ratón: al pasar sobre esas filas y mosaicos suben 1 px con una sombra suave. Las tarjetas de resultados (negocios y profesionales) solo ganan sombra; al hacer clic en la tarjeta se hunden un poco, pero no al tocar «Guardar» ni las flechas de las fotos. En el teléfono las tarjetas de resultados no cambian.
+- [ ] Tarjetas (componente Card): sombra en capas, más suave que antes; el diseño y los tamaños no cambian.
+- [ ] Títulos un poco más ceñidos (h1/h2) y repartidos en líneas parejas; los párrafos evitan dejar una palabra sola al final. Ningún texto se corta y no hay desplazamiento horizontal a 320 px.
+- [ ] Fotos: las que llegan después de abrir la página (más resultados al bajar, flechas de la foto cuadrada en computadora, carrusel) aparecen con un fundido corto sobre un fondo gris claro. Las que ya vienen con la página (portada, primera fila, foto principal) se pintan al instante, sin fundido: es a propósito.
+- [ ] Al bajar en la página de un negocio, en el perfil de un profesional (modo una página) y en el Inicio de «Administrar mi negocio», las secciones de más abajo aparecen subiendo un poco al asomar. Lo que se ve al abrir nunca empieza oculto. Formularios, tablas y cotizaciones de Pro no se animan. En Firefox no hay efecto: todo se ve directo.
+- [ ] El visor de fotos y la hoja «Guardar en una lista» siguen abriéndose encima de todo, también justo después de bajar.
+- [ ] Con «reducir movimiento» activado en el sistema: nada se hunde, sube, se funde ni aparece; todo queda quieto y visible.

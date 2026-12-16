@@ -38,7 +38,7 @@ export function HomeCategoriesTabs({ title, allLabel, allShort, tabs }: {
       <ul className="mx-auto grid max-w-6xl grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3" data-home-categories-grid={actual.id}>
         {actual.items.map((i) => (
           <li key={i.key}>
-            <Link href={i.href} prefetch={false} data-home-category={i.key} className="group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)] lg:aspect-[16/10]">
+            <Link href={i.href} prefetch={false} data-home-category={i.key} className="ccr-toque group relative block aspect-[4/5] overflow-hidden rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)] lg:aspect-[16/10]">
               {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL */}
               <img src={i.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06] group-active:scale-[1.06]" />
               <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.25) 25%, rgba(0,0,0,0) 45%)" }} />

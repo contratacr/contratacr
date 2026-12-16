@@ -86,12 +86,13 @@ export function ProgressiveImage({
         loading={priority ? "eager" : "lazy"}
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
+        data-ccr-fundido=""
         onLoad={(event) => { setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onLoad?.(event); }}
         onError={(event) => { setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onError?.(event); }}
         className={cn("h-full w-full", fit === "cover" ? "object-cover" : "object-contain", className)}
         style={{
           opacity: phase === "waiting" ? 0 : 1,
-          transition: phase === "ssr" ? undefined : "opacity 260ms ease-out",
+          transition: phase === "ssr" ? undefined : "opacity 250ms cubic-bezier(0.22, 1, 0.36, 1)",
           ...style,
         }}
         {...rest}

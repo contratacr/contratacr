@@ -8,7 +8,7 @@ import {ResultPhotoCarousel} from './result-photo-carousel';
  */
 
 /** Card shell: sheet on phones, rounded bordered card from lg, soft shadow on hover. Callers add layout classes. */
-export const RESULT_CARD='group relative min-w-0 bg-white px-4 py-3 shadow-[0_8px_14px_-14px_rgba(15,23,42,0.55)] transition-shadow duration-200 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-4 lg:shadow-none lg:hover:border-[#d7e1ea] lg:hover:shadow-md';
+export const RESULT_CARD='ccr-toque-tarjeta group relative min-w-0 bg-white px-4 py-3 shadow-[0_8px_14px_-14px_rgba(15,23,42,0.55)] transition-shadow duration-200 lg:rounded-2xl lg:border lg:border-[#e5e7eb] lg:p-4 lg:shadow-none lg:hover:border-[#d7e1ea]';
 /** Round avatar slot (owner 2026-11-22: the profile image is NOT enlarged): 52 px on phones, 64 px from lg, as in production. */
 export const RESULT_THUMB_BOX='relative block h-[52px] w-[52px] shrink-0 overflow-hidden rounded-full bg-[#EBF5FB] lg:h-16 lg:w-16';
 /** Small status chip (open now, permit, verified...). */

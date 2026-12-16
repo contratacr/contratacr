@@ -2179,7 +2179,7 @@ export default function DashboardPage() {
           if (tab === "guides") { setGuiasAbiertas(true); return; }
           requestUnsavedAction(() => openPanelDestination(tab));
         }}
-        className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] transition-colors hover:bg-[#f8fbfd]"
+        className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]"
       >
         <span className={ROW_ICON}>
           {TAB_ICONS[tab]}

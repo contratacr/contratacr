@@ -2,6 +2,7 @@
 
 import { useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ProgressiveImage } from "@/components/ui/progressive-image";
 
 /**
  * Computer result card (owner 2026-12-12, Yelp model): ONE square, rounded photo at the left of the card, with «‹ ›»
@@ -27,8 +28,8 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
   return (
     <div data-result-square-photo={n} className={`group/sq relative z-10 aspect-square shrink-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${className}`}>
       <a href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
-        {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}
-        <img key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+        {/* The first photo paints with the page; the next ones (arrows) fade in over the tinted box. */}
+        <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} wrapperClassName="absolute inset-0 bg-transparent" />
       </a>
       {rank != null && <span aria-hidden="true" className="absolute left-2 top-2 z-20 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
       {n > 1 && (

@@ -2838,3 +2838,79 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
  .nieve-navidena .nieve-copo{animation-name:nieve-caer!important;animation-duration:var(--dur)!important;animation-delay:var(--ret)!important;animation-iteration-count:var(--n)!important;animation-timing-function:linear!important;animation-fill-mode:both!important}
  .nieve-navidena .nieve-copo>i{animation-name:nieve-deriva!important;animation-duration:var(--dd2)!important;animation-timing-function:ease-in-out!important;animation-iteration-count:infinite!important;animation-direction:alternate!important}
 }
+
+:root {
+  /* Sombras en capas, muy suaves (2026-12-16): tres capas de poca opacidad en vez de una oscura.
+     `shadow-(--ccr-sombra-tarjeta)` = tarjeta en reposo; `shadow-(--ccr-sombra-alzada)` = tarjeta levantada (al pasar el ratón).
+     El filo blanco interior da un brillo sutil al borde superior. */
+  --ccr-sombra-tarjeta: 0 1px 2px rgb(22 37 67 / 0.04), 0 2px 6px rgb(22 37 67 / 0.03), 0 8px 20px rgb(22 37 67 / 0.03), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  --ccr-sombra-alzada: 0 1px 2px rgb(22 37 67 / 0.04), 0 6px 16px rgb(22 37 67 / 0.04), 0 20px 60px rgb(22 37 67 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.7);
+
+}
+
+/* ── Movimiento fase 1 (2026-12-16) ──────────────────────────────────────
+   Solo patrones: curvas suaves, respuesta al tocar, títulos más ceñidos y
+   secciones que aparecen al bajar. Nada de esto esconde lo que se ve al abrir. */
+@layer base {
+  h1, h2, h3 { text-wrap: balance; }
+  h1 { letter-spacing: -0.025em; }
+  h2 { letter-spacing: -0.02em; }
+  p { text-wrap: pretty; }
+}
+
+/* Respuesta al tocar: filas y mosaicos se hunden un poco (scale, no transform: no pisa
+   otros transform ni la regla de la app que anula transform en :active). */
+.ccr-toque {
+  transition-property: color, background-color, border-color, box-shadow, scale, translate;
+  transition-duration: 120ms, 150ms, 150ms, 200ms, 120ms, 200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ccr-toque:active { scale: 0.97; }
+@media (hover: hover) and (pointer: fine) {
+  .ccr-toque:hover { translate: 0 -1px; box-shadow: var(--ccr-sombra-alzada); }
+  .ccr-toque:active { translate: 0 0; }
+}
+/* Tarjetas de resultado: solo en computadora, donde son tarjetas con borde (en el teléfono son
+   filas a todo lo ancho). Se hunden apenas, y no cuando se toca un botón suyo (guardar, flechas). */
+@media (min-width: 1024px) {
+  .ccr-toque-tarjeta {
+    transition-property: border-color, box-shadow, scale;
+    transition-duration: 150ms, 200ms, 120ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .ccr-toque-tarjeta:active:not(:has(button:active, [role="button"]:active, [data-result-square-photo]:active, [role="dialog"])) { scale: 0.985; }
+}
+/* Al pasar el ratón solo la sombra, sin levantar: un `translate` haría de la tarjeta el marco de
+   la hoja «Guardar en una lista» (position: fixed, vive dentro de la tarjeta) y la descolocaría. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1024px) {
+  .ccr-toque-tarjeta:hover { box-shadow: var(--ccr-sombra-alzada); }
+}
+
+/* Aparecer al bajar, SOLO debajo de la primera pantalla y solo donde el navegador lo sabe
+   hacer sin JS. Avanza con el desplazamiento (no con el reloj): termina a los ~100 px de asomar,
+   así lo que ya está en pantalla al abrir sale completo. `--ccr-revelar-i` escalona hermanos. Sin soporte,
+   todo queda visible. La portada usa su propio .fade-in-up y no entra aquí. */
+@keyframes ccr-revelar { from { opacity: 0; translate: 0 14px; } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .ccr-revelar,
+    [data-place-sections] > :nth-child(n+3),
+    [data-profile-section] ~ [data-profile-section],
+    [data-pro-home] > :nth-child(n+3):not(:has(form, input, textarea, select)) {
+      /* Sin relleno (fill none): la animación solo está activa mientras la sección asoma. Antes
+         está fuera de pantalla y después queda sin efecto, así no deja un contexto de apilamiento
+         que encierre ventanas fijas de adentro (visor de fotos, hojas). Por eso el escalón va en el
+         final del tramo y no en el inicio. */
+      animation: ccr-revelar linear none;
+      animation-timeline: view();
+      animation-range: entry 0% entry calc(96px + var(--ccr-revelar-i, 0) * 24px);
+    }
+    html.ccr-native-app .ccr-portada .ccr-revelar { animation: none; }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ccr-toque, .ccr-toque-tarjeta { transition: none; scale: none !important; translate: none !important; }
+  .ccr-revelar { animation: none !important; }
+  img[data-ccr-fundido] { transition: none !important; }
+}

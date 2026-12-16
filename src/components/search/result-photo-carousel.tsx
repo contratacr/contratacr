@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
+import { ProgressiveImage } from "@/components/ui/progressive-image";
 
 /**
  * Photo area of a result card with more than 3 photos (owner 2026-12-09): the same 3-column look as ResultPhotoStrip,
@@ -66,8 +67,8 @@ export function ResultPhotoCarousel({ photos, more = 0, href, intlLink = false, 
         {photos.map((src, i) => {
           const image = (
             <>
-              {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}
-              <img src={src} alt="" width={360} height={300} loading="lazy" decoding="async" draggable={false} className="absolute inset-0 h-full w-full object-cover" />
+              {/* Fades in only when it mounts after hydration (ProgressiveImage leaves server-painted photos alone). */}
+              <ProgressiveImage src={src} alt="" width={360} height={300} draggable={false} preview={false} wrapperClassName="absolute inset-0" />
               {i === photos.length - 1 && more > 0 && (
                 <span data-result-thumb-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/60 text-[13px] font-bold text-white">+{more}</span>
               )}

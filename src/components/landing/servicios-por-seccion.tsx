@@ -125,7 +125,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
                 tabIndex={indice === activa ? undefined : -1}
                 onClick={() => setTocado(servicio.id)}
                 data-tocado={tocado === servicio.id || undefined}
-                className={cn("group relative block overflow-hidden rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)]", "aspect-[4/5] lg:aspect-[4/5.2]")}
+                className={cn("ccr-toque group relative block overflow-hidden rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)]", "aspect-[4/5] lg:aspect-[4/5.2]")}
               >
                 {/* Start the four prepared photos together, including the second
                     mobile row. Unvisited groups still mount no photos, and the
