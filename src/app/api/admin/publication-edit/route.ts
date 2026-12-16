@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { revalidatePath } from "next/cache";
 import { moderationAccess } from "@/lib/moderation/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -30,7 +31,7 @@ export async function PATCH(request: Request) {
   const table = PUBLICATION_TABLE[kind];
   const ownerColumn = kind === "job" ? "employer_id" : kind === "offer" ? "professional_id" : "client_id";
   const db = createAdminClient();
-  const { data: before, error: readError } = await db.from(table).select(`id, title, description, ${ownerColumn}`).eq("id", id).maybeSingle();
+  const { data: before, error: readError } = await db.from(table).select(kind === "job" && (await empleosDeClientesDisponibles()) ? `id, title, description, ${ownerColumn}, employer_profile_id` : `id, title, description, ${ownerColumn}`).eq("id", id).maybeSingle();
   if (readError) return NextResponse.json({ error: "No se pudo leer la publicación." }, { status: 500 });
   if (!before) return NextResponse.json({ error: "Publicación no encontrada." }, { status: 404 });
   const row = { ...(before as unknown as Record<string, string | null>) };
@@ -50,6 +51,10 @@ export async function PATCH(request: Request) {
   if (kind !== "project" && row[ownerColumn]) {
     const { data: pro } = await db.from("professionals").select("profile_id").eq("id", row[ownerColumn] as string).maybeSingle();
     ownerUserId = (pro as { profile_id?: string | null } | null)?.profile_id ?? null;
+  } else if (kind === "job" && row.employer_profile_id) {
+    // Empleo de un cliente (migración 775).
+    const { data: perfil } = await db.from("employer_profiles").select("profile_id").eq("id", row.employer_profile_id).maybeSingle();
+    ownerUserId = (perfil as { profile_id?: string | null } | null)?.profile_id ?? null;
   }
   await auditUserAction(db, request, {
     actorUserId: access.admin.id,

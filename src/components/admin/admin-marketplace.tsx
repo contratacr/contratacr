@@ -64,6 +64,7 @@ type Pagination = { page: number; pageSize: number; total: number; pages: number
 const JOB_FILTERS = [
   { id: "all", label: "Todos" },
   { id: "published", label: "Publicados" },
+  { id: "pending_review", label: "En revisión" },
   { id: "paused", label: "Pausados" },
   { id: "closed", label: "Cerrados" },
   { id: "draft", label: "Borradores" },
@@ -85,9 +86,10 @@ const STATUS_META: Record<string, { label: string; className: string }> = {
   expired: { label: "Vencida", className: "border-[#fecdd3] bg-[#fff1f2] text-[#be123c]" },
   sold_out: { label: "Agotada", className: "border-[#fecdd3] bg-[#fff1f2] text-[#be123c]" },
   draft: { label: "Borrador", className: "border-[#e5e7eb] bg-[#f9fafb] text-[#6b7280]" },
+  pending_review: { label: "En revisión", className: "border-[#fde68a] bg-[#fffbeb] text-[#92400e]" },
 };
 
-const JOB_STATUS_LABEL: Record<string, string> = { published: "Publicado", paused: "Pausado", closed: "Cerrado", draft: "Borrador" };
+const JOB_STATUS_LABEL: Record<string, string> = { published: "Publicado", paused: "Pausado", closed: "Cerrado", draft: "Borrador", pending_review: "En revisión" };
 
 const EMPLOYMENT_LABEL: Record<string, string> = {
   full_time: "Tiempo completo",
@@ -257,6 +259,7 @@ export function AdminMarketplace({ kind }: { kind: "jobs" | "offers" }) {
   const actionsFor = (item: Item): { label: string; status: string; tone?: "danger" }[] => {
     if(item.moderationHidden)return [];
     if (item.kind === "job") {
+      if (item.status === "pending_review") return [{ label: "Aprobar y publicar", status: "published" }, { label: "Rechazar", status: "closed", tone: "danger" }];
       if (item.status === "published") return [{ label: "Pausar", status: "paused" }, { label: "Cerrar vacante", status: "closed", tone: "danger" }];
       if (item.status === "paused") return [{ label: "Publicar", status: "published" }, { label: "Cerrar vacante", status: "closed", tone: "danger" }];
       return [{ label: "Publicar", status: "published" }];

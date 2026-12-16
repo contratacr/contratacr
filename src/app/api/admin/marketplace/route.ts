@@ -1,4 +1,9 @@
 import { readAllAdminRows, readAdminRowsByIds } from "@/lib/admin/read-all-rows";
+import { revalidatePath } from "next/cache";
+import { rutasDeCache } from "@/lib/prefijo-de-idioma";
+import { avisarVacanteAProfesionales } from "@/lib/jobs/aviso-de-vacante";
+import { primero } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { rutaEmpleo, rutaPromocion } from "@/lib/marketplace-url";
 import { moderationAccess } from "@/lib/moderation/admin";
 import { NextResponse } from "next/server";
@@ -31,6 +36,7 @@ type CreatorRow = {
 type JobRow = {
   id: string;
   employer_id: string | null;
+  employer_profile_id?: string | null;
   title: string | null;
   description: string | null;
   status: string | null;
@@ -107,11 +113,12 @@ export async function GET(request: Request) {
   const q = normalize(url.searchParams.get("q")).trim().slice(0, 100);
   const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1);
   const db = createAdminClient();
+  const clientesListos = await empleosDeClientesDisponibles();
 
   const listRes = kind === "jobs"
     ? await readAllAdminRows((from, to) => db
       .from("job_posts")
-      .select("id, employer_id, title, description, status, employment_type, workplace_type, provincia_id, canton_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, openings, application_deadline, service_category_id, created_at, updated_at")
+      .select(`id, employer_id, ${clientesListos ? "employer_profile_id, " : ""}title, description, status, employment_type, workplace_type, provincia_id, canton_id, location_label, salary_min, salary_max, salary_period, currency, show_salary, openings, application_deadline, service_category_id, created_at, updated_at` as "*")
       .order("created_at", { ascending: false }).order("id").range(from, to))
     : await readAllAdminRows((from, to) => db
       .from("professional_offers")
@@ -132,9 +139,18 @@ export async function GET(request: Request) {
     ? await readAdminRowsByIds(creatorIds, (batch, from, to) => db.from("professionals").select("id, profile_id, slug, business_name, verification_status, profiles(full_name, email, avatar_url)").in("id", batch).order("id").range(from, to))
     : { data: [] as CreatorRow[] };
   const creators = new Map(((creatorsRes.data ?? []) as unknown as CreatorRow[]).map((row) => [row.id, row]));
+  // Empleos publicados por un cliente (migración 775): su «creador» es el perfil de empleador.
+  const clientIds = [...new Set(rows.map((row) => ("employer_profile_id" in row ? row.employer_profile_id : null)).filter(Boolean))] as string[];
+  const clientsRes = clientIds.length && clientesListos
+    ? await readAdminRowsByIds(clientIds, (batch, from, to) => db.from("employer_profiles").select("id, profile_id, display_name, whatsapp, profiles(full_name, email, avatar_url)").in("id", batch).order("id").range(from, to))
+    : { data: [] };
+  const clients = new Map(((clientsRes.data ?? []) as unknown as Array<{ id: string; profile_id: string; display_name: string; whatsapp: string | null; profiles: CreatorRow["profiles"] }>).map((row) => [row.id, row]));
 
   const items = rows.map((row) => {
-    const creator = creatorOf(creators.get(("employer_id" in row ? row.employer_id : row.professional_id) ?? ""));
+    const client = "employer_profile_id" in row && row.employer_profile_id ? clients.get(row.employer_profile_id) : undefined;
+    const creator = client
+      ? { id: client.id, profileId: client.profile_id, slug: null, name: client.display_name, personName: formatFullPersonName(client.profiles?.full_name) || null, email: client.profiles?.email ?? null, avatarUrl: client.profiles?.avatar_url ?? null, verified: false, isClientEmployer: true }
+      : creatorOf(creators.get(("employer_id" in row ? row.employer_id : row.professional_id) ?? ""));
     const category = row.service_category_id ? getCategoryLabel(row.service_category_id) : null;
     if ("employer_id" in row) {
       return {
@@ -213,8 +229,20 @@ export async function PATCH(request: Request) {
  if(request.headers.get("origin")!==new URL(request.url).origin)return NextResponse.json({error:"Origen inválido"},{status:403});
  const p=await request.json().catch(()=>({}));
  if(!["jobs","offers"].includes(p.kind)||!p.id||typeof p.reason!=="string"||p.reason.trim().length<5)return NextResponse.json({error:"Indica publicación, estado y motivo."},{status:400});
+ const antes=p.kind==="jobs"?(await access.db.from("job_posts").select(`status, title, service_category_id${await embedEmpleadorCliente()}` as "*").eq("id",p.id).maybeSingle()).data as {status?:string;title?:string|null;service_category_id?:string|null;employer_profiles?:{profile_id?:string}|{profile_id?:string}[]|null}|null:null;
  const {error}=await access.db.rpc("admin_publication_state",{p_kind:p.kind==="jobs"?"job":"offer",p_id:p.id,p_status:p.status,p_reason:p.reason});
  if(error)return NextResponse.json({error:"No se guardó el estado y su auditoría; comprueba si existe un retiro de moderación."},{status:409});
+ // Empleo de cliente en revisión (migración 775): al APROBARLO sale el aviso a los
+ // profesionales del servicio; al rechazarlo queda el motivo para el dueño.
+ if(antes?.status==="pending_review"){
+  const dueno=primero(antes.employer_profiles??null)?.profile_id??null;
+  if(p.status==="closed")await createAdminClient().from("job_posts").update({review_note:p.reason.trim().slice(0,1000)}).eq("id",p.id);
+  if(p.status==="published"&&dueno){
+   try{await avisarVacanteAProfesionales({jobId:p.id,serviceCategoryId:antes.service_category_id??null,title:String(antes.title??""),employerProfileId:dueno});}
+   catch(avisoError){console.error("[admin/marketplace] aviso de vacante aprobada",avisoError);}
+  }
+ }
+ if(p.kind==="jobs")for(const locale of["es","en"]){for(const r of rutasDeCache(locale,"/empleos"))revalidatePath(r);for(const r of rutasDeCache(locale,`/empleos/${p.id}`))revalidatePath(r);}
  return NextResponse.json({id:p.id,status:p.status});
 }
 export async function DELETE(){if(!(await moderationAccess()))return NextResponse.json({error:"No autorizado"},{status:403});return NextResponse.json({error:"Use el retiro reversible desde Reportes y moderación."},{status:405});}

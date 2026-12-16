@@ -3717,7 +3717,15 @@
   "empleoCerrado": {
     "unavailable": "Este empleo ya no recibe postulaciones.",
     "backAll": "Ver todos los empleos",
-    "heading": "Empleo"
+    "heading": "Empleo",
+    "pendingReview": "Este empleo está en revisión. Lo publicaremos cuando un administrador lo apruebe."
+  },
+  "empleosClientes": {
+    "employerName": "Nombre de la empresa o de la persona que contrata",
+    "employerNameHelp": "Es el nombre que verán las personas junto al empleo.",
+    "employerNameRequired": "Escriba el nombre de la empresa o de la persona que contrata.",
+    "reviewNotice": "Antes de publicarse, un administrador revisará su empleo. Le pedimos paciencia: lo verá en «Mis empleos» con el estado «En revisión» y aparecerá en la lista de empleos cuando sea aprobado.",
+    "statusPendingReview": "En revisión"
   },
   "reviews": {
     "google": {

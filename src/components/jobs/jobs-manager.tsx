@@ -24,7 +24,7 @@ import { JobPostForm } from "@/components/jobs/job-post-form";
 import { Postulantes, type Postulante } from "@/components/jobs/postulantes";
 import { cn } from "@/lib/utils";
 import { StatusFilterTabs, PUBLICACION_ESTADO_TABS, publicacionBucket, sinFiltros } from "@/components/dashboard/status-filter-tabs";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { employmentTypeLabel, marketplaceLocale, type MarketplaceLocale } from "@/lib/marketplace-copy";
 
 type Application = Postulante;
@@ -64,7 +64,7 @@ const JOBS_MANAGER_COPY = {
 // no seleccionado). Un empleo cerrado suele ser el final feliz — pintarlo de
 // rojo lo hacía leer como error, y con todo de colores el color deja de decir.
 
-export function JobsManager({ initialJobs, embedded = false, backHref = "/dashboard/profesional?mode=offer&tab=jobs", professionalId, onRefresh }: { initialJobs: ManagedJob[]; embedded?: boolean; backHref?: string; professionalId?: string; onRefresh?: () => void }) {
+export function JobsManager({ initialJobs, embedded = false, backHref = "/dashboard/profesional?mode=offer&tab=jobs", professionalId, clientEmployer = null, onRefresh }: { initialJobs: ManagedJob[]; embedded?: boolean; backHref?: string; professionalId?: string; /** Un cliente administra sus empleos con su perfil de empleador (migración 775). */ clientEmployer?: { displayName: string; whatsapp: string } | null; onRefresh?: () => void }) {
   const nativeApp = useNativeApp();
   const locale = marketplaceLocale(useLocale());
   const copy = JOBS_MANAGER_COPY[locale];
@@ -112,6 +112,13 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
   }, [initialJobs]);
 
 
+  // Sin perfil profesional ni de empleador todavía (un cliente que aún no publica)
+  // el formulario completo vive en su propia pantalla.
+  const abrirPublicar = () => {
+    if (professionalId || clientEmployer) setPublishOpen(true);
+    else router.push("/empleos/publicar?from=panel");
+  };
+  const tCliente = useTranslations("empleosClientes");
   const { dialogNode, confirm, showMessage } = useAppDialog();
   const aviso = useAvisoDeGuardado();
 
@@ -166,7 +173,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
               derecha, la misma fila que en Mis proyectos y en Soporte. */}
           <SectionHeadline subtitulo={copy.subtitle}>
               {jobs.length > 0 && (<>
-              <button type="button" onClick={() => setPublishOpen(true)} className="hidden min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6 lg:flex"><Plus className="h-4 w-4" />{copy.publish}</button>
+              <button type="button" onClick={abrirPublicar} className="hidden min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6 lg:flex"><Plus className="h-4 w-4" />{copy.publish}</button>
               <Link href="/empleos/publicar?from=panel" className="flex min-h-11 w-full items-center justify-center gap-2 rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white transition-colors hover:bg-[#0089bb] sm:w-auto sm:px-6 lg:hidden max-sm:[&>svg]:hidden"><Plus className="h-4 w-4" />{copy.publish}</Link>
               </>)}
           </SectionHeadline>
@@ -210,6 +217,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                         «Inactivos» y la unica accion de cierre es «Cerrar»: dos
                         palabras que repetian la pestana y distinguian estados que
                         ya no se eligen. */}
+                    {job.status === "pending_review" && <p data-job-pending-review className="inline-flex rounded-full bg-[#fef3c7] px-2.5 py-0.5 text-[11px] font-bold text-[#92400e]">{tCliente("statusPendingReview")}</p>}
                     <h2 className="mt-0.5 text-[15px] font-extrabold leading-tight text-[#162543] sm:text-base">{job.title}</h2>
                     {/* Sin la barrita: separaba el tipo de empleo del conteo de
                         postulaciones, y al irse el conteo quedó colgando sola. */}
@@ -255,6 +263,10 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
                           ? [
                               { label: copy.close, destructive: true, onClick: () => updateJobStatus(job.id, "closed") },
                             ]
+                          : job.status === "pending_review"
+                          ? [
+                              { label: copy.remove, destructive: true, onClick: () => void eliminar(job.id) },
+                            ]
                           : [
                               { label: copy.republish, primary: true, onClick: () => updateJobStatus(job.id, "published") },
                               { label: copy.remove, destructive: true, onClick: () => void eliminar(job.id) },
@@ -273,7 +285,7 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
               title={copy.emptyTitle}
               description={copy.emptyBody}
               action={(<>
-                <Button type="button" size="crear" onClick={() => setPublishOpen(true)} className="hidden lg:inline-flex">{copy.publishTitle}</Button>
+                <Button type="button" size="crear" onClick={abrirPublicar} className="hidden lg:inline-flex">{copy.publishTitle}</Button>
                 <Button asChild size="crear" className="lg:hidden"><Link href="/empleos/publicar?from=panel">{copy.publishTitle}</Link></Button>
               </>)}
             />
@@ -281,14 +293,14 @@ export function JobsManager({ initialJobs, embedded = false, backHref = "/dashbo
         </div>
         </div>
       </div>
-      {publishOpen && professionalId && (
+      {publishOpen && (professionalId || clientEmployer) && (
         <Modal onClose={() => setPublishOpen(false)} title={copy.publishTitle} size="lg" bodyClassName="bg-white px-0 py-0">
-          <JobPostForm onCancel={() => setPublishOpen(false)} professionalId={professionalId} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaEmpleo({ id, title })}?from=panel`); }} />
+          <JobPostForm onCancel={() => setPublishOpen(false)} professionalId={professionalId ?? null} clientEmployer={clientEmployer} presentation="modal" backHref={backHref} onSaved={(id, title) => { setPublishOpen(false); onRefresh?.(); router.push(`${rutaEmpleo({ id, title })}?from=panel`); }} />
         </Modal>
       )}
-      {editingJob && professionalId && (
+      {editingJob && (professionalId || clientEmployer) && (
         <Modal onClose={() => setEditingJob(null)} title={copy.editTitle} size="lg" bodyClassName="bg-white px-0 py-0">
-          <JobPostForm onCancel={() => setEditingJob(null)} key={editingJob.id} professionalId={professionalId} initialJob={editingJob} presentation="modal" backHref={backHref} onSaved={() => { setEditingJob(null); onRefresh?.(); router.refresh(); }} />
+          <JobPostForm onCancel={() => setEditingJob(null)} key={editingJob.id} professionalId={professionalId ?? null} clientEmployer={clientEmployer} initialJob={editingJob} presentation="modal" backHref={backHref} onSaved={() => { setEditingJob(null); onRefresh?.(); router.refresh(); }} />
         </Modal>
       )}
       {dialogNode}

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { enforceRateLimit } from "@/lib/rate-limit";
@@ -86,13 +88,16 @@ export async function POST(req: Request) {
   if (!UUID.test(jobId)) return json({ error: en ? "Job not found." : "Empleo no encontrado." }, 404);
 
   const db = createAdminClient();
+  const embedCliente = await embedEmpleadorCliente();
   const { data: job } = await db.from("job_posts")
-    .select("id, title, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id)")
+    .select(`id, title, status, application_deadline, screening_questions, employer_id, professionals!job_posts_employer_id_fkey(id, profile_id)${embedCliente}` as "*")
     .eq("id", jobId).maybeSingle();
+  // El empleador es un profesional o, desde la migración 775, un cliente con perfil de empleador.
   const empleador = (Array.isArray(job?.professionals) ? job?.professionals[0] : job?.professionals) as { id?: string; profile_id?: string } | null | undefined;
-  if (!job || job.status !== "published" || !empleador?.profile_id) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
+  const duenoProfileId = duenoDeEmpleo(job as never).profileId;
+  if (!job || job.status !== "published" || !duenoProfileId) return json({ error: en ? "This job is no longer accepting applications." : "Este empleo ya no recibe postulaciones." }, 409);
   if (job.application_deadline && String(job.application_deadline) < new Date().toISOString().slice(0, 10)) return json({ error: en ? "The application deadline has passed." : "El plazo para postularse ya venció." }, 409);
-  if (empleador.profile_id === user.id) return json({ error: en ? "You cannot apply to your own job." : "No puede postularse a su propio empleo." }, 400);
+  if (duenoProfileId === user.id) return json({ error: en ? "You cannot apply to your own job." : "No puede postularse a su propio empleo." }, 400);
 
   const { data: previa } = await db.from("job_applications").select("id, status").eq("job_id", jobId).eq("applicant_id", user.id).maybeSingle();
   if (previa) return json({ error: previa.status === "withdrawn" ? (en ? "You withdrew your application to this job." : "Usted retiró su postulación a este empleo.") : (en ? "You already applied to this job." : "Usted ya se postuló a este empleo."), applicationId: previa.id }, 409);
@@ -166,7 +171,9 @@ export async function POST(req: Request) {
   }
 
   // ── La tarjeta en Mensajes: la misma conversación de siempre con esa persona ──
-  const conversationId = await enviarTarjeta(db, {
+  // Un empleador cliente no tiene conversación directa (es de profesionales):
+  // ve la postulación en «Mis empleos» y recibe el aviso de la campana.
+  const conversationId = !empleador?.id || !empleador.profile_id ? null : await enviarTarjeta(db, {
     userId: user.id,
     professionalId: String(empleador.id),
     professionalProfileId: empleador.profile_id,
@@ -236,13 +243,13 @@ export async function PATCH(req: Request) {
   const status = String(body.status ?? "");
   if (!UUID.test(id)) return json({ error: en ? "Application not found." : "Postulación no encontrada." }, 404);
   const db = createAdminClient();
+  const embedCliente = await embedEmpleadorCliente();
   const { data: app } = await db.from("job_applications")
-    .select("id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, professionals!job_posts_employer_id_fkey(profile_id))")
+    .select(`id, status, applicant_id, cv_file_path, letter_file_path, job_posts!inner(id, professionals!job_posts_employer_id_fkey(profile_id)${embedCliente})` as "*")
     .eq("id", id).maybeSingle();
-  const jobRow = (Array.isArray(app?.job_posts) ? app?.job_posts[0] : app?.job_posts) as { professionals?: { profile_id?: string } | { profile_id?: string }[] } | undefined;
-  const pro = Array.isArray(jobRow?.professionals) ? jobRow?.professionals[0] : jobRow?.professionals;
+  const jobRow = (Array.isArray(app?.job_posts) ? app?.job_posts[0] : app?.job_posts) as Parameters<typeof duenoDeEmpleo>[0];
   if (!app) return json({ error: en ? "Application not found." : "Postulación no encontrada." }, 404);
-  const esEmpleador = pro?.profile_id === user.id;
+  const esEmpleador = duenoDeEmpleo(jobRow).profileId === user.id;
   const esPostulante = app.applicant_id === user.id;
   // Para cualquier otra persona la postulación no existe.
   if (!esEmpleador && !esPostulante) return json({ error: en ? "Application not found." : "Postulación no encontrada." }, 404);

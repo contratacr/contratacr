@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { BARRA_ACCION_FIJA, BARRA_ACCION_VENTANA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
 import { ArrowLeft, Plus, Trash2 } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { Link, useRouter } from "@/i18n/navigation";
 import { PreguntasEditor } from "@/components/jobs/preguntas-editor";
 import { normalizarPreguntas, type PreguntaFiltro } from "@/lib/jobs/postulacion";
@@ -50,13 +50,13 @@ import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
 
-type FieldErrors = Partial<Record<"title" | "service" | "location" | "description" | "responsibilities" | "requirements" | "salary" | "openings" | "deadline" | "whatsapp", string>>;
+type FieldErrors = Partial<Record<"title" | "service" | "location" | "description" | "responsibilities" | "requirements" | "salary" | "openings" | "deadline" | "whatsapp" | "employerName", string>>;
 
 // Publicar empleo por pasos (2026-12-10, con el directorio encendido = test): una pantalla por paso, como «Publicar
 // solicitud». Producción sigue con el formulario de una sola página. Cada campo con error sabe en qué paso vive:
 // al publicar, la vista vuelve a ese paso.
 const PASO_REVISAR = 8;
-const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, location: 4, description: 6, responsibilities: 6, requirements: 6, salary: 5, openings: 5, deadline: 5, whatsapp: 8 };
+const PASO_DE_CAMPO: Record<keyof FieldErrors, number> = { title: 1, service: 1, location: 4, description: 6, responsibilities: 6, requirements: 6, salary: 5, openings: 5, deadline: 5, whatsapp: 8, employerName: 8 };
 /** Un paso visible: sus campos uno debajo del otro. */
 const GRUPO = "flex flex-col gap-5";
 type ResumenDeCampos = { title: string; description: string; durationLabel: string; salaryMin: number | null; salaryMax: number | null; openings: number };
@@ -404,8 +404,10 @@ function EditableList({
 
 type JobPostFormInitial = Partial<Pick<JobPost, "service_category_id" | "id" | "title" | "description" | "responsibilities" | "requirements" | "benefits" | "duration_label" | "employment_type" | "experience_level" | "workplace_type" | "location_label" | "salary_min" | "salary_max" | "salary_period" | "currency" | "show_salary" | "openings" | "application_deadline" | "contact_whatsapp" | "status" | "screening_questions">>;
 
-export function JobPostForm({ professionalId, backHref = "/empleos", initialJob = null, presentation = "page", onSaved, onCancel }: { professionalId: string | null; backHref?: string; initialJob?: JobPostFormInitial | null; presentation?: "page" | "modal"; onSaved?: (id: string, title: string) => void; onCancel?: () => void }) {
+export function JobPostForm({ professionalId, clientEmployer = null, backHref = "/empleos", initialJob = null, presentation = "page", onSaved, onCancel }: { professionalId: string | null; /** Un cliente publica sin perfil profesional: se le pide el nombre de quien contrata (migración 775). */ clientEmployer?: { displayName: string; whatsapp: string } | null; backHref?: string; initialJob?: JobPostFormInitial | null; presentation?: "page" | "modal"; onSaved?: (id: string, title: string) => void; onCancel?: () => void }) {
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
+  const tCliente = useTranslations("empleosClientes");
+  const [employerName, setEmployerName] = useState(clientEmployer?.displayName ?? "");
   const editing = Boolean(initialJob?.id);
   const router = useRouter();
   useBarraAccionFija();
@@ -447,7 +449,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
   const [experienceLevel, setExperienceLevel] = useState<string>(initialJob?.experience_level ?? "any");
   // El WhatsApp al que se responde esta vacante. Se llena con el de la cuenta y
   // se puede cambiar: un empleo suele contestarlo otra persona.
-  const [whatsapp, setWhatsapp] = useState<string>(initialJob?.contact_whatsapp ?? "");
+  const [whatsapp, setWhatsapp] = useState<string>(initialJob?.contact_whatsapp ?? clientEmployer?.whatsapp ?? "");
   useEffect(() => {
     if (initialJob?.contact_whatsapp || !professionalId) return;
     let vivo = true;
@@ -516,6 +518,9 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
     // por un campo que estaba por llenarse solo. Solo se reclama lo escrito a
     // medias.
     if (whatsapp.trim() && !isPhoneComplete(whatsapp)) nextErrors.whatsapp = copy.whatsappRequired;
+    // Un cliente no tiene «el WhatsApp de mi cuenta profesional»: el de la vacante es obligatorio.
+    if (clientEmployer && !whatsapp.trim()) nextErrors.whatsapp = copy.whatsappRequired;
+    if (clientEmployer && employerName.replace(/\s+/g, " ").trim().length < 2) nextErrors.employerName = tCliente("employerNameRequired");
     if (workplaceType !== "remote" && !location) nextErrors.location = copy.locationRequired;
     if (description.length < 30) nextErrors.description = copy.descriptionShort;
     // Responsabilidades y requisitos dejan de ser obligatorios: viven dentro de
@@ -595,6 +600,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
     const payload = {
       id: editing ? initialJob?.id : null,
       employer_id: professionalId,
+      ...(clientEmployer ? { employer_name: employerName } : {}),
       service_category_id: servicio || null,
       title,
       description,
@@ -619,7 +625,7 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
     };
     // Sin sesión (o sin perfil profesional): se guarda todo y se pide entrar.
     // Al volver, el formulario se abre lleno y solo falta tocar «Publicar».
-    if (!professionalId) {
+    if (!professionalId && !clientEmployer) {
       const { employer_id: _sinDueño, id: _sinId, status: _sinEstado, ...borrador } = payload;
       void _sinDueño; void _sinId; void _sinEstado;
       await guardarBorrador("empleo", borrador);
@@ -816,6 +822,14 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
             )}
             </GrupoDePaso>
             <GrupoDePaso activo={porPasos} paso={PASO_REVISAR} actual={paso} className={GRUPO}>
+            {clientEmployer && (
+              <label className="text-sm font-medium text-[#374151] sm:col-span-2">
+                <RequiredLabel>{tCliente("employerName")}</RequiredLabel>
+                <input name="employer_name" value={employerName} onChange={(event) => setEmployerName(event.target.value)} maxLength={120} autoComplete="organization" className="mt-1 block w-full rounded-lg border border-[#d1d5db] px-3 py-2.5 text-base font-normal text-[#111827] outline-none focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/20" />
+                <span className="mt-1.5 block text-[13px] font-normal leading-relaxed text-[#52627a]">{tCliente("employerNameHelp")}</span>
+                <FieldError>{fieldErrors.employerName}</FieldError>
+              </label>
+            )}
             <div className="sm:col-span-2">
               <PhoneInput
                 label={<RequiredLabel>{copy.whatsapp}</RequiredLabel>}
@@ -893,7 +907,9 @@ export function JobPostForm({ professionalId, backHref = "/empleos", initialJob 
             onChange={(valor) => setShowSalary(valor)}
           />
           </GrupoDePaso>
-          <AvisoSinVerificar professionalId={professionalId} que="empleo" />
+          {clientEmployer
+            ? <p data-empleo-cliente-revision className="mt-5 rounded-lg border border-[#cfe3ee] bg-[#f4f9fc] px-4 py-3 text-[13px] leading-relaxed text-[#32465f]">{tCliente("reviewNotice")}</p>
+            : <AvisoSinVerificar professionalId={professionalId} que="empleo" />}
           {error && <p role="alert" className={cn("rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700", !porPasos && "mt-5")}>{error}</p>}
           </div>
           <div className={cn(

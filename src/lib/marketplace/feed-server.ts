@@ -10,6 +10,8 @@ import { contactFlagsFor } from "@/lib/contact-flags";
 import { crTodayISO } from "@/lib/time-cr";
 import { paginateFeed, type FeedFilters, type FeedItem, type FeedSection } from "./feed";
 import type { ProfessionalOffer } from "@/lib/offers";
+import { primero } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import type { JobPost } from "@/lib/jobs";
 import type { ProyectoPublico } from "@/lib/proyectos";
 
@@ -27,6 +29,8 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
   const blocked=await perfilesBloqueadosPor(viewerId);
   const items:FeedItem[]=[];const owners=new Map<string,string>();
   const db=createAdminClient();
+  const jobColumns=(await empleosDeClientesDisponibles())?JOB_COLUMNS.replace("id,employer_id,","id,employer_id,employer_profile_id,"):JOB_COLUMNS;
+  const embedCliente=section==="empleos"?await embedEmpleadorCliente():"";
   for(let offset=0;;offset+=200){
     if(section==="proyectos"){
       const batch=await cargarProyectosPublicosConAutor(200,locale,offset);
@@ -34,7 +38,7 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
       if(batch.length<200)break;
     }else{
       const offers=section==="promociones";
-      const columns: string=`${offers?OFFER_COLUMNS:JOB_COLUMNS},professionals!${offers?"professional_offers_professional_id_fkey":"job_posts_employer_id_fkey"}(profile_id,is_banned,slug,business_name,verification_status,profiles(full_name,avatar_url))`;
+      const columns: string=`${offers?OFFER_COLUMNS:jobColumns},professionals!${offers?"professional_offers_professional_id_fkey":"job_posts_employer_id_fkey"}(profile_id,is_banned,slug,business_name,verification_status,profiles(full_name,avatar_url))${offers?"":embedCliente}`;
       let query=db.from(offers?"professional_offers":"job_posts").select(columns)
         .eq("status","published").order("created_at",{ascending:false}).order("id",{ascending:false}).range(offset,offset+199);
       if(offers)query=query.or(`valid_until.is.null,valid_until.gte.${crTodayISO()}`);
@@ -42,15 +46,17 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
       if(error)throw new Error(`marketplace-unavailable: ${error.code}`);
       const batch=(data??[]) as unknown as Array<Record<string,unknown>>;
       for(const row of batch){
-        const owner=row.professionals as Owner|null;
+        // Un empleo de cliente (migración 775) no tiene profesional: su dueño es el perfil de empleador.
+        const cliente=offers?null:primero(row.employer_profiles as {profile_id?:string;display_name?:string}|{profile_id?:string;display_name?:string}[]|null);
+        const owner=(primero(row.professionals as Owner|Owner[]|null)??(cliente?{profile_id:cliente.profile_id,business_name:cliente.display_name}:null)) as Owner|null;
         if(!owner||owner.is_banned||blocked.has(owner.profile_id??""))continue;
-        owners.set(String(row[offers?"professional_id":"employer_id"]??""),owner.profile_id??"");
-        const {professionals:_owner,contact_whatsapp:phone,...publicFields}=row;void _owner;
+        if(row[offers?"professional_id":"employer_id"])owners.set(String(row[offers?"professional_id":"employer_id"]),owner.profile_id??"");
+        const {professionals:_owner,employer_profiles:_cliente,contact_whatsapp:phone,...publicFields}=row;void _owner;void _cliente;
         const display=repairVisibleText(getProfessionalDisplayName(owner.profiles?.full_name??"",owner.business_name).primaryDesktop||fallbackName);
         const common={...publicFields,title:repairVisibleText(String(row.title??"")),description:repairVisibleText(String(row.description??"")),contact_whatsapp:viewerId&&owner.profile_id===viewerId?String(phone??""):undefined};
         if(offers)items.push({...common,image_urls:Array.isArray(row.image_urls)?row.image_urls:[],service_label:row.service_label?repairVisibleText(String(row.service_label)):null,location_label:row.location_label?repairVisibleText(String(row.location_label)):null,
           professional_name:display,professional_slug:owner.slug??null,professional_avatar_url:owner.profiles?.avatar_url??null,professional_verified:owner.verification_status==="verified",professional_has_whatsapp:!!String(phone??"").trim()} as ProfessionalOffer);
-        else {const job={...common,employer_name:display,employer_slug:owner.slug??null,employer_avatar_url:owner.profiles?.avatar_url??null,employer_verified:owner.verification_status==="verified",employer_has_whatsapp:!!String(phone??"").trim()} as JobPost;
+        else {const job={...common,employer_id:String(row.employer_id??""),employer_name:display,employer_slug:owner.slug??null,employer_avatar_url:owner.profiles?.avatar_url??null,employer_verified:owner.verification_status==="verified",employer_has_whatsapp:!!String(phone??"").trim()} as JobPost;
           if(!job.show_salary&&owner.profile_id!==viewerId){job.salary_min=null;job.salary_max=null;}
           items.push(job);
         }
@@ -61,12 +67,12 @@ export async function marketplacePage(section:FeedSection,filters:FeedFilters,vi
   const page=paginateFeed(items,section,filters,asOf,options.cursor,options.selectedId);
   if(section!=="proyectos"){
     const visible=[...page.items,...(page.selected?[page.selected]:[])];
-    const ids=visible.map(i=>section==="promociones"?(i as ProfessionalOffer).professional_id:(i as JobPost).employer_id);
+    const ids=visible.map(i=>section==="promociones"?(i as ProfessionalOffer).professional_id:(i as JobPost).employer_id).filter(Boolean);
     const [flags,values]=await Promise.all([contactFlagsFor(ids),viewerId?contactAvailability(viewerId,[...new Set(ids)].map(id=>({id,profileId:owners.get(id)}))):Promise.resolve({})]);
     page.contactAvailability={viewerId:viewerId??"",values,resolvedAt:Date.now()};
     for(const item of visible){
       if(section==="promociones"){const p=item as ProfessionalOffer;p.professional_has_whatsapp ||= flags[p.professional_id]?.hasWhatsapp??false;p.professional_allow_phone_call=flags[p.professional_id]?.allowPhoneCall??false;}
-      else {const j=item as JobPost;j.employer_has_whatsapp ||= flags[j.employer_id]?.hasWhatsapp??false;j.employer_allow_phone_call=flags[j.employer_id]?.allowPhoneCall??false;}
+      else {const j=item as JobPost;if(j.employer_id){j.employer_has_whatsapp ||= flags[j.employer_id]?.hasWhatsapp??false;j.employer_allow_phone_call=flags[j.employer_id]?.allowPhoneCall??false;}}
     }
   }
   return page;

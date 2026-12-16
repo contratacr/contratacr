@@ -502,7 +502,8 @@ export const PUBLICACION_ESTADO_TABS: readonly FilterTab[] = [
   { id: "cerradas" },
 ];
 export function publicacionBucket(status?: string | null): string {
-  return status === "published" ? "activas" : "cerradas";
+  // «En revisión» (empleos de clientes, migración 775) está en curso: se ve en «Activos».
+  return status === "published" || status === "pending_review" ? "activas" : "cerradas";
 }
 
 // Build a {bucket: count} map for the count badges. Pass the items' resolved buckets.

@@ -15,6 +15,8 @@ import { JobsPageContent } from "@/components/jobs/jobs-page-content";
 import { createClient, hasSupabaseServerConfig } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeGetUser } from "@/lib/supabase/get-user";
+import { duenoDeEmpleo, primero } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente } from "@/lib/jobs/empleador-server";
 import { VolverAPublicar } from "@/components/marketplace/volver-a-publicar";
 
 // UN EMPLEO CERRADO NO DESAPARECE: DICE QUE SE CERRÓ.
@@ -64,9 +66,10 @@ async function idDelTramo(tramo: string): Promise<string | null> {
 
 /** Lo mínimo para la lápida. Nada de contacto: ya no hay a quién escribirle. */
 async function empleoCerrado(id: string) {
+  const embedCliente = await embedEmpleadorCliente();
   const { data, error } = await createAdminClient()
     .from("job_posts")
-    .select("id, title, status, location_label, description, professionals!job_posts_employer_id_fkey(business_name,profile_id,profiles(full_name))")
+    .select(`id, title, status, location_label, description, professionals!job_posts_employer_id_fkey(business_name,profile_id,profiles(full_name))${embedCliente}` as "*")
     .eq("id", id)
     .maybeSingle();
   if (error) throw error;
@@ -119,9 +122,10 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   if (errorDePublicado) return <LoadFailedScreen />;
   if (publicado) {
     // JobPosting: el esquema que Google for Jobs necesita para listar la vacante.
+    const embedCliente = await embedEmpleadorCliente();
     const { data: vacante } = await createAdminClient()
       .from("job_posts")
-      .select("title, description, employment_type, created_at, location_label, professionals!job_posts_employer_id_fkey(business_name,profiles(full_name))")
+      .select(`title, description, employment_type, created_at, location_label, professionals!job_posts_employer_id_fkey(business_name,profiles(full_name))${embedCliente}` as "*")
       .eq("id", id)
       .maybeSingle();
     const empleadorDeVacante = vacante?.professionals as { business_name?: string | null; profiles?: { full_name?: string | null } | null } | null | undefined;
@@ -133,7 +137,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
       description: vacante.description || vacante.title,
       datePosted: vacante.created_at,
       employmentType: tipoEmpleo[String(vacante.employment_type ?? "")] ?? undefined,
-      hiringOrganization: { "@type": "Organization", name: getProfessionalDisplayName(empleadorDeVacante?.profiles?.full_name || "", empleadorDeVacante?.business_name || undefined).primaryDesktop || "ContrataCR" },
+      hiringOrganization: { "@type": "Organization", name: (empleadorDeVacante ? getProfessionalDisplayName(empleadorDeVacante.profiles?.full_name || "", empleadorDeVacante.business_name || undefined).primaryDesktop : primero(vacante?.employer_profiles as never as { display_name?: string | null } | null)?.display_name) || "ContrataCR" },
       jobLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: vacante.location_label || "Costa Rica", addressCountry: "CR" } },
     } : null;
     return (
@@ -154,13 +158,20 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
   const tSalida = await getTranslations("marketplaceReturn");
   const volverHref = safeMarketplaceReturnHref(from, "/empleos");
   const volverTexto = from ? tSalida(marketplaceReturnLabelKey(volverHref, "/empleos")) : t("backAll");
-  const empleador = (cerrado.professionals as { business_name?: string | null; profile_id?: string | null; profiles?: { full_name?: string | null } | null } | null);
-  const nombre = getProfessionalDisplayName(empleador?.profiles?.full_name || "", empleador?.business_name || undefined).primaryDesktop || null;
+  const empleador = primero(cerrado.professionals as { business_name?: string | null; profile_id?: string | null; profiles?: { full_name?: string | null } | null } | null);
+  const empleadorCliente = primero(cerrado.employer_profiles as unknown as { profile_id?: string | null; display_name?: string | null } | null);
+  const nombre = (empleador ? getProfessionalDisplayName(empleador.profiles?.full_name || "", empleador.business_name || undefined).primaryDesktop : empleadorCliente?.display_name) || null;
+  const profileIdDelDueno = duenoDeEmpleo(cerrado as never).profileId;
   // Quien lo publicó no ve una lápida: ve su empleo con el botón para volver
   // a publicarlo, como en el panel (18-nov-2026). Un borrador no aplica.
   const usuario = await safeGetUser(supabase);
-  const esDelDueno = !!usuario && !!empleador?.profile_id && empleador.profile_id === usuario.id && cerrado.status !== "draft";
-  const reactivar = esDelDueno ? <VolverAPublicar tipo="empleo" id={String(cerrado.id)} /> : null;
+  const esDelDueno = !!usuario && !!profileIdDelDueno && profileIdDelDueno === usuario.id && cerrado.status !== "draft";
+  // Un empleo de cliente que espera aprobación no se puede «volver a publicar»:
+  // se le dice en qué estado está.
+  const enRevision = cerrado.status === "pending_review";
+  // Un empleo que espera aprobación no se muestra a nadie más: ni el título ni el nombre.
+  if (enRevision && !esDelDueno) notFound();
+  const reactivar = esDelDueno ? (enRevision ? <p className="rounded-lg border border-[#e5e7eb] bg-white p-4 text-sm font-bold">{t("pendingReview")}</p> : <VolverAPublicar tipo="empleo" id={String(cerrado.id)} />) : null;
 
   const tituloBarra = (await getLocale()) === "en" ? "Job" : "Empleo";
   return (

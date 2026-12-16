@@ -46,7 +46,6 @@ import { COMMON_JOB_TITLES, EMPLOYMENT_TYPES, EXPERIENCE_LEVELS, formatJobSalary
 import { employmentTypeLabel, experienceLevelLabel, marketplaceLocale, type MarketplaceLocale, workplaceTypeLabel } from "@/lib/marketplace-copy";
 import { marketplaceReturnLabelKey, safeMarketplaceReturnHref } from "@/lib/navigation/marketplace-return";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
-import { useAvisoPerfilProfesional } from "@/components/marketplace/use-aviso-perfil-profesional";
 import { cuandoSePublico } from "@/lib/cuando-se-publico";
 import { reemplazarDireccionSiCambia } from "@/lib/reemplazar-direccion";
 
@@ -59,6 +58,8 @@ type Props = {
   initialSelectedJobId?: string | null;
   returnTo?: string | null;
   currentProfessionalId?: string | null;
+  /** Perfil de empleador de un cliente (migración 775): sus empleos propios. */
+  currentEmployerProfileId?: string | null;
   currentUserId?: string | null;
   detailOnly?: boolean;
   /** Si quien mira ya tiene CV y a qué empleos se postuló (30-nov-2026). */
@@ -132,11 +133,11 @@ function JobMetaLine({ job, className = "", showApplicants = false }: { job: Job
   </p>;
 }
 
-export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentUserId = null, detailOnly = false, candidato = null, loadFailed = false }: Props) {
+export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelectedJobId = null, returnTo = null, currentProfessionalId = null, currentEmployerProfileId = null, currentUserId = null, detailOnly = false, candidato = null, loadFailed = false }: Props) {
   // Directory on (test), phones: brand ▾ and this screen's search share the first row, like the home header.
   const siteFeatures = useSiteFeatures();
+  const esMio = (job: JobPost) => (!!job.employer_id && job.employer_id === currentProfessionalId) || (!!job.employer_profile_id && job.employer_profile_id === currentEmployerProfileId);
   const dirHeader = PHONE_DIRECTORY_HEADER && siteFeatures.directorySections.length > 0;
-  const { avisoNode, avisar } = useAvisoPerfilProfesional();
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const locale = marketplaceLocale(useLocale());
   const copy = JOBS_COPY[locale];
@@ -335,7 +336,12 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
     />
   ) : null;
   const renderActions = () => (
-    <div className={canPost ? "grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center [&>*]:w-full sm:[&>*]:w-auto" : "flex w-full sm:w-auto"}>
+    <div className={canPost || currentEmployerProfileId ? "grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:items-center [&>*]:w-full sm:[&>*]:w-auto" : "flex w-full sm:w-auto"}>
+      {!canPost && currentEmployerProfileId && (
+        <Link href="/empleos/mis-empleos" className="inline-flex h-9 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-3 text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] lg:h-11 lg:whitespace-nowrap lg:px-5 lg:text-sm">
+          {copy.myJobs}
+        </Link>
+      )}
       {canPost && (
         <Link href="/dashboard/profesional?mode=offer&tab=jobs&returnTo=%2Fempleos" className="inline-flex h-9 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-3 text-[13px] font-bold text-[#162543] transition hover:border-[#b9c8d6] hover:bg-[#f6f9fb] lg:h-11 lg:whitespace-nowrap lg:px-5 lg:text-sm">
           {copy.myJobs}
@@ -351,12 +357,12 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           </Link>
         </>
       ) : currentUserId ? (
-        // Con sesión pero sin perfil profesional: no le falta una cuenta, le
-        // falta el perfil. Mandarlo al login —como se hacía— era mandarlo a una
-        // pantalla que ya pasó, sin decirle por qué no podía publicar.
-        <button type="button" onClick={() => void avisar("empleo", "/empleos/publicar")} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm">
+        // Una cuenta de cliente también publica empleos (migración 775): el
+        // formulario le pide solo el nombre de quien contrata y el WhatsApp, y
+        // el empleo sale publicado cuando un administrador lo aprueba.
+        <Link href="/empleos/publicar" prefetch={false} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm">
           {copy.publishJob}
-        </button>
+        </Link>
       ) : (
         <Link href="/empleos/publicar" prefetch={false} className="inline-flex min-h-9 flex-1 items-center justify-center rounded-full bg-[#009fd9] px-4 text-[13px] font-bold text-white transition hover:bg-[#008fc3] sm:flex-none lg:min-h-10 lg:px-5 lg:text-sm">
           {copy.publishJob}
@@ -382,7 +388,6 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
   const detailBackLabel = tSalida(marketplaceReturnLabelKey(detailBackHref, "/empleos", !returnTo));
 
   return <CandidatoProvider value={candidato}><main className="ccr-tablero-fijo min-h-[calc(100vh-72px)] overflow-x-clip bg-white pb-0 text-[#162543] sm:bg-white sm:pb-16 lg:flex lg:h-[calc(100dvh-64px)] lg:min-h-0 lg:flex-col lg:overflow-hidden lg:bg-white lg:pb-0">
-    {avisoNode}
     {showingMobileDetail && selected && (
       <section className="ccr-tablero-ficha lg:hidden">
         <header className={cn(CABECERA_FILA_CENTRADA, "ccr-cabecera-pegada ccr-tope-seguro ccr-marketplace-sticky sticky top-0 z-20 border-b bg-white transition-colors duration-200", conLinea ? "border-[#e5e7eb]" : "border-transparent")}>
@@ -397,18 +402,18 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
           <h1 className={cn(CABECERA_TITULO, "text-center")}>{copy.job}</h1>
           <MenuEmpleo
             className="absolute right-3"
-            guardar={selected.employer_id === currentProfessionalId ? undefined : { snapshot: jobSaveSnapshot(selected, locale), userId: currentUserId }}
+            guardar={esMio(selected) ? undefined : { snapshot: jobSaveSnapshot(selected, locale), userId: currentUserId }}
             empleoId={selected.id}
             titulo={selected.title}
             enlace={enlaceEmpleo(selected)}
             empleadorNombre={selected.employer_name || copy.professionalFallback}
             empleadorSlug={selected.employer_slug}
-            esPropio={selected.employer_id === currentProfessionalId}
+            esPropio={esMio(selected)}
           />
         </header>
         <JobPreview
           job={selected}
-          isOwner={selected.employer_id === currentProfessionalId}
+          isOwner={esMio(selected)}
           userId={currentUserId}
          
          
@@ -504,7 +509,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             hay nada que generar y no hay forma de que degrade. */}
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
           <div className="min-w-0 overflow-hidden rounded-lg border border-[#e5e7eb] bg-white lg:flex-1">
-            <JobPreview job={selected} isOwner={selected.employer_id === currentProfessionalId} userId={currentUserId} onEdit={() => setEditingJob(selected)} hideActions />
+            <JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} onEdit={() => setEditingJob(selected)} hideActions />
           </div>
           {/* Acompaña al desplazar, como en Promociones y Proyectos: era la
               única de las tres que se quedaba atrás al bajar por la
@@ -523,7 +528,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
                 copiar enlace— y por eso editar iba a lo ancho arriba; al mudarse
                 compartir al «···», administrar se quedó huérfano en media
                 columna y la fila parecía cortada. */}
-            {selected.employer_id === currentProfessionalId ? (
+            {esMio(selected) ? (
               <div className="grid grid-cols-2 gap-3">
                 <button type="button" onClick={() => setEditingJob(selected)} className="inline-flex min-h-11 w-full items-center justify-center rounded-full bg-[#009fd9] px-3 text-sm font-bold text-white transition hover:bg-[#008fc3]"><span className="break-words">{copy.editShort}</span></button>
                 <Link href={`/dashboard/profesional?mode=offer&tab=jobs&job=${selected.id}`} className="inline-flex min-h-11 w-full min-w-0 items-center justify-center rounded-full border border-[#b9d9e8] px-3 text-sm font-bold text-[#007fae] transition hover:bg-[#f1f9fc]"><span className="break-words">{copy.manageShort}</span></Link>
@@ -594,7 +599,7 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
             )}
           </div>
         </section>
-        {selected && <MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.employer_id} snapshot={feed.contactFor(selected.employer_id)}><JobPreview job={selected} isOwner={selected.employer_id === currentProfessionalId} userId={currentUserId} onEdit={() => setEditingJob(selected)} /></MarketplaceContactBoundary>}
+        {selected && <MarketplaceContactBoundary enabled={feed.enabled} professionalId={selected.employer_id} snapshot={feed.contactFor(selected.employer_id)}><JobPreview job={selected} isOwner={esMio(selected)} userId={currentUserId} onEdit={() => setEditingJob(selected)} /></MarketplaceContactBoundary>}
       </div>
     </div>}
     {publishOpen && currentProfessionalId && (

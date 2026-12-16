@@ -12,9 +12,11 @@ import { crTodayISO } from "@/lib/time-cr";
 import { revalidatePath } from "next/cache";
 import { invitarAResenaAhora } from "@/lib/notifications/invitar-ahora";
 import { normalizarPreguntas } from "@/lib/jobs/postulacion";
+import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
+import { duenoDeEmpleo, estadoDeGuardado, estadoNuevoDeCliente, limpiarNombreEmpleador, limpiarWhatsapp } from "@/lib/jobs/empleador";
 
 const CURRENCIES = new Set(["CRC", "USD"]);
-const STATUSES = new Set(["draft", "published", "paused", "closed"]);
+const STATUSES = new Set(["draft", "published", "paused", "closed", "pending_review"]);
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/u;
 function revalidateJobViews(id?: string | null) {
   for (const locale of ["es", "en"]) {
@@ -47,8 +49,13 @@ export async function POST(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: mensajeDeError(req, { es: "Su sesión expiró. Inicie sesión nuevamente.", en: "Your session expired. Sign in again." }) }, { status: 401 });
     const employerId = typeof body.employer_id === "string" ? body.employer_id : "";
-    const { data: professional } = await supabase.from("professionals").select("id").eq("id", employerId).eq("profile_id", user.id).maybeSingle();
-    if (!professional) return NextResponse.json({ error: "No tiene permiso para publicar este empleo." }, { status: 403 });
+    // Sin employer_id publica un CLIENTE con su perfil de empleador (migración
+    // 775). Un profesional siempre publica como profesional.
+    const esCliente = !employerId;
+    if (!esCliente) {
+      const { data: professional } = await supabase.from("professionals").select("id").eq("id", employerId).eq("profile_id", user.id).maybeSingle();
+      if (!professional) return NextResponse.json({ error: "No tiene permiso para publicar este empleo." }, { status: 403 });
+    }
 
     const title = typeof body.title === "string" ? body.title.trim() : "";
     const description = typeof body.description === "string" ? body.description.trim() : "";
@@ -68,14 +75,40 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "Revise la información del empleo e inténtelo nuevamente.", en: "Check the job details and try again." }) }, { status: 400 });
     }
     if (salaryMin !== null && salaryMax !== null && salaryMax < salaryMin) return NextResponse.json({ error: mensajeDeError(req, { es: "El salario máximo debe ser mayor o igual al mínimo.", en: "The maximum salary must be greater than or equal to the minimum." }) }, { status: 400 });
-    if (!Object.hasOwn(EMPLOYMENT_TYPES, body.employment_type) || !Object.hasOwn(EXPERIENCE_LEVELS, body.experience_level) || !Object.hasOwn(WORKPLACE_TYPES, body.workplace_type) || !Object.hasOwn(SALARY_PERIODS, body.salary_period) || !CURRENCIES.has(body.currency) || !STATUSES.has(body.status)) {
+    if (!Object.hasOwn(EMPLOYMENT_TYPES, body.employment_type) || !Object.hasOwn(EXPERIENCE_LEVELS, body.experience_level) || !Object.hasOwn(WORKPLACE_TYPES, body.workplace_type) || !Object.hasOwn(SALARY_PERIODS, body.salary_period) || !CURRENCIES.has(body.currency) || !STATUSES.has(body.status) || (!esCliente && body.status === "pending_review")) {
       return NextResponse.json({ error: mensajeDeError(req, { es: "El empleo contiene una opción no válida.", en: "The job contains an invalid option." }) }, { status: 400 });
     }
     const location = typeof body.location_label === "string" ? body.location_label.trim().slice(0, 200) : "";
     if (body.workplace_type !== "remote" && !location) return NextResponse.json({ error: mensajeDeError(req, { es: "Indique la ubicación del empleo.", en: "Enter the job location." }) }, { status: 400 });
 
+    let employerProfileId: string | null = null;
+    if (esCliente) {
+      const { data: esProfesional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
+      if (esProfesional) return NextResponse.json({ error: mensajeDeError(req, { es: "Su cuenta es profesional: publique el empleo desde su panel profesional.", en: "Your account is a professional account: post the job from your professional dashboard." }) }, { status: 403 });
+      if (!limpiarWhatsapp(body.contact_whatsapp)) return NextResponse.json({ error: mensajeDeError(req, { es: "Indique el WhatsApp al que las personas pueden escribirle.", en: "Enter the WhatsApp number people can write to." }) }, { status: 400 });
+      const nombre = limpiarNombreEmpleador(body.employer_name);
+      if (!nombre) return NextResponse.json({ error: mensajeDeError(req, { es: "Indique el nombre de la empresa o de la persona que contrata.", en: "Enter the name of the company or person hiring." }) }, { status: 400 });
+      const datosPerfil = { display_name: nombre, whatsapp: limpiarWhatsapp(body.contact_whatsapp), location_label: body.workplace_type === "remote" ? null : location };
+      const { data: existente } = await supabase.from("employer_profiles").select("id").eq("profile_id", user.id).maybeSingle();
+      if (existente) {
+        const { error: perfilError } = await supabase.from("employer_profiles").update(datosPerfil).eq("id", existente.id);
+        if (perfilError) throw perfilError;
+        employerProfileId = existente.id;
+      } else {
+        const { data: nuevo, error: perfilError } = await supabase.from("employer_profiles").insert({ profile_id: user.id, ...datosPerfil }).select("id").single();
+        if (perfilError || !nuevo) throw perfilError ?? new Error("employer profile");
+        employerProfileId = nuevo.id;
+      }
+    }
+    let anterior: { status: string; approved_at: string | null } | null = null;
+    if (esCliente && editingId) {
+      const { data: previo } = await supabase.from("job_posts").select("status, approved_at").eq("id", editingId).eq("employer_profile_id", employerProfileId as string).maybeSingle();
+      if (!previo) return NextResponse.json({ error: "No tiene permiso para modificar este empleo." }, { status: 403 });
+      anterior = previo;
+    }
+    const estado = !esCliente ? body.status : editingId ? estadoDeGuardado({ esCliente: true, pedido: body.status, anterior }) : estadoNuevoDeCliente(body.status);
     const payload = {
-      employer_id: employerId,
+      ...(esCliente ? { employer_profile_id: employerProfileId } : { employer_id: employerId }),
       service_category_id: typeof body.service_category_id === "string" ? body.service_category_id : null,
       title,
       description,
@@ -94,15 +127,15 @@ export async function POST(req: NextRequest) {
       show_salary: body.show_salary === true,
       openings,
       application_deadline: deadline,
-      status: body.status,
+      status: estado,
       // El WhatsApp de ESTA vacante; nulo = el de la cuenta.
       contact_whatsapp: typeof body.contact_whatsapp === "string" ? body.contact_whatsapp.replace(/[^\d+]/gu, "").slice(0, 20) || null : null,
       // Hasta 3 preguntas cortas para quien se postula (migración 660).
       screening_questions: normalizarPreguntas(body.screening_questions),
     };
     const guardar = (fila: Record<string, unknown>) => (editingId
-      ? supabase.from("job_posts").update(fila).eq("id", editingId).eq("employer_id", employerId).select("id").maybeSingle()
-      : supabase.from("job_posts").insert(fila).select("id").single());
+      ? supabase.from("job_posts").update(fila).eq("id", editingId).eq(esCliente ? "employer_profile_id" : "employer_id", esCliente ? (employerProfileId as string) : employerId).select("id, status").maybeSingle()
+      : supabase.from("job_posts").insert(fila).select("id, status").single());
     // La columna llega con la migración 209: si todavía no está, se guarda sin
     // ella en vez de tumbar la publicación entera.
     let { data, error } = await guardar(payload);
@@ -123,10 +156,12 @@ export async function POST(req: NextRequest) {
       console.error("[POST /api/jobs/posts] save failed", error);
       return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos guardar el empleo. Inténtelo nuevamente.", en: "We could not save the job. Try again." }) }, { status: 500 });
     }
+    // El estado real, que puede ser distinto del pedido (la base manda un empleo de cliente editado a revisión).
+    const guardado = (data as { status?: string }).status ?? payload.status;
     revalidateJobViews(data.id);
     // Una vacante publicada le suena a quien hace ese oficio. Si falla el
     // aviso, la vacante ya quedó guardada: no se devuelve un error por eso.
-    if (!editingId && payload.status === "published") {
+    if (!editingId && !esCliente && payload.status === "published") {
       try {
         await avisarVacanteAProfesionales({
           jobId: data.id,
@@ -138,9 +173,17 @@ export async function POST(req: NextRequest) {
         console.error("[POST /api/jobs/posts] aviso a profesionales", avisoError);
       }
     }
-    const metaConversion = payload.status === "published" ? await recordGrowthConversion(req,"employer_job_published",data.id,user.id) : null;
-    await invitarAResenaAhora(user.id);
-    return NextResponse.json({ id: data.id, metaConversion });
+    const metaConversion = guardado === "published" ? await recordGrowthConversion(req,"employer_job_published",data.id,user.id) : null;
+    if (esCliente) {
+      await auditUserAction(createAdminClient(), req, {
+        actorUserId: user.id, actorRole: "client", action: editingId ? "job.client_update" : "job.client_create",
+        entityTable: "job_posts", entityId: data.id, entityOwnerUserId: user.id,
+        afterData: { status: guardado, title: payload.title, employer_profile_id: employerProfileId },
+      });
+    } else {
+      await invitarAResenaAhora(user.id);
+    }
+    return NextResponse.json({ id: data.id, status: guardado, enRevision: guardado === "pending_review", metaConversion });
   } catch (error) {
     console.error("[POST /api/jobs/posts] unexpected failure", error);
     return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos publicar el empleo. Inténtelo nuevamente.", en: "We could not publish the job. Try again." }) }, { status: 500 });
@@ -156,14 +199,19 @@ export async function PATCH(req: NextRequest) {
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-    const { data: job } = await supabase.from("job_posts").select("employer_id, professionals!inner(profile_id)").eq("id", id).maybeSingle();
-    const owner = job?.professionals as unknown as { profile_id?: string } | null;
-    if (!job || owner?.profile_id !== user.id) return NextResponse.json({ error: "No tiene permiso para modificar este empleo." }, { status: 403 });
-    const { error } = await supabase.from("job_posts").update({ status }).eq("id", id).eq("employer_id", job.employer_id);
+    const { data: job } = await supabase.from("job_posts").select(`employer_id, status, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id, approved_at" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
+    const dueno = duenoDeEmpleo(job as never);
+    if (!job || dueno.profileId !== user.id) return NextResponse.json({ error: "No tiene permiso para modificar este empleo." }, { status: 403 });
+    const esCliente = dueno.tipo === "cliente";
+    if (!esCliente && status === "pending_review") return NextResponse.json({ error: "Estado de empleo no válido." }, { status: 400 });
+    // Un cliente no se publica solo: si pide publicar algo que un administrador
+    // no ha aprobado, queda en revisión (la base también lo exige).
+    const nuevo = esCliente ? estadoDeGuardado({ esCliente: true, pedido: status, anterior: { status: job.status, approved_at: (job as { approved_at?: string | null }).approved_at ?? null } }) : status;
+    const { error } = await supabase.from("job_posts").update({ status: nuevo }).eq("id", id).eq(esCliente ? "employer_profile_id" : "employer_id", (esCliente ? (job as { employer_profile_id?: string }).employer_profile_id : job.employer_id) as string);
     if (error) throw error;
     revalidateJobViews(id);
-    const metaConversion = status === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
-    return NextResponse.json({ ok: true, metaConversion });
+    const metaConversion = nuevo === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
+    return NextResponse.json({ ok: true, status: nuevo, metaConversion });
   } catch (error) {
     console.error("[PATCH /api/jobs/posts] status update failed", error);
     return NextResponse.json({ error: "No pudimos actualizar el empleo." }, { status: 500 });
@@ -184,16 +232,16 @@ export async function DELETE(req: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) return NextResponse.json({ error: "No autorizado" }, { status: 401 });
     const admin = createAdminClient();
-    const { data: fila } = await admin.from("job_posts").select("id, status, title, professionals!inner(profile_id)").eq("id", id).maybeSingle();
+    const { data: fila } = await admin.from("job_posts").select(`id, status, title, employer_id, professionals!job_posts_employer_id_fkey(profile_id)${(await empleosDeClientesDisponibles()) ? ", employer_profile_id" : ""}${await embedEmpleadorCliente()}` as "*").eq("id", id).maybeSingle();
     if (!fila) return NextResponse.json({ ok: true });
-    const owner = fila.professionals as unknown as { profile_id?: string } | null;
-    if (owner?.profile_id !== user.id) return NextResponse.json({ error: "No tiene permiso para eliminar este empleo." }, { status: 403 });
+    const dueno = duenoDeEmpleo(fila as never);
+    if (dueno.profileId !== user.id) return NextResponse.json({ error: "No tiene permiso para eliminar este empleo." }, { status: 403 });
     if (fila.status === "published") return NextResponse.json({ error: mensajeDeError(req, { es: "Primero detén la publicación; después la puede eliminar.", en: "Stop publishing it first; then you can delete it." }) }, { status: 409 });
     const { error } = await admin.from("job_posts").delete().eq("id", id);
     if (error) throw error;
     await auditUserAction(admin, req, {
       actorUserId: user.id,
-      actorRole: "professional",
+      actorRole: dueno.tipo === "cliente" ? "client" : "professional",
       action: "job.delete",
       entityTable: "job_posts",
       entityId: id,
@@ -202,8 +250,7 @@ export async function DELETE(req: NextRequest) {
       afterData: { deleted: true },
     });
     revalidateJobViews(id);
-    const metaConversion = status === "published" ? await recordGrowthConversion(req,"employer_job_published",id,user.id) : null;
-    return NextResponse.json({ ok: true, metaConversion });
+    return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("[DELETE job_posts] failed", error);
     return NextResponse.json({ error: mensajeDeError(req, { es: "No pudimos eliminar este empleo. Inténtelo nuevamente.", en: "We could not delete this job. Try again." }) }, { status: 500 });

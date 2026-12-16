@@ -17,7 +17,14 @@ export default async function EditJobPage({ params, searchParams }: { params: Pr
   const user = await safeGetUser(supabase);
   if (!user) redirect(`${prefijoDeIdioma(locale)}/login?redirect=${encodeURIComponent(editPath)}`);
   const { data: professional } = await supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle();
-  if (!professional) redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer`);
+  if (!professional) {
+    // Un cliente edita sus propios empleos (migración 775).
+    const { data: perfil } = await supabase.rpc("my_employer_profile").maybeSingle<{ id: string; display_name: string; whatsapp: string | null }>();
+    if (!perfil) redirect(`${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer`);
+    const { data: propio } = await supabase.from("job_posts").select("*").eq("id", id).eq("employer_profile_id", perfil.id).maybeSingle();
+    if (!propio) notFound();
+    return <JobPostForm professionalId={null} clientEmployer={{ displayName: perfil.display_name, whatsapp: perfil.whatsapp ?? "" }} initialJob={propio} backHref={fromPanel ? "/empleos/mis-empleos" : `/empleos/${id}`} />;
+  }
   const { data: job } = await supabase.from("job_posts").select("*").eq("id", id).eq("employer_id", professional.id).maybeSingle();
   if (!job) notFound();
   return <JobPostForm professionalId={professional.id} initialJob={job} backHref={fromPanel ? "/dashboard/profesional?mode=offer&tab=jobs" : `/empleos/${id}`} />;

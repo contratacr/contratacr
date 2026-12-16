@@ -8,6 +8,7 @@ import { useAdminAutoRefresh } from "@/hooks/use-admin-auto-refresh";
 import { useCachedResource } from "@/hooks/use-cached-resource";
 import { cn, getInitials } from "@/lib/utils";
 import { formatId } from "@/lib/cedula";
+import { ProjectToJobButton } from "@/components/admin/admin-project-to-job";
 import { EditPublicationButton, PublicationEditor, PublicationStatsLine } from "@/components/admin/admin-publication-tools";
 import type { PublicationStats } from "@/lib/admin/publication-stats";
 
@@ -359,6 +360,7 @@ export function AdminProjects() {
                             Publicar en el tablero
                           </button>
                         )}
+                        {project.status === "open" && !project.accepted_professional && !project.moderationHidden && <ProjectToJobButton projectId={project.id} onDone={() => void refresh()} />}
                         <button
                           type="button"
                           disabled={deletingId === project.id}

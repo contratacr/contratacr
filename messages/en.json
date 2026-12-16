@@ -3717,7 +3717,15 @@
   "empleoCerrado": {
     "unavailable": "This job is no longer accepting applications.",
     "backAll": "See all jobs",
-    "heading": "Job"
+    "heading": "Job",
+    "pendingReview": "This job is under review. We will publish it once an administrator approves it."
+  },
+  "empleosClientes": {
+    "employerName": "Name of the company or person hiring",
+    "employerNameHelp": "This is the name people will see next to the job.",
+    "employerNameRequired": "Enter the name of the company or person hiring.",
+    "reviewNotice": "An administrator will review your job before it is published. You will see it under «My jobs» with the status «Under review», and it will appear in the jobs list once approved.",
+    "statusPendingReview": "Under review"
   },
   "reviews": {
     "google": {

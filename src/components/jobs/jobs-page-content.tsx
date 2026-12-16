@@ -10,6 +10,8 @@ import { contactFlagsFor, profesionalesBloqueados } from "@/lib/contact-flags";
 import { profesionalesQueBloqueo } from "@/lib/queries/bloqueos";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
+import { duenoDeEmpleo } from "@/lib/jobs/empleador";
+import { embedEmpleadorCliente, empleosDeClientesDisponibles } from "@/lib/jobs/empleador-server";
 import { cargarCandidato } from "@/lib/jobs/candidato-server";
 
 export async function JobsPageContent({ initialSelectedJobId = null, returnTo = null, detailOnly = false }: { initialSelectedJobId?: string | null; returnTo?: string | null; detailOnly?: boolean } = {}) {
@@ -19,7 +21,8 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   // tiene CV y a qué empleos se postuló (para «Postularme» y los accesos).
   // Visitors without an account have no permission on job_applications (migration 660): asking for the count made the
   // whole query fail and a shared job link opened an empty screen.
-  const empleador="professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))";
+  const clientesListos=await empleosDeClientesDisponibles();
+  const empleador=`professionals!job_posts_employer_id_fkey(profile_id,slug,business_name,verification_status,profiles(full_name,avatar_url))${await embedEmpleadorCliente()}`;
   let jobQuery=supabase
       .from("job_posts")
       .select((user?`*, job_applications(count), ${empleador}`:`*, ${empleador}`) as "*")
@@ -27,9 +30,10 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
       .order("created_at", { ascending: false })
       .limit(detailOnly ? 1 : 100);
   if(detailOnly&&initialSelectedJobId)jobQuery=jobQuery.eq("id",initialSelectedJobId);
-  const [jobsResult,professionalResult,candidato]=await Promise.all([
+  const [jobsResult,professionalResult,empleadorResult,candidato]=await Promise.all([
     jobQuery,
     user ? supabase.from("professionals").select("id").eq("profile_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
+    user && clientesListos ? supabase.from("employer_profiles").select("id").eq("profile_id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     // «Crear mi CV» o «Revisar/actualizar mi CV», y «Postulación enviada»:
     // se sabe en el servidor para que el botón salga bien desde el principio.
     cargarCandidato(supabase, user?.id),
@@ -37,6 +41,7 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
 
   const { data, error: jobsError } = jobsResult;
   const { data: professional, error: professionalError } = professionalResult;
+  const employerProfile = empleadorResult.data as { id?: string } | null;
 
   if (jobsError) {
     console.error("Could not load published jobs", jobsError.message);
@@ -44,24 +49,29 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
   }
   if (professionalError) console.error("Could not load current professional for jobs", professionalError.message);
 
-  const idsEmpleadores = ((data ?? []) as Array<Record<string, unknown>>).map((row) => String(row.employer_id ?? ""));
+  const idsEmpleadores = ((data ?? []) as Array<Record<string, unknown>>).map((row) => String(row.employer_id ?? "")).filter(Boolean);
   const [banderas, bloqueados, bloqueadosPorMi] = await Promise.all([contactFlagsFor(idsEmpleadores), profesionalesBloqueados(idsEmpleadores), profesionalesQueBloqueo(user?.id, idsEmpleadores)]);
 
   const jobs = ((data ?? []) as Array<Record<string, unknown>>)
     .filter((row) => !bloqueados.has(String(row.employer_id ?? "")) && !bloqueadosPorMi.has(String(row.employer_id ?? "")))
     .map((row) => {
     const employer = row.professionals as { slug?: string; business_name?: string; verification_status?: string | null; profiles?: { full_name?: string; avatar_url?: string | null } | null } | null;
+    const employerClient = row.employer_profiles as { display_name?: string | null } | null;
     const applicationCountRow = Array.isArray(row.job_applications) ? row.job_applications[0] as { count?: number | string } | undefined : undefined;
     const applicationCount = Number(applicationCountRow?.count ?? 0);
     // Same rule as the list (feed-server): the number never travels and a hidden salary stays hidden, except to the owner.
-    const esMio = !!user && (employer as { profile_id?: string } | null)?.profile_id === user.id;
+    const esMio = !!user && duenoDeEmpleo(row as never).profileId === user.id;
     return {
       ...row,
+      // Un empleo de cliente no tiene profesional: el id queda vacío y el
+      // contacto sale por el WhatsApp de la vacante.
+      employer_id: String(row.employer_id ?? ""),
+      employer_profile_id: (row.employer_profile_id as string | null | undefined) ?? null,
       ...(esMio ? {} : { contact_whatsapp: undefined }),
       ...(esMio || row.show_salary ? {} : { salary_min: null, salary_max: null }),
       title: repairVisibleText(String(row.title ?? "")),
       description: repairVisibleText(String(row.description ?? "")),
-      employer_name: repairVisibleText(getProfessionalDisplayName(employer?.profiles?.full_name || "", employer?.business_name).primaryDesktop || "Profesional en ContrataCR"),
+      employer_name: repairVisibleText(employer ? getProfessionalDisplayName(employer.profiles?.full_name || "", employer.business_name).primaryDesktop || "Profesional en ContrataCR" : employerClient?.display_name || "ContrataCR"),
       employer_slug: employer?.slug ?? null,
       employer_avatar_url: employer?.profiles?.avatar_url ?? null,
       // Las ofertas de trabajo falsas son una estafa común: quien busca empleo
@@ -81,12 +91,12 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
 
   if (detailOnly && initialSelectedJobId) {
     const viewed = jobs.find((job) => job.id === initialSelectedJobId);
-    if (viewed && viewed.employer_id !== professional?.id) {
-      void recordServerInteraction({ type: "job_view", source: "jobs", professionalId: viewed.employer_id ?? null, categoryId: viewed.service_category_id ?? null, viewerUserId: user?.id ?? null, metadata: { jobId: viewed.id } });
+    if (viewed && viewed.employer_id && viewed.employer_id !== professional?.id) {
+      void recordServerInteraction({ type: "job_view", source: "jobs", professionalId: viewed.employer_id, categoryId: viewed.service_category_id ?? null, viewerUserId: user?.id ?? null, metadata: { jobId: viewed.id } });
     }
   }
 
-  const contact = await initialContactAvailability(user?.id, jobs.map(job => {
+  const contact = await initialContactAvailability(user?.id, jobs.filter(job => !!job.employer_id).map(job => {
     const row = (data ?? []).find(row => row.id === job.id);
     const employer = row?.professionals as { profile_id?: string } | null;
     return { id: job.employer_id, profileId: employer?.profile_id };
@@ -99,6 +109,7 @@ export async function JobsPageContent({ initialSelectedJobId = null, returnTo = 
       initialSelectedJobId={initialSelectedJobId}
       returnTo={returnTo}
       currentProfessionalId={professional?.id ?? null}
+      currentEmployerProfileId={employerProfile?.id ?? null}
       currentUserId={user?.id ?? null}
       detailOnly={detailOnly}
       candidato={candidato}

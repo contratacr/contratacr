@@ -88,7 +88,9 @@ export function jobMatchesSearch(query: string, values: Array<string | null | un
 
 export type JobPost = {
   id: string;
+  /** Vacío cuando publica un cliente (usa employer_profile_id). */
   employer_id: string;
+  employer_profile_id?: string | null;
   service_category_id?: string | null;
   duration_label?: string | null;
   experience_level: ExperienceLevel;
@@ -109,7 +111,7 @@ export type JobPost = {
   show_salary: boolean;
   openings: number;
   application_deadline: string | null;
-  status: "draft" | "published" | "paused" | "closed";
+  status: "draft" | "published" | "paused" | "closed" | "pending_review";
   created_at: string;
   employer_name?: string;
   employer_slug?: string | null;

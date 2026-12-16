@@ -153,6 +153,22 @@ export async function POST(req: NextRequest) {
     selfContact = userId === professionalRow.profile_id;
     phone = professionalRow.whatsapp ?? null;
     ({ nombre: recipientName, esNegocio } = profileName(professionalRow));
+  } else if (/^[0-9a-f-]{36}$/i.test(String(body.jobId ?? ""))) {
+    // Un empleo publicado por un CLIENTE (migración 775): no hay profesional;
+    // se escribe al WhatsApp de la vacante o, si no tiene, al del perfil de empleador.
+    const { data: empleo } = await db
+      .from("job_posts")
+      .select("id, contact_whatsapp, employer_profiles!job_posts_employer_profile_id_fkey(profile_id, display_name, whatsapp)")
+      .eq("id", String(body.jobId))
+      .eq("status", "published")
+      .not("employer_profile_id", "is", null)
+      .maybeSingle();
+    const empleador = firstRelated((empleo as { employer_profiles?: { profile_id?: string; display_name?: string; whatsapp?: string | null } | { profile_id?: string; display_name?: string; whatsapp?: string | null }[] | null } | null)?.employer_profiles);
+    if (!empleo || !empleador) return NextResponse.json({ error: "Empleo no encontrado." }, { status: 404 });
+    selfContact = userId === empleador.profile_id;
+    phone = empleador.whatsapp ?? null;
+    recipientName = empleador.display_name ?? null;
+    esNegocio = true;
   }
 
   // Una vacante o una promoción pueden tener su propio WhatsApp: ese manda

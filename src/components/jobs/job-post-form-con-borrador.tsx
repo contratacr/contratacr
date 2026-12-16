@@ -9,7 +9,7 @@ import { leerBorrador } from "@/lib/borrador-sin-sesion";
 type Inicial = NonNullable<Parameters<typeof JobPostForm>[0]["initialJob"]>;
 
 /** El formulario de empleo, lleno con lo que se escribió antes de entrar. */
-export function JobPostFormConBorrador({ professionalId, backHref, conBorrador }: { professionalId: string | null; backHref: string; conBorrador: boolean }) {
+export function JobPostFormConBorrador({ professionalId, clientEmployer = null, backHref, conBorrador }: { professionalId: string | null; clientEmployer?: { displayName: string; whatsapp: string } | null; backHref: string; conBorrador: boolean }) {
   const tBorrador = useTranslations("borradorGuardado");
   const [listo, setListo] = useState(!conBorrador);
   const [inicial, setInicial] = useState<Inicial | null>(null);
@@ -26,8 +26,8 @@ export function JobPostFormConBorrador({ professionalId, backHref, conBorrador }
   if (!listo) return <div className="min-h-dvh bg-white" />;
   return (
     <>
-      {inicial && professionalId && <AvisoDeBorrador texto={tBorrador("empleo")} />}
-      <JobPostForm professionalId={professionalId} backHref={backHref} initialJob={inicial} />
+      {inicial && (professionalId || clientEmployer) && <AvisoDeBorrador texto={tBorrador("empleo")} />}
+      <JobPostForm professionalId={professionalId} clientEmployer={clientEmployer} backHref={backHref} initialJob={inicial} />
     </>
   );
 }
