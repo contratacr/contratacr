@@ -2561,3 +2561,7 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Teléfono, áreas de toque de 44 px sin cambiar el dibujo: menú ☰, Volver y «···» de la cabecera, flechas de fotos y de carriles, provincias de «Buscar por zona», medias estrellas al calificar (alto), enlaces del pie y «Sugerir servicio».
 - [ ] WhatsApp: el verde oscuro solo con ratón encima o al tocar. La consola ya no muestra el error de `frame-ancestors` en la política de aviso.
 - [ ] Nombre en tarjetas (PC): al pasar el ratón todo el nombre, con el número, cambia igual (color y subrayado, también en dos renglones); al hacer clic se atenúa el nombre entero, no solo una parte.
+
+## 2026-12-16 · Aviso «¿No logró contactar al profesional?» (antes «¿No le respondió?»)
+- [ ] En una ficha de profesional, tocar WhatsApp y volver: sale el aviso «¿No logró contactar al profesional?» con «Publique una solicitud y los profesionales le escriben a usted.» y el botón «Publicar solicitud», que abre el formulario con el servicio del profesional. La ✕ arriba a la derecha lo cierra. En inglés: «Couldn't reach the professional?» / «Post a request».
+- [ ] Teléfono (320 y 390 px): título y texto completos, sin cortarse ni pasar debajo de la ✕; el botón va debajo del texto a todo el ancho. Computadora: el botón va a la derecha del texto, en la misma línea, y no choca con la ✕.

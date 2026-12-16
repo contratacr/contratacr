@@ -754,9 +754,21 @@
     "close": "Cerrar",
     "linkCopied": "Enlace copiado",
     "linksWebsite": "Sitio web",
-    "noRespondioTitulo": "¿No le respondió?",
-    "noRespondioTexto": "Publique lo que necesita y le escriben varios.",
-    "noRespondioBoton": "Publicar",
+    "noLogroContactar": {
+      "profesional": {
+        "titulo": "¿No logró contactar al profesional?",
+        "texto": "Publique una solicitud y los profesionales le escriben a usted."
+      },
+      "negocio": {
+        "titulo": "¿No logró contactar al negocio?",
+        "texto": "Publique una solicitud y los negocios le escriben a usted."
+      },
+      "general": {
+        "titulo": "¿No logró contactarlo?",
+        "texto": "Publique una solicitud y los profesionales le escriben a usted."
+      },
+      "boton": "Publicar solicitud"
+    },
     "cerrar": "Cerrar",
     "cedulaVerificada": "Verificado",
     "verificadoCorto": "Verificado",

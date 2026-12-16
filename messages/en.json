@@ -754,9 +754,21 @@
     "close": "Close",
     "linkCopied": "Link copied",
     "linksWebsite": "Website",
-    "noRespondioTitulo": "No reply?",
-    "noRespondioTexto": "Post what you need and several will message you.",
-    "noRespondioBoton": "Post",
+    "noLogroContactar": {
+      "profesional": {
+        "titulo": "Couldn't reach the professional?",
+        "texto": "Post a request and professionals will message you."
+      },
+      "negocio": {
+        "titulo": "Couldn't reach the business?",
+        "texto": "Post a request and businesses will message you."
+      },
+      "general": {
+        "titulo": "Couldn't reach them?",
+        "texto": "Post a request and professionals will message you."
+      },
+      "boton": "Post a request"
+    },
     "cerrar": "Close",
     "cedulaVerificada": "Verified",
     "verificadoCorto": "Verified",

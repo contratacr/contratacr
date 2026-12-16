@@ -78,17 +78,18 @@ test.describe("invitación a publicar un proyecto", () => {
     await ensureRegressionSeed();
     await gotoOK(page, `/profesionales/${E2E_USERS.professional.slug}`);
     await waitForInteractivePage(page);
-    await expect(page.getByText("¿No le respondió?")).toHaveCount(0);
+    await expect(page.getByText("¿No logró contactar al profesional?")).toHaveCount(0);
     await page.evaluate(() => {
       window.dispatchEvent(new CustomEvent("ccr:whatsapp-abierto"));
       window.dispatchEvent(new Event("focus"));
     });
-    await expect(page.getByText("¿No le respondió?")).toBeVisible();
-    const publicar = page.getByRole("link", { name: "Publicar", exact: true });
+    await expect(page.getByText("¿No logró contactar al profesional?")).toBeVisible();
+    await expect(page.getByText("Publique una solicitud y los profesionales le escriben a usted.")).toBeVisible();
+    const publicar = page.getByRole("link", { name: "Publicar solicitud", exact: true });
     await expect(publicar).toBeVisible();
     expect(await publicar.getAttribute("href")).toContain("/publicar-solicitud");
     await page.getByRole("button", { name: "Cerrar" }).last().click();
-    await expect(page.getByText("¿No le respondió?")).toHaveCount(0);
+    await expect(page.getByText("¿No logró contactar al profesional?")).toHaveCount(0);
   });
 });
 
