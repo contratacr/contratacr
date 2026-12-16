@@ -1,113 +1,113 @@
 "use client";
-import { useEffect, useRef } from "react";
-
-const DURACION_MS = 10000;
-const DESVANECE_MS = 2500;
-const COPOS = 80;
-
-/** Copo de nieve de seis puntas con ramas en ángulo cerrado (no se cruzan con los brazos vecinos), dibujado una sola vez (variante 0-2). */
-function crearCopo(variante: number): HTMLCanvasElement {
-  const T = 96;
-  const c = document.createElement("canvas");
-  c.width = T; c.height = T;
-  const g = c.getContext("2d");
-  if (!g) return c;
-  g.translate(T / 2, T / 2);
-  g.lineCap = "round"; g.lineJoin = "round";
-  const largo = T / 2 - 7;
-  // [posición sobre el brazo (0-1), largo de la rama respecto al brazo]
-  const ramas: Array<[number, number]> = variante === 0 ? [[0.38, 0.2], [0.64, 0.19]] : variante === 1 ? [[0.32, 0.13], [0.5, 0.17], [0.7, 0.15]] : [[0.46, 0.25], [0.8, 0.14]];
-  const s60 = Math.sin(Math.PI * 0.24), c60 = Math.cos(Math.PI * 0.24);
-  const dibujar = (ancho: number, color: string) => {
-    g.strokeStyle = color; g.lineWidth = ancho;
-    for (let i = 0; i < 6; i++) {
-      g.save(); g.rotate((Math.PI / 3) * i);
-      g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -largo);
-      for (const [f, lf] of ramas) {
-        const y = -largo * f; const l = largo * lf;
-        g.moveTo(0, y); g.lineTo(-l * s60, y - l * c60);
-        g.moveTo(0, y); g.lineTo(l * s60, y - l * c60);
-      }
-      g.stroke(); g.restore();
-    }
-  };
-  // Borde azul acero + relleno blanco: se ve sobre fotos oscuras y también sobre las secciones blancas.
-  dibujar(7.6, "rgba(96,140,190,0.95)");
-  g.beginPath(); g.arc(0, 0, 5.2, 0, Math.PI * 2); g.fillStyle = "rgba(96,140,190,0.95)"; g.fill();
-  dibujar(4, "#fff");
-  g.beginPath(); g.arc(0, 0, 3.4, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
-  return c;
-}
+import { useEffect } from "react";
 
 /**
- * Nieve navideña solo en la portada: cae unos 9 segundos, se desvanece y no vuelve en esa visita.
- * Empieza cuando la página ya está lista (no toca la primera pintura), no recibe clics,
- * y no corre con "reducir movimiento" ni fuera de temporada (html[data-navidad]).
+ * Nieve navideña solo en la portada (modelo de SG Solutions): un único copo de cristal de 6 brazos en tres capas
+ * de profundidad, dibujado una vez por tamaño y animado solo con CSS (transform y opacity). Arranca de inmediato,
+ * dura 10 s, una vez por sesión, no recibe clics y no se muestra fuera de temporada (html[data-navidad]).
+ * Con "reducir movimiento" sale una versión calma (la mitad de copos, más lentos, sin giro ni deriva, 5 s).
  */
+
+type Capa = { n: number; nMovil: number; r: [number, number]; caida: [number, number]; op: [number, number]; blur: number; giro: number; deriva: number };
+const CAPAS: Capa[] = [
+  { n: 24, nMovil: 12, r: [3.5, 5], caida: [16, 20], op: [0.6, 0.75], blur: 0.6, giro: 90, deriva: 10 },
+  { n: 20, nMovil: 10, r: [6, 8.5], caida: [8, 11], op: [0.75, 0.88], blur: 0, giro: 140, deriva: 16 },
+  { n: 6, nMovil: 4, r: [9.5, 12], caida: [5, 7], op: [0.85, 0.95], blur: 0.6, giro: 180, deriva: 22 },
+];
+
+const aleatorio = (a: number, b: number) => a + Math.random() * (b - a);
+let yaSalio = false; // respaldo en memoria si sessionStorage no está disponible
+
+function dibujarCopo(c: CanvasRenderingContext2D, R: number, color: string, ancho: number) {
+  c.strokeStyle = color; c.lineCap = "round"; c.lineJoin = "round"; c.lineWidth = ancho;
+  c.beginPath();
+  for (let i = 0; i < 6; i++) {
+    c.save(); c.rotate((i * Math.PI) / 3);
+    c.moveTo(0, 0); c.lineTo(R, 0);
+    for (const k of [0.4, 0.68]) {
+      c.moveTo(R * k, 0); c.lineTo(R * (k + 0.2), R * 0.2);
+      c.moveTo(R * k, 0); c.lineTo(R * (k + 0.2), -R * 0.2);
+    }
+    c.restore();
+  }
+  c.stroke();
+}
+
+function crearSprite(R: number, desenfoque: number, dpr: number) {
+  const lado = Math.ceil((R * 2 + 10) * dpr);
+  const s = document.createElement("canvas");
+  s.width = s.height = lado;
+  const c = s.getContext("2d");
+  if (!c) return { url: "", tam: lado / dpr };
+  c.scale(dpr, dpr); c.translate(lado / dpr / 2, lado / dpr / 2);
+  if (desenfoque && "filter" in c) c.filter = `blur(${desenfoque}px)`;
+  const grosor = Math.max(1.1, R * 0.16);
+  c.shadowColor = "rgba(40,80,130,.35)"; c.shadowBlur = R * 0.3; c.shadowOffsetY = R * 0.1;
+  dibujarCopo(c, R, "rgba(70,115,165,.9)", grosor + 2);
+  c.shadowColor = "transparent"; c.shadowBlur = 0; c.shadowOffsetY = 0;
+  dibujarCopo(c, R, "#fff", grosor);
+  return { url: s.toDataURL(), tam: lado / dpr };
+}
+
 export function NieveNavidena() {
-  const lienzo = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     if (!document.documentElement.hasAttribute("data-navidad")) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    try {
-      if (sessionStorage.getItem("ccr_nieve") === "1") return;
-    } catch {}
-    let cancelado = false;
-    let raf = 0;
-    const arrancar = () => {
-      const canvas = lienzo.current;
-      const ctx = canvas?.getContext("2d");
-      if (cancelado || !canvas || !ctx) return;
-      try { sessionStorage.setItem("ccr_nieve", "1"); } catch {}
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      let w = window.innerWidth;
-      let h = window.innerHeight;
-      const ajustar = () => {
-        w = window.innerWidth; h = window.innerHeight;
-        canvas.width = w * dpr; canvas.height = h * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      };
-      ajustar();
-      window.addEventListener("resize", ajustar);
-      const sprites = [crearCopo(0), crearCopo(1), crearCopo(2)];
-      // Profundidad: los cercanos son grandes, rápidos y algo desenfocados; los lejanos, pequeños, lentos y tenues.
-      const copos = Array.from({ length: COPOS }, () => {
-        const z = Math.random();
-        return {
-          x: Math.random() * w, y: Math.random() * h * 1.0 - h * 0.35,
-          t: 9 + z * z * 15, v: 38 + z * 80, op: 0.55 + z * 0.4,
-          a: Math.random() * Math.PI * 2, s: 0.5 + Math.random() * 1.1,
-          rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 1.2,
-          sp: sprites[Math.floor(Math.random() * 3)], desen: z > 0.85,
-        };
-      });
-      const t0 = performance.now();
-      let previo = t0;
-      const cuadro = (ahora: number) => {
-        if (cancelado) return;
-        const total = ahora - t0;
-        if (total > DURACION_MS) { ctx.clearRect(0, 0, w, h); canvas.remove(); window.removeEventListener("resize", ajustar); return; }
-        const dt = Math.min((ahora - previo) / 1000, 0.05);
-        previo = ahora;
-        const opacidad = total > DURACION_MS - DESVANECE_MS ? (DURACION_MS - total) / DESVANECE_MS : 1;
-        ctx.clearRect(0, 0, w, h);
-        for (const c of copos) {
-          c.y += c.v * dt; c.a += c.s * dt; c.rot += c.vr * dt; c.x += Math.sin(c.a) * 22 * dt;
-          if (c.y > h + c.t) { c.y = -c.t; c.x = Math.random() * w; }
-          ctx.save();
-          ctx.globalAlpha = opacidad * c.op;
-          ctx.translate(c.x, c.y); ctx.rotate(c.rot);
-          if (c.desen) ctx.filter = "blur(0.7px)";
-          ctx.drawImage(c.sp, -c.t / 2, -c.t / 2, c.t, c.t);
-          ctx.restore();
-        }
-        raf = requestAnimationFrame(cuadro);
-      };
-      raf = requestAnimationFrame(cuadro);
+    try { if (sessionStorage.getItem("ccr_nieve") === "1") return; } catch { if (yaSalio) return; }
+    if (yaSalio) return;
+    yaSalio = true;
+    try { sessionStorage.setItem("ccr_nieve", "1"); } catch {}
+
+    const calma = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const movil = window.innerWidth < 768;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const total = calma ? 5 : 10; // segundos
+    const genera = calma ? 7 * 0.5 : 7;
+
+    const cont = document.createElement("div");
+    cont.className = "nieve-navidena";
+    cont.setAttribute("aria-hidden", "true");
+    let pendientes = 0;
+    let terminada = false;
+    const retirar = () => { terminada = true; cont.remove(); };
+
+    for (const capa of CAPAS) {
+      const sprites = [0, 0.5, 1].map((t) => crearSprite(capa.r[0] + (capa.r[1] - capa.r[0]) * t, capa.blur, dpr));
+      const cantidad = Math.round((movil ? capa.nMovil : capa.n) * (calma ? 0.5 : 1));
+      for (let k = 0; k < cantidad; k++) {
+        const sp = sprites[Math.floor(Math.random() * sprites.length)];
+        const dur = aleatorio(capa.caida[0], capa.caida[1]) * (calma ? 1.4 : 1);
+        const ret = calma || Math.random() < 0.6 ? -aleatorio(0, dur * 0.75) : aleatorio(0, genera * 0.55);
+        const r0 = calma ? 0 : aleatorio(0, 360);
+        const r1 = calma ? 0 : r0 + aleatorio(-capa.giro, capa.giro);
+        const dd = calma ? 0 : aleatorio(0.6, 1) * capa.deriva * (Math.random() < 0.5 ? -1 : 1);
+        const vueltas = calma ? 1 : Math.max(1, Math.ceil((genera - ret) / dur));
+        const copo = document.createElement("span");
+        copo.className = "nieve-copo";
+        copo.style.cssText = `--x:${aleatorio(0, window.innerWidth).toFixed(1)}px;--a:${aleatorio(capa.op[0], capa.op[1]).toFixed(2)};--t:${sp.tam.toFixed(1)}px;--dur:${dur.toFixed(2)}s;--ret:${ret.toFixed(2)}s;--n:${vueltas};--dd2:${aleatorio(3, 6).toFixed(1)}s`;
+        const i = document.createElement("i");
+        i.style.cssText = `background-image:url(${sp.url});--dd:${dd.toFixed(1)}px;--r0:${r0.toFixed(0)}deg;--r1:${r1.toFixed(0)}deg;--s:${aleatorio(0.9, 1.1).toFixed(2)}`;
+        copo.appendChild(i);
+        copo.addEventListener("animationend", (e) => {
+          if (e.target !== e.currentTarget || (e as AnimationEvent).animationName !== "nieve-caer") return;
+          if (--pendientes <= 0) retirar();
+        });
+        pendientes++;
+        cont.appendChild(copo);
+      }
+    }
+    document.body.appendChild(cont);
+
+    const salir = window.setTimeout(() => cont.setAttribute("data-saliendo", ""), (total - 1.5) * 1000);
+    const quitar = window.setTimeout(retirar, total * 1000);
+    const oculta = () => { if (document.hidden) retirar(); };
+    document.addEventListener("visibilitychange", oculta);
+    return () => {
+      window.clearTimeout(salir); window.clearTimeout(quitar);
+      document.removeEventListener("visibilitychange", oculta);
+      cont.remove();
+      // Si se desmontó antes de terminar (p. ej. el doble montaje de desarrollo), permitir que arranque de nuevo.
+      if (!terminada) { yaSalio = false; try { sessionStorage.removeItem("ccr_nieve"); } catch {} }
     };
-    // Arranca en cuanto se pinta el primer cuadro (dos frames): no espera a que cargue toda la página, y los copos ya están repartidos por la pantalla.
-    raf = requestAnimationFrame(() => { raf = requestAnimationFrame(arrancar); });
-    return () => { cancelado = true; cancelAnimationFrame(raf); };
   }, []);
-  return <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] h-full w-full" />;
+  return null;
 }
