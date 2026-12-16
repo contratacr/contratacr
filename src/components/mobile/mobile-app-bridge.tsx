@@ -259,6 +259,21 @@ export function MobileAppBridge() {
     };
   }, [esAppNativa]);
 
+  // Sin zoom en la app, como una app nativa: iOS ignora user-scalable=no del viewport, así que se
+  // frena también el gesto de pellizcar. El visor de fotos lo vuelve a permitir mientras está abierto
+  // (cambia el viewport a user-scalable=yes) y aquí se respeta ese permiso.
+  useEffect(() => {
+    if (!isNativeAppRuntime()) return;
+    const frenar = (e: Event) => {
+      const meta = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+      if (meta && /user-scalable=yes/.test(meta.content)) return;
+      e.preventDefault();
+    };
+    const tipos = ["gesturestart", "gesturechange"] as const;
+    for (const t of tipos) document.addEventListener(t, frenar, { passive: false });
+    return () => { for (const t of tipos) document.removeEventListener(t, frenar); };
+  }, []);
+
   // Every section opens from its top. In the app the scroll container is the
   // fixed <main>, not the window, so the router's own scroll reset never reaches
   // it and a section would otherwise open wherever the previous one was left.

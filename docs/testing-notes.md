@@ -2383,3 +2383,4 @@ Navidad (1 dic - 6 ene, hora de Costa Rica; se apaga sola):
 - [ ] En el buscador vacío, «Busque» queda fijo y solo cambia la palabra: la actual sube y se desvanece mientras la siguiente entra desde abajo (unos 0,4 s), sin salirse del campo. Cambia al mismo tiempo que la foto, en el mismo orden y ritmo de antes.
 - [ ] Al tocar el campo o escribir, la palabra se detiene (texto fijo de ayuda); con «reducir movimiento» cambia de golpe, sin deslizarse.
 - [ ] A 320 px de ancho ninguna frase se corta. Al cargar no hay saltos del buscador ni parpadeos.
+- Zoom en la app (2026-12-16): dentro de la app nativa no se puede hacer zoom pellizcando (también en iPhone, que ignora el bloqueo del viewport). Verificar en iPhone y Android reales: pellizcar en cualquier pantalla no agranda; en el visor de fotos sí se puede acercar y al cerrarlo la pantalla vuelve a su tamaño. La web en navegador sigue permitiendo zoom.
