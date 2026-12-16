@@ -12,7 +12,7 @@ export async function getAdminMeasurement(period: "week" | "all"): Promise<Measu
   const db = createAdminClient(), now = Date.now();
   const since = period === "week" ? now - 7 * 86400000 : 0;
   const date = new Date(since).toISOString(), until = new Date(now).toISOString();
-  const { data: profiles, error } = await readAllAdminRows((from, to) => db.from("profiles").select("id,role").order("id").range(from, to)).catch(() => ({ data: null, error: true }));
+  const { data: profiles, error } = await readAllAdminRows((from, to) => db.from("profiles").select("id,role").eq("role", "admin").order("id").range(from, to)).catch(() => ({ data: null, error: true }));
   if (error) return result; // Cannot reliably exclude staff.
   const excluded = new Set((profiles ?? []).filter(p => p.role === "admin").map(p => p.id));
   const excludedHashes = new Set([...excluded].map(id => createHash("sha256").update(id).digest("hex")));
