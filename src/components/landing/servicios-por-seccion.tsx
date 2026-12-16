@@ -25,7 +25,7 @@ export type SeccionDeServicios = {
 // Los cuatro más buscados de cada sección: 2×2 en el teléfono, una fila en computadora.
 export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: { secciones: SeccionDeServicios[]; verTodos?: { href: string; label: string }; masSecciones?: string }) {
   const [activa, setActiva] = useState(0);
-  // El servicio tocado se queda agrandado hasta que la página nueva reemplaza a esta.
+  // El servicio tocado queda marcado (data-tocado) hasta que la página nueva reemplaza a esta; la foto no se mueve.
   const [tocado, setTocado] = useState<string | null>(null);
   const fila = useRef<HTMLDivElement | null>(null);
   // Keep visited/anticipated tabs mounted, without downloading every hidden grid.
@@ -57,7 +57,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
 
   return (
     <div>
-      <div className="relative lg:flex lg:items-center lg:gap-2">
+      <div data-b3 style={{ ["--b3" as string]: 1 }} className="relative lg:flex lg:items-center lg:gap-2">
       {(hayAntes || hayMas) && (
         <FlechaFila lado="izq" visible={hayAntes} label={masSecciones} onClick={() => fila.current?.scrollBy({ left: -fila.current.clientWidth * 0.7, behavior: "smooth" })} />
       )}
@@ -118,13 +118,16 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
               indice === activa ? "relative opacity-100" : "pointer-events-none invisible absolute inset-x-0 top-0 opacity-0",
             )}
           >
-            {s.servicios.slice(0, 4).map((servicio) => (
+            {s.servicios.slice(0, 4).map((servicio, n) => (
               <Link
                 key={servicio.id}
                 href={servicio.href}
                 tabIndex={indice === activa ? undefined : -1}
                 onClick={() => setTocado(servicio.id)}
                 data-tocado={tocado === servicio.id || undefined}
+                // B3 on the home: only the first tab's tiles join the entry cascade; a tab opened later never replays it.
+                data-b3={indice === 0 || undefined}
+                style={indice === 0 ? { ["--b3" as string]: 2 + n } : undefined}
                 className={cn("ccr-toque group relative block overflow-hidden rounded-2xl bg-[#e8eef3] shadow-[0_6px_18px_-12px_rgba(15,23,42,0.45)]", "aspect-[4/5] lg:aspect-[4/5.2]")}
               >
                 {/* Start the four prepared photos together, including the second
@@ -134,11 +137,11 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
                 {servicio.place && sectionPhoto(servicio.id)
                   ? <span className="pointer-events-none absolute inset-0 bg-cover bg-center" style={servicio.blur ? { backgroundImage: `url(${servicio.blur})` } : undefined}>
                       {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL */}
-                      {(indice === activa || preparadas.has(indice)) && <img src={sectionPhoto(servicio.id, 600)!} alt="" loading="eager" decoding="async" data-section-photo={servicio.id} className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.06]" />}
+                      {(indice === activa || preparadas.has(indice)) && <img src={sectionPhoto(servicio.id, 600)!} alt="" loading="eager" decoding="async" data-section-photo={servicio.id} className="h-full w-full object-cover" />}
                     </span>
                   : servicio.place
                   ? <HeroTile verticalId={servicio.place} className="pointer-events-none absolute inset-0 h-full w-full" iconClass="h-12 w-12 lg:h-16 lg:w-16" />
-                  : <ServiceImage categoryId={servicio.id} badge={false} loading="eager" diferida={indice !== activa && !preparadas.has(indice)} className="pointer-events-none absolute inset-0 h-full w-full transition-transform duration-500 ease-out group-hover:scale-[1.06] group-active:scale-[1.06] group-data-[tocado]:scale-[1.06]" />}
+                  : <ServiceImage categoryId={servicio.id} badge={false} loading="eager" diferida={indice !== activa && !preparadas.has(indice)} className="pointer-events-none absolute inset-0 h-full w-full" />}
                 <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.25) 22%, rgba(0,0,0,0) 42%)" }} />
                 <span className={cn("absolute inset-x-0 bottom-0 font-bold leading-tight text-white drop-shadow", "p-3.5 text-[15px] sm:p-4 sm:text-base lg:p-6 lg:text-2xl")}>
                   {servicio.label}
@@ -149,7 +152,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
         ))}
       </div>
       {verTodos && (
-        <div className="mt-5 text-center">
+        <div data-b3 style={{ ["--b3" as string]: 5 }} className="mt-5 text-center">
           <Link href={verTodos.href} className="text-[14px] font-bold text-[#009FD9] hover:underline">{verTodos.label}</Link>
         </div>
       )}

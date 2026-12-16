@@ -25,7 +25,7 @@ export async function WhyContratacr() {
     <section id="asi-se-usa" className="relative scroll-mt-24 bg-white pb-14 pt-5 sm:pb-20 sm:pt-7">
       {/* Sin overflow-hidden: recortaba la sombra del teléfono y quedaba un borde. */}
       <div className="relative mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-10 text-center sm:mb-14">
+        <div data-b3 className="mb-10 text-center sm:mb-14">
           <h2 className="text-3xl font-extrabold text-[#1a2744] sm:text-4xl">{t.rich("guia.titulo", {
             // Owner 2026-12: the title as in production, text "Contrata" + blue "CR", no logo image.
             marca: () => <span className="whitespace-nowrap">Contrata<span className="text-[#009FD9]">CR</span></span>,

@@ -38,6 +38,7 @@ import { SupportLink } from "@/components/support/support-link";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NavMessagesIcon } from "@/components/layout/nav-messages-icon";
 import { prefetchDashboardBootstrap } from "@/lib/dashboard-bootstrap-cache";
+import "./menu-movimiento.css";
 import { prefetchConversations } from "@/lib/direct-chat/conversations-cache";
 import { trackMetaEvent } from "@/lib/analytics/meta-pixel";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -382,7 +383,7 @@ function AccountMenu({
         <UserRound className="h-5 w-5" />
       </button>
       {open && (
-        <div className="absolute right-0 top-full mt-2 max-h-[min(720px,calc(100vh-92px))] w-72 overflow-y-auto bg-white border border-gray-100 rounded-2xl shadow-[0_22px_55px_-18px_rgba(15,23,42,0.45)] z-50 py-1.5">
+        <div className="ccr-desplegable ccr-desplegable-der absolute right-0 top-full mt-2 max-h-[min(720px,calc(100vh-92px))] w-72 overflow-y-auto bg-white border border-gray-100 rounded-2xl shadow-[0_22px_55px_-18px_rgba(15,23,42,0.45)] z-50 py-1.5">
           <div className="mb-1 border-b border-gray-100 px-3 py-2.5">
             <p className="break-words text-sm font-bold text-[#162543]">{displayName || t("myPanel")}</p>
           </div>
@@ -2014,7 +2015,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       <ChevronDown className={cn("h-3.5 w-3.5 transition-transform duration-200", openMenu === "explorar" && "rotate-180")} />
                     </button>
                     {openMenu === "explorar" && (
-                      <div className="absolute left-0 top-full z-50 mt-1.5 w-max min-w-[220px] overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl">
+                      <div className="ccr-desplegable ccr-desplegable-izq absolute left-0 top-full z-50 mt-1.5 w-max min-w-[220px] overflow-hidden rounded-2xl border border-gray-100 bg-white p-3 shadow-2xl">
                                                 {/* Buscar profesionales, de primero: es a lo que se
                             entra a este menú. Antes solo se llegaba escribiendo
                             en el buscador de la barra, así que quien no sabía
@@ -2276,8 +2277,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     </button>
                     {openMenu === "recursos" && (
                       <div
-                        className="absolute top-full right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-gray-100 p-3 z-50 min-w-[300px] motion-reduce:animate-none!"
-                        style={{ animation: "tab-cards-in 0.15s ease both" }}
+                        className="ccr-desplegable ccr-desplegable-der absolute top-full right-0 mt-1.5 bg-white rounded-2xl shadow-2xl border border-gray-100 p-3 z-50 min-w-[300px]"
                       >
                         <ul className="space-y-1">
                           {visibleResourceLinks.map((link) => (
@@ -2793,6 +2793,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
             }}
             // Curtain from the top, turning X and options falling in (globals.css); reduced motion disables it there.
             data-menu-cortina=""
+            data-menu-escalon=""
             className={cn(
               // One full-screen surface: header and options enter together.
               // Once open, only the options scroll; the close control stays put.
@@ -2808,7 +2809,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   <ContrataCRLogo />
                 </Link>
                 <button type="button" data-menu-close onClick={cerrarCajon} aria-label={t("closeMenu")} className="grid h-11 w-11 place-items-center bg-transparent text-[#162543] transition-colors hover:text-[#009FD9]">
-                  <X className="h-6 w-6" strokeWidth={2.2} />
+                  {/* C20: the ☰ the person tapped turns into this X once the curtain lands (menu-movimiento.css). */}
+                  <span className="ccr-menu-morph" aria-hidden><span /><span /><span /></span>
                 </button>
               </div>
             </div>

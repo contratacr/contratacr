@@ -16,12 +16,15 @@ export function ErrorScreen({
   title,
   message,
   icon,
+  iconFramed = true,
   children,
 }: {
   code?: string;
   title: string;
   message: string;
   icon?: ReactNode;
+  /** false: `icon` brings its own circle (the 404's moving icon, icono-404.tsx). */
+  iconFramed?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -31,11 +34,12 @@ export function ErrorScreen({
         <ContrataCRLogo />
       </a>
 
-      {icon && (
+      {icon && iconFramed && (
         <div className="ccr-caja-icono mb-5 flex h-16 w-16 items-center justify-center rounded-full">
           {icon}
         </div>
       )}
+      {icon && !iconFramed && <div className="mb-5">{icon}</div>}
 
       {code && (
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#009FD9] mb-2">{code}</p>

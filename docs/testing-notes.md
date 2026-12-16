@@ -2494,3 +2494,16 @@ Seguimiento del trabajo (enlace público):
 - [ ] Dentro de «Mi negocio», el grupo antes llamado «Mi negocio» ahora se llama «Ajustes del negocio» (Negocio, Equipo, Proveedores, Archivos…), igual que en el menú rápido.
 - [ ] Botones «Volver a Mi negocio» (inventario de vehículos e inmuebles, lugar del directorio) y el aviso de edición «… en Mi negocio › Edición de Pro».
 - [ ] Producción: con Pro solo para administradores (PRO_ACCESS), una cuenta normal no ve la fila «Mi negocio» de Pro. Rutas, `data-*` y `tab=pro_tools` no cambiaron.
+
+## 2026-12-16 · Movimiento por página: portada (H1 «Calm reveal»), /servicios, menú, 404
+- [ ] Portada: al bajar, «Los mejor calificados» (si no se ve al abrir), Categorías, «Así funciona» y «Busque por zona» aparecen por partes: título, luego las piezas, 60 ms una tras otra, subiendo 24 px. Lo que ya se ve al abrir NO se anima. En la app no hay aparición. Nota: reglas.md §8 pide 24–40 ms por escalón; aquí van 60 ms por pedido del catálogo (B3).
+- [ ] Portada, Categorías: al cambiar de pestaña las fichas nuevas aparecen sin cascada; tocar una ficha o una tarjeta de «Los mejor calificados» la hunde un poco. Las fotos ya no se agrandan al pasar el ratón ni al tocar (la foto queda quieta, se mueve el marco).
+- [ ] Portada, «Los mejor calificados»: el número de puesto sobre la foto ya no lleva desenfoque detrás (sigue legible); la fila sigue deslizándose sola.
+- [ ] Portada, «Así funciona»: al llegar a la guía, la caja del paso activo se llena de azul con un fundido y las de los otros pasos quedan un poco más tenues; al cambiar de paso (solo o tocando) el azul pasa de una a otra. Sin líneas nuevas; la barra del video sigue igual. Teléfono y computadora.
+- [ ] Portada, «Busque por zona»: las provincias y los cantones se hunden al tocarlos. En la app el final de la portada conserva su espacio para la barra.
+- [ ] /servicios teléfono: tocar un grupo abre su lista creciendo desde la fila tocada (escala, sin recorte). Computadora: elegir un grupo a la izquierda hace crecer la lista de la derecha desde ese grupo. La primera carga no se anima.
+- [ ] Menú del teléfono: al abrir, el ☰ se vuelve X cuando la cortina ya llegó y las opciones entran en escalera (30 ms); al cerrar, la X vuelve a ☰. La X sigue cerrando el menú (44 px).
+- [ ] Computadora: Explorar, Categorías, Recursos, el menú de la cuenta y «Descargar app» se abren creciendo desde su botón (180 ms).
+- [ ] 404 (`/una-direccion-que-no-existe`): el ícono sube una vez al abrir; en computadora se inclina un poco hacia el ratón (máx. 6°). En teléfono no se inclina.
+- [ ] Con «reducir movimiento»: nada de lo anterior se mueve; todo visible y los estados (paso activo, menú abierto) cambian al instante.
+- [ ] Pie de página: sin movimiento nuevo.

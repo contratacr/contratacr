@@ -15,6 +15,7 @@ import { WhyContratacr } from "@/components/landing/why-contratacr";
 import { FindByZone } from "@/components/landing/find-by-zone";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { FadeInUp } from "@/components/landing/fade-in-up";
+import "@/components/landing/portada-movimiento.css";
 import { NieveNavidena } from "@/components/landing/nieve-navidena";
 import { getZoneCoverage } from "@/lib/queries/professionals";
 import { CheckCircle2 } from "lucide-react";
@@ -141,21 +142,22 @@ export default async function HomePage({
 
         {/* Negocios reales justo bajo el hero, antes de los servicios: la
             prueba de que ContrataCR ya tiene negocios de verdad. */}
-        {DIR_ENABLED ? <HomeBestRated /> : <FeaturedBrands />}
+        {DIR_ENABLED ? <FadeInUp className="ccr-b3"><HomeBestRated /></FadeInUp> : <FeaturedBrands />}
         {/* Services carousel. */}
-        <FadeInUp>
+        <FadeInUp className="ccr-b3">
           <Suspense fallback={null}><ProsSection /></Suspense>
         </FadeInUp>
 
         {/* How it works + trust, merged into one sticky-phone story. */}
-        <FadeInUp>
+        <FadeInUp className="ccr-b3">
           <WhyContratacr />
         </FadeInUp>
 
         {/* Zones: find professionals by province using real coverage. */}
-        <div className="ccr-fin-de-portada">
+        {/* The wrapper itself carries ccr-fin-de-portada: the app's end-of-page padding needs `.ccr-fin-de-portada > section`. */}
+        <FadeInUp className="ccr-fin-de-portada ccr-b3">
           <Suspense fallback={null}><HomeZoneCoverage /></Suspense>
-        </div>
+        </FadeInUp>
         {/* Lo que ya cabe en la primera pantalla se marca visible antes del
             primer cuadro: el aparecer solo es para lo que llega al desplazar. */}
         <script

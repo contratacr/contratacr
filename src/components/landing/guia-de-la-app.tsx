@@ -127,6 +127,17 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
     setActivo((activo + 1) % pasos.length);
   };
 
+  // B6: the step marker fills only once the guide is on screen (owner motion brief 2026-12-16).
+  const raiz = useRef<HTMLDivElement | null>(null);
+  const [enVista, setEnVista] = useState(false);
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el || enVista) return;
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setEnVista(true); io.disconnect(); } }, { threshold: 0.25 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [enVista]);
+
   const pestanasRef = useRef<HTMLDivElement | null>(null);
   const elegir = (i: number) => {
     setActivo(i);
@@ -144,14 +155,14 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
   const paso = pasos[activo];
 
   return (
-    <div className="grid grid-cols-1 items-center gap-6 lg:mx-auto lg:max-w-[920px] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+    <div ref={raiz} data-guia-en-vista={enVista || undefined} className="grid grid-cols-1 items-center gap-6 lg:mx-auto lg:max-w-[920px] lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
       {/* Pasos: en computadora, lista a la izquierda. */}
-      <ol className="hidden space-y-3 lg:block">
+      <ol data-b3 style={{ ["--b3" as string]: 1 }} className="hidden space-y-3 lg:block">
         {pasos.map((p, i) => {
           const Icono = ICONOS[p.clave];
           const elegido = i === activo;
           return (
-            <li key={p.clave} className={cn(
+            <li key={p.clave} data-guia-paso data-activo={elegido || undefined} className={cn(
               "relative flex items-center gap-3 overflow-hidden rounded-2xl border transition-colors duration-300",
               elegido ? "border-transparent bg-[#eef7fc]" : "border-transparent bg-transparent hover:bg-[#f6f9fc]",
             )}>
@@ -161,8 +172,9 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
                 aria-pressed={elegido}
                 className="group flex min-w-0 flex-1 items-center gap-4 py-5 pl-5 text-left"
               >
-                <span className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition", elegido ? "text-white" : "ccr-caja-icono")} style={elegido ? CAJA_ACTIVA : undefined}>
-                  <Icono className="h-[22px] w-[22px]" strokeWidth={1.8} />
+                <span data-guia-caja className="ccr-caja-icono relative grid h-12 w-12 shrink-0 place-items-center rounded-2xl">
+                  <span data-guia-relleno aria-hidden className="absolute inset-0 rounded-2xl" style={CAJA_ACTIVA} />
+                  <Icono className="relative h-[22px] w-[22px]" strokeWidth={1.8} />
                 </span>
                 <span className="min-w-0 flex-1 self-center">
                   <span className="block text-[17px] font-extrabold leading-snug text-[#1a2744]">{p.titulo}</span>
@@ -184,7 +196,7 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
 
       {/* En el teléfono y la tableta: pestañas con ícono ENCIMA del aparato, como
           las de «Los servicios más buscados». La raya de abajo se llena con el video. */}
-      <div ref={pestanasRef} role="tablist" className={cn("-mx-4 grid border-b border-[#e3e9ef] px-2 lg:hidden", pasos.length > 4 ? "grid-cols-5 px-1" : "grid-cols-4")}>
+      <div ref={pestanasRef} role="tablist" data-b3 style={{ ["--b3" as string]: 1 }} className={cn("-mx-4 grid border-b border-[#e3e9ef] px-2 lg:hidden", pasos.length > 4 ? "grid-cols-5 px-1" : "grid-cols-4")}>
         {pasos.map((p, i) => {
           const Icono = ICONOS[p.clave];
           const elegido = i === activo;
@@ -194,11 +206,14 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
               type="button"
               role="tab"
               aria-selected={elegido}
+              data-guia-paso
+              data-activo={elegido || undefined}
               onClick={() => elegir(i)}
               className={cn("relative flex min-w-0 flex-col items-center gap-1.5 pb-3 pt-1 font-semibold transition-colors", pasos.length > 4 ? "text-[11.5px] tracking-[-0.01em]" : "text-[13px]", elegido ? "text-[#009FD9]" : "text-[#6b7686]")}
             >
-              <span className={cn("grid h-11 w-11 place-items-center rounded-2xl transition-colors", elegido ? "text-white" : "ccr-caja-icono")} style={elegido ? CAJA_ACTIVA : undefined}>
-                <Icono className="h-[22px] w-[22px]" strokeWidth={1.8} />
+              <span data-guia-caja className="ccr-caja-icono relative grid h-11 w-11 place-items-center rounded-2xl">
+                <span data-guia-relleno aria-hidden className="absolute inset-0 rounded-2xl" style={CAJA_ACTIVA} />
+                <Icono className="relative h-[22px] w-[22px]" strokeWidth={1.8} />
               </span>
               <span className="max-w-full break-words">{p.pestana}</span>
               <span aria-hidden className={cn("absolute inset-x-2 bottom-0 h-[3px] overflow-hidden rounded-full", elegido ? "bg-[#cfeaf7]" : "bg-transparent")}>
@@ -211,7 +226,7 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
 
       {/* En el teléfono: qué se ve en el video y el enlace, JUSTO debajo de las
           pestañas (antes iba bajo el aparato, fuera de la pantalla). */}
-      <div className="-mt-2 text-center lg:hidden">
+      <div data-b3 style={{ ["--b3" as string]: 2 }} className="-mt-2 text-center lg:hidden">
         {/* Solo el enlace (4-oct-2026): la descripción repetía lo que ya enseña el video. */}
         <Link href={paso.href} className="inline-flex items-center gap-1.5 text-[15px] font-bold text-[#009FD9]">
           {paso.cta}<ArrowRight className="h-4 w-4" />
@@ -219,7 +234,7 @@ export function GuiaDeLaApp({ pasos }: { pasos: PasoDeLaGuia[] }) {
       </div>
 
       {/* El teléfono, con las cuatro pantallas fundiéndose. */}
-      <div ref={caja} className="relative flex flex-col items-center">
+      <div ref={caja} data-b3 style={{ ["--b3" as string]: 3 }} className="relative flex flex-col items-center">
         <div aria-hidden className="pointer-events-none absolute bottom-24 left-1/2 h-5 w-44 -translate-x-1/2 rounded-[50%] bg-[#1a2744]/10 blur-xl lg:bottom-2" />
         <div className="relative w-[262px] sm:w-[290px] lg:w-[320px]">
           <div aria-hidden className="absolute -left-[2px] top-[108px] h-8 w-[3px] rounded-l-sm bg-[#2b2f36]" />

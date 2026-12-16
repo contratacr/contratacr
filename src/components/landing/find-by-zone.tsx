@@ -67,7 +67,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
   return (
     <section className="relative overflow-hidden bg-white pb-10 pt-5 sm:pb-14 sm:pt-7">
       <div className="relative z-10 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="mb-7 text-center sm:mb-10">
+        <div data-b3 className="mb-7 text-center sm:mb-10">
           <h2 className="text-3xl sm:text-4xl font-extrabold text-[#1a2744]">
             {t("heading")}
           </h2>
@@ -75,7 +75,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-center">
           {/* ── Interactive map ── */}
-          <div className="relative">
+          <div data-b3 style={{ ["--b3" as string]: 1 }} className="relative">
             <svg viewBox={CR_MAP_VIEWBOX} className="w-full h-auto drop-shadow-xl" role="group" aria-label={t("mapAria")}>
               {PROVINCES.map((p) => (
                 <path
@@ -109,7 +109,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                   onClick={() => setActiveId(p.id)}
                   onMouseEnter={() => setHoverId(p.id)}
                   onMouseLeave={() => setHoverId((h) => (h === p.id ? null : h))}
-                  className={`px-3 py-1 rounded-full text-[13px] font-semibold transition duration-150 ${
+                  className={`ccr-toque px-3 py-1 rounded-full text-[13px] font-semibold ${
                     p.id === activeId
                       ? "bg-gradient-to-br from-[#009FD9] to-[#0089bb] text-white shadow-[0_6px_16px_rgba(0,159,217,0.32)]"
                       : "bg-white text-[#6b7280] ring-1 ring-[#e5e7eb] hover:text-[#009FD9] hover:ring-[#bfe3f5]"
@@ -122,7 +122,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
           </div>
 
           {/* ── Active-province panel ── */}
-          <div className="rounded-3xl bg-white border border-[#eef2f6] p-7 sm:p-8 shadow-xl">
+          <div data-b3 style={{ ["--b3" as string]: 2 }} className="rounded-3xl bg-white border border-[#eef2f6] p-7 sm:p-8 shadow-xl">
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-5">
               <div className="flex items-center gap-2.5">
                 <span className={`${leadIconClass} h-11 w-11`}>
@@ -162,7 +162,7 @@ export function FindByZone({ coverage }: { coverage: ZoneCoverage }) {
                       key={c.id}
                       type="button"
                       onClick={() => router.push(withBar(rutaDeBusqueda({ provincia: activeId, canton: c.id })))}
-                      className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2 text-left text-sm font-medium leading-tight text-[#374151] hover:border-[#009FD9] hover:bg-[#EBF5FB] hover:text-[#0089bb] transition-colors"
+                      className="group flex min-w-0 items-center gap-1.5 rounded-xl border border-[#e5e7eb] bg-white px-3 py-2 text-left text-sm font-medium leading-tight text-[#374151] hover:border-[#009FD9] hover:bg-[#EBF5FB] hover:text-[#0089bb] ccr-toque"
                     >
                       <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#009FD9]" />
                       {c.name}

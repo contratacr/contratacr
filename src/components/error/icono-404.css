@@ -1,0 +1,17 @@
+/* 404, movimiento (2026-12-16). Solo la pantalla de «no existe»: ErrorScreen se comparte con los errores.
+   C21 · El ícono sube una vez al abrir (solo desplazamiento: se pinta visible desde el primer cuadro).
+   C22 · En computadora con ratón se inclina hacia el puntero, 6° como máximo (rotateX/rotateY en `transform`,
+   aparte del `translate` de la subida). «Reducir movimiento»: quieto. */
+@keyframes ccr-404-sube {
+  from { translate: 0 14px; }
+}
+.ccr-404-icono {
+  transform: perspective(320px) rotateX(var(--ccr-404-x, 0deg)) rotateY(var(--ccr-404-y, 0deg));
+  transition: transform 220ms var(--ease-ccr);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ccr-404-icono { animation: ccr-404-sube 640ms var(--ease-ccr) 80ms backwards; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccr-404-icono { transform: none; transition: none; }
+}

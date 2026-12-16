@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { Compass, Search } from "lucide-react";
 import { ErrorScreen, errorPrimaryBtn, errorSecondaryBtn } from "@/components/error/error-screen";
 import { CampaignAppLinks } from "@/components/mobile/campaign-app-links";
+import { Icono404 } from "@/components/error/icono-404";
 
 /**
  * LA PANTALLA DE «NO EXISTE» PARA LO QUE NO ES NINGUNA RUTA.
@@ -32,7 +33,8 @@ export default async function NotFound() {
     <CampaignAppLinks />
     <ErrorScreen
       code="404"
-      icon={<Compass className="h-7 w-7" />}
+      icon={<Icono404><Compass className="h-7 w-7" /></Icono404>}
+      iconFramed={false}
       title={en ? "We couldn't find that page" : "No encontramos esa página"}
       message={
         en

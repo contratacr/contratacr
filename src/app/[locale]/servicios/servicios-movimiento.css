@@ -1,0 +1,9 @@
+/* /servicios, movimiento (2026-12-16). B4 · iris: la lista de categorías se abre desde el grupo tocado,
+   solo escala (sin clip-path) con un fundido corto. El origen lo pone servicios-client.tsx en línea.
+   Sin relleno hacia delante: al terminar no queda capa. «Reducir movimiento»: aparece sin animación. */
+@keyframes ccr-iris {
+  from { opacity: 0; transform: scale(0.92); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-iris] { animation: ccr-iris 320ms var(--ease-ccr) backwards; }
+}

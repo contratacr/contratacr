@@ -38,6 +38,7 @@ import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { subcategoryByKey, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
 import { IconBadge } from "@/lib/visuals/icon-badge";
 import { ROW_ICON_SM } from "@/lib/visuals/row-icon";
+import "./servicios-movimiento.css";
 
 /**
  * Services first (owner 2026-12-02). Directory on: the groups and their rows are the group tree
@@ -230,7 +231,17 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
     setMobileGroupKey(null);
   }
 
-  const selectGroup = useCallback((groupKey: string, mobile: boolean) => {
+  // B4 (motion brief 2026-12-16): the category list opens like an iris from the group that was tapped, scale only.
+  // The origin is the tapped row's centre measured against the list it replaces (phone) or the panel beside it
+  // (computer), read before the jump to the top; both sit at the same place after it.
+  const [iris, setIris] = useState<{ x: number; y: number; n: number } | null>(null);
+  const selectGroup = useCallback((groupKey: string, mobile: boolean, origen?: HTMLElement) => {
+    const marco = origen ? (mobile ? origen.closest("section") : origen.closest("[data-categorias-servicios]")?.querySelector("[data-grupo-panel]")) : null;
+    if (origen && marco) {
+      const r = origen.getBoundingClientRect();
+      const m = marco.getBoundingClientRect();
+      setIris((prev) => ({ x: r.left + r.width / 2 - m.left, y: r.top + r.height / 2 - m.top, n: (prev?.n ?? 0) + 1 }));
+    }
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     startTransition(() => {
       if (mobile) setMobileGroupKey(groupKey);
@@ -388,7 +399,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
           ) : mobileGroup ? (
             // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
             // pharmacies...) is one more row and opens its own page.
-            <section data-group-service-rows className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
+            <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
               {mobileGroup.visibleIds.map((id) => {
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
@@ -415,7 +426,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                       key={group.key}
                       type="button"
                       data-testid="services-mobile-group-option"
-                      onClick={() => selectGroup(group.key, true)}
+                      onClick={(event) => selectGroup(group.key, true, event.currentTarget)}
                       className="flex min-h-[62px] w-full items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 text-left last:border-b-0"
                     >
                       <span className={ROW_ICON_SM}>
@@ -539,7 +550,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                             key={group.key}
                             type="button"
                             data-testid="services-group-option"
-                            onClick={() => selectGroup(group.key, false)}
+                            onClick={(event) => selectGroup(group.key, false, event.currentTarget)}
                             className={`group flex min-h-[48px] shrink-0 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors lg:w-full ${
                               active ? "bg-white text-[#162543] shadow-sm" : "text-[#526173] hover:bg-white/80 hover:text-[#162543]"
                             }`}
@@ -558,7 +569,9 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                     </Carril>
                   </aside>
 
-                  <div className="min-w-0 p-4">
+                  <div data-grupo-panel className="min-w-0 p-4">
+                    {/* Keyed by the click count: each group change replays the iris; the first paint does not animate. */}
+                    <div key={iris?.n ?? 0} data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined}>
                     <div className="mb-3 flex items-end justify-between gap-3">
                       <div className="min-w-0">
                         <h2 className="break-words text-lg font-extrabold leading-tight text-[#162543]">
@@ -615,6 +628,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                         className="min-h-[9rem]"
                       />
                     )}
+                    </div>
                   </div>
                 </section>
               </>

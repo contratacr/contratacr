@@ -1,0 +1,56 @@
+/* Menú, movimiento (2026-12-16). Zona del menú: no va en globals.css; gana por especificidad
+   (un atributo o una clase más que las reglas de globals), no por orden de carga. */
+
+/* C18 · Las opciones del menú del teléfono entran en escalera de 30 ms cuando la cortina ya llegó
+   (la cortina tarda 340 ms). Máximo seis escalones; las de más abajo entran con la sexta.
+   «Reducir movimiento»: globals.css ya apaga toda animación dentro de [data-menu-cortina]. */
+@keyframes ccr-menu-opcion {
+  from { opacity: 0; transform: translateY(8px); }
+}
+.ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
+.ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
+  animation: ccr-menu-opcion 260ms var(--ease-ccr) backwards;
+  animation-delay: calc(320ms + min(var(--ccr-menu-i, 6), 6) * 30ms);
+}
+
+/* C20 · El ☰ se vuelve X: tres barras (no un svg, así no lo toca el giro de globals). Cerrado son el ☰;
+   al abrir, la de arriba y la de abajo giran a 45° hacia el centro y la del medio se encoge.
+   Al cerrar vuelve sin espera mientras la cortina sale. */
+.ccr-menu-morph {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 16px;
+}
+.ccr-menu-morph > span {
+  position: absolute;
+  left: 0;
+  top: 7px;
+  width: 18px;
+  height: 2.2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 180ms var(--ease-ccr);
+}
+.ccr-menu-morph > span:nth-child(1) { transform: translateY(-5.5px); }
+.ccr-menu-morph > span:nth-child(3) { transform: translateY(5.5px); }
+.ccr-menu-abierto .ccr-menu-morph > span { transition: transform 300ms var(--ease-ccr) 240ms; }
+.ccr-menu-abierto .ccr-menu-morph > span:nth-child(1) { transform: rotate(45deg); }
+.ccr-menu-abierto .ccr-menu-morph > span:nth-child(2) { transform: scaleX(0); }
+.ccr-menu-abierto .ccr-menu-morph > span:nth-child(3) { transform: rotate(-45deg); }
+
+/* C19 · Los desplegables de computadora crecen desde su botón: .96 → 1 con fundido, 180 ms.
+   Solo al abrir (se montan); cerrar es inmediato. */
+@keyframes ccr-desplegable {
+  from { opacity: 0; transform: scale(0.96); }
+}
+.ccr-desplegable-izq { transform-origin: top left; }
+.ccr-desplegable-der { transform-origin: top right; }
+@media (prefers-reduced-motion: no-preference) {
+  .ccr-desplegable { animation: ccr-desplegable 180ms var(--ease-ccr) backwards; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ccr-menu-morph > span,
+  .ccr-menu-abierto .ccr-menu-morph > span { transition: none; }
+}

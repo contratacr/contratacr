@@ -85,16 +85,16 @@ export async function HomeBestRated() {
   // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-14 (later): no card-by-card jumps; a slow continuous drift that loops (cards rendered twice, the copy hidden from screen readers and tab order, gone with reduced motion), see ScrollRow drift.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <ScrollRow center drift title={<h2 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+      <ScrollRow center drift title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
         {[0, 1].flatMap((copy) => items.map((i, n) => (
-          <li key={`${i.key}:${copy}`} {...(copy ? { "aria-hidden": true, "data-drift-copy": "" } : {})} className={`w-[72%] max-w-[260px] shrink-0 snap-start${copy ? " motion-reduce:hidden" : ""}`}>
+          <li key={`${i.key}:${copy}`} {...(copy ? { "aria-hidden": true, "data-drift-copy": "" } : {})} {...(!copy && n < 3 ? { "data-b3": "", style: { ["--b3" as string]: n + 1 } } : {})} className={`w-[72%] max-w-[260px] shrink-0 snap-start${copy ? " motion-reduce:hidden" : ""}`}>
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
             <Link href={i.href} prefetch={false} tabIndex={copy ? -1 : undefined} data-home-best-rated-item={copy ? undefined : ""}
-              className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-shadow hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+              className="ccr-toque group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
               <span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
-                <img src={i.photo} alt="" loading="eager" decoding="async" draggable={false} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105" />
-                <span className="absolute left-2.5 top-2.5 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#162543]/90 px-2 text-[12.5px] font-extrabold text-white shadow-sm backdrop-blur-sm">{n + 1}</span>
+                <img src={i.photo} alt="" loading="eager" decoding="async" draggable={false} className="h-full w-full object-cover" />
+                <span className="absolute left-2.5 top-2.5 inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-[#162543]/90 px-2 text-[12.5px] font-extrabold text-white shadow-sm">{n + 1}</span>
                 <span aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/25 to-transparent" />
               </span>
               <span className="flex flex-col gap-1 p-3.5">

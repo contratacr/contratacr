@@ -1,0 +1,53 @@
+/* Portada, movimiento H1 «Calm reveal» (2026-12-16). Zona de la portada: no va en globals.css.
+   Gana por especificidad, no por orden de carga (Next no garantiza el orden de los trozos de CSS).
+
+   B3 · Cascada al llegar a cada sección blanca (Mejor calificados, Categorías, Así funciona, Busque por zona):
+   cada pieza marcada con [data-b3] sube 24 px y aparece, 60 ms detrás de la anterior (índice en --b3, máx. 5).
+   Solo debajo de la primera pantalla: lo que ya se ve al abrir lo marca visible el script del final de page.tsx
+   antes del primer cuadro. Contenido visible sin JS, en la app y con «reducir movimiento».
+   La animación es de entrada y sin relleno hacia delante (backwards): al terminar no queda ninguna capa. */
+
+/* 1. Dentro de .ccr-b3 se apaga la aparición antigua de globals (título y contenido a 120 ms) y la cascada
+      antigua de las cuatro fichas de Categorías: una sola cascada por sección. */
+html.ccr-js .ccr-portada .fade-in-up.ccr-b3 > section > div > * {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+html.ccr-js .ccr-portada .fade-in-up.ccr-b3 #servicios-de-la-seccion > a {
+  opacity: 1;
+  animation: none;
+}
+
+@keyframes ccr-b3 {
+  from { opacity: 0; transform: translateY(24px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 2. Antes de llegar: escondido (2D, sin capa propia mientras espera). */
+  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3:not(.visible) [data-b3],
+  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3:not(.visible) #servicios-de-la-seccion > a[data-b3] {
+    opacity: 0;
+  }
+  /* 3. Al llegar: la cascada. */
+  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3.visible [data-b3],
+  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3.visible #servicios-de-la-seccion > a[data-b3] {
+    animation: ccr-b3 560ms var(--ease-ccr) backwards;
+    animation-delay: calc(min(var(--b3, 0), 5) * 60ms);
+  }
+}
+
+/* B6 · Paso activo de «Así funciona»: la caja del paso se llena por opacidad (capa encima, sin cambiar el fondo)
+   y las cajas de los otros pasos bajan a 0,72. Se arma cuando la guía entra en pantalla (IntersectionObserver en
+   guia-de-la-app.tsx, data-guia-en-vista). Sin líneas: la barra del video es del video, no del paso. */
+[data-guia-relleno] {
+  opacity: 0;
+  transition: opacity 320ms var(--ease-ccr);
+}
+[data-guia-en-vista] [data-guia-paso][data-activo] [data-guia-relleno] { opacity: 1; }
+[data-guia-en-vista] [data-guia-paso][data-activo] [data-guia-caja] { color: #fff; }
+[data-guia-caja] { transition: opacity 320ms var(--ease-ccr), color 320ms var(--ease-ccr); }
+[data-guia-en-vista] [data-guia-paso]:not([data-activo]) [data-guia-caja] { opacity: 0.72; }
+@media (prefers-reduced-motion: reduce) {
+  [data-guia-relleno], [data-guia-caja] { transition: none; }
+}

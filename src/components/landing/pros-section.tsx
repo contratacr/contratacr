@@ -95,7 +95,7 @@ function ServiciosLayout({ titulo, pestanas, verTodos, masSecciones }: { titulo:
   return (
     <section className="ccr-home-services-section bg-white pb-5 pt-5 sm:pb-7 sm:pt-7">
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <h2 className={`mb-4 whitespace-nowrap text-[clamp(1.15rem,6.3vw,2.25rem)] font-extrabold leading-tight text-[#1a2744] sm:mb-8 sm:text-center sm:text-4xl`}>
+        <h2 data-b3 className={`mb-4 whitespace-nowrap text-[clamp(1.15rem,6.3vw,2.25rem)] font-extrabold leading-tight text-[#1a2744] sm:mb-8 sm:text-center sm:text-4xl`}>
           {titulo[0]} <span className="text-[#009FD9]">{titulo[1]}</span>
         </h2>
         <ServiciosPorSeccion secciones={pestanas} verTodos={{ href: "/servicios", label: verTodos }} masSecciones={masSecciones} />

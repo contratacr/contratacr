@@ -41,7 +41,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
   const groups = treeGroups(directorySections as readonly string[], visible);
 
   const [active, setActive] = useState<string | null>(null);
-  const [box, setBox] = useState<{ left: number; width: number } | null>(null);
+  const [box, setBox] = useState<{ left: number; width: number; origin: number } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const openTimer = useRef<number | null>(null);
@@ -86,7 +86,8 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
       const vw = document.documentElement.clientWidth;
       const width = Math.min(MAX_WIDTH, vw - EDGE * 2);
       const left = Math.max(EDGE, Math.min(at.left, vw - EDGE - width));
-      setBox({ left: left - at.left, width });
+      // C19: the panel scales from under its trigger (x of the trigger's centre inside the panel).
+      setBox({ left: left - at.left, width, origin: at.left + at.width / 2 - left });
     };
     place();
     window.addEventListener("resize", place);
@@ -173,7 +174,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
           className="absolute top-full z-50 pt-2"
           style={box ? { left: box.left, width: box.width } : { left: 0, width: MAX_WIDTH, visibility: "hidden" }}
         >
-          <div className="flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl">
+          <div className="ccr-desplegable flex max-h-[calc(100vh-88px)] flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-2xl" style={box ? { transformOrigin: `${box.origin}px 0` } : undefined}>
             <div className="flex min-h-0 flex-1">
               <ul className="w-[15.5rem] shrink-0 overflow-y-auto overscroll-contain border-r border-[#eef2f6] bg-[#f7f9fb] p-2" aria-label={en ? "Groups" : "Grupos"}>
                 {groups.map((g, i) => {
