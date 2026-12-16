@@ -162,7 +162,7 @@ export default async function HomePage({
             primer cuadro: el aparecer solo es para lo que llega al desplazar. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{document.querySelectorAll(".fade-in-up").forEach(function(e){if(e.getBoundingClientRect().top<innerHeight)e.classList.add("visible")})}catch(e){}`,
+            __html: `try{document.querySelectorAll(".fade-in-up").forEach(function(e){if(e.getBoundingClientRect().top<innerHeight)e.classList.add("visible","ccr-sin-cascada")})}catch(e){}`,
           }}
         />
       </main>

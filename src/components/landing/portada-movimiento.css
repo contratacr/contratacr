@@ -30,8 +30,9 @@ html.ccr-js .ccr-portada .fade-in-up.ccr-b3 #servicios-de-la-seccion > a {
     opacity: 0;
   }
   /* 3. Al llegar: la cascada. */
-  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3.visible [data-b3],
-  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3.visible #servicios-de-la-seccion > a[data-b3] {
+  /*    .ccr-sin-cascada: ya estaba en la primera pantalla al abrir (script del final de page.tsx): no se anima. */
+  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3.visible:not(.ccr-sin-cascada) [data-b3],
+  html.ccr-js:not(.ccr-native-app) .ccr-portada .fade-in-up.ccr-b3.visible:not(.ccr-sin-cascada) #servicios-de-la-seccion > a[data-b3] {
     animation: ccr-b3 560ms var(--ease-ccr) backwards;
     animation-delay: calc(min(var(--b3, 0), 5) * 60ms);
   }
