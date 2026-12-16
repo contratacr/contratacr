@@ -419,6 +419,11 @@ export async function middleware(request: NextRequest) {
   //  2. la forma con parámetros (?categoria=…&provincia=al) → 308 a la bonita
   //  3. la bonita se REESCRIBE por dentro a /[locale]/buscar con parámetros,
   //     que es la página que busca. La reescritura no vuelve a pasar por aquí.
+  // /dashboard sin más no tiene página (daba 404 con sesión): es Mi panel. Sin sesión, Mi panel manda al login.
+  const panelSolo = /^(?:\/(en|es))?\/dashboard\/?$/.exec(pathname);
+  if (panelSolo) {
+    return NextResponse.redirect(new URL(rutaConIdioma(panelSolo[1] === "en" ? "en" : undefined, `/dashboard/profesional${request.nextUrl.search}`), request.url), 307);
+  }
   const conFiltrosEnParametros = request.nextUrl.searchParams.has("categoria") || request.nextUrl.searchParams.has("provincia");
   const buscarViejo = /^(?:\/(en))?\/buscar(\/[^?#]*)?$/.exec(pathname);
   if (buscarViejo) {

@@ -2244,7 +2244,8 @@ export default function DashboardPage() {
       salidaEsqueleto.sale && "relative",
     )}>
       {salidaEsqueleto.sale && <EsqueletoQueSale onFin={salidaEsqueleto.terminar}>{esqueletoDelPanel}</EsqueletoQueSale>}
-      <Navbar mobileSearch={false} />
+      {/* La raíz de Mi panel ya nace con su título en la barra (§12.1): antes llegaba uno o dos cuadros después por el evento. */}
+      <Navbar mobileSearch={false} seccionInicial={activeTab === "home" && !pasoInternoAbierto ? { title: mobileSectionHeaderTitle, raiz: true } : undefined} />
       {formularioPublicar}
       <main className={cn(
         "ccr-dashboard-main flex-1 min-h-[calc(100svh-88px)] bg-white lg:bg-white",

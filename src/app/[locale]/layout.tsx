@@ -45,7 +45,7 @@ import { ProDemoAutoExit } from "@/components/pro/pro-demo-auto-exit";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { contarMensajesDirectosSinLeer } from "@/lib/direct-chat/unread-count";
-import { contarSinLeerComoClienteSiNoGestiona } from "@/lib/directory/place-unread-count";
+import { contarSinLeerParaElDiseno } from "@/lib/directory/place-unread-count";
 import { SombrasAlDesplazar } from "@/components/util/sombras-al-desplazar";
 import { GlobalActionLoading } from "@/components/global-action-loading";
 import { OptionalChoiceRecorder } from "@/components/privacy/optional-choice-recorder";
@@ -191,7 +191,7 @@ export default async function LocaleLayout({
         // Cada conteo con su propio plazo corto: si tarda, el globo lo pide el navegador como antes, sin arrastrar
         // la foto, el nombre ni los guardados de arriba.
         withPromiseTimeout(contarMensajesDirectosSinLeer(supabase, initialUser.id), 700, "layout-dm-unread-timeout").catch(() => null),
-        conDirectorio ? withPromiseTimeout(contarSinLeerComoClienteSiNoGestiona(createAdminClient(), initialUser.id), 700, "layout-place-unread-timeout").catch(() => null) : Promise.resolve(0),
+        conDirectorio ? withPromiseTimeout(contarSinLeerParaElDiseno(createAdminClient(), initialUser.id), 700, "layout-place-unread-timeout").catch(() => null) : Promise.resolve(0),
       ]), 2_500, "layout-account-bootstrap-timeout");
       if (mensajesDirectos !== null && mensajesNegocios !== null) initialDirectMessageUnread = mensajesDirectos + mensajesNegocios;
       initialAvatarUrl = (data?.avatar_url as string | null | undefined) ?? null;

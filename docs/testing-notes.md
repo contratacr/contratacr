@@ -546,7 +546,10 @@ Regla de Isaac: todo carga inmediato y nada parpadea. Lo que tiene que cargar ca
 - [ ] Volver atrás del perfil a la búsqueda pinta los resultados al instante, sin el esqueleto de la búsqueda entero.
 - [ ] Cliente de prueba con favoritos, en un navegador nuevo: el marcador de guardado del perfil sale lleno desde el primer cuadro (no se vacía y se vuelve a llenar), y volver de ese perfil a la búsqueda no enseña el esqueleto (la primera lectura de favoritos ya no refresca la ruta).
 - [ ] Negocio de prueba: volver a Mi panel no hace aparecer tarde la tarjeta «Mi negocio en el directorio» empujando el panel, ni vuelve el esqueleto de «Proyectos con profesionales».
-- [ ] Mensaje nuevo: con la sesión abierta, que la otra cuenta mande un mensaje; el globo sube con el tiempo real o, como mucho, al cambiar de pantalla pasados 45 s (en test, 2026-12-16, el canal de `direct_conversations` se suscribe pero no entrega los cambios: revisar). Al abrir la conversación, baja.
+- [ ] Mensaje nuevo: con la sesión abierta, que la otra cuenta mande un mensaje; el globo sube en ~2 s sin navegar (el canal de tiempo real ahora se une con el token de la sesión, `src/lib/supabase/realtime-auth.ts`; antes entraba como anónimo y no llegaba nada). Respaldo: se confirma cada 30 s con la pestaña a la vista y al volver a ella. Al abrir la conversación, baja.
+- [ ] Dueño de negocio con un mensaje sin leer de un cliente: al refrescar, el globo ya sale con su número.
+- [ ] Teléfono: la raíz de Mi panel nace con «Mi panel» en la barra, sin cambiar un cuadro después.
+- [ ] `/dashboard` (con o sin `/en`) lleva a Mi panel; sin sesión, al ingreso.
 - [ ] Marcar avisos como leídos en Notificaciones y volver: el globo de la campana y el de la barra de abajo ya dicen 0, sin el número viejo un instante.
 - [ ] Cerrar sesión y entrar con otra cuenta en la misma pestaña: nunca se ve un número, foto ni lista de la cuenta anterior.
 - [ ] Dejar la pestaña en segundo plano más de 5 minutos y volver: los números se revalidan en silencio (cambian solo si cambiaron).

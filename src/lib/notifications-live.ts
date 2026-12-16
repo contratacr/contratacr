@@ -1,6 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
+import { prepararTiempoReal } from "@/lib/supabase/realtime-auth";
 
 export type Aviso = {
   id: string;
@@ -47,9 +48,17 @@ export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) =
     const supabase = createClient();
     const avisar = (cambio: Cambio) => { for (const oyente of oyentes) oyente(cambio); };
     let canal: ReturnType<typeof supabase.channel> | null = null;
+    let abriendo = false;
     const abrir = () => {
-      if (canal) return;
-      canal = supabase
+      if (canal || abriendo) return;
+      abriendo = true;
+      void prepararTiempoReal(supabase, userId).then((listo) => {
+        abriendo = false;
+        if (!listo || canal || !visible() || suscripciones.get(userId) !== suscripcion) return;
+        canal = crearCanal();
+      });
+    };
+    const crearCanal = () => supabase
         .channel(`notifications-${userId}`)
         .on("postgres_changes", { event: "INSERT", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
           (payload) => avisar({ tipo: "insert", aviso: payload.new as Aviso }))
@@ -58,7 +67,6 @@ export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) =
         .on("postgres_changes", { event: "DELETE", schema: "public", table: "notifications", filter: `user_id=eq.${userId}` },
           (payload) => avisar({ tipo: "delete", id: (payload.old as { id: string }).id }))
         .subscribe();
-    };
     const cerrarCanal = () => { if (canal) { void supabase.removeChannel(canal); canal = null; } };
     const visible = () => typeof document === "undefined" || document.visibilityState !== "hidden";
     const alCambiarVisibilidad = () => {

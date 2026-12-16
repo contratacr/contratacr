@@ -39,9 +39,9 @@ const repetir = new Set<string>();
 export function useDatoDeSesion<T>(
   clave: string | null,
   cargar: () => Promise<T>,
-  opciones: { inicial?: T; frescoMs?: number } = {},
+  opciones: { inicial?: T; frescoMs?: number; sondeoMs?: number } = {},
 ): { valor: T | undefined; revalidar: () => void; poner: (valor: T) => void } {
-  const { inicial, frescoMs = 5 * 60_000 } = opciones;
+  const { inicial, frescoMs = 5 * 60_000, sondeoMs } = opciones;
   const llave = clave ? `${SESSION_KEY_PREFIX}${clave}` : null;
   const cargarRef = useRef(cargar);
   useEffect(() => { cargarRef.current = cargar; });
@@ -102,11 +102,14 @@ export function useDatoDeSesion<T>(
     const alVolver = () => { if (document.visibilityState === "visible") siVencio(); };
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("focus", siVencio);
+    // Sondeo opcional mientras la pestaña se ve (red de seguridad del tiempo real).
+    const sondeo = sondeoMs ? window.setInterval(() => { if (document.visibilityState === "visible") siVencio(); }, sondeoMs) : null;
     return () => {
       document.removeEventListener("visibilitychange", alVolver);
       window.removeEventListener("focus", siVencio);
+      if (sondeo !== null) window.clearInterval(sondeo);
     };
-  }, [frescoMs, llave, revalidar]);
+  }, [frescoMs, llave, revalidar, sondeoMs]);
 
   return { valor, revalidar, poner };
 }

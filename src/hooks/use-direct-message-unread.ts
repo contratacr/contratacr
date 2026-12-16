@@ -3,6 +3,7 @@
 import { useCallback, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { createClient } from "@/lib/supabase/client";
+import { prepararTiempoReal } from "@/lib/supabase/realtime-auth";
 import { useSiteFeatures } from "@/components/site-features";
 import { getDashboardCache, SESSION_KEY_PREFIX } from "@/lib/dashboard-prefetch-cache";
 import { sumarMensajesSinLeer } from "@/lib/direct-chat/unread-count";
@@ -46,11 +47,11 @@ export function useDirectMessageUnread(enabled = true) {
 
   const { valor, revalidar, poner } = useDatoDeSesion<number>(clave, cargar, {
     inicial: typeof directMessageUnread === "number" ? directMessageUnread : undefined,
-    // 45 s y no cinco minutos: en test (2026-12-16) el tiempo real de
-    // `direct_conversations` se suscribe pero no entrega los cambios, así que
-    // un mensaje nuevo se ve al cambiar de pantalla pasado este plazo. La
-    // consulta va en segundo plano y el número no parpadea.
-    frescoMs: 45_000,
+    // Red de seguridad del tiempo real: si un cambio no llega por el canal, el
+    // número se confirma en segundo plano cada 30 s con la pestaña a la vista
+    // y al volver a ella, sin parpadeo (solo cambia si cambió).
+    frescoMs: 30_000,
+    sondeoMs: 30_000,
   });
 
   useEffect(() => {
@@ -83,23 +84,29 @@ export function useDirectMessageUnread(enabled = true) {
     // A per-mount topic keeps that race from taking down the whole route.
     const channelTopic = `navbar-direct-message-unread-${userId}-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     let channel: ReturnType<typeof supabase.channel> | null = null;
-    try {
-      // CON FILTRO: sin él, el servidor de tiempo real evaluaba CADA mensaje de
-      // toda la plataforma contra cada persona conectada. Una conversación se
-      // mira por sus dos lados, y el filtro no admite un "o", así que son dos
-      // suscripciones a la misma tabla. Los mensajes sueltos no se pueden
-      // filtrar por persona (la fila no la trae), pero el conteo que importa lo
-      // dan las conversaciones.
-      channel = supabase
-        .channel(channelTopic)
-        .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${userId}` }, revalidar)
-        .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${userId}` }, revalidar)
-        .subscribe();
-    } catch (error) {
-      console.warn("[direct-message-unread] realtime subscription unavailable", error);
-    }
+    let vivo = true;
+    // Con el token de la sesión: sin él, el canal quedaba anónimo y no llegaba nada (src/lib/supabase/realtime-auth.ts).
+    void prepararTiempoReal(supabase, userId).then((listo) => {
+      if (!vivo || !listo) return;
+      try {
+        // CON FILTRO: sin él, el servidor de tiempo real evaluaba CADA mensaje de
+        // toda la plataforma contra cada persona conectada. Una conversación se
+        // mira por sus dos lados, y el filtro no admite un "o", así que son dos
+        // suscripciones a la misma tabla. Los mensajes sueltos no se pueden
+        // filtrar por persona (la fila no la trae), pero el conteo que importa lo
+        // dan las conversaciones.
+        channel = supabase
+          .channel(channelTopic)
+          .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `client_id=eq.${userId}` }, revalidar)
+          .on("postgres_changes", { event: "*", schema: "public", table: "direct_conversations", filter: `professional_profile_id=eq.${userId}` }, revalidar)
+          .subscribe();
+      } catch (error) {
+        console.warn("[direct-message-unread] realtime subscription unavailable", error);
+      }
+    });
 
     return () => {
+      vivo = false;
       window.removeEventListener("notificationsChanged", revalidar);
       window.removeEventListener("directMessagesChanged", revalidar);
       window.removeEventListener("ccr:mensajes-sin-leer", ajustar);

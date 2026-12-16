@@ -634,7 +634,7 @@ function ajustarTitulosDeBarra() {
   }
 }
 
-export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: boolean };
+export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
 
 export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial }: { onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra } = {}) {
   const [compact, setCompact] = useState(false);
@@ -1218,7 +1218,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // reservado creciera a mitad del scroll, la página daría un salto de 60 px.
   const buscadorHomeMovil = buscadorHomeMovilBase && !sectionActive;
   const segundaLineaBuscador = !onWelcomeNavigate && (showMobileNavbarSearch || buscadorHomeMovil);
-  const [sectionRoot, setSectionRoot] = useState(false);
+  const [sectionRoot, setSectionRoot] = useState(!!seccionInicial?.raiz);
   const [sectionShare, setSectionShare] = useState(false);
   const [sectionMenu, setSectionMenu] = useState(!!seccionInicial?.menu);
   // El rótulo de la barra es la etiqueta de la FLECHA («Volver a favoritos»), no
