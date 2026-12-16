@@ -29,11 +29,12 @@ function crearCopo(variante: number): HTMLCanvasElement {
       g.stroke(); g.restore();
     }
   };
-  g.shadowColor = "rgba(30,120,200,0.75)"; g.shadowBlur = 5;
-  dibujar(5.2, "rgba(120,185,235,0.9)");
+  // Trazo grueso y blanco sólido (se lee bien a tamaño chico); una sombra azul fina lo separa de los fondos claros.
+  g.shadowColor = "rgba(40,100,170,0.55)"; g.shadowBlur = 4;
+  dibujar(8.5, "rgba(255,255,255,1)");
   g.shadowBlur = 0;
-  dibujar(3.2, "rgba(255,255,255,1)");
-  g.beginPath(); g.arc(0, 0, 4.2, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
+  dibujar(8.5, "rgba(255,255,255,1)");
+  g.beginPath(); g.arc(0, 0, 7, 0, Math.PI * 2); g.fillStyle = "#fff"; g.fill();
   return c;
 }
 
@@ -73,7 +74,7 @@ export function NieveNavidena() {
         const z = Math.random();
         return {
           x: Math.random() * w, y: Math.random() * h * 1.0 - h * 0.35,
-          t: 7 + z * z * 13, v: 38 + z * 80, op: 0.55 + z * 0.4,
+          t: 9 + z * z * 15, v: 38 + z * 80, op: 0.55 + z * 0.4,
           a: Math.random() * Math.PI * 2, s: 0.5 + Math.random() * 1.1,
           rot: Math.random() * Math.PI * 2, vr: (Math.random() - 0.5) * 1.2,
           sp: sprites[Math.floor(Math.random() * 3)], desen: z > 0.85,
