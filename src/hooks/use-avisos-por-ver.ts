@@ -57,6 +57,7 @@ export function useAvisosPorVer(activo: boolean): number {
   }, [userId]);
   const { valor, revalidar } = useDatoDeSesion<number>(userId ? clave(userId) : null, cargar, {
     inicial: notificationUnread.offer + notificationUnread.use + notificationUnread.neutral,
+    frescoMs: 45_000,
   });
 
   useEffect(() => {

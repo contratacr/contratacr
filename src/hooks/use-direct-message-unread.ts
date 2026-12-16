@@ -46,7 +46,11 @@ export function useDirectMessageUnread(enabled = true) {
 
   const { valor, revalidar, poner } = useDatoDeSesion<number>(clave, cargar, {
     inicial: typeof directMessageUnread === "number" ? directMessageUnread : undefined,
-    frescoMs: 5 * 60_000,
+    // 45 s y no cinco minutos: en test (2026-12-16) el tiempo real de
+    // `direct_conversations` se suscribe pero no entrega los cambios, así que
+    // un mensaje nuevo se ve al cambiar de pantalla pasado este plazo. La
+    // consulta va en segundo plano y el número no parpadea.
+    frescoMs: 45_000,
   });
 
   useEffect(() => {

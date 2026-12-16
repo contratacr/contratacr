@@ -187,7 +187,7 @@ su línea fina. La propuesta B10 (sombra al bajar 8 px) se descartó el 2026-12-
 - Lo que comparte toda la app (globos de mensajes y avisos, foto, nombre y rol, filas de Mi panel, guardados, catálogo de servicios, opciones de filtros, sesión en la cabecera, acceso a Pro) se carga **una vez por sesión**. Cambiar de pantalla no lo vuelve a pedir ni lo vuelve a pintar.
 - El primer pintado ya es correcto: lo que el servidor sabe (por ejemplo, el globo de Mensajes) viene con la página. Nada aparece en 0 y salta a 1, ni pasa de «…» al nombre.
 - Mecanismo único: `useDatoDeSesion` (`src/lib/use-dato-de-sesion.ts`), sobre el caché de `src/lib/dashboard-prefetch-cache.ts` con claves `sesion:…` (memoria + almacenamiento de la pestaña, con el id de la cuenta en la clave). Se borra al cerrar sesión y si entra otra cuenta.
-- Se revalida en segundo plano solo cuando hace falta: al volver a la pestaña pasados unos minutos o con un aviso de tiempo real. El valor se cambia en silencio y solo si cambió de verdad. Un mensaje nuevo sigue moviendo el contador al instante.
+- Se revalida en segundo plano solo cuando hace falta: pasado su plazo (45 s los globos, minutos lo demás) al montar o al volver a la pestaña, o con un aviso de tiempo real. El valor se cambia en silencio y solo si cambió de verdad. Un mensaje nuevo sigue moviendo el contador al instante.
 - El esqueleto es solo para la primera carga. Volver a una pantalla ya vista la pinta al instante (las precargas van por `src/lib/precargar-una-vez.ts`, para no cambiar una pantalla ya cargada por una a medias).
 - Nada salta de sitio: fotos con medidas, sin montar de nuevo con una `key` que cambia y sin pintar solo en el navegador lo que el servidor ya sabe.
 

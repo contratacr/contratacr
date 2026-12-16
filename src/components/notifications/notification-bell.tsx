@@ -33,7 +33,7 @@ type Notification = {
 // Cuándo habló cada cuenta con el servidor en ESTA carga de página (memoria:
 // al recargar se vuelve a preguntar). Ver el efecto de montaje más abajo.
 const listaSincronizadaEn = new Map<string, number>();
-const LISTA_FRESCA_MS = 5 * 60_000;
+const LISTA_FRESCA_MS = 45_000;
 // Cualquier cambio avisado por la app (marcar leídas en Notificaciones, donde
 // la campana no está montada) deja la lista por confirmar: la próxima campana
 // que se monte vuelve a preguntar, en silencio.
@@ -157,8 +157,8 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   // «Carga una vez por sesión, sin parpadeos» (docs/diseno/reglas.md §12): la
   // cabecera se vuelve a montar en cada pantalla, y antes cada montaje (y cada
   // copia de la campana) volvía a pedir los avisos. Ahora se piden una vez por
-  // carga de página, y otra vez solo al volver a la pestaña pasados cinco
-  // minutos; el tiempo real y «notificationsChanged» los mantienen al día.
+  // carga de página, y otra vez solo pasados 45 s (al montar o al volver a la
+  // pestaña); el tiempo real y «notificationsChanged» los mantienen al día.
   useEffect(() => {
     if (!listaAlDia(user?.id)) fetchNotifications();
     const alVolver = () => {
