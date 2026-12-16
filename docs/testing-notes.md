@@ -2578,3 +2578,13 @@ Cada pantalla con su combinación; solo transform y opacidad, curva `--ease-ccr`
 - [ ] Teléfono (320 y 390 px): título y texto completos, sin cortarse ni pasar debajo de la ✕; el botón va debajo del texto a todo el ancho. Computadora: el botón va a la derecha del texto, en la misma línea, y no choca con la ✕.
 - [ ] Negocio (/negocios/<nombre>): tocar WhatsApp, Llamar o el sitio web y volver a la página: sale «¿No logró contactar al negocio?» con «Publique una solicitud y los negocios le escriben a usted.» y «Publicar solicitud». Sale una sola vez por visita; tras cerrarlo con la ✕ no vuelve. El dueño o administrador del negocio no lo ve.
 - [ ] Ficha de profesional: el aviso sale una sola vez por visita; tras cerrarlo con la ✕, volver otra vez de WhatsApp no lo muestra. «Publicar solicitud» abre el formulario con la categoría principal del profesional; en un negocio abre el formulario sin categoría.
+
+## 2026-12-16 · Guías de precios de servicios: recolector piloto y migración 774 (sin pantalla todavía)
+
+Diseño en `docs/directory/guias-de-precios.md`. Aún no hay página `/costos`: solo datos. Producción no cambia.
+- [ ] `node --test scripts/directory/service-prices.test.mjs` pasa (8 pruebas: parser MTSS con ítems reales, monto que no coincide se omite, agregado de perfiles con mínimo 5, horario 08:00–17:00, bloqueo detiene solo esa fuente).
+- [ ] Dry-run entre 08:00 y 17:00 CR: `node scripts/directory/service-prices/collect-service-prices.mjs` escribe `~/contratacr-archivo/guias-precios/observaciones-*.json` y NO toca la base. Fuera de horario no consulta la red (usar `--fixtures`).
+- [ ] MTSS: 13 observaciones `official_floor` (Decreto 45303-MTSS, rige 2026-01-01); electricista/fontanero/albañil ₡13 991,86 por día, maestro de obras ₡16 244,50, trabajo doméstico ₡268 731,31 por mes. Al salir la lista 2027 debe tomarla sola (hoy da 404).
+- [ ] Perfiles: ningún monto individual en el JSON; solo agregados con 5+ profesionales (hoy 0: nadie publica precio).
+- [ ] Después de despachar la 774 en test: con la llave anon `service_price_observations` da «permission denied»; `service_price_guides` sí se lee y no muestra rango de mercado con menos de 5 aportantes; `service_price_own_aggregates` no se lee con anon.
+- [ ] `--write` en test inserta y repetir el mismo día no duplica (clave única).

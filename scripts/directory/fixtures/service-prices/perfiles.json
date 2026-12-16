@@ -1,0 +1,114 @@
+[
+ {
+  "id": "e0",
+  "category_id": "electricidad",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "por_hora",
+    "amount": 8000
+   }
+  ]
+ },
+ {
+  "id": "e1",
+  "category_id": "electricidad",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "por_hora",
+    "amount": 10000
+   }
+  ]
+ },
+ {
+  "id": "e2",
+  "category_id": "electricidad",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "por_hora",
+    "amount": 12000
+   }
+  ]
+ },
+ {
+  "id": "e3",
+  "category_id": "electricidad",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "por_hora",
+    "amount": 15000
+   }
+  ]
+ },
+ {
+  "id": "e4",
+  "category_id": "electricidad",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "por_hora",
+    "amount": 9000
+   }
+  ]
+ },
+ {
+  "id": "e5",
+  "category_id": "electricidad",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "por_hora",
+    "amount": 11000
+   }
+  ]
+ },
+ {
+  "id": "e0",
+  "category_id": "electricidad",
+  "hourly_rate": 99999,
+  "pricing": []
+ },
+ {
+  "id": "p0",
+  "category_id": "plomeria",
+  "hourly_rate": 7000,
+  "pricing": []
+ },
+ {
+  "id": "p1",
+  "category_id": "plomeria",
+  "hourly_rate": 9000,
+  "pricing": []
+ },
+ {
+  "id": "x1",
+  "category_id": "diseno_apps",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "svc_na",
+    "type": "a_convenir"
+   }
+  ]
+ },
+ {
+  "id": "c1",
+  "category_id": "cerrajeria",
+  "hourly_rate": null,
+  "pricing": [
+   {
+    "id": "t",
+    "type": "a_convenir"
+   }
+  ]
+ }
+]
