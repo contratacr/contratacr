@@ -485,12 +485,18 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   }, [previewMode]);
   // «¿NO LOGRÓ CONTACTAR AL PROFESIONAL?» (4-oct-2026, texto 16-dic-2026): tras
   // abrir WhatsApp, al volver a la ficha se ofrece publicar una solicitud.
-  // Una vez por visita; se cierra con la ✕.
+  // Una sola vez por visita, como en la página de un negocio: cerrado con la ✕
+  // ya no vuelve a salir.
   const [ofrecerProyecto, setOfrecerProyecto] = useState(false);
   useEffect(() => {
     let abrio = false;
+    let yaSalio = false;
     const alAbrir = () => { abrio = true; };
-    const alVolver = () => { if (abrio && document.visibilityState === "visible") setOfrecerProyecto(true); };
+    const alVolver = () => {
+      if (!abrio || yaSalio || document.visibilityState !== "visible") return;
+      yaSalio = true;
+      setOfrecerProyecto(true);
+    };
     window.addEventListener("ccr:whatsapp-abierto", alAbrir);
     document.addEventListener("visibilitychange", alVolver);
     window.addEventListener("focus", alVolver);
@@ -1962,7 +1968,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       {ofrecerProyecto && !isOwn && (
         <AvisoNoLogroContactar
           contexto="profesional"
-          href={`/publicar-solicitud${professional.professions?.[0] ? `?categoria=${encodeURIComponent(professional.professions[0])}` : ""}`}
+          href={`/publicar-solicitud${professional.professions?.[0] && acceptsRequests(professional.professions[0]) ? `?categoria=${encodeURIComponent(professional.professions[0])}` : ""}`}
           onCerrar={() => setOfrecerProyecto(false)}
         />
       )}

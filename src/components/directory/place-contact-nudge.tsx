@@ -7,6 +7,9 @@ import { AvisoNoLogroContactar } from "@/components/professionals/aviso-no-logro
 // «¿No logró contactar al negocio?» (2026-12-16): la misma idea que en la ficha
 // del profesional. Tras tocar WhatsApp, Llamar o el sitio web de un negocio,
 // al volver a la página se ofrece publicar una solicitud. Una vez por visita.
+// El botón no preselecciona servicio: no hay un mapa fiable de sección del
+// directorio a categoría de solicitud (los enlaces de service-business-sections
+// son de varios a uno y apuntan a categorías que no aceptan solicitudes).
 // Reconoce los botones con los mismos data-* que cuenta PlaceActivityBeacon.
 const CONTACTOS = new Set(["whatsapp", "call", "website"]);
 
