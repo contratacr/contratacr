@@ -1,4 +1,3 @@
-import type React from "react";
 import { cn } from "@/lib/utils";
 
 /** Gorro navideño puesto sobre la parte superior de todo el símbolo (C y R) con la cola caída a la derecha. Solo se ve en temporada (html[data-navidad]); el resto del año no existe visualmente. */
@@ -16,38 +15,6 @@ function GorroNavideno() {
   );
 }
 
-
-const COLORES_LUCES = ["#e5333f", "#ffb21e", "#27b36a", "#12a4e6"];
-const TRAMOS_LUCES = [1, 26.75, 52.5, 78.25];
-
-/** Guirnalda de luces sobre el nombre «ContrataCR». Solo se ve en temporada (html[data-navidad]); no toca las letras ni su separación. */
-function LucesNavidenas() {
-  const foco: React.ReactNode[] = [];
-  let n = 0;
-  TRAMOS_LUCES.forEach((x0) => {
-    for (let i = 0; i < 4; i++) {
-      const t = (i + 0.5) / 4;
-      const x = x0 + 25.75 * t;
-      const y = 1.6 + 12 * t * (1 - t);
-      const c = COLORES_LUCES[n % 4];
-      foco.push(
-        <g key={n} className={n % 2 ? "ccr-luz ccr-luz-b" : "ccr-luz"}>
-          <circle cx={x} cy={y + 3.6} r="3.1" fill={c} opacity=".26" />
-          <rect x={x - 0.75} y={y + 1.2} width="1.5" height="1.5" fill="#2a3d2f" />
-          <ellipse cx={x} cy={y + 4.1} rx="1.6" ry="2" fill={c} />
-          <ellipse cx={x - 0.5} cy={y + 3.4} rx=".5" ry=".7" fill="#fff" opacity=".85" />
-        </g>,
-      );
-      n++;
-    }
-  });
-  return (
-    <svg aria-hidden="true" viewBox="0 0 105 11" className="ccr-luces-navidad pointer-events-none absolute left-0 top-[-6.5px] hidden h-[11px] w-[105px] overflow-visible">
-      <path d="M1 1.6 Q13.88 7.6 26.75 1.6 M26.75 1.6 Q39.62 7.6 52.5 1.6 M52.5 1.6 Q65.38 7.6 78.25 1.6 M78.25 1.6 Q91.12 7.6 104 1.6" fill="none" stroke="#2a3d2f" strokeWidth=".7" strokeLinecap="round" />
-      {foco}
-    </svg>
-  );
-}
 
 export function ContrataCRMark({ className, tone = "light" }: { className?: string; tone?: "light" | "dark" }) {
   const src = tone === "dark" ? "/logo-mark-dark.png" : "/logo-mark-transparent.png";
@@ -71,12 +38,9 @@ export function ContrataCRLogo({ className, tone = "light", as: Root = "div" }: 
   return (
     <Root className={cn("flex items-center gap-0 select-none", className)}>
       <ContrataCRMark tone={tone} />
-      <span className="relative inline-block h-6 w-[105px] shrink-0">
-        {/* Outlined Inter 800: identical before/after fonts load, including cold starts. */}
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={tone === "dark" ? "/brand/wordmark-dark.svg" : "/brand/wordmark-light.svg"} alt="" aria-hidden="true" width={105} height={24} className="h-6 w-[105px] shrink-0" />
-        <LucesNavidenas />
-      </span>
+      {/* Outlined Inter 800: identical before/after fonts load, including cold starts. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={tone === "dark" ? "/brand/wordmark-dark.svg" : "/brand/wordmark-light.svg"} alt="" aria-hidden="true" width={105} height={24} className="h-6 w-[105px] shrink-0" />
     </Root>
   );
 }
