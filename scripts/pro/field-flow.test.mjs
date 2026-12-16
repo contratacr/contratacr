@@ -1,5 +1,5 @@
 // Run: node --test scripts/pro/field-flow.test.mjs
-// «Administrar mi negocio» sencillo (2026-12-16): template builder, wa.me number, 6-month review throttle,
+// «Mi negocio» sencillo (2026-12-16): template builder, wa.me number, 6-month review throttle,
 // timeline merge/sort, flow «Siguiente paso», simple-mode default and tracking helpers. Pure, no network.
 import test from 'node:test';
 import assert from 'node:assert/strict';

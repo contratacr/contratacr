@@ -158,7 +158,7 @@ Paso 1 es obligatorio. Los pasos 2 y 3 son decisiones o valores que solo tiene e
    - comparta un perfil por WhatsApp y confirme que trae imagen;
    - descargue un CV;
    - inicie sesión y abra Mi panel;
-   - si Pro está encendido, abra «Administrar mi negocio» con una cuenta de administrador.
+   - si Pro está encendido, abra «Mi negocio» con una cuenta de administrador.
 
 ### Si algo sale mal (rollback)
 

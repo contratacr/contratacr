@@ -42,7 +42,7 @@ export function proHubGroups(en:boolean,taskCenter:boolean,placeHub?:ProPlaceHub
    {key:'expenses',label:l('Gastos','Expenses'),tab:'pro_expenses'},
    {key:'statistics',label:l('Estadísticas','Statistics'),tab:'statistics'},
   ]},
-  {key:'company',label:l('Mi negocio','My business'),items:[
+  {key:'company',label:l('Ajustes del negocio','Business settings'),items:[
    ...(taskCenter?[{key:'company',label:l('Negocio','Business'),tab:'pro_company',extra:{empresa:'perfil'}},{key:'team',label:l('Equipo','Team'),tab:'pro_team'}]:[]),
    // The company hub owns the supplier/subcontractor directory; the embedded panel keeps the
    // suppliers view of Expenses.

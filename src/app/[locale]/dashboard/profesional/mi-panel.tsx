@@ -44,7 +44,7 @@ import { Herramientas } from "@/components/dashboard/herramientas";
 import { HerramientasCatalogo } from "@/components/dashboard/herramientas-catalogo";
 import { PanelMisListas, PanelMisReservas, useTieneReservas } from "@/components/dashboard/panel-directorio";
 import { useSiteFeatures } from "@/components/site-features";
-import { isToolsGroupId, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { isToolsGroupId, toolsCatalogFor, PRO_ROW_SUB, type ToolsGroupId } from "@/lib/pro/tools-catalog";
 import { Navbar } from "@/components/layout/navbar";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -256,7 +256,7 @@ const PANEL_GROUPS: { grupo: "work" | "business" | "tools" | "saved" | "account"
   // adentro hay que descubrirla. En el menú se leen de una.
   { grupo: "business", tabs: ["sent_projects", "appointments", "jobs", "offers", "pro_agenda", "pro_clients", "pro_inventory", "pro_billing", "pro_expenses"] },
   // Herramientas: documentos que uno arma y descarga, cada una en su pantalla.
-  // «Administrar mi negocio» (ContrataCR Pro) right after Herramientas, which lists it too (owner 2026-12-12).
+  // «Mi negocio» (ContrataCR Pro) right after Herramientas, which lists it too (owner 2026-12-12).
   { grupo: "tools", tabs: ["tools", "pro_tools"] },
   { grupo: "work", tabs: ["photos", "services", "statistics", "profile", "completion"] },
   { grupo: "saved", tabs: ["saved", "mis_reservas"] },
@@ -280,8 +280,8 @@ const PANEL_TAB_LABELS: Partial<Record<Tab, { es: string; en: string }>> = {
   pro_quotes:{es:"Cotizaciones",en:"Quotes"},
   pro_inventory:{es:"Inventario",en:"Inventory"},
   pro_social:{es:"Difusión",en:"Promotion history"},
-  pro: {es:"Administrar mi negocio",en:"Run my business"},
-  pro_tools: {es:"Administrar mi negocio",en:"Run my business"},
+  pro: {es:"Mi negocio",en:"My business"},
+  pro_tools: {es:"Mi negocio",en:"My business"},
   pro_company:{es:"Negocio",en:"Business"},
   pro_projects:{es:"Proyectos",en:"Projects"},
   pro_files:{es:"Archivos",en:"Files"},
@@ -1933,7 +1933,7 @@ export default function DashboardPage() {
   // «Mis reservas» solo con alguna reserva o lista de espera (o si se llegó por su enlace).
   const conReservas = tieneReservas || activeTab === "mis_reservas";
   const modeTabs = (mode === "offer" ? OFFER_TABS : USE_TABS).flatMap((tab): Tab[] => tab === "saved" && directoryOn && conReservas ? ["saved", "mis_reservas"] : [tab]);
-  // Mi panel is production's list plus ONE row, «Administrar mi negocio», after Herramientas (owner 2026-12-12). Every
+  // Mi panel is production's list plus ONE row, «Mi negocio», after Herramientas (owner 2026-12-12). Every
   // business group and section (Citas included) lives on that screen (tab=pro_tools), never in this list. A team member
   // with Pro access who does not offer services gets the row too (it was the only way in, besides links).
   const proRow = proEnabled || (!proAccessReady && rememberedProAccess(user?.id));
@@ -2015,8 +2015,19 @@ export default function DashboardPage() {
   }
 
   // «Herramientas» sigue marcada mientras se está dentro de una de sus tres pantallas.
-  // «Administrar mi negocio» stays marked on its groups and sections.
+  // «Mi negocio» stays marked on its groups and sections.
   const tabActiva = (tab: Tab) => activeTab === tab || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
+
+  // «Mi negocio» carries what is inside under its name (owner 2026-12-16); every other row is its name alone. Wraps, never cut.
+  function panelRowLabel(tab: Tab, label: string) {
+    if (tab !== "pro_tools") return <span className={"min-w-0 flex-1 break-words"}>{label}</span>;
+    return (
+      <span className={"min-w-0 flex-1 break-words"}>
+        <span className="block">{label}</span>
+        <span data-pro-row-sub className="block text-[13px] font-normal leading-snug text-[#52627a]">{locale === "en" ? PRO_ROW_SUB.en : PRO_ROW_SUB.es}</span>
+      </span>
+    );
+  }
 
   function desktopSidebarButton(tab: Tab) {
     const badge = tab === "notifications" ? unreadCount : tab === "soporte" ? supportUnread : tab === "chat" ? chatUnread : 0;
@@ -2045,7 +2056,7 @@ export default function DashboardPage() {
             </span>
           )}
         </span>
-        <span className={"min-w-0 flex-1 break-words"}>{label}</span>
+        {panelRowLabel(tab, label)}
       </button>
     );
   }
@@ -2074,7 +2085,7 @@ export default function DashboardPage() {
     // 2026-12-12); when that screen is the one it was opened from, it is a step back in the history.
     // A business screen, even before the Pro access check answers (an early tap used to land on the panel list).
     if (activeTab.startsWith("pro_") || PANEL_PRO_SECTION_TABS.has(activeTab)) {
-      // Section → its group → «Administrar mi negocio» → where the person came from (owner 2026-12-12).
+      // Section → its group → «Mi negocio» → where the person came from (owner 2026-12-12).
       const toolsScreen = activeTab === "pro_tools" && searchParams.get("prepararVisita") !== "1";
       if (toolsScreen && searchParams.get("grupo")) { proUp(null); return; }
       if (toolsScreen) { if (!backPro()) { replaceProPath(`${window.location.pathname}?tab=home`); scrollDashboardToPageTop(); } return; }
@@ -2190,7 +2201,7 @@ export default function DashboardPage() {
         <span className={ROW_ICON}>
           {TAB_ICONS[tab]}
         </span>
-        <span className={"min-w-0 flex-1 break-words"}>{label}</span>
+        {panelRowLabel(tab, label)}
         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
       </button>
     );
@@ -2547,7 +2558,7 @@ export default function DashboardPage() {
                         <div className="relative">
                           <div className="flex min-w-0 items-center gap-2 pr-28">
                             {/* Business screens go up one step at a time on a computer too (owner 2026-12-12): section →
-                                group → «Administrar mi negocio». Its own screen is a row of the side menu. */}
+                                group → «Mi negocio». Its own screen is a row of the side menu. */}
                             {proPanelTab && !(activeTab === "pro_tools" && !searchParams.get("grupo")) && (
                               <button type="button" data-panel-desktop-back aria-label={t("backToPanel")} onClick={() => requestUnsavedAction(volverDeSeccion)} className="-ml-2 grid h-10 w-10 shrink-0 place-items-center rounded-xl text-[#162543] transition-colors hover:bg-gray-50">
                                 <ArrowLeft className="h-5 w-5" />

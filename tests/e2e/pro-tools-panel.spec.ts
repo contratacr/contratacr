@@ -30,14 +30,14 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
 
  // 2026-12-11 («Herramientas: ContrataCR Pro en una sola fila», «Cómo se ofrece Pro», «Herramientas: «Administrar mi
  // negocio» como las demás»): the root is ONE list — the free tools (Cotizaciones, Currículum, Carta) and the row
- // «Administrar mi negocio». That row opens its own screen (?vista=pro) with the entry button and the four Pro groups;
+ // «Mi negocio». That row opens its own screen (?vista=pro) with the entry button and the four Pro groups;
  // a Pro group's arrow returns to that screen. There is no «free» group tile any more.
- test('signed out: free tools and «Administrar mi negocio», its Pro groups, «← group» bar, a tool asks to sign in',async({page,baseURL})=>{
+ test('signed out: free tools and «Mi negocio», its Pro groups, «← group» bar, a tool asks to sign in',async({page,baseURL})=>{
   test.setTimeout(120_000);local(baseURL);
   await page.goto(origin+'/herramientas');
   for(const key of ['quotes-free','cv','letter'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
   const proRow=page.locator('[data-tools-pro-row]');
-  await expect(proRow).toHaveText('Administrar mi negocio');
+  await expect(proRow).toHaveText('Mi negocio');
   await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
   await noCutText(page,'main');
   await expect(page.locator('footer').filter({visible:true})).toHaveCount(0);
@@ -75,7 +75,7 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
  });
 
  // A plain account moves with history.pushState; a Pro member through the Pro navigation (pushProPath / backPro).
- for(const who of ['client','pro member'] as const)test(`signed in (${who}): /herramientas opens the panel section; one list, «Administrar mi negocio» enters Pro; CV comes back to the list`,async({page,baseURL,context})=>{
+ for(const who of ['client','pro member'] as const)test(`signed in (${who}): /herramientas opens the panel section; one list, «Mi negocio» enters Pro; CV comes back to the list`,async({page,baseURL,context})=>{
   test.setTimeout(360_000);local(baseURL);
   let actor:DisposableAccount|undefined,cleanup=async()=>{await cleanupDisposableAccount(actor);};
   try{
@@ -92,22 +92,22 @@ test.describe('Herramientas: public page signed out, «Mi panel» section signed
    await page.goBack();await expect.poll(()=>new URL(page.url()).pathname).toBe('/');
    await page.goto(origin+'/herramientas?grupo=nada');
    await expect(page).toHaveURL(/\/dashboard\/profesional\?tab=tools$/);
-   // 2026-12-11 («Herramientas en el panel», «Administrar mi negocio» como las demás): one list — Cotizaciones (only for
-   // who offers services), Currículum, Carta and, for professionals, ONE row «Administrar mi negocio» straight into Pro.
+   // 2026-12-11 («Herramientas en el panel», «Mi negocio» como las demás): one list — Cotizaciones (only for
+   // who offers services), Currículum, Carta and, for professionals, ONE row «Mi negocio» straight into Pro.
    // No group tiles any more. Clients keep only what they can use (CV and letter); nothing opens the Pro space.
    const freeRows=page.locator('[data-tools-free] [data-tools-entry]');
    await expect(freeRows).toHaveCount(pro?3:2);
    for(const key of pro?['quotes-free','cv','letter']:['cv','letter'])await expect(page.locator(`[data-tools-free] [data-tools-entry="${key}"]`)).toBeVisible();
    await expect(page.locator('[data-tools-group-tile]')).toHaveCount(0);
    await expect(page.locator('[data-tools-pro-row]')).toHaveCount(pro?1:0);
-   if(pro)await expect(page.locator('[data-tools-pro-row]')).toHaveText('Administrar mi negocio');
+   if(pro)await expect(page.locator('[data-tools-pro-row]')).toHaveText('Mi negocio');
    else expect(await page.locator('[data-tools-panel] a[href*="/dashboard/pro"]').count()).toBe(0);
    await expect(barTitle(page)).toHaveText('Herramientas');
    await noCutText(page,'[data-tools-panel]');
    await expect(page.locator('.ccr-dashboard-footer footer').filter({visible:true})).toHaveCount(0);
    await page.screenshot({path:join(out,`panel-herramientas-${pro?'pro':'cliente'}-390.png`),fullPage:true});
    if(pro){
-    // «Administrar mi negocio» → its screen in Mi panel (/dashboard/pro on the split Workers); Back returns to the list.
+    // «Mi negocio» → its screen in Mi panel (/dashboard/pro on the split Workers); Back returns to the list.
     await page.locator('[data-tools-pro-row]').click();
     await expect(page).toHaveURL(/\/dashboard\/(?:pro|profesional)\?tab=pro_tools$/,{timeout:30_000});
     await page.goBack();

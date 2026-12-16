@@ -16,7 +16,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
   esProfesional: boolean;
   alAbrirGrupo: (id: ToolsGroupId) => void;
   alAbrirSeccion: (tab: "cv" | "carta" | "quotes") => void;
-  // «Administrar mi negocio»: Mi panel's business groups, in the same panel (owner 2026-12-12).
+  // «Mi negocio»: Mi panel's business groups, in the same panel (owner 2026-12-12).
   alAbrirNegocio?: () => void;
   alVolver: () => void;
 }) {
@@ -66,7 +66,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
             <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label)}</button>
           </li>
         ))}
-        {/* «Administrar mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business
+        {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business
             groups in the same panel (owner 2026-12-12: no separate Pro space). */}
         {esProfesional && (
           <li>

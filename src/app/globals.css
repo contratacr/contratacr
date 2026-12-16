@@ -2956,7 +2956,7 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
 /* Tarjeta de resultado → portada (o avatar) de la ficha. */
 html[data-ccr-vt="foto"]:not(:has([data-ccr-vt-origen])) :is([data-cover-hero], [data-desktop-cover]) { view-transition-name: ccr-foto; }
 html[data-ccr-vt="avatar"]:not(:has([data-ccr-vt-origen])) [data-profile-identity-avatar] { view-transition-name: ccr-avatar; }
-/* Fila de Mi panel / «Administrar mi negocio» → cabecera de su pantalla (la visible: teléfono o computadora). */
+/* Fila de Mi panel / «Mi negocio» → cabecera de su pantalla (la visible: teléfono o computadora). */
 html[data-ccr-vt="fila"]:not(:has([data-ccr-vt-origen])) [data-ccr-vt-cabecera] { view-transition-name: ccr-fila; }
 
 ::view-transition-group(ccr-foto),

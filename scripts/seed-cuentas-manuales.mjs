@@ -8,7 +8,7 @@
 //                                         solicitud y cotización recibidas del cliente
 //   * negocio.manual@contratacr.test     dueño de UN lugar del directorio (restaurante con fotos), reclamo aprobado por
 //                                         el administrador, menú y respuesta a la reseña del cliente
-//   * admin.manual@contratacr.test       administrador; además, «Administrar mi negocio» con la empresa ContrataCR
+//   * admin.manual@contratacr.test       administrador; además, «Mi negocio» con la empresa ContrataCR
 //                                         (seed-pro-demo.mjs en modo destino). El panel de administración pide TOTP.
 //
 // SOLO el proyecto de prueba (guardedTarget: host y llave exactos; producción se rechaza por nombre).
@@ -58,7 +58,7 @@ const CUENTAS={
  negocio:{email:'negocio.manual@contratacr.test',nombre:'Sofía Campos Rivera',rol:'client',proveedor:false,telefono:'+506 7000 0063',
   titulo:'Dueño de negocio de prueba',uso:'Dueña de UN restaurante del directorio (reclamo aprobado): herramientas del negocio en Mi panel, menú, fotos y respuesta a reseñas.'},
  admin:{email:'admin.manual@contratacr.test',nombre:'Admin ContrataCR',rol:'admin',proveedor:false,telefono:null,
-  titulo:'Admin ContrataCR',uso:'Administrador. Su «Administrar mi negocio» es la demostración con la empresa ContrataCR (datos de ejemplo). La primera vez que entre al panel de administración le pedirá activar la verificación en dos pasos (TOTP).'},
+  titulo:'Admin ContrataCR',uso:'Administrador. Su «Mi negocio» es la demostración con la empresa ContrataCR (datos de ejemplo). La primera vez que entre al panel de administración le pedirá activar la verificación en dos pasos (TOTP).'},
 };
 
 // ---------------------------------------------------------------- archivo local de contraseñas
@@ -314,10 +314,10 @@ if(['restaurant','cafe_bar'].includes(lugar.vertical_id)){
 }
 escribirArchivo(claves,lugar);
 
-// ---------------------------------------------------------------- admin: «Administrar mi negocio» = ContrataCR
+// ---------------------------------------------------------------- admin: «Mi negocio» = ContrataCR
 if(SIN_PRO_DEMO)log('admin','sembrado Pro omitido (--sin-pro-demo)');
 else{
- log('admin','sembrando «Administrar mi negocio» con la empresa ContrataCR (seed-pro-demo.mjs, modo destino; unos 20-25 minutos)…');
+ log('admin','sembrando «Mi negocio» con la empresa ContrataCR (seed-pro-demo.mjs, modo destino; unos 20-25 minutos)…');
  // Los integrantes del equipo y el cliente del portal son cuentas ficticias de esta empresa: claves aleatorias que nadie usa.
  const equipo=Object.fromEntries(['gerencia','administracion','supervisor','diseno','lectura','cliente'].map(k=>[k,claveNueva()+claveNueva()]));
  const correr=extra=>{

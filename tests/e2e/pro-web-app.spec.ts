@@ -46,7 +46,7 @@ test('Pro web app: manifest, service worker, offline fallback and responsive she
      const back=page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first();await expect(back).toBeVisible();
      // The header re-renders while the section loads: measure with retries instead of a single box read.
      await expect(async()=>{const backBox=await back.boundingBox(),titleBox=await title.boundingBox();expect(backBox).not.toBeNull();expect(titleBox).not.toBeNull();expect(Math.abs(middle(backBox!)-middle(titleBox!))).toBeLessThan(12);}).toPass({timeout:15000});
-    }else await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();/* Mi panel's side menu carries «Administrar mi negocio» (no separate business navigation any more) */
+    }else await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();/* Mi panel's side menu carries «Mi negocio» (no separate business navigation any more) */
    }
   }
   // Manifest link is switched to the Pro manifest while the space is open, and the worker registers.

@@ -101,15 +101,15 @@ for (const locale of ['es', 'en'] as const) test(`Panel state: cache hydration, 
       // Independent Pro space: a single own header (banner) with h1 «Inicio» and
       // «Volver a Mi panel», instead of the navbar's [data-ccr-section-title]/«Volver».
       await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
-      await expect(proSpaceTitle(page)).toHaveText(locale==='en'?'Run my business':'Administrar mi negocio');
+      await expect(proSpaceTitle(page)).toHaveText(locale==='en'?'My business':'Mi negocio');
       await expect(page.getByRole('banner').filter({visible:true})).toHaveCount(1);
       await expect(page.locator('.ccr-cabecera-pegada:not(.ccr-app-header)').filter({visible:true})).toHaveCount(0);
-      // «←» goes one level: «Administrar mi negocio» -> the panel list.
+      // «←» goes one level: «Mi negocio» -> the panel list.
       await page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({visible:true}).first().click();
       await expect(page).toHaveURL(/tab=home(?:&|$)/);
       await expectEmptyDay();
       await page.getByTestId('panel-tab-pro_tools').filter({visible:true}).click();
-      await expect(proSpaceTitle(page)).toHaveText(locale==='en'?'Run my business':'Administrar mi negocio');
+      await expect(proSpaceTitle(page)).toHaveText(locale==='en'?'My business':'Mi negocio');
     }
     await expectNoHorizontalOverflow(page);await page.screenshot({path:testInfo.outputPath('panel-header-'+locale+'.png'),fullPage:true});
 

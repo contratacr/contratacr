@@ -578,7 +578,7 @@ export async function firstProfessionalHref(page: Page) {
 // /dashboard/pro?… addresses render Mi panel with the same section («quotes» there = Mi panel's «pro_estimates»).
 // The names below are kept so the specs read as before.
 // ---------------------------------------------------------------------------
-// The screen with every business group: tab=pro_tools and no group screen (Herramientas › «Administrar mi negocio»).
+// The screen with every business group: tab=pro_tools and no group screen (Herramientas › «Mi negocio»).
 export const PRO_SPACE_HOME_URL = /\/dashboard\/(?:pro|profesional)\?(?!.*\bgrupo=)(?:.*&)?tab=pro_tools(?:&|$)/;
 
 /** Address of a business section in Mi panel (either path). «quotes» = the Pro quotes, «pro_estimates» in Mi panel. */
@@ -607,12 +607,12 @@ function panelBack(page: Page) {
   return page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({ visible: true }).first();
 }
 
-/** Opens the screen with every business group the way a person does: Herramientas › «Administrar mi negocio». */
+/** Opens the screen with every business group the way a person does: Herramientas › «Mi negocio». */
 export async function openProGroupsScreen(page: Page) {
   // Already there (e.g. a group's «←» landed on it): nothing to open.
   if (PRO_SPACE_HOME_URL.test(page.url()) && (await page.locator("[data-pro-groups]").first().waitFor({ state: "visible", timeout: 15_000 }).then(() => true, () => false))) return;
   const phone = (page.viewportSize()?.width ?? 0) < 1024;
-  // «Administrar mi negocio»: its own row of Mi panel (list and side menu) and a row inside Herramientas (owner 2026-12-12).
+  // «Mi negocio»: its own row of Mi panel (list and side menu) and a row inside Herramientas (owner 2026-12-12).
   const row = page.locator("[data-tools-pro-row]").filter({ visible: true }), entry = page.getByTestId("panel-tab-pro_tools").filter({ visible: true });
   // Phones: «←» up to Herramientas or the panel list (whichever comes first).
   for (let step = 0; phone && step < 4 && !(await row.count()) && !(await entry.count()) && (await panelBack(page).count()); step++) {
@@ -668,8 +668,8 @@ export async function proOpenFromHome(page: Page, label: string, options: { en?:
 }
 
 /**
- * Opens a business section the way a person does. Every section (Citas included) is inside «Administrar mi negocio»
- * (owner 2026-12-12): below 1024 px «←» up to the panel list; then «Administrar mi negocio», the group, the section.
+ * Opens a business section the way a person does. Every section (Citas included) is inside «Mi negocio»
+ * (owner 2026-12-12): below 1024 px «←» up to the panel list; then «Mi negocio», the group, the section.
  * `label` is the menu entry. `dispatch` fires the click without pointer checks (to exercise navigation guards under a dialog).
  */
 export async function proGoToSection(page: Page, tab: string, label: string, options: { en?: boolean; dispatch?: boolean } = {}) {
@@ -687,7 +687,7 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
       await expect.poll(() => page.url()).not.toBe(before);
     }
   } else if (options.dispatch) {
-    // A guarded move stays on the section: the side menu's «Administrar mi negocio» is the first step.
+    // A guarded move stays on the section: the side menu's «Mi negocio» is the first step.
     return press(page.getByTestId("panel-tab-pro_tools").filter({ visible: true }).first());
   }
   return proOpenFromHome(page, label, options);
@@ -699,10 +699,10 @@ export async function openLeadOption(page: Page, en: boolean, label: string) {
   await page.getByRole("menuitem", { name: label, exact: true }).click();
 }
 
-/** Opens the business groups from Mi panel (Herramientas › «Administrar mi negocio»); titled without «Pro». */
+/** Opens the business groups from Mi panel (Herramientas › «Mi negocio»); titled without «Pro». */
 export async function openProSpaceFromPanel(page: Page, en = false) {
   await openProGroupsScreen(page);
-  await expect(proSpaceTitle(page)).toHaveText(en ? "Run my business" : "Administrar mi negocio");
+  await expect(proSpaceTitle(page)).toHaveText(en ? "My business" : "Mi negocio");
 }
 
 /**

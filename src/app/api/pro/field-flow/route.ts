@@ -6,7 +6,7 @@ import {decodeCursor,encodeCursor} from '@/lib/pro/panel-queries';
 import {mergeTimeline,reviewRequestAllowed,templatesToStore,resolveTrackingStatuses,WHATSAPP_TEMPLATE_KEYS,type TimelineRow} from '@/lib/pro/field-flow';
 import {lastReviewRequest,loadFieldFlowBusiness,loadFieldFlowPrefs} from '@/lib/pro/field-flow-server';
 
-// «Administrar mi negocio» sencillo (2026-12-16): preferences (Modo sencillo, WhatsApp templates, tracking statuses),
+// «Mi negocio» sencillo (2026-12-16): preferences (Modo sencillo, WhatsApp templates, tracking statuses),
 // the WhatsApp log of a client, the review throttle and the client timeline. One route to keep the aux Worker small.
 const clientId=z.string().trim().min(1).max(160);
 const querySchema=z.object({client:clientId.optional(),timeline:z.literal('1').optional(),after:z.string().max(1000).optional()}).strict();

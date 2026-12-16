@@ -36,7 +36,7 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
  // Pro tools open the independent /dashboard/pro space: its header offers «Volver» per section and «Volver a Mi panel» on the tools hub.
  // 2026-12-11: in the Pro space, back is Mi panel's («←» one level on phones, «Inicio de Pro»/«Volver a ContrataCR» on desktop): proSpaceBack.
  const headerBack=async()=>{await settled();const button=page.locator('[data-ccr-section-back]').filter({visible:true});if(await button.count()){await button.click();return;}const independent=page.locator('[data-independent-pro]');if(await independent.count()){await proSpaceBack(page);return;}await page.locator('[data-native-back="dashboard-section"]').dispatchEvent('click');};
- // 2026-12-12: back goes ONE level (section -> group -> «Administrar mi negocio» -> Mi panel): repeat until the panel list.
+ // 2026-12-12: back goes ONE level (section -> group -> «Mi negocio» -> Mi panel): repeat until the panel list.
  let home='';const toHome=async()=>{for(let step=0;step<4&&path()!==home;step++)await toHome();};
  // 2026-12-11: Pro Inicio lists only groups; a section opens through its group (proOpenFromHome).
  async function section(name:string){await proOpenFromHome(page,name);try{await expect(page.locator('[data-pro-workspace]')).toBeVisible();}catch(error){await testInfo.attach('navigation-debug.json',{body:JSON.stringify(await page.evaluate(()=>({url:location.href,push:history.pushState.toString(),replace:history.replaceState.toString(),keys:Object.keys(history.state||{}),title:document.querySelector('[data-ccr-section-title]')?.textContent}))),contentType:'application/json'});throw error;}}

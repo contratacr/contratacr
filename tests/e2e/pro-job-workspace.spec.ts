@@ -48,7 +48,7 @@ for(const language of ['es','en'] as const)test(`Job workspace preserves context
   await gotoOK(page,`/${language}/dashboard/${route}?tab=pro_tools`);
   const tools=page.locator('[data-pro-tools]');
   await expect(tools).toBeVisible({timeout:90000});
-  // 2026-12-12: «Administrar mi negocio» lists the groups of Mi panel's menu (one button each; no per-group headings).
+  // 2026-12-12: «Mi negocio» lists the groups of Mi panel's menu (one button each; no per-group headings).
   for(const [key,label] of en?[['sales','Customers and sales'],['work','Work'],['business','Business'],['marketing','Marketing']]:[['sales','Clientes y ventas'],['work','Trabajo'],['business','Negocio'],['marketing','Marketing']])await expect(tools.locator(`[data-pro-hub-group="${key}"]`).filter({hasText:label}).first()).toBeVisible();
   if((page.viewportSize()?.width??0)>=1024){
    // «Proveedores» (Negocio) opens the supplier directory of the company hub inside Mi panel.

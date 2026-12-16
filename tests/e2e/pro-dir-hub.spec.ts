@@ -49,7 +49,7 @@ test('Pro hub: directory entries follow the claimed place, the module and the te
    await expectNoHorizontalOverflow(page);
    await featureShots(page,`pro-hub-directory-${language}`,info);
   }
-  // Desktop (lg+): the side menu's «Administrar mi negocio» opens the groups; the directory group lists its entries
+  // Desktop (lg+): the side menu's «Mi negocio» opens the groups; the directory group lists its entries
   // (owner 2026-12-12: the business groups are no longer in Mi panel's side menu).
   if((page.viewportSize()?.width??0)>=1024){
    await gotoOK(page,'/es/dashboard/pro?tab=pro_clients');

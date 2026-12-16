@@ -1,5 +1,5 @@
 /**
- * «Administrar mi negocio» sencillo (owner 2026-12-16; Jobber is the flow benchmark, never its visuals).
+ * «Mi negocio» sencillo (owner 2026-12-16; Jobber is the flow benchmark, never its visuals).
  * Browser-safe and import-free so `node --test scripts/pro/field-flow.test.mjs` loads it directly:
  *  - WhatsApp click-to-send templates (usted, professional) and the wa.me link for Costa Rican numbers;
  *  - the 6-month review-request throttle;

@@ -33,7 +33,7 @@ for(const locale of ['es','en'] as const)test(`Tools keep their title and locali
   await stabilizeLocalProRuntime(page.context(),baseURL!);
   for(const endpoint of ['/api/auth/session-mfa','/api/auth/registration-state'])expect((await page.request.get(endpoint)).status()).toBe(200);
   let pending=Promise.resolve(),accessRequests=0;await page.route('**/api/pro/access',async route=>{accessRequests++;await pending;await route.continue();});
-  const cases=locale==='en'?[['pro_tools','Run my business','Customers and sales'],['pro_inventory','Products and services','New product or service'],['pro_clients','Customers','New customer'],['pro_agenda','Appointments','New appointment'],['pro_expenses','Expenses','New expense']]:[['pro_tools','Administrar mi negocio','Clientes y ventas'],['pro_inventory','Productos y servicios','Nuevo producto o servicio'],['pro_clients','Clientes','Nuevo cliente'],['pro_agenda','Citas','Nueva cita'],['pro_expenses','Gastos','Nuevo gasto']];
+  const cases=locale==='en'?[['pro_tools','My business','Customers and sales'],['pro_inventory','Products and services','New product or service'],['pro_clients','Customers','New customer'],['pro_agenda','Appointments','New appointment'],['pro_expenses','Expenses','New expense']]:[['pro_tools','Mi negocio','Clientes y ventas'],['pro_inventory','Productos y servicios','Nuevo producto o servicio'],['pro_clients','Clientes','Nuevo cliente'],['pro_agenda','Citas','Nueva cita'],['pro_expenses','Gastos','Nuevo gasto']];
   for(const [tab,title,button] of cases){
    pending=new Promise<void>(resolve=>{release=resolve;});
    const before=accessRequests;

@@ -23,9 +23,9 @@ test("la cuenta profesional ve su panel aunque el enlace pida el de cliente", as
   }
 });
 
-// Mi panel es la lista de producción más UNA fila, «Administrar mi negocio» (decisión del dueño, 2026-12-12): ni
+// Mi panel es la lista de producción más UNA fila, «Mi negocio» (decisión del dueño, 2026-12-12): ni
 // «Citas» ni los grupos del negocio van en la lista; todo eso está en esa pantalla, y «←» vuelve paso a paso.
-test("Mi panel: la lista de producción y una sola fila «Administrar mi negocio»", async ({ page }, testInfo) => {
+test("Mi panel: la lista de producción y una sola fila «Mi negocio»", async ({ page }, testInfo) => {
   await loginAs(page, "e2e.pro@contratacr.test", process.env.E2E_TEST_PASSWORD ?? "");
   const telefono = isMobileProject(testInfo);
   // La fila depende de la respuesta de acceso a Pro (sin Pro, como en producción, nunca llega): se espera antes de leer.

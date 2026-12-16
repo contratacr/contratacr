@@ -1,5 +1,5 @@
 /**
- * Asistente flotante de Pro: qué ofrece el asistente según la sección de «Administrar mi negocio» en la que está la
+ * Asistente flotante de Pro: qué ofrece el asistente según la sección de «Mi negocio» en la que está la
  * persona. Lógica pura (sin React ni red) para poder probarla. Solo hay dos clases de ayuda, y ambas existen hoy:
  *  - `prompts`: frases que el asistente de Pro sabe convertir en cambios (crear cliente, anotar en un proyecto, crear una
  *    tarea). Nada se guarda hasta que la persona toca «Confirmar».
@@ -18,7 +18,7 @@ const NOTE:Pair=['Terminé el cielo raso donde Ana Solís, quedó pendiente la p
 const CALL:Pair=['Recordarme llamar a Pedro Mora mañana para confirmar el presupuesto','Remind me to call Pedro Mora tomorrow to confirm the budget'];
 
 const SPECS:Record<string,Spec>={
- home:{title:['Administrar mi negocio','Run my business'],explain:['Aquí están todas las herramientas de su negocio agrupadas. Dígame qué quiere hacer y le propongo los cambios o lo llevo a la pantalla correcta.','All your business tools are grouped here. Tell me what you want to do and I will propose the changes or take you to the right screen.'],
+ home:{title:['Mi negocio','My business'],explain:['Aquí están todas las herramientas de su negocio agrupadas. Dígame qué quiere hacer y le propongo los cambios o lo llevo a la pantalla correcta.','All your business tools are grouped here. Tell me what you want to do and I will propose the changes or take you to the right screen.'],
   actions:[[['Crear una cita','Create an appointment'],'pro_agenda',{nueva:'1'}],[['Crear una cotización','Create a quote'],'quotes',{nueva:'1'}],[['Crear un cliente','Create a customer'],'pro_clients',{nueva:'1'}]],prompts:[CLIENT,VISIT,NOTE,CHARGE]},
  agenda:{title:['Citas','Appointments'],explain:['En Citas ve y organiza sus visitas por día y mes, y revisa las solicitudes de cita de sus clientes.','Appointments shows your visits by day and month, and the appointment requests from your customers.'],
   actions:[[['Crear una cita','Create an appointment'],'pro_agenda',{nueva:'1'}]],prompts:[VISIT,CLIENT,CHARGE,NOTE]},
@@ -50,14 +50,14 @@ const SPECS:Record<string,Spec>={
   actions:[[['Abrir Avisos','Open Notifications'],'pro_notifications']],prompts:[CALL,VISIT,CLIENT]},
  statistics:{title:['Estadísticas','Statistics'],explain:['En Estadísticas ve cómo va su negocio: ventas, cobros y trabajos.','Statistics shows how your business is doing: sales, payments and jobs.'],
   actions:[[['Abrir Estadísticas','Open Statistics'],'statistics']],prompts:[['Anote una tarea: revisar las estadísticas del mes el viernes','Add a task: review this month\'s statistics on Friday'],CHARGE]},
- company:{title:['Mi negocio','My business'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y la ayuda.','Here you set up the public profile, contact form, website, branded documents and help.'],
+ company:{title:['Ajustes del negocio','Business settings'],explain:['Aquí configura el perfil público, el formulario de contacto, el sitio web, los documentos con su marca y la ayuda.','Here you set up the public profile, contact form, website, branded documents and help.'],
   actions:[[['Abrir el Centro de ayuda','Open the Help center'],'pro_company',{empresa:'ayuda'}]],prompts:[['Anote una tarea: completar el perfil público el lunes','Add a task: complete the public profile on Monday'],CALL]},
  editions:{title:['Edición de Pro','Pro edition'],explain:['Aquí ve qué incluye su edición de Pro y qué herramientas están activas.','Here you see what your Pro edition includes and which tools are active.'],
   actions:[[['Abrir Edición de Pro','Open Pro edition'],'pro_editions']],prompts:[CALL,VISIT]},
 };
 const TAB_KEY:Record<string,string>={pro_tools:'home',pro_agenda:'agenda',pro_clients:'clients',quotes:'quotes',pro_estimates:'quotes',pro_billing:'billing',pro_payments:'payments',pro_expenses:'expenses',pro_inventory:'catalog',pro_projects:'projects',pro_tasks:'tasks',pro_hours:'hours',pro_leads:'leads',pro_files:'files',pro_team:'team',pro_notifications:'notifications',statistics:'statistics',pro_company:'company',pro_editions:'editions'};
 
-/** The assistant's context for a Mi panel tab; an unknown tab gets the general one («Administrar mi negocio»). */
+/** The assistant's context for a Mi panel tab; an unknown tab gets the general one («Mi negocio»). */
 export function proAssistantContext(tab:string,en:boolean):AssistantSectionContext{
  const key=TAB_KEY[tab]??'home',spec=SPECS[key]!,i=en?1:0;
  return {key,title:spec.title[i],explain:spec.explain[i],actions:spec.actions.map(([label,go,params])=>({label:label[i],tab:go,...(params?{params}:{})})),prompts:spec.prompts.map(p=>p[i])};

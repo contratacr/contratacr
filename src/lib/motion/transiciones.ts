@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
  *
  * - Navegación de Next (Link): `TIPOS_NAVEGAR` viaja con el enlace (src/i18n/navigation.ts, PlaceLink) y
  *   TransicionDePagina hace que React arranque la transición al confirmar la nueva pantalla: fundido de ~200 ms.
- * - Cambio de pantalla hecho con estado (filas de Mi panel y de «Administrar mi negocio»): `conTransicion`.
+ * - Cambio de pantalla hecho con estado (filas de Mi panel y de «Mi negocio»): `conTransicion`.
  * - Carga completa (principal ↔ Pro, enlaces <a> simples): `@view-transition { navigation: auto }` en globals.css.
  *
  * Un elemento que «se transforma» en otro (la foto de una tarjeta en la portada del perfil, la fila en la cabecera de

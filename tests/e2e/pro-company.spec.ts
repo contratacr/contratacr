@@ -88,7 +88,7 @@ for(const language of ['es','en'] as const)test(`Company hub: vendor API, isolat
   await expect(page.locator('[data-company-vendors-empty]')).toContainText(tr('Todavía no tiene proveedores.','You have no suppliers yet.'));
   // The hub has no menu of its own: the Pro menu marks the view (desktop side menu).
   await expect(page.locator('[data-company-hub] nav')).toHaveCount(0);
-  // 2026-12-12: no business side nav inside Mi panel; the side menu marks «Administrar mi negocio».
+  // 2026-12-12: no business side nav inside Mi panel; the side menu marks «Mi negocio».
   if(desktop(page))await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toBeVisible();
   await expectNoHorizontalOverflow(page);await shot(page,info,'vendors-empty-'+language);
   let failNext=true;await page.route(url=>url.pathname===api,async route=>{if(failNext&&route.request().method()==='GET'){failNext=false;await route.fulfill({status:503,contentType:'application/json',body:'{"error":"x"}'});}else await route.fallback();});

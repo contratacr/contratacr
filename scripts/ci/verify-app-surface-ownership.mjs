@@ -265,7 +265,7 @@ const handlerRules = [
   [/^\/api\/pro\/project-details$/, "pro-phase2-qa-fixes.spec.ts"],
   [/^\/api\/pro\/project-invitation$/, "pro-round4a.spec.ts"],
   [/^\/api\/pro\/project-notes$/, "pro-project-notes-details.spec.ts"],
-  // «Administrar mi negocio» sencillo (2026-12-16): WhatsApp log, preferences, client timeline and job tracking.
+  // «Mi negocio» sencillo (2026-12-16): WhatsApp log, preferences, client timeline and job tracking.
   [/^\/api\/pro\/(?:field-flow|work-tracking)$/, "pro-client-history.spec.ts"],
   [/^\/api\/pro\/project-planning$/, "pro-project-planning.spec.ts"],
   [/^\/api\/pro\/project-quote-context$/, "pro-project-journey.spec.ts"],

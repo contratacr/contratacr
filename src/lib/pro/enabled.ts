@@ -23,7 +23,7 @@ export function isProOnlyPath(pathWithoutLocale:string):boolean{
  return PRO_ROUTE_PREFIXES.some(hit)||PRO_API_PREFIXES.some(hit);
 }
 
-// Access mode (owner 2026-12-14): who may use Pro («Administrar mi negocio» and every Pro-only path) when PRO_ENABLED is on.
+// Access mode (owner 2026-12-14): who may use Pro («Mi negocio» and every Pro-only path) when PRO_ENABLED is on.
 // Server variable PRO_ACCESS ('all' | 'admins', never NEXT_PUBLIC_): 'all' = every account Pro already lets in (today's test);
 // 'admins' = ONLY admin accounts (profiles.role='admin', not disabled, TOTP session); everyone else gets the same 404 as Pro
 // off. Unset: 'all' in local development, 'admins' in any production build (fail closed: production can never open Pro to

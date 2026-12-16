@@ -65,7 +65,7 @@ jobs:
       # Vehicle/property listings and the assistant directory tools: test Worker only (unchanged); production keeps them OFF.
       EFFECTIVE_LISTINGS_ENABLED: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') && 'true' || 'false' }}
       # Pro access mode (src/lib/pro/enabled.ts, owner 2026-12-14): 'all' keeps test open as today; production stays
-      # 'admins' (only verified admin accounts reach «Administrar mi negocio»). Repo variable TEST_PRO_ACCESS=admins tries
+      # 'admins' (only verified admin accounts reach «Mi negocio»). Repo variable TEST_PRO_ACCESS=admins tries
       # the production rule on test.
       EFFECTIVE_PRO_ACCESS: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (vars.TEST_PRO_ACCESS || 'all')) || 'admins' }}
       # Split Workers (docs/infra/pro-worker-split.md; production: docs/infra/prod-worker-split.md): main + Pro + aux.

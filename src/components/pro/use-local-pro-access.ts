@@ -5,7 +5,7 @@ type Scope={userId:string|undefined;attempt:number};
 type Result={scope:Scope;status:'checked';enabled:boolean}|{scope:Scope;status:'error'};
 const memoryKey=(userId:string)=>'ccr:pro-access:'+userId;
 function remember(userId:string|undefined,enabled:boolean){try{if(userId)localStorage.setItem(memoryKey(userId),enabled?'1':'0');}catch{}}
-/** The last answer for this account on this device: Mi panel draws its «Administrar mi negocio» row from it while the
+/** The last answer for this account on this device: Mi panel draws its «Mi negocio» row from it while the
  * probe runs, so the list does not change once it answers (owner 2026-12-12). Grants nothing: sections still wait. */
 export function rememberedProAccess(userId:string|undefined):boolean{try{return !!userId&&PRO_UI_GATED&&localStorage.getItem(memoryKey(userId))==='1';}catch{return false;}}
 /** Development-only access probe. Network failure is not an authorization denial. */

@@ -9,7 +9,7 @@ import {proMoney} from '@/lib/pro/money';
 import {DEFAULT_WHATSAPP_TEMPLATES,FLOW_LABELS,FLOW_STEPS,WHATSAPP_TEMPLATE_KEYS,WHATSAPP_TEMPLATE_LABELS,fillTemplate,firstName,nextReviewDate,whatsappLogLine,whatsappUrl,type FlowStep,type TemplateVars,type TimelineRow,type WhatsAppTemplateKey,type WhatsAppTemplates} from '@/lib/pro/field-flow';
 
 /**
- * «Administrar mi negocio» sencillo (owner 2026-12-16; Jobber as the flow benchmark): WhatsApp click-to-send with a
+ * «Mi negocio» sencillo (owner 2026-12-16; Jobber as the flow benchmark): WhatsApp click-to-send with a
  * log on the client's history, the flow indicator, «Pedir reseña» (once every 6 months), the client timeline, the
  * simple-mode switch and the job tracking link. Hooks added here are new (`data-flow-*`, `data-pro-whatsapp-*`,
  * `data-client-timeline`, `data-work-tracking*`, `data-open-orders`); existing hooks are untouched.

@@ -173,7 +173,7 @@ const RESOURCES_LINKS: { key: string; href: string }[] = [
   { key: "helpCenter", href: "/ayuda" },
   { key: "proTips",    href: "/mejorar-mi-perfil" },
   { key: "support",    href: "/soporte" },
-  // ContrataCR Pro lives in Explorar › Herramientas as «Administrar mi negocio» (owner 2026-12-11), not here.
+  // ContrataCR Pro lives in Explorar › Herramientas as «Mi negocio» (owner 2026-12-11), not here.
 ];
 
 const CURRENT_LOCATION_STORAGE_KEY = "contratacr_current_location_hint";
@@ -2042,7 +2042,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           {locale === "en" ? "Requests" : "Solicitudes"}
                         </Link>
                         {/* Herramientas: with Pro on, ONE row to /herramientas, like the phone menu (parity audit 2026-12-11); the page
-                            lists the free tools and «Administrar mi negocio». Production keeps the three free tools listed here. */}
+                            lists the free tools and «Mi negocio». Production keeps the three free tools listed here. */}
                         {PRO_UI_ENABLED ? (
                           <Link href="/herramientas" prefetch={false} onClick={() => setOpenMenu(null)} data-explore-herramientas className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
                             <span className={ROW_ICON_SM} aria-hidden="true"><Wrench /></span>

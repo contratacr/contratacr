@@ -79,10 +79,10 @@ export function proMenuGroups(en:boolean,placeHub?:ProPlaceHub|null):ProMenuGrou
  ];
 }
 
-/** The screen with every business group (Mi panel › Herramientas › «Administrar mi negocio»). Owner 2026-12-12: Pro is
+/** The screen with every business group (Mi panel › Herramientas › «Mi negocio»). Owner 2026-12-12: Pro is
  * part of Mi panel, so nothing is titled «Inicio de Pro» or «ContrataCR Pro». */
 export const PRO_MENU_HOME_ICON=House;
-export function proMenuHomeLabel(en:boolean){return en?'Run my business':'Administrar mi negocio';}
+export function proMenuHomeLabel(en:boolean){return en?'My business':'Mi negocio';}
 
 /** Title of a company view in the header (the menu entry's name), or null when the view has no entry. */
 export function proCompanyViewTitle(en:boolean,view:string|null):string|null{

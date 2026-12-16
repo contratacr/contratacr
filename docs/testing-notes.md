@@ -2486,3 +2486,11 @@ Seguimiento del trabajo (enlace público):
 - [ ] Logo con gorro navideño: igual que antes en cabecera, menú y pie; en la franja «Descargar la app» de teléfonos de menos de 390 px el símbolo vuelve a ser un poco más chico y el gorro lo acompaña.
 - [ ] Menú «Recursos» de computadora con «reducir movimiento»: abre sin animación.
 - [ ] Sombras: 22 sombras sueltas (menús, ventanas, tarjetas flotantes) pasan a las de la escala; deben verse casi iguales.
+
+## 2026-12-16 · «Administrar mi negocio» pasa a llamarse «Mi negocio»
+- [ ] Mi panel (teléfono y computadora, cuenta administradora con Pro): la fila dice «Mi negocio» y debajo, en gris, «Clientes, cotizaciones, trabajos y cobros»; ambos textos se ven completos, sin «…», también a 360 px.
+- [ ] En inglés la fila dice «My business» · «Clients, quotes, jobs and payments».
+- [ ] Herramientas › fila «Mi negocio» (sin subtítulo) abre la misma pantalla de grupos; su título y el asistente dicen «Mi negocio».
+- [ ] Dentro de «Mi negocio», el grupo antes llamado «Mi negocio» ahora se llama «Ajustes del negocio» (Negocio, Equipo, Proveedores, Archivos…), igual que en el menú rápido.
+- [ ] Botones «Volver a Mi negocio» (inventario de vehículos e inmuebles, lugar del directorio) y el aviso de edición «… en Mi negocio › Edición de Pro».
+- [ ] Producción: con Pro solo para administradores (PRO_ACCESS), una cuenta normal no ve la fila «Mi negocio» de Pro. Rutas, `data-*` y `tab=pro_tools` no cambiaron.
