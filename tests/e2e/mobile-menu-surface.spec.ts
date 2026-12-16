@@ -27,6 +27,8 @@ for (const native of [false, true]) {
     await expect(menu.getByRole('button',{name:'Buscar servicios',exact:true})).toHaveCount(0);
     const categories=menu.getByRole('navigation').first().getByRole('link').first();
     await expect(categories).toHaveText('Categorías');await expect(categories).toHaveAttribute('href','/servicios');
+    // C18 (2026-12-16): options and footer enter in a stagger; geometry is checked once it settles.
+    await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))));
     await menu.getByRole('button',{name:'Ayuda y soporte'}).click();
     const top=(await header.boundingBox())!.y;
     await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
@@ -86,6 +88,8 @@ for (const native of [false, true]) {
       await page.getByRole('button',{name:'Abrir menú',exact:true}).filter({visible:true}).click();
       const menu=page.getByRole('dialog',{name:'Menú',exact:true});
       const body=menu.locator('.ccr-menu-cuerpo');
+      await expect(menu).toBeVisible();
+      await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))));
       await body.evaluate(el=>{el.scrollTop=el.scrollHeight});
       const footer=menu.locator('[data-mobile-menu-footer]');
       const actions=footer.locator('[data-mobile-menu-account-actions]');

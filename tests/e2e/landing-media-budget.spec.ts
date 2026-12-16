@@ -108,6 +108,8 @@ test(`guide media preserves step across app switches (reduced motion: ${reduced}
       const pasos=['profesionales','proyectos','empleos','promociones'].map(clave=>({clave,titulo:clave,pestana:clave,texto:clave,cta:'Abrir',href:'/buscar',video:'/test-'+clave+'.mp4',poster:'/test-poster.png',alt:clave}));
       createRoot(document.getElementById('root')).render(<GuiaDeLaApp pasos={pasos}/>);` },
     bundle: true, write: false, platform: 'browser', format: 'iife', jsx: 'automatic',
+    // The guide imports its own CSS (B6 stepper, 2026-12-16); the harness only exercises media lifecycle.
+    loader: { '.css': 'empty' },
     define: { 'process.env.NODE_ENV': '"production"' },
     plugins: [{ name: 'navigation-boundary', setup(b) {
       b.onResolve({ filter: /^@\/i18n\/navigation$/ }, a => ({ path: a.path, namespace: 'navigation-stub' }));

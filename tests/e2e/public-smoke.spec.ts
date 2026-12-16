@@ -362,16 +362,19 @@ test.describe("@smoke public routes", () => {
       expect(respuesta.status(), `${ruta} debería responder ${esperado} (terminó en ${respuesta.url()})`).toBe(esperado);
     }
 
-    // La excepción, a propósito: una dirección suelta en la raíz es un enlace
-    // de perfil (/nombre-apellido → /profesionales/…) y la ficha que no existe
-    // responde 200 con noindex, no 404. La consulta no distingue «no existe»
-    // de «la base no contestó» y la página se guarda cinco minutos: un 404
-    // cacheado dejaría a un profesional real fuera de Google (19-sep-2026).
+    // Una dirección suelta en la raíz es un enlace de perfil (/nombre-apellido).
+    // Desde el 16-dic-2026 la ficha que no existe responde 404 de verdad con la
+    // página «Página no encontrada»: una lectura fallida de la base ahora LANZA
+    // y nunca se confunde con «no existe», así que un perfil real no queda en 404.
     const raiz = await page.request.get("/pagina-que-no-existe-jamas", { headers: { "accept-language": "es-CR,es;q=0.9" } });
-    expect(raiz.status(), "una ruta suelta en la raíz termina en la ficha").toBe(200);
-    // La ficha se sirve en la misma dirección corta (sin salto, 4-oct-2026).
+    expect(raiz.status(), "una ficha inexistente por el enlace corto responde 404").toBe(404);
+    // Se sirve en la misma dirección corta (sin salto, 4-oct-2026).
     expect(raiz.url()).toContain("/pagina-que-no-existe-jamas");
-    expect(await raiz.text(), "la ficha inexistente debe pedir no indexarse").toMatch(/name="robots" content="noindex/);
+    const html = await raiz.text();
+    expect(html, "la ficha inexistente debe pedir no indexarse").toMatch(/name="robots" content="noindex/);
+    expect(html).toContain("Página no encontrada");
+    expect(html).toContain("Volver al inicio");
+    expect(html).toContain("Buscar servicios");
   });
 
   // EL BUSCADOR NUNCA SE QUEDA EN BLANCO.

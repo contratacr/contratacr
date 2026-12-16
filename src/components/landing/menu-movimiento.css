@@ -7,7 +7,9 @@
 @keyframes ccr-menu-opcion {
   from { opacity: 0; transform: translateY(8px); }
 }
-.ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
+/* `> nav`: solo la lista de opciones. Con `nav > *` a secas también caían los íconos de redes del pie (otro <nav>),
+   que subían por su cuenta y quedaban desalineados de «English» mientras entraban. */
+.ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo > nav > *,
 .ccr-menu-completo[data-menu-cortina][data-menu-escalon].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
   animation: ccr-menu-opcion 260ms var(--ease-ccr) backwards;
   animation-delay: calc(340ms + min(var(--ccr-menu-i, 6), 6) * 30ms);
