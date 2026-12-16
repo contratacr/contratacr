@@ -70,7 +70,16 @@ export function TransicionDePagina() {
     window.addEventListener("pageshow", alMostrar);
     window.addEventListener("unhandledrejection", alRechazo);
     window.addEventListener("error", alError, true);
+    // Navegación entre documentos (@view-transition): si el destino no la acepta (una impresión, una descarga), el
+    // navegador la salta y rechaza las promesas de la transición de esta página; se atienden aquí.
+    const alSalir = (e: Event) => {
+      const vt = (e as Event & { viewTransition?: { ready?: Promise<unknown>; finished?: Promise<unknown>; updateCallbackDone?: Promise<unknown> } | null }).viewTransition;
+      if (!vt) return;
+      for (const p of [vt.ready, vt.finished, vt.updateCallbackDone]) p?.catch(() => {});
+    };
+    window.addEventListener("pageswap", alSalir);
     return () => {
+      window.removeEventListener("pageswap", alSalir);
       document.removeEventListener("click", alTocar, { capture: true });
       window.removeEventListener("pageshow", alMostrar);
       window.removeEventListener("unhandledrejection", alRechazo);
