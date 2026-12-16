@@ -104,12 +104,9 @@ export function NieveNavidena() {
       };
       raf = requestAnimationFrame(cuadro);
     };
-    const esperar = () => {
-      const idle = (window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-      if (idle) idle(arrancar, { timeout: 2500 }); else window.setTimeout(arrancar, 1200);
-    };
-    if (document.readyState === "complete") esperar(); else window.addEventListener("load", esperar, { once: true });
-    return () => { cancelado = true; cancelAnimationFrame(raf); window.removeEventListener("load", esperar); };
+    // Arranca en cuanto se pinta el primer cuadro (dos frames): no espera a que cargue toda la página, y los copos ya están repartidos por la pantalla.
+    raf = requestAnimationFrame(() => { raf = requestAnimationFrame(arrancar); });
+    return () => { cancelado = true; cancelAnimationFrame(raf); };
   }, []);
   return <canvas ref={lienzo} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[60] h-full w-full" />;
 }
