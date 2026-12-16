@@ -21,6 +21,7 @@ const reviewed = new Map([
   ["src/components/auth/otp-verification.tsx", { count: 2, reason: "short-lived OTP auto-resend cooldown; auth state stays in Supabase" }],
   ["src/components/dashboard/direct-chat-inbox.tsx", { count: 6, reason: "unsent composer drafts kept per conversation as a device convenience; sent messages live in Supabase" }],
   ["src/components/dashboard/pro/profile-completion.tsx", { count: 5, reason: "dismissed, skipped and ignored checklist presentation state; completion truth remains in Supabase" }],
+  ["src/components/landing/nieve-navidena.tsx", { count: 2, reason: "sessionStorage: one presentation flag so the seasonal snow (Dec 1 - Jan 6) plays only once per session; no identity or account data" }],
   ["src/components/landing/landing-navbar.tsx", { count: 5, reason: "coarse current-location search cache and a per-user cache of the account capability (does it offer services?) so the navbar paints without shifting; Supabase re-checks it on every load. El idioma NO usa almacenamiento del navegador: vive en la cookie NEXT_LOCALE, que el servidor necesita leer para redirigir" }],
   ["src/components/search/search-filters.tsx", { count: 2, reason: "sessionStorage: una marca por sesión de que ya se intentó ordenar por cercanía con el permiso de ubicación ya concedido (o de que la persona lo apagó); sin coordenadas, búsquedas ni datos de la cuenta" }],
   ["src/components/marketplace/marketplace-controls.tsx", { count: 2, reason: "device-local marketplace recent-search history" }],
