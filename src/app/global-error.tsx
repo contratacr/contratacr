@@ -3,6 +3,22 @@
 import { useEffect, useState } from "react";
 import { HomeRecoveryLink } from "@/components/error/home-recovery-link";
 import { getRuntimeErrorKind } from "@/lib/errors/runtime-error-kind";
+import { reportClientError } from "@/lib/report-client-error";
+
+// Publishing a new version while a page is loading (seen twice on test, 2026-12-16, each within a minute of a deploy
+// cutover): the open page asks the new Worker for pieces of the old build and the root layout throws ~1 s after load,
+// so the whole page, header included, was replaced by this screen. The first time per page and session we reload
+// at once (the new HTML and its files match again) and paint nothing meanwhile; only if it fails again is this
+// screen shown. sessionStorage stops a reload loop.
+function recargarUnaVez(): boolean {
+  if (typeof window === "undefined") return false;
+  const marca = `ccr:recarga-global:${window.location.pathname}`;
+  try {
+    if (window.sessionStorage.getItem(marca) === "1") return false;
+    window.sessionStorage.setItem(marca, "1");
+  } catch { return false; }
+  return true;
+}
 
 // Root-level boundary (catches errors in the root layout itself). Must render
 // its own <html>/<body> and can't rely on the app stylesheet having loaded —
@@ -17,6 +33,8 @@ export default function GlobalError({
   unstable_retry?: () => void;
 }) {
   const [offline] = useState(() => typeof navigator !== "undefined" && navigator.onLine === false);
+  // Decided once, on the first render: reload now (offline excluded, a reload would not help there).
+  const [recargando] = useState(() => !offline && recargarUnaVez());
   const retry = unstable_retry ?? reset ?? (() => window.location.reload());
   const kind = getRuntimeErrorKind(error, offline);
   const title =
@@ -34,7 +52,11 @@ export default function GlobalError({
 
   useEffect(() => {
     console.error("[global error boundary]", error);
-  }, [error]);
+    reportClientError("boundary", error);
+    if (recargando) window.location.reload();
+  }, [error, recargando]);
+
+  if (recargando) return <html lang="es"><body style={{ margin: 0, background: "#ffffff" }} /></html>;
 
   return (
     <html lang="es">

@@ -109,6 +109,9 @@ test('root error home recovery works even when the app stylesheet failed', async
   });
   await page.route('**/qa-root-recovery', route => route.fulfill({ contentType: 'text/html', body: '<html><head></head><body></body></html>' }));
   await page.goto('/qa-root-recovery');
+  // 2026-12-16: the first root error per page and session reloads at once (deploy skew); it shows a blank body and
+  // reloads. The recovery screen is what remains when the error comes back, so the reload is marked as already done.
+  await page.evaluate(() => sessionStorage.setItem('ccr:recarga-global:/qa-root-recovery', '1'));
   await page.addScriptTag({ content: result.outputFiles[0].text });
   const home = page.locator('[data-home-recovery-link]');
   await expect(home).toBeVisible();
