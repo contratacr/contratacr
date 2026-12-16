@@ -791,9 +791,10 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       {/* Directory on (owner 2026-12-09, «demasiado texto»): no box; a soft bottom shade keeps the headline and search readable. */}
       {conSlides && <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 z-[1] h-[62%] bg-gradient-to-t from-black/75 via-black/35 to-transparent" />}
       {/* With slides, the area around the panel lets taps through to the slide's link underneath. */}
-      {/* The search bar sits exactly in the vertical centre of the photo you see: the fixed header (64 px) covers the top
-          of the hero, so the top padding adds those 64 px to the same space as the bottom (owner 2026-12-16). */}
-      <div className={cn("relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center px-5 pb-6 pt-[calc(4rem+1.5rem)] sm:px-6 lg:max-w-none lg:px-[10%]", conSlides && "pointer-events-none")}>
+      {/* The search bar sits exactly in the vertical centre of the photo you see: on phones and tablets the fixed header
+          (64 px) covers the top of the hero, so the top padding adds those 64 px to the same space as the bottom; on
+          computers the page has its own 64 px spacer under the header, so the padding is even (owner 2026-12-16). */}
+      <div className={cn("relative z-10 mx-auto flex w-full max-w-7xl flex-col justify-center px-5 pb-6 pt-[calc(4rem+1.5rem)] sm:px-6 lg:max-w-none lg:pt-6 lg:px-[10%]", conSlides && "pointer-events-none")}>
       {/* The clock of the slides (invisible); the changing word lives in the search field, the photo carries no text. */}
       {conSlides && <HeroSlideTimer rotation={rotacion} />}
       {/* El título y el buscador en un panel translúcido, centrado sobre la foto. */}
