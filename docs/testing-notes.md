@@ -2662,6 +2662,7 @@ Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo q
 - [ ] Pantalla de «listo» (después de crear un proyecto o un tiquete): el ícono va en cielo con el trazo azul marino (antes celeste).
 - [ ] Estados vacíos, diálogos y error 404: siguen en hielo, sin cambios visibles.
 - [ ] En ninguna caja el ícono pierde contraste: trazo azul marino en ambos tonos.
+- [ ] Mi panel → Herramientas con una cuenta sin Pro (cliente.manual o profesional.manual en test, donde Pro es solo para administradores): cada fila vuelve a tener su ícono mejorado (Cotizaciones cielo, Crear currículum hielo, Crear carta cielo), los mismos que en `/herramientas`.
 
 ### Asistente único: registro de herramientas y enrutamiento (2026-12-16)
 - Nuevo `src/lib/asistente/` (esqueleto, todavía no lo usa ninguna pantalla): registro compartido de herramientas con permiso por herramienta (público / con sesión / profesional / administrador de Pro) y «Confirmar» obligatorio antes de guardar. Plan y evaluación en `docs/asistente/plan.md`. Prueba: `node --test scripts/asistente/registry.test.mjs`.
