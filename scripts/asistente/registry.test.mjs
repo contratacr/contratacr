@@ -59,6 +59,9 @@ test('routing: rules pick the group; search uses the fast model, actions the act
  assert.equal(classifyIntent('¿quién arregla aires para un cliente en Liberia?',{user:admin}),'buscar','explicit search wins for admins');
  assert.equal(classifyIntent('quiero pedir cotizaciones para techar un rancho',{user:admin}),'crear','asking quotes for oneself = client');
  assert.equal(classifyIntent('mándele un mensaje a Luis que ya voy',{user:admin}),'negocio');
+ // Mi negocio (solo admin_pro): bitácora, tareas, proyecto nuevo y estados de seguimiento.
+ for(const q of ['anote en el proyecto de Juan que ya se pintó el cuarto','agregue una tarea: comprar tubos para lo de Ana','proyecto nuevo para María Rojas: remodelar el baño','el trabajo de Luis ya está listo','lo de Ana está en proceso','ya terminé lo de Pedro','el portón de Carmen quedó entregado'])
+  {assert.equal(classifyIntent(q,{user:admin}),'negocio',q);assert.notEqual(classifyIntent(q,{user:pro}),'negocio',q);assert.notEqual(classifyIntent(q,{user:visitor}),'negocio',q);}
  // Ver tableros es buscar; publicar en ellos es crear.
  for(const q of ['hay vacantes de cocinero en Heredia','¿Hay vacantes de chofer?','busco solicitudes de pintura en Cartago','ver promociones','promociones de restaurantes en San José','¿qué empleos hay en Alajuela?','solicitudes de plomería en Heredia','donde veo ofertas de trabajo'])
   assert.equal(classifyIntent(q,{user:visitor}),'buscar',q);

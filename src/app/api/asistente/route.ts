@@ -23,7 +23,7 @@ import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
 // Registros: solo conteos (grupo, herramienta, tokens); nunca el texto, teléfonos ni correos.
 
 const headers={'Cache-Control':'no-store, private'};
-const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20;
+const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20,CONFIRMAR_POR_DIA_CUENTA=150;
 /** Tope global diario de llamadas reales al modelo (como el de Pro); ASISTENTE_TOPE_DIARIO=0 apaga el modelo. */
 const TOPE_DIARIO_DEFECTO=2000;
 /** Presupuesto de tokens por petición: salida máxima del modelo (la entrada se limita en presupuestoDeTexto; los tiempos y
@@ -108,12 +108,18 @@ export async function POST(req:Request){
 
   if(raw.action==='confirm'){
    if(!mismoOrigen(req))return falla(403,'Origen no autorizado.');
-   const limited=user
-    ?await enforceRateLimitKey('asistente-confirmar:'+user.id,CONFIRMAR_POR_MINUTO,60000)
-    :await enforceRateLimit(req,'asistente-confirmar',CONFIRMAR_POR_MINUTO,60000);
+   // Los mismos límites que proponer: por minuto (cuenta o IP) y por día por cuenta. Confirmar no llama al modelo
+   // (apply() solo guarda), así que no gasta del tope diario de llamadas al modelo.
+   const limited=await enforceRateLimit(req,'asistente-confirmar',CONFIRMAR_POR_MINUTO,60000)
+    ??(user?await enforceRateLimitKey('asistente-confirmar:'+user.id,CONFIRMAR_POR_MINUTO,60000)??await enforceRateLimitKey('asistente-confirmar-dia:'+user.id,CONFIRMAR_POR_DIA_CUENTA,86400000):null);
    if(limited)return limited;
    const card=raw.card as {tool?:unknown;input?:unknown}|undefined;
    if(!card||typeof card.tool!=='string'||!card.input||typeof card.input!=='object')return falla(400,'Revise los datos antes de confirmar.');
+   // Mi negocio: la autorización de IA de Integraciones se revisa también al confirmar (pudo retirarla entre medio).
+   if(getTool(card.tool)?.group==='negocio'&&user?.isAdminPro){
+    const sinPermiso=await permisoDeIaPro(user.id,locale);
+    if(sinPermiso)return Response.json({ok:false,error:sinPermiso.kind==='answer'?sinPermiso.text:'',href:sinPermiso.kind==='answer'?sinPermiso.href:null,ctaLabel:sinPermiso.kind==='answer'?sinPermiso.ctaLabel:null},{status:403,headers});
+   }
    const result=await applyConfirmed({tool:card.tool,input:card.input as Record<string,unknown>},ctx);
    console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user}));
    return Response.json(result,{status:result.ok?200:400,headers});

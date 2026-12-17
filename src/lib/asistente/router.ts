@@ -38,12 +38,15 @@ const BUSCAR=/^\W*(busco|buscamos|ocupo (un|una|alguien)|quien(es)? (arregla|rep
 const TABLERO=/\b(vacantes?|empleos?|trabajos?|plazas?|solicitudes|promociones|promos|descuentos|ofertas)\b/;
 const VER_TABLERO=/^\W*(hay|habra|busco|buscar|buscando|ver|veo|mostrar|muestreme|ensene(me)?|quiero ver|donde (veo|hay|estan)|que (vacantes|empleos|trabajos|solicitudes|promociones|ofertas)|cuales|lista de|alguna|algun|tienen|vacantes|empleos|trabajos|solicitudes|promociones|ofertas)\b/;
 const CREAR_TABLERO=/\b(publicar?|publique|publico|crear|cree|hacer|haga|montar|monte|poner|ponga|subir|suba|mis? (vacante|oferta|solicitud|promocion)|me coticen|propuestas)\b/;
+/** Mi negocio, solo admin_pro: bitácora («anote…»), tareas, proyecto nuevo y estados de seguimiento («listo», «en proceso»,
+ *  «entregado», «ya terminé»). Sin esto anotar_en_proyecto, crear_tarea, crear_proyecto y actualizar_trabajo no se alcanzaban. */
+const NEGOCIO_REGISTRO=/\b(anote(me)?|anotar|apunte|tarea|tareas|pendiente de|proyecto nuevo|nuevo proyecto|(cree|crear|abra|abrir) (un )?(proyecto|trabajo)|listo|lista|en proceso|entregad[oa]|entregue|ya termine|ya terminamos|termine|terminad[oa])\b/;
 export function classifyIntent(text:string,ctx:Pick<ToolContext,'user'>):ToolGroup{
  const t=fold(text);
  if(TABLERO.test(t)&&VER_TABLERO.test(t)&&!CREAR_TABLERO.test(t))return 'buscar';
  if(BUSCAR.test(t)&&!CREAR.test(t))return 'buscar';
  if(CLIENTE_PIDE.test(t))return 'crear';
- if(ctx.user?.isAdminPro&&NEGOCIO.test(t))return 'negocio';
+ if(ctx.user?.isAdminPro&&(NEGOCIO.test(t)||NEGOCIO_REGISTRO.test(t)))return 'negocio';
  if(CREAR.test(t))return 'crear';
  return 'buscar';
 }

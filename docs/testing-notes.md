@@ -2738,3 +2738,7 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - [ ] Fichas con foto nueva: Matemáticas, Jardinería, Paisajismo, Clases de manejo, Cambio de llantas, Videografía, DJ y sonido, Soldadura, Tecnología, Reparación de computadoras, Hojalatería, Uñas, Depilación, Limpieza de oficinas, Mudanzas, Fletes, Idiomas, Desarrollo web, Diseño de apps, Guardas de seguridad, Alarmas, Aire acondicionado, y las secciones Tiendas, Transporte, Trámites, Atracciones, Mercados y carnicerías, Bancos, Pulperías y Lavacar. El nombre blanco se lee sobre cada foto.
 - [ ] Misma foto en todo el app: Seguridad, CCTV y Cámaras de seguridad comparten foto; Tecnología y Reparación de computadoras también; Cafeterías usa la misma foto en la portada y en sus fichas.
 - [ ] En Red la portada pide `/hero/slides/<clave>-c2-…` y ningún archivo `-c1-`.
+
+## 2026-12-17 · Asistente: frases de Mi negocio y límites al confirmar
+- [ ] Como administrador con Pro: «anote en el proyecto de Juan…», «agregue una tarea…», «proyecto nuevo para…», «el trabajo de Luis ya está listo / en proceso / entregado», «ya terminé lo de Pedro» van a Mi negocio. Sin ser administrador no.
+- [ ] «Confirmar» en Mi negocio sin la autorización de IA de Integraciones responde el aviso con «Abrir Integraciones». Confirmar tiene límite por minuto (IP y cuenta) y 150 por día por cuenta.
