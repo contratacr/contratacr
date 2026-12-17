@@ -28,8 +28,8 @@ const U = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=
 /** Business sections and their fixed variants ("section:variant"). photo = Unsplash id (null = icon only). */
 const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }> = {
   restaurantes: { photo: "1621343607959-5d11ff0f1e39", icon: Utensils },
-  cafes: { photo: "1495474472287-4d71bcdd2085", icon: Coffee },
-  "cafes:cafeterias": { photo: "1495474472287-4d71bcdd2085", icon: Croissant }, // 2026-12-11: not the same cup as «Cafés y bares» right above it
+  cafes: { photo: "1516197370049-569c4eaba1d6", icon: Coffee },
+  "cafes:cafeterias": { photo: "1516197370049-569c4eaba1d6", icon: Croissant }, // 2026-12-11: not the same cup as «Cafés y bares» right above it
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: IceCream },
   // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
@@ -46,12 +46,12 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "restaurantes:sandwiches": { photo: null, icon: Sandwich },
   "restaurantes:asiatica": { photo: null, icon: CookingPot },
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
-  pulperias: { photo: "1604719312566-8912e9227c6a", icon: Store },
+  pulperias: { photo: "1698466632388-77a7495b89b5", icon: Store },
   ferreterias: { photo: "1581783898377-1c85bf937427", icon: Hammer },
-  farmacias: { photo: "1788487638290-b93e4e9333a0", icon: Pill },
+  farmacias: { photo: "1648599980211-f8d72aef85ab", icon: Pill },
   gasolineras: { photo: "1678903434882-d8bc7782b953", icon: Fuel },
   talleres: { photo: "1771340012319-0b4fca008b54", icon: Wrench }, // = service Mecánica (production)
-  bancos: { photo: "1601597111158-2fceff292cdc", icon: Landmark },
+  bancos: { photo: "1758691737278-3af15b37af48", icon: Landmark },
   hospedaje: { photo: "1566073771259-6a8506099945", icon: BedDouble },
   "hospedaje:hoteles": { photo: "1566073771259-6a8506099945", icon: Hotel },
   "hospedaje:por-dias": { photo: null, icon: House },
@@ -63,9 +63,9 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   veterinarias: { photo: "1700665537604-412e89a285c3", icon: PawPrint },
   belleza: { photo: "1560066984-138dadb4c035", icon: Scissors }, // = service group Belleza (2026-12-09: scissors, a star did not say «beauty» on a map pin)
   parqueos: { photo: "1506521781263-d8422e82f27a", icon: SquareParking },
-  lavacar: { photo: "1754296577179-0e14f78a1262", icon: Droplets },
-  atracciones: { photo: "1432405972618-c60b0225b8f9", icon: Mountain },
-  tiendas: { photo: "1528698827591-e19ccd7bc23d", icon: ShoppingBag },
+  lavacar: { photo: "1704796141009-5ed5cc8ca5f3", icon: Droplets },
+  atracciones: { photo: "1705351978871-2b3316c25e6d", icon: Mountain },
+  tiendas: { photo: "1441984904996-e0b6ba687e04", icon: ShoppingBag },
   // Store categories (?kind=, existing attributes.kind values). Icon only.
   "tiendas:moda": { photo: null, icon: Shirt }, // same label as the service group «Moda» → its icon
   "tiendas:tecnologia": { photo: null, icon: Smartphone },
@@ -76,10 +76,10 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "tiendas:floristerias": { photo: null, icon: Flower },
   "tiendas:departamentos": { photo: null, icon: ShoppingBasket },
   "centros-comerciales": { photo: "1567958451986-2de427a4a0be", icon: Building2 },
-  "mercados-y-carnicerias": { photo: "1488459716781-31db52582fe9", icon: Beef },
-  tramites: { photo: "1555848962-6e79363ec58f", icon: FileText },
+  "mercados-y-carnicerias": { photo: "1757609907613-57c5ad21f12a", icon: Beef },
+  tramites: { photo: "1758518730162-09a142505bfd", icon: FileText },
   educacion: { photo: "1503676260728-1c00da094a0b", icon: BookOpen }, // = service group Educación (production icon, Tutorías photo)
-  transporte: { photo: "1544620347-c4fd4a3d5957", icon: Bus },
+  transporte: { photo: "1557223562-6c77ef16210f", icon: Bus },
 };
 
 /** Ids that have a visual (sections and "section:variant"). */

@@ -19,13 +19,13 @@ const U = (id: string) => `https://images.unsplash.com/photo-${id}?w=1100&auto=f
 
 const CATEGORY_IMAGE: Record<string, string> = {
   electromecanica: U("1649038780045-235e4b6e40b4"), // técnico trabajando un motor eléctrico (1-oct-2026)
-  soldadura: U("1504328345606-18bbc8c9d7d1"),   // soldador con careta (1-oct-2026)
-  aire_acondicionado: U("1759772238012-9d5ad59ae637"), // equipo split en la pared (1-oct-2026)
+  soldadura: U("1608126841548-dfad1d420a0f"),  // foto clara 2 (16-dic-2026): Syd Mills (Unsplash)
+  aire_acondicionado: U("1792799881226-e841c0f9c125"),  // foto clara 2 (16-dic-2026): Joel Muniz (Unsplash)
   reparacion_electrodomesticos: U("1674471361352-a1977cf3f18e"), // técnico reparando un electrodoméstico (1-oct-2026)
   // ── Hogar y construcción ──
   plomeria: U("1749532125405-70950966b0e5"),  // foto clara 16-dic-2026: bhagya laxmi (Unsplash)
-  electricidad: U("1621905251189-08b45d6a269e"),        // v
-  construccion: U("1664662568348-24b1482b6354"),  // foto clara 16-dic-2026: Thatselby (Unsplash)
+  electricidad: U("1615774925655-a0e97fc85c14"),  // foto clara 2 (16-dic-2026): colsan ltda (Unsplash)
+  construccion: U("1788702306115-6e4bd698471d"),  // foto clara 2 (16-dic-2026): Ismail Nv (Unsplash)
   pintura: U("1562259949-e8e7689d7828"),                // v
   carpinteria: U("1626081063434-79a2169791b1"),  // foto clara 16-dic-2026: Ryno Marais (Unsplash)
   pisos: U("1586023492125-27b2c045efd7"),               // v (explore-tabs)
@@ -33,21 +33,21 @@ const CATEGORY_IMAGE: Record<string, string> = {
   techos: U("1632759145351-1d592919f522"),
   remodelacion: U("1781876633309-cbc3edd4c4e1"),  // foto clara 16-dic-2026: Mugabi Owen (Unsplash)
   // ── Jardín y exterior ──
-  jardineria: U("1416879595882-3373a0480b5b"),          // v
+  jardineria: U("1728706613021-e447801e1ea6"),  // foto clara 2 (16-dic-2026): Amie Roussel (Unsplash)
   poda_arboles: U("1611843467160-25afb8df1074"),
-  paisajismo: U("1558904541-efa843a96f01"),
+  paisajismo: U("1734303023491-db8037a21f09"),  // foto clara 2 (16-dic-2026): Michael Smith (Unsplash)
   limpieza_piscinas: U("1576013551627-0cc20b96c2a7"),
   // ── Limpieza ──
   limpieza: U("1758272422155-d898efd14f81"),  // foto clara 16-dic-2026: Vitaly Gariev (Unsplash)
-  limpieza_oficinas: U("1497366216548-37526070297c"),
+  limpieza_oficinas: U("1781637590564-01c65dbf2039"),  // foto clara 2 (16-dic-2026): web seo (Unsplash)
   // ── Tecnología (verified tech photo reused for related ids) ──
-  tecnologia: U("1518770660439-4636190af475"),          // v
-  desarrollo_web: U("1547658719-da2b51169166"),
-  reparacion_computadoras: U("1518770660439-4636190af475"),  // v
+  tecnologia: U("1709102884400-b50ca1a12bc3"),  // foto clara 2 (16-dic-2026): Albert Vinas (Unsplash)
+  desarrollo_web: U("1618477388954-7852f32655ec"),  // foto clara 2 (16-dic-2026): Nubelson Fernandes (Unsplash)
+  reparacion_computadoras: U("1709102884400-b50ca1a12bc3"),  // foto clara 2 (16-dic-2026): Albert Vinas (Unsplash)
   soporte_tecnico: U("1658240527554-9cf987b4de49"),  // foto clara 16-dic-2026: Revendo (Unsplash)
-  redes_internet: U("1729549223893-b340db51e577"),  // foto clara 16-dic-2026: Gavin Allanwood (Unsplash)
+  redes_internet: U("1594915440248-1e419eba6611"),  // foto clara 2 (16-dic-2026): Kirill Sh (Unsplash)
   diseno_grafico: U("1605719125065-3dd9e3f79057"),  // foto clara 16-dic-2026: Helena Lopes (Unsplash)
-  diseno_apps: U("1512941937669-90a1b58e7e9c"),
+  diseno_apps: U("1551650975-87deedd944c3"),  // foto clara 2 (16-dic-2026): Balázs Kétyi (Unsplash)
   // ── Servicios empresariales ──
   contabilidad: U("1554224155-6726b3ff858f"),
   legal: U("1589829545856-d10d557cf95f"),
@@ -74,39 +74,39 @@ const CATEGORY_IMAGE: Record<string, string> = {
   // ── Belleza y estética (verified belleza photo reused) ──
   peluqueria: U("1560066984-138dadb4c035"),             // v
   maquillaje: U("1487412947147-5cebf100ffc2"),
-  unhas: U("1604654894610-df63bc536371"),
+  unhas: U("1753285310651-6974a839c992"),  // foto clara 2 (16-dic-2026): Ondrej Supitar (Unsplash)
   estetica_facial: U("1570172619644-dfd03ed5d881"),
-  depilacion: U("1626954079979-ec4f7b05e032"),
+  depilacion: U("1785861775561-c6db7da314a0"),  // foto clara 2 (16-dic-2026): Sum Sum (Unsplash)
   // ── Educación y clases ──
   tutorias: U("1503676260728-1c00da094a0b"),
-  idiomas: U("1546410531-bb4caa6b424d"),
+  idiomas: U("1758270704226-db897b180243"),  // foto clara 2 (16-dic-2026): Vitaly Gariev (Unsplash)
   musica: U("1758524944402-1903b38f848f"),  // foto clara 16-dic-2026: Vitaly Gariev (Unsplash)
-  matematicas: U("1635070041078-e363dbe005cb"),
+  matematicas: U("1758525861614-4d3cb34751d8"),  // foto clara 2 (16-dic-2026): Vitaly Gariev (Unsplash)
   clases_cocina: U("1556910103-1c02745aae4d"),
-  clases_manejo: U("1449965408869-eaa3f722e40d"),
+  clases_manejo: U("1773063449875-332dff62b6e3"),  // foto clara 2 (16-dic-2026): Holiday Extras (Unsplash)
   // ── Mudanzas y transporte (verified) ──
-  mudanzas: U("1600518464441-9154a4dea21b"),            // v
-  fletes: U("1601584115197-04ecc0da31d7"),
+  mudanzas: U("1714647211902-bb711d643a17"),  // foto clara 2 (16-dic-2026): Vitaly Gariev (Unsplash)
+  fletes: U("1695222833131-54ee679ae8e5"),  // foto clara 2 (16-dic-2026): Artem Balashevsky (Unsplash)
   mensajeria: U("1586528116311-ad8dd3c8310d"),
   // ── Eventos ──
   fotografia_eventos: U("1629756048377-09540f52caa1"),
-  videografia: U("1492684223066-81342ee5ff30"),
-  dj_sonido: U("1547210841-2ceb0c5f0679"),              // Unsplash: Krys Amon
+  videografia: U("1529258132933-bc07a7487d1d"),  // foto clara 2 (16-dic-2026): Kyle Loftus (Unsplash)
+  dj_sonido: U("1612443016610-00c5fa0ec439"),  // foto clara 2 (16-dic-2026): Arthur Edelmans (Unsplash)
   chef: U("1556911073-52527ac43761"),  // foto clara 16-dic-2026: Jason Briscoe (Unsplash)
   catering: U("1555244162-803834f70033"),
   decoracion: U("1633330977020-2bdfb8530cc2"),
   bartending: U("1681412330003-2ce8e52f4aa8"),  // foto clara 16-dic-2026: OurWhisky Foundation (Unsplash)
   // ── Seguridad (verified) ──
-  seguridad: U("1557597774-9d273605dfa9"),              // v
-  cctv: U("1557597774-9d273605dfa9"),              // v
-  camaras_seguridad: U("1557597774-9d273605dfa9"),              // v
-  guardas_seguridad: U("1551836022-d5d88e9218df"),
-  alarmas: U("1697382608786-bcf4c113b86e"),            // teclado de alarma (antes repetía la de cerrajería)
+  seguridad: U("1712095314547-31ab72fdc1b9"),  // foto clara 2 (16-dic-2026): Jasper Garratt (Unsplash)
+  cctv: U("1712095314547-31ab72fdc1b9"),  // foto clara 2 (16-dic-2026): Jasper Garratt (Unsplash)
+  camaras_seguridad: U("1712095314547-31ab72fdc1b9"),  // foto clara 2 (16-dic-2026): Jasper Garratt (Unsplash)
+  guardas_seguridad: U("1772743227731-e16af7c8d85a"),  // foto clara 2 (16-dic-2026): Etienne Girardet (Unsplash)
+  alarmas: U("1621886943381-cb97cc18b17a"),  // foto clara 2 (16-dic-2026): Mary Oakey (Unsplash)
   // ── Vehículos y movilidad (verified mecánica photo reused) ──
   mecanica: U("1771340012319-0b4fca008b54"),  // foto clara 16-dic-2026: Dextar Studio (Unsplash)
-  hojalateria: U("1599256621730-535171e28e50"),
+  hojalateria: U("1767681092416-bccf9410bda4"),  // foto clara 2 (16-dic-2026): Winston Chen (Unsplash)
   electricidad_automotriz: U("1771340012319-0b4fca008b54"),  // foto clara 16-dic-2026: Dextar Studio (Unsplash)
-  cambio_llantas: U("1486262715619-67b85e0b08d3"),
+  cambio_llantas: U("1599082267768-4815b2ea6bd2"),  // foto clara 2 (16-dic-2026): Enis Yavuz (Unsplash)
 };
 
 // CATEGORY id → its catalog GROUP id (drives the branded fallback gradient + icon).
@@ -117,7 +117,6 @@ for (const g of CATEGORY_GROUPS) for (const it of g.items) ID_TO_GROUP.set(it.id
 // recorte vertical de las tarjetas (4/5). Sin entrada = centrado. Revisado el 1-oct-2026
 // en computadora (1440) y teléfono (iPhone 15 Pro).
 const CATEGORY_IMAGE_POSITION: Record<string, string> = {
-  electricidad: "58% 50%",   // manos y tomacorriente al centro (antes solo la cara)
   plomeria: "80% 50%",       // el fontanero junto al lavamanos (foto clara 16-dic-2026)
   // Revisado otra vez el 1-oct-2026: el centro va sobre el TRABAJO (manos + herramienta), no la cara.
   fletes: "12% 50%",         // el camión quedaba partido en el borde izquierdo

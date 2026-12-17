@@ -41,3 +41,56 @@ Bartending: la página acredita también a Jo Hanley («Credit: Jo Hanley and th
 - **Caché:** los archivos de `public/hero/slides` llevan la revisión en el nombre (`<clave>-c1-…`, `HERO_SLIDES_REV` en `home-hero-photos.ts`). Se sirven con un día de caché más una semana de `stale-while-revalidate`; sin la revisión, quien vuelve vería el desenfoque nuevo y después la foto vieja. Se conservan `electricidad-p-640.webp`, `electricidad-l-1280.webp` y `remodelacion-l-1280.webp` con el nombre viejo, porque las cuentas sembradas por `scripts/seed-cuentas-manuales.mjs` las tienen guardadas en la base.
 
 Para cambiar una foto: cambie el id en `category-images.ts` o `section-visuals.ts`. Si sale en la portada, cambie también `generate-home-hero-slides.mjs` y suba `HERO_SLIDES_REV`. Después corra `node scripts/generate-home-hero-slides.mjs`, `node scripts/generate-hero-slide-blur.mjs` y `node scripts/generate-section-photo-blur.mjs`, y agregue la fila a esta tabla.
+
+## Fotos claras, segunda revisión (2026-12-17)
+
+Revisión independiente de las 90 fotos que el app muestra en la portada, las secciones, los grupos y los servicios. Cada foto se calificó de 1 a 5 por brillo y por cómo combina con el fondo blanco y los dos azules: que no sea oscura ni deslavada, que sea real y natural, sin texto ni marcas, y que el tema se entienda en la ficha. 38 quedaron bajo 4. Se cambiaron 35, por id en `category-images.ts`, `section-visuals.ts` y el generador, así que cada sección o servicio sigue con una sola foto en todo el app. La palabra de la portada pasó de «cafés» a «cafeterías».
+
+Se conservan tres fotos bajo 4: **Supermercados**, porque ninguna de las 15 fotos más claras que se probaron cumple AA en computadora con la caja al 22 %, y **Electromecánica**, porque la única foto clara buena es la nueva de Electricidad y no se repite una foto entre dos servicios. Y **Parqueos** (gris pero clara): la alternativa con más color era más oscura y pesaba 52 KB más por ficha.
+
+| Clave | Dónde sale | Autor | Página | Id nuevo | Id anterior |
+|---|---|---|---|---|---|
+| `cafes` | sección Cafeterías, panaderías y bares; ficha Cafeterías; diapositiva 10 | Toa Heftiba | https://unsplash.com/photos/man-and-woman-talking-in-front-of-gray-tabletop-inside-shop-Oyf1-w0lxbE | `1516197370049-569c4eaba1d6` | `1495474472287-4d71bcdd2085` |
+| `farmacias` | sección Farmacias; diapositiva 4 | Jonathan MONCK-MASON | https://unsplash.com/photos/a-person-behind-a-counter-oillFw3rkes | `1648599980211-f8d72aef85ab` | `1788487638290-b93e4e9333a0` |
+| `camaras_seguridad` | servicios Cámaras de seguridad, CCTV y Seguridad; diapositiva 9 | Jasper Garratt | https://unsplash.com/photos/a-security-camera-attached-to-the-side-of-a-building-BPHmP-2spVc | `1712095314547-31ab72fdc1b9` | `1557597774-9d273605dfa9` |
+| `electricidad` | servicio Electricidad; grupo Hogar; diapositiva 1 (precargada) | colsan ltda | https://unsplash.com/photos/electrician-testing-electrical-panel-LMb98OOtoYU | `1615774925655-a0e97fc85c14` | `1621905251189-08b45d6a269e` |
+| `construccion` | servicio Construcción; grupo Construcción; diapositiva 3 | Ismail Nv | https://unsplash.com/photos/man-sitting-on-wooden-roof-beam-1AB9rFZWM3M | `1788702306115-6e4bd698471d` | `1664662568348-24b1482b6354` |
+| `redes_internet` | servicio Redes e internet; diapositiva 7 | Kirill Sh | https://unsplash.com/photos/fiber-optic-cables-in-network-switch-eVWWr6nmDf8 | `1594915440248-1e419eba6611` | `1729549223893-b340db51e577` |
+| `matematicas` | servicio Matematicas | Vitaly Gariev | https://unsplash.com/photos/qNCXEi8OCwk | `1758525861614-4d3cb34751d8` | `1635070041078-e363dbe005cb` |
+| `jardineria` | servicio Jardineria | Amie Roussel | https://unsplash.com/photos/a-woman-in-an-apron-and-hat-tending-to-flowers-cjiYK1NbrHo | `1728706613021-e447801e1ea6` | `1416879595882-3373a0480b5b` |
+| `clases_manejo` | servicio Clases manejo | Holiday Extras | https://unsplash.com/photos/rfNyIluHPlo | `1773063449875-332dff62b6e3` | `1449965408869-eaa3f722e40d` |
+| `cambio_llantas` | servicio Cambio llantas | Enis Yavuz | https://unsplash.com/photos/person-holding-black-and-gray-metal-tool-CsYaNzll_rA | `1599082267768-4815b2ea6bd2` | `1486262715619-67b85e0b08d3` |
+| `videografia` | servicio Videografia | Kyle Loftus | https://unsplash.com/photos/man-holding-black-glide-cam-and-black-canon-dslr-camera-qloSZiaIdwA | `1529258132933-bc07a7487d1d` | `1492684223066-81342ee5ff30` |
+| `soldadura` | servicio Soldadura | Syd Mills | https://unsplash.com/photos/man-in-blue-t-shirt-and-brown-shorts-wearing-black-helmet-sPl7FgBalxI | `1608126841548-dfad1d420a0f` | `1504328345606-18bbc8c9d7d1` |
+| `tecnologia` | servicios Tecnología y Reparación de computadoras; grupo Tecnología | Albert Vinas | https://unsplash.com/photos/F3t-AzyTbyU | `1709102884400-b50ca1a12bc3` | `1518770660439-4636190af475` |
+| `tiendas` | sección Tiendas; grupo Moda | Clark Street Mercantile | https://unsplash.com/photos/qnKhZJPKFD8 | `1441984904996-e0b6ba687e04` | `1528698827591-e19ccd7bc23d` |
+| `transporte` | sección Transporte | Hobi industri | https://unsplash.com/photos/C-zgN_LEKb8 | `1557223562-6c77ef16210f` | `1544620347-c4fd4a3d5957` |
+| `dj_sonido` | servicio Dj sonido | Arthur Edelmans | https://unsplash.com/photos/nu7AOx73UOM | `1612443016610-00c5fa0ec439` | `1547210841-2ceb0c5f0679` |
+| `tramites` | sección Trámites | Vitaly Gariev | https://unsplash.com/photos/woman-in-suit-interviews-man-across-table-Hl1HIQ0fmQk | `1758518730162-09a142505bfd` | `1555848962-6e79363ec58f` |
+| `hojalateria` | servicio Hojalateria | Winston Chen | https://unsplash.com/photos/cars-being-repaired-in-a-workshop-VdXnpwrp1qc | `1767681092416-bccf9410bda4` | `1599256621730-535171e28e50` |
+| `unhas` | servicio Unhas | Ondrej Supitar | https://unsplash.com/photos/someone-is-applying-nail-polish-to-a-fingernail-6omaRd0IG2w | `1753285310651-6974a839c992` | `1604654894610-df63bc536371` |
+| `atracciones` | sección Atracciones | Daniel Ingersoll | https://unsplash.com/photos/1GEY6GsWEk0 | `1705351978871-2b3316c25e6d` | `1432405972618-c60b0225b8f9` |
+| `mercados-y-carnicerias` | sección Mercados y carnicerías | Jason Ng | https://unsplash.com/photos/yGTdnZ_QWog | `1757609907613-57c5ad21f12a` | `1488459716781-31db52582fe9` |
+| `limpieza_oficinas` | servicio Limpieza oficinas | web seo | https://unsplash.com/photos/a-man-in-yellow-gloves-vacuums-a-carpeted-office-floor-CVcIMnH_7so | `1781637590564-01c65dbf2039` | `1497366216548-37526070297c` |
+| `diseno_apps` | servicio Diseno apps | Balázs Kétyi | https://unsplash.com/photos/smartphone-displaying-environmental-data-dashboard-sScmok4Iq1o | `1551650975-87deedd944c3` | `1512941937669-90a1b58e7e9c` |
+| `idiomas` | servicio Idiomas | Vitaly Gariev | https://unsplash.com/photos/teacher-pointing-at-students-with-raised-hands-HIheRKI9mTs | `1758270704226-db897b180243` | `1546410531-bb4caa6b424d` |
+| `desarrollo_web` | servicio Desarrollo web | Nubelson Fernandes | https://unsplash.com/photos/person-coding-on-laptop-workspace-UcYBL5V0xWQ | `1618477388954-7852f32655ec` | `1547658719-da2b51169166` |
+| `guardas_seguridad` | servicio Guardas seguridad | Etienne Girardet | https://unsplash.com/photos/security-guard-walking-on-a-rooftop-overlooking-city-vhKSJjv-yBM | `1772743227731-e16af7c8d85a` | `1551836022-d5d88e9218df` |
+| `paisajismo` | servicio Paisajismo | Michael Smith | https://unsplash.com/photos/a-man-mowing-a-lawn-with-a-lawn-mower-bsld7GjQwjI | `1734303023491-db8037a21f09` | `1558904541-efa843a96f01` |
+| `mudanzas` | servicio Mudanzas | Vitaly Gariev | https://unsplash.com/photos/a-woman-moving-boxes-in-a-living-room-wS40ELZROLE | `1714647211902-bb711d643a17` | `1600518464441-9154a4dea21b` |
+| `fletes` | servicio Fletes | Artem Balashevsky | https://unsplash.com/photos/a-white-semi-truck-driving-down-a-rural-road-ZhNYKwjRMh4 | `1695222833131-54ee679ae8e5` | `1601584115197-04ecc0da31d7` |
+| `bancos` | sección Bancos | Vitaly Gariev | https://unsplash.com/photos/two-colleagues-discussing-work-in-a-modern-office-E3TJIo5E9Gg | `1758691737278-3af15b37af48` | `1601597111158-2fceff292cdc` |
+| `pulperias` | sección Pulperías y minisúper | Adiptalk | https://unsplash.com/photos/a-grocery-store-filled-with-lots-of-food-and-drinks-ku-iy4fOVIQ | `1698466632388-77a7495b89b5` | `1604719312566-8912e9227c6a` |
+| `depilacion` | servicio Depilacion | Sum Sum | https://unsplash.com/photos/technician-performing-laser-hair-removal-on-a-clients-chin-iN2ObRIy5Mc | `1785861775561-c6db7da314a0` | `1626954079979-ec4f7b05e032` |
+| `alarmas` | servicio Alarmas | Mary Oakey | https://unsplash.com/photos/white-and-black-security-camera-xY1nJcHj6x0 | `1621886943381-cb97cc18b17a` | `1697382608786-bcf4c113b86e` |
+| `lavacar` | sección Lavacar | Lorenzo Hamers | https://unsplash.com/photos/a-person-washing-a-blue-car-with-a-rag-A9NU9_PvJIw | `1704796141009-5ed5cc8ca5f3` | `1754296577179-0e14f78a1262` |
+| `aire_acondicionado` | servicio Aire acondicionado | Joel Muniz | https://unsplash.com/photos/technician-servicing-outdoor-air-conditioning-unit-8RbiLgfqoqQ | `1792799881226-e841c0f9c125` | `1759772238012-9d5ad59ae637` |
+
+Notas: la foto de Guardas de seguridad lleva «SECURITY» en el chaleco (todas las fotos claras de guardas lo llevan). En Cafeterías se ve una pizarra de menú pequeña al fondo, fuera de la zona del texto. Alarmas muestra una cámara blanca, porque no había una foto clara y libre de un teclado de alarma.
+
+### Contraste y peso (segunda revisión)
+
+- **Portada:** el mismo método que la primera revisión (`fc-scripts/contrast.mjs`): titular, palabra celeste y línea pequeña sobre la caja de producción (32 % en teléfono y tableta, 22 % en computadora), sin cambiarla. Las 10 diapositivas de la rotación cumplen en teléfono, tableta y computadora. Los cortes se sirven como `<clave>-c2-…` (`HERO_SLIDES_REV = "c2"`).
+- **Fichas:** etiqueta blanca ≥ 4,5:1 en el percentil 90 de su franja, con el recorte 4:5. Las 35 cumplen.
+- **Peso, portada (rotación de 10):** AVIF p-960 de 584 a 547 KB y l-1280 de 497 a 459 KB; WebP p-960 de 960 a 958 KB y l-1280 de 805 a 781 KB. Primera diapositiva (Electricidad, precargada): AVIF p-960 de 23,4 a 22,2 KB y l-1280 de 26,0 a 16,5 KB. El WebP p-960 de la primera sube de 31,6 a 42,3 KB; solo lo piden los navegadores sin AVIF. Calidades propias por foto: `q` (AVIF) y `wq` (WebP) en el generador.
+- **Peso, fichas (CDN, AVIF/WebP):** las 35 fotos cambiadas pasan de 1729 a 1702 KB a 640 px y de 3824 a 3801 KB a 1100 px.

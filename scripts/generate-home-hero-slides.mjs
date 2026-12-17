@@ -15,23 +15,23 @@ import sharp from "sharp";
 
 // Keep in sync with HOME_HERO_SLIDE_PHOTOS in src/components/landing/home-hero-photos.ts.
 const PHOTOS = {
-  electricidad: { id: "1621905251189-08b45d6a269e", x: 0.58, y: 0.75, q: 48 },
+  electricidad: { id: "1615774925655-a0e97fc85c14", x: 0.5, y: 0.75, q: 36, wq: 50 },
   restaurantes: { id: "1621343607959-5d11ff0f1e39", x: 0.5 },
   plomeria: { id: "1749532125405-70950966b0e5", x: 0.64 },
   hospedaje: { id: "1566073771259-6a8506099945", x: 0.5 },
   carpinteria: { id: "1626081063434-79a2169791b1", x: 0.5 },
   parqueos: { id: "1506521781263-d8422e82f27a", x: 0.5 },
-  farmacias: { id: "1788487638290-b93e4e9333a0", x: 0.5, y: 0.25 },
+  farmacias: { id: "1648599980211-f8d72aef85ab", x: 0.5 },
   // Desktop + phone hero with the directory on (2026-12-09): the same photos section-visuals.ts / category-images.ts use.
   limpieza: { id: "1758272422155-d898efd14f81", x: 0.5 },
   veterinarias: { id: "1700665537604-412e89a285c3", x: 0.4, y: 0.25 },
   supermercados: { id: "1542838132-92c53300491e", x: 0.5, y: 0.25 },
   pintura: { id: "1562259949-e8e7689d7828", x: 0.3 },
-  cafes: { id: "1495474472287-4d71bcdd2085", x: 0.5, y: 0.75 },
-  construccion: { id: "1664662568348-24b1482b6354", x: 0.5 },
+  cafes: { id: "1516197370049-569c4eaba1d6", x: 0.5, y: 0.75, q: 46, wq: 64 },
+  construccion: { id: "1788702306115-6e4bd698471d", x: 0.5 },
   remodelacion: { id: "1781876633309-cbc3edd4c4e1", x: 0.5, q: 44 },
-  camaras_seguridad: { id: "1557597774-9d273605dfa9", x: 0.5 },
-  redes_internet: { id: "1729549223893-b340db51e577", x: 0.5, y: 1 },
+  camaras_seguridad: { id: "1712095314547-31ab72fdc1b9", x: 0.5, y: 0.25, q: 38, wq: 56 },
+  redes_internet: { id: "1594915440248-1e419eba6611", x: 0.7, q: 42, wq: 60 },
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];
 const SHAPES = { p: { ratio: 4 / 5, widths: [640, 960, 1280] }, l: { ratio: 16 / 9, widths: [1280, 2048] } };
@@ -40,8 +40,8 @@ fs.mkdirSync(out, { recursive: true });
 
 const only = process.argv.slice(2);
 // q: AVIF quality for a textured photo (a brick wall) and for the first slide (preloaded with the HTML), so the set
-// and the first paint stay within the old byte budget.
-for (const [key, { id, x, y = 0.5, q = 50 }] of Object.entries(PHOTOS)) {
+// and the first paint stay within the old byte budget; wq: the same for the WebP fallback (default 72, or 64 with a lower q).
+for (const [key, { id, x, y = 0.5, q = 50, wq = q === 50 ? 72 : 64 }] of Object.entries(PHOTOS)) {
   if (only.length && !only.includes(key)) continue;
   const res = await fetch(`https://images.unsplash.com/photo-${id}?w=3000&q=90&fm=jpg`, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`${key}: ${res.status}`);
@@ -58,7 +58,7 @@ for (const [key, { id, x, y = 0.5, q = 50 }] of Object.entries(PHOTOS)) {
       const h = Math.round(w / ratio);
       const resized = cut.clone().resize(w, h, { fit: "fill" });
       await resized.clone().avif({ quality: q, effort: 6 }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.avif`));
-      await resized.clone().webp({ quality: q === 50 ? 72 : 64 }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.webp`));
+      await resized.clone().webp({ quality: wq }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.webp`));
     }
   }
   console.log(`${key}: ${W}x${H}`);

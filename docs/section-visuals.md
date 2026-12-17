@@ -20,17 +20,17 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | Clave | Nombre | Foto (id de Unsplash) | Ícono (lucide) |
 |---|---|---|---|
 | `restaurantes` | Restaurantes | `1621343607959-5d11ff0f1e39` | Utensils |
-| `cafes` | Cafés y bares | `1495474472287-4d71bcdd2085` | Coffee |
-| `cafes:cafeterias` | Cafeterías | `1495474472287-4d71bcdd2085` | Coffee |
+| `cafes` | Cafeterías y bares | `1516197370049-569c4eaba1d6` | Coffee |
+| `cafes:cafeterias` | Cafeterías | `1516197370049-569c4eaba1d6` | Coffee |
 | `cafes:bares` | Bares | `1681412330003-2ce8e52f4aa8` | Beer |
 | `cafes:postres` | Postres | — (solo ícono) | IceCreamCone |
 | `supermercados` | Supermercados | `1542838132-92c53300491e` | ShoppingCart |
-| `pulperias` | Pulperías | `1604719312566-8912e9227c6a` | Store |
+| `pulperias` | Pulperías | `1698466632388-77a7495b89b5` | Store |
 | `ferreterias` | Ferreterías | `1581783898377-1c85bf937427` | Hammer |
 | `farmacias` | Farmacias | `1576602976047-174e57a47881` | Pill |
 | `gasolineras` | Gasolineras | `1678903434882-d8bc7782b953` | Fuel |
 | `talleres` | Talleres | `1771340012319-0b4fca008b54` | Wrench |
-| `bancos` | Bancos y cajeros | `1601597111158-2fceff292cdc` | Landmark |
+| `bancos` | Bancos y cajeros | `1758691737278-3af15b37af48` | Landmark |
 | `hospedaje` | Hospedaje | `1566073771259-6a8506099945` | BedDouble |
 | `hospedaje:hoteles` | Hoteles | `1566073771259-6a8506099945` | Hotel |
 | `hospedaje:por-dias` | Casas y apartamentos por días | — (solo ícono) | House |
@@ -40,34 +40,34 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | `veterinarias` | Veterinarias | `1700665537604-412e89a285c3` | PawPrint |
 | `belleza` | Belleza | `1560066984-138dadb4c035` | Star |
 | `parqueos` | Parqueos | `1506521781263-d8422e82f27a` | SquareParking |
-| `lavacar` | Lavacar | `1754296577179-0e14f78a1262` | Droplets |
-| `atracciones` | Atracciones | `1432405972618-c60b0225b8f9` | Mountain |
-| `tiendas` | Tiendas | `1528698827591-e19ccd7bc23d` | ShoppingBag |
+| `lavacar` | Lavacar | `1704796141009-5ed5cc8ca5f3` | Droplets |
+| `atracciones` | Atracciones | `1705351978871-2b3316c25e6d` | Mountain |
+| `tiendas` | Tiendas | `1441984904996-e0b6ba687e04` | ShoppingBag |
 | `centros-comerciales` | Centros comerciales | `1567958451986-2de427a4a0be` | Building2 |
-| `mercados-y-carnicerias` | Mercados y carnicerías | `1488459716781-31db52582fe9` | Beef |
-| `tramites` | Trámites | `1555848962-6e79363ec58f` | FileText |
+| `mercados-y-carnicerias` | Mercados y carnicerías | `1757609907613-57c5ad21f12a` | Beef |
+| `tramites` | Trámites | `1758518730162-09a142505bfd` | FileText |
 | `educacion` | Educación | `1503676260728-1c00da094a0b` | BookOpen |
-| `transporte` | Transporte | `1544620347-c4fd4a3d5957` | Bus |
+| `transporte` | Transporte | `1557223562-6c77ef16210f` | Bus |
 
 ## Grupos de servicios
 
 | Grupo | Nombre | Foto | Ícono |
 |---|---|---|---|
-| `hogar` | Hogar | `1621905251189-08b45d6a269e` | Armchair |
-| `construccion_ingenieria` | Construcción | `1664662568348-24b1482b6354` | HardHat |
+| `hogar` | Hogar | `1615774925655-a0e97fc85c14` | Armchair |
+| `construccion_ingenieria` | Construcción | `1788702306115-6e4bd698471d` | HardHat |
 | `limpieza` | Limpieza | `1758272422155-d898efd14f81` | Sparkles |
 | `salud` | Salud | `1576765608535-5f04d1e3f289` | Heart |
 | `bienestar` | Bienestar | `1600334129128-685c5582fd35` | HeartHandshake |
 | `belleza` | Belleza | `1560066984-138dadb4c035` | Star |
-| `moda_y_cuidado_personal` | Moda | `1528698827591-e19ccd7bc23d` | Shirt |
+| `moda_y_cuidado_personal` | Moda | `1441984904996-e0b6ba687e04` | Shirt |
 | `automotriz` | Vehículos | `1771340012319-0b4fca008b54` | Car |
-| `tecnologia` | Tecnología | `1518770660439-4636190af475` | Laptop |
+| `tecnologia` | Tecnología | `1709102884400-b50ca1a12bc3` | Laptop |
 | `profesional` | Empresas | `1554224155-6726b3ff858f` | Briefcase |
 | `comercios` | Comercios | `1556911073-52527ac43761` | Store |
 | `creatividad` | Creatividad | `1605719125065-3dd9e3f79057` | Palette |
 | `eventos` | Eventos | `1633330977020-2bdfb8530cc2` | CalendarDays |
 | `educacion` | Educación | `1503676260728-1c00da094a0b` | BookOpen |
-| `agricultura` | Agro | `1416879595882-3373a0480b5b` | Wheat |
+| `agricultura` | Agro | `1728706613021-e447801e1ea6` | Wheat |
 | `turismo` | Turismo | `1519046904884-53103b34b206` | Map |
 | `mascotas` | Mascotas | `1700665537604-412e89a285c3` | PawPrint |
 
