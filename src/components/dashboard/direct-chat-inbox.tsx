@@ -2254,7 +2254,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               onDenied={() => setError(tVoz("dictationDenied"))} />
             </>}
             {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (
-              <NotaDeVozComposer disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />
+              <NotaDeVozComposer key={activeId ?? "sin-chat"} disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />
             ) : (
             <button
               type="submit"

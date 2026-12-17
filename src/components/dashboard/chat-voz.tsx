@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Loader2, Mic, Pause, Play, SendHorizontal, Speech, Square, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useDictado } from "@/hooks/use-dictado";
+import { esAppNativa, useDictado } from "@/hooks/use-dictado";
 import { formatoDuracion, VOZ_MAX_MS } from "@/lib/direct-chat/voz";
 import { cn } from "@/lib/utils";
 
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 const TIPOS = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/aac"];
 function tipoDeGrabacion(): string | null {
-  if (typeof window === "undefined" || typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
+  if (typeof window === "undefined" || esAppNativa() || typeof window.MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) return null;
   for (const t of TIPOS) { try { if (MediaRecorder.isTypeSupported(t)) return t; } catch { /* sigue */ } }
   return "";
 }
@@ -87,7 +87,10 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
 
   // Al salir de la pantalla: nada sigue grabando ni queda colgando.
   useEffect(() => () => { cancelar.current = true; try { recorder.current?.stop(); } catch { /* ya */ } soltarMicrofono(); }, []);
-  useEffect(() => () => { if (estado.fase === "vista") URL.revokeObjectURL(estado.url); }, [estado]);
+  // La URL de la vista previa se libera al descartar, al enviar bien o al salir (no al pasar a «enviando»: si falla, se vuelve a escuchar).
+  const urlVista = useRef<string | null>(null);
+  useEffect(() => { urlVista.current = estado.fase === "vista" || estado.fase === "enviando" ? estado.url : null; }, [estado]);
+  useEffect(() => () => { if (urlVista.current) URL.revokeObjectURL(urlVista.current); }, []);
 
   async function empezar() {
     if (estado.fase !== "inactivo" || disabled) return;
@@ -172,7 +175,7 @@ export function NotaDeVozComposer({ disabled, onSend, onError, onActiveChange }:
   const enviando = estado.fase === "enviando";
   return (
     <div data-chat-vista-previa className="flex w-full items-center gap-2" role="group" aria-label={t("preview")}>
-      <button type="button" disabled={enviando} onClick={() => setEstado({ fase: "inactivo" })} aria-label={t("discard")}
+      <button type="button" disabled={enviando} onClick={() => { if (estado.fase === "vista") URL.revokeObjectURL(estado.url); setEstado({ fase: "inactivo" }); }} aria-label={t("discard")}
         className={cn(BOTON, "text-[#526277] hover:text-red-600")}>
         <Trash2 className="h-5 w-5" aria-hidden />
       </button>

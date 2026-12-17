@@ -753,6 +753,8 @@ const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
     // origen, 'self'); `blob:` se queda por tesseract.js (lector de vacantes),
     // que crea su worker desde un Blob.
     "worker-src 'self' blob:",
+    // Notas de voz del chat: la vista previa y la burbuja recién enviada suenan desde un Blob; las demás, desde /api/direct-chat/voz.
+    "media-src 'self' blob:",
   ].join("; "),
 };
 

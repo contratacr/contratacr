@@ -68,6 +68,10 @@ test("cliente.manual envía una nota de voz y profesional.manual la reproduce", 
     const vista = cliente.locator("[data-chat-vista-previa]");
     await expect(vista).toBeVisible();
     await expect(vista.locator("[data-voice-play]")).toHaveAttribute("aria-label", "Reproducir nota de voz");
+    // La vista previa suena (blob:) antes de enviar.
+    await vista.locator("[data-voice-play]").click();
+    await expect(vista.locator("[data-voice-play]")).toHaveAttribute("aria-label", "Pausar nota de voz", { timeout: 10_000 });
+    await vista.locator("[data-voice-play]").click();
 
     const enviado = cliente.waitForResponse((r) => r.url().endsWith("/api/direct-chat") && r.request().method() === "POST");
     await vista.locator("[data-chat-enviar-voz]").click();
@@ -100,8 +104,10 @@ test("cliente.manual envía una nota de voz y profesional.manual la reproduce", 
     expect(tramo.type).toMatch(/^audio\//);
 
     // Sin sesión no se sirve.
-    const anonimo = await (await browser.newContext({ baseURL })).request.get(`/api/direct-chat/voz/${messageId}`);
+    const anonima = await browser.newContext({ baseURL });
+    const anonimo = await anonima.request.get(`/api/direct-chat/voz/${messageId}`);
     expect(anonimo.status()).toBe(401);
+    await anonima.close();
   } finally {
     if (messageId) {
       const borrado = await apiJson(cliente, "/api/direct-chat/mensaje", { method: "DELETE", body: { messageId, scope: "everyone" } });

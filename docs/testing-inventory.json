@@ -4322,7 +4322,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 622,
+          "line": 623,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -4330,7 +4330,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 627,
+          "line": 628,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -23161,7 +23161,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 140,
+          "line": 143,
           "tag": "button",
           "label": "{t(\"record\")}",
           "handler": "{() => { void empezar(); }}",
@@ -23169,7 +23169,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 156,
           "tag": "button",
           "label": "{t(\"cancelRecording\")}",
           "handler": "{() => detener(true)}",
@@ -23177,7 +23177,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 164,
+          "line": 167,
           "tag": "button",
           "label": "{t(\"stopRecording\")}",
           "handler": "{() => detener(false)}",
@@ -23185,15 +23185,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 175,
+          "line": 178,
           "tag": "button",
           "label": "{t(\"discard\")}",
-          "handler": "{() => setEstado({ fase: \"inactivo\" })}",
+          "handler": "{() => { if (estado.fase === \"vista\") URL.revokeObjectURL(estado.url); setEstado({ fase: \"inactivo\" }); }}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 182,
+          "line": 185,
           "tag": "button",
           "label": "{t(\"send\")}",
           "handler": "{async () => {\n          const actual = estado;\n          setEstado({ ...actual, fase: \"enviando\" });\n          try { await onSend(actual.blob, actual.mime, actual.ms); URL.revokeObjectURL(actual.url); setEstado({ fase: \"inactivo\" }); }\n          catch (err) { setEstado({ ...actual, fase: \"vista\" }); onError(err instanceof Error && err.message ? err.message : t(\"sendError\")); }\n        }}",
@@ -23201,7 +23201,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 219,
+          "line": 222,
           "tag": "button",
           "label": "{sonando ? t(\"pause\") : t(\"play\")}",
           "handler": "{() => { const a = audio.current; if (!a) return; if (a.paused) { a.playbackRate = vel; void a.play().catch(() => setFalla(true)); } else a.pause(); }}",
@@ -23209,7 +23209,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 225,
+          "line": 228,
           "tag": "div",
           "label": "{t(\"position\")}",
           "handler": "{(e) => { const a = audio.current; if (!a || !total) return; const r = e.currentTarget.getBoundingClientRect(); const t = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * total; a.currentTime = t; setPos(t); }}",
@@ -23217,7 +23217,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 238,
+          "line": 241,
           "tag": "button",
           "label": "{t(\"speed\", { v: vel })}",
           "handler": "{() => { const i = VELOCIDADES.indexOf(vel); const n = VELOCIDADES[(i + 1) % VELOCIDADES.length]; setVel(n); if (audio.current) audio.current.playbackRate = n; }}",
@@ -92481,6 +92481,7 @@
       "group": "Otros: clasificación manual pendiente",
       "route": null,
       "exports": [
+        "esAppNativa",
         "useVoiceSupport",
         "useDictado"
       ],

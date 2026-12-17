@@ -14,7 +14,10 @@ const ctorOf = (): RecognitionCtor | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 };
 const noSubscribe = () => () => {};
-export const useVoiceSupport = () => useSyncExternalStore(noSubscribe, () => ctorOf() !== null, () => false);
+// La app nativa todavía no declara el micrófono (iOS NSMicrophoneUsageDescription, Android RECORD_AUDIO): hasta la próxima
+// versión de tienda no se ofrece ahí. Mismo criterio que isNativeAppRuntime (use-native-app.ts), sin importar Capacitor.
+export const esAppNativa = () => typeof window !== "undefined" && (Boolean((window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.()) || document.documentElement.classList.contains("ccr-native-app"));
+export const useVoiceSupport = () => useSyncExternalStore(noSubscribe, () => ctorOf() !== null && !esAppNativa(), () => false);
 
 export function useDictado({ lang, onText, onDenied }: { lang: string; onText: (text: string) => void; onDenied?: () => void }) {
   const supported = useVoiceSupport();

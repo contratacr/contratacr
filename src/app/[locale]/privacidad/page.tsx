@@ -73,7 +73,7 @@ const ES_SECTIONS: LegalSection[] = [
           "Mensajes enviados dentro de ContrataCR y datos necesarios para identificar a los participantes y el contexto de la conversación.",
           "El estado de cada mensaje (enviado, recibido o visto), si fue editado o eliminado, y su preferencia de confirmaciones de lectura, que puede desactivar en Privacidad.",
           "Imágenes y documentos PDF que usted adjunte en mensajes o solicitudes de soporte.",
-          "Notas de voz que usted grabe y envíe en un chat. Se guardan de forma privada: solo las dos personas de esa conversación pueden escucharlas, no tienen enlace público y el audio se borra cuando usted elimina la nota para todos. El dictado convierte su voz en texto dentro de su navegador o teléfono; ContrataCR no recibe ni guarda ese audio.",
+          "Notas de voz que usted grabe y envíe en un chat. Se guardan de forma privada: solo las dos personas de esa conversación pueden escucharlas, no tienen enlace público y el audio se borra cuando usted elimina la nota para todos. El dictado usa el reconocimiento de voz de su navegador o teléfono, que puede procesar el audio en los servidores de su proveedor (por ejemplo, Google o Apple); ContrataCR solo recibe el texto que usted decida enviar.",
           "Consultas, tickets, reportes y comunicaciones con soporte."
         ]
       },
@@ -385,6 +385,7 @@ const EN_SECTIONS: LegalSection[] = [
           "Private messages and the data needed to identify participants and conversation context.",
           "Each message's status (sent, delivered, or seen), whether it was edited or deleted, and your read-receipt preference, which you can turn off in Privacy.",
           "Images and PDF documents attached to messages or support requests.",
+          "Voice notes you record and send in a chat. They are stored privately: only the two people in that conversation can listen to them, they have no public link, and the audio is erased when you delete the note for everyone. Dictation uses your browser or phone speech recognition, which may process the audio on your provider's servers (for example, Google or Apple); ContrataCR only receives the text you choose to send.",
           "AI assistant prompts, responses, and saved history when you are signed in. Do not submit unnecessary sensitive information."
         ]
       },
