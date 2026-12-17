@@ -1,0 +1,69 @@
+// Run: node --test scripts/asistente/registry.test.mjs
+// Registro compartido y enrutamiento del asistente único (docs/asistente/plan.md). Puro: sin red ni modelo.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {registerHooks} from 'node:module';
+
+const src=new URL('../../src/',import.meta.url).href;
+registerHooks({resolve(spec,ctx,next){
+ if(spec.startsWith('@/'))return next(src+spec.slice(2)+(/\.[a-z]+$/i.test(spec)?'':'.ts'),ctx);
+ return next(spec,ctx);
+}});
+const {ALL_TOOLS,allows,toolsFor,parseCalls,proposeCall,applyConfirmed,workersAiTools,getTool}=await import(src+'lib/asistente/registry.ts');
+const {classifyIntent,chooseModel,routeAndExtract,calendario}=await import(src+'lib/asistente/router.ts');
+
+const visitor=null,user={id:'u',isProfessional:false,isAdminPro:false},pro={id:'p',isProfessional:true,isAdminPro:false},admin={id:'a',isProfessional:true,isAdminPro:true};
+const today={date:'2026-12-16',weekday:'miércoles'};
+
+test('every tool declares name, group, Spanish description, schema, auth and write',()=>{
+ assert.ok(ALL_TOOLS.length>=20);
+ for(const t of ALL_TOOLS){
+  assert.match(t.name,/^[a-z][a-z0-9_]+$/);assert.ok(['buscar','crear','negocio','general'].includes(t.group),t.name);
+  assert.ok(t.description.length>10,t.name);assert.equal(t.parameters.type,'object');
+  for(const r of t.parameters.required)assert.ok(r in t.parameters.properties,t.name+'.'+r);
+  assert.ok(['public','signed_in','professional','admin_pro'].includes(t.auth));assert.equal(typeof t.write,'boolean');
+  if(t.write&&t.status==='live')assert.equal(typeof t.apply,'function',t.name+' needs apply');
+  if(t.group==='negocio')assert.equal(t.auth,'admin_pro',t.name+': Mi negocio is admin-only');
+ }
+});
+test('auth gate: Mi negocio only for Pro admins; planned tools are never offered',()=>{
+ assert.equal(allows('admin_pro',pro),false);assert.equal(allows('admin_pro',admin),true);
+ assert.equal(allows('signed_in',visitor),false);assert.equal(allows('professional',user),false);
+ assert.ok(!toolsFor({user:pro}).some(t=>t.group==='negocio'));
+ assert.ok(toolsFor({user:admin},['negocio']).some(t=>t.name==='redactar_whatsapp'));
+ assert.ok(toolsFor({user:admin}).every(t=>t.status==='live'));
+ assert.deepEqual(workersAiTools([getTool('preguntar')])[0].function.name,'preguntar');
+});
+test('parseCalls keeps only offered tools with valid arguments (both Workers AI shapes)',()=>{
+ const offered=toolsFor({user:visitor});
+ const legacy={tool_calls:[{name:'preguntar',arguments:{pregunta:'¿En qué zona?'}},{name:'redactar_whatsapp',arguments:{cliente:'Juan',mensaje:'Hola'}}]};
+ assert.deepEqual(parseCalls(legacy,offered).map(c=>c.tool.name),['preguntar'],'admin tool not offered to a visitor');
+ const openai={choices:[{message:{tool_calls:[{function:{name:'preguntar',arguments:JSON.stringify({pregunta:''})}}]}}]};
+ assert.equal(parseCalls(openai,offered).length,0,'empty required field dropped');
+});
+test('writes need «Confirmar»: applyConfirmed refuses non-write, planned or unauthorised tools',async()=>{
+ const ctx={locale:'es',user:admin,today};
+ assert.equal((await applyConfirmed({tool:'redactar_whatsapp',input:{cliente:'Juan',mensaje:'Hola'}},ctx)).ok,false,'draft tool never writes');
+ assert.equal((await applyConfirmed({tool:'crear_cita',input:{cliente:'Carlos',fecha:'2026-12-17'}},ctx)).ok,false,'planned tool');
+ assert.equal((await applyConfirmed({tool:'no_existe',input:{}},ctx)).ok,false);
+ const draft=await proposeCall({tool:getTool('redactar_whatsapp'),input:{cliente:'Juan',mensaje:'Buenas, don Juan.'}},ctx);
+ assert.equal(draft.kind,'draft');
+ const refused=await proposeCall({tool:getTool('redactar_whatsapp'),input:{cliente:'Juan',mensaje:'x'}},{...ctx,user:pro});
+ assert.equal(refused.kind,'answer');
+});
+test('routing: rules pick the group; search uses the fast model, actions the action model; env overrides',async()=>{
+ assert.equal(classifyIntent('ocupo un fontanero en Heredia para mañana',{user:admin}),'buscar');
+ assert.equal(classifyIntent('quiero publicar una solicitud para pintar mi casa',{user:visitor}),'crear');
+ assert.equal(classifyIntent('hágame una cotización para pintar 3 cuartos a Juan',{user:admin}),'negocio');
+ assert.notEqual(classifyIntent('hágame una cotización para pintar 3 cuartos a Juan',{user:pro}),'negocio');
+ assert.equal(chooseModel('buscar').deterministicFirst,true);
+ assert.equal(chooseModel('negocio',{ASISTENTE_MODELO_ACCION:'@cf/mistralai/mistral-small-3.1-24b-instruct'}).model,'@cf/mistralai/mistral-small-3.1-24b-instruct');
+ assert.equal(chooseModel('negocio',{ASISTENTE_MODELO_ACCION:'gpt-4; drop'}).model.startsWith('@cf/'),true);
+ assert.match(calendario('2026-12-16'),/mañana, jueves 2026-12-17/);
+ let seen=null;
+ const out=await routeAndExtract('escríbale a Juan que llego mañana',{user:admin,today},async(model,inputs)=>{seen={model,inputs};return {tool_calls:[{name:'redactar_whatsapp',arguments:{cliente:'Juan',mensaje:'Buenas, don Juan, llego mañana.'}}],usage:{prompt_tokens:900,completion_tokens:40}};});
+ assert.equal(out.ok,true);assert.equal(out.group,'negocio');assert.equal(out.calls[0].tool.name,'redactar_whatsapp');
+ assert.ok(seen.inputs.tools.every(t=>['redactar_whatsapp','preguntar'].includes(t.function.name)),'only group tools offered');
+ const none=await routeAndExtract('hola',{user:visitor,today},async()=>{throw Error('down');});
+ assert.equal(none.ok,false);
+});

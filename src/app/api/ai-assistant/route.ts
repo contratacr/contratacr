@@ -2347,10 +2347,10 @@ export async function POST(req: Request) {
         ? resultCount === 1
           ? locale === "en"
             ? `I found 1 professional for ${servicePhrase} in ${placePhrase}. Use the button to view the profile.`
-            : `Encontré 1 profesional de ${servicePhrase} en ${placePhrase}. Usa el botón para ver el perfil.`
+            : `Encontré 1 profesional de ${servicePhrase} en ${placePhrase}. Use el botón para ver el perfil.`
           : locale === "en"
             ? `I found ${resultCount} professionals for ${servicePhrase} in ${placePhrase}. Use the button to view their profiles.`
-            : `Encontré ${resultCount} profesionales de ${servicePhrase} en ${placePhrase}. Usa el botón para ver todos los perfiles.`
+            : `Encontré ${resultCount} profesionales de ${servicePhrase} en ${placePhrase}. Use el botón para ver todos los perfiles.`
         : suggestedService
           ? locale === "en"
             ? "That service is not in the current catalog yet. You can suggest it for the ContrataCR team to review."
