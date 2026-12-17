@@ -2613,3 +2613,4 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 - [ ] Cuenta profesional cuya ficha tarda en llegar, abriendo Mi panel en Inicio o Guías: no cambia a modo cliente (Mis solicitudes); espera y abre Inicio. La apertura sin ficha solo aplica a las secciones de Mi negocio (Pro).
 - [ ] Ninguna página muestra en consola «Transition was aborted…» al navegar rápido o abrir impresiones y descargas.
 - Interno: specs que empaquetan componentes con esbuild ignoran los .css importados (movimiento-panel.css).
+- [ ] (lote 7) Conectar correo, calendario, Drive o contabilidad (pantallas de autorización): la página no anima la salida hacia esas pantallas del servidor y no aparece en consola «Transition was aborted… opt-in disabled».
