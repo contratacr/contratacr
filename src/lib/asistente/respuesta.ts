@@ -34,11 +34,12 @@ export function presupuestoDeTexto(text:string,history:Turno[]){
 export type Superficie='inicio'|'perfil'|'negocio'|'resultados'|'asistente'|'otro';
 const SUPERFICIES:readonly Superficie[]=['inicio','perfil','negocio','resultados','asistente','otro'];
 /** Dónde se abrió el asistente (para los registros y la respuesta guiada). Solo una ruta relativa, nunca una URL externa. */
-export function contextoDeApertura(raw:unknown):{surface:Superficie;path:string}{
- const r=(raw??{}) as {surface?:unknown;path?:unknown};
+export function contextoDeApertura(raw:unknown):{surface:Superficie;path:string;slug:string|null}{
+ const r=(raw??{}) as {surface?:unknown;path?:unknown;slug?:unknown};
  const surface=SUPERFICIES.includes(r.surface as Superficie)?r.surface as Superficie:'otro';
  const path=typeof r.path==='string'&&r.path.startsWith('/')&&!r.path.startsWith('//')?r.path.slice(0,200):'/';
- return {surface,path};
+ const slug=surface==='perfil'&&typeof r.slug==='string'&&/^[a-z0-9][a-z0-9-]{1,80}$/.test(r.slug)?r.slug:null;
+ return {surface,path,slug};
 }
 
 const SERVICIOS_EJEMPLO={es:['Plomería','Electricidad','Limpieza','Reparaciones'],en:['Plumbing','Electrical','Cleaning','Repairs']};

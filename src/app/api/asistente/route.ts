@@ -125,6 +125,11 @@ export async function POST(req:Request){
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
   if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
+  // Abierto en el perfil de un profesional: «pedir cotización» abre el formulario de ESE perfil (su servicio y él como
+  // destinatario; la solicitud directa necesita las preguntas guiadas del servicio, que viven en ese formulario).
+  if(apertura.slug&&/\b(cotiz|presupuest|quote)/i.test(text)){
+   return Response.json({replies:[{kind:'answer',text:copia('cotizarPerfil'),href:`${prefijoDeIdioma(locale)}/profesionales/${apertura.slug}?cotizar=1`,ctaLabel:copia('cotizarPerfilCta')}],group:'crear'},{headers});
+  }
 
   const group=classifyIntent(text,ctx);
   // Mi negocio: la misma autorización de IA de Integraciones que pedía /api/pro/assistant antes de mandar texto al modelo.

@@ -25,8 +25,10 @@ test('presupuesto: 1200 caracteres de mensaje y 2400 de historial, quitando los 
 });
 
 test('contexto: superficie conocida y solo rutas relativas',()=>{
- assert.deepEqual(contextoDeApertura({surface:'perfil',path:'/profesionales/ana'}),{surface:'perfil',path:'/profesionales/ana'});
- assert.deepEqual(contextoDeApertura({surface:'hack',path:'https://malo.com'}),{surface:'otro',path:'/'});
+ assert.deepEqual(contextoDeApertura({surface:'perfil',path:'/profesionales/ana',slug:'ana-mora'}),{surface:'perfil',path:'/profesionales/ana',slug:'ana-mora'});
+ assert.equal(contextoDeApertura({surface:'inicio',slug:'ana'}).slug,null);
+ assert.equal(contextoDeApertura({surface:'perfil',slug:'../x'}).slug,null);
+ assert.deepEqual(contextoDeApertura({surface:'hack',path:'https://malo.com'}),{surface:'otro',path:'/',slug:null});
  assert.equal(contextoDeApertura({path:'//malo.com'}).path,'/');
 });
 

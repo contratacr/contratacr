@@ -4431,6 +4431,8 @@
     "noDisponible": "El asistente no está disponible en este momento. Intente de nuevo más tarde.",
     "noEntendi": "No le entendí bien. ¿Me lo puede decir de otra forma?",
     "error": "No pude responder en este momento. Intente de nuevo.",
-    "integraciones": "Abrir Integraciones"
+    "integraciones": "Abrir Integraciones",
+    "cotizarPerfil": "Le abro la solicitud de cotización de este profesional, con su servicio ya elegido. Conteste unas preguntas y le llega solo a él.",
+    "cotizarPerfilCta": "Pedir cotización"
   }
 }

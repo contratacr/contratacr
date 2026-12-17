@@ -18,7 +18,7 @@
 // Después de cada sync-production-to-test hay que volver a correrlo (el espejo reemplaza Auth y estas cuentas desaparecen).
 //
 // Uso: eval "$(grep -E '^(NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)=' …/.env.test)"
-//      node scripts/seed-cuentas-manuales.mjs [--reset-password] [--sin-pro-demo]
+//      node scripts/seed-cuentas-manuales.mjs [--reset-password] [--sin-pro-demo] [--solo cliente.manual]
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -34,7 +34,10 @@ guardedTarget('test');
 const args=process.argv.slice(2);
 const RESET=args.includes('--reset-password');
 const SIN_PRO_DEMO=args.includes('--sin-pro-demo');
-for(const a of args)if(!['--reset-password','--sin-pro-demo'].includes(a))fail(`argumento desconocido: ${a}`);
+// --solo <correo o usuario>: SOLO cambia la contraseña de esa cuenta (sin sembrar nada) y reescribe su línea del archivo.
+const SOLO=args.includes('--solo')?args[args.indexOf('--solo')+1]:null;
+if(args.includes('--solo')&&!SOLO)fail('--solo necesita el correo o el usuario (por ejemplo cliente.manual)');
+for(const a of args)if(!['--reset-password','--sin-pro-demo','--solo'].includes(a)&&a!==SOLO)fail(`argumento desconocido: ${a}`);
 
 const ROOT=fileURLToPath(new URL('../',import.meta.url));
 const ARCHIVO=path.join(os.homedir(),'contratacr-archivo','cuentas-de-prueba.md');
@@ -86,6 +89,27 @@ function escribirArchivo(claves,lugar){
  fs.chmodSync(ARCHIVO,0o600);
 }
 const claveNueva=()=>`${crypto.randomBytes(18).toString('base64url')}-Cr7!`;
+
+// ---------------------------------------------------------------- --solo: rotar UNA contraseña
+if(SOLO){
+ const c=Object.values(CUENTAS).find(x=>x.email===SOLO.toLowerCase()||x.email.split('@')[0]===SOLO.toLowerCase());
+ if(!c)fail(`--solo: ${SOLO} no es una cuenta manual`);
+ const user=await findUser(db,c.email);
+ if(!user||user.user_metadata?.manual_test_account!=='cuentas-manuales')fail(`--solo: ${c.email} no existe o no la creó este script; corra el script completo.`);
+ const nueva=claveNueva();
+ const {error}=await db.auth.admin.updateUserById(user.id,{password:nueva});
+ if(error)fail(`no se pudo cambiar la contraseña de ${c.email} (${error.status??''})`);
+ // Solo la línea de esa cuenta: el resto del archivo (otras contraseñas, el negocio) queda igual.
+ const txt=fs.existsSync(ARCHIVO)?fs.readFileSync(ARCHIVO,'utf8'):'';
+ const partes=txt.split(/^(?=## )/m);
+ const i=partes.findIndex(b=>b.includes(`- Correo: ${c.email}`));
+ if(i<0){escribirArchivo({...leerArchivo(),[c.email]:nueva},null);}
+ else{partes[i]=partes[i].replace(/^- Contraseña: .*$/m,`- Contraseña: \`${nueva}\``);fs.writeFileSync(ARCHIVO,partes.join(''),{mode:0o600});fs.chmodSync(ARCHIVO,0o600);}
+ const res=await fetch(`${URL_API}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey:KEY,'Content-Type':'application/json'},body:JSON.stringify({email:c.email,password:nueva})});
+ const body=await res.json().catch(()=>({}));
+ log('solo',`${c.titulo}: contraseña nueva guardada en ${ARCHIVO.replace(os.homedir(),'~')}; entrada ${res.ok&&body.access_token?'OK':`FALLÓ (${res.status})`}`);
+ process.exit(res.ok&&body.access_token?0:1);
+}
 
 // ---------------------------------------------------------------- cuentas
 const guardadas=leerArchivo(),claves={};

@@ -1,6 +1,7 @@
 import type {Metadata} from 'next';
 import {redirect} from 'next/navigation';
 import {rutaInternaSegura} from '@/lib/navigation/ruta-interna';
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 
 // /registro/empresa (owner 2026-12-16, one registration): the separate «Agregar o reclamar mi negocio» sign-up is gone.
 // Old links (and the native first run's stored "business" choice) land on «Ofrezco servicios», the professional form,
@@ -11,5 +12,5 @@ export const metadata:Metadata={robots:{index:false,follow:false}};
 export default async function BusinessSignupRedirect({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<{redirect?:string}>}){
  const [{locale},sp]=await Promise.all([params,searchParams]);
  const back=rutaInternaSegura(typeof sp.redirect==='string'?sp.redirect:null);
- redirect(`${locale==='en'?'/en':''}/registro/profesional?negocio=1${back?`&redirect=${encodeURIComponent(back)}`:''}`);
+ redirect(`${prefijoDeIdioma(locale)}/registro/profesional?negocio=1${back?`&redirect=${encodeURIComponent(back)}`:''}`);
 }

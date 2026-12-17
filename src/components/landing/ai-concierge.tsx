@@ -43,6 +43,7 @@ import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { ConfirmCardView, DraftBlock, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
 import { SESSION_KEY_PREFIX as SESION, getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import type { ConfirmCard } from "@/lib/asistente/types";
+import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
 const subscribeHydration = () => () => {};
@@ -417,7 +418,7 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
           text,
           locale,
           platform: nativeApp ? "native" : "web",
-          context: { surface, path: pathname },
+          context: { surface, path: pathname, ...(surface === "perfil" ? { slug: pathname.replace(/^\/(?:es|en)(?=\/)/, "").split("/")[2] ?? null } : {}) },
           history: previous.slice(-8).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
@@ -708,6 +709,12 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
       if (/\/profesionales\/[^/]+$/.test(target.pathname)) target.searchParams.set("from", origin);
       if (/\/mensajes$/.test(target.pathname)) target.searchParams.set("back", sinPrefijoDeIdioma(origin));
       destination = target.pathname + target.search + target.hash;
+      // «Pedir cotización a este profesional» en su propio perfil: abre el formulario de la página, sin navegar.
+      if (target.searchParams.get("cotizar") === "1" && sinPrefijoDeIdioma(target.pathname) === sinPrefijoDeIdioma(window.location.pathname)) {
+        if (!embedded) { writeOpen(false); setOpen(false); }
+        window.dispatchEvent(new Event(PEDIR_COTIZACION));
+        return;
+      }
     }
     if (!embedded) writeOpen(false);
     // SIN RECARGAR LA APP. `location.assign` bajaba la página entera otra vez

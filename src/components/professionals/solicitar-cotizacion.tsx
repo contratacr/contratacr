@@ -1,7 +1,7 @@
 "use client";
 
 import { withBar } from "@/components/layout/tap-feedback";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocale } from "next-intl";
 import { Check, FileText } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
@@ -13,6 +13,7 @@ import { DirectChatLauncher } from "@/components/professionals/direct-chat-launc
 import { guidedSetFor, missingGuidedAnswers, quoteWhatsAppText, type GuidedAnswers } from "@/lib/projects/guided-questions";
 import { trackInteraction } from "@/lib/analytics/interaction-events";
 import { cn } from "@/lib/utils";
+import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
 
 /**
  * "Solicitar cotización" en el perfil de un profesional (2026-11-30, con el directorio encendido = test).
@@ -77,6 +78,10 @@ const COPY = {
 
 const EXTRA_MAX = 300;
 
+/** El asistente («Pedir cotización a este profesional») abre este formulario: con ?cotizar=1 al llegar al perfil, o con
+ *  el evento PEDIR_COTIZACION si ya está en él. Solo lo abre la primera copia del botón (la página puede tener dos). */
+let pedidoTomado = false;
+
 export function SolicitarCotizacion({ professionalId, professionalName, saludo, categoryId, categoryName, services, isOwn = false, onSelfAction, className, corto = false }: {
   professionalId: string;
   professionalName: string;
@@ -95,6 +100,24 @@ export function SolicitarCotizacion({ professionalId, professionalName, saludo, 
   const locale = useLocale() === "en" ? "en" : "es";
   const t = COPY[locale];
   const [abierto, setAbierto] = useState(false);
+  useEffect(() => {
+    if (isOwn) return;
+    const abrir = () => {
+      if (pedidoTomado) return;
+      pedidoTomado = true;
+      window.setTimeout(() => { pedidoTomado = false; }, 1000);
+      setAbierto(true);
+    };
+    const url = new URL(window.location.href);
+    let timer: number | undefined;
+    if (url.searchParams.get("cotizar") === "1") {
+      url.searchParams.delete("cotizar");
+      window.history.replaceState(window.history.state, "", url.pathname + url.search + url.hash);
+      timer = window.setTimeout(abrir, 0);
+    }
+    window.addEventListener(PEDIR_COTIZACION, abrir);
+    return () => { window.removeEventListener(PEDIR_COTIZACION, abrir); if (timer) window.clearTimeout(timer); };
+  }, [isOwn]);
   return (
     <>
       <button

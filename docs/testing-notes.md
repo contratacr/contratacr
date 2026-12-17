@@ -2725,3 +2725,7 @@ Se cambiaron 21 fotos por fotos claras de Unsplash: 6 de las 10 diapositivas de 
 - [ ] «hay vacantes de cocinero», «busco solicitudes de pintura», «ver promociones» buscan en el tablero; «publicar una solicitud» sigue armando la tarjeta. «Busco un electricista» y luego «en Heredia» siguen la misma búsqueda.
 - [ ] «Ver todos los profesionales» abre la búsqueda con el servicio y la zona ya filtrados.
 - Técnica: `/api/asistente` y `/api/ai-assistant` corren en el Worker aux. Búsqueda: primero el plan sin modelo de las herramientas (`planBusqueda`); el modelo rápido solo con confianza baja. Tableros: 8 preguntas por minuto por IP. Límites: 20 por minuto por IP, 300 por día por cuenta y un tope global diario de llamadas al modelo (`ASISTENTE_TOPE_DIARIO`, 2000 por defecto). Prueba en vivo: `tests/e2e/asistente-unico.spec.ts`.
+
+## 2026-12-17 · Asistente: «Pedir cotización a este profesional» desde su perfil
+- [ ] En el perfil de un profesional (ventana del asistente en la app), «Pedir cotización a este profesional» responde con «Pedir cotización»; al tocarlo se abre el formulario de cotización de ESE perfil, con su servicio ya elegido. Si se llega con `?cotizar=1`, el formulario se abre solo una vez y el parámetro se quita de la dirección.
+- Técnica: la ruta recibe `context.slug` (solo en perfiles). `scripts/seed-cuentas-manuales.mjs --solo cliente.manual` cambia solo esa contraseña y la escribe en el archivo privado.

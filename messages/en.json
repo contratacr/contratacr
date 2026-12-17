@@ -4431,6 +4431,8 @@
     "noDisponible": "The assistant is not available right now. Please try again later.",
     "noEntendi": "I did not quite understand. Could you say it another way?",
     "error": "I could not answer right now. Please try again.",
-    "integraciones": "Open Integrations"
+    "integraciones": "Open Integrations",
+    "cotizarPerfil": "I will open this professional's quote request with their service already selected. Answer a few questions and it goes only to them.",
+    "cotizarPerfilCta": "Request a quote"
   }
 }

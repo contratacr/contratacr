@@ -1,4 +1,5 @@
 import type {ToolContext} from '@/lib/asistente/types';
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
 
 /**
  * Ayudas compartidas de las herramientas «crear» (docs/asistente/plan.md). Este archivo no importa nada del servidor
@@ -38,7 +39,7 @@ export const servidor={
  },
 };
 
-export const prefijo=(ctx:Pick<ToolContext,'locale'>)=>ctx.locale==='en'?'/en':'';
+export const prefijo=(ctx:Pick<ToolContext,'locale'>)=>prefijoDeIdioma(ctx.locale);
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 const palabras=(t:string)=>fold(t).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
