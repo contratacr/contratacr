@@ -45,5 +45,5 @@ export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [
  * only a third of a 3:2 photo's height, so the named subject (face, counter, shelves) must be inside that band.
  */
 export const HERO_SLIDE_FOCUS: Readonly<Record<string, string>> = {
-  electricidad: "50% 22%", restaurantes: "50% 55%", construccion: "50% 38%", supermercados: "50% 45%", plomeria: "50% 30%", cafes: "50% 40%",
+  electricidad: "50% 22%", restaurantes: "50% 55%", construccion: "50% 22%", supermercados: "50% 45%", plomeria: "50% 30%", cafes: "50% 25%",
 };
