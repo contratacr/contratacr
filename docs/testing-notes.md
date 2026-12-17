@@ -2680,3 +2680,14 @@ Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo q
 - [ ] Empleos: «empleos remotos de programador» → `/empleos?workplace=remote&q=programador`; medio tiempo y experiencia van como `employment` y `experience`.
 - [ ] Solicitudes y promociones: filtros `categoria` y `location` en la dirección del botón; las solicitudes no muestran el nombre de quien publicó.
 - [ ] Ningún texto de resultado se corta con «…».
+
+### Asistente único: herramientas «crear» activas (2026-12-17)
+- Activas en el registro (todavía sin pantalla: se prueban cuando exista `/api/asistente`). Pruebas sin red: `node --test scripts/asistente/*.test.mjs`.
+- [ ] crear_solicitud (con sesión): «ocupo un fontanero en Heredia, hay una fuga, para el viernes, presupuesto 50 mil» → tarjeta con Servicio Plomería, Lugar Heredia, la descripción completa con «Para el …» y «Presupuesto: ₡50 000», botón «Publicar solicitud». Antes de confirmar no se crea nada; al confirmar aparece en Mi panel › Solicitudes y avisa a profesionales. Sin WhatsApp o cédula en la cuenta: sale el mensaje del formulario.
+- [ ] crear_solicitud: sin lugar o con un lugar que no existe pregunta «¿En qué cantón o provincia…?»; una categoría del directorio (restaurantes) manda al directorio.
+- [ ] ayuda_registro (sin sesión): «quiero ofrecer mis servicios» → «Ofrezco servicios» y enlace a /registro/profesional; con nombre de negocio enlaza a /registro/profesional?negocio=1 (campo del negocio enfocado). «quiero contratar» → «Busco servicios» y /registro/cliente. Con sesión no manda a registrarse: manda a Mi panel.
+- [ ] configurar_perfil (profesional): la descripción y el nombre comercial se muestran completos en la tarjeta y se guardan al confirmar; horario, zonas, fotos y verificación solo enlazan a su editor (Mi perfil con la sección abierta, o Fotos).
+- [ ] agregar_servicio (profesional): «agregue electricidad desde 25 mil la hora» → tarjeta «Desde ₡25.000 /hora…»; al confirmar aparece en Servicios. Si el servicio ya estaba, conserva su foto, su estado y su precio si no se dijo otro.
+- [ ] publicar_empleo: cuenta de cliente → la tarjeta dice que queda en revisión y el botón es «Enviar a revisión»; al confirmar queda en Mis empleos como «en revisión» y no sale en /empleos hasta que un administrador la aprueba. Cuenta profesional → «Publicar empleo», sale de inmediato.
+- [ ] redactar_cv / redactar_carta: el texto sale en primera persona y completo en la tarjeta; «Guardar en mi currículum» / «Guardar carta en Mi panel» crea un documento nuevo en Mi panel › Currículum / Carta, editable y descargable en PDF. No guardar = no se crea nada.
+- [ ] redactar_resena: devuelve solo un borrador para copiar («Copiar reseña»); el asistente nunca publica la reseña.

@@ -1,21 +1,45 @@
 import {z} from 'zod';
-import {defineTool,params,pendiente,texto,textoObligatorio} from '@/lib/asistente/define';
+import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
+import {prefijo} from '@/lib/asistente/tools/crear/_comun';
 
-// Esqueleto (status 'planned'): no se ofrece al modelo hasta implementarlo. Reutilice: /api/reviews.
-// Al implementarlo: propose() devuelve {kind:'confirm',card} sin guardar; apply() guarda con p_actor = la cuenta. Ver docs/asistente/plan.md.
+/**
+ * Ayuda para escribir una reseña honesta. Es SOLO un borrador para copiar: el asistente nunca publica reseñas. La
+ * persona la pega y la publica ella misma desde el perfil (/api/reviews y las pautas de reseñas).
+ * Por eso write=false y no hay apply().
+ */
+const input=z.object({
+ destino:textoObligatorio(200),
+ experiencia:textoObligatorio(2000),
+ estrellas:texto(10),
+ texto:texto(1500),
+});
+
 export default defineTool({
  name:'redactar_resena',
  group:'crear',
- description:"Ayudar a escribir una reseña sobre un profesional o negocio que la persona contrató o visitó.",
- parameters:params({"destino":"Nombre del profesional o negocio.","experiencia":"Lo que contó de su experiencia.","estrellas":"De 1 a 5 si lo dijo; texto vacío si no."},["estrellas"]),
- input:z.object({
- destino:textoObligatorio(200),
- experiencia:textoObligatorio(2000),
- estrellas:texto(200),
- }),
+ description:'Ayudar a escribir una reseña honesta sobre un profesional o negocio que la persona contrató o visitó. Devuelve un borrador para copiar; la persona la publica ella misma.',
+ parameters:params({
+  destino:'Nombre del profesional o negocio.',
+  experiencia:'Lo que contó de su experiencia, con sus palabras.',
+  estrellas:'De 1 a 5 si lo dijo; texto vacío si no.',
+  texto:'La reseña en PRIMERA PERSONA, de 2 a 5 oraciones, honesta y respetuosa: solo lo que contó (lo bueno y lo malo), sin exagerar, sin inventar ni agregar datos personales o teléfonos.',
+ },['estrellas','texto']),
+ input,
  auth:'signed_in',
- write:true,
- status:'planned',
- backedBy:"/api/reviews",
- propose:pendiente,
+ write:false,
+ status:'live',
+ backedBy:'Solo borrador. La publica la persona desde el perfil (/api/reviews, pautas en /pautas-de-resenas).',
+ async propose(i,ctx){
+  const cuerpo=(i.texto||i.experiencia).replace(/\s+\n/g,'\n').trim();
+  if(cuerpo.length<20)return {kind:'question',text:`¿Cómo le fue con ${i.destino}? Cuénteme qué trabajo le hicieron, si cumplieron lo acordado y qué le gustó o no le gustó.`};
+  const n=Number(/[1-5]/.exec(i.estrellas)?.[0]??0);
+  const estrellas=n?`\n\nCalificación: ${n} de 5 estrellas.`:'';
+  return {
+   kind:'draft',
+   title:`Borrador de reseña para ${i.destino}. Revísela y publíquela usted desde su perfil.`,
+   text:cuerpo+estrellas,
+   copyLabel:'Copiar reseña',
+   href:`${prefijo(ctx)}/pautas-de-resenas`,
+  };
+ },
 });
