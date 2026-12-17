@@ -151,7 +151,7 @@ async function puedeSubirFotos(page: Page): Promise<boolean> {
   return estado !== 503 && estado !== 0;
 }
 
-async function publicar(page: Page, tipo: Tipo, marca: string) {
+async function publicar(page: Page, tipo: Tipo, marca: string, opciones: { enRevision?: boolean } = {}) {
   // La promoción lleva foto: sin servidor de imágenes no hay cómo publicarla.
   // Lo que esta prueba cuida —que vuelva llena, con su foto— ya se comprobó.
   if (tipo === "promocion" && (process.env.LOCAL_REGRESSION_SEED === "1" || !(await puedeSubirFotos(page)))) return;
@@ -162,12 +162,19 @@ async function publicar(page: Page, tipo: Tipo, marca: string) {
     // assigning any real person's document to a disposable account.
     if (await identification.isVisible()) await identification.fill("000000000000");
   }
+  if (opciones.enRevision) {
+    // El WhatsApp de la vacante es obligatorio para un cliente; si su cuenta no trae teléfono, se escribe aquí.
+    const tel = page.locator('input[type="tel"]:visible').first();
+    if ((await tel.count()) && !(await tel.inputValue())) await tel.fill("88886666");
+  }
   const api = { proyecto: "/api/projects", empleo: "/api/jobs/posts", promocion: "/api/offers", cotizacion: "/api/quotes" }[tipo];
   const respuesta = page.waitForResponse((r) => new URL(r.url()).pathname === api && r.request().method() === "POST", { timeout: 60_000 });
   const boton = { proyecto: /^Publicar solicitud$/, empleo: /^Publicar empleo$/, promocion: /^Publicar promoción$/, cotizacion: /^Crear cotización$/ }[tipo];
   await page.getByRole("button", { name: boton }).filter({ visible: true }).last().click();
   const r = await respuesta;
   expect(r.status(), `${tipo}: ${await r.text().catch(() => "")}`).toBeLessThan(300);
+  // Un empleo de cliente no sale publicado: queda en revisión hasta que un administrador lo apruebe.
+  if (opciones.enRevision) expect((await r.json().catch(() => ({}))).enRevision, `${tipo}: debe quedar en revisión`).toBe(true);
   // El borrador se borra al publicar: no vuelve a aparecer.
   const quedo = await page.evaluate((t) => window.localStorage.getItem(`ccr:borrador:${t}`), tipo);
   expect(quedo).toBeNull();
@@ -326,8 +333,10 @@ for (const tipo of ["proyecto", "empleo", "promocion", "cotizacion"] as Tipo[]) 
     test.slow();
     const marca = await llenarSinSesion(page, tipo);
     await registrarCliente(page, tipo);
-    if (tipo !== "proyecto") {
-      // Empleos, promociones y cotizaciones son de profesionales: la cuenta de
+    // Un cliente también publica empleos (migración 775): se queda en el
+    // formulario, sin registro de profesional, y el empleo sale en revisión.
+    if (tipo !== "proyecto" && tipo !== "empleo") {
+      // Promociones y cotizaciones son de profesionales: la cuenta de
       // cliente pasa por el registro de profesional y después vuelve.
       await page.waitForURL(/\/registro\/profesional\?redirect=.*borrador%3D1/, { timeout: 45_000 });
       // Espera a que el paso 1 termine de cargar los datos de la cuenta.
@@ -345,7 +354,7 @@ for (const tipo of ["proyecto", "empleo", "promocion", "cotizacion"] as Tipo[]) 
       await completarPerfilProfesional(page);
     }
     await esperarLleno(page, tipo, marca);
-    await publicar(page, tipo, marca);
+    await publicar(page, tipo, marca, { enRevision: tipo === "empleo" });
   });
   test(`${tipo}: sin sesión → crear cuenta de profesional → vuelve lleno y se publica`, async ({ page }) => {
     test.slow();

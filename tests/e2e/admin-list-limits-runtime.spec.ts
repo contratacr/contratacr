@@ -75,6 +75,10 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
     "@/lib/supabase/admin":{createAdminClient:()=>db},
     "@/lib/data/categories":{ALL_CATEGORIES:[],CATEGORY_GROUPS:[],getCategoryLabel:(id:string)=>id,autoEnglishCategoryLabel:(s:string)=>s},
     "@/lib/data/cr-geography":geography,
+    "@/lib/jobs/empleador":load("src/lib/jobs/empleador.ts"),
+    // Empleos de clientes (migración 775): el arnés simula una base sin esa tabla, como producción antes de la migración.
+    "@/lib/jobs/empleador-server":{empleosDeClientesDisponibles:async()=>false,embedEmpleadorCliente:async()=>""},
+    "@/lib/jobs/aviso-de-vacante":{avisarVacanteAProfesionales:async()=>0},
     "@/lib/marketplace-url":{rutaEmpleo:(id:string)=>`/empleos/${id}`,rutaPromocion:(id:string)=>`/promociones/${id}`},
     "@/lib/moderation/reviews":{validateReviewText:()=>({ok:true})},
     "@/lib/cache/professional-revision":{invalidateProfessionalCache:async()=>{}},
