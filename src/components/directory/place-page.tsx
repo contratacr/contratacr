@@ -1,3 +1,4 @@
+import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 import {createElement,type ReactNode} from 'react';
 import {mapsSearchUrl} from '@/lib/directory/place-menu-link';
 import {cn} from '@/lib/utils';
@@ -104,7 +105,7 @@ function offerTabLabel(vertical:string,en:boolean):string{
 export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,photoSlot,priceNote,slots={},hasMenu=false,reservation=false,viewer,claimable=false,photoMeta,menuManageHref=null,attrState=null}:{/** «Guardar» chip under the phone cover (2026-12-09: with Sitio web and Compartir, the only secondary tools on phones). */coverSaveSlot?:ReactNode;/** 548: community-confirmed attributes and the keys this viewer already answered. */attrState?:AttrState|null;/** «Suba su menú» for the business (owner/managers) in the «Ver menú» fallback. */menuManageHref?:string|null;/** 547: per photo URL, who added it and what it shows (server-built; no ids). */photoMeta?:Record<string,{by:string|null;owner:boolean;category:PhotoCategory|null}>;/** Unclaimed: «Reclamar este negocio» row at the end of «Información». */claimable?:boolean;viewer?:{signedIn:boolean;loginHref:string|null;isManager:boolean};hasMenu?:boolean;reservation?:boolean;photoSlot?:ReactNode;place:PublicPlace;locale:string;hoursSource?:string|null;orderLink?:OrderLink|null;brand?:PlaceBrand|null;saveSlot?:ReactNode;priceNote?:string|null;slots?:PlacePageSlots}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,prefix=en?'/en':'';
  const area=joinPlaceParts([place.address.adminArea3,place.address.adminArea2,place.address.adminArea1]);
- const days=en?WEEKDAYS.en:WEEKDAYS.es,vertical=en?place.vertical.nameEn:place.vertical.nameEs;
+ const days=en?WEEKDAYS.en:WEEKDAYS.es,sectionDef=PLACE_SECTIONS.find(x=>x.id===place.vertical.id),vertical=en?(sectionDef?.nameEn??place.vertical.nameEn):(sectionDef?.nameEs??place.vertical.nameEs);/* the section names live in code (place-verticals.ts); the database labels can lag behind */
  // Section pages use the Spanish segment in both languages (/restaurantes, /en/restaurantes), like the rest of the site.
  // Dealers and agencies share the path of the classified listings, which are OFF (feature-flags.ts): no link then.
  const sectionHref=!DIRECTORY_LISTINGS_ENABLED&&(place.vertical.pathEs==='vehiculos'||place.vertical.pathEs==='inmuebles')?null:(en?'/en/':'/')+placeSectionPath(place);
