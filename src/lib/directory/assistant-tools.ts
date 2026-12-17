@@ -137,7 +137,7 @@ export function planDirectoryCall(message:string):DirectoryPlan|null{
 
 // ---------------------------------------------------------------- executor
 const SECTION_NAME:Record<PlaceToolVertical,[string,string]>={restaurantes:['restaurantes','restaurants'],farmacias:['farmacias','pharmacies'],supermercados:['supermercados','supermarkets'],gasolineras:['gasolineras','fuel stations'],
- cafes:['cafés, panaderías y bares','cafés, bakeries and bars'],pulperias:['pulperías y minisúper','corner stores'],ferreterias:['ferreterías','hardware stores'],
+ cafes:['cafeterías, panaderías y bares','coffee shops, bakeries and bars'],pulperias:['pulperías y minisúper','corner stores'],ferreterias:['ferreterías','hardware stores'],
  hospedaje:['hospedajes','places to stay'],salud:['establecimientos de salud','health facilities'],veterinarias:['veterinarias y tiendas de mascotas','vets and pet shops'],
  talleres:['talleres y servicios para vehículos','car services'],belleza:['salones de belleza y barberías','beauty salons and barbers'],gimnasios:['gimnasios','gyms'],
  tours:['tours y museos','tours and museums'],bancos:['bancos y cajeros','banks and ATMs'],

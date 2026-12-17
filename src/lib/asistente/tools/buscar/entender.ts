@@ -214,7 +214,7 @@ export const SECCIONES:Record<string,string[]>={
 };
 const SECCION_TERMS=Object.entries(SECCIONES).flatMap(([v,ts])=>ts.map(t=>[fold(t),v] as [string,string])).sort((a,b)=>b[0].length-a[0].length);
 export function seccionDe(text:string):string|null{const p=padded(text);return SECCION_TERMS.find(([t])=>p.includes(` ${t} `))?.[1]??null;}
-export const ETIQUETA_SECCION:Record<string,string>={farmacias:'farmacias',supermercados:'supermercados',gasolineras:'gasolineras',restaurantes:'restaurantes y sodas',cafes:'cafés, panaderías y bares',
+export const ETIQUETA_SECCION:Record<string,string>={farmacias:'farmacias',supermercados:'supermercados',gasolineras:'gasolineras',restaurantes:'restaurantes y sodas',cafes:'cafeterías, panaderías y bares',
  pulperias:'pulperías y minisúper',ferreterias:'ferreterías',hospedaje:'hospedajes',salud:'establecimientos de salud',veterinarias:'veterinarias y tiendas de mascotas',talleres:'talleres y servicios para vehículos',
  belleza:'salones de belleza y barberías',gimnasios:'gimnasios',tours:'tours y museos',bancos:'bancos y cajeros',parqueos:'parqueos',lavacar:'lavacar',tiendas:'tiendas','centros-comerciales':'centros comerciales',
  'mercados-y-carnicerias':'mercados y carnicerías'};

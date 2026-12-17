@@ -13,7 +13,7 @@ import { TREE_VIEWS, treeLinkHref } from "@/lib/directory/group-tree";
 /** Short section names (menu, home band and search suggestions). */
 export const DIRECTORY_SECTION_LABELS: Record<string, { es: string; en: string }> = {
   restaurantes: { es: "Restaurantes", en: "Restaurants" },
-  cafes: { es: "Cafés y bares", en: "Cafés and bars" },
+  cafes: { es: "Cafeterías y bares", en: "Coffee shops and bars" },
   supermercados: { es: "Supermercados", en: "Supermarkets" },
   pulperias: { es: "Pulperías", en: "Corner stores" },
   farmacias: { es: "Farmacias", en: "Pharmacies" },

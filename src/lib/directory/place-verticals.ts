@@ -33,7 +33,7 @@ const k=(value:string,es:string,en:string):PlaceKindDef=>({value,es,en});
 
 export const PLACE_SECTIONS=[
  {section:'restaurantes',id:'restaurant',nameEs:'Restaurantes',nameEn:'Restaurants',pathEn:'restaurants',priceMode:'menu',kinds:[],policy:{},added:false},
- {section:'cafes',id:'cafe_bar',nameEs:'Cafés, panaderías y bares',nameEn:'Cafés, bakeries and bars',pathEn:'cafes',priceMode:'menu',added:true,policy:{},
+ {section:'cafes',id:'cafe_bar',nameEs:'Cafeterías, panaderías y bares',nameEn:'Coffee shops, bakeries and bars',pathEn:'cafes',priceMode:'menu',added:true,policy:{},
   kinds:[k('cafe','Café o cafetería','Café'),k('bakery','Panadería y repostería','Bakery and pastry shop'),k('bar','Bar','Bar'),k('pub','Pub o cervecería','Pub or brewpub'),
    k('ice_cream','Heladería','Ice cream shop'),k('coffee_shop','Tienda de café','Coffee store'),
    // 2026-12-09 taxonomy (step 3): OSM shop=pastry/confectionery, until then filed as bakeries.

@@ -35,7 +35,7 @@ export function PlaceTiles({ sections, totals, locale, className, leading }: { s
         if (parte) {
           const cafe = parte === "cafeterias";
           const href = cafe ? "/cafes?kind=cafe,coffee_shop,bakery,ice_cream" : "/cafes?kind=bar,pub";
-          const label = cafe ? (en ? "Cafés" : "Cafeterías") : (en ? "Bars" : "Bares");
+          const label = cafe ? (en ? "Coffee shops" : "Cafeterías") : (en ? "Bars" : "Bares");
           return (
             <li key={key}>
               <Link href={href} prefetch={false} data-place-tile={`cafes-${parte}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm transition-colors hover:border-[#009FD9] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">

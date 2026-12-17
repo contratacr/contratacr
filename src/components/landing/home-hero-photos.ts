@@ -25,7 +25,7 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   { key: "redes_internet", categoria: "redes_internet", es: "técnicos de redes", en: "network technicians" },
   { key: "supermercados", section: "supermercados", es: "supermercados", en: "supermarkets" },
   { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "cámaras", en: "security cameras" }, // short: «Busque cámaras» fits one line at 320 px
-  { key: "cafes", section: "cafes", es: "cafés", en: "cafés" },
+  { key: "cafes", section: "cafes", es: "cafeterías", en: "coffee shops" }, // owner 2026-12-16: «cafeterías», not «cafés»
 ];
 
 /**

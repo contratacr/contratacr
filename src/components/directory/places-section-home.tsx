@@ -55,7 +55,7 @@ const COPY:Record<PlaceSection,Copy>={
  farmacias:{title:['Farmacias en Costa Rica','Pharmacies in Costa Rica']},
  supermercados:{title:['Supermercados en Costa Rica','Supermarkets in Costa Rica']},
  gasolineras:{title:['Gasolineras en Costa Rica','Fuel stations in Costa Rica']},
- cafes:{title:['Cafés, panaderías y bares en Costa Rica','Cafés, bakeries and bars in Costa Rica']},
+ cafes:{title:['Cafeterías, panaderías y bares en Costa Rica','Coffee shops, bakeries and bars in Costa Rica']},
  pulperias:{title:['Pulperías y minisúper en Costa Rica','Corner stores in Costa Rica']},
  ferreterias:{title:['Ferreterías en Costa Rica','Hardware stores in Costa Rica']},
  hospedaje:{title:['Hospedaje en Costa Rica','Lodging in Costa Rica']},
@@ -190,7 +190,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const kindsOn=String(values.kind??'').split(',');
  // Taxonomy step 1 (2026-12-09): a page filtered to exactly one subcategory (Moda, Pizza, Bares...) carries its name.
  const sub=activeSubcategory(section,values),subTitle=sub?(en?sub.en:sub.es):null;
- const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Cafés'):null):null;
+ const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Coffee shops'):null):null;
  const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const total=facets?.total??null,where=values.canton??values.province;
  // «Buscar en esta zona» (2026-12-09): the visible map of the person's last search (bbox in the URL).
@@ -200,7 +200,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  // A one-subcategory page (Pizza, Bares…) says «N resultados de Pizza en …»; the widened-search notice stays as it was.
  const kindNoun=(es1:string,es:string,en1:string,en2:string):HeadlineWhat=>({kind:'noun',noun:{es:{one:es1,other:es},en:{one:en1,other:en2}}});
  const headlineWhat:HeadlineWhat=subTitle?{kind:'label',label:subTitle}
-  :cafesTitle?(kindsOn.includes('cafe')?kindNoun('cafetería','cafeterías','café','cafés'):kindNoun('bar','bares','bar','bars'))
+  :cafesTitle?(kindsOn.includes('cafe')?kindNoun('cafetería','cafeterías','coffee shop','coffee shops'):kindNoun('bar','bares','bar','bars'))
   :opticasOnly?kindNoun('óptica','ópticas','optician','opticians')
   :sectionWhat(section,DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]);
  const count=total==null?null:widenedKm?t(`No hay en esta zona · los más cercanos, hasta ${widenedKm} km`,`None in this area · the nearest, up to ${widenedKm} km`)
