@@ -15,15 +15,15 @@ import sharp from "sharp";
 
 // Keep in sync with HOME_HERO_SLIDE_PHOTOS in src/components/landing/home-hero-photos.ts.
 // Owner 2026-12-17: the service slides use PRODUCTION's hero photos (landing-hero.tsx HERO_FOTOS on main), with prod's focus:
-// `p` = phone focus (prod `foco`), `l` = desktop focus (prod `focoPc`), both as CSS object-position fractions. The business
+// `p` = phone focus (owner 2026-12-17: the named subject centred in the portrait crop), `l` = desktop focus (prod `focoPc`), both as CSS object-position fractions. The business
 // slides keep the bright, vetted photos of section-visuals.ts (white, blue tiles, light walls; no readable text or brands).
 const PHOTOS = {
-  electricidad: { id: "1555963966-b7ae5404b6ed", p: [0.62, 0.22], l: [0.5, 0.22], q: 22, wq: 44 }, // prod's liniero, blue sky
-  construccion: { id: "1589939705384-5185137a7f0f", p: [0.8, 0.6], l: [0.5, 0.42] }, // prod's builder with a helmet
-  plomeria: { id: "1749532125405-70950966b0e5", p: [0.58, 0.25], l: [0.5, 0.12] }, // prod's plumber in a bathroom
+  electricidad: { id: "1555963966-b7ae5404b6ed", p: [0.18, 0.22], l: [0.5, 0.22], q: 22, wq: 44 }, // prod's liniero, blue sky
+  construccion: { id: "1589939705384-5185137a7f0f", p: [0.72, 0.6], l: [0.5, 0.42] }, // prod's builder with a helmet
+  plomeria: { id: "1749532125405-70950966b0e5", p: [0.8, 0.25], l: [0.5, 0.12] }, // prod's plumber in a bathroom
   restaurantes: { id: "1621343607959-5d11ff0f1e39", p: [0.5, 0.5], l: [0.5, 0.5] },
   supermercados: { id: "1542838132-92c53300491e", p: [0.5, 0.25], l: [0.5, 0.25] },
-  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [0.5, 0.8], l: [0.5, 0.8], q: 46, wq: 64 },
+  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [0.85, 0.8], l: [0.5, 0.8], q: 46, wq: 64 },
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];
 const SHAPES = { p: { ratio: 4 / 5, widths: [640, 960, 1280] }, l: { ratio: 16 / 9, widths: [1280, 2048] } };
