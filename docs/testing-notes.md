@@ -139,13 +139,14 @@ Dispositivos/límites:
 
 ## 3. Menú
 
-- [ ] Menú de marca a pantalla completa desde arriba, se despliega hacia abajo en todas las pantallas (antes entraba por la derecha): cortina con borde redondeado que se aplana, fila de logo con X que gira, opciones que caen una a una.
+- [ ] Menú de marca a pantalla completa desde arriba, se despliega hacia abajo en todas las pantallas (antes entraba por la derecha): cortina con borde redondeado que se aplana, fila de logo con X que gira, opciones que caen una a una. (Reemplazado 2026-12-16: ver la línea de abajo, las opciones ya no caen.)
 - [ ] Cerrar: la cortina sube con las opciones puestas (sin hoja blanca vacía); cierre más rápido; sin sombra bajo la fila del logo.
 - [ ] (Reemplazado por §0, 2026-12-02) Orden: Buscar servicios, Empleos, Promociones, Solicitudes, Herramientas, Servicios; igual en Explorar y en el cajón.
 - [ ] (Reemplazado por §0, 2026-12-02) Herramientas en el menú: desplegable de tres opciones, igual que producción.
 - [ ] En pantallas de mapa el menú cubre todo y trae su propio logo y fila de cierre; la flecha atrás vuelve de donde venía la persona (portada si se abrió directo).
 - [ ] Panel Favoritos: fila hacia las empresas guardadas ("Mis listas") con el estilo de fila del panel.
 - [ ] Reducir movimiento: instantáneo. Bandera apagada: menú de producción (entra deslizando desde la derecha). La cortina solo existe con el directorio encendido (`data-menu-cortina`, 2026-11-27: antes el CSS de la cortina no dependía de la bandera y habría llegado a producción).
+- [ ] (2026-12-16) Teléfono, al abrir el menú: las opciones ya están ahí desde que se abre; entran con la cortina como una sola pieza, sin aparecer una a una ni con retraso. La cortina abre rápido (240 ms) y el ☰ se vuelve X. Con «reducir movimiento», todo aparece sin animación.
 - [ ] (2026-12-16) Teléfono, al abrir el menú: los íconos de Facebook, Instagram y TikTok del pie entran junto con «English» y «Salir», en la misma línea, sin subir por separado ni quedar un poco más abajo.
 
 ## 4. Categorías (`/categorias`, `/servicios` redirige 308 con directorio)

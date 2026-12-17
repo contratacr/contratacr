@@ -27,7 +27,9 @@ for (const native of [false, true]) {
     await expect(menu.getByRole('button',{name:'Buscar servicios',exact:true})).toHaveCount(0);
     const categories=menu.getByRole('navigation').first().getByRole('link').first();
     await expect(categories).toHaveText('Categorías');await expect(categories).toHaveAttribute('href','/servicios');
-    // C18 (2026-12-16): options and footer enter in a stagger; geometry is checked once it settles.
+    // 2026-12-16: no stagger. Options and footer are visible as the curtain opens, with no entrance animation of their own.
+    expect(await body.evaluate(el=>[...el.querySelectorAll(':scope > nav > *, :scope > :not(nav)')].filter(n=>n.getAnimations().length>0||getComputedStyle(n).opacity!=='1').length)).toBe(0);
+    // Geometry is checked once the curtain and the ☰→X morph settle.
     await menu.evaluate(el=>Promise.all(el.getAnimations({subtree:true}).filter(a=>a.effect?.getComputedTiming().iterations!==Infinity).map(a=>a.finished.catch(()=>undefined))));
     await menu.getByRole('button',{name:'Ayuda y soporte'}).click();
     const top=(await header.boundingBox())!.y;

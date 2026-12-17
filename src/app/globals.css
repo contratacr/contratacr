@@ -2402,7 +2402,8 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
   transition: transform 280ms var(--ease-ccr), visibility 0s;
 }
 /* Directory on only (data-menu-cortina). Owner 2026-12-10 (third pass): the WHOLE menu, logo row included, is one white
-   surface that slides in from the right (the side of the ☰). The X turns in and the options fade in with a short stagger. */
+   surface that slides in from the right (the side of the ☰). 2026-12-16: the options are already there and travel with the
+   surface as one piece (no stagger, no own entrance) so a frequently used menu feels instant. */
 .ccr-menu-completo[data-menu-cortina] {
   clip-path: none;
   background: #fff;
@@ -2411,30 +2412,13 @@ html.ccr-native-app.ccr-js .ccr-portada #servicios-de-la-seccion > a {
 }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto {
   transform: none;
-  transition: transform 340ms var(--ease-ccr), visibility 0s;
+  transition: transform 240ms var(--ease-ccr), visibility 0s;
 }
-/* Open: the final state is visible even if an engine skips the animation; the animation only adds the entry. */
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) { opacity: 1; transition: none; }
 /* The X turns in once the surface is already on screen (turning during the slide could not be seen) and turns away on close
    (owner 2026-12-11). A transition, not an animation: Safari does not always restart an animation on reopening, and a
    transition also reverses cleanly when someone taps in the middle of it. */
 .ccr-menu-completo[data-menu-cortina] .ccr-menu-fila-superior button:last-child svg { transform: rotate(-180deg) scale(0.6); transition: transform 240ms var(--ease-ccr); }
 .ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-fila-superior button:last-child svg { transform: none; transition: transform 460ms var(--ease-ccr) 140ms; }
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo nav > *,
-.ccr-menu-completo[data-menu-cortina].ccr-menu-abierto .ccr-menu-cuerpo > *:not(nav) {
-  animation: ccrMenuCae 280ms var(--ease-ccr) both;
-  animation-delay: calc(120ms + var(--ccr-menu-i, 10) * 20ms);
-}
-.ccr-menu-cuerpo nav > :nth-child(1) { --ccr-menu-i: 0; } .ccr-menu-cuerpo nav > :nth-child(2) { --ccr-menu-i: 1; }
-.ccr-menu-cuerpo nav > :nth-child(3) { --ccr-menu-i: 2; } .ccr-menu-cuerpo nav > :nth-child(4) { --ccr-menu-i: 3; }
-.ccr-menu-cuerpo nav > :nth-child(5) { --ccr-menu-i: 4; } .ccr-menu-cuerpo nav > :nth-child(6) { --ccr-menu-i: 5; }
-.ccr-menu-cuerpo nav > :nth-child(7) { --ccr-menu-i: 6; } .ccr-menu-cuerpo nav > :nth-child(8) { --ccr-menu-i: 7; }
-.ccr-menu-cuerpo nav > :nth-child(9) { --ccr-menu-i: 8; } .ccr-menu-cuerpo nav > :nth-child(n+10) { --ccr-menu-i: 9; }
-@keyframes ccrMenuCae {
-  from { opacity: 0; transform: translate3d(12px, 0, 0); }
-  to { opacity: 1; transform: none; }
-}
 .ccr-menu-fondo {
   opacity: 0;
   visibility: hidden;
