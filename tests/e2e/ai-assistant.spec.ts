@@ -374,9 +374,9 @@ test.describe("@seeded ContrataCR AI", () => {
     expect(professional?.actionLabel).toBe("Enviar mensaje");
     expect(professional?.actionLabel).not.toBe("Ver disponibilidad");
 
-    // The web platform has no assistant in the mobile build.
+    // The web platform has no assistant in the mobile build; with the directory on (test) the web answers too.
     const webResponse = await ask(page, "Necesito un plomero en Atenas, Alajuela", { platform: "web" });
-    expect(webResponse.status).toBe(404);
+    expect(webResponse.status).toBe(process.env.DIR_ENABLED === "true" ? 200 : 404);
   });
 
   test("answers product questions with stable, actionable destinations", async ({ page }) => {

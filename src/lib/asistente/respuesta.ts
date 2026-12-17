@@ -7,19 +7,20 @@ import type {ToolResult} from '@/lib/asistente/types';
  */
 export type ProfesionalEnRespuesta={id:string;name:string;avatarUrl:string|null;service:string;location:string;verified:boolean;rating:number|null;reviewCount:number;price:string|null;profileHref:string;requestHref:string;actionHref:string;actionLabel:string;hours?:string|null;hoursConfirmed?:boolean};
 export type AsistenteReply=
- |(Extract<ToolResult,{kind:'answer'}>&{professionals?:ProfesionalEnRespuesta[];suggestedService?:string|null;serviceId?:string|null;action?:string|null})
+ |(Extract<ToolResult,{kind:'answer'}>&{professionals?:ProfesionalEnRespuesta[];suggestedService?:string|null;serviceId?:string|null;action?:string|null;selectedResultIndex?:number|null})
  |(Extract<ToolResult,{kind:'question'}>&{chips?:string[]})
  |Extract<ToolResult,{kind:'confirm'}>
  |Extract<ToolResult,{kind:'draft'}>;
 
-export type Turno={role:'user'|'assistant';content:string};
+/** serviceId: el servicio que la respuesta guiada ya entendió en ese turno (lo usa al contestar «¿en qué zona?»). */
+export type Turno={role:'user'|'assistant';content:string;serviceId?:string|null};
 /** Últimos 8 turnos, 400 caracteres cada uno: lo demás no se manda. */
 export function limpiarHistorial(raw:unknown):Turno[]{
  if(!Array.isArray(raw))return [];
  return raw.slice(-8).flatMap(item=>{
-  const role=(item as {role?:unknown})?.role,content=(item as {content?:unknown})?.content;
+  const role=(item as {role?:unknown})?.role,content=(item as {content?:unknown})?.content,serviceId=(item as {serviceId?:unknown})?.serviceId;
   if((role!=='user'&&role!=='assistant')||typeof content!=='string'||!content.trim())return [];
-  return [{role,content:content.trim().slice(0,400)}];
+  return [{role,content:content.trim().slice(0,400),...(typeof serviceId==='string'&&/^[a-z0-9_-]{1,80}$/.test(serviceId)?{serviceId}:{})}];
  });
 }
 /** Presupuesto de entrada por petición: 1200 caracteres del mensaje y 2400 de historial (se quitan los más viejos). */
@@ -60,5 +61,5 @@ export function respuestaGuiadaAReplies(payload:Record<string,unknown>,locale:'e
   const chips=chipsParaPregunta(text,locale);
   return [{kind:'question',text,...(chips.length?{chips}:{})}];
  }
- return [{kind:'answer',text,href:href&&ctaLabel?href:null,ctaLabel:href&&ctaLabel?ctaLabel:null,professionals,suggestedService,serviceId:str(payload.serviceId),action:str(payload.action)}];
+ return [{kind:'answer',text,href:href&&ctaLabel?href:null,ctaLabel:href&&ctaLabel?ctaLabel:null,professionals,suggestedService,serviceId:str(payload.serviceId),action:str(payload.action),selectedResultIndex:Number.isInteger(payload.selectedResultIndex)?payload.selectedResultIndex as number:null}];
 }

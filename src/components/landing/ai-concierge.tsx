@@ -421,7 +421,8 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
           history: previous.slice(-8).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
-          })),
+            serviceId: message.serviceId ?? null,
+          })).filter((turn) => turn.content.trim()),
         }),
       });
       const payload = await response.json().catch(() => null);
@@ -443,7 +444,7 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
           return { ...base, body: String(reply.text ?? ""), chips: Array.isArray(reply.chips) ? reply.chips as string[] : [] };
         }
         const professionals = Array.isArray(reply.professionals) ? reply.professionals as ResultCard[] : [];
-        const selectedIndex = Number(payload?.selectedResultIndex);
+        const selectedIndex = Number(reply.selectedResultIndex);
         const selectedProfessional = Number.isInteger(selectedIndex) && selectedIndex > 0 ? latestResults[selectedIndex - 1] : null;
         return {
           ...base,

@@ -59,6 +59,11 @@ test('routing: rules pick the group; search uses the fast model, actions the act
  assert.equal(classifyIntent('¿quién arregla aires para un cliente en Liberia?',{user:admin}),'buscar','explicit search wins for admins');
  assert.equal(classifyIntent('quiero pedir cotizaciones para techar un rancho',{user:admin}),'crear','asking quotes for oneself = client');
  assert.equal(classifyIntent('mándele un mensaje a Luis que ya voy',{user:admin}),'negocio');
+ // Ver tableros es buscar; publicar en ellos es crear.
+ for(const q of ['hay vacantes de cocinero en Heredia','¿Hay vacantes de chofer?','busco solicitudes de pintura en Cartago','ver promociones','promociones de restaurantes en San José','¿qué empleos hay en Alajuela?','solicitudes de plomería en Heredia','donde veo ofertas de trabajo'])
+  assert.equal(classifyIntent(q,{user:visitor}),'buscar',q);
+ for(const q of ['quiero publicar una solicitud de pintura','crear una solicitud para arreglar el techo','hacer una solicitud de limpieza','publicar una vacante de cajero','quiero poner una oferta de empleo'])
+  assert.equal(classifyIntent(q,{user:visitor}),'crear',q);
  assert.equal(chooseModel('buscar').deterministicFirst,true);
  assert.equal(chooseModel('negocio',{ASISTENTE_MODELO_ACCION:'@cf/mistralai/mistral-small-3.1-24b-instruct'}).model,'@cf/mistralai/mistral-small-3.1-24b-instruct');
  assert.equal(chooseModel('negocio',{ASISTENTE_MODELO_ACCION:'gpt-4; drop'}).model.startsWith('@cf/'),true);

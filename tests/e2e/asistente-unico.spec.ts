@@ -46,17 +46,38 @@ async function enviar(page: Page, texto: string) {
   return respuesta;
 }
 
-test("visitante: busca un electricista en Heredia y recibe resultados con enlace", async ({ page }) => {
+test("visitante: busca un electricista en Heredia, ve resultados y «Ver todos» abre la búsqueda con los filtros puestos", async ({ page }) => {
   await abrirAsistente(page);
   const respuesta = await enviar(page, "Busco un electricista en Heredia");
   expect(respuesta.status()).toBe(200);
-  const cuerpo = await respuesta.json() as { replies?: { kind: string }[] };
+  const cuerpo = await respuesta.json() as { replies?: { kind: string; href?: string | null }[] };
   expect(cuerpo.replies?.length ?? 0).toBeGreaterThan(0);
   const hilo = page.locator("[data-assistant-thread]");
-  // Resultados: tarjetas de profesionales («Ver perfil»), filas con enlace o el botón «Ver N profesionales».
-  const resultado = hilo.getByRole("button", { name: /Ver perfil|Ver \d+ profesional/ }).or(hilo.locator("[data-asistente-items] a")).first();
+  // Resultados: filas con enlace (herramientas), tarjetas de profesionales («Ver perfil») o «Ver N profesionales».
+  const resultado = hilo.locator("[data-asistente-items] a").or(hilo.getByRole("button", { name: /Ver perfil|Ver \d+ profesional/ })).first();
   await expect(resultado).toBeVisible({ timeout: 30_000 });
   await expect(hilo).not.toContainText("No pude responder");
+  // «Ver todos»: la página de resultados abre con el servicio y la zona ya filtrados.
+  const verTodos = hilo.getByRole("button", { name: /Ver todos|Ver \d+ profesional/ }).last();
+  await expect(verTodos).toBeVisible();
+  await verTodos.click();
+  await page.waitForURL((url) => !url.pathname.startsWith("/asistente"), { timeout: 30_000 });
+  await waitForInteractivePage(page);
+  const url = decodeURIComponent(page.url()).toLowerCase();
+  expect(url, url).toMatch(/electric/);
+  expect(url, url).toMatch(/heredia/);
+  await expect(page.getByRole("main").getByText(/Electricidad|Electricista/i).first()).toBeVisible();
+  await expect(page.getByRole("main").getByText(/Heredia/).first()).toBeVisible();
+});
+
+test("visitante: dos turnos («Busco un electricista» y luego «en Heredia») siguen la misma búsqueda", async ({ page }) => {
+  await abrirAsistente(page);
+  expect((await enviar(page, "Busco un electricista")).status()).toBe(200);
+  const segunda = await enviar(page, "en Heredia");
+  expect(segunda.status()).toBe(200);
+  const cuerpo = await segunda.json() as { replies?: { kind: string; text?: string }[] };
+  expect(JSON.stringify(cuerpo.replies)).toMatch(/Heredia/);
+  await expect(page.locator("[data-assistant-thread]")).not.toContainText("No pude responder");
 });
 
 test.describe("cliente.manual con sesión", () => {

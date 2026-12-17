@@ -33,8 +33,14 @@ const CREAR=/\b(quiero pedir|pedir (un|una|cotizaci)|precio de mis|mis servicios
 const CLIENTE_PIDE=/\b(me coticen|me cotice[ns]? |pedir cotizaci|pedir presupuesto|publicar?l?o?\b|publique|solicitud|propuestas)/;
 /** Pedidos de búsqueda explícitos («busco quien…», «¿quién arregla…?») ganan aunque mencionen «cliente» o «visita». */
 const BUSCAR=/^\W*(busco|buscamos|ocupo (un|una|alguien)|quien(es)? (arregla|repara|hace|instala|da|vende|limpia)|donde (hay|venden|arreglan|queda)|hay (algun|alguien|quien))/;
+/** Ver los tableros («hay vacantes de…», «busco solicitudes de…», «ver promociones») es buscar, aunque CREAR nombre
+ *  «vacante» o «solicitud». Crear sigue siendo crear: «publicar / crear / hacer / montar una solicitud», «mi vacante». */
+const TABLERO=/\b(vacantes?|empleos?|trabajos?|plazas?|solicitudes|promociones|promos|descuentos|ofertas)\b/;
+const VER_TABLERO=/^\W*(hay|habra|busco|buscar|buscando|ver|veo|mostrar|muestreme|ensene(me)?|quiero ver|donde (veo|hay|estan)|que (vacantes|empleos|trabajos|solicitudes|promociones|ofertas)|cuales|lista de|alguna|algun|tienen|vacantes|empleos|trabajos|solicitudes|promociones|ofertas)\b/;
+const CREAR_TABLERO=/\b(publicar?|publique|publico|crear|cree|hacer|haga|montar|monte|poner|ponga|subir|suba|mis? (vacante|oferta|solicitud|promocion)|me coticen|propuestas)\b/;
 export function classifyIntent(text:string,ctx:Pick<ToolContext,'user'>):ToolGroup{
  const t=fold(text);
+ if(TABLERO.test(t)&&VER_TABLERO.test(t)&&!CREAR_TABLERO.test(t))return 'buscar';
  if(BUSCAR.test(t)&&!CREAR.test(t))return 'buscar';
  if(CLIENTE_PIDE.test(t))return 'crear';
  if(ctx.user?.isAdminPro&&NEGOCIO.test(t))return 'negocio';

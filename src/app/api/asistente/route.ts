@@ -5,7 +5,7 @@ import {createClient} from '@/lib/supabase/server';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {getApiAdmin} from '@/lib/auth/admin';
 import {proBannedFlag} from '@/lib/pro/access';
-import {applyConfirmed,proposeCall,toolsFor} from '@/lib/asistente/registry';
+import {applyConfirmed,getTool,proposeCall,toolsFor} from '@/lib/asistente/registry';
 import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
 import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
 import type {AssistantUser,ToolContext} from '@/lib/asistente/types';
@@ -57,6 +57,13 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
  if(!reason)return null;
  const prefix=locale==='en'?'/en':'';
  return {kind:'answer',text:aiErrorCopy[reason]?.[locale]??aiErrorCopy[reason]!.es,href:`${prefix}/dashboard/profesional?tab=pro_company&empresa=integraciones`,ctaLabel:locale==='en'?'Open Integrations':'Abrir Integraciones'};
+}
+
+/** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
+const TABLEROS=new Set(['buscar_empleos','buscar_solicitudes','buscar_promociones']);
+const TABLERO_POR_MINUTO=8;
+async function limiteDeTableros(req:Request,tools:string[]){
+ return tools.some(name=>TABLEROS.has(name))?enforceRateLimit(req,'asistente-tablero',TABLERO_POR_MINUTO,60000):null;
 }
 
 function mismoOrigen(req:Request){
@@ -125,9 +132,26 @@ export async function POST(req:Request){
   const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
   const {deterministicFirst}=chooseModel(group,modelEnv);
   const herramientas=toolsFor(ctx,[group]).filter(tool=>tool.group!=='general');
-  const legacyBody={message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:history.map(item=>({role:item.role,content:item.content}))};
+  const legacyBody={message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:history.map(item=>({role:item.role,content:item.content,serviceId:item.serviceId??null}))};
 
-  // Buscar (y todo grupo sin herramientas vivas): primero la respuesta guiada, sin modelo.
+  // Buscar: primero el plan determinístico de las herramientas (entender.ts, 0 neuronas). Si su confianza es baja, una
+  // respuesta corta («Heredia») se prueba junto con lo último que pidió la persona.
+  if(group==='buscar'){
+   const {planBusqueda}=await import('@/lib/asistente/tools/buscar/entender');
+   let plan=planBusqueda(text,locale);
+   const anterior=history.filter(item=>item.role==='user').at(-1)?.content;
+   if(plan.confianza==='baja'&&anterior&&text.length<60){const junto=planBusqueda(`${anterior} ${text}`,locale);if(junto.confianza==='alta')plan=junto;}
+   const tool=getTool(plan.tool);
+   if(plan.confianza==='alta'&&tool&&tool.status==='live'){
+    const tablero=await limiteDeTableros(req,[plan.tool]);if(tablero)return tablero;
+    const result=await proposeCall({tool,input:plan.input},ctx);
+    console.log('[asistente] propose',JSON.stringify({group,path:'plan',tool:plan.tool,kind:result.kind,surface:apertura.surface}));
+    return Response.json({replies:[result.kind==='question'?{...result,chips:chipsParaPregunta(result.text,locale)}:result],group},{headers});
+   }
+  }
+
+  // Lo que el plan no entendió (preguntas del producto, «¿en qué zona?», soporte) y todo grupo sin herramientas vivas:
+  // la respuesta guiada, sin modelo.
   let fallback:Awaited<ReturnType<typeof guiada>>=null;
   if(deterministicFirst||!herramientas.length){
    fallback=await guiada(req,legacyBody,locale);
@@ -154,6 +178,7 @@ export async function POST(req:Request){
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
    return Response.json({replies:[{kind:'question',text:locale==='en'?'I did not quite understand. Could you say it another way?':'No le entendí bien. ¿Me lo puede decir de otra forma?'}]},{headers});
   }
+  const tablero=await limiteDeTableros(req,outcome.calls.map(call=>call.tool.name));if(tablero)return tablero;
   const replies:AsistenteReply[]=[];
   for(const call of outcome.calls.slice(0,3)){
    const result=await proposeCall(call,ctx);
