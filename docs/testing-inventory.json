@@ -94621,23 +94621,23 @@
       "file": "tests/e2e/chat-notas-de-voz.spec.ts",
       "cases": [
         {
-          "line": 43,
+          "line": 52,
           "title": "\"cliente.manual envía una nota de voz y profesional.manual la reproduce\""
         },
         {
-          "line": 44,
+          "line": 53,
           "title": "!LIVE"
         },
         {
-          "line": 45,
+          "line": 54,
           "title": "info.project.name !== \"chromium-desktop\""
         },
         {
-          "line": 48,
+          "line": 57,
           "title": "!cli || !pro"
         },
         {
-          "line": 55,
+          "line": 64,
           "title": "!conversationId"
         }
       ]

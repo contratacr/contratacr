@@ -1,6 +1,7 @@
 import { v2 as cloudinary } from "cloudinary";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { deleteR2Object } from "@/lib/r2-storage";
+import { borrarNotasDeVozDeLaPersona } from "@/lib/direct-chat/voz-r2";
 import { collectCounterparties, notifyCounterparties } from "@/lib/account-deletion/counterparties";
 
 type StorageObject = { bucket_id: string; object_name: string };
@@ -80,6 +81,9 @@ export async function processAccountDeletion(requestId: string) {
         if (error) throw new Error(error.message);
       }
     }
+
+    // Notas de voz que la persona envió (R2 privado, migración 776): el audio se borra antes de cerrar la cuenta.
+    if (request.user_id) await borrarNotasDeVozDeLaPersona(db, request.user_id);
 
     // Who is on the other side of something still open? Collected now because
     // the finalizer anonymizes and deletes those rows; told afterwards so the

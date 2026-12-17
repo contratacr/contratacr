@@ -17,7 +17,7 @@ const CUENTAS = join(homedir(), "contratacr-archivo", "cuentas-de-prueba.md");
 test.use({
   trace: "off", video: "off", screenshot: "off",
   permissions: ["microphone"],
-  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
+  launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required", "--disable-background-timer-throttling", "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows"] },
 });
 test.describe.configure({ mode: "serial" });
 
@@ -32,6 +32,15 @@ function cuenta(patron: RegExp): { email: string; password: string } | null {
 
 async function entrar(browser: Browser, baseURL: string, c: { email: string; password: string }) {
   const context = await browser.newContext({ baseURL, permissions: ["microphone"] });
+  // En macOS el micrófono falso de Chromium aparece pero getUserMedia nunca responde (visto el 2026-12-17). La prueba usa
+  // un tono de WebAudio como micrófono (localStorage e2e:mic-real=1 usa el falso de Chromium): MediaRecorder, la subida,
+  // el R2 y la reproducción siguen siendo los reales.
+  await context.addInitScript(() => {
+    const real = navigator.mediaDevices?.getUserMedia?.bind(navigator.mediaDevices);
+    if (!real) return;
+    const tono = () => { const ac = new AudioContext(); const o = ac.createOscillator(); const d = ac.createMediaStreamDestination(); o.connect(d); o.start(); return d.stream; };
+    navigator.mediaDevices.getUserMedia = async (c?: MediaStreamConstraints) => (localStorage.getItem("e2e:mic-real") === "1" ? real(c) : tono());
+  });
   const page = await context.newPage();
   await loginAs(page, c.email, c.password);
   return page;
@@ -56,13 +65,14 @@ test("cliente.manual envía una nota de voz y profesional.manual la reproduce", 
   let messageId = "";
 
   try {
+    await cliente.bringToFront();
     await gotoOK(cliente, `/mensajes?conversation=${conversationId}`);
     await waitForInteractivePage(cliente);
     const mic = cliente.locator("[data-chat-nota-de-voz]");
     await expect(mic).toBeVisible({ timeout: 30_000 });
     await expect(mic).toHaveAttribute("aria-label", "Grabar nota de voz");
     await mic.click();
-    await expect(cliente.locator("[data-chat-grabando] [role=timer]")).toBeVisible();
+    await expect(cliente.locator("[data-chat-grabando] [role=timer]")).toBeVisible({ timeout: 20_000 });
     await cliente.waitForTimeout(2500);
     await cliente.locator("[data-chat-detener]").click();
     const vista = cliente.locator("[data-chat-vista-previa]");
@@ -84,6 +94,7 @@ test("cliente.manual envía una nota de voz y profesional.manual la reproduce", 
     await expect(vista).toBeHidden();
 
     // Quien recibe: la burbuja reproduce y el audio se sirve en tramos (Range), privado.
+    await profesional.bringToFront();
     await gotoOK(profesional, `/mensajes?conversation=${conversationId}`);
     await waitForInteractivePage(profesional);
     const burbuja = profesional.locator("[data-voice-note]").last();

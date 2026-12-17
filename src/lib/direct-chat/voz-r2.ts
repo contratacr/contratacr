@@ -28,3 +28,25 @@ export async function borrarNotasDeVoz(keys: (string | null | undefined)[]) {
   if (!limpias.length) return;
   try { await (await bucketDeVoz())?.delete(limpias); } catch (e) { console.error("[voz] delete failed", e); }
 }
+
+/**
+ * Borrado de cuenta: quita de R2 todas las notas de voz que la persona envió y deja las filas sin llave. A diferencia de
+ * borrarNotasDeVoz, falla si no puede borrar (el borrado de la cuenta se reintenta en vez de dejar audio guardado).
+ * Antes de la migración 776 (sin la columna) no hay nada que borrar.
+ */
+type DbLike = { from(t: string): any }; // eslint-disable-line @typescript-eslint/no-explicit-any
+export async function borrarNotasDeVozDeLaPersona(db: DbLike, userId: string, bucket?: VozR2 | null) {
+  const { data, error } = await db.from("direct_messages").select("id, voice_key").eq("sender_id", userId).not("voice_key", "is", null);
+  if (error) { if (/voice_key/.test(error.message ?? "")) return 0; throw new Error(error.message); }
+  const filas = ((data ?? []) as { id: string; voice_key: string | null }[]).filter((f) => f.voice_key?.includes("/mensajes-voz/"));
+  if (!filas.length) return 0;
+  const r2 = bucket === undefined ? await bucketDeVoz() : bucket;
+  if (!r2) throw new Error("Voice notes cleanup needs the R2 binding");
+  for (let i = 0; i < filas.length; i += 100) {
+    const lote = filas.slice(i, i + 100);
+    await r2.delete(lote.map((f) => f.voice_key!));
+    const { error: e } = await db.from("direct_messages").update({ voice_key: null }).in("id", lote.map((f) => f.id));
+    if (e) throw new Error(e.message);
+  }
+  return filas.length;
+}

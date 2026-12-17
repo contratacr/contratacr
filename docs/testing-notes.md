@@ -2771,4 +2771,5 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - [ ] Eliminar para todos (primeros 15 min): la nota pasa a «Se eliminó este mensaje» y el audio ya no se puede escuchar (se borra de R2). «Eliminar para mí» solo la esconde de ese lado. Una nota de voz no se puede editar ni copiar; sí reportar.
 - [ ] Con reducción de movimiento activada, el punto rojo de «grabando» queda quieto.
 - [ ] App nativa: iOS no tiene `NSMicrophoneUsageDescription` ni Android `RECORD_AUDIO` todavía, así que en la app NO aparecen ni el dictado (tampoco el del asistente) ni las notas de voz hasta la próxima versión de tienda; sí se escuchan las notas recibidas.
+- [ ] Borrar una cuenta que envió notas de voz: el audio de esas notas ya no se puede escuchar (se borra de R2 antes de cerrar la cuenta).
 - Interno: audio privado en R2 (binding PLACE_PHOTOS, prefijo `<host>/mensajes-voz/<conversación>/`), subida y reproducción por `/api/direct-chat/voz` en el Worker aux, con Range. Prueba en vivo: `tests/e2e/chat-notas-de-voz.spec.ts`; unitarias: `node --test tests/direct-chat/voz.test.mjs`. Permissions-Policy pasa a `microphone=(self)`.
