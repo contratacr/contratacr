@@ -27,7 +27,7 @@ export default defineTool({
   const [{searchProfessionals},{rutaDeBusqueda},{workFilterFromText},{getCategoryLabel}]=await Promise.all([
    import('@/lib/queries/professionals'),import('@/lib/buscar-url'),import('@/lib/work-hours'),import('@/lib/data/categories')]);
   let usado:Lugar|null=lugar,encontrados:Awaited<ReturnType<typeof searchProfessionals>>=[];
-  for(const nivel of niveles(lugar)){
+  for(const nivel of niveles(lugar,{pais:video})){
    encontrados=await searchProfessionals({categoryId:categoria?.id,provinceId:nivel?.provinciaId,cantonId:nivel?.cantonId??undefined,modality:video?'video':nivel?'in_person':'any',query:q});
    usado=nivel;if(encontrados.length)break;
   }
@@ -41,6 +41,6 @@ export default defineTool({
   const atiende=workFilterFromText(input.cuando);
   const ruta=rutaDeBusqueda({categoria:categoria?.id,provincia:usado?.provinciaId,canton:usado?.cantonId??undefined,q,modalidad:video?'video':undefined,atiende:atiende??undefined});
   return respuesta({encontrados:items,que,pedido:lugar,usado,href:`${prefijo(ctx.locale)}${ruta}`,ctaLabel:'Ver todos los profesionales',
-   vacio:{text:`Todavía no encontré ${que} ${dondeTxt(lugar)}${lugar?' ni en las zonas cercanas':''}. Publique una solicitud: los profesionales que atienden su zona le escriben con su propuesta.`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:'Publique una solicitud'}});
+   vacio:{text:`Todavía no encontré ${que} ${dondeTxt(lugar)}${lugar?.cantonId?` ni en ${lugar.provincia}`:''}. Publique una solicitud: los profesionales que atienden su zona le escriben con su propuesta.`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:'Publique una solicitud'}});
  },
 });

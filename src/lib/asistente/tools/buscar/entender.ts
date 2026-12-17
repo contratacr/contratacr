@@ -276,12 +276,13 @@ export function planBusqueda(text:string,locale:'es'|'en'='es'):PlanBusqueda{
 export type Item={title:string;subtitle?:string;href:string};
 export const prefijo=(locale:'es'|'en')=>prefijoDeIdioma(locale);
 export const qs=(o:Record<string,string|null|undefined>)=>{const s=new URLSearchParams(Object.entries(o).filter((e):e is [string,string]=>!!e[1])).toString();return s?`?${s}`:'';};
-/** Niveles para ampliar cuando no hay resultados: cantón → provincia → todo el país. */
-export function niveles(lugar:Lugar|null):(Lugar|null)[]{
+/** Niveles para ampliar cuando no hay resultados: cantón → provincia (→ todo el país solo si `pais`). Negocios y
+ *  profesionales presenciales NO pasan al país: un súper de Cartago no le sirve a quien está en Nicoya. */
+export function niveles(lugar:Lugar|null,o:{pais?:boolean}={pais:true}):(Lugar|null)[]{
  if(!lugar)return [null];
  const out:(Lugar|null)[]=[lugar];
  if(lugar.cantonId)out.push({provinciaId:lugar.provinciaId,provincia:lugar.provincia,cantonId:null,canton:null,etiqueta:lugar.provincia});
- out.push(null);
+ if(o.pais!==false)out.push(null);
  return out;
 }
 export const dondeTxt=(l:Lugar|null)=>l?`en ${l.etiqueta}`:'en todo Costa Rica';
@@ -294,7 +295,8 @@ export function respuesta(o:{encontrados:Item[];que:string;pedido:Lugar|null;usa
  const items=o.encontrados.slice(0,5);
  if(!items.length&&o.vacio)return {kind:'answer',text:o.vacio.text,href:o.vacio.href,ctaLabel:o.vacio.ctaLabel,items:[]};
  const amplio=o.pedido&&o.usado!==o.pedido;
- const text=amplio?`No encontré ${o.que} ${dondeTxt(o.pedido)}. Estos son los más cercanos, ${dondeTxt(o.usado)}:`:`${o.que.charAt(0).toUpperCase()+o.que.slice(1)} ${dondeTxt(o.usado)}:`;
+ const text=amplio&&o.usado===null?`No encontré ${o.que} ${dondeTxt(o.pedido)}${o.pedido!.cantonId?` ni en ${o.pedido!.provincia}`:''}. Estos son de otras zonas del país:`
+  :amplio?`No encontré ${o.que} ${dondeTxt(o.pedido)}. Estos están en la misma provincia, ${dondeTxt(o.usado)}:`:`${o.que.charAt(0).toUpperCase()+o.que.slice(1)} ${dondeTxt(o.usado)}:`;
  return {kind:'answer',text,href:o.href,ctaLabel:o.ctaLabel,items};
 }
 /** Lugar en texto para el filtro «location» de los tableros (coincidencia por texto en location_label): el cantón, no el barrio. */

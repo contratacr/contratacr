@@ -11,3 +11,14 @@ test('buscar_profesionales está activa, es pública y no escribe',()=>{
 for(const caso of CASOS.buscar_profesionales){
  test(`«${caso[0]}»`,()=>{const {p,fallos}=revisar('buscar_profesionales',caso);assert.deepEqual(fallos,[],JSON.stringify(p.input));});
 }
+import {E} from './_buscar-casos.mjs';
+test('lugar y servicio sueltos (lo que extrae el modelo) se entienden igual',()=>{
+ const id=t=>{const l=E.lugarDe(t);return l?(l.cantonId??l.provinciaId):null;};
+ assert.equal(id('Liberia'),'gu-li');assert.equal(id('San Carlos'),'al-sc');assert.equal(id('Ciudad Quesada'),'al-sc');
+ assert.equal(id('Pérez Zeledón'),'sj-pm');assert.equal(id('perez zeledon'),'sj-pm');assert.equal(id('PZ'),'sj-pm');
+ assert.equal(id('Nicoya'),'gu-ni');assert.equal(id('Herdia'),'he');assert.equal(id('Barva de Heredia'),'he-ba');
+ assert.equal(E.categoriaDe('arreglar los aires')?.id,'aire_acondicionado');
+ assert.equal(E.categoriaDe('mecánico de carros')?.id,'mecanica');
+ assert.equal(E.categoriaDe('fontanero')?.id,'plomeria');
+ assert.equal(E.planBusqueda('librería en Liberia').lugar?.cantonId,'gu-li');
+});

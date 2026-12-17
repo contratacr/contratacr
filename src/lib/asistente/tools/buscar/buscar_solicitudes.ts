@@ -35,6 +35,6 @@ export default defineTool({
   const filtros=r.items.length?r.filtros:{categoria:categoria?.id,q:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/solicitudes${qs(filtros as Record<string,string|undefined>)}`;
   return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todas las solicitudes',
-   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en las zonas cercanas':''}. Complete su perfil con sus servicios y zonas: así le llegan las solicitudes nuevas.`,href:`${prefijo(ctx.locale)}/solicitudes`,ctaLabel:'Ver todas las solicitudes'}});
+   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en el resto del país':''}. Complete su perfil con sus servicios y zonas: así le llegan las solicitudes nuevas.`,href:`${prefijo(ctx.locale)}/solicitudes`,ctaLabel:'Ver todas las solicitudes'}});
  },
 });

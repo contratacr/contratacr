@@ -54,7 +54,7 @@ export default defineTool({
   const abierto=si(input.abierto_ahora);
   const nombre=ETIQUETA_SECCION[vertical]??vertical;
   let usado:Lugar|null=lugar,encontrados:Item[]=[];
-  for(const nivel of niveles(lugar)){
+  for(const nivel of niveles(lugar,{pais:false})){
    const page=await loadDirectorySearch(vertical as Parameters<typeof loadDirectorySearch>[0],{province:nivel?.provincia,canton:nivel?.canton??undefined,openNow:abierto?'1':undefined,limit:'5'});
    usado=nivel;
    if(!page.ok)continue;
@@ -69,7 +69,7 @@ export default defineTool({
   const href=`${prefijo(ctx.locale)}/${vertical}${qs({province:usado?.provincia,canton:usado?.canton,openNow:abierto?'1':undefined})}`;
   const que=`${nombre}${abierto?' abiertos ahora':''}`;
   const r=respuesta({encontrados,que,pedido:lugar,usado,href,ctaLabel:`Ver ${nombre}`,
-   vacio:{text:`No encontré ${que} ${dondeTxt(lugar)}${lugar?' ni en las zonas cercanas':''}. Puede ver la sección completa o publicar una solicitud para que un negocio le responda.`,href:publicarHref(ctx.locale,null,lugar),ctaLabel:'Publique una solicitud'}});
+   vacio:{text:`No encontré ${que} ${dondeTxt(lugar)}${lugar?.cantonId?` ni en ${lugar.provincia}`:''}. Puede ver la sección completa o publicar una solicitud para que un negocio le responda.`,href:publicarHref(ctx.locale,null,lugar),ctaLabel:'Publique una solicitud'}});
   if(r.kind==='answer'&&LIMITE[vertical])r.text+=`\n${LIMITE[vertical]}`;
   if(r.kind==='answer'&&encontrados.length)r.text+='\nOrden neutral: nadie paga por aparecer primero.';
   return r;

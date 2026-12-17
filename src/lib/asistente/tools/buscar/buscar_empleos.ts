@@ -40,6 +40,6 @@ export default defineTool({
   const filtros=r.items.length?r.filtros:{...extra,q:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/empleos${qs(filtros as Record<string,string|undefined>)}`;
   return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todos los empleos',
-   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en las zonas cercanas':''}. Revise el tablero completo: se publican empleos nuevos todos los días.`,href:`${prefijo(ctx.locale)}/empleos`,ctaLabel:'Ver todos los empleos'}});
+   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en el resto del país':''}. Revise el tablero completo: se publican empleos nuevos todos los días.`,href:`${prefijo(ctx.locale)}/empleos`,ctaLabel:'Ver todos los empleos'}});
  },
 });

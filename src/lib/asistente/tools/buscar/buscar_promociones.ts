@@ -39,6 +39,6 @@ export default defineTool({
   const filtros=r.items.length?r.filtros:{...extra,categoria:categoria?.id,q:categoria?undefined:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
   const href=`${prefijo(ctx.locale)}/promociones${qs(filtros as Record<string,string|undefined>)}`;
   return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todas las promociones',
-   vacio:{text:`Por ahora no hay ${que} vigentes ${dondeTxt(lugar)}${lugar?' ni en las zonas cercanas':''}. Publique una solicitud y los profesionales le envían su mejor precio.`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:'Publique una solicitud'}});
+   vacio:{text:`Por ahora no hay ${que} vigentes ${dondeTxt(lugar)}${lugar?' ni en el resto del país':''}. Publique una solicitud y los profesionales le envían su mejor precio.`,href:publicarHref(ctx.locale,categoria,lugar),ctaLabel:'Publique una solicitud'}});
  },
 });
