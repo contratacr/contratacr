@@ -2751,3 +2751,10 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - [ ] (lote 9) Campana: con avisos sin leer, ir de una pantalla a otra (p. ej. tocar un aviso que abre Empleos) no vacía la lista ni baja el globo a 0; el caché de avisos ya no se pisa con una lista vacía al volver a montar la campana.
 - [ ] (lote 10) Cliente que se une a un proyecto con el enlace o código de invitación: al ir a «Mis solicitudes», «Proyectos con profesionales» muestra el proyecto nuevo de inmediato (antes podía mostrar la lista de antes de unirse hasta 2 minutos).
 - Interno: specs del asistente con la ruta única /api/asistente, migas de «Cafés/Cafeterías, panaderías y bares» (el nombre del lugar viene de la base: «Cafés…», el grupo dice «Cafeterías…» — revisar si se quiere un solo nombre), y «Atrás» tras recargar el editor de cotización acepta el aviso de salir.
+
+## 2026-12-17 · Portada: fotos de producción en los servicios
+
+- Decisión del dueño: las diapositivas de servicio usan las fotos del hero de producción. La primera es el liniero con cielo azul.
+- Seis diapositivas que alternan servicio y negocio. El orden de los servicios sigue los profesionales en producción, contados el 17-dic: electricistas 66, constructores 48, fontaneros 25. Quedan así: electricistas, restaurantes, constructores, supermercados, fontaneros y cafeterías.
+- La caja de texto no cambia (32 % en teléfono, 22 % en computadora). Los archivos pasan a `-c4-`, se regeneraron las vistas borrosas y se sigue precargando la primera diapositiva. La primera pintura pesa 37 KB, antes 39 KB. Las diapositivas en total pasan de 7,8 MB a 5,4 MB.
+- Para probar en teléfono y computadora: que cada foto coincida con su palabra «Busque …», que el texto se lea sobre cada foto y que no haya parpadeo al cargar.

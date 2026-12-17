@@ -107,3 +107,15 @@ Notas: Guardas, Alarmas, Cámaras y Cafeterías se cambiaron otra vez en la terc
 | `cafes` | sección Cafeterías, panaderías y bares; ficha Cafeterías; diapositiva 10 (sin pizarra de menú) | Madeline Liu | https://unsplash.com/photos/ElqaEQ4ZjRY | `1787559806092-f2fbc1cb4ff5` | `1516197370049-569c4eaba1d6` |
 
 Las seis fichas pasan la etiqueta blanca (≥ 4,5:1) y Cámaras y Cafeterías pasan el contraste de la portada con la caja de siempre (Cafeterías con `y: 0.8`: es el único recorte que cumple en computadora). Guardas se pide con `q=50` a la CDN (foto con mucho follaje) para no pasar el peso. Alarmas muestra los números del teclado, que son parte del aparato, sin marcas. Cortes de la portada como `<clave>-c3-…`. Rotación AVIF: p-960 496 KB y l-1280 425 KB (antes de la segunda revisión 584 y 497 KB).
+
+## 2026-12-17 · Portada: fotos de producción en los servicios
+
+Decisión del dueño: las diapositivas de servicio usan las fotos del hero de producción (`landing-hero.tsx` en `main`), con el mismo foco. Cortes `<clave>-c4-…`. Producción ya sirve estas tres fotos desde images.unsplash.com (Licencia Unsplash). El autor de dos de ellas queda por confirmar en su página de Unsplash: la API pública de búsqueda no respondió.
+
+| clave | uso | autor | página | id |
+|---|---|---|---|---|
+| `electricidad` | diapositiva 1 (liniero, cielo azul) | por confirmar | https://images.unsplash.com/photo-1555963966-b7ae5404b6ed | `1555963966-b7ae5404b6ed` |
+| `construccion` | diapositiva 3 (constructor con casco) | por confirmar | https://images.unsplash.com/photo-1589939705384-5185137a7f0f | `1589939705384-5185137a7f0f` |
+| `plomeria` | diapositiva 5 (fontanero) | bhagya laxmi | https://unsplash.com/photos/a-plumber-repairs-plumbing-in-a-bathroom-jaP5ClBdIyU | `1749532125405-70950966b0e5` |
+
+Negocios: restaurantes, supermercados y cafeterías siguen con sus fotos ya acreditadas arriba. Farmacias sale porque su foto muestra un rótulo legible.
