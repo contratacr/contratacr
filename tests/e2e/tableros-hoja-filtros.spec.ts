@@ -13,8 +13,11 @@ const verN = async (page: Page) => {
 };
 
 async function abrirFiltros(page: Page) {
-  await page.locator('button[data-chip="filters"]').filter({ visible: true }).first().click();
-  await expect(page.locator("[data-filters-see]")).toBeVisible();
+  // The button is in the server HTML; a tap before hydration does nothing, so retry until the sheet opens.
+  await expect(async () => {
+    await page.locator('button[data-chip="filters"]').filter({ visible: true }).first().click();
+    await expect(page.locator("[data-filters-see]")).toBeVisible({ timeout: 2000 });
+  }).toPass({ timeout: 20000 });
   await expect.poll(() => verN(page)).not.toBeNaN();
 }
 
