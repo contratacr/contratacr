@@ -324,6 +324,17 @@ function useAuthState(
       setLoading(false);
       const u = freshestAuthUser(session?.user ?? null, usuarioConocidoRef.current);
       if (!u && usuarioConocidoRef.current) anotarCierreNoPedido(evento, true);
+      // Cierre de sesión pedido (signOutToHome): la página se reemplaza por la
+      // portada enseguida. Nada se vuelve a pintar debajo del aviso: se borra lo
+      // guardado pero el estado (encabezado, panel) no cambia hasta irse.
+      if (!u && isSigningOut()) {
+        usuarioConocidoRef.current = null;
+        lastAppliedRef.current = null;
+        cacheUser(null);
+        clearDashboardCache();
+        clearConversationsCache();
+        return;
+      }
       // Otra cuenta en esta pestaña (sin pasar por «cerrar sesión»): nada de lo
       // guardado para la anterior se puede pintar. Las claves ya llevan el id,
       // pero se borra igual para no dejar datos ajenos en la pestaña.

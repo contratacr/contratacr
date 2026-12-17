@@ -2642,3 +2642,11 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 - [ ] Nombres y direcciones largos se parten en líneas; nada termina en «…». Con «reducir movimiento» la tarjeta del reclamo y la lista aparecen sin desplazarse.
 - [ ] Con el directorio apagado (producción) el campo es el de siempre: no busca nada.
 - Pruebas: `registro-negocio-busqueda.spec.ts` (búsqueda simulada), `pro-dir-business-signup.spec.ts`, `pro-dir-offer-services-step.spec.ts`, `pro-dir-role-card-touch.spec.ts`.
+## 2026-12-16 · Cerrar sesión: «Cerrando sesión…» se ve una sola vez
+Causa: la portada volvía a encender el aviso al hidratar (una marca en el almacenamiento de la sesión). Se veía aviso → portada sin aviso → aviso otra vez → portada. Ahora el aviso vive solo en la página desde la que se sale; el navegador lo mantiene hasta que la portada pinta. Un solo camino: aviso, borrar datos de la sesión, cerrar sesión, una sola recarga a "/".
+- [ ] Teléfono (Safari): Mi panel → «Salir». El aviso aparece una vez y queda la portada sin sesión; no se ve la portada entre dos avisos.
+- [ ] Teléfono: «Yo» → «Salir», y menú completo → «Salir»: el aviso tapa también el menú abierto.
+- [ ] Computadora: menú de la cuenta → «Salir» desde Mi panel y desde otra página (p. ej. `/profesionales`). Termina en "/" sin `?` ni otra parada.
+- [ ] Debajo del aviso el encabezado no cambia a «sin sesión» antes de irse; en la portada nunca se ve el encabezado con sesión.
+- [ ] Cerrar la cuenta (Perfil y cuenta) sigue llevando a `/?accountDeletion=…` con su aviso.
+- Prueba automática: `tests/e2e/cerrar-sesion-una-vez.spec.ts` (necesita `E2E_CLIENTE_MANUAL_PASSWORD`; sin ella se salta).
