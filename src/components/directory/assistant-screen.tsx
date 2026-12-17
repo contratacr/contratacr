@@ -19,6 +19,7 @@ import {
   useAssistantChat,
   type ChatMessage,
 } from "@/components/landing/ai-concierge";
+import { PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
 // Pantalla "Asistente" del modo directorio: saludo, tarjetas de sugerencias, chips y caja de texto. Comparte el motor
 // (useAssistantChat) con la ventana flotante. El asistente público es gratis: sin pantalla de inicio de sesión.
@@ -118,8 +119,10 @@ function AssistantScreenContent() {
   const params = useSearchParams();
   const { user } = useAuth();
   const nativeApp = useNativeApp();
-  const chat = useAssistantChat();
-  const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation } = chat;
+  const [desde] = useState(() => params.get("desde"));
+  const chat = useAssistantChat({ desde });
+  const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = chat;
+  const inputRef = useRef<HTMLInputElement>(null);
   const [conjunto, setConjunto] = useState<Conjunto>("mejores");
   const [borrador, setBorrador] = useState("");
   const [historial, setHistorial] = useState<Guardada[]>([]);
@@ -139,7 +142,8 @@ function AssistantScreenContent() {
   useEffect(() => {
     if (enviado.current) return;
     enviado.current = true;
-    setConversationId(crypto.randomUUID());
+    // La conversación de esta sesión sigue donde quedó (useAssistantChat); solo se le da un id si no tenía.
+    if (!conversationId) setConversationId(crypto.randomUUID());
     setHistorial(leerHistorial());
     setVozDisponible(typeof window !== "undefined" && !!((window as unknown as Record<string, unknown>).SpeechRecognition || (window as unknown as Record<string, unknown>).webkitSpeechRecognition));
     const q = params.get("q")?.trim();
@@ -148,6 +152,7 @@ function AssistantScreenContent() {
       try {
         const url = new URL(window.location.href);
         url.searchParams.delete("q");
+        url.searchParams.delete("desde");
         window.history.replaceState(null, "", url.pathname + url.search);
       } catch { /* sin historial del navegador */ }
       void ask(q.slice(0, 240));
@@ -257,6 +262,11 @@ function AssistantScreenContent() {
               <div className="h-20 w-20"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="h-full w-full object-contain" /></div>
               <h2 className="mt-2 text-[26px] font-extrabold leading-8" data-assistant-greeting>{nombre ? t.saludo(nombre) : t.saludoAnonimo}</h2>
             </div>
+            <div className="mt-5 px-4">
+              <StarterChips starters={starters} disabled={loading} onPick={(texto) => {
+                if (terminaEnPuntos(texto)) { setBorrador(texto.replace(/…$/, "")); inputRef.current?.focus(); } else enviar(texto);
+              }} />
+            </div>
             <ul className="mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-assistant-cards>
               {sugerencias.map((s) => (
                 <li key={s.etiqueta} className="snap-start">
@@ -285,7 +295,9 @@ function AssistantScreenContent() {
           <div className="space-y-5 px-4 py-5">
             {messages.map((m, i) => (
               <AssistantMessageBubble key={`${m.role}-${i}`} message={m} index={i} copy={copy} lang={lang} nativeApp={nativeApp}
-                suggestingIndex={suggestingIndex} onNavigate={navegar} onSuggest={suggestService} />
+                suggestingIndex={suggestingIndex} onNavigate={navegar} onSuggest={suggestService}
+                busy={loading} onAsk={enviar} onConfirm={(index) => void confirmCard(index)} onCancel={cancelCard}
+                onEdit={(index) => { const texto = editCard(index); if (texto) { setBorrador(texto.slice(0, 240)); inputRef.current?.focus(); } }} />
             ))}
             {mostrarCotizar && (
               <div className="ml-11 max-w-[82%]">
@@ -307,7 +319,7 @@ function AssistantScreenContent() {
 
       <form onSubmit={alEnviar} className="shrink-0 border-t border-[#e8eef3] bg-white px-4 pb-[calc(6.25rem+env(safe-area-inset-bottom))] pt-3 lg:pb-3" data-assistant-form>
         <div className="flex items-center gap-1 rounded-full border-2 border-[#cfdbe4] bg-white pl-4 pr-1.5 focus-within:border-[#009FD9]">
-          <input value={borrador} onChange={(e) => setBorrador(e.target.value.slice(0, 240))} placeholder={t.placeholder} aria-label={t.placeholder}
+          <input ref={inputRef} value={borrador} onChange={(e) => setBorrador(e.target.value.slice(0, 240))} placeholder={t.placeholder} aria-label={t.placeholder}
             className="h-12 min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-[#7b8da7]" />
           {vozDisponible && (
             <button type="button" onClick={dictar} aria-label={t.voz} aria-pressed={escuchando}
@@ -318,6 +330,7 @@ function AssistantScreenContent() {
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
           </button>
         </div>
+        <PrivacyLine lang={lang} className="mt-2" />
       </form>
 
       {panel && (

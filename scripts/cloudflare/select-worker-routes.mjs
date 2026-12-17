@@ -21,10 +21,24 @@ const APP = "src/app";
 // Pro Worker folders (keep in sync with PRO_PATH in cloudflare-worker.js).
 const PRO = [/^\[locale\]\/dashboard\/pro(\/|$)/, /^\[locale\]\/pro-preview(\/|$)/];
 // Aux Worker folders and files (keep in sync with AUX_PATH in cloudflare-worker.js).
-const AUX_DIRS = [/^api\/pro(\/|$)/];
+// The assistant (/api/asistente) and the guided answer it reuses (/api/ai-assistant) live together on aux: one imports the other.
+const AUX_DIRS = [/^api\/pro(\/|$)/, /^api\/asistente(\/|$)/, /^api\/ai-assistant(\/|$)/];
 const SOCIAL_IMAGE = /(^|\/)(opengraph-image|twitter-image)\.(tsx?|jsx?)$/;
 const AUX_FILES = [SOCIAL_IMAGE, /^\[locale\]\/profesionales\/\[slug\]\/cv\/route\.ts$/, /^api\/jobs\/applications\/\[id\]\/documento\/route\.ts$/];
 const ROUTE_FILE = /^(page|route|default|opengraph-image|twitter-image|icon|apple-icon|robots|sitemap|manifest)\.(tsx?|jsx?)$/;
+// The assistant's tools (src/lib/asistente) reuse some route handlers in process, e.g. crear_solicitud calls
+// POST /api/projects. Those files stay in the aux build too (the main Worker still serves their paths); found by scanning
+// the tools for '@/app/…/route' imports so a new tool cannot break the aux build.
+function assistantRouteImports(dir = "src/lib/asistente", out = new Set()) {
+  for (const name of readdirSync(dir)) {
+    const full = join(dir, name);
+    if (statSync(full).isDirectory()) { assistantRouteImports(full, out); continue; }
+    if (!/\.tsx?$/.test(name)) continue;
+    for (const m of readFileSync(full, "utf8").matchAll(/['"]@\/app\/([^'"]+\/route)(\.tsx?)?['"]/g)) out.add(`${m[1]}${m[2] ?? ".ts"}`);
+  }
+  return out;
+}
+const AUX_SHARED = assistantRouteImports();
 
 // The metadata exports of a social image file, as literals: the stub must not import the card helpers (they import next/og).
 function socialImageStub(source, file) {
@@ -66,10 +80,10 @@ function walk(dir) {
     }
     // Mi panel itself is dashboard/profesional/mi-panel.tsx (not a route file): /dashboard/pro draws it in the browser only.
     if (mode === "pro" && !PRO.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
-    if (mode === "aux" && !auxFile && !AUX_DIRS.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
+    if (mode === "aux" && !auxFile && !AUX_SHARED.has(rel) && !AUX_DIRS.some((re) => re.test(rel))) { rmSync(full); removed.push(rel); }
   }
 }
 walk(APP);
-console.log(`select-worker-routes ${mode}: removed ${removed.length} route entries, stubbed ${stubbed.length} social images`);
+console.log(`select-worker-routes ${mode}: removed ${removed.length} route entries, stubbed ${stubbed.length} social images${mode === "aux" ? `, kept ${AUX_SHARED.size} shared by the assistant (${[...AUX_SHARED].join(", ")})` : ""}`);
 for (const r of [...removed, ...stubbed.map((s) => s + " (stub)")].slice(0, 30)) console.log("  -", r);
 if (removed.length + stubbed.length > 30) console.log(`  … and ${removed.length + stubbed.length - 30} more`);

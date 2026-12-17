@@ -2120,7 +2120,9 @@ export async function POST(req: Request) {
     const locale = localeKey(body.locale);
     const nativeApp = body.platform === "native";
     const regressionFresh = process.env.E2E_FIXTURES_READY === "1" && body.regression === true;
-    if (!nativeApp) {
+    // La app nativa siempre; la web solo donde está el directorio (test). En producción la web sigue sin asistente.
+    // El asistente único (/api/asistente) llama a esta misma función para buscar sin modelo.
+    if (!nativeApp && !DIR_ENABLED) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
     // The directory tools read the user's own words (product names and "abiertas" must not be spell-repaired to catalog services).
@@ -2183,6 +2185,7 @@ export async function POST(req: Request) {
         selectedResultIndex: null,
         aiProvider: "local",
         directory: { tool: directoryResult.tool, citations: directoryResult.citations },
+        understood: true,
       });
     }
     const documentedPayload = localAnswer(rawMessage, locale);
@@ -2393,6 +2396,7 @@ export async function POST(req: Request) {
         suggestedService,
         selectedResultIndex: null,
         aiProvider: workersPayload ? "workers-ai" : "local",
+        understood: true,
       });
     }
 
@@ -2412,6 +2416,8 @@ export async function POST(req: Request) {
         ? payload.selectedResultIndex
         : null,
       aiProvider: workersPayload ? "workers-ai" : "local",
+      // false = nada calzó (ni respuesta preparada, ni servicio, ni resultados): el asistente único prueba con el modelo.
+      understood: !!safetyPayload || (documentedPayload.confidence ?? 0) > 0 || !!workersPayload || !!payload.serviceId || hasResults,
     });
   } catch (error) {
     console.error("[ai-assistant]", error);

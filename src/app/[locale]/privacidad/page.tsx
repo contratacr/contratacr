@@ -168,7 +168,7 @@ const ES_SECTIONS: LegalSection[] = [
           "**Cloudinary:** procesamiento y alojamiento de imágenes y determinados archivos.",
           "**Cloudflare R2:** almacenamiento de archivos y contenido multimedia.",
           "**Firebase:** entrega de notificaciones push.",
-          "**Cloudflare Workers AI:** respaldo con temas predefinidos de ayuda; no recibe el texto original ni el historial de la conversación.",
+          "**Cloudflare Workers AI:** modelos de inteligencia artificial que corren dentro de nuestra cuenta de Cloudflare. Procesan el texto que usted escribe al asistente para entender lo que pide y responderle; no intervienen terceros ni se usan para entrenar modelos. No reciben datos privados de otras personas.",
           "El asistente no utiliza OpenAI como proveedor de respaldo.",
           "**Google y Apple:** inicio de sesión con su cuenta, mapas, ubicación y servicios relacionados.",
           "**Meta:** medición limitada de campañas mediante Conversions API y envío de avisos por WhatsApp. Para enviarle un aviso por WhatsApp, Meta recibe su número de teléfono y el texto del aviso, que nunca incluye el contenido de sus conversaciones.",
@@ -295,7 +295,7 @@ const ES_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "El asistente prioriza respuestas preparadas y el catálogo. Cuando hace falta respaldo, Cloudflare Workers AI recibe únicamente temas de ayuda predefinidos, sin el texto original, historial, datos de cuenta, documentos ni conversaciones privadas. No usamos OpenAI como respaldo de este asistente."
+        "text": "El asistente prioriza respuestas preparadas y el catálogo. Cuando no alcanzan, Cloudflare Workers AI procesa el texto que usted escribió (y, si responde a una pregunta del asistente, lo último que dijo en esa conversación) para entender qué necesita. No recibe documentos, conversaciones privadas ni datos de otras personas. Nada se guarda ni se publica sin que usted lo confirme. No guardamos el texto de sus mensajes en los registros del asistente. No usamos OpenAI como proveedor de este asistente."
       }
     ]
   },
@@ -457,7 +457,7 @@ const EN_SECTIONS: LegalSection[] = [
     "body": [
       {
         "k": "p",
-        "text": "Depending on the feature, we use providers including **Supabase** (authentication, database, private storage), **Cloudflare** (hosting, and R2 for media and files), **Cloudinary** (image processing and hosting), **Firebase** (push notifications), **Cloudflare Workers AI** (predefined product-help topics only, without original messages, history or account data), **Zoho Mail** (receiving and managing domain support emails and their content and contact data), **Brevo** (sending our emails and measuring whether an email was delivered, opened, or a link was tapped), **Google** and **Apple** (sign-in, maps, location), and **Meta** (limited campaign measurement through Conversions API, and delivery of WhatsApp notices — Meta receives your phone number and the notice text, never your conversation content)."
+        "text": "Depending on the feature, we use providers including **Supabase** (authentication, database, private storage), **Cloudflare** (hosting, and R2 for media and files), **Cloudinary** (image processing and hosting), **Firebase** (push notifications), **Cloudflare Workers AI** (AI models running inside our Cloudflare account that process the text you write to the assistant in order to answer you; no third party is involved and it is not used to train models), **Zoho Mail** (receiving and managing domain support emails and their content and contact data), **Brevo** (sending our emails and measuring whether an email was delivered, opened, or a link was tapped), **Google** and **Apple** (sign-in, maps, location), and **Meta** (limited campaign measurement through Conversions API, and delivery of WhatsApp notices — Meta receives your phone number and the notice text, never your conversation content)."
       },
       {
         "k": "p",
@@ -559,7 +559,7 @@ const EN_SECTIONS: LegalSection[] = [
       },
       {
         "k": "p",
-        "text": "The assistant prioritizes prepared answers and the catalogue. When fallback is needed, Cloudflare Workers AI receives predefined product-help topics only, without original text, history, account data, documents or private conversations. This assistant does not use OpenAI as a fallback."
+        "text": "The assistant prioritizes prepared answers and the catalogue. When those are not enough, Cloudflare Workers AI processes the text you wrote (and, when you answer one of its questions, what you last said in that conversation) to understand what you need. It does not receive documents, private conversations or other people's data. Nothing is saved or published until you confirm it. The assistant logs do not store the text of your messages. This assistant does not use OpenAI."
       }
     ]
   },

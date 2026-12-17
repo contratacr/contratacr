@@ -43,7 +43,8 @@ export type ToolResult=
  /** Un borrador para copiar (WhatsApp, reseña, CV) que no se guarda en ningún lado. */
  |{kind:'draft';title:string;text:string;copyLabel?:string;href?:string|null};
 
-export type ApplyResult={ok:true;text:string;href?:string|null}|{ok:false;error:string};
+/** Un error puede traer una salida («Abrir el formulario») para terminar a mano lo que no se pudo guardar. */
+export type ApplyResult={ok:true;text:string;href?:string|null;ctaLabel?:string|null}|{ok:false;error:string;href?:string|null;ctaLabel?:string|null};
 
 export interface AssistantTool<I extends Record<string,unknown>=Record<string,unknown>>{
  /** snake_case en español, único: es el nombre que ve el modelo. */

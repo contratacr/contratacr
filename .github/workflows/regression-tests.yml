@@ -186,6 +186,8 @@ jobs:
 
       - name: Verify every application surface has a regression owner
         run: npm run test:surface-ownership
+      - name: Assistant unit tests (registry, router, tools; pure, no network or model)
+        run: node --test scripts/asistente/*.test.mjs
       - name: Verify complete source testing inventory
         run: node scripts/testing-inventory.mjs --check
 

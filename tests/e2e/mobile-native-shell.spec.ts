@@ -524,14 +524,14 @@ test.describe("@mobile native shell contracts", () => {
       await gotoOK(page, `/${contract.locale}/dashboard/profesional`);
       await assertNativeChrome(page, contract);
 
-      await page.route("**/api/ai-assistant", async (route) => {
+      await page.route("**/api/asistente", async (route) => {
         if (route.request().method() !== "POST") return route.continue();
         await route.fulfill({
           status: 200,
           contentType: "application/json",
-          body: JSON.stringify({
-            answer: contract.assistantAnswer,
-            aiProvider: "local",
+          body: JSON.stringify({ replies: [{
+            kind: "answer",
+            text: contract.assistantAnswer,
             professionals: [
               {
                 id: seed.professionalId,
@@ -550,7 +550,7 @@ test.describe("@mobile native shell contracts", () => {
                 actionKind: "message",
               },
             ],
-          }),
+          }] }),
         });
       });
 

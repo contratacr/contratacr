@@ -78,7 +78,7 @@ test("native assistant sends a prompt without an extra permission step",async({p
   Object.defineProperty(window,"Capacitor",{configurable:true,get:()=>runtime,set:value=>{if(value&&typeof value==="object")Object.assign(runtime,value);runtime.isNativePlatform=()=>true;}});
  });
  let requests=0;let consent:unknown;
- await page.route("**/api/ai-assistant",async route=>{requests++;consent=route.request().postDataJSON().aiConsent;await route.fulfill({json:{answer:"Respuesta de prueba: «Servicio».",action:"answer"}});});
+ await page.route("**/api/asistente",async route=>{requests++;consent=route.request().postDataJSON().aiConsent;await route.fulfill({json:{replies:[{kind:"answer",text:"Respuesta de prueba: «Servicio».",action:"answer"}]}});});
  await gotoOK(page,"/");await waitForInteractivePage(page);
  await page.getByRole("button",{name:/Abrir men[uú]|Open menu/i}).filter({visible:true}).first().click();
  await page.getByRole("dialog",{name:/Men[uú]|Menu/i}).getByRole("button",{name:"Asistente",exact:true}).click();

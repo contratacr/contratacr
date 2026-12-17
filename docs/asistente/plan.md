@@ -110,7 +110,17 @@ Las 2 frases que fallan son ambiguas:
 - Mistral costaría unas 5 veces más sin ser mejor.
 - La evaluación gastó unas 6.600 neuronas de la asignación gratis del día, que se comparte con producción.
 
-## 4. Pendiente
+## 4. Ruta y pantallas (2026-12-17)
+
+- `POST /api/asistente` (Worker aux, junto con `/api/ai-assistant`): `{action:'propose',text,history,context}` → `classifyIntent` → buscar: primero la respuesta guiada de `/api/ai-assistant` (se llama en el mismo proceso; `understood:false` = nada calzó) → `routeAndExtract` → `proposeCall`. `{action:'confirm',card}` → `applyConfirmed` (mismo origen).
+- `ctx.user` sale de la sesión; `isAdminPro` replica `proApiAccess` (PRO_ENABLED, rol admin + TOTP, sin baneo).
+- Límites: 20/min por IP, 300/día por cuenta, confirmar 20/min; tope global diario de llamadas al modelo `ASISTENTE_TOPE_DIARIO` (2000). Presupuesto por petición: 1200 caracteres de mensaje, 2400 de historial, `max_tokens` ≤ 600.
+- Sin streaming: la respuesta sale de llamadas a herramientas (JSON), no de texto libre.
+- Pantallas: la ventana flotante (app), `/asistente` y la tarjeta de resultados (`?desde=resultados`) usan `useAssistantChat` → `/api/asistente`. Piezas en `src/components/asistente/partes.tsx`. La conversación vive en el caché de la sesión con la cuenta en la clave.
+- Mi negocio: la hoja del botón «Asistente» usa el mismo chat (`ChatCompacto`). Para el grupo `negocio` la ruta exige la autorización de IA de Integraciones (la misma de `/api/pro/assistant`). `ApplyResult` de error puede traer `href`/`ctaLabel` y el chat los muestra.
+- Pruebas puras en CI: `node --test scripts/asistente/*.test.mjs` (regression-tests.yml).
+
+## 5. Pendiente
 
 - Arreglar la búsqueda sin modelo de `/api/ai-assistant`:
   - «Liberia» se repara a «librería».
@@ -120,8 +130,6 @@ Las 2 frases que fallan son ambiguas:
 - Si el camino sin modelo no reconoce la zona o el servicio, pasar a GLM en vez de adivinar (necesita el OK de privacidad, vea abajo).
 - Herramienta `ayuda_producto` para preguntas como «cómo cambio el precio de mis servicios» (hoy salen sin llamada).
 
-- Ruta `/api/asistente` (proponer / confirmar) que use `routeAndExtract` + `proposeCall` + `applyConfirmed`, y que el concierge y `/asistente` la llamen.
-- Arreglar el 404 de `/asistente` en la web (aceptar `platform:"web"` cuando `DIR_ENABLED`).
 - Privacidad: hoy el asistente público **no** manda el texto de la persona a ningún modelo. Usar el modelo con texto libre en `buscar` y `crear` cambia eso, así que necesita el aviso de privacidad actualizado y el OK de Isaac antes de activarlo.
 - Pasar las herramientas `crear_cliente`, `anotar_en_proyecto` y `crear_tarea` de `src/lib/pro/assistant/core.ts` al registro (reutilizando `buildProposal` y `applyActions`).
 - Borrar los secretos `OPENAI_*` de los Workers (producción: OK de Isaac).

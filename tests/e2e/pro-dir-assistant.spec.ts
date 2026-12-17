@@ -92,7 +92,8 @@ for(const language of ['es','en'] as const)test(`A2: assistant directory tools �
     await expect(dialog.getByText(`Mercado Norte ${seed.tag}`,{exact:false})).toBeVisible({timeout:30000});
     await expect(dialog.getByRole('button',{name:t('Ver todos los precios','See all prices')})).toBeVisible();
     await pricesShot(page,`asistente-precios-${language}`,width);
-    await page.evaluate(()=>{try{for(const k of Object.keys(sessionStorage))if(k.startsWith('contratacr:ai-session:'))sessionStorage.removeItem(k);for(const k of Object.keys(localStorage))if(k.startsWith('contratacr:ai-session:'))localStorage.removeItem(k);}catch{}});
+    // La conversación vive en el caché de la sesión con clave «…sesion:asistente:<cuenta>:<idioma>» (useAssistantChat): se borra entre anchos.
+    await page.evaluate(()=>{try{for(const k of Object.keys(sessionStorage))if(k.includes('sesion:asistente:'))sessionStorage.removeItem(k);}catch{}});
    }
    expect(errors()).toEqual([]);
   }

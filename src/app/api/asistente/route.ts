@@ -1,0 +1,167 @@
+import {DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {PRO_ENABLED} from '@/lib/pro/enabled';
+import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
+import {createClient} from '@/lib/supabase/server';
+import {createAdminClient} from '@/lib/supabase/admin';
+import {getApiAdmin} from '@/lib/auth/admin';
+import {proBannedFlag} from '@/lib/pro/access';
+import {applyConfirmed,proposeCall,toolsFor} from '@/lib/asistente/registry';
+import {chooseModel,classifyIntent,routeAndExtract,type AiRunner} from '@/lib/asistente/router';
+import {chipsParaPregunta,contextoDeApertura,limpiarHistorial,presupuestoDeTexto,respuestaGuiadaAReplies,type AsistenteReply} from '@/lib/asistente/respuesta';
+import type {AssistantUser,ToolContext} from '@/lib/asistente/types';
+import {POST as respuestaGuiada} from '@/app/api/ai-assistant/route';
+
+// Asistente único (docs/asistente/plan.md). Vive en el Worker aux (cloudflare-worker.js AUX_PATH), junto con la
+// respuesta guiada de /api/ai-assistant, que reutiliza tal cual para buscar (catálogo y zonas, 0 neuronas).
+// POST {action:'propose',text,history,context} → classifyIntent → (buscar: respuesta guiada primero) → routeAndExtract →
+//      proposeCall. NADA se guarda: las herramientas de escritura devuelven una tarjeta «Confirmar».
+// POST {action:'confirm',card:{tool,input}} → applyConfirmed (única puerta de escritura; revisa permiso y entrada otra vez).
+// ctx.user sale de la sesión del servidor; el permiso admin_pro es el mismo de proApiAccess (rol admin + TOTP, PRO_ENABLED).
+// Registros: solo conteos (grupo, herramienta, tokens); nunca el texto, teléfonos ni correos.
+
+const headers={'Cache-Control':'no-store, private'};
+const PROPONER_POR_MINUTO=20,PROPONER_POR_DIA_CUENTA=300,CONFIRMAR_POR_MINUTO=20;
+/** Tope global diario de llamadas reales al modelo (como el de Pro); ASISTENTE_TOPE_DIARIO=0 apaga el modelo. */
+const TOPE_DIARIO_DEFECTO=2000;
+/** Presupuesto de tokens por petición: salida máxima del modelo (la entrada se limita en presupuestoDeTexto; los tiempos y
+ *  el reintento con el modelo rápido los pone routeAndExtract). */
+const MAX_TOKENS_SALIDA=600;
+
+const falla=(status:number,error:string,reason?:string)=>Response.json({error,...(reason?{reason}:{})},{status,headers});
+const WEEKDAYS=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'];
+function hoyCR(now=new Date()){const local=new Date(now.getTime()-6*3600000);return {date:local.toISOString().slice(0,10),weekday:WEEKDAYS[local.getUTCDay()]!};}
+
+type AiBinding={run(model:string,inputs:Record<string,unknown>):Promise<unknown>};
+async function workersAi():Promise<AiBinding|null>{
+ try{const {getCloudflareContext}=await import('@opennextjs/cloudflare');return (getCloudflareContext().env as {AI?:AiBinding}).AI??null;}catch{return null;}
+}
+
+/** La cuenta de la sesión. isAdminPro replica proApiAccess: PRO_ENABLED, rol admin verificado (TOTP), sin bloqueo ni baneo. */
+async function usuarioDeSesion():Promise<AssistantUser|null>{
+ const supabase=await createClient();
+ const {data:{user}}=await supabase.auth.getUser();
+ if(!user)return null;
+ const db=createAdminClient();
+ const [{data:profile},banned]=await Promise.all([db.from('profiles').select('role,is_disabled,is_provider').eq('id',user.id).maybeSingle(),proBannedFlag(db,user.id)]);
+ if(!profile||profile.is_disabled)return {id:user.id,isProfessional:false,isAdminPro:false};
+ const isAdminPro=PRO_ENABLED&&profile.role==='admin'&&banned===false&&Boolean(await getApiAdmin());
+ return {id:user.id,isProfessional:profile.is_provider===true,isAdminPro};
+}
+
+/** null = autorizado; si no, la respuesta que lleva a Negocio › Configuración › Integraciones. Falla cerrado. */
+async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteReply|null>{
+ const [{readSettings},{consentCoversWorkersAi},{aiErrorCopy}]=await Promise.all([import('@/lib/pro/ai/service'),import('@/lib/pro/assistant/model'),import('@/lib/pro/ai/features')]);
+ let reason:'consent_required'|'consent_outdated'|null=null;
+ try{const settings=await readSettings(createAdminClient(),owner);reason=!settings.consent?'consent_required':!consentCoversWorkersAi(settings.consentVersion)?'consent_outdated':null;}
+ catch{reason='consent_required';}
+ if(!reason)return null;
+ const prefix=locale==='en'?'/en':'';
+ return {kind:'answer',text:aiErrorCopy[reason]?.[locale]??aiErrorCopy[reason]!.es,href:`${prefix}/dashboard/profesional?tab=pro_company&empresa=integraciones`,ctaLabel:locale==='en'?'Open Integrations':'Abrir Integraciones'};
+}
+
+function mismoOrigen(req:Request){
+ const host=req.headers.get('host')||new URL(req.url).host;
+ return req.headers.get('origin')===`${new URL(req.url).protocol}//${host}`;
+}
+
+async function topeDiarioAlcanzado(){
+ const n=Number(process.env.ASISTENTE_TOPE_DIARIO);
+ const tope=Number.isInteger(n)&&n>=0&&n<=100000?n:TOPE_DIARIO_DEFECTO;
+ if(tope===0)return true;
+ return !!(await enforceRateLimitKey('asistente-global:'+new Date().toISOString().slice(0,10),tope,86400000));
+}
+
+/** La respuesta guiada de siempre (/api/ai-assistant), llamada en el mismo proceso: misma sesión y mismas cookies. */
+async function guiada(req:Request,body:Record<string,unknown>,locale:'es'|'en'):Promise<{replies:AsistenteReply[];understood:boolean}|null>{
+ const h=new Headers(req.headers);h.delete('content-length');h.set('content-type','application/json');
+ const res=await respuestaGuiada(new Request(new URL('/api/ai-assistant',req.url),{method:'POST',headers:h,body:JSON.stringify(body)}));
+ if(!res.ok)return null;
+ const payload=await res.json().catch(()=>null) as Record<string,unknown>|null;
+ if(!payload?.answer)return null;
+ return {replies:respuestaGuiadaAReplies(payload,locale),understood:payload.understood!==false};
+}
+
+export async function POST(req:Request){
+ let raw:Record<string,unknown>;
+ try{
+  const text=await req.text();
+  if(text.length>32768)return falla(413,'El mensaje es demasiado largo.');
+  raw=JSON.parse(text||'{}');
+ }catch{return falla(400,'No entendí la solicitud. Intente de nuevo.');}
+ const platform=raw.platform==='native'?'native':'web';
+ // En producción (sin directorio) el asistente sigue siendo solo de la app, igual que /api/ai-assistant.
+ if(!DIR_ENABLED&&platform!=='native')return falla(404,'No disponible');
+ const locale=raw.locale==='en'?'en':'es';
+ try{
+  const user=await usuarioDeSesion();
+  const ctx:ToolContext={locale,user,today:hoyCR(),req};
+
+  if(raw.action==='confirm'){
+   if(!mismoOrigen(req))return falla(403,'Origen no autorizado.');
+   const limited=user
+    ?await enforceRateLimitKey('asistente-confirmar:'+user.id,CONFIRMAR_POR_MINUTO,60000)
+    :await enforceRateLimit(req,'asistente-confirmar',CONFIRMAR_POR_MINUTO,60000);
+   if(limited)return limited;
+   const card=raw.card as {tool?:unknown;input?:unknown}|undefined;
+   if(!card||typeof card.tool!=='string'||!card.input||typeof card.input!=='object')return falla(400,'Revise los datos antes de confirmar.');
+   const result=await applyConfirmed({tool:card.tool,input:card.input as Record<string,unknown>},ctx);
+   console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user}));
+   return Response.json(result,{status:result.ok?200:400,headers});
+  }
+
+  const limited=await enforceRateLimit(req,'asistente',PROPONER_POR_MINUTO,60000)
+   ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
+  if(limited)return limited;
+  const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
+  if(text.length<2)return Response.json({replies:[{kind:'question',text:locale==='en'?'Tell me what you need and I will help.':'Indíqueme qué necesita y le ayudo.'}]},{headers});
+  const apertura=contextoDeApertura(raw.context);
+
+  const group=classifyIntent(text,ctx);
+  // Mi negocio: la misma autorización de IA de Integraciones que pedía /api/pro/assistant antes de mandar texto al modelo.
+  if(group==='negocio'&&user?.isAdminPro){
+   const sinPermiso=await permisoDeIaPro(user.id,locale);
+   if(sinPermiso)return Response.json({replies:[sinPermiso],group},{headers});
+  }
+  const modelEnv={ASISTENTE_MODELO_BUSCAR:process.env.ASISTENTE_MODELO_BUSCAR,ASISTENTE_MODELO_ACCION:process.env.ASISTENTE_MODELO_ACCION};
+  const {deterministicFirst}=chooseModel(group,modelEnv);
+  const herramientas=toolsFor(ctx,[group]).filter(tool=>tool.group!=='general');
+  const legacyBody={message:text,locale,platform,pagePath:apertura.path,authenticated:!!user,history:history.map(item=>({role:item.role,content:item.content}))};
+
+  // Buscar (y todo grupo sin herramientas vivas): primero la respuesta guiada, sin modelo.
+  let fallback:Awaited<ReturnType<typeof guiada>>=null;
+  if(deterministicFirst||!herramientas.length){
+   fallback=await guiada(req,legacyBody,locale);
+   if(fallback&&(fallback.understood||!herramientas.length)){
+    console.log('[asistente] propose',JSON.stringify({group,path:'guiada',replies:fallback.replies.length,surface:apertura.surface}));
+    return Response.json({replies:fallback.replies,group},{headers});
+   }
+  }
+
+  const binding=await workersAi();
+  if(!binding||await topeDiarioAlcanzado()){
+   if(fallback)return Response.json({replies:fallback.replies,group},{headers});
+   return falla(503,locale==='en'?'The assistant is not available right now. Please try again later.':'El asistente no está disponible en este momento. Intente de nuevo más tarde.','unavailable');
+  }
+  // Presupuesto por petición: el texto ya viene recortado; aquí se fija el tope de salida pase lo que pase.
+  const run:AiRunner=(model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_SALIDA)});
+  const modelText=history.length&&text.length<60
+   ?`${text}\n\n(Lo anterior que dijo la persona: ${history.filter(item=>item.role==='user').slice(-2).map(item=>item.content).join(' / ')})`
+   :text;
+  const outcome=await routeAndExtract(modelText,ctx,run,{group,env:modelEnv,tools:[...herramientas,...toolsFor(ctx,[group]).filter(tool=>tool.group==='general')]});
+  console.log('[asistente] propose',JSON.stringify({group,path:'modelo',ok:outcome.ok,model:outcome.model,ms:outcome.durationMs,...(outcome.ok?{calls:outcome.calls.map(call=>call.tool.name),tokensIn:outcome.usage.inputTokens,tokensOut:outcome.usage.outputTokens,neurons:outcome.usage.neurons}:{reason:outcome.reason}),surface:apertura.surface}));
+  if(!outcome.ok||!outcome.calls.length){
+   fallback??=await guiada(req,legacyBody,locale);
+   if(fallback)return Response.json({replies:fallback.replies,group},{headers});
+   return Response.json({replies:[{kind:'question',text:locale==='en'?'I did not quite understand. Could you say it another way?':'No le entendí bien. ¿Me lo puede decir de otra forma?'}]},{headers});
+  }
+  const replies:AsistenteReply[]=[];
+  for(const call of outcome.calls.slice(0,3)){
+   const result=await proposeCall(call,ctx);
+   replies.push(result.kind==='question'?{...result,chips:chipsParaPregunta(result.text,locale)}:result);
+  }
+  return Response.json({replies,group},{headers});
+ }catch(error){
+  console.error('[asistente]',error instanceof Error?error.name:'error');
+  return falla(500,locale==='en'?'I could not answer right now. Please try again.':'No pude responder en este momento. Intente de nuevo.');
+ }
+}

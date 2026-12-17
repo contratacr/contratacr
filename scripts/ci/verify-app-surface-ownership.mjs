@@ -391,6 +391,7 @@ const handlerRules = [
   [/^\/api\/admin(?:\/|$)/, "admin-smoke.spec.ts"],
   [/^\/api\/moderation(?:\/|$)/, "admin-moderation-runtime.spec.ts"],
   [/^\/api\/ai-assistant(?:\/|$)/, "ai-assistant.spec.ts"],
+  [/^\/api\/asistente(?:\/|$)/, "asistente-unico.spec.ts"],
   [/^\/api\/account(?:\/|$)/, "account-lifecycle.spec.ts"],
   [/^\/api\/auth(?:\/|$)/, "auth-support.spec.ts"],
   [/^\/api\/verification\/documents$/, "product-contract.spec.ts"],

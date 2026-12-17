@@ -411,6 +411,7 @@ const handlerRules: OwnershipRule[] = [
   { match: /^\/api\/admin(?:\/|$)/, owner: "admin-smoke.spec.ts" },
   { match: /^\/api\/moderation(?:\/|$)/, owner: "admin-moderation-runtime.spec.ts" },
   { match: /^\/api\/ai-assistant(?:\/|$)/, owner: "ai-assistant.spec.ts" },
+  { match: /^\/api\/asistente(?:\/|$)/, owner: "asistente-unico.spec.ts" },
   { match: /^\/api\/account(?:\/|$)/, owner: "account-lifecycle.spec.ts" },
   { match: /^\/api\/auth(?:\/|$)/, owner: "auth-support.spec.ts" },
   { match: /^\/api\/verification\/documents$/, owner: "product-contract.spec.ts" },

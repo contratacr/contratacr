@@ -23,11 +23,12 @@ for (const locale of ["es", "en"] as const) test(`native assistant ${locale} kee
   const slug = E2E_USERS.professional.slug;
   const profileHref = `${prefix}/profesionales/${slug}`;
   const origin = `${prefix}/?assistantNavigationTest=1`;
-  await page.route("**/api/ai-assistant", route => route.fulfill({ json: {
-    answer: "Encontré 18 profesionales de Electricidad en Atenas.", action: "search_professionals",
-    searchHref: `${prefix}/profesionales?categoria=electricidad`, ctaLabel: "Ver 18 profesionales",
+  // Asistente único: la ventana habla con /api/asistente (respuestas en `replies`).
+  await page.route("**/api/asistente", route => route.fulfill({ json: { replies: [{
+    kind: "answer", text: "Encontré 18 profesionales de Electricidad en Atenas.", action: "search_professionals",
+    href: `${prefix}/profesionales?categoria=electricidad`, ctaLabel: "Ver 18 profesionales",
     professionals: [{ id: "00000000-0000-4000-8000-000000000001", name: "Profesional de prueba", avatarUrl: null, service: "Electricidad", location: "Atenas", verified: true, rating: null, reviewCount: 0, price: null, profileHref, actionHref: profileHref, requestHref: profileHref, actionLabel: "WhatsApp" }],
-  } }));
+  }] } }));
   await page.goto(origin);
   await page.getByRole("button", { name: /Abrir men[uú]|Open menu/i }).filter({ visible: true }).first().click();
   await page.getByRole("dialog", { name: /Men[uú]|Menu/i }).getByRole("button", { name: locale === "es" ? "Asistente" : "Assistant", exact: true }).click();
@@ -119,7 +120,7 @@ for (const existing of [false, true]) test(`signed-in assistant Message opens ${
       conversationId = data?.id;
     }
     await loginAs(page, client.email, client.password);
-    await page.route("**/api/ai-assistant", route => route.fulfill({ json: { answer: "Resultado para tu búsqueda", professionals: [{ id: seed.professionalId, name: "Profesional de prueba", avatarUrl: null, service: "Electricidad", location: "Atenas", verified: true, rating: null, reviewCount: 0, price: null, profileHref: "/profesionales/prueba", actionHref: "/profesionales/prueba", requestHref: "/profesionales/prueba", actionLabel: "WhatsApp" }] } }));
+    await page.route("**/api/asistente", route => route.fulfill({ json: { replies: [{ kind: "answer", text: "Resultado para tu búsqueda", professionals: [{ id: seed.professionalId, name: "Profesional de prueba", avatarUrl: null, service: "Electricidad", location: "Atenas", verified: true, rating: null, reviewCount: 0, price: null, profileHref: "/profesionales/prueba", actionHref: "/profesionales/prueba", requestHref: "/profesionales/prueba", actionLabel: "WhatsApp" }] }] } }));
     await page.goto("/?assistantNavigationTest=message");
     await page.getByRole("button", { name: /Abrir men[uú]/i }).filter({ visible: true }).first().click();
     await page.getByRole("dialog", { name: /Men[uú]/i }).getByRole("button", { name: "Asistente", exact: true }).click();

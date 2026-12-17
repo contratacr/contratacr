@@ -40,6 +40,9 @@ import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { cn, getInitials } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
+import { ConfirmCardView, DraftBlock, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
+import { SESSION_KEY_PREFIX as SESION, getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import type { ConfirmCard } from "@/lib/asistente/types";
 import { AppTooltip } from "@/components/ui/app-tooltip";
 
 const subscribeHydration = () => () => {};
@@ -87,32 +90,38 @@ export type ChatMessage = {
   provider?: "openai" | "local";
   suggestionSent?: boolean;
   serviceId?: string | null;
+  /** Asistente único (/api/asistente): qué tipo de respuesta es y sus piezas. */
+  kind?: "answer" | "question" | "confirm" | "draft";
+  items?: ItemDeResultado[];
+  chips?: string[];
+  card?: ConfirmCard;
+  cardState?: EstadoTarjeta;
+  draft?: Borrador;
 };
 
 type StoredAssistantSession = {
   id?: string;
-  open: boolean;
   messages: ChatMessage[];
 };
 
-const SESSION_KEY_PREFIX = "contratacr:ai-session:";
 const PENDING_INTENT_KEY = "contratacr:pending-intent";
+const OPEN_KEY = "contratacr:ai-open";
 const MAX_STORED_MESSAGES = 30;
+const SIN_SESION: StoredAssistantSession = { messages: [] };
 
-function readStoredSession(lang: "es" | "en"): StoredAssistantSession | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const parsed = JSON.parse(window.sessionStorage.getItem(`${SESSION_KEY_PREFIX}${lang}`) || "null") as StoredAssistantSession | null;
-    if (!parsed || !Array.isArray(parsed.messages)) return null;
-    const messages = parsed.messages.slice(-MAX_STORED_MESSAGES).filter((message) =>
-      !!message &&
-      (message.role === "assistant" || message.role === "user") &&
-      typeof message.body === "string",
-    );
-    return messages.length > 0 ? { id: parsed.id, open: !!parsed.open, messages } : null;
-  } catch {
-    return null;
-  }
+/**
+ * La conversación vive en el caché de la sesión (dashboard-prefetch-cache, claves `sesion:`), con la cuenta en la clave
+ * (useDatoDeSesion, docs/diseno/reglas.md §12): se pinta al instante al volver, nunca se ve la de otra cuenta y se borra
+ * al cerrar sesión (clearDashboardCache).
+ */
+function claveDeConversacion(userId: string | null | undefined, lang: "es" | "en") {
+  return `${SESION}asistente:${userId || "visitante"}:${lang}`;
+}
+function readOpen() {
+  try { return window.sessionStorage.getItem(OPEN_KEY) === "1"; } catch { return false; }
+}
+function writeOpen(open: boolean) {
+  try { window.sessionStorage.setItem(OPEN_KEY, open ? "1" : "0"); } catch { /* opcional */ }
 }
 
 function storePendingIntent(href: string) {
@@ -300,22 +309,31 @@ function ProfessionalResult({ result, copy, onNavigate, nativeApp, lang }: {
   );
 }
 
-export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, suggestingIndex, onNavigate, onSuggest }: {
+export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, suggestingIndex, onNavigate, onSuggest, busy, onAsk, onConfirm, onCancel, onEdit }: {
   message: ChatMessage; index: number; copy: typeof COPY.es | typeof COPY.en; lang: "es" | "en"; nativeApp: boolean;
   suggestingIndex: number | null; onNavigate: (href: string) => void; onSuggest: (index: number, name: string) => void;
+  busy?: boolean; onAsk?: (text: string) => void; onConfirm?: (index: number) => void; onCancel?: (index: number) => void; onEdit?: (index: number) => void;
 }) {
   return (
             <div className={cn("flex items-end gap-2 sm:items-start sm:gap-3", message.role === "user" && "justify-end")}>
               {message.role === "assistant" && <div className="mb-5 h-9 w-9 shrink-0 overflow-hidden rounded-full border border-[#cce4f5] bg-white shadow-sm sm:mb-0 sm:mt-1 sm:h-11 sm:w-11"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={56} height={56} className="h-full w-full scale-125 object-contain" /></div>}
               <div className={cn("min-w-0 max-w-[82%] space-y-2.5", message.role === "user" && "flex flex-col items-end")}>
-                <div className={cn(
-                  "whitespace-pre-line rounded-[22px] px-4 py-3.5 text-[15px] leading-relaxed shadow-[0_8px_24px_-18px_rgba(15,45,80,0.55)]",
+                {message.body && <div className={cn(
+                  "whitespace-pre-line break-words rounded-[22px] px-4 py-3.5 text-[15px] leading-relaxed shadow-[0_8px_24px_-18px_rgba(15,45,80,0.55)]",
                   message.role === "user"
                     ? "rounded-br-md bg-[linear-gradient(135deg,#176eea_0%,#0789f4_100%)] font-medium text-white"
                     : "rounded-bl-md border border-[#dbe7f0] bg-white text-[#173052]",
                 )}>
                   {message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}
-                </div>
+                </div>}
+
+                {message.card && (
+                  <ConfirmCardView card={message.card} state={message.cardState ?? "pending"} lang={lang}
+                    onConfirm={() => onConfirm?.(index)} onCancel={() => onCancel?.(index)} onEdit={() => onEdit?.(index)} />
+                )}
+                {message.draft && <DraftBlock draft={message.draft} lang={lang} onNavigate={onNavigate} />}
+                {!!message.items?.length && <ResultItems items={message.items} onNavigate={onNavigate} />}
+                {!!message.chips?.length && onAsk && <QuestionChips chips={message.chips} disabled={busy} onPick={onAsk} />}
 
                 {/* A card made for the conversation: the essentials and two actions that
                     leave the assistant (profile, availability or message). The full
@@ -335,7 +353,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
                     type="button"
                     disabled={message.suggestionSent || suggestingIndex === index}
                     onClick={() => onSuggest(index, message.suggestedService!)}
-                    className="inline-flex min-h-9 items-center gap-1.5 rounded-full bg-[#009FD9] px-3 text-xs font-extrabold text-white transition hover:bg-[#008fca] disabled:bg-[#dce8ed] disabled:text-[#718096]"
+                    className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-[#009FD9] px-4 text-xs font-extrabold text-white transition hover:bg-[#008fca] disabled:bg-[#dce8ed] disabled:text-[#718096]"
                   >
                     {suggestingIndex === index ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : message.suggestionSent ? <BadgeCheck className="h-3.5 w-3.5" /> : <Sparkles className="h-3.5 w-3.5" />}
                     {message.suggestionSent ? copy.suggested : suggestingIndex === index ? copy.suggesting : copy.suggest}
@@ -350,8 +368,9 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
   );
 }
 
-/** Núcleo de la conversación (mensajes, envío, sugerir servicio): lo comparten la ventana flotante y la pantalla /asistente. */
-export function useAssistantChat() {
+/** Núcleo de la conversación (mensajes, envío, tarjetas, sugerir servicio): lo comparten la ventana flotante y la pantalla /asistente.
+ *  Habla con el asistente único (/api/asistente) y le dice desde dónde se abrió. */
+export function useAssistantChat(opciones: { desde?: string | null; adminPro?: boolean } = {}) {
   const locale = useLocale();
   const pathname = usePathname();
   const { user } = useAuth();
@@ -359,53 +378,137 @@ export function useAssistantChat() {
   const lang = language(locale);
   const copy = COPY[lang];
   const [loading, setLoading] = useState(false);
-  const [conversationId, setConversationId] = useState("");
   const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const clave = claveDeConversacion(user?.id, lang);
+  // Sin useCallback a mano: el compilador de React ya las memoriza por `clave`.
+  const suscribir = (avisar: () => void) => subscribeDashboardCache(clave, avisar);
+  const leer = () => getDashboardCache<StoredAssistantSession>(clave) ?? SIN_SESION;
+  const sesion = useSyncExternalStore(suscribir, leer, () => SIN_SESION);
+  const messages = sesion.messages;
+  const conversationId = sesion.id ?? "";
+  const guardar = (next: StoredAssistantSession) => {
+    setDashboardCache(clave, { id: next.id, messages: next.messages.slice(-MAX_STORED_MESSAGES) });
+  };
+  const setMessages = (next: ChatMessage[] | ((current: ChatMessage[]) => ChatMessage[])) => {
+    const current = getDashboardCache<StoredAssistantSession>(clave) ?? SIN_SESION;
+    guardar({ id: current.id || crypto.randomUUID(), messages: typeof next === "function" ? next(current.messages) : next });
+  };
+  const setConversationId = (id: string) => {
+    const current = getDashboardCache<StoredAssistantSession>(clave) ?? SIN_SESION;
+    guardar({ id, messages: current.messages });
+  };
+  const surface = superficieDeRuta(pathname, opciones.desde);
+  const now = () => new Date().toISOString();
+  const errorMessage = (text?: unknown): ChatMessage => ({ role: "assistant", body: typeof text === "string" && text.trim() ? text : copy.error, createdAt: now() });
 
   async function ask(prefilled: string) {
     const text = prefilled.trim();
     if (!text || loading) return;
     const previous = messages;
-    setMessages([...previous, { role: "user", body: text, createdAt: new Date().toISOString() }]);
+    setMessages([...previous, { role: "user", body: text, createdAt: now() }]);
     setLoading(true);
     try {
       const latestResults = [...previous].reverse().find((message) => message.professionals?.length)?.professionals ?? [];
-      const response = await fetch("/api/ai-assistant", {
+      const response = await fetch("/api/asistente", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          message: text,
+          action: "propose",
+          text,
           locale,
-          pagePath: pathname,
-          authenticated: !!user,
           platform: nativeApp ? "native" : "web",
+          context: { surface, path: pathname },
           history: previous.slice(-8).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
-            serviceId: message.serviceId ?? null,
           })),
         }),
       });
-      const payload = await response.json();
-      if (!response.ok || !payload?.answer) throw new Error(payload?.error || "assistant_failed");
-      const selectedIndex = Number(payload.selectedResultIndex);
-      const selectedProfessional = Number.isInteger(selectedIndex) && selectedIndex > 0 ? latestResults[selectedIndex - 1] : null;
-      setMessages((current) => [...current, {
-        role: "assistant",
-        body: payload.answer,
-        action: payload.searchHref && payload.ctaLabel ? { href: payload.searchHref, label: payload.ctaLabel, kind: payload.action } : null,
-        professionals: selectedProfessional ? [selectedProfessional] : Array.isArray(payload.professionals) ? payload.professionals : [],
-        suggestedService: payload.suggestedService,
-        provider: payload.aiProvider,
-        serviceId: typeof payload.serviceId === "string" ? payload.serviceId : null,
-        createdAt: new Date().toISOString(),
-      }]);
+      const payload = await response.json().catch(() => null);
+      const replies = Array.isArray(payload?.replies) ? payload.replies as Record<string, unknown>[] : [];
+      if (!response.ok || replies.length === 0) {
+        setMessages((current) => [...current, errorMessage(payload?.error)]);
+        return;
+      }
+      const nuevos: ChatMessage[] = replies.map((reply) => {
+        const base: ChatMessage = { role: "assistant", body: "", createdAt: now(), kind: reply.kind as ChatMessage["kind"] };
+        if (reply.kind === "confirm") {
+          const card = reply.card as ConfirmCard;
+          return { ...base, body: lang === "en" ? "Review the details. Nothing is saved until you confirm." : "Revise los datos. No se guarda nada hasta que usted confirme.", card, cardState: "pending" };
+        }
+        if (reply.kind === "draft") {
+          return { ...base, body: "", draft: { title: String(reply.title ?? ""), text: String(reply.text ?? ""), copyLabel: (reply.copyLabel as string) ?? null, href: (reply.href as string) ?? null } };
+        }
+        if (reply.kind === "question") {
+          return { ...base, body: String(reply.text ?? ""), chips: Array.isArray(reply.chips) ? reply.chips as string[] : [] };
+        }
+        const professionals = Array.isArray(reply.professionals) ? reply.professionals as ResultCard[] : [];
+        const selectedIndex = Number(payload?.selectedResultIndex);
+        const selectedProfessional = Number.isInteger(selectedIndex) && selectedIndex > 0 ? latestResults[selectedIndex - 1] : null;
+        return {
+          ...base,
+          body: String(reply.text ?? ""),
+          action: reply.href && reply.ctaLabel ? { href: String(reply.href), label: String(reply.ctaLabel), kind: (reply.action as string) ?? null } : null,
+          professionals: selectedProfessional ? [selectedProfessional] : professionals,
+          items: Array.isArray(reply.items) ? reply.items as ItemDeResultado[] : [],
+          suggestedService: (reply.suggestedService as string) ?? null,
+          serviceId: typeof reply.serviceId === "string" ? reply.serviceId : null,
+        };
+      });
+      setMessages((current) => [...current, ...nuevos]);
     } catch {
-      setMessages((current) => [...current, { role: "assistant", body: copy.error, createdAt: new Date().toISOString() }]);
+      setMessages((current) => [...current, errorMessage()]);
     } finally {
       setLoading(false);
     }
+  }
+
+  const setCardState = (index: number, cardState: EstadoTarjeta) =>
+    setMessages((current) => current.map((message, i) => i === index ? { ...message, cardState } : message));
+
+  /** «Confirmar»: lo ÚNICO que guarda. La ruta revisa otra vez el permiso y los datos. */
+  async function confirmCard(index: number) {
+    const card = messages[index]?.card;
+    if (!card || messages[index]?.cardState !== "pending") return;
+    setCardState(index, "saving");
+    try {
+      const response = await fetch("/api/asistente", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm", card: { tool: card.tool, input: card.input }, locale, platform: nativeApp ? "native" : "web" }),
+      });
+      const result = await response.json().catch(() => null) as { ok?: boolean; text?: string; href?: string | null; ctaLabel?: string | null; error?: string } | null;
+      const salida = result?.href ? { href: result.href, label: result.ctaLabel || (lang === "en" ? "Open" : "Abrir"), kind: null } : null;
+      if (!response.ok || !result?.ok) {
+        setCardState(index, "pending");
+        // El error puede traer su salida («Abrir el formulario») para terminarlo a mano.
+        setMessages((current) => [...current, { ...errorMessage(result?.error), action: salida }]);
+        return;
+      }
+      setMessages((current) => [
+        ...current.map((message, i) => i === index ? { ...message, cardState: "done" as const } : message),
+        { role: "assistant", body: result.text || (lang === "en" ? "Done." : "Listo."), createdAt: now(), action: salida },
+      ]);
+    } catch {
+      setCardState(index, "pending");
+      setMessages((current) => [...current, errorMessage()]);
+    }
+  }
+
+  function cancelCard(index: number) {
+    if (messages[index]?.cardState !== "pending") return;
+    setMessages((current) => [
+      ...current.map((message, i) => i === index ? { ...message, cardState: "cancelled" as const } : message),
+      { role: "assistant", body: lang === "en" ? "Cancelled. Nothing was saved." : "Listo, no se guardó nada.", createdAt: now() },
+    ]);
+  }
+
+  /** «Editar»: devuelve lo que la persona escribió para que lo corrija; la tarjeta queda cancelada (no se guarda nada). */
+  function editCard(index: number): string {
+    if (messages[index]?.cardState !== "pending") return "";
+    const original = [...messages.slice(0, index)].reverse().find((message) => message.role === "user")?.body ?? "";
+    setCardState(index, "cancelled");
+    return original;
   }
 
   async function suggestService(messageIndex: number, name: string) {
@@ -420,18 +523,19 @@ export function useAssistantChat() {
       if (!response.ok) throw new Error("suggest_failed");
       setMessages((current) => current.map((message, index) => index === messageIndex ? { ...message, suggestionSent: true } : message));
     } catch {
-      setMessages((current) => [...current, { role: "assistant", body: copy.error, createdAt: new Date().toISOString() }]);
+      setMessages((current) => [...current, errorMessage()]);
     } finally {
       setSuggestingIndex(null);
     }
   }
 
   function resetConversation() {
-    setConversationId(crypto.randomUUID());
-    setMessages([]);
+    guardar({ id: crypto.randomUUID(), messages: [] });
   }
 
-  return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation };
+  // adminPro solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
+  const starters = startersDe(surface, lang, !!opciones.adminPro);
+  return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters, surface };
 }
 
 export function AiConcierge(props: { embedded?: boolean; onBack?: () => void } = {}) {
@@ -456,8 +560,9 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
   const [sessionHydrated, setSessionHydrated] = useState(false);
   const [compactViewport, setCompactViewport] = useState(false);
   const hidratado = useSyncExternalStore(subscribeHydration, () => true, () => false);
-  const { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation } = useAssistantChat();
+  const { loading, suggestingIndex, messages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = useAssistantChat();
   const [draft, setDraft] = useState("");
+  const inputRef = useRef<HTMLInputElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const sessionHydratedRef = useRef(false);
   const [navigating, startNavigation] = useTransition();
@@ -517,34 +622,20 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
     window.dispatchEvent(new CustomEvent("contratacr:ai-open-changed", { detail: { open } }));
   }, [embedded, open]);
 
+  // La conversación ya está en el caché de la sesión (useAssistantChat): aquí solo se recuerda si la ventana estaba abierta.
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
-      const stored = readStoredSession(lang);
-      if (stored) {
-        setConversationId(stored.id || crypto.randomUUID());
-        setMessages(stored.messages);
-        setOpen(embedded || stored.open || isAssistantReturn());
-      } else {
-        setConversationId(crypto.randomUUID());
-      }
+      if (!embedded && (readOpen() || isAssistantReturn())) setOpen(true);
       sessionHydratedRef.current = true;
       setSessionHydrated(true);
     });
     return () => cancelAnimationFrame(frame);
-  }, [embedded, lang, setConversationId, setMessages]);
+  }, [embedded]);
 
   useEffect(() => {
-    if (!sessionHydratedRef.current) return;
-    try {
-      window.sessionStorage.setItem(`${SESSION_KEY_PREFIX}${lang}`, JSON.stringify({
-        id: conversationId,
-        open: embedded ? true : open,
-        messages: messages.slice(-MAX_STORED_MESSAGES),
-      } satisfies StoredAssistantSession));
-    } catch {
-      /* Ignore private-mode/browser storage restrictions. */
-    }
-  }, [conversationId, embedded, lang, messages, open]);
+    if (!sessionHydratedRef.current || embedded) return;
+    writeOpen(open);
+  }, [embedded, open]);
 
   useEffect(() => {
     if (!open || embedded) return;
@@ -617,15 +708,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
       if (/\/mensajes$/.test(target.pathname)) target.searchParams.set("back", sinPrefijoDeIdioma(origin));
       destination = target.pathname + target.search + target.hash;
     }
-    try {
-      window.sessionStorage.setItem(`${SESSION_KEY_PREFIX}${lang}`, JSON.stringify({
-        id: conversationId,
-        open: embedded ? true : false,
-        messages: messages.slice(-MAX_STORED_MESSAGES),
-      } satisfies StoredAssistantSession));
-    } catch {
-      /* Navigation still works when browser storage is unavailable. */
-    }
+    if (!embedded) writeOpen(false);
     // SIN RECARGAR LA APP. `location.assign` bajaba la página entera otra vez
     // (lo que hacía tardar «Publicar proyecto»); el router cambia solo la
     // pantalla y el asistente —que vive en el layout— conserva el chat.
@@ -772,7 +855,9 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
 
         <div ref={scrollRef} data-ai-concierge-messages className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-[linear-gradient(180deg,#fbfdff_0%,#ffffff_100%)] px-4 py-5 overscroll-contain sm:px-6">
           {messages.map((message, index) => (
-            <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService} />
+            <AssistantMessageBubble key={`${message.role}-${index}`} message={message} index={index} copy={copy} lang={lang} nativeApp={nativeApp} suggestingIndex={suggestingIndex} onNavigate={navigate} onSuggest={suggestService}
+              busy={loading} onAsk={(text) => void ask(text)} onConfirm={(i) => void confirmCard(i)} onCancel={cancelCard}
+              onEdit={(i) => { const text = editCard(i); if (text) { setDraft(text.slice(0, 240)); inputRef.current?.focus(); } }} />
           ))}
 
           {/* Guided index, shown only while the thread is empty: each row states what
@@ -785,6 +870,9 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
                 <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
                 <h3 className="mt-1 text-[19px] font-black leading-tight text-[#102746]">{copy.emptyTitle}</h3>
               </div>
+              <StarterChips starters={starters} disabled={loading} onPick={(text) => {
+                if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
+              }} />
 
               <div className="overflow-hidden rounded-[22px] border border-[#dbe7f0] bg-white shadow-[0_10px_30px_-24px_rgba(0,91,145,0.5)]">
                 {(esProfesional ? copy.topicsPro : copy.topics).map((topic, index) => (
@@ -825,6 +913,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
         <footer className="ccr-ai-composer shrink-0 border-t border-[#dfeaf2] bg-white px-4 pb-[calc(0.7rem+env(safe-area-inset-bottom))] pt-2.5 sm:px-6 sm:pb-4 sm:pt-3">
           <form onSubmit={submitDraft} className="flex items-center gap-2">
             <input
+              ref={inputRef}
               value={draft}
               onChange={(event) => setDraft(event.target.value.slice(0, 240))}
               placeholder={lang === "en" ? "Ask anything..." : "Escriba una pregunta..."}
@@ -839,7 +928,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
               {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}
             </button>
           </form>
-          <p className="ccr-ai-footer-notice mt-2 text-center text-[10px] font-semibold leading-snug text-[#7d8fa8] sm:text-[11px]">{copy.notice}</p>
+          <PrivacyLine lang={lang} className="ccr-ai-footer-notice mt-2" />
         </footer>
       </div>
     </section>

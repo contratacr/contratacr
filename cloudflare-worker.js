@@ -17,7 +17,7 @@ export * from "./.open-next/worker.js";
 const PRO_PATH = /^\/(?:(?:es|en)\/)?(?:dashboard\/pro|pro-preview)(?:\/|$)|^\/_pro\//;
 // Aux Worker: routes that draw no page. /api/pro, the social images (…/opengraph-image, …/twitter-image) and the two server
 // PDFs (public CV, application document): @vercel/og and the Node build of jspdf stay out of the page Workers.
-const AUX_PATH = /^\/api\/pro(?:\/|$)|\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
+const AUX_PATH = /^\/api\/(?:pro|asistente|ai-assistant)(?:\/|$)|\/(?:opengraph-image|twitter-image)(?:-[\w-]+)?\/?$|^\/(?:(?:es|en)\/)?profesionales\/[^/]+\/cv\/?$|^\/api\/jobs\/applications\/[^/]+\/documento\/?$/;
 // The short CV link contratacr.com/<slug>/cv (and /en/…, /@…) is rewritten by the middleware to /profesionales/<slug>/cv,
 // which only the aux Worker has: same pattern and the same site-section exclusion as src/middleware.ts (cvCorto).
 const SHORT_CV = /^\/(?:(en)\/)?@?([a-z0-9][a-z0-9-]{2,80})\/cv\/?$/;

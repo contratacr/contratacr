@@ -8,7 +8,8 @@ import {navigatePro} from '@/lib/pro/navigation';
 import {proAssistantContext} from '@/lib/pro/assistant/section-context';
 import {TOOLS_ROW} from '@/lib/pro/tools-catalog';
 import {ROW_ICON} from '@/lib/visuals/row-icon';
-import {ProAssistant} from './pro-assistant';
+import {ComingSoonGate} from '@/components/pro/coming-soon-gate';
+import {ChatCompacto} from '@/components/asistente/chat-compacto';
 import {AssistantMark} from './assistant-mark';
 import {AgarreDeHoja,useArrastrarParaCerrar} from '@/lib/ui/hoja-arrastrable';
 
@@ -46,7 +47,10 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
       <span className="min-w-0 flex-1 break-words">{action.label}</span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>)}
     </nav>
     <section aria-label={t('Pídale al asistente','Ask the assistant')} className="min-w-0 border-t border-[#eef2f6] pt-4">
-     <ProAssistant presets={context.prompts}/>
+     {/* El asistente único (/api/asistente): misma conversación y tarjetas «Confirmar» que en el resto del sitio. */}
+     <ComingSoonGate feature="pro-assistant" title={{es:'Asistente',en:'Assistant'}} text={{es:'Muy pronto podrá escribir o dictar sus avances y el asistente le propondrá los cambios en su panel. Mientras tanto, anote en cada proyecto como siempre.',en:'Soon you will be able to write or dictate your updates and the assistant will propose the changes in your panel. Meanwhile, add notes to each project as usual.'}}>
+      <ChatCompacto presets={context.prompts} onNavigate={onClose}/>
+     </ComingSoonGate>
     </section>
    </div>
   </div>
