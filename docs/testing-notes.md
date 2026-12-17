@@ -2691,3 +2691,16 @@ Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo q
 - [ ] publicar_empleo: cuenta de cliente → la tarjeta dice que queda en revisión y el botón es «Enviar a revisión»; al confirmar queda en Mis empleos como «en revisión» y no sale en /empleos hasta que un administrador la aprueba. Cuenta profesional → «Publicar empleo», sale de inmediato.
 - [ ] redactar_cv / redactar_carta: el texto sale en primera persona y completo en la tarjeta; «Guardar en mi currículum» / «Guardar carta en Mi panel» crea un documento nuevo en Mi panel › Currículum / Carta, editable y descargable en PDF. No guardar = no se crea nada.
 - [ ] redactar_resena: devuelve solo un borrador para copiar («Copiar reseña»); el asistente nunca publica la reseña.
+
+## 2026-12-17 · Asistente único: herramientas de «Mi negocio» activas (solo administradores de Pro)
+Todavía no hay pantalla que las use (falta la ruta `/api/asistente`); se prueban con `node --test scripts/asistente/{crear_cotizacion,crear_cita,actualizar_trabajo,negocio_auth,registry}.test.mjs`. Cada una muestra una tarjeta «Confirmar» con todos los datos y no guarda nada hasta tocarla.
+- [ ] «Registre a Juan Pérez como cliente, 8888-1234» → tarjeta con nombre y teléfono; si ya existe un Juan Pérez, avisa. Al confirmar aparece en Clientes.
+- [ ] «Hágame una cotización para pintar 3 cuartos a Juan, 45 mil cada uno» → tarjeta: Pintar cuartos 3 × ₡45 000 = ₡135 000, IVA incluido, total ₡135 000, validez 15 días. Con «más IVA» el total es ₡152 550. La cotización queda en el historial del cliente y NO se envía.
+- [ ] Montos: «45 mil», «₡45.000», «45.000 colones», «1,5 millones», «medio millón» se entienden igual.
+- [ ] «Agende una visita con Juan mañana a las 3» → cita mañana 3:00 p. m. (hora de Costa Rica), 1 hora, en la Agenda. «El lunes» es el próximo lunes; una hora que ya pasó pregunta de nuevo.
+- [ ] «Facture el trabajo de Juan» → borrador de factura del trabajo terminado (o de su única cotización aceptada). La tarjeta dice «Solo borrador: no se envía a Hacienda ni al cliente». Si ya había borrador, solo da el enlace.
+- [ ] «El trabajo de Juan ya está listo» → estado «Listo para entregar» del seguimiento (lo activa si no estaba), con nota opcional; al confirmar, «Abrir» lleva a WhatsApp con el aviso escrito de usted (el profesional lo envía). Sin teléfono, da el mensaje para copiar.
+- [ ] «Nuevo proyecto de pintura para Juan en Escazú» → proyecto sin fechas; la dirección queda como nota privada.
+- [ ] «Anote en el baño de Ana que terminamos la primera mano» / «Póngame cobrar ₡50.000 a Ana el viernes» → nota privada / tarea con fecha.
+- [ ] Nombre ambiguo («Juan» con dos clientes Juan) → pregunta cuál; nombre que no existe → ofrece registrarlo primero.
+- [ ] Un profesional que no es administrador (o sin TOTP verificado) no ve ninguna de estas acciones.

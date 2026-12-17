@@ -44,7 +44,7 @@ test('parseCalls keeps only offered tools with valid arguments (both Workers AI 
 test('writes need «Confirmar»: applyConfirmed refuses non-write, planned or unauthorised tools',async()=>{
  const ctx={locale:'es',user:admin,today};
  assert.equal((await applyConfirmed({tool:'redactar_whatsapp',input:{cliente:'Juan',mensaje:'Hola'}},ctx)).ok,false,'draft tool never writes');
- assert.equal((await applyConfirmed({tool:'crear_cita',input:{cliente:'Carlos',fecha:'2026-12-17'}},ctx)).ok,false,'planned tool');
+ assert.equal((await applyConfirmed({tool:'crear_cita',input:{cliente:'Carlos',fecha:'2026-12-17'}},ctx)).ok,false,'no verified Pro session (no request): refused, never throws');
  assert.equal((await applyConfirmed({tool:'no_existe',input:{}},ctx)).ok,false);
  const draft=await proposeCall({tool:getTool('redactar_whatsapp'),input:{cliente:'Juan',mensaje:'Buenas, don Juan.'}},ctx);
  assert.equal(draft.kind,'draft');
@@ -66,7 +66,7 @@ test('routing: rules pick the group; search uses the fast model, actions the act
  let seen=null;
  const out=await routeAndExtract('escríbale a Juan que llego mañana',{user:admin,today},async(model,inputs)=>{seen={model,inputs};return {tool_calls:[{name:'redactar_whatsapp',arguments:{cliente:'Juan',mensaje:'Buenas, don Juan, llego mañana.'}}],usage:{prompt_tokens:900,completion_tokens:40}};});
  assert.equal(out.ok,true);assert.equal(out.group,'negocio');assert.equal(out.calls[0].tool.name,'redactar_whatsapp');
- assert.ok(seen.inputs.tools.every(t=>['redactar_whatsapp','preguntar'].includes(t.function.name)),'only group tools offered');
+ assert.ok(seen.inputs.tools.every(t=>['negocio','general'].includes(getTool(t.function.name)?.group)),'only group tools offered');
  const none=await routeAndExtract('hola',{user:visitor,today},async()=>{throw Error('down');});
  assert.equal(none.ok,false);
 });
