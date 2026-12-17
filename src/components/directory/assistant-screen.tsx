@@ -5,7 +5,7 @@ import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
-import { ArrowRight, ClipboardList, History, Loader2, Menu, Mic, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
+import { ArrowRight, ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
@@ -19,6 +19,7 @@ import {
   useAssistantChat,
   type ChatMessage,
 } from "@/components/landing/ai-concierge";
+import { VoiceButton } from "@/components/directory/voice-button";
 import { PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
 // Pantalla "Asistente" del modo directorio: saludo, tarjetas de sugerencias, chips y caja de texto. Comparte el motor
@@ -105,7 +106,6 @@ const T = {
 type Guardada = ConversacionGuardada<ChatMessage>;
 const leerHistorial = () => leerConversaciones<ChatMessage>();
 
-type ReconocimientoVoz = { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; start: () => void; stop: () => void };
 
 export function AssistantScreen() {
   return <Suspense fallback={null}><AssistantScreenContent /></Suspense>;
@@ -127,13 +127,10 @@ function AssistantScreenContent() {
   const [borrador, setBorrador] = useState("");
   const [historial, setHistorial] = useState<Guardada[]>([]);
   const [panel, setPanel] = useState(false);
-  const [escuchando, setEscuchando] = useState(false);
-  const [vozDisponible, setVozDisponible] = useState(false);
   const [categoriaServicio] = useState(() => params.get("cat") || "");
   const [vieneDeServicios] = useState(() => !!params.get("q"));
   const scrollRef = useRef<HTMLDivElement>(null);
   const enviado = useRef(false);
-  const voz = useRef<ReconocimientoVoz | null>(null);
 
   const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
   const nombre = String(meta.full_name ?? meta.name ?? "").trim().split(/\s+/)[0] ?? "";
@@ -145,7 +142,6 @@ function AssistantScreenContent() {
     // La conversación de esta sesión sigue donde quedó (useAssistantChat); solo se le da un id si no tenía.
     if (!conversationId) setConversationId(crypto.randomUUID());
     setHistorial(leerHistorial());
-    setVozDisponible(typeof window !== "undefined" && !!((window as unknown as Record<string, unknown>).SpeechRecognition || (window as unknown as Record<string, unknown>).webkitSpeechRecognition));
     const q = params.get("q")?.trim();
     if (q) {
       // El texto ya se envió: se quita de la dirección para que recargar no lo repita.
@@ -197,26 +193,6 @@ function AssistantScreenContent() {
   function cerrar() {
     if (window.history.length > 1) router.back();
     else router.push(rutaConIdioma(lang, ""));
-  }
-
-  function dictar() {
-    if (escuchando) { voz.current?.stop(); return; }
-    const w = window as unknown as Record<string, unknown>;
-    const Ctor = (w.SpeechRecognition || w.webkitSpeechRecognition) as (new () => ReconocimientoVoz) | undefined;
-    if (!Ctor) return;
-    try {
-      const r = new Ctor();
-      r.lang = lang === "en" ? "en-US" : "es-CR";
-      r.interimResults = false;
-      r.onresult = (e) => {
-        const texto = Array.from(e.results).map((x) => x[0]?.transcript ?? "").join(" ").trim();
-        if (texto) setBorrador((b) => `${b} ${texto}`.trim().slice(0, 240));
-      };
-      r.onend = () => setEscuchando(false);
-      voz.current = r;
-      setEscuchando(true);
-      r.start();
-    } catch { setEscuchando(false); }
   }
 
   function nuevaConversacion() {
@@ -321,10 +297,8 @@ function AssistantScreenContent() {
         <div className="flex items-center gap-1 rounded-full border-2 border-[#cfdbe4] bg-white pl-4 pr-1.5 focus-within:border-[#009FD9]">
           <input ref={inputRef} value={borrador} onChange={(e) => setBorrador(e.target.value.slice(0, 240))} placeholder={t.placeholder} aria-label={t.placeholder}
             className="h-12 min-w-0 flex-1 bg-transparent text-[16px] font-medium outline-none placeholder:text-[#7b8da7]" />
-          {vozDisponible && (
-            <button type="button" onClick={dictar} aria-label={t.voz} aria-pressed={escuchando}
-              className={cn("grid h-10 w-10 place-items-center rounded-full", escuchando ? "bg-[#e8f6fc] text-[#007bab]" : "text-[#41536b] hover:bg-[#eef7fb]")}><Mic className="h-5 w-5" /></button>
-          )}
+          {/* Dictado del navegador: el texto cae en la caja y la persona lo revisa y envía (nunca se envía solo). */}
+          <VoiceButton lang={lang} label={t.voz} onText={(texto) => setBorrador((b) => `${b} ${texto}`.trim().slice(0, 240))} />
           <button type="submit" disabled={loading || !borrador.trim()} aria-label={t.enviar}
             className="grid h-10 w-10 place-items-center rounded-full bg-[#d8e4e9] text-white transition enabled:bg-[#009FD9] enabled:hover:bg-[#008fca]">
             {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <SendHorizontal className="h-5 w-5" />}

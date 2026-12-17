@@ -40,6 +40,7 @@ import { lockBodyScroll } from "@/lib/body-scroll-lock";
 import { cn, getInitials } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
+import { VoiceButton } from "@/components/directory/voice-button";
 import { ConfirmCardView, DraftBlock, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
 import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion } from "@/lib/asistente/conversacion";
 import type { ConfirmCard } from "@/lib/asistente/types";
@@ -920,6 +921,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
               placeholder={lang === "en" ? "Ask anything..." : "Escriba una pregunta..."}
               className="min-h-12 min-w-0 flex-1 rounded-2xl border-2 border-[#0585a0] bg-white px-4 text-[15px] font-medium text-[#173052] outline-none placeholder:text-[#8b96a6] focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
+            <VoiceButton lang={lang} label={lang === "en" ? "Dictate with the microphone" : "Dictar con el micrófono"} onText={(texto) => setDraft((d) => `${d} ${texto}`.trim().slice(0, 240))} />
             <button
               type="submit"
               disabled={loading || !draft.trim()}

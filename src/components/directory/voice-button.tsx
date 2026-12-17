@@ -3,7 +3,8 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Mic } from "lucide-react";
 
 /**
- * Voice input of the search (Web Speech API). Rendered only where the browser has it; the server and the first client
+ * Dictation for the assistant (Web Speech API; /asistente and the floating window, never the search box). The text goes
+ * into the input; it is never sent on its own. No audio is recorded or uploaded. Rendered only where the browser has it; the server and the first client
  * render show nothing, so there is no hydration mismatch. Result text goes to onText; recognition errors are silent.
  */
 type Recognition = { lang: string; interimResults: boolean; maxAlternatives: number; start(): void; stop(): void; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onend: (() => void) | null; onerror: (() => void) | null };
