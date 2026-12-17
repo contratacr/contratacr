@@ -53,9 +53,12 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
   const router = useRouter();
   const t = useTranslations("notifications");
   const locale = useLocale();
+  // Starts with the cached list, never with []: when the list is fresh (listaAlDia) hasSyncedNotifications starts true
+  // and the cache-write effect below ran with these initial items, overwriting the account's cache with [] on every
+  // remount (client navigation) — unread notifications vanished from the cache and the bell (2026-12-17).
   const [notificationState, setNotificationState] = useState(() => ({
     userId: user?.id,
-    items: [] as Notification[],
+    items: (readCachedNotifications(user?.id) ?? []) as Notification[],
   }));
   const [hasSyncedNotifications, setHasSyncedNotifications] = useState(() => listaAlDia(user?.id));
   // Distinto de lo anterior: esto solo se enciende cuando la campana HABLÓ CON

@@ -39,7 +39,7 @@ async function watchReadFailures(page:Page){
 }
 async function assertCachedUnread(page:Page,actorId:string){
  const cached=await page.evaluate(id=>JSON.parse(localStorage.getItem('ccr:notifications:'+id)||'[]') as {read:boolean}[],actorId);
- expect(cached.length,'cache '+JSON.stringify(await page.evaluate(id=>({url:location.href,keys:Object.keys(localStorage).filter(k=>k.startsWith('ccr:')),raw:(localStorage.getItem('ccr:notifications:'+id)||'').slice(0,200)}),actorId))).toBeGreaterThan(0);expect(cached.every(row=>row.read===false)).toBe(true);
+ expect(cached.length).toBeGreaterThan(0);expect(cached.every(row=>row.read===false)).toBe(true);
  expect(await page.evaluate(()=>sessionStorage.getItem('qa:false-read-zero'))).toBeNull();
 }
 const errorCopy=(language:Language)=>language==='en'?'Could not mark as read. Please try again.':'No se pudo guardar como leída. Intente de nuevo.';

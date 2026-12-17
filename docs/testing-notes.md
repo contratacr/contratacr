@@ -2748,3 +2748,4 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 ## 2026-12-17 · Pro Local Regression (lote 8)
 - [ ] Campana de avisos: al entrar con avisos sin leer, el globo no baja a 0 un instante ni queda en 0; si «Marcar todas como leídas» falla, los avisos siguen sin leer en la campana y en Notificaciones.
 - [ ] Menús «…» (Servicios frecuentes, filas de Mi negocio): se abren con un fundido corto sin encogerse; cada opción mide al menos 44 px de alto desde el primer cuadro.
+- [ ] (lote 9) Campana: con avisos sin leer, ir de una pantalla a otra (p. ej. tocar un aviso que abre Empleos) no vacía la lista ni baja el globo a 0; el caché de avisos ya no se pisa con una lista vacía al volver a montar la campana.
