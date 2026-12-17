@@ -2615,3 +2615,6 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 - [ ] Ninguna página muestra en consola «Transition was aborted…» al navegar rápido o abrir impresiones y descargas.
 - Interno: specs que empaquetan componentes con esbuild ignoran los .css importados (movimiento-panel.css).
 - [ ] (lote 7) Conectar correo, calendario, Drive o contabilidad (pantallas de autorización): la página no anima la salida hacia esas pantallas del servidor y no aparece en consola «Transition was aborted… opt-in disabled».
+
+## 2026-12-16 · Respaldo privado de originales en R2
+- [ ] `docs/directory/respaldo-r2.md`: la ruta interna `/api/internal/place-photo-put` acepta también `respaldo/originales/<collector|collector-web>/<img|data|review>/…` (solo con la llave de servicio; sin ella 401). `/api/fotos-lugar` nunca sirve `respaldo/` ni `dir-archive/`. Una segunda corrida de `scripts/directory/respaldo-r2.mjs --apply` sin cambios no sube nada y verifica 1 % al azar.

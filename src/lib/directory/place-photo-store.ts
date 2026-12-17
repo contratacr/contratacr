@@ -24,7 +24,7 @@ export interface PlacePhotoStore{
 
 /** Structural subset of the Workers R2Bucket binding (keeps @cloudflare/workers-types out of the app tsconfig). */
 export type R2BucketLike={
- put(key:string,value:Uint8Array,options:{onlyIf:{etagDoesNotMatch:string};httpMetadata:{contentType:string;cacheControl?:string}}):Promise<unknown|null>;
+ put(key:string,value:Uint8Array,options:{onlyIf?:{etagDoesNotMatch:string};httpMetadata:{contentType:string;cacheControl?:string}}):Promise<unknown|null>;
  get(key:string):Promise<{arrayBuffer():Promise<ArrayBuffer>;httpMetadata?:{contentType?:string}}|null>;
  delete(keys:string|string[]):Promise<void>;
 };

@@ -9,6 +9,18 @@ export const dynamic = "force-dynamic";
 // llave de servicio configurada no hace nada (falla cerrado). Solo escribe bajo el host del proyecto de este despliegue
 // y solo rutas dir-places/… con extensión de imagen, o dir-archive/….jsonl.gz (2026-12-14: auditoría del directorio y
 // exportes del recorte de test, comprimidos, en partes de máximo 8 MB); nunca borra ni sobrescribe. El bucket no es público.
+// 2026-12-16 (dueño): respaldo privado de TODOS los originales recolectados (scripts/directory/respaldo-r2.mjs,
+// docs/directory/respaldo-r2.md) bajo respaldo/originales/<collector|collector-web>/<img|data|review>/<ruta relativa>.
+// Solo caracteres seguros, sin «..», extensiones de la lista, máximo 8 MB. Ninguna ruta pública sirve respaldo/: la de
+// fotos (/api/fotos-lugar) lo bloquea explícitamente y el bucket no tiene r2.dev ni dominio propio. Solo aquí, con la
+// llave de servicio, se lee (verificación). A diferencia de las fotos, ?replace=1 sobrescribe (un archivo de decisiones
+// o de datos cambia y el respaldo debe seguirlo).
+const BACKUP_PATH_RE =
+  /^(?!.*\.\.)respaldo\/originales\/(collector|collector-web)\/(img|data|review)(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,150}){1,6}\.(jpg|jpeg|png|webp|avif|gif|json|html|txt|gz)$/i;
+const BACKUP_TYPES: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", gif: "image/gif",
+  json: "application/json", html: "text/plain; charset=utf-8", txt: "text/plain; charset=utf-8", gz: "application/gzip",
+};
 const PATH_RE = /^(dir-places\/[0-9a-f-]{36}\/[0-9a-z_-]+\.(webp|jpg)|dir-archive(\/[0-9a-z_-][0-9a-z_.-]*){1,4}\.jsonl\.gz)$/i;
 
 async function sha(text: string) {
@@ -30,7 +42,7 @@ async function store() {
 }
 function pathOf(request: Request) {
   const path = new URL(request.url).searchParams.get("path") ?? "";
-  return PATH_RE.test(path) ? path : null;
+  return PATH_RE.test(path) || BACKUP_PATH_RE.test(path) ? path : null;
 }
 
 export async function PUT(request: Request) {
@@ -41,8 +53,22 @@ export async function PUT(request: Request) {
   if (!path) return NextResponse.json({ ok: false, error: "bad_path" }, { status: 400 });
   const bytes = new Uint8Array(await request.arrayBuffer());
   if (!bytes.length || bytes.length > 8 * 1024 * 1024) return NextResponse.json({ ok: false, error: "bad_size" }, { status: 400 });
-  const contentType = path.endsWith(".gz") ? "application/gzip" : path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
+  const backup = BACKUP_PATH_RE.test(path);
+  const contentType = backup
+    ? BACKUP_TYPES[path.slice(path.lastIndexOf(".") + 1).toLowerCase()]
+    : path.endsWith(".gz") ? "application/gzip" : path.endsWith(".jpg") ? "image/jpeg" : "image/webp";
   try {
+    if (backup) {
+      const bucket = (await placePhotosR2Binding())!;
+      const key = `${new URL(process.env.NEXT_PUBLIC_SUPABASE_URL!).hostname}/${path}`;
+      const httpMetadata = { contentType, cacheControl: "private, no-store" };
+      if (new URL(request.url).searchParams.get("replace") === "1") {
+        await bucket.put(key, bytes, { httpMetadata });
+        return NextResponse.json({ ok: true, result: "replaced" });
+      }
+      const written = await bucket.put(key, bytes, { onlyIf: { etagDoesNotMatch: "*" }, httpMetadata });
+      return NextResponse.json({ ok: true, result: written === null ? "exists" : "created" });
+    }
     return NextResponse.json({ ok: true, result: await s.put(path, bytes, contentType) });
   } catch (err) {
     console.error("[place-photo-put]", err);
