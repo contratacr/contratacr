@@ -18,22 +18,25 @@ import sharp from "sharp";
 // `p` = phone focus (owner 2026-12-17: the named subject centred in the portrait crop), `l` = desktop focus (prod `focoPc`), both as CSS object-position fractions. The business
 // slides keep the bright, vetted photos of section-visuals.ts (white, blue tiles, light walls; no readable text or brands).
 const PHOTOS = {
-  electricidad: { id: "1555963966-b7ae5404b6ed", p: [0.18, 0.22], l: [0.5, 0.22], q: 22, wq: 44 }, // prod's liniero, blue sky
+  electricidad: { id: "1555963966-b7ae5404b6ed", p: [0.18, 0.22], l: [0.5, 0.22] }, // prod's liniero, blue sky
   construccion: { id: "1589939705384-5185137a7f0f", p: [0.72, 0.6], l: [0.5, 0.42] }, // prod's builder with a helmet
   plomeria: { id: "1749532125405-70950966b0e5", p: [0.8, 0.25], l: [0.5, 0.12] }, // prod's plumber in a bathroom
-  restaurantes: { id: "1621343607959-5d11ff0f1e39", p: [0.5, 0.5], l: [0.5, 0.5] },
-  supermercados: { id: "1542838132-92c53300491e", p: [0.5, 0.25], l: [0.5, 0.25] },
-  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [0.85, 0.8], l: [0.5, 0.8], q: 46, wq: 64 },
+  restaurantes: { id: "1621343607959-5d11ff0f1e39", p: [0.5, 0.5], l: [0.5, 0.5], q: 48 },
+  supermercados: { id: "1542838132-92c53300491e", p: [0.5, 0.25], l: [0.5, 0.25], q: 46 },
+  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [0.85, 0.8], l: [0.5, 0.8] },
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];
-const SHAPES = { p: { ratio: 4 / 5, widths: [640, 960, 1280] }, l: { ratio: 16 / 9, widths: [1280, 2048] } };
+// Owner 2026-12-17 (zoom, crop, sharpness): p = portrait 9:10 (the phone box is ~390x440); l = the WHOLE photo, uncropped, so
+// the browser's object-cover (focus = HERO_SLIDE_FOCUS in home-hero-photos.ts) only trims what each box needs (1920x640 is 3:1:
+// a pre-cut 16:9 lost half of it again and looked zoomed). AVIF q55 / WebP q75: sharp on a 3x phone and a retina PC.
+const SHAPES = { p: { ratio: 9 / 10, widths: [640, 960, 1280] }, l: { ratio: null, widths: [960, 1280, 1920, 2560] } };
 const out = path.join(process.cwd(), "public/hero/slides");
 fs.mkdirSync(out, { recursive: true });
 
 const only = process.argv.slice(2);
 // q: AVIF quality for a textured photo (a brick wall) and for the first slide (preloaded with the HTML), so the set
 // and the first paint stay within the old byte budget; wq: the same for the WebP fallback (default 72, or 64 with a lower q).
-for (const [key, { id, p: focusP, l: focusL, q = 50, wq = q === 50 ? 72 : 64 }] of Object.entries(PHOTOS)) {
+for (const [key, { id, p: focusP, l: focusL, q = 55, wq = q < 55 ? 70 : 75 }] of Object.entries(PHOTOS)) {
   if (only.length && !only.includes(key)) continue;
   const res = await fetch(`https://images.unsplash.com/photo-${id}?w=3000&q=90&fm=jpg`, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`${key}: ${res.status}`);
@@ -41,14 +44,15 @@ for (const [key, { id, p: focusP, l: focusL, q = 50, wq = q === 50 ? 72 : 64 }] 
   const { width: W, height: H } = await sharp(source).metadata();
   for (const [shape, { ratio, widths }] of Object.entries(SHAPES)) {
     // Largest box of this ratio inside the photo, centred on the focus point.
-    let cw = W, ch = Math.round(W / ratio);
-    if (ch > H) { ch = H; cw = Math.round(H * ratio); }
+    const r = ratio ?? Math.max(W / H, 3 / 2); // a portrait photo still gets a 3:2 landscape cut
+    let cw = W, ch = Math.round(W / r);
+    if (ch > H) { ch = H; cw = Math.round(H * r); }
     const [fx, fy] = shape === "p" ? focusP : focusL;
     const left = Math.round((W - cw) * fx);
     const top = Math.round((H - ch) * fy);
     const cut = sharp(source).extract({ left, top, width: cw, height: ch });
     for (const w of widths) {
-      const h = Math.round(w / ratio);
+      const h = Math.round(w / r);
       const resized = cut.clone().resize(w, h, { fit: "fill" });
       await resized.clone().avif({ quality: q, effort: 6 }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.avif`));
       await resized.clone().webp({ quality: wq }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.webp`));

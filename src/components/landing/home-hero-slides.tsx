@@ -1,29 +1,35 @@
 "use client";
-import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 import { preload } from "react-dom";
 import { cn } from "@/lib/utils";
 import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
-import { heroSlideStem } from "@/components/landing/home-hero-photos";
+import { HERO_SLIDE_FOCUS, heroSlideStem } from "@/components/landing/home-hero-photos";
 
 /** `key` names the photo too: public/hero/slides/<key>-<rev>-<p|l>-<width>.<avif|webp> (heroSlideStem, scripts/generate-home-hero-slides.mjs). */
 /** `title` is the short name on the caption chip; `icon` is drawn by the server (section-visuals.ts). */
 export type HeroSlide = { key: string; title: string; href: string; icon?: ReactNode };
 
-export const HERO_SLIDE_MS = 2200; // owner 2026-12-14: «que pasen más rápido» (was 3000)
-// Two cuts of every photo: portrait 4:5 for phones (< 640 px), landscape 16:9 for tablets and computers.
-// The phone source comes first, so a computer never downloads a portrait cut and a phone never a landscape one.
+// Owner 2026-12-17 («se pega, unas pasan rápido y otras se quedan»): production's rhythm, one photo every 6.5 s (landing-hero.tsx
+// CADA_FOTO_MS on main), on a fixed clock; the fade fits the motion rules (≤ 700 ms) and is opacity only.
+export const HERO_SLIDE_MS = 6500;
+export const HERO_FADE_MS = 700;
+// Two cuts of every photo: portrait 9:10 for phones (< 640 px), the whole landscape photo for tablets and computers, placed
+// by object-position (HERO_SLIDE_FOCUS) so each box only trims what it must. The phone source comes first, so a computer never
+// downloads a portrait cut and a phone never a landscape one.
 const PHONE = "(max-width: 639px)";
 const NOT_PHONE = "(min-width: 640px)";
-const SHAPES = { p: [640, 960, 1280], l: [1280, 2048] } as const;
+const SHAPES = { p: [640, 960, 1280], l: [960, 1280, 1920, 2560] } as const;
+// Landscape photos are 3:2 and the box is up to 3:1 (1920x640): the photo is drawn as wide as the box.
 const SIZES = "100vw";
 const srcSet = (key: string, shape: keyof typeof SHAPES, format: "avif" | "webp") =>
   SHAPES[shape].map((w) => `/hero/slides/${heroSlideStem(key)}-${shape}-${w}.${format} ${w}w`).join(", ");
 
-function SlidePhoto({ photo, first, className, onReady }: { photo: string; first: boolean; className: string; onReady: () => void }) {
-  // The first photo may finish before hydration (it is preloaded with the HTML), so its load event is checked on mount too.
+function SlidePhoto({ photo, first, className, style, onReady, onFaded }: { photo: string; first: boolean; className: string; style: CSSProperties; onReady: () => void; onFaded: () => void }) {
+  // Ready = loaded AND decoded: the rotation never fades into a photo the browser still has to decode (that decode, on the
+  // main thread of a slow phone, was the hitch). The first photo may finish before hydration, so it is checked on mount too.
   // A slide mounted later gets its candidates only here, once the <img> is inside its <picture>: Safari starts loading an
-  // <img> as soon as React sets src/srcset on the detached element, before the <source>s count, so it fetched the
-  // landscape WebP on phones (seen on test 2026-11-29) and then the right file again.
+  // <img> as soon as React sets src/srcset on the detached element, before the <source>s count.
+  const decoded = useCallback((img: HTMLImageElement) => { img.decode().then(onReady, onReady); }, [onReady]);
   const ref = useCallback((img: HTMLImageElement | null) => {
     if (!img) return;
     if (!first && !img.getAttribute("srcset")) {
@@ -31,22 +37,23 @@ function SlidePhoto({ photo, first, className, onReady }: { photo: string; first
       img.srcset = srcSet(photo, "l", "webp");
       img.src = `/hero/slides/${heroSlideStem(photo)}-l-1280.webp`;
     }
-    if (img.complete && img.naturalWidth > 0) onReady();
-  }, [first, photo, onReady]);
+    if (img.complete && img.naturalWidth > 0) decoded(img);
+  }, [first, photo, decoded]);
   return (
     <picture>
       <source media={PHONE} type="image/avif" srcSet={srcSet(photo, "p", "avif")} sizes={SIZES} />
       <source media={PHONE} type="image/webp" srcSet={srcSet(photo, "p", "webp")} sizes={SIZES} />
       <source type="image/avif" srcSet={srcSet(photo, "l", "avif")} sizes={SIZES} />
-      <img ref={ref} src={first ? `/hero/slides/${heroSlideStem(photo)}-l-1280.webp` : undefined} srcSet={first ? srcSet(photo, "l", "webp") : undefined} sizes={first ? SIZES : undefined} width={1280} height={720}
-        alt="" aria-hidden fetchPriority={first ? "high" : "low"} decoding={first ? "sync" : "async"} onLoad={onReady} className={className} />
+      <img ref={ref} src={first ? `/hero/slides/${heroSlideStem(photo)}-l-1280.webp` : undefined} srcSet={first ? srcSet(photo, "l", "webp") : undefined} sizes={first ? SIZES : undefined} width={1500} height={1000}
+        alt="" aria-hidden fetchPriority={first ? "high" : "low"} decoding="async" onLoad={(e) => decoded(e.currentTarget)}
+        onTransitionEnd={(e) => { if (e.propertyName === "opacity") onFaded(); }} className={className} style={style} />
     </picture>
   );
 }
 
 /**
- * Rotation state of the home hero slides (directory on, owner 2026-12-09). The progress segment of the current slide drives
- * the change (its animation end calls `advance`), so pausing that animation pauses everything:
+ * Rotation state of the home hero slides (directory on, owner 2026-12-09). A fixed clock (one timeout per slide, its time
+ * left kept across pauses) drives the change; these pause it:
  * - pointer over the hero, focus inside it (the search and its lists), the hero off-screen or the tab hidden pause it;
  * - prefers-reduced-motion: no automatic change at all (the first slide stays; the bars are hidden);
  * - a horizontal swipe on the photo (not on the search) goes to the next or previous slide.
@@ -58,7 +65,7 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
   const [previous, setPrevious] = useState<number | null>(null);
   const [ready, setReady] = useState<ReadonlySet<number>>(() => new Set());
   const [changed, setChanged] = useState(false);
-  const [waiting, setWaiting] = useState(false);
+  const [fading, setFading] = useState(false);
   const [auto, setAuto] = useState(false);
   const [reduced, setReduced] = useState(false);
   const [hover, setHover] = useState(false);
@@ -66,15 +73,33 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
   const [offscreen, setOffscreen] = useState(false);
   const [hidden, setHidden] = useState(false);
   const next = count ? (current + 1) % count : 0;
+  // Time left on the current slide: kept across pauses, so a resume continues the same slide instead of firing at once
+  // (no bunched changes after a hidden tab) or restarting it.
+  const left = useRef(HERO_SLIDE_MS);
 
   const go = useCallback((i: number) => {
-    setCurrent((c) => { if (c !== i) setPrevious(c); return i; });
+    setCurrent((c) => { if (c !== i) { setPrevious(c); setFading(true); } return i; });
     setChanged(true);
-    setWaiting(false);
+    left.current = HERO_SLIDE_MS;
   }, []);
-  const markReady = useCallback((i: number) => setReady((s) => (s.has(i) ? s : new Set([...s, i]))), []);
-  const advance = () => (ready.has(next) ? go(next) : setWaiting(true));
-  const onReady = (i: number) => { markReady(i); if (waiting && i === next) go(i); };
+  const onReady = useCallback((i: number) => setReady((s) => (s.has(i) ? s : new Set([...s, i]))), []);
+  const onFaded = useCallback(() => setFading(false), []);
+
+  const paused = hover || focusInside || offscreen || hidden;
+  // The clock: one timeout per slide, measured from when the slide is on screen (and running). When it ends the next photo
+  // must already be decoded; if it is not (slow network), the change waits for it and the next slide gets its full time.
+  const due = useRef(false);
+  useEffect(() => {
+    if (!auto || paused) return;
+    const start = performance.now();
+    const id = window.setTimeout(() => { left.current = 0; due.current = true; if (ready.has(next)) { due.current = false; go(next); } }, left.current);
+    return () => { window.clearTimeout(id); if (left.current > 0) left.current = Math.max(0, left.current - (performance.now() - start)); };
+    // `ready` is read when the timeout fires; a later decode is handled below.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [auto, paused, current]);
+  useEffect(() => {
+    if (due.current && !paused && ready.has(next)) { due.current = false; go(next); }
+  }, [ready, next, paused, go]);
 
   useEffect(() => {
     if (!count) return; // directory off: production's hero, nothing to rotate or watch
@@ -106,7 +131,7 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
       if (!start || !t) return;
       const dx = t.clientX - start.x, dy = Math.abs(t.clientY - start.y);
       start = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > dy * 1.5) setCurrent((c) => { const i = (c + (dx < 0 ? 1 : count - 1)) % count; setPrevious(c); setChanged(true); setWaiting(false); return i; });
+      if (Math.abs(dx) > 50 && Math.abs(dx) > dy * 1.5) { due.current = false; left.current = HERO_SLIDE_MS; setCurrent((c) => { const i = (c + (dx < 0 ? 1 : count - 1)) % count; setPrevious(c); setFading(true); setChanged(true); return i; }); }
     };
     el.addEventListener("pointerover", over);
     el.addEventListener("pointerleave", leave);
@@ -127,8 +152,7 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
     };
   }, [sectionRef, count]);
 
-  const paused = hover || focusInside || offscreen || hidden;
-  return { current, previous, ready, changed, auto, reduced, paused, next, go, advance, onReady };
+  return { current, previous, ready, changed, fading, auto, reduced, paused, next, go, onReady, onFaded };
 }
 
 type Rotation = ReturnType<typeof useHeroSlides>;
@@ -142,7 +166,7 @@ type Rotation = ReturnType<typeof useHeroSlides>;
  * layer on the photo; the word in the search changes with each photo (RodilloDeEjemplos, controlled).
  */
 export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSlide[]; rotation: Rotation }) {
-  const { current, previous, ready, auto, next, onReady } = rotation;
+  const { current, previous, ready, fading, auto, next, onReady, onFaded } = rotation;
   const first = slides[0]?.key;
   if (first) {
     preload(`/hero/slides/${heroSlideStem(first)}-p-960.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "p", "avif"), imageSizes: SIZES, media: PHONE });
@@ -158,26 +182,18 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
       {slides.map((s, i) => {
         const mounted = i === 0 || i === current || i === previous || ready.has(i) || (auto && i === next && ready.has(current));
         return mounted ? (
-          <SlidePhoto key={s.key} photo={s.key} first={i === 0} onReady={() => onReady(i)}
-            className={cn("ccr-hero-foto-capa absolute inset-0 h-full w-full object-cover",
-              i === current ? "z-10 opacity-100 transition-opacity duration-[450ms] ease-out" : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
+          <SlidePhoto key={s.key} photo={s.key} first={i === 0} onReady={() => onReady(i)} onFaded={onFaded}
+            style={{ "--foco-pc": HERO_SLIDE_FOCUS[s.key] ?? "50% 50%", transitionDuration: `${HERO_FADE_MS}ms` } as CSSProperties}
+            className={cn("ccr-hero-foto-capa absolute inset-0 h-full w-full object-cover object-center sm:[object-position:var(--foco-pc)]",
+              i === current ? cn("z-10 opacity-100 transition-opacity ease-[cubic-bezier(.23,1,.32,1)]", fading && "will-change-[opacity]") : i === previous ? "z-0 opacity-100" : "invisible z-0 opacity-0")} />
         ) : null;
       })}
     </div>
   );
 }
 
-/**
- * Clock of the rotation (the story bars were removed 2026-12-12 and took the clock with them, so the photos stopped moving):
- * an invisible element whose CSS animation lasts one slide; its end moves to the next one. Pausing the animation pauses the
- * rotation (pointer on the search, focus in the form, hero off-screen, tab hidden). Nothing runs with reduced motion.
- */
-export function HeroSlideTimer({ rotation }: { rotation: Rotation }) {
-  const { current, auto, paused, advance } = rotation;
-  if (!auto) return null;
-  return (
-    <span key={current} aria-hidden data-hero-slide-timer="" className="pointer-events-none invisible absolute h-px w-px"
-      style={{ animation: `ccr-hero-progress ${HERO_SLIDE_MS}ms linear forwards`, animationPlayState: paused ? "paused" : "running" }}
-      onAnimationEnd={advance} />
-  );
+/** The clock now lives in useHeroSlides (a fixed timeout per slide); kept so callers need no change. */
+export function HeroSlideTimer(props: { rotation: Rotation }) {
+  void props;
+  return null;
 }

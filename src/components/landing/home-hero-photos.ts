@@ -31,7 +31,7 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
  * stale-while-revalidate, so a new photo gets a new file name instead of overwriting the old one: a returning visitor would
  * otherwise see the new inline blur and then the old cached photo. Bump it whenever the photos are cut again.
  */
-export const HERO_SLIDES_REV = "c4";
+export const HERO_SLIDES_REV = "c5";
 /** File stem of a slide photo: public/hero/slides/<stem>-<p|l>-<width>.<avif|webp>. */
 export const heroSlideStem = (key: string) => `${key}-${HERO_SLIDES_REV}`;
 
@@ -39,3 +39,11 @@ export const heroSlideStem = (key: string) => `${key}-${HERO_SLIDES_REV}`;
 export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [
   "electricidad", "restaurantes", "construccion", "supermercados", "plomeria", "cafes",
 ];
+
+/**
+ * Where the subject is in the WHOLE landscape photo (CSS object-position), for tablets and computers: the 1920x640 box shows
+ * only a third of a 3:2 photo's height, so the named subject (face, counter, shelves) must be inside that band.
+ */
+export const HERO_SLIDE_FOCUS: Readonly<Record<string, string>> = {
+  electricidad: "50% 22%", restaurantes: "50% 55%", construccion: "50% 38%", supermercados: "50% 45%", plomeria: "50% 30%", cafes: "50% 40%",
+};

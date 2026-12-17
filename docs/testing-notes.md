@@ -2773,3 +2773,9 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - [ ] App nativa: iOS no tiene `NSMicrophoneUsageDescription` ni Android `RECORD_AUDIO` todavía, así que en la app NO aparecen ni el dictado (tampoco el del asistente) ni las notas de voz hasta la próxima versión de tienda; sí se escuchan las notas recibidas.
 - [ ] Borrar una cuenta que envió notas de voz: el audio de esas notas ya no se puede escuchar (se borra de R2 antes de cerrar la cuenta).
 - Interno: audio privado en R2 (binding PLACE_PHOTOS, prefijo `<host>/mensajes-voz/<conversación>/`), subida y reproducción por `/api/direct-chat/voz` en el Worker aux, con Range. Prueba en vivo: `tests/e2e/chat-notas-de-voz.spec.ts`; unitarias: `node --test tests/direct-chat/voz.test.mjs`. Permissions-Policy pasa a `microphone=(self)`.
+
+## 2026-12-17 · Portada: fotos del hero (encuadre, nitidez y ritmo)
+- Encuadre: en computadora y tableta la foto ya no viene recortada a 16:9; se usa la foto completa y se ubica con un punto de foco por foto, así el sujeto (electricista, constructor, fontanero, góndolas, salón, barra de café) se ve entero en 1366×768, 1920×1080 y 768×1024. En teléfono el corte es 9:10, como la caja.
+- Nitidez: AVIF calidad 55 (46–48 en las dos fotos con más textura) y WebP 75, anchos 640/960/1280 (teléfono) y 960/1280/1920/2560 (PC). La primera foto en un teléfono 3× pesa unos 74 KB.
+- Ritmo: una foto cada 6,5 s como producción, con reloj fijo; la siguiente foto se carga y se decodifica antes del cambio; fundido de 700 ms solo de opacidad. Se pausa con la pestaña oculta, el hero fuera de pantalla, el puntero sobre el buscador o el foco en él, y al volver continúa con el tiempo que le quedaba.
+- Revisar: que cada foto dure lo mismo, que la palabra «Busque ___» cambie junto con la foto y que no haya saltos.
