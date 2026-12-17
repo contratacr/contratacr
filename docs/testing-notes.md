@@ -2742,3 +2742,7 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 ## 2026-12-17 · Asistente: frases de Mi negocio y límites al confirmar
 - [ ] Como administrador con Pro: «anote en el proyecto de Juan…», «agregue una tarea…», «proyecto nuevo para…», «el trabajo de Luis ya está listo / en proceso / entregado», «ya terminé lo de Pedro» van a Mi negocio. Sin ser administrador no.
 - [ ] «Confirmar» en Mi negocio sin la autorización de IA de Integraciones responde el aviso con «Abrir Integraciones». Confirmar tiene límite por minuto (IP y cuenta) y 150 por día por cuenta.
+
+## 2026-12-17 · Pro Local Regression (lote 8)
+- [ ] Campana de avisos: al entrar con avisos sin leer, el globo no baja a 0 un instante ni queda en 0; si «Marcar todas como leídas» falla, los avisos siguen sin leer en la campana y en Notificaciones.
+- [ ] Menús «…» (Servicios frecuentes, filas de Mi negocio): se abren con un fundido corto sin encogerse; cada opción mide al menos 44 px de alto desde el primer cuadro.

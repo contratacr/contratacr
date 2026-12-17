@@ -28,7 +28,8 @@
 .ccr-cifra-cambia { display: inline-block; animation: ccr-cifra-entra 200ms var(--ease-ccr); }
 
 /* C19: los menús «…» crecen desde el botón que los abrió (el origen lo pone el componente). */
-@keyframes ccr-menu-origen { from { opacity: 0; transform: scale(.96); } }
+/* Sin escala (2026-12-17): un menú a medio crecer dejaba sus opciones por debajo de 44 px de alto (meta táctil). */
+@keyframes ccr-menu-origen { from { opacity: 0; transform: translateY(-4px); } }
 .ccr-menu-origen { animation: ccr-menu-origen 180ms var(--ease-ccr); }
 
 @media (prefers-reduced-motion: reduce) {

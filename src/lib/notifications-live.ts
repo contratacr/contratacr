@@ -39,7 +39,7 @@ type Suscripcion = {
 };
 
 const suscripciones = new Map<string, Suscripcion>();
-const enVuelo = new Map<string, Promise<Aviso[]>>();
+const enVuelo = new Map<string, Promise<Aviso[] | null>>();
 
 export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) => void) {
   let suscripcion = suscripciones.get(userId);
@@ -93,29 +93,44 @@ export function suscribirseAAvisos(userId: string, alCambiar: (cambio: Cambio) =
   };
 }
 
-/** Los últimos 20 avisos. Dos campanas pidiendo a la vez comparten la lectura. */
-export function pedirAvisos(userId: string): Promise<Aviso[]> {
+/**
+ * Una consulta hecha antes de que el SDK lea la sesión de las cookies sale como anónima y, con RLS, devuelve una
+ * lista vacía sin error: la campana guardaba [] en el caché y el globo bajaba a 0 aunque hubiera avisos sin leer
+ * (2026-12-17). Igual que el tiempo real (realtime-auth.ts): primero la sesión de ESA cuenta, si no, no se pregunta.
+ */
+async function conSesion(userId: string): Promise<ReturnType<typeof createClient> | null> {
+  const supabase = createClient();
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session?.user.id === userId ? supabase : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Los últimos 20 avisos (null si no se pudo preguntar con la sesión). Dos campanas pidiendo a la vez comparten la lectura. */
+export function pedirAvisos(userId: string): Promise<Aviso[] | null> {
   const pendiente = enVuelo.get(userId);
   if (pendiente) return pendiente;
-  const promesa = Promise.resolve(createClient()
-    .from("notifications")
-    .select("*")
-    .eq("user_id", userId)
-    // Los mensajes del chat van en el icono de Mensajes, no en la campana.
-    .neq("type", "direct_message")
-    .order("created_at", { ascending: false })
-    .limit(20)
-    .then(
-      ({ data }) => { enVuelo.delete(userId); return (data ?? []) as Aviso[]; },
-      () => { enVuelo.delete(userId); return [] as Aviso[]; },
-    ));
+  const promesa = conSesion(userId).then(async (supabase) => {
+    if (!supabase) return null;
+    const { data, error } = await supabase
+      .from("notifications")
+      .select("*")
+      .eq("user_id", userId)
+      // Los mensajes del chat van en el icono de Mensajes, no en la campana.
+      .neq("type", "direct_message")
+      .order("created_at", { ascending: false })
+      .limit(20);
+    return error ? null : ((data ?? []) as Aviso[]);
+  }).catch(() => null).finally(() => { enVuelo.delete(userId); });
   enVuelo.set(userId, promesa);
   return promesa;
 }
 
 /** Cuántos hay sin leer cuando la página de 20 vino llena. */
 export function pedirTotalSinLeer(userId: string): Promise<number | null> {
-  return Promise.resolve(createClient()
+  return conSesion(userId).then((supabase) => supabase && supabase
     .from("notifications")
     .select("id", { count: "exact", head: true })
     .eq("user_id", userId)

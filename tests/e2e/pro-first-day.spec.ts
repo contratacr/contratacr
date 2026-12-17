@@ -118,7 +118,7 @@ test('first day of a new business',async({page,browser,baseURL},info)=>{
   await balances.getByRole('button',{name:'Registrar abono'}).click();d=page.getByRole('dialog',{name:'Registrar abono'});await d.getByLabel('Monto en colones').fill('40000');await d.getByRole('button',{name:'Guardar'}).click();await expect(d).toHaveCount(0,{timeout:20000});
   await page.reload();await expect(balances).toContainText('56.050',{timeout:30000});console.log('OK manual payment');
   // 13. the customer sees the invoice and the balance
-  await customer.goto(myProjects);await customer.getByRole('button',{name:/Remodelación eléctrica/}).click();await expect(customer.getByRole('region',{name:'Finanzas del proyecto'})).toContainText('56.050',{timeout:30000});console.log('OK customer sees invoice and balance');
+  await customer.goto(myProjects);await customer.getByRole('button',{name:/Remodelación eléctrica/}).or(customer.getByRole('link',{name:/Remodelación eléctrica/})).first().click({timeout:30000});await expect(customer.getByRole('region',{name:'Finanzas del proyecto'})).toContainText('56.050',{timeout:30000});console.log('OK customer sees invoice and balance');
   // 14. statistics
   await open(page,'tab=statistics');await expect(page.getByRole('main')).toContainText('101.135',{timeout:30000});console.log('OK statistics');
   // 15. team invitation

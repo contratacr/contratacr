@@ -29,8 +29,9 @@ for(const locale of ['es','en'])test(`Public profile routes preserve the profile
   const missing='profile-missing-'+crypto.randomUUID();
   if(locale==='en')await page.screenshot({path:testInfo.outputPath('public-profile-en.png'),fullPage:true});
   expect((await request.get('/api/professionals/'+missing)).status()).toBe(404);
+  // 2026-12-16: a missing profile renders the real 404 page.
   await page.goto(`${prefix}/${missing}`);
-  await expect(page.getByText(locale==='en'?'Profile not found':'Perfil no encontrado',{exact:true})).toBeVisible();
+  await expect(page.getByText(locale==='en'?'Page not found':'Página no encontrada',{exact:true}).first()).toBeVisible();
   // A reserved path must retain its own page, not be rewritten as a profile.
   await page.goto(`/${locale}/login`);
   await expect(page.locator('input[type=email]')).toBeVisible();

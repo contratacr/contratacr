@@ -122,6 +122,8 @@ export function NotificationBell({ scope = "all" }: { scope?: "all" | "use" | "o
     // teléfono— y antes cada copia pedía su propia página de veinte.
     const userId = user.id;
     void pedirAvisos(userId).then((filas) => {
+      // Sin respuesta con la sesión (error o consulta anónima): se conserva lo que ya había.
+      if (filas === null) return;
       const next = uniqueNotifications(filas);
       setNotificationState({ userId, items: next });
       cacheNotifications(userId, next);

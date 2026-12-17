@@ -607,6 +607,15 @@ function panelBack(page: Page) {
   return page.locator('[data-native-back="dashboard-section"], [data-ccr-section-back]').filter({ visible: true }).first();
 }
 
+/** One «←» that really moved: a tap that lands before hydration does nothing, so it is repeated until the URL changes. */
+async function backOnce(page: Page) {
+  const before = page.url();
+  await expect(async () => {
+    if (page.url() === before) await panelBack(page).click({ timeout: 5_000 });
+    await expect.poll(() => page.url(), { timeout: 4_000 }).not.toBe(before);
+  }).toPass({ timeout: 30_000 });
+}
+
 /** Opens the screen with every business group the way a person does: Herramientas › «Mi negocio». */
 export async function openProGroupsScreen(page: Page) {
   // Already there (e.g. a group's «←» landed on it): nothing to open.
@@ -616,9 +625,7 @@ export async function openProGroupsScreen(page: Page) {
   const row = page.locator("[data-tools-pro-row]").filter({ visible: true }), entry = page.getByTestId("panel-tab-pro_tools").filter({ visible: true });
   // Phones: «←» up to Herramientas or the panel list (whichever comes first).
   for (let step = 0; phone && step < 4 && !(await row.count()) && !(await entry.count()) && (await panelBack(page).count()); step++) {
-    const before = page.url();
-    await panelBack(page).click();
-    await expect.poll(() => page.url()).not.toBe(before);
+    await backOnce(page);
   }
   await (await row.count() ? row : entry.first()).click();
   await expect(page).toHaveURL(PRO_SPACE_HOME_URL);
@@ -636,9 +643,7 @@ export async function proSpaceBack(page: Page, _en = false) {
   const phone = (page.viewportSize()?.width ?? 0) < 1024;
   if (!phone) return openProGroupsScreen(page);
   for (let step = 0; step < 3 && !atHome(); step++) {
-    const before = page.url();
-    await panelBack(page).click();
-    await expect.poll(() => page.url()).not.toBe(before);
+    await backOnce(page);
   }
 }
 
@@ -680,7 +685,8 @@ export async function proGoToSection(page: Page, tab: string, label: string, opt
   // Already on the section's group screen: the section is a row there.
   if (group && (await page.locator(`[data-pro-group-screen="${group}"]`).isVisible())) return press(page.locator("[data-pro-tools]").getByRole("button", { name: label, exact: true }));
   if (phone) {
-    for (let step = 0; step < 3 && (await panelBack(page).count()); step++) {
+    // Up one level at a time, but only as far as the groups screen («Mi negocio»): from there the section is two taps.
+    for (let step = 0; step < 3 && !PRO_SPACE_HOME_URL.test(page.url()) && (await panelBack(page).count()); step++) {
       const before = page.url();
       await press(panelBack(page));
       if (options.dispatch) return;
