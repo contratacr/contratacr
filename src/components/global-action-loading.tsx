@@ -9,7 +9,7 @@ import { useTranslations } from "next-intl";
  * (16-dic-2026): el navegador mantiene ese cuadro en pantalla hasta que la
  * portada pinta su primer cuadro, así que el aviso se ve UNA vez y se pasa
  * directo a la portada. Antes la portada lo volvía a encender al hidratar
- * (una marca en sessionStorage) y se veía: aviso → portada → aviso → portada.
+ * (una marca guardada en la pestaña) y se veía: aviso → portada → aviso → portada.
  */
 export function GlobalActionLoading() {
   const [signingOut, setSigningOut] = useState(false);
