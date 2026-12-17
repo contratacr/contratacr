@@ -4,7 +4,7 @@
 // por la ruta interna del Worker (/api/internal/place-photo-put, llave de servicio). El bucket no es público.
 // Reanudable e incremental: un manifiesto local (ruta → tamaño + mtime + sha256) salta lo que no cambió; un archivo que
 // cambió se sube con ?replace=1. Al final verifica una muestra aleatoria (1 %) con GET + sha256.
-//   eval "$(grep -E '^(NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)=' .../contratacr-test/.env.test)"
+//   set -a; eval "$(grep -E '^(NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)=' .../contratacr-test/.env.test)"; set +a
 //   node scripts/directory/respaldo-r2.mjs            # simulación (por defecto): cuenta lo nuevo y lo cambiado
 //   node scripts/directory/respaldo-r2.mjs --apply    # sube
 // Opciones: --concurrency 6, --verify-pct 1, --root /Users/contratacr/contratacr-archivo,

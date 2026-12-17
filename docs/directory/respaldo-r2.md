@@ -16,12 +16,12 @@ bucket R2 `contratacr-place-photos`, que se mantiene al día mientras sigue la r
 ## Corrida incremental (repetir cuando haya recolección nueva)
 
 ```sh
-cd <repo> && eval "$(grep -E '^(NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)=' /Users/contratacr/Desktop/contratacr/contratacr-test/.env.test)"
+cd <repo> && set -a && eval "$(grep -E '^(NEXT_PUBLIC_SUPABASE_URL|SUPABASE_SERVICE_ROLE_KEY)=' /Users/contratacr/Desktop/contratacr/contratacr-test/.env.test)" && set +a
 node scripts/directory/respaldo-r2.mjs            # simulación: cuenta lo nuevo y lo cambiado
-nohup node scripts/directory/respaldo-r2.mjs --apply >> /Users/contratacr/contratacr-archivo/respaldo-r2.log 2>&1 &
+nohup caffeinate -i node scripts/directory/respaldo-r2.mjs --apply >> /Users/contratacr/contratacr-archivo/respaldo-r2.log 2>&1 &
 ```
 
-Opciones: `--concurrency 6` (bajarla si test se pone lento), `--verify-pct 1`. Se puede cortar (Ctrl-C) y relanzar: sigue
+`caffeinate -i` evita que la Mac se duerma a mitad de la subida. Opciones: `--concurrency 6` (bajarla si test se pone lento), `--verify-pct 1`. Se puede cortar (Ctrl-C) y relanzar: sigue
 donde quedó. Avance cada 1000 archivos y resumen al final, con la verificación de una muestra aleatoria (GET + sha256).
 
 ## QA
