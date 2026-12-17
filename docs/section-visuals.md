@@ -20,8 +20,8 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | Clave | Nombre | Foto (id de Unsplash) | Ícono (lucide) |
 |---|---|---|---|
 | `restaurantes` | Restaurantes | `1621343607959-5d11ff0f1e39` | Utensils |
-| `cafes` | Cafeterías y bares | `1516197370049-569c4eaba1d6` | Coffee |
-| `cafes:cafeterias` | Cafeterías | `1516197370049-569c4eaba1d6` | Coffee |
+| `cafes` | Cafeterías y bares | `1787559806092-f2fbc1cb4ff5` | Coffee |
+| `cafes:cafeterias` | Cafeterías | `1787559806092-f2fbc1cb4ff5` | Coffee |
 | `cafes:bares` | Bares | `1681412330003-2ce8e52f4aa8` | Beer |
 | `cafes:postres` | Postres | — (solo ícono) | IceCreamCone |
 | `supermercados` | Supermercados | `1542838132-92c53300491e` | ShoppingCart |
@@ -38,7 +38,7 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | `salud` | Salud | `1576765608535-5f04d1e3f289` | Heart |
 | `gimnasios` | Gimnasios | `1758875569256-f37c438cac65` | Dumbbell |
 | `veterinarias` | Veterinarias | `1700665537604-412e89a285c3` | PawPrint |
-| `belleza` | Belleza | `1560066984-138dadb4c035` | Star |
+| `belleza` | Belleza | `1562322140-8baeececf3df` | Star |
 | `parqueos` | Parqueos | `1506521781263-d8422e82f27a` | SquareParking |
 | `lavacar` | Lavacar | `1704796141009-5ed5cc8ca5f3` | Droplets |
 | `atracciones` | Atracciones | `1705351978871-2b3316c25e6d` | Mountain |
@@ -46,7 +46,7 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | `centros-comerciales` | Centros comerciales | `1567958451986-2de427a4a0be` | Building2 |
 | `mercados-y-carnicerias` | Mercados y carnicerías | `1757609907613-57c5ad21f12a` | Beef |
 | `tramites` | Trámites | `1758518730162-09a142505bfd` | FileText |
-| `educacion` | Educación | `1503676260728-1c00da094a0b` | BookOpen |
+| `educacion` | Educación | `1761208662734-fb46f1398551` | BookOpen |
 | `transporte` | Transporte | `1557223562-6c77ef16210f` | Bus |
 
 ## Grupos de servicios
@@ -58,7 +58,7 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | `limpieza` | Limpieza | `1758272422155-d898efd14f81` | Sparkles |
 | `salud` | Salud | `1576765608535-5f04d1e3f289` | Heart |
 | `bienestar` | Bienestar | `1600334129128-685c5582fd35` | HeartHandshake |
-| `belleza` | Belleza | `1560066984-138dadb4c035` | Star |
+| `belleza` | Belleza | `1562322140-8baeececf3df` | Star |
 | `moda_y_cuidado_personal` | Moda | `1441984904996-e0b6ba687e04` | Shirt |
 | `automotriz` | Vehículos | `1771340012319-0b4fca008b54` | Car |
 | `tecnologia` | Tecnología | `1709102884400-b50ca1a12bc3` | Laptop |
@@ -66,7 +66,7 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | `comercios` | Comercios | `1556911073-52527ac43761` | Store |
 | `creatividad` | Creatividad | `1605719125065-3dd9e3f79057` | Palette |
 | `eventos` | Eventos | `1633330977020-2bdfb8530cc2` | CalendarDays |
-| `educacion` | Educación | `1503676260728-1c00da094a0b` | BookOpen |
+| `educacion` | Educación | `1761208662734-fb46f1398551` | BookOpen |
 | `agricultura` | Agro | `1728706613021-e447801e1ea6` | Wheat |
 | `turismo` | Turismo | `1519046904884-53103b34b206` | Map |
 | `mascotas` | Mascotas | `1700665537604-412e89a285c3` | PawPrint |

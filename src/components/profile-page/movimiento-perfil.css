@@ -18,25 +18,4 @@ html [data-profile-section] ~ [data-profile-section] { animation: none; }
   .ccr-spy-nombre { transition: none; transform: none; }
 }
 
-/* C10 on the profile cards (similar businesses, work cases): with a mouse the card's frame rises 4 px and a shadow
-   layer fades in (opacity), never a box-shadow transition and never a zoom inside the photo. */
-.ccr-alza { position: relative; transition: transform 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)); }
-.ccr-alza::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: var(--ccr-sombra-alzada, 0 6px 16px rgb(22 37 67 / .08));
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1));
-}
-@media (hover: hover) and (pointer: fine) {
-  .ccr-alza:hover { transform: translateY(-4px); }
-  .ccr-alza:hover::after { opacity: 1; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ccr-alza { transition: none; }
-  .ccr-alza:hover { transform: none; }
-  .ccr-alza::after { transition: none; }
-}
+/* C10 (.ccr-alza) lives in app/globals.css since 2026-12-17: the home category tiles use it too. */

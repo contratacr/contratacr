@@ -27,10 +27,10 @@ const PHOTOS = {
   veterinarias: { id: "1700665537604-412e89a285c3", x: 0.4, y: 0.25 },
   supermercados: { id: "1542838132-92c53300491e", x: 0.5, y: 0.25 },
   pintura: { id: "1562259949-e8e7689d7828", x: 0.3 },
-  cafes: { id: "1516197370049-569c4eaba1d6", x: 0.5, y: 0.75, q: 46, wq: 64 },
+  cafes: { id: "1787559806092-f2fbc1cb4ff5", x: 0.5, y: 0.8, q: 46, wq: 64 },
   construccion: { id: "1788702306115-6e4bd698471d", x: 0.5 },
   remodelacion: { id: "1781876633309-cbc3edd4c4e1", x: 0.5, q: 44 },
-  camaras_seguridad: { id: "1712095314547-31ab72fdc1b9", x: 0.5, y: 0.25, q: 38, wq: 56 },
+  camaras_seguridad: { id: "1685731891348-ccf2702c1ead", x: 0.5 },
   redes_internet: { id: "1594915440248-1e419eba6611", x: 0.7, q: 42, wq: 60 },
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];

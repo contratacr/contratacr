@@ -97,11 +97,11 @@ const CATEGORY_IMAGE: Record<string, string> = {
   decoracion: U("1633330977020-2bdfb8530cc2"),
   bartending: U("1681412330003-2ce8e52f4aa8"),  // foto clara 16-dic-2026: OurWhisky Foundation (Unsplash)
   // ── Seguridad (verified) ──
-  seguridad: U("1712095314547-31ab72fdc1b9"),  // foto clara 2 (16-dic-2026): Jasper Garratt (Unsplash)
-  cctv: U("1712095314547-31ab72fdc1b9"),  // foto clara 2 (16-dic-2026): Jasper Garratt (Unsplash)
-  camaras_seguridad: U("1712095314547-31ab72fdc1b9"),  // foto clara 2 (16-dic-2026): Jasper Garratt (Unsplash)
-  guardas_seguridad: U("1772743227731-e16af7c8d85a"),  // foto clara 2 (16-dic-2026): Etienne Girardet (Unsplash)
-  alarmas: U("1621886943381-cb97cc18b17a"),  // foto clara 2 (16-dic-2026): Mary Oakey (Unsplash)
+  seguridad: U("1685731891348-ccf2702c1ead"),  // foto clara 3 (17-dic-2026): Ü Lõ (Unsplash)
+  cctv: U("1685731891348-ccf2702c1ead"),  // foto clara 3 (17-dic-2026): Ü Lõ (Unsplash)
+  camaras_seguridad: U("1685731891348-ccf2702c1ead"),  // foto clara 3 (17-dic-2026): Ü Lõ (Unsplash)
+  guardas_seguridad: U("1789219681683-91bad211a2fe").replace("q=70", "q=50"),  // foto clara 3 (17-dic-2026): Brian Kungu (Unsplash); q 50: foto con mucho follaje, mismo peso que la anterior
+  alarmas: U("1592933517664-ef7151097c5f"),  // teclado de alarma (17-dic-2026): Rich Smith (Unsplash)
   // ── Vehículos y movilidad (verified mecánica photo reused) ──
   mecanica: U("1771340012319-0b4fca008b54"),  // foto clara 16-dic-2026: Dextar Studio (Unsplash)
   hojalateria: U("1767681092416-bccf9410bda4"),  // foto clara 2 (16-dic-2026): Winston Chen (Unsplash)

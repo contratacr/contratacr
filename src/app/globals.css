@@ -2896,6 +2896,28 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   .ccr-toque:hover { translate: 0 -1px; }
   .ccr-toque:active { translate: 0 0; }
 }
+/* C10 on cards with a photo (profile: similar businesses, work cases; home category tiles): with a mouse the card's frame rises 4 px and a shadow
+   layer fades in (opacity), never a box-shadow transition and never a zoom inside the photo. */
+.ccr-alza { position: relative; transition: transform 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1)); }
+.ccr-alza::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: var(--ccr-sombra-alzada, 0 6px 16px rgb(22 37 67 / .08));
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-ccr, cubic-bezier(.22, 1, .36, 1));
+}
+@media (hover: hover) and (pointer: fine) {
+  .ccr-alza:hover { transform: translateY(-4px); }
+  .ccr-alza:hover::after { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ccr-alza { transition: none; }
+  .ccr-alza:hover { transform: none; }
+  .ccr-alza::after { transition: none; }
+}
 /* Tarjetas de resultado: solo en computadora, donde son tarjetas con borde (en el teléfono son
    filas a todo lo ancho). Se hunden apenas, y no cuando se toca un botón suyo (guardar, flechas). */
 @media (min-width: 1024px) {

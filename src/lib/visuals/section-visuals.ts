@@ -28,8 +28,8 @@ const U = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=
 /** Business sections and their fixed variants ("section:variant"). photo = Unsplash id (null = icon only). */
 const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }> = {
   restaurantes: { photo: "1621343607959-5d11ff0f1e39", icon: Utensils },
-  cafes: { photo: "1516197370049-569c4eaba1d6", icon: Coffee },
-  "cafes:cafeterias": { photo: "1516197370049-569c4eaba1d6", icon: Croissant }, // 2026-12-11: not the same cup as «Cafés y bares» right above it
+  cafes: { photo: "1787559806092-f2fbc1cb4ff5", icon: Coffee },
+  "cafes:cafeterias": { photo: "1787559806092-f2fbc1cb4ff5", icon: Croissant },
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: IceCream },
   // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
@@ -61,7 +61,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "salud:opticas": { photo: null, icon: Glasses },
   gimnasios: { photo: "1758875569256-f37c438cac65", icon: Dumbbell },
   veterinarias: { photo: "1700665537604-412e89a285c3", icon: PawPrint },
-  belleza: { photo: "1560066984-138dadb4c035", icon: Scissors }, // = service group Belleza (2026-12-09: scissors, a star did not say «beauty» on a map pin)
+  belleza: { photo: "1562322140-8baeececf3df", icon: Scissors }, // own photo (owner 2026-12-17: not the Peluquería photo next to it); also the service group Belleza
   parqueos: { photo: "1506521781263-d8422e82f27a", icon: SquareParking },
   lavacar: { photo: "1704796141009-5ed5cc8ca5f3", icon: Droplets },
   atracciones: { photo: "1705351978871-2b3316c25e6d", icon: Mountain },
@@ -78,7 +78,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   "centros-comerciales": { photo: "1567958451986-2de427a4a0be", icon: Building2 },
   "mercados-y-carnicerias": { photo: "1757609907613-57c5ad21f12a", icon: Beef },
   tramites: { photo: "1758518730162-09a142505bfd", icon: FileText },
-  educacion: { photo: "1503676260728-1c00da094a0b", icon: BookOpen }, // = service group Educación (production icon, Tutorías photo)
+  educacion: { photo: "1761208662734-fb46f1398551", icon: BookOpen }, // own photo (owner 2026-12-17: not the Tutorías photo next to it); also the service group Educación
   transporte: { photo: "1557223562-6c77ef16210f", icon: Bus },
 };
 
@@ -147,10 +147,10 @@ export function serviceGroupIcon(groupId: string, iconKey?: string | null): Luci
  * section photo (same label → same photo); groups without any use the closest existing photo, never an invented one. */
 const GROUP_SERVICE_PHOTO: Record<string, string> = {
   hogar: "electricidad", construccion_ingenieria: "construccion", limpieza: "limpieza", salud: "enfermeria",
-  belleza: "peluqueria", automotriz: "mecanica", tecnologia: "reparacion_computadoras", profesional: "contabilidad", comercios: "chef",
-  creatividad: "diseno_grafico", eventos: "decoracion", educacion: "tutorias", agricultura: "jardineria", seguridad: "guardas_seguridad", mascotas: "veterinaria",
+  automotriz: "mecanica", tecnologia: "reparacion_computadoras", profesional: "contabilidad", comercios: "chef",
+  creatividad: "diseno_grafico", eventos: "decoracion", agricultura: "jardineria", seguridad: "guardas_seguridad", mascotas: "veterinaria",
 };
-const GROUP_SECTION_PHOTO: Record<string, string> = { turismo: "tours", moda_y_cuidado_personal: "tiendas", restaurantes: "restaurantes" };
+const GROUP_SECTION_PHOTO: Record<string, string> = { belleza: "belleza", educacion: "educacion", turismo: "tours", moda_y_cuidado_personal: "tiendas", restaurantes: "restaurantes" };
 
 /** Photo URL of a service group at the given width, or null when none fits. */
 export function serviceGroupPhoto(groupId: string, width = 700, groupIds: readonly string[] = []): string | null {

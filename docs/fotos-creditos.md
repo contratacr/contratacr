@@ -86,7 +86,7 @@ Se conservan tres fotos bajo 4: **Supermercados**, porque ninguna de las 15 foto
 | `lavacar` | sección Lavacar | Lorenzo Hamers | https://unsplash.com/photos/a-person-washing-a-blue-car-with-a-rag-A9NU9_PvJIw | `1704796141009-5ed5cc8ca5f3` | `1754296577179-0e14f78a1262` |
 | `aire_acondicionado` | servicio Aire acondicionado | Joel Muniz | https://unsplash.com/photos/technician-servicing-outdoor-air-conditioning-unit-8RbiLgfqoqQ | `1792799881226-e841c0f9c125` | `1759772238012-9d5ad59ae637` |
 
-Notas: la foto de Guardas de seguridad lleva «SECURITY» en el chaleco (todas las fotos claras de guardas lo llevan). En Cafeterías se ve una pizarra de menú pequeña al fondo, fuera de la zona del texto. Alarmas muestra una cámara blanca, porque no había una foto clara y libre de un teclado de alarma.
+Notas: Guardas, Alarmas, Cámaras y Cafeterías se cambiaron otra vez en la tercera ronda (abajo).
 
 ### Contraste y peso (segunda revisión)
 
@@ -94,3 +94,16 @@ Notas: la foto de Guardas de seguridad lleva «SECURITY» en el chaleco (todas l
 - **Fichas:** etiqueta blanca ≥ 4,5:1 en el percentil 90 de su franja, con el recorte 4:5. Las 35 cumplen.
 - **Peso, portada (rotación de 10):** AVIF p-960 de 584 a 547 KB y l-1280 de 497 a 459 KB; WebP p-960 de 960 a 958 KB y l-1280 de 805 a 781 KB. Primera diapositiva (Electricidad, precargada): AVIF p-960 de 23,4 a 22,2 KB y l-1280 de 26,0 a 16,5 KB. El WebP p-960 de la primera sube de 31,6 a 42,3 KB; solo lo piden los navegadores sin AVIF. Calidades propias por foto: `q` (AVIF) y `wq` (WebP) en el generador.
 - **Peso, fichas (CDN, AVIF/WebP):** las 35 fotos cambiadas pasan de 1729 a 1702 KB a 640 px y de 3824 a 3801 KB a 1100 px.
+
+### Tercera ronda (2026-12-17, pedido del coordinador)
+
+| Clave | Dónde sale | Autor | Página | Id nuevo | Id anterior |
+|---|---|---|---|---|---|
+| `belleza` | sección Belleza; grupo Belleza (ya no repite la foto de Peluquería en la misma cuadrícula) | Adam Winger | https://unsplash.com/photos/WXmHwPcFamo | `1562322140-8baeececf3df` | `1560066984-138dadb4c035` |
+| `educacion` | sección Educación; grupo Educación (ya no repite la foto de Tutorías) | Rewired Digital | https://unsplash.com/photos/rk57BkkhCaE | `1761208662734-fb46f1398551` | `1503676260728-1c00da094a0b` |
+| `guardas_seguridad` | servicio Guardas de seguridad; grupo Seguridad (sin texto legible en el uniforme) | Brian Kungu | https://unsplash.com/photos/woman-in-uniform-leaning-on-railing-2yc1zVxIP3M | `1789219681683-91bad211a2fe` | `1772743227731-e16af7c8d85a` |
+| `alarmas` | servicio Alarmas (teclado de alarma, ya no una cámara) | Rich Smith | https://unsplash.com/photos/black-and-gray-digital-device-CDSxoKvXkWo | `1592933517664-ef7151097c5f` | `1621886943381-cb97cc18b17a` |
+| `camaras_seguridad` | servicios Cámaras de seguridad, CCTV y Seguridad; diapositiva 9 | Ü Lõ | https://unsplash.com/photos/a-security-camera-attached-to-the-side-of-a-building-x00pe6o_4sc | `1685731891348-ccf2702c1ead` | `1712095314547-31ab72fdc1b9` |
+| `cafes` | sección Cafeterías, panaderías y bares; ficha Cafeterías; diapositiva 10 (sin pizarra de menú) | Madeline Liu | https://unsplash.com/photos/ElqaEQ4ZjRY | `1787559806092-f2fbc1cb4ff5` | `1516197370049-569c4eaba1d6` |
+
+Las seis fichas pasan la etiqueta blanca (≥ 4,5:1) y Cámaras y Cafeterías pasan el contraste de la portada con la caja de siempre (Cafeterías con `y: 0.8`: es el único recorte que cumple en computadora). Guardas se pide con `q=50` a la CDN (foto con mucho follaje) para no pasar el peso. Alarmas muestra los números del teclado, que son parte del aparato, sin marcas. Cortes de la portada como `<clave>-c3-…`. Rotación AVIF: p-960 496 KB y l-1280 425 KB (antes de la segunda revisión 584 y 497 KB).

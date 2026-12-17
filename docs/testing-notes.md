@@ -2737,7 +2737,9 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - [ ] La sección se llama «Cafeterías, panaderías y bares» en «Explore nuestras categorías», en `/servicios`, en el título de `/cafes` y en sus migas; el buscador dice «Cafeterías y bares». La ruta sigue siendo `/cafes`.
 - [ ] Fichas con foto nueva: Matemáticas, Jardinería, Paisajismo, Clases de manejo, Cambio de llantas, Videografía, DJ y sonido, Soldadura, Tecnología, Reparación de computadoras, Hojalatería, Uñas, Depilación, Limpieza de oficinas, Mudanzas, Fletes, Idiomas, Desarrollo web, Diseño de apps, Guardas de seguridad, Alarmas, Aire acondicionado, y las secciones Tiendas, Transporte, Trámites, Atracciones, Mercados y carnicerías, Bancos, Pulperías y Lavacar. El nombre blanco se lee sobre cada foto.
 - [ ] Misma foto en todo el app: Seguridad, CCTV y Cámaras de seguridad comparten foto; Tecnología y Reparación de computadoras también; Cafeterías usa la misma foto en la portada y en sus fichas.
-- [ ] En Red la portada pide `/hero/slides/<clave>-c2-…` y ningún archivo `-c1-`.
+- [ ] En Red la portada pide `/hero/slides/<clave>-c3-…` y ningún archivo `-c1-` ni `-c2-`.
+- [ ] Tercera ronda: Belleza muestra una estilista secando el pelo (ya no la misma foto que Peluquería y barbería) y Educación una maestra con niños en mesas celestes (ya no la de Tutorías), en «Explore nuestras categorías» y en los grupos. Guardas de seguridad: guarda de camisa celeste sin letras. Alarmas: teclado de alarma. Cámaras: cámara blanca con cielo azul (portada y fichas). Cafeterías: barra de azulejos azules sin pizarra de menú (portada y fichas).
+- [ ] Con ratón, las fichas de categorías con foto suben la tarjeta entera (4 px y sombra); la foto no hace zoom. En el teléfono, al tocar, la tarjeta se hunde. Con movimiento reducido no se mueve nada.
 
 ## 2026-12-17 · Asistente: frases de Mi negocio y límites al confirmar
 - [ ] Como administrador con Pro: «anote en el proyecto de Juan…», «agregue una tarea…», «proyecto nuevo para…», «el trabajo de Luis ya está listo / en proceso / entregado», «ya terminé lo de Pedro» van a Mi negocio. Sin ser administrador no.
