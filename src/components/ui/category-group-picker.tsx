@@ -6,7 +6,8 @@ import { useLocale } from "next-intl";
 import { cn } from "@/lib/utils";
 import { getCategoryGroupLabel, getCategoryLabel, normalizeCategoryGroupId, sortCategoryGroups, type CategoryItem } from "@/lib/data/categories";
 import { getCategoryGroupIcon } from "@/lib/data/category-group-visuals";
-import { ROW_ICON_SM } from "@/lib/visuals/row-icon";
+import { rowIconTono } from "@/lib/visuals/row-icon";
+import { tonoDe } from "@/lib/iconos-tonos";
 
 export type CategoryPickerGroup = {
   id: string;
@@ -111,7 +112,7 @@ export function CategoryGroupPicker({
             groupClassName
           )}
         >
-          <span className={ROW_ICON_SM}>
+          <span className={rowIconTono(tonoDe("grupo", group.id), "sm")}>
             <IconoFamilia className="h-[18px] w-[18px]" />
           </span>
           <span className="min-w-0 flex-1">

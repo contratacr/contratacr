@@ -107,7 +107,8 @@ import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO, COLUMNAS_CABECERA } from "@/components/layout/cabecera";
 import { BrandIconBadge } from "@/components/ui/brand-icon-badge";
 import { Modal } from "@/components/ui/modal";
-import { rowIcon, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
+import { rowIcon, rowIconTono, ROW_ICON, ROW_ICON_SM } from "@/lib/visuals/row-icon";
+import { tonoDe } from "@/lib/iconos-tonos";
 
 // ONE unified panel for every account (Airbnb model). A MODE SWITCH flips between
 // "Usar servicios" (the seek capability, always available) and "Ofrecer servicios"
@@ -2052,7 +2053,7 @@ export default function DashboardPage() {
             : "text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]"
         )}
       >
-        <span className={cn("relative", rowIcon(tabActiva(tab) ? "active" : "brand", "sm"))}>
+        <span className={cn("relative", rowIcon(tabActiva(tab) ? "active" : "brand", "sm", tonoDe("panel", tab)))}>
           {TAB_ICONS[tab]}
           {badge > 0 && (
             <span className="absolute -right-2 -top-2 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-[#009FD9] px-1 text-center text-[9px] font-bold leading-none text-white ring-2 ring-white">
@@ -2203,7 +2204,7 @@ export default function DashboardPage() {
         }}
         className="flex min-h-[60px] w-full items-center gap-3 rounded-2xl border border-[#e5e7eb] bg-white px-4 py-2.5 text-left text-[15px] font-semibold text-[#162543] ccr-toque hover:bg-[#f8fbfd]"
       >
-        <span className={ROW_ICON}>
+        <span className={rowIconTono(tonoDe("panel", tab))}>
           {TAB_ICONS[tab]}
         </span>
         {panelRowLabel(label)}
@@ -2476,7 +2477,7 @@ export default function DashboardPage() {
           showOfferGate ? (
             <Card>
               <CardContent className="px-6 py-12 flex flex-col items-center text-center">
-                <BrandIconBadge icon={Sparkles} size={64} className="mb-5" />
+                <BrandIconBadge icon={Sparkles} size={64} tono={tonoDe("accion", "ofrecer")} className="mb-5" />
                 <h2 className="text-xl font-bold text-[#162543] mb-2">{t("offerGateTitle")}</h2>
                 <p className="text-sm text-[#6b7280] max-w-md mb-6 leading-relaxed">{t("offerGateBody")}</p>
                 <Button onClick={() => router.push(withBar("/registro/profesional"))}>

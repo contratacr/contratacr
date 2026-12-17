@@ -197,6 +197,17 @@ su línea fina. La propuesta B10 (sombra al bajar 8 px) se descartó el 2026-12-
 - Cada sección o categoría tiene una foto y un ícono mejorado, siempre los mismos en todo el sitio.
 - No se pone un ícono decorativo encima de cada título (anti-patrón de Impeccable): el ícono es por sección, no por encabezado.
 
+### 13.1 Dos tonos del ícono mejorado (regla del dueño, 2026-12-16)
+
+- El ícono mejorado es UNA pieza: `IconoMejorado` (`src/components/ui/icono-mejorado.tsx`), glifo a línea azul marino `#162543` (trazo 1.8) sobre una caja redondeada con degradado. `IconBadge`, `IconCircle`, `SectionIcon`, `CategoryIcon`, `rowIcon()` y `BrandIconBadge` (tono marca) son envoltorios de ella. Para una clase suelta: `claseTono(tono)` o `rowIconTono(tono)`.
+- Dos tonos, los de «¿Cómo quiere empezar?», definidos una sola vez en `globals.css` (`--ccr-tono-cielo`, `--ccr-tono-hielo`):
+  - `cielo` (vivo, «Ofrezco servicios»): acciones principales, crear u ofrecer (publicar una solicitud, cotizar, Mi negocio, ofrecer servicios) y estados de éxito.
+  - `hielo` (pálido, «Busco servicios»): explorar, información y ajustes (buscar, ayuda, avisos, cuenta), estados vacíos y todo lo que no esté en el mapa.
+- El tono va por significado y es estable: la misma sección, categoría o fila lleva el mismo tono en portada, `/servicios`, menús y Mi panel, igual que su foto y su ícono. Lo decide `src/lib/iconos-tonos.ts` (mapa fijo por id), nunca la pantalla.
+- En grupos de pares (grupos de servicios, secciones de lugares, grupos de Herramientas, filas de Mi panel) el mapa alterna en el orden en que se muestran, para que no queden dos vecinos iguales donde se pueda. Un ítem nuevo se agrega al mapa en su lugar del orden.
+- Contraste del trazo `#162543`: 8.85:1 sobre el tramo más oscuro de cielo (`#7fd0f2`) y 11.9:1 sobre el de hielo (`#cbe8f6`). El glifo nunca va en celeste sobre la caja.
+- No llevan estos tonos: la fila activa (azul pleno con glifo blanco), los estados de aviso (éxito verde, ámbar, rojo de `BrandIconBadge`), las fotos (`.ccr-caja-imagen`) ni las marcas ajenas.
+
 ## 14. Textos
 
 - Siempre se trata de «usted» («Cuéntenos», «Guarde»). En el CV y la carta, el texto va en primera persona.

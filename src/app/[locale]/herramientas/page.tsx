@@ -8,7 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
 import { PRO_ENABLED } from "@/lib/pro/enabled";
 import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
-import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
+import { rowIconTono } from "@/lib/visuals/row-icon";
+import { tonoDe } from "@/lib/iconos-tonos";
+import { PRO_ROW_TITLE, PRO_TOOLS_HEADING, PRO_TOOLS_SUB, TOOLS_ROW, TOOLS_TITLE, freeTools, isToolsGroupId, proToolGroups, toolsCatalog } from "@/lib/pro/tools-catalog";
 
 // Herramientas (owner, 2026-11-26): five groups by what the person wants to do (not by how the panel is built); a group
 // opens its list of tools with the Pro panel's names. Pro-only page: 404 while PRO_ENABLED is off (production).
@@ -57,7 +59,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               {open.tools.map(({ key, label, href, icon: Icon }) => (
                 <li key={key}>
                   <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
-                    <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+                    <span className={rowIconTono(tonoDe("herramienta", key))}><Icon aria-hidden /></span>
                     <span className="min-w-0 flex-1 break-words">{label}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                   </Link>
@@ -77,7 +79,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
                 {proToolGroups(en).map(({ id, label, icon: Icon }) => (
                   <li key={id}>
                     <Link href={`/herramientas?grupo=${id}`} prefetch={false} data-tools-group-tile={id} className={TOOLS_ROW}>
-                      <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+                      <span className={rowIconTono(tonoDe("herramienta", `grupo:${id}`))}><Icon aria-hidden /></span>
                       <span className="min-w-0 flex-1 break-words">{label}</span>
                       <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                     </Link>
@@ -96,7 +98,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               {freeTools(en, true).map(({ key, label, href, icon: Icon }) => (
                 <li key={key}>
                   <Link href={href} prefetch={false} data-tools-entry={key} className={TOOLS_ROW}>
-                    <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+                    <span className={rowIconTono(tonoDe("herramienta", key))}><Icon aria-hidden /></span>
                     <span className="min-w-0 flex-1 break-words">{label}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
                   </Link>
@@ -105,7 +107,7 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
               {/* Same list, same spacing as the free tools (owner 2026-12-10: it looked set apart). */}
               <li>
               <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={TOOLS_ROW}>
-                <span className={TOOLS_ROW_ICON}><Briefcase aria-hidden /></span>
+                <span className={rowIconTono(tonoDe("herramienta", "mi-negocio"))}><Briefcase aria-hidden /></span>
                 <span className="min-w-0 flex-1 break-words">{en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
               </Link>

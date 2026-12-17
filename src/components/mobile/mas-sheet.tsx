@@ -3,7 +3,8 @@ import { Briefcase, ChevronRight, ClipboardList, LayoutGrid, MessageSquareText, 
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { EMPLEOS_VISIBLE } from "@/lib/feature-flags";
-import { ROW_ICON } from "@/lib/visuals/row-icon";
+import { rowIconTono } from "@/lib/visuals/row-icon";
+import { tonoDe } from "@/lib/iconos-tonos";
 
 // «Más en ContrataCR»: el centro de lo que ya no cabe en las cinco pestañas (Profesionales, Empleos, Promociones,
 // Solicitudes, Mensajes). Lo incrustan /yo y las demás pantallas del directorio. Textos locales es/en.
@@ -32,7 +33,7 @@ export function MasLinks({ className }: { className?: string }) {
       {MAS_LINKS.map(({ id, href, icon: Icon, es, en: nameEn, descEs, descEn }) => (
         <li key={id}>
           <Link href={href} data-mas-link={id} prefetch={false} className="flex min-h-[56px] items-center gap-3 px-4 py-3 text-[#162543] active:bg-[#162543]/5">
-            <span className={ROW_ICON}><Icon aria-hidden /></span>
+            <span className={rowIconTono(tonoDe("accion", id))}><Icon aria-hidden /></span>
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-bold leading-tight">{en ? nameEn : es}</span>
               <span className="block break-words text-[13px] leading-snug text-[#162543]/60">{en ? descEn : descEs}</span>

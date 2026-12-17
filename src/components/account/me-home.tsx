@@ -14,6 +14,7 @@ import {SaveToList} from '@/components/directory/save-to-list';
 import {answerExperience,dismissExperience,readDismissed,readViewedPlaces,type ViewedPlace} from '@/components/saved/recently-viewed';
 import {refreshBeenHereCount} from '@/components/saved/lists-client';
 import {rowIcon} from '@/lib/visuals/row-icon';
+import {tonoDe,type TonoIcono} from '@/lib/iconos-tonos';
 
 /**
  * «Yo» (Mi cuenta): the Me tab. Sections in order: icon buttons (bell, share, QR), avatar + counters, quick actions,
@@ -27,9 +28,9 @@ export type MePhoto={id:string;status:'approved'|'pending'|'rejected'|'hidden';p
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
 const h2='mt-8 mb-3 text-xl font-extrabold text-[#162543]';
 function Badge({n}:{n:number}){return n>0?<span className="ml-auto mr-1 grid min-h-5 min-w-5 place-items-center rounded-full bg-[#009FD9] px-1.5 text-xs font-bold text-white">{n>9?'9+':n}</span>:null;}
-function Row({href,icon:Icon,label,right,onClick,danger}:{href?:string;icon:typeof Bell;label:string;right?:React.ReactNode;onClick?:()=>void;danger?:boolean}){
+function Row({href,icon:Icon,label,right,onClick,danger,tono}:{href?:string;icon:typeof Bell;label:string;right?:React.ReactNode;onClick?:()=>void;danger?:boolean;tono?:TonoIcono}){
  const cls=`flex min-h-14 w-full items-center gap-3 border-b border-[#eef2f6] py-2 text-left ${ring} ${danger?'text-red-700':'text-[#162543]'}`;
- const inner=<><span className={rowIcon(danger?'danger':'brand','sm')}><Icon aria-hidden="true"/></span><span className="flex-1 font-semibold">{label}</span>{right}{!danger&&<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400"/>}</>;
+ const inner=<><span className={rowIcon(danger?'danger':'brand','sm',tono)}><Icon aria-hidden="true"/></span><span className="flex-1 font-semibold">{label}</span>{right}{!danger&&<ChevronRight aria-hidden="true" className="h-4 w-4 shrink-0 text-slate-400"/>}</>;
  return href?<a href={href} className={cls}>{inner}</a>:<button type="button" onClick={onClick} className={cls}>{inner}</button>;
 }
 function Thumb({name,image}:{name:string;image?:string}){
@@ -125,17 +126,17 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
    <Row href={`${prefix}/notificaciones`} icon={Activity} label={t('Actividad','Activity')}/></section>
 
   <section data-me-more aria-labelledby="me-more"><h2 id="me-more" className={h2}>{t('Más en ContrataCR','More on ContrataCR')}</h2>
-   <Row href={`${prefix}/profesionales`} icon={Users} label={t('Servicios','Services')}/>
-   {empleos&&<Row href={`${prefix}/empleos`} icon={Briefcase} label={t('Empleos','Jobs')}/>}
+   <Row href={`${prefix}/profesionales`} icon={Users} label={t('Servicios','Services')} tono={tonoDe('accion','categorias')}/>
+   {empleos&&<Row href={`${prefix}/empleos`} icon={Briefcase} label={t('Empleos','Jobs')} tono={tonoDe('accion','empleos')}/>}
    {empleos&&<Row href={`${prefix}/empleos/mis-empleos`} icon={Briefcase} label={t('Mis empleos','My jobs')}/>}
-   <Row href={`${prefix}/promociones`} icon={Tag} label={t('Promociones','Promotions')}/>
-   <Row href={`${prefix}/promociones/mis-promociones`} icon={Tag} label={t('Mis promociones','My promotions')}/>
-   <Row href={`${prefix}/solicitudes`} icon={FileText} label={t('Mis solicitudes','My requests')}/>
-   <Row href={listsHref} icon={Bookmark} label={t('Mis listas','My lists')}/></section>
+   <Row href={`${prefix}/promociones`} icon={Tag} label={t('Promociones','Promotions')} tono={tonoDe('accion','promociones')}/>
+   <Row href={`${prefix}/promociones/mis-promociones`} icon={Tag} label={t('Mis promociones','My promotions')} tono={tonoDe('panel','offers')}/>
+   <Row href={`${prefix}/solicitudes`} icon={FileText} label={t('Mis solicitudes','My requests')} tono={tonoDe('panel','sent_projects')}/>
+   <Row href={listsHref} icon={Bookmark} label={t('Mis listas','My lists')} tono={tonoDe('panel','saved')}/></section>
 
   <section data-me-account aria-labelledby="me-account"><h2 id="me-account" className={h2}>{t('Mi cuenta','My account')}</h2>
-   {isPro&&<Row href={`${prefix}${dashboardHref}`} icon={Store} label={t('Mi negocio','My business')}/>}
-   <Row href={`${prefix}${dashboardHref}`} icon={LayoutDashboard} label={t('Panel','Dashboard')}/>
+   {isPro&&<Row href={`${prefix}${dashboardHref}`} icon={Store} label={t('Mi negocio','My business')} tono={tonoDe('accion','mi-negocio')}/>}
+   <Row href={`${prefix}${dashboardHref}`} icon={LayoutDashboard} label={t('Panel','Dashboard')} tono={tonoDe('accion','mi-panel')}/>
    <Row href={`${prefix}${dashboardHref}`} icon={ShieldCheck} label={t('Seguridad','Security')}/>
    <Row href={`${prefix}/privacidad`} icon={Lock} label={t('Privacidad','Privacy')}/>
    <Row href={`${prefix}/ayuda`} icon={HelpCircle} label={t('Ayuda','Help')}/>

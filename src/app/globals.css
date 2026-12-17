@@ -2119,8 +2119,14 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
 .ccr-tarjeta-rol-mosaico > svg { transition: transform 0.3s var(--ease-ccr); }
 @media (hover: hover) and (pointer: fine) { .ccr-tarjeta-rol:hover .ccr-tarjeta-rol-mosaico > svg { transform: scale(1.06); } }
 /* Azul de marca pleno para quien ofrece; el mismo azul, más tenue, para quien busca. */
-.ccr-mosaico-pro { background: linear-gradient(135deg, #c9ecfa 0%, #7fd0f2 48%, #d9f1fb 100%); }
-.ccr-mosaico-cliente { background: linear-gradient(135deg, #eaf6fc 0%, #cbe8f6 48%, #f0f8fd 100%); }
+/* Los dos tonos del icono mejorado (2026-12-16): se definen UNA vez aquí y los usan estas tarjetas y todas las cajas de
+   icono del app (`.ccr-caja-icono` = hielo; con `.ccr-tono-cielo` = cielo). Qué tono lleva cada cosa: src/lib/iconos-tonos.ts. */
+:root {
+  --ccr-tono-cielo: linear-gradient(135deg, #c9ecfa 0%, #7fd0f2 48%, #d9f1fb 100%);
+  --ccr-tono-hielo: linear-gradient(135deg, #eaf6fc 0%, #cbe8f6 48%, #f0f8fd 100%);
+}
+.ccr-mosaico-pro { background: var(--ccr-tono-cielo); }
+.ccr-mosaico-cliente { background: var(--ccr-tono-hielo); }
 
 /* El mismo mosaico, en pequeño, para los iconos sueltos del resto de la app
    (estados vacíos, encabezados de tarjeta). Sustituye al círculo celeste con
@@ -2139,7 +2145,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
 }
 
 .ccr-caja-icono {
-  background: linear-gradient(135deg, #eaf6fc 0%, #cbe8f6 55%, #f0f8fd 100%);
+  background: var(--ccr-tono-hielo);
   color: #162543;
   box-shadow: 0 10px 22px -16px rgba(15, 23, 42, 0.55);
 }
@@ -2162,10 +2168,12 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
   display: grid;
   place-items: center;
   border-radius: 1.125rem;
-  background: linear-gradient(135deg, #eaf6fc 0%, #cbe8f6 55%, #f0f8fd 100%);
+  background: var(--ccr-tono-hielo);
   color: #162543;
   box-shadow: 0 12px 26px -18px rgba(15, 23, 42, 0.55);
 }
+/* Tono cielo: mismo trazo azul marino (#162543, 8.9:1 sobre el tramo más oscuro, #7fd0f2). */
+.ccr-caja-icono.ccr-tono-cielo, .ccr-icono-mosaico.ccr-tono-cielo { background: var(--ccr-tono-cielo); color: #162543; }
 @media (prefers-reduced-motion: reduce) {
   .ccr-entrada { animation: none; }
   .ccr-tarjeta-rol, .ccr-tarjeta-rol-mosaico > svg, .ccr-tarjeta-rol::after { transition: none; }

@@ -2,7 +2,9 @@
 import { ArrowLeft, ChevronRight, Store } from "lucide-react";
 import { useLocale } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { PRO_ROW_TITLE, TOOLS_ROW, TOOLS_ROW_ICON, TOOLS_TITLE, freeTools, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { PRO_ROW_TITLE, TOOLS_ROW, TOOLS_TITLE, freeTools, toolsCatalogFor, type ToolsGroupId } from "@/lib/pro/tools-catalog";
+import { rowIconTono } from "@/lib/visuals/row-icon";
+import { tonoDe } from "@/lib/iconos-tonos";
 
 /**
  * «Herramientas» inside «Mi panel» while Pro is on (owner, 2026-11-27): the five groups of the public page, with the
@@ -35,7 +37,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
           {open.tools.map(({ key, label, href, icon: Icon, panelTab: seccion }) => {
             const panelTab = seccion ?? (key === "quotes" && esProfesional ? "quotes" as const : undefined);
             const contenido = <>
-              <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+              <span className={rowIconTono(tonoDe("herramienta", key))}><Icon aria-hidden /></span>
               <span className="min-w-0 flex-1 break-words">{label}</span>
               <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
             </>;
@@ -53,8 +55,8 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
   }
   // Root (owner 2026-12-10): the free tools first, as direct rows; then «ContrataCR Pro · Herramientas para su negocio»
   // with its groups (professionals only: a client account never sees a tool that opens the Pro space).
-  const fila = (Icon: React.ComponentType<{ "aria-hidden"?: boolean }>, label: string) => <>
-    <span className={TOOLS_ROW_ICON}><Icon aria-hidden /></span>
+  const fila = (Icon: React.ComponentType<{ "aria-hidden"?: boolean }>, label: string, clave: string) => <>
+    <span className={rowIconTono(tonoDe("herramienta", clave))}><Icon aria-hidden /></span>
     <span className="min-w-0 flex-1 break-words">{label}</span>
     <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
   </>;
@@ -63,14 +65,14 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
       <ul className="space-y-2" data-tools-free>
         {freeTools(en, esProfesional).map(({ key, label, icon: Icon, panelTab }) => (
           <li key={key}>
-            <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label)}</button>
+            <button type="button" data-tools-entry={key} onClick={() => panelTab && alAbrirSeccion(panelTab)} className={TOOLS_ROW}>{fila(Icon, label, key)}</button>
           </li>
         ))}
         {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business
             groups in the same panel (owner 2026-12-12: no separate Pro space). */}
         {esProfesional && (
           <li>
-            <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es)}</Link>
+            <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es, "mi-negocio")}</Link>
           </li>
         )}
       </ul>

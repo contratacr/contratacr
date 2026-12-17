@@ -2650,3 +2650,15 @@ Causa: la portada volvía a encender el aviso al hidratar (una marca en el almac
 - [ ] Debajo del aviso el encabezado no cambia a «sin sesión» antes de irse; en la portada nunca se ve el encabezado con sesión.
 - [ ] Cerrar la cuenta (Perfil y cuenta) sigue llevando a `/?accountDeletion=…` con su aviso.
 - Prueba automática: `tests/e2e/cerrar-sesion-una-vez.spec.ts` (necesita `E2E_CLIENTE_MANUAL_PASSWORD`; sin ella se salta).
+
+## 2026-12-16 · Ícono mejorado en dos tonos (cielo y hielo)
+Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo quiere empezar?»: cielo (vivo, como «Ofrezco servicios») y hielo (pálido, como «Busco servicios»). Qué tono lleva cada cosa está en `src/lib/iconos-tonos.ts`.
+- [ ] «¿Cómo quiere empezar?» (registro y bienvenida): las dos tarjetas se ven exactamente igual que antes.
+- [ ] Mi panel (teléfono y computadora, con cliente.manual y profesional.manual): las filas alternan cielo y hielo (Mis solicitudes cielo, Mis citas hielo, Herramientas hielo, Estadísticas cielo, Mi perfil hielo…). Soporte y Guías van en hielo. La fila activa del menú lateral sigue azul pleno con ícono blanco.
+- [ ] Herramientas (`/herramientas` y Mi panel → Herramientas): Cotizaciones y Mi negocio en cielo; Crear currículum en hielo; Crear carta en cielo. En `?vista=pro` los grupos alternan (Clientes y ventas cielo, Proyectos hielo, Finanzas cielo, Ajustes hielo).
+- [ ] `/servicios` (teléfono y la lista izquierda en computadora): los grupos alternan cielo/hielo en orden alfabético (Agro cielo, Arreglos hielo, Belleza cielo…). La misma categoría tiene el mismo tono en el selector de servicios de una solicitud y en el menú. Las subcategorías de la derecha van en hielo.
+- [ ] Portada, bloque «Negocios»: las secciones van en damero en el teléfono (2 columnas); Belleza, Salud y Educación tienen el mismo tono que su grupo en `/servicios`.
+- [ ] Menú de la cuenta, menú «Explorar», cajón del teléfono, hoja «Más» y «Yo»: Mi panel, Mi negocio, Empleos y Solicitudes en cielo; Buscar, Categorías, Promociones, Mensajes, Ayuda y Cuenta en hielo. Cada ítem con el mismo tono en todos esos menús.
+- [ ] Pantalla de «listo» (después de crear un proyecto o un tiquete): el ícono va en cielo con el trazo azul marino (antes celeste).
+- [ ] Estados vacíos, diálogos y error 404: siguen en hielo, sin cambios visibles.
+- [ ] En ninguna caja el ícono pierde contraste: trazo azul marino en ambos tonos.

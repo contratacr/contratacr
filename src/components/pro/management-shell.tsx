@@ -10,7 +10,8 @@ import {proHubGroups,proHubItemActive,type ProHubItem,type ProPlaceHub} from '@/
 import {proMenuGroups,proMenuHomeLabel,PRO_MENU_HOME_ICON,type ProMenuGroup} from '@/lib/pro/pro-menu';
 import {openProModulePage,useProPlaceHub} from '@/lib/pro/place-hub-client';
 import {PRO_TOOL_ICONS,TOOLS_ROW} from '@/lib/pro/tools-catalog';
-import {rowIcon,ROW_ICON} from '@/lib/visuals/row-icon';
+import {rowIcon,rowIconTono} from '@/lib/visuals/row-icon';
+import {tonoDe} from '@/lib/iconos-tonos';
 import {cn} from '@/lib/utils';
 
 const sections=new Set(['pro_tools','pro_company','pro_projects','pro_files','pro_tasks','pro_hours','pro_notifications','pro_leads','pro_agenda','pro_clients','pro_inventory','pro_expenses','quotes','statistics','pro_payments','pro_billing','team','pro_team','pro_editions']);
@@ -61,8 +62,8 @@ export function ProHubNav({label,activeTab,taskCenter,placeHub,onPick,variant='s
  const pick=(item:ProHubItem)=>{onPick?.();openProMenuItem(item,en);};
  const list=variant==='list',HomeIcon=PRO_MENU_HOME_ICON,homeLabel=taskCenter?proMenuHomeLabel(en):(en?'Tools overview':'Herramientas'),homeActive=activeTab==='pro_tools'&&!params.get('prepararVisita');
  const row=(key:string,text:string,Icon:typeof HomeIcon|undefined,active:boolean,onClick:()=>void,extra?:Record<string,string>)=>list
-  ?<button key={key} type="button" {...extra} aria-current={active?'page':undefined} onClick={onClick} className={cn(TOOLS_ROW,active&&'border-[#bfe6f4] bg-[#f6fbfe] text-[#007aa0]')}>{Icon&&<span aria-hidden className={active?rowIcon('active'):ROW_ICON}><Icon/></span>}<span className="min-w-0 flex-1 break-words">{text}</span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>
-  :<button key={key} type="button" {...extra} aria-current={active?'page':undefined} onClick={onClick} className={cn('flex min-h-11 w-full items-center gap-3 px-4 py-1.5 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]')}>{Icon&&<span aria-hidden className={rowIcon(active?'active':'brand','sm')}><Icon/></span>}<span className="min-w-0 flex-1 break-words">{text}</span></button>;
+  ?<button key={key} type="button" {...extra} aria-current={active?'page':undefined} onClick={onClick} className={cn(TOOLS_ROW,active&&'border-[#bfe6f4] bg-[#f6fbfe] text-[#007aa0]')}>{Icon&&<span aria-hidden className={active?rowIcon('active'):rowIconTono(tonoDe('herramienta',key))}><Icon/></span>}<span className="min-w-0 flex-1 break-words">{text}</span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>
+  :<button key={key} type="button" {...extra} aria-current={active?'page':undefined} onClick={onClick} className={cn('flex min-h-11 w-full items-center gap-3 px-4 py-1.5 text-left text-[14px] font-semibold transition-colors',active?'bg-[#f6fbfe] text-[#009FD9]':'text-[#162543] hover:bg-[#f8fbfd] hover:text-[#009FD9]')}>{Icon&&<span aria-hidden className={rowIcon(active?'active':'brand','sm',tonoDe('herramienta',key))}><Icon/></span>}<span className="min-w-0 flex-1 break-words">{text}</span></button>;
  return <nav ref={navRef} aria-label={label} data-pro-menu={variant} className={list?(home?'flex flex-col gap-6':'flex flex-col gap-6 lg:block lg:columns-2 lg:gap-6 2xl:columns-3 [&>section]:lg:mb-6 [&>section]:lg:break-inside-avoid'):'flex flex-col'}>
   {home&&(list
    ?<div className="flex flex-col gap-2.5">{row('home',homeLabel,HomeIcon,homeActive,()=>{onPick?.();navigatePro('pro_tools');},{'data-pro-hub-entry':'home'})}</div>

@@ -1,5 +1,6 @@
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { claseTono, type TonoIcono } from "@/lib/iconos-tonos";
 
 /**
  * La caja de icono de la marca: un círculo con degradado suave y el icono
@@ -24,22 +25,25 @@ import { cn } from "@/lib/utils";
  *  · Las marcas ajenas (WhatsApp, Instagram, Facebook, TikTok) NUNCA llevan caja
  *    ni cambian de color: son marcas de otro, se usan como son.
  *
- * `tone` "brand" = azul de marca (por defecto); "success" = verde;
+ * `tone` "brand" = azul de marca (por defecto), en el tono `tono` del icono mejorado
+ * (cielo / hielo, components/ui/icono-mejorado.tsx y lib/iconos-tonos.ts); "success" = verde;
  * "warning" = ámbar; "danger" = rojo. `size` es el lado de la caja en píxeles.
  */
 export function BrandIconBadge({
   icon: Icon,
   size = 64,
   tone = "brand",
+  tono = "hielo",
   className,
 }: {
   icon: LucideIcon;
   size?: number;
   tone?: "brand" | "success" | "warning" | "danger";
+  tono?: TonoIcono;
   className?: string;
 }) {
   const tones = {
-    brand: "bg-[linear-gradient(135deg,#eaf6fc_0%,#cbe8f6_55%,#f0f8fd_100%)] text-[#162543]",
+    brand: `${claseTono(tono)} text-[#162543]`,
     success: "bg-[linear-gradient(135deg,#e8f7ef_0%,#c3ead6_55%,#f0faf5_100%)] text-[#0f7a52]",
     warning: "bg-[linear-gradient(135deg,#fdf3e0_0%,#f7e0b5_55%,#fdf8ee_100%)] text-[#9a6400]",
     danger: "bg-[linear-gradient(135deg,#fdecec_0%,#f7cfcf_55%,#fdf4f4_100%)] text-[#b42318]",
