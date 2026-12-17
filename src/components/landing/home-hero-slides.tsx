@@ -89,12 +89,14 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
   // The clock: one timeout per slide, measured from when the slide is on screen (and running). When it ends the next photo
   // must already be decoded; if it is not (slow network), the change waits for it and the next slide gets its full time.
   const due = useRef(false);
+  const readyNow = useRef(ready);
+  useEffect(() => { readyNow.current = ready; }, [ready]);
   useEffect(() => {
     if (!auto || paused) return;
     const start = performance.now();
-    const id = window.setTimeout(() => { left.current = 0; due.current = true; if (ready.has(next)) { due.current = false; go(next); } }, left.current);
+    const id = window.setTimeout(() => { left.current = 0; due.current = true; if (readyNow.current.has(next)) { due.current = false; go(next); } }, left.current);
     return () => { window.clearTimeout(id); if (left.current > 0) left.current = Math.max(0, left.current - (performance.now() - start)); };
-    // `ready` is read when the timeout fires; a later decode is handled below.
+    // `ready` is read (from the ref) when the timeout fires; a later decode is handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, paused, current]);
   useEffect(() => {
