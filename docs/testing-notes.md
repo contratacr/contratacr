@@ -2759,3 +2759,16 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - La caja de texto no cambia (32 % en teléfono, 22 % en computadora). Los archivos pasan a `-c4-`, se regeneraron las vistas borrosas y se sigue precargando la primera diapositiva. La primera pintura pesa 37 KB, antes 39 KB. Las diapositivas en total pasan de 7,8 MB a 5,4 MB.
 - Para probar en teléfono y computadora: que cada foto coincida con su palabra «Busque …», que el texto se lea sobre cada foto y que no haya parpadeo al cargar.
 - [ ] Micrófono (decisión del dueño): en /asistente y en la ventana del asistente, solo donde el navegador tiene SpeechRecognition; el dictado cae en la caja y nunca se envía solo. Sin micrófono en la búsqueda.
+
+## 2026-12-17 · Mensajes: dictado y notas de voz (migración 776)
+
+- [ ] Dictado: en un chat, el botón «Dictar mensaje» aparece solo donde el navegador tiene reconocimiento de voz (Chrome, Safari). Lo dicho cae en la caja y NUNCA se envía solo; se puede corregir antes de enviar.
+- [ ] Nota de voz: con la caja vacía, el botón azul del micrófono reemplaza a «Enviar». Al tocarlo pide permiso SOLO la primera vez; graba con reloj a la vista; la papelera cancela y el cuadrado detiene. A los 2:00 se detiene sola.
+- [ ] Vista previa antes de enviar: escuchar, descartar (papelera) o enviar. Nada sale sin tocar «Enviar nota de voz».
+- [ ] Quien recibe: burbuja con reproducir/pausar, barra (tocarla adelanta), duración y velocidad 1x → 1.5x → 2x. En la bandeja, el push y el correo dice «Nota de voz (0:23)».
+- [ ] iPhone (Safari) graba en mp4/aac y Android/PC en webm/opus; las dos se escuchan del otro lado.
+- [ ] Permiso negado: aparece un mensaje en español que explica cómo activarlo en la configuración. Volver a intentarlo después de permitirlo funciona.
+- [ ] Eliminar para todos (primeros 15 min): la nota pasa a «Se eliminó este mensaje» y el audio ya no se puede escuchar (se borra de R2). «Eliminar para mí» solo la esconde de ese lado. Una nota de voz no se puede editar ni copiar; sí reportar.
+- [ ] Con reducción de movimiento activada, el punto rojo de «grabando» queda quieto.
+- [ ] App nativa: iOS no tiene `NSMicrophoneUsageDescription` ni Android `RECORD_AUDIO` todavía; en la app el micrófono puede no aparecer o fallar hasta la próxima versión de tienda.
+- Interno: audio privado en R2 (binding PLACE_PHOTOS, prefijo `<host>/mensajes-voz/<conversación>/`), subida y reproducción por `/api/direct-chat/voz` en el Worker aux, con Range. Prueba en vivo: `tests/e2e/chat-notas-de-voz.spec.ts`; unitarias: `node --test tests/direct-chat/voz.test.mjs`. Permissions-Policy pasa a `microphone=(self)`.

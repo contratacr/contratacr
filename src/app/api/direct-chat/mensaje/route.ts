@@ -3,6 +3,7 @@ import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { validateDirectMessage } from "@/lib/moderation/messages";
+import { borrarNotasDeVoz } from "@/lib/direct-chat/voz-r2";
 import { dentroDeLaVentanaDeEdicion } from "@/lib/direct-chat/edicion-de-mensajes";
 
 // Editar y anular UN mensaje, como WhatsApp (migración 224).
@@ -37,6 +38,8 @@ type Mensaje = {
   created_at: string;
   deleted_at: string | null;
   hidden_for: string[] | null;
+  message_type?: string | null;
+  voice_key?: string | null;
 };
 
 async function cargar(req: Request, messageId: string) {
@@ -46,9 +49,11 @@ async function cargar(req: Request, messageId: string) {
   const noEncontrado = NextResponse.json({ error: mensajeDeError(req, { es: "Mensaje no encontrado", en: "Message not found" }) }, { status: 404 });
   if (!messageId) return { respuesta: noEncontrado };
   const db = createAdminClient();
-  const { data: mensaje } = await db.from("direct_messages")
-    .select("id, conversation_id, sender_id, body, attachment_urls, read_at, created_at, deleted_at, hidden_for")
-    .eq("id", messageId).maybeSingle();
+  const COLUMNAS = "id, conversation_id, sender_id, body, attachment_urls, read_at, created_at, deleted_at, hidden_for";
+  // Notas de voz (migración 776): sin las columnas, como antes.
+  const primera = await db.from("direct_messages").select(`${COLUMNAS}, message_type, voice_key`).eq("id", messageId).maybeSingle();
+  let mensaje: unknown = primera.data;
+  if (primera.error && /message_type|voice_key/.test(primera.error.message)) ({ data: mensaje } = await db.from("direct_messages").select(COLUMNAS).eq("id", messageId).maybeSingle());
   if (!mensaje) return { respuesta: noEncontrado };
   const { data: conversacion } = await db.from("direct_conversations")
     .select("id, client_id, professional_profile_id, status, last_message_at")
@@ -93,6 +98,9 @@ export async function PATCH(req: Request) {
 
   if (mensaje.sender_id !== userId || mensaje.deleted_at) {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Solo puede editar sus propios mensajes.", en: "You can only edit your own messages." }) }, { status: 403 });
+  }
+  if (mensaje.message_type === "voz") {
+    return NextResponse.json({ error: mensajeDeError(req, { es: "Las notas de voz no se pueden editar.", en: "Voice notes cannot be edited." }) }, { status: 400 });
   }
   if (conversacion.status === "blocked") {
     return NextResponse.json({ error: mensajeDeError(req, { es: "Esta conversación está bloqueada.", en: "This conversation is blocked." }) }, { status: 403 });
@@ -148,9 +156,12 @@ export async function DELETE(req: Request) {
     ? mensaje.attachment_urls.flatMap((item) => (item && typeof item === "object" && typeof (item as { path?: unknown }).path === "string" ? [(item as { path: string }).path] : []))
     : [];
   if (rutas.length) await db.storage.from(ATTACHMENT_BUCKET).remove(rutas);
+  // La nota de voz también: se borra el audio de R2 y la fila ya no apunta a él.
+  const esVoz = mensaje.message_type === "voz";
+  if (esVoz) await borrarNotasDeVoz([mensaje.voice_key]);
 
   const { error } = await db.from("direct_messages")
-    .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString() })
+    .update({ body: "", attachment_urls: [], deleted_at: new Date().toISOString(), ...(esVoz ? { voice_key: null } : {}) })
     .eq("id", mensaje.id);
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
 

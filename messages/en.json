@@ -4434,5 +4434,28 @@
     "integraciones": "Open Integrations",
     "cotizarPerfil": "I will open this professional's quote request with their service already selected. Answer a few questions and it goes only to them.",
     "cotizarPerfilCta": "Request a quote"
+  },
+  "chatVoz": {
+    "dictate": "Dictate message",
+    "stopDictation": "Stop dictation",
+    "dictationDenied": "To dictate, allow microphone access for ContrataCR in your browser or phone settings.",
+    "record": "Record voice note",
+    "recording": "Recording voice note",
+    "recordingHint": "Recording, max 2:00",
+    "cancelRecording": "Cancel recording",
+    "stopRecording": "Stop recording",
+    "preview": "Voice note preview",
+    "discard": "Discard voice note",
+    "send": "Send voice note",
+    "sendError": "The voice note could not be sent.",
+    "micDenied": "To record voice notes, allow microphone access for ContrataCR in your browser or phone settings, then try again.",
+    "noMic": "No microphone was found.",
+    "cannotRecord": "This browser cannot record audio.",
+    "tooShort": "The voice note is too short.",
+    "play": "Play voice note",
+    "pause": "Pause voice note",
+    "position": "Voice note position",
+    "couldNotPlay": "Could not play",
+    "speed": "Playback speed {v}x"
   }
 }

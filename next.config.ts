@@ -17,7 +17,7 @@ const securityHeaders = [
   // Don't leak full URLs to other origins.
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   // Drop powerful features the app doesn't use; allow geolocation for the map.
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), payment=(), usb=(), geolocation=(self)" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), payment=(), usb=(), geolocation=(self)" },
 ];
 
 const nextConfig: NextConfig = {

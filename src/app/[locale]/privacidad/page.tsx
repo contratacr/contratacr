@@ -73,6 +73,7 @@ const ES_SECTIONS: LegalSection[] = [
           "Mensajes enviados dentro de ContrataCR y datos necesarios para identificar a los participantes y el contexto de la conversación.",
           "El estado de cada mensaje (enviado, recibido o visto), si fue editado o eliminado, y su preferencia de confirmaciones de lectura, que puede desactivar en Privacidad.",
           "Imágenes y documentos PDF que usted adjunte en mensajes o solicitudes de soporte.",
+          "Notas de voz que usted grabe y envíe en un chat. Se guardan de forma privada: solo las dos personas de esa conversación pueden escucharlas, no tienen enlace público y el audio se borra cuando usted elimina la nota para todos. El dictado convierte su voz en texto dentro de su navegador o teléfono; ContrataCR no recibe ni guarda ese audio.",
           "Consultas, tickets, reportes y comunicaciones con soporte."
         ]
       },

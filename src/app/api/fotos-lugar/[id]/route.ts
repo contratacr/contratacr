@@ -45,7 +45,7 @@ export async function GET(req:Request,{params}:{params:Promise<{id:string}>}){
  const row=o.data as Record<string,string>,path=row['path'+size]!;
  // 2026-12-16: el bucket guarda también el respaldo privado de originales (respaldo/) y el archivo del directorio
  // (dir-archive/); esta ruta pública nunca los sirve, aunque una fila apuntara ahí. Solo /api/internal/place-photo-put los lee.
- if(typeof path!=='string'||/^(respaldo|dir-archive)\//i.test(path)||path.includes('..'))return new Response(null,{status:404});
+ if(typeof path!=='string'||/^(respaldo|dir-archive|mensajes-voz)\//i.test(path)||path.includes('..'))return new Response(null,{status:404});
  // ?meta=1 → credit of a freely licensed photo (Wikimedia Commons): {attribution} or {attribution:null}; the gallery shows it under the full-size photo.
  if(new URL(req.url).searchParams.get('meta')==='1'){
   const a=(o.data as {attribution?:Record<string,unknown>|null}).attribution,ok=!!a&&typeof a==='object';

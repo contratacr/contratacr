@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { llaveDeVoz, puedeSubirVoz, validarNotaDeVoz, VOZ_MAX_BYTES } from "@/lib/direct-chat/voz";
+import { bucketDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
+
+// Subida de una nota de voz (Worker aux: cloudflare-worker.js AUX_PATH). Solo las dos partes de la conversación.
+// Devuelve la llave; el mensaje se crea después con POST /api/direct-chat { voice: { key, durationMs } }.
+export const runtime = "nodejs";
+
+export async function POST(req: Request) {
+  const rl = await enforceRateLimit(req, "direct-chat-voz", 12, 60_000);
+  if (rl) return rl;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return NextResponse.json({ error: "Inicie sesión para enviar notas de voz." }, { status: 401 });
+  const largo = Number(req.headers.get("content-length") ?? 0);
+  if (largo > VOZ_MAX_BYTES + 64 * 1024) return NextResponse.json({ error: "La nota de voz debe pesar 5 MB o menos." }, { status: 413 });
+
+  const form = await req.formData().catch(() => null);
+  const file = form?.get("file") as File | null;
+  const conversationId = String(form?.get("conversationId") ?? "");
+  if (!file || typeof file === "string") return NextResponse.json({ error: "No se recibió el audio." }, { status: 400 });
+  if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return NextResponse.json({ error: "Conversación requerida." }, { status: 400 });
+
+  const db = createAdminClient();
+  const { data: conversation } = await db.from("direct_conversations")
+    .select("id, client_id, professional_profile_id, status").eq("id", conversationId).maybeSingle();
+  const c = conversation as { client_id: string; professional_profile_id: string; status?: string | null } | null;
+  if (!puedeSubirVoz(c, user.id)) {
+    return NextResponse.json({ error: c?.status === "blocked" ? "Esta conversación está bloqueada." : "Conversación no encontrada." }, { status: c?.status === "blocked" ? 403 : 404 });
+  }
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const check = validarNotaDeVoz({ mime: file.type, size: bytes.byteLength, bytes, durationMs: form?.get("durationMs") });
+  if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
+
+  const bucket = await bucketDeVoz();
+  if (!bucket) return NextResponse.json({ error: "Las notas de voz no están disponibles en este momento." }, { status: 503 });
+  const key = llaveDeVoz(hostDelProyecto(), conversationId, crypto.randomUUID(), check.ext);
+  try {
+    await bucket.put(key, bytes, { httpMetadata: { contentType: check.tipo } });
+  } catch {
+    return NextResponse.json({ error: "No se pudo guardar la nota de voz." }, { status: 503 });
+  }
+  return NextResponse.json({ voice: { key, durationMs: check.durationMs } });
+}

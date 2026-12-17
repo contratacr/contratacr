@@ -42,6 +42,8 @@ import { ProgressiveImage } from "@/components/ui/progressive-image";
 import { avisarMomentoDeNotificacion } from "@/lib/push-moment";
 import { useDarkStatusBar } from "@/lib/native-status-bar";
 import { useSiteFeatures } from "@/components/site-features";
+import { DictadoChat, NotaDeVozComposer, ReproductorDeVoz, useGrabacionDisponible } from "@/components/dashboard/chat-voz";
+import { vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
 import { PlaceThreadView } from "@/components/directory/place-threads";
 import type { PlaceInboxThread } from "@/lib/directory/place-messages";
@@ -70,7 +72,7 @@ type Conversation = {
   context?: { type: "project" | "proposal" | "profile"; title?: string | null; status?: string | null; proposal_status?: string | null };
 };
 type DirectAttachment = { path?: string; name: string; type: string; size: number; url?: string | null };
-type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; card?: Record<string, unknown> | null };
+type DirectMessage = { id: string; sender_id: string; body: string; created_at: string; attachment_urls?: DirectAttachment[]; edited_at?: string | null; deleted_at?: string | null; read_at?: string | null; delivered_at?: string | null; reply_to_id?: string | null; card?: Record<string, unknown> | null; message_type?: string | null; voice_duration_ms?: number | null; voice_src?: string };
 type SelectedAttachment = { id: string; file: File; previewUrl?: string };
 type PendingDraft = {
   professionalId?: string;
@@ -270,6 +272,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const locale = useLocale();
   const tChat = useTranslations("directChat");
   const tModeration=useTranslations("moderation");
+  const tVoz = useTranslations("chatVoz");
   const { confirm, dialogNode } = useAppDialog();
   const isEn = locale === "en";
   const searchParams = useSearchParams();
@@ -497,6 +500,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const [preparingAttachments, setPreparingAttachments] = useState(false);
   const [error, setError] = useState("");
   const [attachmentError, setAttachmentError] = useState("");
+  const [vozActiva, setVozActiva] = useState(false);
+  const grabacionDisponible = useGrabacionDisponible();
   const [currentTime, setCurrentTime] = useState(() => Date.now());
   useEffect(() => {
     const timer = window.setInterval(() => setCurrentTime(Date.now()), 60_000);
@@ -1278,6 +1283,57 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     return uploaded;
   }
 
+  // Nota de voz: se sube al Worker aux (R2 privado) y luego sale como un mensaje más. Nunca se envía sin la vista previa.
+  async function enviarNotaDeVoz(audio: Blob, mime: string, durationMs: number) {
+    if (!activeId) return;
+    const conversacion = activeId;
+    const optimisticId = `pending-${crypto.randomUUID()}`;
+    const voiceSrc = URL.createObjectURL(audio);
+    setError("");
+    setMessages((current) => [...current, { id: optimisticId, sender_id: user?.id || "", body: vistaPreviaVoz(durationMs, isEn), message_type: "voz", voice_duration_ms: durationMs, voice_src: voiceSrc, created_at: new Date().toISOString() }]);
+    try {
+      let targetConversationId = conversacion;
+      if (conversacion === DRAFT_CONVERSATION_ID) {
+        const openRes = await fetchWithSessionRetry("/api/direct-chat", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ professionalId: pendingDraftPayload?.professionalId, projectId: pendingDraftPayload?.projectId, contextTitle: pendingDraftPayload?.contextTitle, openConversation: true }),
+        });
+        const openJson = await openRes.json();
+        if (!openRes.ok || !openJson.conversationId) throw new Error(openJson.error || "Error");
+        targetConversationId = openJson.conversationId;
+      }
+      const form = new FormData();
+      form.set("conversationId", targetConversationId);
+      form.set("durationMs", String(Math.round(durationMs)));
+      form.set("file", new File([audio], `nota.${mime.includes("mp4") || mime.includes("aac") ? "m4a" : mime.includes("ogg") ? "ogg" : "webm"}`, { type: mime }));
+      const up = await fetchWithSessionRetry("/api/direct-chat/voz", { method: "POST", body: form });
+      const upJson = await up.json().catch(() => ({}));
+      if (!up.ok || !upJson.voice) throw new Error(upJson.error || tVoz("sendError"));
+      const res = await fetchWithSessionRetry("/api/direct-chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: targetConversationId, voice: upJson.voice }) });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.error || tVoz("sendError"));
+      avisarMomentoDeNotificacion("mensaje");
+      if (conversacion === DRAFT_CONVERSATION_ID) {
+        setMessages((current) => current.filter((m) => m.id !== optimisticId));
+        setPendingDraft(null);
+        setPendingDraftPayload(null);
+        setActiveId(targetConversationId);
+        sincronizarUrl(`conversation=${targetConversationId}`);
+        await Promise.all([loadThread(targetConversationId, true), loadConversations(true)]);
+      } else if (json.message) {
+        const confirmed = { ...(json.message as DirectMessage), voice_src: undefined };
+        confirmedVersionsRef.current.set(confirmed.id, ++sentVersionRef.current);
+        if (activeThreadRef.current === conversacion) setMessages((current) => confirmThreadMessage(current, optimisticId, confirmed));
+        ponerAlDiaVistaPrevia(conversacion, confirmed);
+      }
+      URL.revokeObjectURL(voiceSrc);
+    } catch (err) {
+      setMessages((current) => current.filter((m) => m.id !== optimisticId));
+      URL.revokeObjectURL(voiceSrc);
+      throw err;
+    }
+  }
+
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (editando) { void guardarEdicion(); return; }
@@ -1470,7 +1526,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   // vivía en la cabecera del hilo.
   const mensajeDelMenu = menuMensaje ? messages.find((m) => m.id === menuMensaje.id) ?? null : null;
   const esPropioYReciente = (m: DirectMessage | null) => Boolean(m && m.sender_id === user?.id && !m.deleted_at && dentroDeLaVentanaDeEdicion(m.created_at));
-  const puedeEditarDelMenu = esPropioYReciente(mensajeDelMenu) && Boolean(mensajeDelMenu?.body.trim()) && !(mensajeDelMenu?.attachment_urls?.length && (mensajeDelMenu.body === "Archivo adjunto" || mensajeDelMenu.body === "Attachment"));
+  const puedeEditarDelMenu = esPropioYReciente(mensajeDelMenu) && mensajeDelMenu?.message_type !== "voz" && Boolean(mensajeDelMenu?.body.trim()) && !(mensajeDelMenu?.attachment_urls?.length && (mensajeDelMenu.body === "Archivo adjunto" || mensajeDelMenu.body === "Attachment"));
   const mensajeEliminable = mensajeAEliminar ? messages.find((m) => m.id === mensajeAEliminar) ?? null : null;
   const puedeEliminarParaTodos = esPropioYReciente(mensajeEliminable);
   const filaDeLaHoja = conversations.find((c) => c.id === hojaDeFila) ?? null;
@@ -1957,7 +2013,9 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                   {message.deleted_at ? (
                     <p className="flex items-center gap-1.5 italic"><Ban className="h-3.5 w-3.5 shrink-0" aria-hidden />{mine ? tChat("youDeletedMessage") : tChat("messageDeleted")}</p>
                   ) : <>
-                  {esTarjetaPostulacion(message.card) ? <TarjetaPostulacionMensaje card={message.card} mine={mine} /> : isProjectChatCard(message.card) ? <ChatProjectCard card={message.card} mine={mine} /> : message.body && !(message.attachment_urls?.length && (message.body === "Archivo adjunto" || message.body === "Attachment")) && (
+                  {message.message_type === "voz" && message.voice_duration_ms ? (
+                    <ReproductorDeVoz src={message.voice_src ?? `/api/direct-chat/voz/${message.id}`} durationMs={message.voice_duration_ms} mine={mine} />
+                  ) : esTarjetaPostulacion(message.card) ? <TarjetaPostulacionMensaje card={message.card} mine={mine} /> : isProjectChatCard(message.card) ? <ChatProjectCard card={message.card} mine={mine} /> : message.body && !(message.attachment_urls?.length && (message.body === "Archivo adjunto" || message.body === "Attachment")) && (
                     <p className="whitespace-pre-wrap break-words">{message.body}</p>
                   )}
                   {!!message.attachment_urls?.length && (() => {
@@ -2141,6 +2199,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               </div>
             )}
             <div className="flex items-center gap-2">
+            {!vozActiva && <>
             <input
               ref={fileInputRef}
               type="file"
@@ -2189,6 +2248,14 @@ export function DirectChatInbox({ alCambiarSubvista }: {
               placeholder={isEn ? "Write a message" : "Escriba un mensaje"}
               className="max-h-36 min-h-12 min-w-0 flex-1 resize-none overflow-hidden rounded-[20px] border border-[#d8e5ee] px-4 py-2.5 text-[15px] leading-6 outline-none transition focus:border-[#009FD9] focus:ring-2 focus:ring-[#009FD9]/10"
             />
+            {/* Dictado: el texto entra a la caja y nunca sale solo. */}
+            <DictadoChat lang={locale} disabled={sending}
+              onText={(texto) => { setDraft((d) => `${d}${d && !/\s$/.test(d) ? " " : ""}${texto}`.slice(0, 2000)); requestAnimationFrame(() => { if (textareaRef.current) resizeMessageTextarea(textareaRef.current); }); }}
+              onDenied={() => setError(tVoz("dictationDenied"))} />
+            </>}
+            {grabacionDisponible && (vozActiva || (!editando && !draft.trim() && !selectedAttachments.length)) ? (
+              <NotaDeVozComposer disabled={sending || preparingAttachments} onSend={enviarNotaDeVoz} onError={setError} onActiveChange={setVozActiva} />
+            ) : (
             <button
               type="submit"
               disabled={sending || (!draft.trim() && !selectedAttachments.length)}
@@ -2197,6 +2264,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             >
               {sending ? <Loader2 className="h-5 w-5 animate-spin" /> : editando ? <Check className="h-5 w-5" strokeWidth={2.6} /> : <SendHorizontal className="h-5 w-5" />}
             </button>
+            )}
             </div>
           </form>
         )}
@@ -2297,7 +2365,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
                 <Reply className="h-4 w-4 text-[#526277]" />{tChat("replyMessage")}
               </button>
             )}
-            {!mensajeDelMenu.deleted_at && !!mensajeDelMenu.body.trim() && (
+            {!mensajeDelMenu.deleted_at && mensajeDelMenu.message_type !== "voz" && !!mensajeDelMenu.body.trim() && (
               <button type="button" role="menuitem" onClick={() => void copiarMensaje(mensajeDelMenu.body)} className="flex w-full items-center gap-3 border-t border-[#eef2f6] px-4 py-3 text-left text-sm font-bold text-[#162543] active:bg-[#f2f8fb]">
                 <Copy className="h-4 w-4 text-[#526277]" />{tChat("copy")}
               </button>

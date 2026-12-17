@@ -44,7 +44,7 @@ Referencias:
 | --- | --- |
 | Principal (`contratacr`) | Todo lo demás. Mantiene las rutas de zona actuales (`contratacr.com/*`, `www.contratacr.com/*`) y los crons. |
 | Pro (`contratacr-pro`) | `/dashboard/pro…` y `/pro-preview…` (con o sin `/es` o `/en`), y `/_pro/*` (sus propios archivos de build). |
-| Aux (`contratacr-aux`) | `/api/pro/*`; `/api/asistente` y `/api/ai-assistant` (el asistente único reutiliza la respuesta guiada en el mismo proceso); cualquier ruta que termine en `/opengraph-image` o `/twitter-image`; `/profesionales/<slug>/cv` y su enlace corto `/<slug>/cv`; `/api/jobs/applications/<id>/documento`. |
+| Aux (`contratacr-aux`) | `/api/pro/*`; `/api/asistente` y `/api/ai-assistant` (el asistente único reutiliza la respuesta guiada en el mismo proceso); cualquier ruta que termine en `/opengraph-image` o `/twitter-image`; `/profesionales/<slug>/cv` y su enlace corto `/<slug>/cv`; `/api/jobs/applications/<id>/documento`; `/api/direct-chat/voz` (subir y escuchar notas de voz del chat, R2 privado). |
 
 El principal reenvía esas rutas por **service bindings** (`PRO_WORKER`, `AUX_WORKER`). Ver `PRO_PATH`, `AUX_PATH` e `isAuxPath` en `cloudflare-worker.js`.
 

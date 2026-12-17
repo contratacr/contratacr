@@ -4434,5 +4434,28 @@
     "integraciones": "Abrir Integraciones",
     "cotizarPerfil": "Le abro la solicitud de cotización de este profesional, con su servicio ya elegido. Conteste unas preguntas y le llega solo a él.",
     "cotizarPerfilCta": "Pedir cotización"
+  },
+  "chatVoz": {
+    "dictate": "Dictar mensaje",
+    "stopDictation": "Detener dictado",
+    "dictationDenied": "Para dictar, permita el uso del micrófono para ContrataCR en la configuración del navegador o del teléfono.",
+    "record": "Grabar nota de voz",
+    "recording": "Grabando nota de voz",
+    "recordingHint": "Grabando, máximo 2:00",
+    "cancelRecording": "Cancelar grabación",
+    "stopRecording": "Detener grabación",
+    "preview": "Vista previa de la nota de voz",
+    "discard": "Descartar nota de voz",
+    "send": "Enviar nota de voz",
+    "sendError": "No se pudo enviar la nota de voz.",
+    "micDenied": "Para grabar notas de voz, permita el uso del micrófono para ContrataCR en la configuración del navegador o del teléfono y vuelva a intentarlo.",
+    "noMic": "No se encontró un micrófono disponible.",
+    "cannotRecord": "Este navegador no puede grabar audio.",
+    "tooShort": "La nota de voz es muy corta.",
+    "play": "Reproducir nota de voz",
+    "pause": "Pausar nota de voz",
+    "position": "Posición de la nota de voz",
+    "couldNotPlay": "No se pudo reproducir",
+    "speed": "Velocidad {v}x"
   }
 }

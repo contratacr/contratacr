@@ -723,7 +723,7 @@ const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
   // `Permissions-Policy` estaba solo en next.config, que en Cloudflare no se
   // aplica: nunca llegaba al navegador. Se apagan las capacidades que el app no
   // usa; la cámara y el micrófono los pide la propia página cuando toca.
-  "Permissions-Policy": "geolocation=(self), camera=(self), microphone=(), payment=(), usb=(), magnetometer=(), gyroscope=(), interest-cohort=()",
+  "Permissions-Policy": "geolocation=(self), camera=(self), microphone=(self), payment=(), usb=(), magnetometer=(), gyroscope=(), interest-cohort=()",
   // Aísla la ventana de cualquier pestaña que la abra: sin esto, una página que
   // nos abra por `window.open` conserva una referencia a nuestra ventana.
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",

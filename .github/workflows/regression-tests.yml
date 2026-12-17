@@ -188,6 +188,8 @@ jobs:
         run: npm run test:surface-ownership
       - name: Assistant unit tests (registry, router, tools; pure, no network or model)
         run: node --test scripts/asistente/*.test.mjs
+      - name: Direct chat voice notes unit tests (mime, size, R2 keys, access, Range)
+        run: node --test tests/direct-chat/*.test.mjs
       - name: Verify complete source testing inventory
         run: node scripts/testing-inventory.mjs --check
 

@@ -1,5 +1,7 @@
 import { contactAvailability } from "@/lib/direct-chat/availability";
 import { formatPersonDisplayName } from "@/lib/display-name";
+import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
+import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
 import { NextResponse } from "next/server";
 import { idiomaDeLaPeticion, mensajeDeError } from "@/lib/api-errors";
 import { createClient } from "@/lib/supabase/server";
@@ -52,6 +54,9 @@ type DirectMessageRow = {
   deleted_at?: string | null;
   reply_to_id?: string | null;
   card?: Record<string, unknown> | null;
+  message_type?: string | null;
+  voice_key?: string | null;
+  voice_duration_ms?: number | null;
 };
 
 const ATTACHMENT_BUCKET = "direct-message-attachments";
@@ -216,7 +221,9 @@ export async function GET(req: Request) {
       .order("created_at", { ascending: true });
     // card (migración 660): las tarjetas de postulación y de cotización. Sin la
     // columna se piden los mensajes sin tarjeta.
-    let { data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id, card`);
+    // Notas de voz (migración 776): sin las columnas, el chat carga como antes.
+    let { data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id, card, message_type, voice_duration_ms`);
+    if (error && /message_type|voice_duration_ms/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id, card`));
     if (error && /card/.test(error.message)) ({ data: messages, error } = await pedirMensajes(`${COLUMNAS}, reply_to_id`));
     if (error && /reply_to_id/.test(error.message)) ({ data: messages, error } = await pedirMensajes(COLUMNAS));
     if (error) return NextResponse.json({ error: error.message }, { status: 500 });
@@ -336,7 +343,8 @@ export async function POST(req: Request) {
   const initialMessage = limitTrimmedText(body.initialMessage, 2000);
   const openConversation = body.openConversation === true;
   const hasRawAttachments = Array.isArray(body.attachmentUrls) && body.attachmentUrls.length > 0;
-  if (!message && !hasRawAttachments && !openConversation) return NextResponse.json({ error: "Escriba un mensaje o adjunte un archivo." }, { status: 400 });
+  const rawVoice = body.voice && typeof body.voice === "object" ? body.voice as { key?: unknown; durationMs?: unknown } : null;
+  if (!message && !hasRawAttachments && !rawVoice && !openConversation) return NextResponse.json({ error: "Escriba un mensaje o adjunte un archivo." }, { status: 400 });
   const db = createAdminClient();
   let conversation: ConversationRow | null = null;
   let conversationCreated = false;
@@ -481,17 +489,36 @@ export async function POST(req: Request) {
   if (openConversation) {
     return NextResponse.json({ ok: true, conversationId: conversation.id, created: conversationCreated });
   }
-  const messageToSend = message || initialMessage || (hasRawAttachments ? "Archivo adjunto" : "");
-  const attachmentUrls = normalizeAttachments(body.attachmentUrls, conversation.id, user.id);
-  if (hasRawAttachments && !attachmentUrls.length) {
+  // Nota de voz: ya subida por /api/direct-chat/voz (aux) con una llave de ESTA conversación. El texto del mensaje es
+  // la vista previa «Nota de voz (0:23)», que sirve tal cual para la bandeja, el push y el correo.
+  const voice = rawVoice
+    ? (llaveEsDeLaConversacion(rawVoice.key, hostDelProyecto(), conversation.id) && duracionValida(rawVoice.durationMs) !== null
+      ? { key: rawVoice.key as string, durationMs: duracionValida(rawVoice.durationMs)! }
+      : "invalida" as const)
+    : null;
+  if (voice === "invalida") return NextResponse.json({ error: "No se pudo validar la nota de voz." }, { status: 400 });
+  const messageToSend = voice ? vistaPreviaVoz(voice.durationMs) : message || initialMessage || (hasRawAttachments ? "Archivo adjunto" : "");
+  const attachmentUrls = voice ? [] : normalizeAttachments(body.attachmentUrls, conversation.id, user.id);
+  if (hasRawAttachments && !voice && !attachmentUrls.length) {
     return NextResponse.json({ error: "No se pudieron validar los adjuntos." }, { status: 400 });
   }
-  let { data: sentMessages, error: msgError } = await db.rpc("send_direct_message_atomic", {
+  let { data: sentMessages, error: msgError } = voice ? await db.rpc("send_direct_voice_message_atomic", {
+    p_conversation_id: conversation.id,
+    p_sender_id: user.id,
+    p_body: messageToSend,
+    p_voice_key: voice.key,
+    p_voice_duration_ms: voice.durationMs,
+  }) : await db.rpc("send_direct_message_atomic", {
     p_conversation_id: conversation.id,
     p_sender_id: user.id,
     p_body: messageToSend,
     p_attachment_urls: attachmentUrls,
   });
+  if (msgError && voice) {
+    await borrarNotasDeVoz([voice.key]);
+    const sinMigracion = /send_direct_voice_message_atomic|schema cache/i.test(msgError.message ?? "");
+    return NextResponse.json({ error: sinMigracion ? "Las notas de voz todavía no están disponibles." : msgError.message }, { status: sinMigracion ? 503 : 500 });
+  }
   if (msgError && !attachmentUrls.length && msgError.message?.includes("p_attachment_urls")) {
     ({ data: sentMessages, error: msgError } = await db.rpc("send_direct_message_atomic", {
       p_conversation_id: conversation.id,
