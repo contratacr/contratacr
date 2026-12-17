@@ -41,7 +41,7 @@ import { cn, getInitials } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { ConfirmCardView, DraftBlock, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
-import { SESSION_KEY_PREFIX as SESION, getDashboardCache, setDashboardCache, subscribeDashboardCache } from "@/lib/dashboard-prefetch-cache";
+import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion } from "@/lib/asistente/conversacion";
 import type { ConfirmCard } from "@/lib/asistente/types";
 import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -110,14 +110,7 @@ const OPEN_KEY = "contratacr:ai-open";
 const MAX_STORED_MESSAGES = 30;
 const SIN_SESION: StoredAssistantSession = { messages: [] };
 
-/**
- * La conversación vive en el caché de la sesión (dashboard-prefetch-cache, claves `sesion:`), con la cuenta en la clave
- * (useDatoDeSesion, docs/diseno/reglas.md §12): se pinta al instante al volver, nunca se ve la de otra cuenta y se borra
- * al cerrar sesión (clearDashboardCache).
- */
-function claveDeConversacion(userId: string | null | undefined, lang: "es" | "en") {
-  return `${SESION}asistente:${userId || "visitante"}:${lang}`;
-}
+// La conversación: caché de la sesión con la cuenta en la clave, o la copia de pestaña del visitante (lib/asistente/conversacion).
 function readOpen() {
   try { return window.sessionStorage.getItem(OPEN_KEY) === "1"; } catch { return false; }
 }
@@ -382,20 +375,20 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
   const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
   const clave = claveDeConversacion(user?.id, lang);
   // Sin useCallback a mano: el compilador de React ya las memoriza por `clave`.
-  const suscribir = (avisar: () => void) => subscribeDashboardCache(clave, avisar);
-  const leer = () => getDashboardCache<StoredAssistantSession>(clave) ?? SIN_SESION;
+  const suscribir = (avisar: () => void) => suscribirConversacion(clave, avisar);
+  const leer = () => leerConversacion<ChatMessage>(clave, SIN_SESION);
   const sesion = useSyncExternalStore(suscribir, leer, () => SIN_SESION);
   const messages = sesion.messages;
   const conversationId = sesion.id ?? "";
   const guardar = (next: StoredAssistantSession) => {
-    setDashboardCache(clave, { id: next.id, messages: next.messages.slice(-MAX_STORED_MESSAGES) });
+    guardarConversacion(clave, { id: next.id, messages: next.messages.slice(-MAX_STORED_MESSAGES) });
   };
   const setMessages = (next: ChatMessage[] | ((current: ChatMessage[]) => ChatMessage[])) => {
-    const current = getDashboardCache<StoredAssistantSession>(clave) ?? SIN_SESION;
+    const current = leerConversacion<ChatMessage>(clave, SIN_SESION);
     guardar({ id: current.id || crypto.randomUUID(), messages: typeof next === "function" ? next(current.messages) : next });
   };
   const setConversationId = (id: string) => {
-    const current = getDashboardCache<StoredAssistantSession>(clave) ?? SIN_SESION;
+    const current = leerConversacion<ChatMessage>(clave, SIN_SESION);
     guardar({ id, messages: current.messages });
   };
   const surface = superficieDeRuta(pathname, opciones.desde);

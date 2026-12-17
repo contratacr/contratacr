@@ -3,6 +3,7 @@ import { clearStoredMode } from "@/hooks/use-mode";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { clearProBrowserStorage } from "@/lib/pro/browser-storage-cleanup";
 import { borrarHistorialAsistente } from "@/lib/directory/assistant-history";
+import { borrarConversacionDeVisitante } from "@/lib/asistente/conversacion";
 import { clearDashboardCache } from "@/lib/dashboard-prefetch-cache";
 import { clearConversationsCache } from "@/lib/direct-chat/conversations-cache";
 
@@ -64,6 +65,7 @@ export async function signOutToHome(locale: string, options?: { accountDeletion?
   clearStoredMode();
   // The directory assistant's conversations stay with the account that wrote them.
   borrarHistorialAsistente();
+  borrarConversacionDeVisitante();
   // Pro drafts, unconfirmed-write journals and unsent upload bytes never outlive
   // the session on this device (bounded wait for the recovery databases).
   await Promise.all([clearProBrowserStorage(), preparing]);
