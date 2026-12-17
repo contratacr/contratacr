@@ -516,10 +516,19 @@ jobs:
           }
           check / main '^[0-9]{3}$'
           check /dashboard/profesional main '^[0-9]{3}$'
-          check /dashboard/pro pro '^(200|307)$'
-          check /es/dashboard/pro pro '^(200|307|308)$'
-          check /en/dashboard/pro pro '^(200|307)$'
-          check /api/pro/access aux '^401$'
+          # PRO_ACCESS=admins (test default since 2026-12-16): a request without an admin session gets the Pro-off 404, still
+          # answered by the right Worker. PRO_ACCESS=all: the usual login redirect / 401.
+          if [ "$EFFECTIVE_PRO_ACCESS" = "admins" ]; then
+            check /dashboard/pro pro '^404$'
+            check /es/dashboard/pro pro '^(404|308)$'
+            check /en/dashboard/pro pro '^404$'
+            check /api/pro/access aux '^404$'
+          else
+            check /dashboard/pro pro '^(200|307)$'
+            check /es/dashboard/pro pro '^(200|307|308)$'
+            check /en/dashboard/pro pro '^(200|307)$'
+            check /api/pro/access aux '^401$'
+          fi
           asset=$(cd "$RUNNER_TEMP/pro-build/.open-next/assets" && find _next/static -name '*.js' | head -1)
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://test.contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
