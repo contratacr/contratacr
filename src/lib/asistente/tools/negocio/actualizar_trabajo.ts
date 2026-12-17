@@ -6,7 +6,7 @@ import {defineTool,params,pendiente,textoObligatorio} from '@/lib/asistente/defi
 export default defineTool({
  name:'actualizar_trabajo',
  group:'negocio',
- description:"Cambiar el estado de un trabajo o proyecto (por ejemplo «en proceso», «terminado») para el seguimiento.",
+ description:"Cambiar el estado de un trabajo o proyecto (por ejemplo «en proceso», «terminado») para el seguimiento, solo cuando el profesional pide cambiar el estado. Un avance o trabajo hecho se anota con anotar_en_proyecto.",
  parameters:params({"referencia":"Cliente o proyecto.","estado":"Nuevo estado con las palabras del profesional."},[]),
  input:z.object({
  referencia:textoObligatorio(200),

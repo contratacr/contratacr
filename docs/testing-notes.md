@@ -2666,3 +2666,4 @@ Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo q
 ### Asistente único: registro de herramientas y enrutamiento (2026-12-16)
 - Nuevo `src/lib/asistente/` (esqueleto, todavía no lo usa ninguna pantalla): registro compartido de herramientas con permiso por herramienta (público / con sesión / profesional / administrador de Pro) y «Confirmar» obligatorio antes de guardar. Plan y evaluación en `docs/asistente/plan.md`. Prueba: `node --test scripts/asistente/registry.test.mjs`.
 - [ ] Asistente (app): buscar «ocupo un fontanero en Heredia» → la respuesta dice «Use el botón para ver todos los perfiles» (antes decía «Usa»).
+- Enrutado del asistente único (`src/lib/asistente/router.ts`): búsqueda con GLM-4.7-Flash; crear y Mi negocio con Gemma 4 26B (reintenta con GLM si falla); «mañana» y «el jueves» se calculan en el servidor. Evaluación de 60 frases: 58/60 (ver `docs/asistente/plan.md`). Todavía no lo usa ninguna pantalla.

@@ -61,13 +61,44 @@ scripts/asistente/registry.test.mjs   (node --test, sin red)
 
 1. `classifyIntent()` decide por reglas, sin modelo (0 neuronas). `negocio` solo se elige si la cuenta pasa la puerta de Pro.
 2. `buscar`: primero el camino determinístico que ya existe en `/api/ai-assistant` (catálogo y zonas). Si no entiende, el modelo rápido.
-3. `crear` y `negocio`: el modelo con mejor puntaje en la evaluación.
-4. Al modelo solo se le ofrecen las herramientas del grupo: el prompt es más corto y cuesta menos.
-5. Variables: `ASISTENTE_MODELO_BUSCAR` y `ASISTENTE_MODELO_ACCION`.
+3. `crear` y `negocio`: el modelo con mejor puntaje en la evaluación, Gemma 4 26B. Si tarda más de 15 s o falla, se reintenta una vez con GLM.
+4. Las fechas dichas con palabras («mañana», «el jueves») se calculan en el servidor (`fechaDelTexto`) y reemplazan la que propuso el modelo.
+5. Al modelo solo se le ofrecen las herramientas del grupo: el prompt es más corto y cuesta menos.
+6. Variables: `ASISTENTE_MODELO_BUSCAR` y `ASISTENTE_MODELO_ACCION`.
 
 ## 3. Evaluación
 
-(se completa con el resultado de la corrida del 2026-12-16)
+Corrida del 2026-12-16. Fueron 60 frases en español de Costa Rica: 25 de búsqueda, 20 de crear (solicitud o perfil) y 15 de Mi negocio, como «ocupo un fontanero en Heredia para mañana», «hágame una cotización para pintar 3 cuartos a Juan» o «¿quién arregla aires en Liberia?». Se corrieron contra la API REST de Workers AI con el mismo `routeAndExtract`, el mismo registro y sin razonamiento. Se califica que la herramienta sea la correcta y que los argumentos clave también (servicio, zona, cliente, monto y fecha del calendario). El harness está fuera del repo.
+
+| Modelo | Total | Búsqueda | Crear | Mi negocio | «usted» | Neuronas/msj | p50 |
+|---|---|---|---|---|---|---|---|
+| GLM-4.7-Flash | 54/60 | 25/25 | 17/20 | 12/15 (equivoca días de la semana) | 60/60 | ~10 | 0,7 s |
+| Gemma 4 26B | 56/60 | 23/25 (2 timeouts de 30 s) | 18/20 | 15/15 | 60/60 | ~12 | 1,0 s |
+| Mistral Small 3.1 | 54/60 | 24/25 | 17/20 | 13/15 (6 sin llamada) | 60/60 | ~53 | 1,2 s |
+| **Enrutado (GLM busca, Gemma crea y Mi negocio, fechas del servidor)** | **58/60** | 25/25 | 18/20 | 15/15 | 60/60 | ~12 | 0,9 s |
+| Camino actual sin modelo (`/api/ai-assistant` en test, solo búsqueda) | — | 21/25 | — | — | — | 0 | 1,2 s |
+
+El reglamento de grupos (`classifyIntent`) acertó 60/60 después de los ajustes.
+
+Fallos del camino actual sin modelo:
+- «aires en Liberia» → *Papelerías y librerías* (confunde Liberia con «librería»).
+- «San Carlos» no se reconoce como zona.
+- «veterinario en Pérez Zeledón» pierde la zona.
+- «supermercados en Nicoya» muestra supermercados de Cartago.
+
+Conclusión: el camino sin modelo debe seguir de primero (es gratis), pero cuando no encuentra la zona o el servicio tiene que pasar a GLM, no adivinar.
+
+Las 2 frases que fallan son ambiguas:
+- «chofer para llevar a mi mamá» → `publicar_empleo` en vez de solicitud.
+- «cómo cambio el precio de mis servicios» → sin llamada; hace falta un `ayuda_producto` o que `agregar_servicio` se active.
+
+### Costo
+
+- Unas 10 a 12 neuronas por mensaje con modelo, y 0 en las búsquedas que resuelve el camino sin modelo.
+- Lo gratis (10.000 neuronas por día, compartidas con el CV y Pro) alcanza para unos 800 a 1.000 mensajes con modelo por día.
+- En el plan pagado: US$0,011 por cada 1.000 neuronas, o sea unos US$0,13 por cada 1.000 mensajes. Ese precio hay que confirmarlo en la página de precios de Cloudflare.
+- Mistral costaría unas 5 veces más sin ser mejor.
+- La evaluación gastó unas 6.000 neuronas.
 
 ## 4. Pendiente
 

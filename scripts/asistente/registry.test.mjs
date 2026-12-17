@@ -10,7 +10,7 @@ registerHooks({resolve(spec,ctx,next){
  return next(spec,ctx);
 }});
 const {ALL_TOOLS,allows,toolsFor,parseCalls,proposeCall,applyConfirmed,workersAiTools,getTool}=await import(src+'lib/asistente/registry.ts');
-const {classifyIntent,chooseModel,routeAndExtract,calendario}=await import(src+'lib/asistente/router.ts');
+const {classifyIntent,chooseModel,routeAndExtract,calendario,fechaDelTexto,MODELO_RAPIDO,MODELO_ACCION}=await import(src+'lib/asistente/router.ts');
 
 const visitor=null,user={id:'u',isProfessional:false,isAdminPro:false},pro={id:'p',isProfessional:true,isAdminPro:false},admin={id:'a',isProfessional:true,isAdminPro:true};
 const today={date:'2026-12-16',weekday:'miércoles'};
@@ -66,4 +66,22 @@ test('routing: rules pick the group; search uses the fast model, actions the act
  assert.ok(seen.inputs.tools.every(t=>['redactar_whatsapp','preguntar'].includes(t.function.name)),'only group tools offered');
  const none=await routeAndExtract('hola',{user:visitor,today},async()=>{throw Error('down');});
  assert.equal(none.ok,false);
+});
+
+test('dates said with words are computed on the server, not by the model',async()=>{
+ assert.equal(fechaDelTexto('agende una cita con don Carlos el jueves a las 10','2026-12-16'),'2026-12-17');
+ assert.equal(fechaDelTexto('cita el lunes 9 am con Roberto','2026-12-16'),'2026-12-21');
+ assert.equal(fechaDelTexto('el miércoles','2026-12-16'),'2026-12-23','same weekday = next week');
+ assert.equal(fechaDelTexto('póngame visita mañana a las 2','2026-12-16'),'2026-12-17');
+ assert.equal(fechaDelTexto('pasado mañana','2026-12-16'),'2026-12-18');
+ assert.equal(fechaDelTexto('voy en la mañana','2026-12-16'),null,'«en la mañana» is the morning');
+ assert.equal(fechaDelTexto('el 20 de diciembre, viernes','2026-12-16'),null,'numeric date: keep the model value');
+ const out=await routeAndExtract('cita el lunes 9 am con Roberto',{user:admin,today},async()=>({tool_calls:[{name:'redactar_whatsapp',arguments:{cliente:'Roberto',mensaje:'Nos vemos el lunes.'}}]}));
+ assert.equal(out.ok,true);
+});
+test('action model falls back once to the fast model when it fails',async()=>{
+ assert.equal(chooseModel('negocio').model,MODELO_ACCION);assert.equal(chooseModel('buscar').model,MODELO_RAPIDO);
+ const used=[];
+ const out=await routeAndExtract('escríbale a Juan que llego mañana',{user:admin,today},async(model)=>{used.push(model);if(model===MODELO_ACCION)throw Error('timeout');return {tool_calls:[{name:'redactar_whatsapp',arguments:{cliente:'Juan',mensaje:'Buenas, don Juan.'}}]};});
+ assert.deepEqual(used,[MODELO_ACCION,MODELO_RAPIDO]);assert.equal(out.ok,true);assert.equal(out.model,MODELO_RAPIDO);
 });
