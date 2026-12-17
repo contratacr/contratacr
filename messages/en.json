@@ -2185,14 +2185,7 @@
     "reassurance": "It's free and takes under 2 minutes.",
     "welcome": "Welcome to ContrataCR",
     "clientRole": "Client",
-    "back": "Back",
-    "proKindTitle": "How do you offer your services?",
-    "independentTitle": "Professional",
-    "independentRole": "Under your own name",
-    "businessTitle": "Business",
-    "businessRole": "Add or claim my business",
-    "proKindNote": "You can have both with the same account.",
-    "businessPageTitle": "Add or claim my business | ContrataCR"
+    "back": "Back"
   },
   "onboarding": {
     "greetingGeneric": "Welcome",
@@ -2272,7 +2265,6 @@
     "goToPanel": "Go to my dashboard",
     "searchPros": "Find services",
     "title": "Create a client account",
-    "subtitle": "Find services near you. Free.",
     "identityConfirmed": "Identity confirmed",
     "fullName": "Full name",
     "namePlaceholder": "Your first and last name",

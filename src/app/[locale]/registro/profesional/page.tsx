@@ -57,6 +57,8 @@ import { readAttribution } from "@/lib/analytics/attribution";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { irAlInicio } from "@/lib/ir-al-inicio";
+import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/business-name-search";
+import { placeSlugSchema } from "@/lib/directory/schemas";
 
 // Category data lives in src/lib/data/categories.ts (single source of truth).
 // The service catalog picker shares the same taxonomy and grouped UI used in
@@ -518,7 +520,8 @@ export default function RegisterProfessionalPage() {
   // Signed out (owner 2026-11-27): the account step is a step of «Crear cuenta»: phones get «← Cuenta profesional»
   // (back to the account-type choice, through the history or its address) and the code step «← Verificar correo».
   const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
-  const choiceHref = `/registro${directorioEncendido ? "?paso=profesional" : ""}${redirectDelFlujo ? `${directorioEncendido ? "&" : "?"}redirect=${encodeURIComponent(redirectDelFlujo)}` : ""}`;
+  // One registration (owner 2026-12-16): the chooser has no second question any more, so Back goes to /registro itself.
+  const choiceHref = `/registro${redirectDelFlujo ? `?redirect=${encodeURIComponent(redirectDelFlujo)}` : ""}`;
 
   useEffect(() => () => {
     if (photoPreviewObjectUrlRef.current) URL.revokeObjectURL(photoPreviewObjectUrlRef.current);
@@ -550,6 +553,20 @@ export default function RegisterProfessionalPage() {
   const [extraServicePickerOpen, setExtraServicePickerOpen] = useState(false);
   const [businessName, setBusinessName] = useState("");
   const [publicBusinessNameOnly, setPublicBusinessNameOnly] = useState(false);
+  // «¿Es su negocio? Reclámelo» (owner 2026-12-16): a directory place picked in the business-name field. After the
+  // account exists the form goes to that place's existing claim page; the claim's own verification decides.
+  const [claimPlace, setClaimPlace] = useState<NegocioEncontrado | null>(null);
+  // ?negocio=1 (old /registro/empresa links and the «Agregar mi negocio» card): the business-name field gets the focus.
+  const businessInputRef = useRef<HTMLInputElement | null>(null);
+  const [focusBusiness, setFocusBusiness] = useState(false);
+  useEffect(() => { setFocusBusiness(new URLSearchParams(window.location.search).get("negocio") === "1"); }, []);
+  useEffect(() => {
+    const el = businessInputRef.current;
+    if (!focusBusiness || step !== 0 || !el) return;
+    el.focus({ preventScroll: true });
+    el.scrollIntoView({ block: "center" });
+    setFocusBusiness(false);
+  }, [focusBusiness, step, accountCedula]);
 
   const form1 = useForm<Step1Data>({
     resolver: zodResolver(step1Schema),
@@ -683,6 +700,8 @@ export default function RegisterProfessionalPage() {
     const quoteTarget=quoteReturnRef.current;
     if(quoteTarget&&quoteTarget.account===currentUser?.id)return quoteTarget.path;
     if(quoteFlowRef.current)return `${prefijoDeIdioma(locale)}/dashboard/profesional?mode=offer${sufijo}`;
+    // A picked directory place: straight to its existing claim page (signed in by now), never claimed here.
+    if (claimPlace && placeSlugSchema.safeParse(claimPlace.slug).success) return rutaConIdioma(locale, `/negocios/${claimPlace.slug}/reclamar`);
     const guardado = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("redirect");
     if (guardado && guardado.startsWith("/") && !guardado.startsWith("//")) {
       return /^\/(es|en)(\/|$)/.test(guardado) ? guardado : rutaConIdioma(locale, guardado);
@@ -1112,18 +1131,24 @@ export default function RegisterProfessionalPage() {
   const indicatorStep = step;
   const hasBusinessName = businessName.trim().length > 0;
   const businessNameOnlyLabel = rc("businessNameOnly");
+  const businessArea = primaryArea(activeWorkplacesOf(workplaces));
   const businessNameField = (
     <div className="space-y-2.5">
-      <Input
+      <BusinessNameSearch
+        ref={businessInputRef}
         label={<>{t("businessName")} <span className="text-[#68778d] font-normal">{t("optionalParen")}</span></>}
         placeholder={t("businessPlaceholder")}
         value={businessName}
-        maxLength={NAME_MAX_LENGTH}
-        onChange={(e) => {
-          const next = limitText(e.target.value, NAME_MAX_LENGTH);
+        onChange={(next) => {
           setBusinessName(next);
           if (!next.trim()) setPublicBusinessNameOnly(false);
         }}
+        picked={claimPlace}
+        onPick={setClaimPlace}
+        searchEnabled={directorioEncendido}
+        provincia={businessArea.provinciaId ?? null}
+        canton={businessArea.cantonId ?? null}
+        english={locale === "en"}
       />
       {hasBusinessName && (
         <FilaInterruptor

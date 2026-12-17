@@ -3,7 +3,8 @@ import {IconBadge} from '@/lib/visuals/section-icon';
 import {Link} from '@/i18n/navigation';
 
 /**
- * «¿Ofrece este servicio?» card — one wording everywhere (owner 2026-12-09); opens the Profesional / Negocio question.
+ * «¿Ofrece este servicio?» card — one wording everywhere (owner 2026-12-09); opens «Ofrezco servicios» (the professional
+ * form; in business sections with its business-name field focused, owner 2026-12-16).
  * Same shape and band as a result card (production's TarjetaPublicarProyecto). `kind` only tags the markup for specs.
  * Its icon is the app's own icon circle (owner 2026-12-10). Server-safe.
  */
@@ -21,7 +22,7 @@ export function AddListingCard({kind,locale,className=''}:{kind:'business'|'prof
   </div>
   {/* Same column and same button as a result card (owner 2026-12-11): right column of the card, full width, 44 px. */}
   <div className="lg:flex lg:h-full lg:items-center lg:border-l lg:border-[#e5e7eb] lg:pl-4">
-  <Link href="/registro?paso=profesional" data-add-business={kind}
+  <Link href={kind==='business'?'/registro/profesional?negocio=1':'/registro/profesional'} data-add-business={kind}
    className="inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-full bg-[#009FD9] px-3 py-1.5 text-center text-[13px] font-bold leading-tight text-white transition-colors hover:bg-[#0089bb] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
    <Plus className="h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true"/>
    <span className="min-w-0 break-words">{t('Crear mi perfil','Create my profile')}</span>

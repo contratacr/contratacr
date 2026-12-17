@@ -39,7 +39,7 @@ for (const locale of ["es", "en"] as const) {
       } else {
         await expect(page.locator("[data-place-empty]")).toContainText(es ? "Sin resultados para: restaurantes" : "No results for: restaurantes");
         await expect(page.locator("[data-add-business]").first()).toContainText(es ? "Crear mi perfil" : "Create my profile");
-        await expect(page.locator("[data-add-business]").first()).toHaveAttribute("href", /\/registro\?paso=profesional$/);
+        await expect(page.locator("[data-add-business]").first()).toHaveAttribute("href", /\/registro\/profesional\?negocio=1$/);
       }
       await expect(page.locator("body")).not.toContainText(/Patrocinado|Sponsored/);
     });

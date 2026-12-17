@@ -2185,14 +2185,7 @@
     "reassurance": "Es gratis y toma menos de 2 minutos.",
     "welcome": "Le damos la bienvenida a ContrataCR",
     "clientRole": "Cliente",
-    "back": "Volver",
-    "proKindTitle": "¿Cómo ofrece sus servicios?",
-    "independentTitle": "Profesional",
-    "independentRole": "Con su nombre",
-    "businessTitle": "Negocio",
-    "businessRole": "Agregar o reclamar mi negocio",
-    "proKindNote": "Puede tener las dos cosas con la misma cuenta.",
-    "businessPageTitle": "Agregar o reclamar mi negocio | ContrataCR"
+    "back": "Volver"
   },
   "onboarding": {
     "greetingGeneric": "Hola",
@@ -2272,7 +2265,6 @@
     "goToPanel": "Ir a mi panel",
     "searchPros": "Buscar servicios",
     "title": "Crear cuenta de cliente",
-    "subtitle": "Encuentre negocios y profesionales cerca de usted. Gratis.",
     "identityConfirmed": "Identidad confirmada",
     "fullName": "Nombre completo",
     "namePlaceholder": "Su nombre y apellidos",

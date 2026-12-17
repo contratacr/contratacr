@@ -26,15 +26,8 @@ test.describe("@account screens through the real pages", () => {
     await expectHealthyPage(page);
 
     await gotoOK(page, "/registro");
-    // With the directory on (2026-11-27) «Ofrezco servicios» first asks independiente or empresa; production goes straight on.
-    const proCard = page.locator('a[href*="/registro/profesional"], [data-register-pro]').filter({ hasText: /Ofrezco servicios/ }).first();
-    const asksKind = (await proCard.getAttribute("data-register-pro")) !== null;
-    await proCard.click();
-    if (asksKind) {
-      const independiente = page.locator("[data-register-pro-kind-option=independiente]");
-      await expect(independiente).toBeVisible();
-      await independiente.click();
-    }
+    // One registration (owner 2026-12-16): «Ofrezco servicios» goes straight to the professional form, with or without the directory.
+    await page.locator('a[href*="/registro/profesional"]').filter({ hasText: /Ofrezco servicios/ }).first().click();
     await page.waitForURL(/\/registro\/profesional/, { waitUntil: "domcontentloaded" });
     await expectHealthyPage(page);
   });

@@ -42,7 +42,6 @@ async function children():Promise<Child[]>{
  const brand=(await db.from('dir_brands').select('slug').limit(1).maybeSingle()).data?.slug as string|undefined;
  const item=(await db.from('price_items').select('slug').limit(1).maybeSingle()).data?.slug as string|undefined;
  const list:Child[]=[
-  {name:'registro-empresa',parent:'/registro?paso=profesional',child:'/registro/empresa',title:'Agregar mi negocio',inPageBack:'[data-business-signup-back]'},
   {name:'precios-categoria',parent:'/precios',child:'/precios?categoria=granos',title:'Granos',inPageBack:'[data-price-back]'},
  ];
  if(item)list.push({name:'precios-producto',parent:'/precios',child:`/precios?producto=${item}`,title:'Producto',inPageBack:'[data-price-back]'});
@@ -246,7 +245,7 @@ test.describe('production screens: «← title» bar at 390 px',()=>{
   await expect.poll(()=>new URL(page.url()).pathname,{timeout:30_000}).toBe('/empleos');
  });
  test('signed-out sign-up forms are steps: «← Cuenta de cliente» / «← Cuenta profesional» back to the choice',async({page})=>{
-  for(const [url,title,parent,name] of [['/registro/cliente','Cuenta de cliente','/registro','registro-cliente'],['/registro/profesional','Cuenta profesional','/registro?paso=profesional','registro-profesional']] as const){
+  for(const [url,title,parent,name] of [['/registro/cliente','Cuenta de cliente','/registro','registro-cliente'],['/registro/profesional','Cuenta profesional','/registro','registro-profesional']] as const){
    await gotoOK(page,url);await dismissCookies(page);
    await expect(flowTitle(page)).toHaveText(title,{timeout:20_000});await notCut(page,'[data-focused-title]');
    await expect(page.getByRole('link',{name:'ContrataCR'}).filter({visible:true})).toHaveCount(0);

@@ -268,9 +268,9 @@ export default function RegisterClientPage() {
             {/* En el teléfono el título va en la cabecera; en computadora la
                 cabecera de trámite no existe (va la barra del sitio), así que
                 aquí, con o sin sesión. Antes con sesión no salía en ningún lado. */}
-            <div className="text-center mb-6">
-              <h1 className="text-2xl font-bold text-[#162543] max-lg:sr-only">{t("title")}</h1>
-              <p className="text-sm text-[#6b7280] mt-1">{t("subtitle")}</p>
+            {/* Sin subtítulo (dueño 2026-12-16): solo el título, que en el teléfono ya va en la cabecera. */}
+            <div className="text-center mb-6 max-lg:sr-only">
+              <h1 className="text-2xl font-bold text-[#162543]">{t("title")}</h1>
             </div>
 
             {/* Quick start: connect Google (or Apple in the app) and continue

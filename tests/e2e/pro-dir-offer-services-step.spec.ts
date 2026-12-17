@@ -6,13 +6,11 @@ import {collectPageErrors,expectNoHorizontalOverflow,gotoOK,waitForInteractivePa
 import {regressionAdminClient} from './seed';
 import {cleanupDisposableAccount} from './disposable-account';
 
-// «Ofrezco servicios» step of sign-up (directory on, owner 2026-11-27), end to end:
-// /registro → «Ofrezco servicios» → «¿Cómo ofrece sus servicios?» → «Profesional» → account, code, service,
-// location → «Publicar mi perfil» → the panel with the session; and the same question in /onboarding (Google/Apple accounts).
-// The question is a history entry (?paso=profesional): Back returns to the first question and, from /registro/profesional,
-// to this question (before 2026-11-28 it was page state: Back left sign-up and came back to the first question).
+// «Ofrezco servicios» of sign-up, end to end. One registration (owner 2026-12-16): /registro → «Ofrezco servicios» →
+// straight to the professional form (no «¿Cómo ofrece sus servicios?» question any more) → account, code, service,
+// location → «Publicar mi perfil» → the panel with the session; and the same in /onboarding (Google/Apple accounts).
+// Old ?paso=profesional links land on the professional form with the business-name field focused.
 const PASSWORD=`Ofrezco!${randomUUID().slice(0,8)}aA1`;
-const KIND_TITLE='¿Cómo ofrece sus servicios?';
 const created:string[]=[];
 
 test.describe.configure({mode:'serial'});
@@ -64,7 +62,6 @@ async function typeCode(page:Page){
 }
 
 /** «Volver» of the step: the bar arrow on phones, the in-page link from lg. */
-const stepBack=(page:Page)=>page.getByRole('button',{name:'Volver',exact:true}).filter({visible:true}).first();
 
 /** Service, location and publish: the steps after the account, the same for e-mail and Google/Apple accounts. */
 async function publishProfile(page:Page,email:string){
@@ -98,38 +95,32 @@ async function publishProfile(page:Page,email:string){
  expect(new URL(page.url()).pathname).not.toMatch(/\/login/);
 }
 
-test('«Ofrezco servicios» on /registro: the kind question is a history step; «Profesional» signs up and publishes',async({page})=>{
+test('«Ofrezco servicios» on /registro goes straight to the professional form, which signs up and publishes',async({page})=>{
  test.setTimeout(240_000);
  const errors=collectPageErrors(page);
  await gotoOK(page,'/');
  await gotoOK(page,'/registro');
  await waitForInteractivePage(page);
- await page.locator('[data-register-pro]').click();
- const kind=page.locator('[data-register-pro-kind]');
- await expect(kind.getByRole('heading',{name:KIND_TITLE})).toBeVisible();
- await expect(page).toHaveURL(/\/registro\?paso=profesional$/);
- await expect(page.locator('[data-register-pro-kind-option=independiente]')).toHaveAttribute('href',/\/registro\/profesional$/);await expect(kind.locator('[data-register-pro-kind-option]')).toHaveText([/^Profesional\s*Con su nombre$/,/^Negocio\s*Agregar o reclamar mi negocio$/]);
+ // The first choice in the person's words, with no «Profesional» / «Cliente» label under them.
+ await expect(page.locator('[data-register-pro]')).toHaveText(/^\s*Ofrezco servicios\s*$/);
+ await expect(page.locator('[data-register-client]')).toHaveText(/^\s*Busco servicios\s*$/);
+ await expect(page.locator('[data-register-pro]')).toHaveAttribute('href',/\/registro\/profesional$/);
+ await expect(page.locator('[data-register-pro-kind]')).toHaveCount(0);
  await expectNoHorizontalOverflow(page);
 
- // Browser Back (the phone's back gesture) returns to the first question, Forward to the step again.
- await page.goBack();
- await expect(page).toHaveURL(/\/registro$/);
- await expect(page.locator('[data-register-pro]')).toBeVisible();
- await expect(kind).toHaveCount(0);
- await page.goForward();
- await expect(kind.getByRole('heading',{name:KIND_TITLE})).toBeVisible();
- // The step's own «Volver» does the same, without leaving sign-up.
- await stepBack(page).click();
- await expect(page).toHaveURL(/\/registro$/);
- await expect(page.locator('[data-register-pro]')).toBeVisible();
+ // An old link with the removed second question lands on the form, business-name field focused.
+ await gotoOK(page,'/registro?paso=profesional');
+ await page.waitForURL(/\/registro\/profesional\?negocio=1$/);
+ await expect(page.locator('#registro-nombre-negocio')).toBeFocused({timeout:30_000});
 
- // «Profesional» → the professional form; Back from there lands on the kind question, not the first one.
+ // «Ofrezco servicios» → the form; Back returns to the choice.
+ await gotoOK(page,'/registro');
+ await waitForInteractivePage(page);
  await page.locator('[data-register-pro]').click();
- await page.locator('[data-register-pro-kind-option=independiente]').click();
  await page.waitForURL(/\/registro\/profesional$/);
  await waitForInteractivePage(page);
  await page.goBack();
- await expect(kind.getByRole('heading',{name:KIND_TITLE})).toBeVisible();
+ await expect(page.locator('[data-register-pro]')).toBeVisible();
  await page.goForward();
  await page.waitForURL(/\/registro\/profesional$/);
  await waitForInteractivePage(page);
@@ -159,7 +150,7 @@ async function signInAs(context:BrowserContext,baseURL:string,email:string,passw
  expect((await auth.auth.signInWithPassword({email,password})).error).toBeNull();
 }
 
-test('«Ofrezco servicios» in /onboarding (Google/Apple account): same history step; «Profesional» keeps the intent and publishes',async({page,context,baseURL})=>{
+test('«Ofrezco servicios» in /onboarding (Google/Apple account): straight to the form, keeps the intent and publishes',async({page,context,baseURL})=>{
  test.setTimeout(240_000);
  const admin=regressionAdminClient();
  // A brand-new social account: verified identity, no role yet, onboarding not completed.
@@ -173,21 +164,10 @@ test('«Ofrezco servicios» in /onboarding (Google/Apple account): same history 
  const offer=page.getByRole('button',{name:/Ofrezco servicios/});
  await expect(offer).toBeVisible({timeout:30_000});
  await waitForInteractivePage(page);
- await offer.click();
- const kind=page.locator('[data-onboarding-pro-kind]');
- await expect(kind.getByRole('heading',{name:KIND_TITLE})).toBeVisible();
- await expect(page).toHaveURL(/[?&]paso=profesional/);
  await expectNoHorizontalOverflow(page);
- await page.goBack();
- await expect(offer).toBeVisible();
- await expect(kind).toHaveCount(0);
- await page.goForward();
- await expect(kind.getByRole('heading',{name:KIND_TITLE})).toBeVisible();
- await stepBack(page).click();
- await expect(offer).toBeVisible();
- await offer.click();
+ // No second question any more: «Ofrezco servicios» goes straight to the professional form.
  // Choosing is only an intent until the profile exists: the account stays a client with intended_role professional.
- await page.locator('[data-onboarding-pro-kind-option=independiente]').click();
+ await offer.click();
  await page.waitForURL(/\/registro\/profesional/,{timeout:30_000});
  await expect.poll(async()=>(await admin.auth.admin.getUserById(id)).data.user?.user_metadata,{timeout:15_000}).toMatchObject({role:'client',intended_role:'professional',onboarding_completed:false});
  await waitForInteractivePage(page);

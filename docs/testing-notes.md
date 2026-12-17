@@ -2631,3 +2631,14 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 - [ ] Promociones: sin cambios en Ordenar, Categoría y Zona.
 - [ ] Los tres: «Fecha» (Cualquier fecha, Últimas 24 horas, Última semana, Último mes) sale en la hoja solo desde 30 publicaciones, como en producción. Nada se desliza de lado con la hoja abierta; los textos no se cortan.
 - Spec: `tests/e2e/tableros-hoja-filtros.spec.ts`.
+## 2026-12-16 · Un solo registro: «Busco servicios» / «Ofrezco servicios» y nombre del negocio con búsqueda
+- [ ] /registro (teléfono y computadora): solo dos tarjetas, «Ofrezco servicios» y «Busco servicios», sin «Profesional» ni «Cliente» debajo y sin segunda pregunta («¿Cómo ofrece sus servicios?» ya no existe). La bienvenida de la aplicación y /onboarding (cuentas de Google o Apple) dicen lo mismo.
+- [ ] «Busco servicios» abre el registro de cliente de siempre. «Crear cuenta de cliente» ya no muestra «Encuentre negocios y profesionales cerca de usted. Gratis.» y no queda un hueco donde estaba.
+- [ ] «Ofrezco servicios» abre el registro profesional de producción (mismos pasos y campos). En el primer paso, «Nombre comercial o de su negocio (opcional)»: con 3 letras o más aparecen hasta 5 negocios del directorio con nombre, dirección y foto (logo o foto propia; si no tiene, sus iniciales). Si ya eligió provincia y cantón y vuelve al primer paso, la lista se filtra por esa zona.
+- [ ] Al tocar un negocio aparece «¿Es su negocio? Reclámelo» con su nombre y dirección; «No es mi negocio» lo quita. Al terminar el registro se abre /negocios/<negocio>/reclamar y la verificación es la de siempre (correo de la ficha, dominio del sitio, cédula jurídica o documentos); elegirlo en el registro no lo reclama.
+- [ ] Un negocio que ya tiene responsable aparece en la lista, pero no se puede elegir («Este negocio ya tiene responsable.»).
+- [ ] Si no aparece ninguno, el nombre escrito se guarda como nombre comercial del perfil y el registro sigue igual.
+- [ ] Enlaces viejos: /registro/empresa y /registro?paso=profesional abren el registro profesional con el campo del nombre del negocio enfocado (se conserva ?redirect=). La tarjeta «¿Ofrece este servicio?» de las secciones de negocios hace lo mismo.
+- [ ] Nombres y direcciones largos se parten en líneas; nada termina en «…». Con «reducir movimiento» la tarjeta del reclamo y la lista aparecen sin desplazarse.
+- [ ] Con el directorio apagado (producción) el campo es el de siempre: no busca nada.
+- Pruebas: `registro-negocio-busqueda.spec.ts` (búsqueda simulada), `pro-dir-business-signup.spec.ts`, `pro-dir-offer-services-step.spec.ts`, `pro-dir-role-card-touch.spec.ts`.
