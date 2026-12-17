@@ -7,7 +7,7 @@ import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, valueGroup, zoneGroup, type BoardFilterGroup } from "@/components/marketplace/board-filters";
+import { BoardFilters, categoryGroup, dateGroup, valueGroup, zoneGroup, type BoardFilterGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -390,9 +390,11 @@ export function OffersBoard({
     ...valueGroup({ id: "type", title: copy.type, attr: "data-type-option", counts: facets?.tipo, total: facets?.total ?? 0, value: tipo, values: Object.keys(OFFER_TYPES), allLabel: copy.anyType, label: (v) => copy.typeShort[v as keyof typeof OFFER_TYPES], onChange: setTipo }),
     // «Solo con descuento» ya no se ofrece; si llegó en la dirección, se ve para poder quitarlo.
     ...(descuento === "1" ? [{ id: "discount", title: copy.discount, attr: "data-discount-option", value: descuento, none: "all", onChange: setDescuento, options: [{ value: "1", label: copy.withDiscount }] }] : []),
+    // «Fecha» con la regla de producción: desde 30 promociones (conFiltroDeFecha), o si ya está puesta.
+    ...dateGroup({ show: hayFiltros, title: copy.date, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
-  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0);
-  const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setLocationFilter(""); };
+  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (locationFilter.trim() ? 1 : 0) + (tipo !== "all" ? 1 : 0) + (descuento === "1" ? 1 : 0) + (published !== "all" ? 1 : 0);
+  const limpiarFiltros = () => { setCategoria("all"); setTipo("all"); setDescuento("all"); setOrden("recent"); setLocationFilter(""); setPublished("all"); };
   const hoja = (
     <BoardFilters
       kind="offers"

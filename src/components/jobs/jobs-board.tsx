@@ -8,7 +8,7 @@ import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback, MarketplaceContactBoundary } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, valueGroup, zoneGroup } from "@/components/marketplace/board-filters";
+import { BoardFilters, categoryGroup, dateGroup, valueGroup, zoneGroup } from "@/components/marketplace/board-filters";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -313,17 +313,18 @@ export function JobsBoard({ jobs:initialJobs, initialFeed, canPost, initialSelec
       )}
     </>
   );
-  // La hoja: solo los grupos que de verdad parten las vacantes (ver grupoParte), más cualquiera que esté puesto.
+  // La hoja (2026-12-16, paridad con producción): primero Modalidad, Tipo de empleo y Experiencia, SIEMPRE y con todas
+  // sus opciones, en el orden de las pastillas de producción; después Zona y Categoría (extras de test, solo si parten
+  // las vacantes) y la Fecha con la regla de producción (desde 30 publicaciones, o si llegó puesta en la dirección).
   const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("empleos", jobs)) : undefined;
   const total = facets?.total ?? 0;
   const grupos = filtrosEnHoja ? [
+    ...valueGroup({ id: "workplace", title: copy.workplace, attr: "data-workplace-option", counts: facets?.workplace, total, value: workplace, values: Object.keys(WORKPLACE_TYPES), allLabel: copy.anyWorkplace, label: (v) => workplaceTypeLabel(v as keyof typeof WORKPLACE_TYPES, locale), onChange: setWorkplace, always: true }),
+    ...valueGroup({ id: "employment", title: copy.employmentType, attr: "data-employment-option", counts: facets?.employment, total, value: employment, values: Object.keys(EMPLOYMENT_TYPES), allLabel: copy.anyEmploymentType, label: (v) => employmentTypeLabel(v as keyof typeof EMPLOYMENT_TYPES, locale), onChange: setEmployment, always: true }),
+    ...valueGroup({ id: "experience", title: copy.experience, attr: "data-experience-option", counts: facets?.experience, total, value: experience, values: Object.keys(EXPERIENCE_LEVELS), allLabel: copy.anyExperience, label: (v) => experienceLevelLabel(v as keyof typeof EXPERIENCE_LEVELS, locale), onChange: setExperience, always: true }),
     ...zoneGroup(facets, locationFilter, setLocationFilter, locale),
     ...categoryGroup(facets, categoria, setCategoria, locale),
-    ...valueGroup({ id: "experience", title: copy.experience, attr: "data-experience-option", counts: facets?.experience, total, value: experience, values: Object.keys(EXPERIENCE_LEVELS), allLabel: copy.anyExperience, label: (v) => experienceLevelLabel(v as keyof typeof EXPERIENCE_LEVELS, locale), onChange: setExperience }),
-    ...valueGroup({ id: "employment", title: copy.employmentType, attr: "data-employment-option", counts: facets?.employment, total, value: employment, values: Object.keys(EMPLOYMENT_TYPES), allLabel: copy.anyEmploymentType, label: (v) => employmentTypeLabel(v as keyof typeof EMPLOYMENT_TYPES, locale), onChange: setEmployment }),
-    ...valueGroup({ id: "workplace", title: copy.workplace, attr: "data-workplace-option", counts: facets?.workplace, total, value: workplace, values: Object.keys(WORKPLACE_TYPES), allLabel: copy.anyWorkplace, label: (v) => workplaceTypeLabel(v as keyof typeof WORKPLACE_TYPES, locale), onChange: setWorkplace }),
-    // La fecha no se ofrece en la hoja; solo aparece si llegó puesta en la dirección, para poder quitarla.
-    ...(published !== "all" ? [{ id: "date", title: copy.published, attr: "data-date-option", value: published, none: "all", onChange: setPublished, options: [{ value: "all", label: copy.anyDate }, { value: "1", label: copy.last24Hours }, { value: "7", label: copy.lastWeek }, { value: "30", label: copy.lastMonth }] }] : []),
+    ...dateGroup({ show: conFiltroDeFecha(feed.enabled ? feed.catalogTotal : jobs.length), title: copy.published, value: published, onChange: setPublished, labels: [copy.anyDate, copy.last24Hours, copy.lastWeek, copy.lastMonth] }),
   ] : [];
   const filtrosActivos = [categoria, experience, employment, workplace, published].filter((value) => value !== "all").length + (locationFilter.trim() ? 1 : 0);
   const hoja = grupos.length > 0 ? (

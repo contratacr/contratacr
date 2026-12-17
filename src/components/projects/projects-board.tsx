@@ -9,8 +9,8 @@ import { SectionBrand } from "@/components/layout/section-brand";
 import { useMarketplaceFeed } from "@/hooks/use-marketplace-feed";
 import { MarketplaceFeedFeedback } from "@/components/marketplace/feed-loading";
 import { feedFacets, type FeedPage } from "@/lib/marketplace/feed";
-import { BoardFilters, categoryGroup, zoneGroup } from "@/components/marketplace/board-filters";
-import { SOLICITUDES_FILTROS_DESDE } from "@/lib/marketplace/filtros-por-volumen";
+import { BoardFilters, categoryGroup, dateGroup, zoneGroup } from "@/components/marketplace/board-filters";
+import { conFiltroDeFecha } from "@/lib/marketplace/filtros-por-volumen";
 
 import { InlineIdentityName } from "@/components/ui/inline-identity-name";
 
@@ -644,17 +644,24 @@ export function ProjectsBoard({
     </>
   );
   const facets = filtrosEnHoja ? (feed.enabled ? feed.facets : feedFacets("proyectos", proyectos)) : undefined;
-  const grupos = filtrosEnHoja && (catalogueSize >= SOLICITUDES_FILTROS_DESDE || categoria !== "all")
-    ? [...categoryGroup(facets, categoria, setCategoria, locale), ...zoneGroup(facets, lugar, setLugar, locale)]
+  // 2026-12-16 (dueño: «Solicitudes no tiene filtros»): la hoja sale SIEMPRE que haya solicitudes. Antes pedía 10 o más
+  // y que cada grupo partiera los resultados (8edbfdd84), y con las 8 de hoy el botón «Filtros» no aparecía. Zona escribe
+  // el mismo «location» que la «Ubicación» de producción; la Fecha sigue la regla de producción (desde 30, conFiltroDeFecha).
+  const grupos = filtrosEnHoja
+    ? [
+        ...categoryGroup(facets, categoria, setCategoria, locale, true),
+        ...zoneGroup(facets, lugar, setLugar, locale, true),
+        ...dateGroup({ show: conFiltroDeFecha(catalogueSize), title: copy.fecha, value: publicado, onChange: setPublicado, labels: [copy.cualquierFecha, copy.hoy, copy.semana, copy.mes] }),
+      ]
     : [];
-  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (lugar.trim() ? 1 : 0);
+  const filtrosActivos = (categoria !== "all" ? 1 : 0) + (lugar.trim() ? 1 : 0) + (publicado !== "all" ? 1 : 0);
   const hoja = grupos.length > 0 ? (
     <BoardFilters
       kind="requests"
       groups={grupos}
       activeCount={filtrosActivos}
       total={feed.loading ? undefined : resultTotal ?? filtrados.length}
-      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); } : undefined}
+      onClear={filtrosActivos > 0 ? () => { setCategoria("all"); setLugar(""); setPublicado("all"); } : undefined}
     />
   ) : null;
   const limpiarFiltros = (
@@ -662,7 +669,7 @@ export function ProjectsBoard({
       conSeparador
       activos={filtrosEnHoja ? filtrosActivos : [servicioElegido !== "all", zonaElegida !== "all", publicado !== "all"].filter(Boolean).length}
       onClear={() => {
-        if (filtrosEnHoja) { setCategoria("all"); setLugar(""); return; }
+        if (filtrosEnHoja) { setCategoria("all"); setLugar(""); setPublicado("all"); return; }
         if (servicioElegido !== "all") setQuery("");
         if (zonaElegida !== "all") setLugar("");
         setPublicado("all");

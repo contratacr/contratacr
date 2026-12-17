@@ -30,5 +30,3 @@ export function grupoParte(conteos: Record<string, number> | undefined, total: n
   return conResultados.length >= 2 && total > 0 && Math.max(...conResultados) / total < OPCION_DOMINANTE;
 }
 
-/** Solicitudes: con menos de esto no hay botón de filtros, alcanza con leer la lista y buscar. */
-export const SOLICITUDES_FILTROS_DESDE = 10;

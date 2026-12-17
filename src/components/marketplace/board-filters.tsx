@@ -73,20 +73,20 @@ export function BoardFilters({ kind, groups, activeCount, total, onClear, compac
   );
 }
 
-/** «Categoría», only if it splits the results or is already chosen. */
-export function categoryGroup(facets: FeedFacets | undefined, value: string, onChange: (value: string) => void, locale: string): BoardFilterGroup[] {
+/** «Categoría», only if it splits the results or is already chosen (`force`: always, when there is any publication). */
+export function categoryGroup(facets: FeedFacets | undefined, value: string, onChange: (value: string) => void, locale: string, force = false): BoardFilterGroup[] {
   const active = value !== "all";
-  if (!active && !grupoParte(facets?.categoria, facets?.total ?? 0)) return [];
+  if (!active && !(force ? Object.keys(facets?.categoria ?? {}).length > 0 : grupoParte(facets?.categoria, facets?.total ?? 0))) return [];
   const en = locale === "en";
   const ids = [...new Set([...Object.keys(facets?.categoria ?? {}), ...(active ? [value] : [])])];
   const options = ids.map((id) => ({ value: id, label: getCategoryLabel(id, locale) })).sort((a, b) => a.label.localeCompare(b.label, en ? "en" : "es"));
   return [{ id: "category", title: en ? "Category" : "Categoría", attr: "data-category-option", value, none: "all", onChange, options: [{ value: "all", label: en ? "Any category" : "Cualquier categoría" }, ...options] }];
 }
 
-/** «Zona»: provinces with publications. It writes the same place filter as the search field. */
-export function zoneGroup(facets: FeedFacets | undefined, location: string, onChange: (location: string) => void, locale: string): BoardFilterGroup[] {
+/** «Zona»: provinces with publications. It writes the same place filter as the search field (`force`: always, when any has a place). */
+export function zoneGroup(facets: FeedFacets | undefined, location: string, onChange: (location: string) => void, locale: string, force = false): BoardFilterGroup[] {
   const typed = location.trim();
-  if (!typed && !grupoParte(facets?.zona, facets?.total ?? 0)) return [];
+  if (!typed && !(force ? Object.keys(facets?.zona ?? {}).length > 0 : grupoParte(facets?.zona, facets?.total ?? 0))) return [];
   const en = locale === "en";
   const chosen = PROVINCES.find((p) => p.name.toLocaleLowerCase("es-CR") === typed.toLocaleLowerCase("es-CR"));
   const options: BoardFilterOption[] = PROVINCES
@@ -97,12 +97,26 @@ export function zoneGroup(facets: FeedFacets | undefined, location: string, onCh
   return [{ id: "province", title: en ? "Area" : "Zona", attr: "data-province-option", value: chosen?.name ?? typed, none: "", onChange, options: [{ value: "", label: en ? "Whole country" : "Todo el país", hook: "all" }, ...options] }];
 }
 
-/** A group with fixed values (experience, job type...): only the values with publications, plus the chosen one. */
-export function valueGroup({ id, title, attr, counts, total, value, values, allLabel, label, onChange }: {
+/**
+ * A group with fixed values (experience, job type...): only the values with publications, plus the chosen one.
+ * `always` (production's job chips): the group always shows, with every value in its fixed order.
+ */
+export function valueGroup({ id, title, attr, counts, total, value, values, allLabel, label, onChange, always = false }: {
   id: string; title: string; attr: string; counts: Record<string, number> | undefined; total: number; value: string;
-  values: string[]; allLabel: string; label: (value: string) => string; onChange: (value: string) => void;
+  values: string[]; allLabel: string; label: (value: string) => string; onChange: (value: string) => void; always?: boolean;
 }): BoardFilterGroup[] {
-  if (value === "all" && !grupoParte(counts, total)) return [];
-  const shown = values.filter((v) => (counts?.[v] ?? 0) > 0 || v === value);
+  if (!always && value === "all" && !grupoParte(counts, total)) return [];
+  const shown = always ? values : values.filter((v) => (counts?.[v] ?? 0) > 0 || v === value);
   return [{ id, title, attr, value, none: "all", onChange, options: [{ value: "all", label: allLabel }, ...shown.map((v) => ({ value: v, label: label(v) }))] }];
+}
+
+/**
+ * «Fecha», with production's options. Like production (conFiltroDeFecha) it is offered only once the board has volume;
+ * if it arrives already set, it shows so it can be removed.
+ */
+export function dateGroup({ show, title, value, onChange, labels }: {
+  show: boolean; title: string; value: string; onChange: (value: string) => void; labels: [string, string, string, string];
+}): BoardFilterGroup[] {
+  if (!show && value === "all") return [];
+  return [{ id: "date", title, attr: "data-date-option", value, none: "all", onChange, options: [{ value: "all", label: labels[0] }, { value: "1", label: labels[1] }, { value: "7", label: labels[2] }, { value: "30", label: labels[3] }] }];
 }
