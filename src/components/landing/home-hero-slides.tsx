@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState, type CSSProperties, type ReactNode, t
 import { preload } from "react-dom";
 import { cn } from "@/lib/utils";
 import { HERO_SLIDE_BLUR } from "@/lib/visuals/hero-slide-blur";
+import { heroSlideStem } from "@/components/landing/home-hero-photos";
 
-/** `key` names the photo too: public/hero/slides/<key>-<p|l>-<width>.<avif|webp> (scripts/generate-home-hero-slides.mjs). */
+/** `key` names the photo too: public/hero/slides/<key>-<rev>-<p|l>-<width>.<avif|webp> (heroSlideStem, scripts/generate-home-hero-slides.mjs). */
 /** `title` is the short name on the caption chip; `icon` is drawn by the server (section-visuals.ts). */
 export type HeroSlide = { key: string; title: string; href: string; icon?: ReactNode };
 
@@ -16,7 +17,7 @@ const NOT_PHONE = "(min-width: 640px)";
 const SHAPES = { p: [640, 960, 1280], l: [1280, 2048] } as const;
 const SIZES = "100vw";
 const srcSet = (key: string, shape: keyof typeof SHAPES, format: "avif" | "webp") =>
-  SHAPES[shape].map((w) => `/hero/slides/${key}-${shape}-${w}.${format} ${w}w`).join(", ");
+  SHAPES[shape].map((w) => `/hero/slides/${heroSlideStem(key)}-${shape}-${w}.${format} ${w}w`).join(", ");
 
 function SlidePhoto({ photo, first, className, onReady }: { photo: string; first: boolean; className: string; onReady: () => void }) {
   // The first photo may finish before hydration (it is preloaded with the HTML), so its load event is checked on mount too.
@@ -28,7 +29,7 @@ function SlidePhoto({ photo, first, className, onReady }: { photo: string; first
     if (!first && !img.getAttribute("srcset")) {
       img.sizes = SIZES;
       img.srcset = srcSet(photo, "l", "webp");
-      img.src = `/hero/slides/${photo}-l-1280.webp`;
+      img.src = `/hero/slides/${heroSlideStem(photo)}-l-1280.webp`;
     }
     if (img.complete && img.naturalWidth > 0) onReady();
   }, [first, photo, onReady]);
@@ -37,7 +38,7 @@ function SlidePhoto({ photo, first, className, onReady }: { photo: string; first
       <source media={PHONE} type="image/avif" srcSet={srcSet(photo, "p", "avif")} sizes={SIZES} />
       <source media={PHONE} type="image/webp" srcSet={srcSet(photo, "p", "webp")} sizes={SIZES} />
       <source type="image/avif" srcSet={srcSet(photo, "l", "avif")} sizes={SIZES} />
-      <img ref={ref} src={first ? `/hero/slides/${photo}-l-1280.webp` : undefined} srcSet={first ? srcSet(photo, "l", "webp") : undefined} sizes={first ? SIZES : undefined} width={1280} height={720}
+      <img ref={ref} src={first ? `/hero/slides/${heroSlideStem(photo)}-l-1280.webp` : undefined} srcSet={first ? srcSet(photo, "l", "webp") : undefined} sizes={first ? SIZES : undefined} width={1280} height={720}
         alt="" aria-hidden fetchPriority={first ? "high" : "low"} decoding={first ? "sync" : "async"} onLoad={onReady} className={className} />
     </picture>
   );
@@ -144,8 +145,8 @@ export function HeroSlidePhotos({ slides, rotation }: { slides: readonly HeroSli
   const { current, previous, ready, auto, next, onReady } = rotation;
   const first = slides[0]?.key;
   if (first) {
-    preload(`/hero/slides/${first}-p-960.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "p", "avif"), imageSizes: SIZES, media: PHONE });
-    preload(`/hero/slides/${first}-l-1280.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "l", "avif"), imageSizes: SIZES, media: NOT_PHONE });
+    preload(`/hero/slides/${heroSlideStem(first)}-p-960.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "p", "avif"), imageSizes: SIZES, media: PHONE });
+    preload(`/hero/slides/${heroSlideStem(first)}-l-1280.avif`, { as: "image", type: "image/avif", fetchPriority: "high", imageSrcSet: srcSet(first, "l", "avif"), imageSizes: SIZES, media: NOT_PHONE });
   }
   const blur = first ? HERO_SLIDE_BLUR[first] : undefined;
   return (

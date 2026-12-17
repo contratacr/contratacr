@@ -5,7 +5,7 @@
  * only because its photo is a blank white unit).
  * `es`/`en` is the word of the animated search hint «Busque ___» / «Find ___» (owner 2026-12-14), lower case; short enough
  * that the whole phrase stays on one line at 320 px (overlay at 15 px there; widest now «Busque técnicos de redes», ~185 of 198 px).
- * Every photo is self-hosted (public/hero/slides/<key>-<p|l>-<width>.<avif|webp>, made by
+ * Every photo is self-hosted (public/hero/slides/<key>-<rev>-<p|l>-<width>.<avif|webp>, made by
  * scripts/generate-home-hero-slides.mjs from the same photo section-visuals.ts / category-images.ts show; keep both lists in
  * sync). A plain module, not the client component, so the server page can read it. Fixed order: the server and the browser
  * must draw the same first slide.
@@ -27,6 +27,15 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   { key: "camaras_seguridad", categoria: "camaras_seguridad", es: "cámaras", en: "security cameras" }, // short: «Busque cámaras» fits one line at 320 px
   { key: "cafes", section: "cafes", es: "cafés", en: "cafés" },
 ];
+
+/**
+ * Revision of the slide files (owner 2026-12-16: bright photos). The files are served with a one-day cache plus a week of
+ * stale-while-revalidate, so a new photo gets a new file name instead of overwriting the old one: a returning visitor would
+ * otherwise see the new inline blur and then the old cached photo. Bump it whenever the photos are cut again.
+ */
+export const HERO_SLIDES_REV = "c1";
+/** File stem of a slide photo: public/hero/slides/<stem>-<p|l>-<width>.<avif|webp>. */
+export const heroSlideStem = (key: string) => `${key}-${HERO_SLIDES_REV}`;
 
 /** Every photo cut in public/hero/slides (some, like hospedaje and parqueos, are kept but not in the rotation). */
 export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [

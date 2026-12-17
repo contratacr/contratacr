@@ -19,27 +19,27 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 
 | Clave | Nombre | Foto (id de Unsplash) | Ícono (lucide) |
 |---|---|---|---|
-| `restaurantes` | Restaurantes | `1517248135467-4c7edcad34c4` | Utensils |
+| `restaurantes` | Restaurantes | `1621343607959-5d11ff0f1e39` | Utensils |
 | `cafes` | Cafés y bares | `1495474472287-4d71bcdd2085` | Coffee |
 | `cafes:cafeterias` | Cafeterías | `1495474472287-4d71bcdd2085` | Coffee |
-| `cafes:bares` | Bares | `1514362545857-3bc16c4c7d1b` | Beer |
+| `cafes:bares` | Bares | `1681412330003-2ce8e52f4aa8` | Beer |
 | `cafes:postres` | Postres | — (solo ícono) | IceCreamCone |
 | `supermercados` | Supermercados | `1542838132-92c53300491e` | ShoppingCart |
 | `pulperias` | Pulperías | `1604719312566-8912e9227c6a` | Store |
 | `ferreterias` | Ferreterías | `1581783898377-1c85bf937427` | Hammer |
 | `farmacias` | Farmacias | `1576602976047-174e57a47881` | Pill |
-| `gasolineras` | Gasolineras | `1527018601619-a508a2be00cd` | Fuel |
-| `talleres` | Talleres | `1625047509248-ec889cbff17f` | Wrench |
+| `gasolineras` | Gasolineras | `1678903434882-d8bc7782b953` | Fuel |
+| `talleres` | Talleres | `1771340012319-0b4fca008b54` | Wrench |
 | `bancos` | Bancos y cajeros | `1601597111158-2fceff292cdc` | Landmark |
 | `hospedaje` | Hospedaje | `1566073771259-6a8506099945` | BedDouble |
 | `hospedaje:hoteles` | Hoteles | `1566073771259-6a8506099945` | Hotel |
 | `hospedaje:por-dias` | Casas y apartamentos por días | — (solo ícono) | House |
 | `tours` | Tours | `1519046904884-53103b34b206` | Compass |
 | `salud` | Salud | `1576765608535-5f04d1e3f289` | Heart |
-| `gimnasios` | Gimnasios | `1534438327276-14e5300c3a48` | Dumbbell |
-| `veterinarias` | Veterinarias | `1628009368231-7bb7cfcb0def` | PawPrint |
+| `gimnasios` | Gimnasios | `1758875569256-f37c438cac65` | Dumbbell |
+| `veterinarias` | Veterinarias | `1700665537604-412e89a285c3` | PawPrint |
 | `belleza` | Belleza | `1560066984-138dadb4c035` | Star |
-| `parqueos` | Parqueos | `1470224114660-3f6686c562eb` | SquareParking |
+| `parqueos` | Parqueos | `1506521781263-d8422e82f27a` | SquareParking |
 | `lavacar` | Lavacar | `1754296577179-0e14f78a1262` | Droplets |
 | `atracciones` | Atracciones | `1432405972618-c60b0225b8f9` | Mountain |
 | `tiendas` | Tiendas | `1528698827591-e19ccd7bc23d` | ShoppingBag |
@@ -54,25 +54,25 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | Grupo | Nombre | Foto | Ícono |
 |---|---|---|---|
 | `hogar` | Hogar | `1621905251189-08b45d6a269e` | Armchair |
-| `construccion_ingenieria` | Construcción | `1504307651254-35680f356dfd` | HardHat |
-| `limpieza` | Limpieza | `1581578731548-c64695cc6952` | Sparkles |
+| `construccion_ingenieria` | Construcción | `1664662568348-24b1482b6354` | HardHat |
+| `limpieza` | Limpieza | `1758272422155-d898efd14f81` | Sparkles |
 | `salud` | Salud | `1576765608535-5f04d1e3f289` | Heart |
 | `bienestar` | Bienestar | `1600334129128-685c5582fd35` | HeartHandshake |
 | `belleza` | Belleza | `1560066984-138dadb4c035` | Star |
 | `moda_y_cuidado_personal` | Moda | `1528698827591-e19ccd7bc23d` | Shirt |
-| `automotriz` | Vehículos | `1625047509248-ec889cbff17f` | Car |
+| `automotriz` | Vehículos | `1771340012319-0b4fca008b54` | Car |
 | `tecnologia` | Tecnología | `1518770660439-4636190af475` | Laptop |
 | `profesional` | Empresas | `1554224155-6726b3ff858f` | Briefcase |
-| `comercios` | Comercios | `1577219491135-ce391730fb2c` | Store |
-| `creatividad` | Creatividad | `1626785774573-4b799315345d` | Palette |
+| `comercios` | Comercios | `1556911073-52527ac43761` | Store |
+| `creatividad` | Creatividad | `1605719125065-3dd9e3f79057` | Palette |
 | `eventos` | Eventos | `1633330977020-2bdfb8530cc2` | CalendarDays |
 | `educacion` | Educación | `1503676260728-1c00da094a0b` | BookOpen |
 | `agricultura` | Agro | `1416879595882-3373a0480b5b` | Wheat |
 | `turismo` | Turismo | `1519046904884-53103b34b206` | Map |
-| `mascotas` | Mascotas | `1628009368231-7bb7cfcb0def` | PawPrint |
+| `mascotas` | Mascotas | `1700665537604-412e89a285c3` | PawPrint |
 
 
-Servicios: cada servicio usa su foto de `category-images.ts` (por ejemplo, Mecánica `1625047509248-ec889cbff17f`) y el ícono de su grupo (`categoryIcon`). Los servicios que repiten una sección de negocios (`SERVICE_MENU_HIDE`: restaurantes_comida, cafeterias, farmacias, gasolineras, supermercados_minisuper y ahora ferreterias) no salen en los menús con el directorio encendido. En `/servicios` de producción conservan el ícono de su grupo.
+Servicios: cada servicio usa su foto de `category-images.ts` (por ejemplo, Mecánica `1771340012319-0b4fca008b54`) y el ícono de su grupo (`categoryIcon`). Los servicios que repiten una sección de negocios (`SERVICE_MENU_HIDE`: restaurantes_comida, cafeterias, farmacias, gasolineras, supermercados_minisuper y ahora ferreterias) no salen en los menús con el directorio encendido. En `/servicios` de producción conservan el ícono de su grupo.
 
 ## Desviaciones encontradas y corregidas (2026-11-27)
 

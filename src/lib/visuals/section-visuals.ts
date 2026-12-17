@@ -27,10 +27,10 @@ const U = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=
 
 /** Business sections and their fixed variants ("section:variant"). photo = Unsplash id (null = icon only). */
 const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }> = {
-  restaurantes: { photo: "1517248135467-4c7edcad34c4", icon: Utensils },
+  restaurantes: { photo: "1621343607959-5d11ff0f1e39", icon: Utensils },
   cafes: { photo: "1495474472287-4d71bcdd2085", icon: Coffee },
   "cafes:cafeterias": { photo: "1495474472287-4d71bcdd2085", icon: Croissant }, // 2026-12-11: not the same cup as «Cafés y bares» right above it
-  "cafes:bares": { photo: "1514362545857-3bc16c4c7d1b", icon: Beer }, // the Bartending photo
+  "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: IceCream },
   // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
   "restaurantes:sodas": { photo: null, icon: ChefHat },
@@ -48,9 +48,9 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
   pulperias: { photo: "1604719312566-8912e9227c6a", icon: Store },
   ferreterias: { photo: "1581783898377-1c85bf937427", icon: Hammer },
-  farmacias: { photo: "1642055514517-7b52288890ec", icon: Pill },
-  gasolineras: { photo: "1527018601619-a508a2be00cd", icon: Fuel },
-  talleres: { photo: "1625047509248-ec889cbff17f", icon: Wrench }, // = service Mecánica (production)
+  farmacias: { photo: "1788487638290-b93e4e9333a0", icon: Pill },
+  gasolineras: { photo: "1678903434882-d8bc7782b953", icon: Fuel },
+  talleres: { photo: "1771340012319-0b4fca008b54", icon: Wrench }, // = service Mecánica (production)
   bancos: { photo: "1601597111158-2fceff292cdc", icon: Landmark },
   hospedaje: { photo: "1566073771259-6a8506099945", icon: BedDouble },
   "hospedaje:hoteles": { photo: "1566073771259-6a8506099945", icon: Hotel },
@@ -59,10 +59,10 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   salud: { photo: "1576765608535-5f04d1e3f289", icon: Stethoscope }, // 2026-12-10: a heart read as «favorites» on a map pin; the group tile keeps its heart
   // Ópticas (group tree, owner 2026-12-09): opticians shown under Compras, served while Salud is off (?kind=optician).
   "salud:opticas": { photo: null, icon: Glasses },
-  gimnasios: { photo: "1534438327276-14e5300c3a48", icon: Dumbbell },
-  veterinarias: { photo: "1628009368231-7bb7cfcb0def", icon: PawPrint },
+  gimnasios: { photo: "1758875569256-f37c438cac65", icon: Dumbbell },
+  veterinarias: { photo: "1700665537604-412e89a285c3", icon: PawPrint },
   belleza: { photo: "1560066984-138dadb4c035", icon: Scissors }, // = service group Belleza (2026-12-09: scissors, a star did not say «beauty» on a map pin)
-  parqueos: { photo: "1470224114660-3f6686c562eb", icon: SquareParking },
+  parqueos: { photo: "1506521781263-d8422e82f27a", icon: SquareParking },
   lavacar: { photo: "1754296577179-0e14f78a1262", icon: Droplets },
   atracciones: { photo: "1432405972618-c60b0225b8f9", icon: Mountain },
   tiendas: { photo: "1528698827591-e19ccd7bc23d", icon: ShoppingBag },
