@@ -1,20 +1,45 @@
 import {z} from 'zod';
-import {defineTool,params,pendiente,texto,textoObligatorio} from '@/lib/asistente/define';
+import {defineTool,params,texto,textoObligatorio} from '@/lib/asistente/define';
+import {categoriaDe,llaveDe,lugarDe,nucleo,prefijo,qs,respuesta,dondeTxt,type Item} from '@/lib/asistente/tools/buscar/entender';
+import {buscarEnTablero} from '@/lib/asistente/tools/buscar/tablero';
+import type {JobPost} from '@/lib/jobs';
 
-// Esqueleto (status 'planned'): no se ofrece al modelo hasta implementarlo. Reutilice: src/lib/jobs (empleos).
-// Al implementarlo: propose() no guarda nada. Ver docs/asistente/plan.md.
+// Reutiliza el tablero de /empleos (marketplacePage) con sus filtros de la dirección: q, location, categoria,
+// workplace (modalidad), employment (tipo) y experience (experiencia). propose() no guarda nada.
+const GENERICO=/^(empleo|empleos|trabajo|trabajos|todos?|todas?|cualquiera|vacantes?)$/i;
+
 export default defineTool({
  name:'buscar_empleos',
  group:'buscar',
- description:"Buscar ofertas de empleo publicadas por puesto y zona.",
- parameters:params({"puesto":"Puesto o área de trabajo.","lugar":"Provincia o cantón; texto vacío si no lo dijo."},["lugar"]),
+ description:"Buscar ofertas de empleo publicadas por puesto y zona, con modalidad (presencial, híbrido, remoto), tipo (tiempo completo, medio tiempo…) y experiencia. Úsela cuando la persona busca trabajo para ella.",
+ parameters:params({"puesto":"Puesto o área de trabajo («salonero», «cajera», «bodega»); «empleo» si no dijo cuál.","lugar":"Provincia, cantón o distrito tal como lo escribió; texto vacío si no lo dijo.",
+  "modalidad":"«presencial», «híbrido» o «remoto»; texto vacío si no lo dijo.","tipo":"«tiempo completo», «medio tiempo», «por contrato», «temporal» o «pasantía»; texto vacío si no lo dijo.","experiencia":"«sin experiencia» o los años que pidió («2 años»); texto vacío si no lo dijo."},["lugar","modalidad","tipo","experiencia"]),
  input:z.object({
  puesto:textoObligatorio(200),
  lugar:texto(200),
+ modalidad:texto(40).optional().default(''),
+ tipo:texto(40).optional().default(''),
+ experiencia:texto(40).optional().default(''),
  }),
  auth:'public',
  write:false,
- status:'planned',
- backedBy:"src/lib/jobs (empleos)",
- propose:pendiente,
+ status:'live',
+ backedBy:"src/lib/marketplace/feed-server.ts (marketplacePage 'empleos')",
+ async propose(input,ctx){
+  const lugar=input.lugar?lugarDe(input.lugar):null;
+  const generico=GENERICO.test(input.puesto.trim());
+  const categoria=generico?null:categoriaDe(input.puesto,ctx.locale);
+  const q=generico?'':nucleo(input.puesto,['trabajo','empleo','vacante','puesto','plaza'])||input.puesto;
+  const extra={workplace:input.modalidad?llaveDe.modalidad(input.modalidad)||undefined:undefined,employment:input.tipo?llaveDe.tipo(input.tipo)||undefined:undefined,experience:input.experiencia?llaveDe.experiencia(input.experiencia)||undefined:undefined};
+  const r=await buscarEnTablero<JobPost>('empleos',{categoria:categoria?.id,q,extra,lugar,viewerId:ctx.user?.id,locale:ctx.locale});
+  const {WORKPLACE_TYPES,EMPLOYMENT_TYPES,formatJobSalary}=await import('@/lib/jobs');
+  const items:Item[]=r.items.slice(0,5).map(j=>({title:j.title,
+   subtitle:[j.employer_name,j.workplace_type==='remote'?'Remoto':j.location_label||'Costa Rica',j.workplace_type!=='remote'?WORKPLACE_TYPES[j.workplace_type]:'',EMPLOYMENT_TYPES[j.employment_type],formatJobSalary(j,ctx.locale)||''].filter(Boolean).join(' · '),
+   href:`${prefijo(ctx.locale)}/empleos/${j.id}`}));
+  const que=generico?'empleos':`empleos de «${q}»`;
+  const filtros=r.items.length?r.filtros:{...extra,q:q||undefined,location:lugar?(lugar.canton??lugar.provincia):undefined};
+  const href=`${prefijo(ctx.locale)}/empleos${qs(filtros as Record<string,string|undefined>)}`;
+  return respuesta({encontrados:items,que,pedido:lugar,usado:r.usado,href,ctaLabel:'Ver todos los empleos',
+   vacio:{text:`Por ahora no hay ${que} ${dondeTxt(lugar)}${lugar?' ni en las zonas cercanas':''}. Revise el tablero completo: se publican empleos nuevos todos los días.`,href:`${prefijo(ctx.locale)}/empleos`,ctaLabel:'Ver todos los empleos'}});
+ },
 });

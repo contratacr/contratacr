@@ -2668,3 +2668,14 @@ Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo q
 - Nuevo `src/lib/asistente/` (esqueleto, todavía no lo usa ninguna pantalla): registro compartido de herramientas con permiso por herramienta (público / con sesión / profesional / administrador de Pro) y «Confirmar» obligatorio antes de guardar. Plan y evaluación en `docs/asistente/plan.md`. Prueba: `node --test scripts/asistente/registry.test.mjs`.
 - [ ] Asistente (app): buscar «ocupo un fontanero en Heredia» → la respuesta dice «Use el botón para ver todos los perfiles» (antes decía «Usa»).
 - Enrutado del asistente único (`src/lib/asistente/router.ts`): búsqueda con GLM-4.7-Flash; crear y Mi negocio con Gemma 4 26B (reintenta con GLM si falla); «mañana» y «el jueves» se calculan en el servidor. Evaluación de 60 frases: 58/60 (ver `docs/asistente/plan.md`). Todavía no lo usa ninguna pantalla.
+
+## 2026-12-17 · Asistente único: las cinco herramientas de búsqueda activas
+
+`buscar_profesionales`, `buscar_negocios`, `buscar_empleos`, `buscar_solicitudes` y `buscar_promociones` pasan a `live` (src/lib/asistente/tools/buscar/). Se prueban de punta a punta cuando exista la ruta `/api/asistente`.
+- [ ] «Ocupo un fontanero en Herdia para hoy» → profesionales de Plomería en Heredia (hasta 5), botón «Ver todos los profesionales» a `/profesionales/plomeria/heredia?atiende=hoy`.
+- [ ] Lugares: «Liberia» no se lee como «librería»; San Carlos, Pérez Zeledón, Nicoya, Jacó, San Pedro, Tres Ríos, «chepe» y errores de dedo («Alajeula») se reconocen.
+- [ ] Sin resultados en el cantón: dice «No encontré … en X. Estos son los más cercanos, en <provincia>:». Sin resultados en todo el país: «Publique una solicitud» con servicio y zona puestos (profesionales, negocios, promociones); en empleos y solicitudes, «Ver todos».
+- [ ] Negocios: «farmacia abierta ahora en Heredia» → `/farmacias?province=Heredia&openNow=1`; con un producto compara precios (sin medicamentos con receta). Salud, veterinarias y bancos muestran su línea de límite.
+- [ ] Empleos: «empleos remotos de programador» → `/empleos?workplace=remote&q=programador`; medio tiempo y experiencia van como `employment` y `experience`.
+- [ ] Solicitudes y promociones: filtros `categoria` y `location` en la dirección del botón; las solicitudes no muestran el nombre de quien publicó.
+- [ ] Ningún texto de resultado se corta con «…».
