@@ -76,11 +76,14 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
   // Time left on the current slide: kept across pauses, so a resume continues the same slide instead of firing at once
   // (no bunched changes after a hidden tab) or restarting it.
   const left = useRef(HERO_SLIDE_MS);
+  // Set by a change of slide: the clock it stops must not take its elapsed time off the NEW slide (only a pause does).
+  const switched = useRef(false);
 
   const go = useCallback((i: number) => {
     setCurrent((c) => { if (c !== i) { setPrevious(c); setFading(true); } return i; });
     setChanged(true);
     left.current = HERO_SLIDE_MS;
+    switched.current = true;
   }, []);
   const onReady = useCallback((i: number) => setReady((s) => (s.has(i) ? s : new Set([...s, i]))), []);
   const onFaded = useCallback(() => setFading(false), []);
@@ -95,7 +98,7 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
     if (!auto || paused) return;
     const start = performance.now();
     const id = window.setTimeout(() => { left.current = 0; due.current = true; if (readyNow.current.has(next)) { due.current = false; go(next); } }, left.current);
-    return () => { window.clearTimeout(id); if (left.current > 0) left.current = Math.max(0, left.current - (performance.now() - start)); };
+    return () => { window.clearTimeout(id); if (switched.current) switched.current = false; else left.current = Math.max(0, left.current - (performance.now() - start)); };
     // `ready` is read (from the ref) when the timeout fires; a later decode is handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [auto, paused, current]);
@@ -133,7 +136,7 @@ export function useHeroSlides(slides: readonly HeroSlide[], sectionRef: RefObjec
       if (!start || !t) return;
       const dx = t.clientX - start.x, dy = Math.abs(t.clientY - start.y);
       start = null;
-      if (Math.abs(dx) > 50 && Math.abs(dx) > dy * 1.5) { due.current = false; left.current = HERO_SLIDE_MS; setCurrent((c) => { const i = (c + (dx < 0 ? 1 : count - 1)) % count; setPrevious(c); setFading(true); setChanged(true); return i; }); }
+      if (Math.abs(dx) > 50 && Math.abs(dx) > dy * 1.5) { due.current = false; left.current = HERO_SLIDE_MS; switched.current = true; setCurrent((c) => { const i = (c + (dx < 0 ? 1 : count - 1)) % count; setPrevious(c); setFading(true); setChanged(true); return i; }); }
     };
     el.addEventListener("pointerover", over);
     el.addEventListener("pointerleave", leave);
