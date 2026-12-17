@@ -1671,8 +1671,7 @@
     "sectionErrorBody": "This was a problem drawing the screen, not with your data. Try again; we already got the report to fix it.",
     "sectionErrorRetry": "Try again",
     "salesHeading": "Sales and payments",
-    "salesProRequired": "Sales and payments is available with Pro.",
-    "proRowSub": "Clients, quotes, jobs and payments"
+    "salesProRequired": "Sales and payments is available with Pro."
   },
   "photoGallery": {
     "intro": "Up to {max} photos total.",

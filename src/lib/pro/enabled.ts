@@ -27,8 +27,8 @@ export function isProOnlyPath(pathWithoutLocale:string):boolean{
 // Server variable PRO_ACCESS ('all' | 'admins', never NEXT_PUBLIC_): 'all' = every account Pro already lets in (today's test);
 // 'admins' = ONLY admin accounts (profiles.role='admin', not disabled, TOTP session); everyone else gets the same 404 as Pro
 // off. Unset: 'all' in local development, 'admins' in any production build (fail closed: production can never open Pro to
-// everyone by forgetting a variable). The test Workers set PRO_ACCESS=all explicitly (cloudflare-compatibility.yml, repo
-// variable TEST_PRO_ACCESS overrides it). Enforced by the middleware (src/lib/pro/admin-gate.ts) and proApiAccess.
+// everyone by forgetting a variable). The test Workers also run 'admins' since 2026-12-16 (cloudflare-compatibility.yml;
+// repo variable TEST_PRO_ACCESS=all reopens test). The local CI stack (pro-local-regression.yml) sets 'all' for its fixtures. Enforced by the middleware (src/lib/pro/admin-gate.ts) and proApiAccess.
 // Client mirror: NEXT_PUBLIC_PRO_ACCESS (src/lib/pro/enabled-client.ts, UI only).
 export type ProAccessMode='all'|'admins';
 export function proAccessMode(value:string|undefined,nodeEnv:string|undefined):ProAccessMode{

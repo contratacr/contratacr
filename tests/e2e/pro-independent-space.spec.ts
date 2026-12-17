@@ -30,7 +30,7 @@ for(const language of ['es','en'] as const)test(`Business sections inside Mi pan
   const phone=(page.viewportSize()?.width??1366)<1024;
   // No separate space: no «ContrataCR Pro» row, no «Inicio de Pro», no «Volver a ContrataCR», no Pro bars.
   // Owner 2026-12-12: Mi panel is production's list plus ONE row «Mi negocio»; no Citas row, no groups in it.
-  await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toHaveText(en?/^My business\s*Clients, quotes, jobs and payments$/:/^Mi negocio\s*Clientes, cotizaciones, trabajos y cobros$/);
+  await expect(page.getByTestId('panel-tab-pro_tools').filter({visible:true})).toHaveText(en?/^My business$/:/^Mi negocio$/);
   await expect(page.getByTestId('panel-tab-pro_agenda')).toHaveCount(0);
   await expect(page.locator('[data-pro-hub-group]').filter({visible:true})).toHaveCount(0);
   await proOpenFromHome(page,en?'Customers':'Clientes',{en});

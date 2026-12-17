@@ -1671,8 +1671,7 @@
     "sectionErrorBody": "Fue un problema al dibujar la pantalla, no de sus datos. Vuelva a intentarlo; ya nos llegó el aviso para arreglarlo.",
     "sectionErrorRetry": "Volver a intentar",
     "salesHeading": "Ventas y cobros",
-    "salesProRequired": "Ventas y cobros está disponible con Pro.",
-    "proRowSub": "Clientes, cotizaciones, trabajos y cobros"
+    "salesProRequired": "Ventas y cobros está disponible con Pro."
   },
   "photoGallery": {
     "intro": "Máximo {max} fotos en total.",

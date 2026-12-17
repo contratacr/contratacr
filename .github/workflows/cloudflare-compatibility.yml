@@ -64,10 +64,10 @@ jobs:
       EFFECTIVE_PRO_ENABLED: ${{ (((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') || ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'production' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr' && github.ref == 'refs/heads/main')) && 'true' || 'false' }}
       # Vehicle/property listings and the assistant directory tools: test Worker only (unchanged); production keeps them OFF.
       EFFECTIVE_LISTINGS_ENABLED: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (github.event_name == 'workflow_dispatch' && inputs.worker_name || (github.ref_name == 'main' && 'contratacr' || 'contratacr-preview')) == 'contratacr-preview') && 'true' || 'false' }}
-      # Pro access mode (src/lib/pro/enabled.ts, owner 2026-12-14): 'all' keeps test open as today; production stays
-      # 'admins' (only verified admin accounts reach «Mi negocio»). Repo variable TEST_PRO_ACCESS=admins tries
-      # the production rule on test.
-      EFFECTIVE_PRO_ACCESS: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (vars.TEST_PRO_ACCESS || 'all')) || 'admins' }}
+      # Pro access mode (src/lib/pro/enabled.ts): 'admins' on test too since 2026-12-16 (owner: «Mi negocio» and every
+      # Pro entry point only for verified admin accounts, same as production). Repo variable TEST_PRO_ACCESS=all reopens
+      # test to every account. The local CI stack (pro-local-regression.yml) sets PRO_ACCESS=all itself for its fixtures.
+      EFFECTIVE_PRO_ACCESS: ${{ ((github.event_name == 'workflow_dispatch' && inputs.target_environment || (github.ref_name == 'main' && 'production' || 'test')) == 'test' && (vars.TEST_PRO_ACCESS || 'admins')) || 'admins' }}
       # Split Workers (docs/infra/pro-worker-split.md; production: docs/infra/prod-worker-split.md): main + Pro + aux.
       # On for the test Worker (contratacr-preview) and for the production Worker (contratacr) ONLY when the run is on the
       # main branch: nothing started from test (push or dispatch) can build or deploy the production Workers. Every other

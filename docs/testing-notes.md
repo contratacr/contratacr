@@ -2285,11 +2285,11 @@ Tarjetas laterales de computadora, patrón Yelp (2026-12-14; perfil de profesion
 - Interno: «Pro Local Regression» compila con 7 GB de memoria (`NODE_OPTIONS=--max-old-space-size=7168`); antes la revisión de tipos de `next build` se quedaba sin memoria en los 12 grupos.
 - [ ] Ficha de negocio en computadora: a la derecha dos tarjetas (Yelp). «Planifique su visita» con estado, nota de precio y UNA acción principal solo si el negocio la tiene (Reservar, Pedir…); llamar, WhatsApp, cómo llegar y sitio web son filas de la segunda tarjeta, que termina en «Sugerir un cambio». Spec `directory-place-actions` actualizada a este diseño.
 
-«Administrar mi negocio» solo para administradores (2026-12-14; variable PRO_ACCESS, en test sigue abierto con `all`):
+«Administrar mi negocio» solo para administradores (2026-12-14; variable PRO_ACCESS; desde 2026-12-16 test también usa `admins`):
 - [ ] Con PRO_ACCESS=admins (producción por defecto, o en test con la variable del repositorio TEST_PRO_ACCESS=admins): una cuenta profesional normal NO ve la fila «Administrar mi negocio» en Mi panel ni «Preparar cotización» en una solicitud; /dashboard/pro, /dashboard/pro/trabajo/…, /herramientas, /pagar, /sitio/… dan «página no encontrada» y /api/pro/access responde 404. Sin sesión, igual (404, no pide iniciar sesión).
 - [ ] Con la misma variable, una cuenta administradora con su segundo factor (código de la aplicación) sí ve la fila y usa todo Pro como hoy. Sin el segundo factor en esa sesión, también recibe 404.
 - [ ] Siguen funcionando sin sesión: darse de baja de un correo de Pro (/baja-pro) y los avisos de pago/firma de los proveedores.
-- [ ] En test con PRO_ACCESS=all (lo normal) todo queda igual que antes para cualquier cuenta con Pro.
+- [ ] Con TEST_PRO_ACCESS=all (ya no es lo normal en test) todo queda igual que antes para cualquier cuenta con Pro.
 Directorio liviano en test (2026-12-14, docs/infra/directory-lean.md):
 - [ ] Recorte de test (workflow «Supabase migrations», directory_trim): test queda con ~300 negocios de muestra más todos los que tienen datos de usuarios (reseñas, reclamos, guardados, menús Pro, reservas, precios, actividad). Verificar que /servicios, categorías y mapa cargan sin errores con pocos negocios, que hay restaurantes con menú, con y sin logo, con y sin fotos, y alguno cerrado.
 - [ ] Los negocios de prueba e2e y de la demo Pro siguen existiendo (sus slugs no se borran). Un negocio reclamado o creado por un dueño sigue en «Mi panel» y su solicitud sigue visible.
@@ -2501,8 +2501,7 @@ Seguimiento del trabajo (enlace público):
 - [ ] Sombras: 22 sombras sueltas (menús, ventanas, tarjetas flotantes) pasan a las de la escala; deben verse casi iguales.
 
 ## 2026-12-16 · «Administrar mi negocio» pasa a llamarse «Mi negocio»
-- [ ] Mi panel (teléfono y computadora, cuenta administradora con Pro): la fila dice «Mi negocio» y debajo, en gris, «Clientes, cotizaciones, trabajos y cobros»; ambos textos se ven completos, sin «…», también a 360 px.
-- [ ] En inglés la fila dice «My business» · «Clients, quotes, jobs and payments».
+- [ ] Mi panel (teléfono y computadora, cuenta administradora con Pro): la fila dice solo «Mi negocio», sin subtítulo (reemplaza al subtítulo «Clientes, cotizaciones, trabajos y cobros», quitado el 2026-12-16). En inglés, solo «My business».
 - [ ] Herramientas › fila «Mi negocio» (sin subtítulo) abre la misma pantalla de grupos; su título y el asistente dicen «Mi negocio».
 - [ ] Dentro de «Mi negocio», el grupo antes llamado «Mi negocio» ahora se llama «Ajustes del negocio» (Negocio, Equipo, Proveedores, Archivos…), igual que en el menú rápido.
 - [ ] Botones «Volver a Mi negocio» (inventario de vehículos e inmuebles, lugar del directorio) y el aviso de edición «… en Mi negocio › Edición de Pro».
@@ -2618,3 +2617,9 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 
 ## 2026-12-16 · Respaldo privado de originales en R2
 - [ ] `docs/directory/respaldo-r2.md`: la ruta interna `/api/internal/place-photo-put` acepta también `respaldo/originales/<collector|collector-web>/<img|data|review>/…` (solo con la llave de servicio; sin ella 401). `/api/fotos-lugar` nunca sirve `respaldo/` ni `dir-archive/`. Una segunda corrida de `scripts/directory/respaldo-r2.mjs --apply` sin cambios no sube nada y verifica 1 % al azar.
+
+## 2026-12-16 · «Mi negocio» sin subtítulo y solo para administradores también en test
+- [ ] Mi panel (teléfono y computadora): la fila dice solo «Mi negocio», sin texto gris debajo.
+- [ ] Test usa ahora Pro solo para administradores (PRO_ACCESS=admins, igual que producción). Con cliente.manual o profesional.manual: no aparece la fila «Mi negocio» en Mi panel, ni la fila de Pro en Herramientas, ni «Preparar cotización» en una solicitud, ni piezas de Pro en páginas públicas; /dashboard/pro da «página no encontrada» (404).
+- [ ] Con admin.manual (con su código de la aplicación de autenticación): sí aparece «Mi negocio» y Pro funciona completo. Sin el segundo factor en esa sesión, 404.
+- [ ] La revisión visual de la demo Pro (workflow «Pro Visual Review», cuentas demo no administradoras) ya no puede entrar a Pro en test; para correrla hay que poner temporalmente TEST_PRO_ACCESS=all y volver a desplegar. Las pruebas de CI (Pro Local Regression) siguen con PRO_ACCESS=all en su entorno local y no cambian.

@@ -2026,15 +2026,9 @@ export default function DashboardPage() {
   // «Mi negocio» stays marked on its groups and sections.
   const tabActiva = (tab: Tab) => activeTab === tab || (tab === "tools" && (activeTab === "quotes" || activeTab === "cv" || activeTab === "carta")) || (tab === "pro_tools" && proPanelTab);
 
-  // «Mi negocio» carries what is inside under its name (owner 2026-12-16); every other row is its name alone. Wraps, never cut.
-  function panelRowLabel(tab: Tab, label: string) {
-    if (tab !== "pro_tools") return <span className={"min-w-0 flex-1 break-words"}>{label}</span>;
-    return (
-      <span className={"min-w-0 flex-1 break-words"}>
-        <span className="block">{label}</span>
-        <span data-pro-row-sub className="block text-[13px] font-normal leading-snug text-[#52627a]">{t("proRowSub")}</span>
-      </span>
-    );
+  // Every row, «Mi negocio» included, is its name alone (owner 2026-12-16: no subtitle). Wraps, never cut.
+  function panelRowLabel(label: string) {
+    return <span className={"min-w-0 flex-1 break-words"}>{label}</span>;
   }
 
   function desktopSidebarButton(tab: Tab) {
@@ -2066,7 +2060,7 @@ export default function DashboardPage() {
             </span>
           )}
         </span>
-        {panelRowLabel(tab, label)}
+        {panelRowLabel(label)}
       </button>
     );
   }
@@ -2212,7 +2206,7 @@ export default function DashboardPage() {
         <span className={ROW_ICON}>
           {TAB_ICONS[tab]}
         </span>
-        {panelRowLabel(tab, label)}
+        {panelRowLabel(label)}
         <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" />
       </button>
     );
