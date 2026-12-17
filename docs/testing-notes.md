@@ -2621,6 +2621,7 @@ Un cliente (cuenta sin perfil profesional) puede publicar empleos sin hacerse pr
 ## 2026-12-16 · «Mi negocio» sin subtítulo y solo para administradores también en test
 - [ ] Mi panel (teléfono y computadora): la fila dice solo «Mi negocio», sin texto gris debajo.
 - [ ] Test usa ahora Pro solo para administradores (PRO_ACCESS=admins, igual que producción). Con cliente.manual o profesional.manual: no aparece la fila «Mi negocio» en Mi panel, ni la fila de Pro en Herramientas, ni «Preparar cotización» en una solicitud, ni piezas de Pro en páginas públicas; /dashboard/pro da «página no encontrada» (404).
+- [ ] /herramientas sigue abierta para todos (con o sin sesión): Crear currículum, Crear carta de presentación y, para profesionales, Cotizaciones. Sin la fila «Mi negocio» ni los grupos de Pro; /herramientas?vista=pro muestra la lista normal (no 404). En Mi panel › Herramientas, una cuenta no administradora tampoco ve «Mi negocio».
 - [ ] Con admin.manual (con su código de la aplicación de autenticación): sí aparece «Mi negocio» y Pro funciona completo. Sin el segundo factor en esa sesión, 404.
 - [ ] La revisión visual de la demo Pro (workflow «Pro Visual Review», cuentas demo no administradoras) ya no puede entrar a Pro en test; para correrla hay que poner temporalmente TEST_PRO_ACCESS=all y volver a desplegar. Las pruebas de CI (Pro Local Regression) siguen con PRO_ACCESS=all en su entorno local y no cambian.
 

@@ -52,6 +52,8 @@ test('admin decision: only a verified admin with a TOTP session passes',()=>{
 test('exempt paths: only signed webhooks and the e-mail unsubscribe',()=>{
  for(const p of ['/api/pro/integrations/webhooks/tilopay','/api/pro/integrations/webhooks/esign','/api/pro/marketing-unsubscribe','/api/pro/marketing-unsubscribe/one-click','/baja-pro'])
   assert.equal(isProAdminGateExempt(p),true,p);
- for(const p of ['/dashboard/pro','/dashboard/pro/trabajo/x','/api/pro/access','/api/pro/workspace','/api/pro/integrations','/api/pro/marketing','/pagar','/sitio/x','/herramientas','/dashboard/mi-proyecto/1'])
+ for(const p of ['/dashboard/pro','/dashboard/pro/trabajo/x','/api/pro/access','/api/pro/workspace','/api/pro/integrations','/api/pro/marketing','/pagar','/sitio/x','/dashboard/mi-proyecto/1'])
   {assert.equal(isProAdminGateExempt(p),false,p);assert.equal(isProOnlyPath(p),true,p);}
+ // /herramientas is a public page with free tools (owner 2026-12-16): not Pro-only, it hides its Pro bits itself.
+ assert.equal(isProOnlyPath('/herramientas'),false);
 });

@@ -12,10 +12,13 @@ import { tonoDe } from "@/lib/iconos-tonos";
  * here), on desktop the section keeps an in-page back link and heading. Pro tools open the Pro space; the CV and the
  * letter open their panel sections.
  */
-export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbrirSeccion, alAbrirNegocio, alVolver }: {
+export function HerramientasCatalogo({ grupo, esProfesional, negocio = true, alAbrirGrupo, alAbrirSeccion, alAbrirNegocio, alVolver }: {
   grupo: ToolsGroupId | null;
   // A professional keeps «Cotizaciones» in the panel (its own section, free like production), not in the Pro space.
   esProfesional: boolean;
+  // Pro access for this account (Mi panel's /api/pro/access probe). Off (PRO_ACCESS=admins and not an admin): no «Mi negocio»
+  // row and no Pro group; the free tools (CV, letter, quotes) stay for everyone (owner 2026-12-16).
+  negocio?: boolean;
   alAbrirGrupo: (id: ToolsGroupId) => void;
   alAbrirSeccion: (tab: "cv" | "carta" | "quotes") => void;
   // «Mi negocio»: Mi panel's business groups, in the same panel (owner 2026-12-12).
@@ -24,7 +27,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
 }) {
   const en = useLocale() === "en";
   // A client account never sees a tool that opens the Pro space (owner, 2026-11-27).
-  const groups = toolsCatalogFor(en, esProfesional);
+  const groups = toolsCatalogFor(en, esProfesional).filter((g) => negocio || g.id === "free");
   const open = groups.find((g) => g.id === grupo) ?? null;
   if (open) {
     return (
@@ -70,7 +73,7 @@ export function HerramientasCatalogo({ grupo, esProfesional, alAbrirGrupo, alAbr
         ))}
         {/* «Mi negocio»: one more row of the same list, one line (owner 2026-12-11). It opens Mi panel's business
             groups in the same panel (owner 2026-12-12: no separate Pro space). */}
-        {esProfesional && (
+        {esProfesional && negocio && (
           <li>
             <Link href="/dashboard/profesional?tab=pro_tools" prefetch={false} data-pro-open data-tools-pro-row onClick={(event) => { if (!alAbrirNegocio) return; event.preventDefault(); alAbrirNegocio(); }} className={TOOLS_ROW}>{fila(Store, en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es, "mi-negocio")}</Link>
           </li>

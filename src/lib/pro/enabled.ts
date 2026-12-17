@@ -12,9 +12,10 @@
 // Still closed on purpose: routes tied to a local-only database (appointment reminders) and directory classified listings.
 export const PRO_ENABLED=process.env.PRO_ENABLED==='true'||(process.env.PRO_ENABLED!=='false'&&process.env.NODE_ENV==='development');
 
-/** Path prefixes (without the /en locale prefix) that belong only to Pro. */
+/** Path prefixes (without the /en locale prefix) that belong only to Pro. /herramientas is not one (owner 2026-12-16): its free
+ * tools (CV, letter) are for everyone; the page itself hides the Pro row and groups unless Pro is open to all. */
 export const PRO_ROUTE_PREFIXES=[
- '/dashboard/pro','/admin/pro','/herramientas','/pro-preview','/contratacr-pro','/pagar','/sitio','/baja-pro','/confirmar-pro','/licitacion-proveedor','/orden-proveedor',
+ '/dashboard/pro','/admin/pro','/pro-preview','/contratacr-pro','/pagar','/sitio','/baja-pro','/confirmar-pro','/licitacion-proveedor','/orden-proveedor',
  '/formulario-contacto','/dashboard/cotizaciones','/dashboard/subcontratista','/dashboard/unirse-proyecto','/dashboard/mi-proyecto',
 ] as const;
 export const PRO_API_PREFIXES=['/api/pro'] as const;

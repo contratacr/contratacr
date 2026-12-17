@@ -6,7 +6,7 @@ import { DirectoryShell } from "@/components/directory/directory-shell";
 import { SectionHeaderTitle } from "@/components/mobile/section-header-title";
 import { createClient } from "@/lib/supabase/server";
 import { safeGetUser } from "@/lib/supabase/get-user";
-import { PRO_ENABLED } from "@/lib/pro/enabled";
+import { PRO_ENABLED, PRO_PUBLIC_ENABLED } from "@/lib/pro/enabled";
 import { PRO_OPEN_BUTTON } from "@/lib/pro/tools-catalog";
 import { rowIconTono } from "@/lib/visuals/row-icon";
 import { tonoDe } from "@/lib/iconos-tonos";
@@ -30,16 +30,19 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
   const [{ locale }, { grupo, vista }] = await Promise.all([params, searchParams]);
   const en = locale === "en";
   const prefix = en ? "/en" : "";
-  const grupoValido = isToolsGroupId(grupo) ? grupo : null;
+  // PRO_ACCESS=admins (owner 2026-12-16): the page stays for everyone with its free tools; the Pro row, the ?vista=pro
+  // screen and the Pro groups only show while Pro is open to all. A signed-in admin reaches Pro from Mi panel.
+  const showPro = PRO_PUBLIC_ENABLED;
+  const grupoValido = isToolsGroupId(grupo) && (showPro || grupo === "free") ? grupo : null;
   const user = await safeGetUser(await createClient());
   // The Pro row takes a signed-in person straight into Pro (owner 2026-12-11), not to a list inside «Mi panel».
-  if (user && !grupoValido && vista === "pro") redirect(`${prefix}/dashboard/pro`, RedirectType.replace);
+  if (user && !grupoValido && vista === "pro" && showPro) redirect(`${prefix}/dashboard/pro`, RedirectType.replace);
   if (user) redirect(`${prefix}/dashboard/profesional?tab=tools${grupoValido ? `&grupo=${grupoValido}` : ""}`, RedirectType.replace);
   const title = en ? TOOLS_TITLE.en : TOOLS_TITLE.es;
   const groups = toolsCatalog(en);
   const open = groups.find((g) => g.id === grupoValido) ?? null;
   // «ContrataCR Pro» is ONE row in Herramientas (owner 2026-12-10); its entry button and groups live on their own screen (?vista=pro).
-  const proView = !open && vista === "pro";
+  const proView = showPro && !open && vista === "pro";
   const proTitle = en ? PRO_TOOLS_HEADING.en : PRO_TOOLS_HEADING.es;
   return (
     <DirectoryShell section={open ? { title: open.label } : proView ? { title: proTitle } : undefined}>
@@ -105,13 +108,13 @@ export default async function ToolsPage({ params, searchParams }: { params: Prom
                 </li>
               ))}
               {/* Same list, same spacing as the free tools (owner 2026-12-10: it looked set apart). */}
-              <li>
+              {showPro && <li>
               <Link href="/herramientas?vista=pro" prefetch={false} data-tools-pro-row className={TOOLS_ROW}>
                 <span className={rowIconTono(tonoDe("herramienta", "mi-negocio"))}><Briefcase aria-hidden /></span>
                 <span className="min-w-0 flex-1 break-words">{en ? PRO_ROW_TITLE.en : PRO_ROW_TITLE.es}</span>
                 <ChevronRight className="h-4 w-4 shrink-0 text-[#b6c4d4]" aria-hidden />
               </Link>
-              </li>
+              </li>}
             </ul>
           </div>
         )}
