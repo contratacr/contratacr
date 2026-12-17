@@ -22,7 +22,8 @@ nohup caffeinate -i node scripts/directory/respaldo-r2.mjs --apply >> /Users/con
 ```
 
 `caffeinate -i` evita que la Mac se duerma a mitad de la subida. Opciones: `--concurrency 6` (bajarla si test se pone lento), `--verify-pct 1`. Se puede cortar (Ctrl-C) y relanzar: sigue
-donde quedó. Avance cada 1000 archivos y resumen al final, con la verificación de una muestra aleatoria (GET + sha256).
+donde quedó. Cada petición se corta a los 60 s (180 s si pasa de 8 MB) y se reintenta; si en 10 min no avanza nada, sale
+con código 3 para que el cron lo relance. Avance cada 1000 archivos y resumen al final, con la verificación de una muestra aleatoria (GET + sha256).
 
 ## QA
 

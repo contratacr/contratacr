@@ -56,18 +56,23 @@ function saveManifest(){
 }
 
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Cada intento tiene su propio AbortController (60 s; 180 s para cuerpos de más de 8 MB) que cubre la conexión y la
+// lectura de la respuesta: una petición colgada se corta y se reintenta con espera creciente, nunca bloquea a un trabajador.
 async function call(method,path,body,extra=''){
+ const ms=body&&body.length>8*1024*1024?180_000:60_000;
  for(let i=1;;i++){
   let status=0,error='';
+  const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(new Error(`timeout ${ms/1000} s`)),ms);
   try{
    const res=await fetch(`${BASE}/api/internal/place-photo-put?path=${encodeURIComponent(path)}${extra}`,{method,
-    headers:{authorization:`Bearer ${KEY}`,...(body?{'content-type':'application/octet-stream'}:{})},body,signal:AbortSignal.timeout(120_000)});
+    headers:{authorization:`Bearer ${KEY}`,...(body?{'content-type':'application/octet-stream'}:{})},body,signal:ctl.signal});
    status=res.status;
-   const json=await res.json().catch(()=>({}));
+   const json=await res.json().catch(e=>{if(ctl.signal.aborted)throw e;return {};});
    if(res.ok&&json.ok)return json;
    error=json.error??'';
-   if(status<500&&status!==429)throw Object.assign(new Error(`${method} ${path}: HTTP ${status} ${error}`),{fatal:true});
-  }catch(e){if(e.fatal)throw e;error=String(e?.message??e);}
+   if(status<500&&status!==429&&status!==408)throw Object.assign(new Error(`${method} ${path}: HTTP ${status} ${error}`),{fatal:true});
+  }catch(e){if(e.fatal)throw e;error=String(ctl.signal.aborted?ctl.signal.reason?.message??'timeout':e?.message??e);}
+  finally{clearTimeout(timer);}
   if(i>=6)throw new Error(`${method} ${path}: ${status?`HTTP ${status} `:''}${error} (6 intentos)`);
   await sleep(Math.min(60_000,1000*2**(i-1))+randomInt(500));
  }
@@ -99,8 +104,16 @@ if(!APPLY){console.log('[respaldo-r2] Simulación: nada se subió. Use --apply p
 
 const stats={created:0,exists:0,replaced:0,unchanged:files.length-pending.length,same:0,failed:0,bytes:0};
 const failures=[];
-let done=0,stopping=false;
+let done=0,stopping=false,lastProgress=Date.now();
 const t0=Date.now();
+// Vigilante: si en 10 min no avanza ningún archivo (subida o verificación), guarda el manifiesto, lo anota y sale con
+// código 3 para que el cron lo relance (lo hecho queda en el manifiesto).
+const STALL_MS=10*60_000;
+setInterval(()=>{
+ if(Date.now()-lastProgress<STALL_MS)return;
+ console.log(`[respaldo-r2] SIN AVANCE ${STALL_MS/60000} min (${done}/${pending.length}): guardo el manifiesto y salgo con código 3`);
+ try{saveManifest();}finally{process.exit(3);}
+},30_000).unref();
 function progress(final=false){
  const min=(Date.now()-t0)/60000,rate=done/Math.max(min,1/60);
  const eta=rate>0?(pending.length-done)/rate:0;
@@ -133,7 +146,7 @@ async function worker(){
  while(!stopping&&next<pending.length){
   const f=pending[next++];
   try{await one(f);}catch(e){stats.failed++;failures.push(`${f.key}: ${e.message}`);}
-  done++;
+  done++;lastProgress=Date.now();
   if(done%1000===0)progress();
   if(dirty>=500)saveManifest();
  }
@@ -151,7 +164,7 @@ let ok=0;const bad=[];
 let vi=0;
 await Promise.all(Array.from({length:Math.min(CONCURRENCY,4)},async()=>{
  while(vi<sample.length){
-  const f=sample[vi++],m=manifest.files[f.key];
+  const f=sample[vi++],m=manifest.files[f.key];lastProgress=Date.now();
   try{const got=await call('GET',f.key);if(got.found&&got.bytes===m.size&&got.sha256===m.sha256)ok++;else bad.push(`${f.key}: ${got.found?'sha/tamaño distinto':'no está en R2'}`);}
   catch(e){bad.push(`${f.key}: ${e.message}`);}
  }
