@@ -9,6 +9,7 @@ import { gotoOK, loginAs, waitForInteractivePage } from "./helpers";
 // En CI (servidor local, sin Workers AI ni cuentas manuales) se salta con motivo declarado.
 // La cuenta cliente.manual se lee del archivo privado en el momento (scripts/seed-cuentas-manuales.mjs); nunca se imprime,
 // y en este archivo no hay trazas, videos ni capturas (registrarían lo que se escribe en el formulario de ingreso).
+// Si el ingreso falla, el «error-context» de Playwright copia la página con el campo lleno: borre la carpeta de salida.
 
 const BASE = process.env.PLAYWRIGHT_BASE_URL || "";
 const LIVE = /^https:\/\/test\.contratacr\.com\/?$/.test(BASE);
@@ -26,8 +27,10 @@ function cuentaCliente(): { email: string; password: string } | null {
   if (!existsSync(CUENTAS)) return null;
   const texto = readFileSync(CUENTAS, "utf8");
   const bloque = texto.split(/\n## /).find((parte) => /cliente\.manual@/i.test(parte));
-  const email = bloque?.match(/Correo:\s*(\S+@\S+)/)?.[1];
-  const password = bloque?.match(/Contrase(?:ñ|n)a:\s*(\S+)/)?.[1];
+  // Los valores pueden venir entre comillas invertidas (`…`) en el archivo.
+  const limpio = (v?: string) => v?.replace(/^`+|`+$/g, "");
+  const email = limpio(bloque?.match(/Correo:\s*(\S+@\S+)/)?.[1]);
+  const password = limpio(bloque?.match(/Contrase(?:ñ|n)a:\s*(\S+)/)?.[1]);
   return email && password ? { email, password } : null;
 }
 

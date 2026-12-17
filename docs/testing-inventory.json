@@ -93867,27 +93867,27 @@
       "file": "tests/e2e/asistente-unico.spec.ts",
       "cases": [
         {
-          "line": 21,
+          "line": 22,
           "title": "!LIVE"
         },
         {
-          "line": 22,
+          "line": 23,
           "title": "info.project.name !== \"chromium-mobile\""
         },
         {
-          "line": 49,
+          "line": 52,
           "title": "\"visitante: busca un electricista en Heredia, ve resultados y «Ver todos» abre la búsqueda con los filtros puestos\""
         },
         {
-          "line": 73,
+          "line": 76,
           "title": "\"visitante: dos turnos («Busco un electricista» y luego «en Heredia») siguen la misma búsqueda\""
         },
         {
-          "line": 86,
+          "line": 89,
           "title": "!cuenta"
         },
         {
-          "line": 90,
+          "line": 93,
           "title": "\"tarjeta «Confirmar» real (crear_solicitud): todos los datos y los tres botones; «Cancelar» no guarda nada\""
         }
       ]
