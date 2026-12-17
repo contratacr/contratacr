@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1565,
-    "controls": 7075,
+    "files": 1566,
+    "controls": 7071,
     "pages": 161,
     "handlers": 476,
-    "components": 852,
+    "components": 853,
     "hooks": 29,
     "specs": 695
   },
@@ -4123,23 +4123,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 228,
-          "tag": "button",
-          "label": "{tc(\"back\")}",
-          "handler": "{cerrarPaso}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 238,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => (id === \"empresa\" ? selectRole(\"client\", true) : selectRole(\"professional\"))}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 255,
+          "line": 210,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => selectRole(\"client\")}",
@@ -4147,10 +4131,10 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 274,
+          "line": 228,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => (directoryOn ? abrirPaso() : selectRole(\"professional\"))}",
+          "handler": "{() => selectRole(\"professional\")}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
@@ -5215,8 +5199,7 @@
       "group": "Autenticación y registro",
       "route": "/[locale]/registro/empresa",
       "exports": [
-        "generateMetadata",
-        "BusinessSignupPage"
+        "BusinessSignupRedirect"
       ],
       "methods": [],
       "controls": [],
@@ -5272,39 +5255,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 56,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{cerrarPaso}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 66,
+          "line": 83,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{href}",
+          "destination": "{proHref}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 131,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{abrirPaso}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 133,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{`/registro/profesional${redirectSuffix}`}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 136,
+          "line": 85,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5312,7 +5271,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 107,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5346,7 +5305,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 173,
+          "line": 175,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => ref.current?.click()}",
@@ -5354,7 +5313,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 176,
+          "line": 178,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onRemove}",
@@ -5362,7 +5321,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 181,
+          "line": 183,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => ref.current?.click()}",
@@ -5370,7 +5329,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 272,
+          "line": 274,
           "tag": "input",
           "label": "{t(\"pickerSearch\")}",
           "handler": "{(e) => { setQuery(e.target.value); setActiveGroupId(null); }}",
@@ -5378,7 +5337,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 284,
+          "line": 286,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => select(cat.id)}",
@@ -5386,7 +5345,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 345,
+          "line": 347,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClick}",
@@ -5394,7 +5353,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 376,
+          "line": 378,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => onChange(!checked)}",
@@ -5402,7 +5361,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 394,
+          "line": 396,
           "tag": "Input",
           "label": "{t(\"manualNameHint\")}",
           "handler": "{(e) => onFullName(limitText(e.target.value, NAME_MAX_LENGTH))}",
@@ -5410,7 +5369,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1082,
+          "line": 1101,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{if(step>0)setStep(step-1);else backToQuoteLead();}}",
@@ -5418,15 +5377,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1117,
-          "tag": "Input",
+          "line": 1137,
+          "tag": "BusinessNameSearch",
           "label": "{t(\"businessPlaceholder\")}",
-          "handler": "{(e) => {\n          const next = limitText(e.target.value, NAME_MAX_LENGTH);\n          setBusinessName(next);\n          if (!next.trim()) setPublicBusinessNameOnly(false);\n        }}",
+          "handler": "{(next) => {\n          setBusinessName(next);\n          if (!next.trim()) setPublicBusinessNameOnly(false);\n        }}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1129,
+          "line": 1154,
           "tag": "FilaInterruptor",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setPublicBusinessNameOnly}",
@@ -5434,7 +5393,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1156,
+          "line": 1181,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{if(step>0)setStep(step-1);else backToQuoteLead();}}",
@@ -5442,7 +5401,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1174,
+          "line": 1199,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5450,7 +5409,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1205,
+          "line": 1230,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{form1.handleSubmit(onStep1, scrollToFirstError)}",
@@ -5458,7 +5417,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1230,
+          "line": 1255,
           "tag": "NoCrIdToggle",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setNoCrId}",
@@ -5466,7 +5425,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1269,
+          "line": 1294,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5474,7 +5433,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1311,
+          "line": 1336,
           "tag": "NoCrIdToggle",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setNoCrId}",
@@ -5482,7 +5441,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1317,
+          "line": 1342,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onCurrentUserIdentityContinue}",
@@ -5490,7 +5449,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1331,
+          "line": 1356,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{form2.handleSubmit(onStep2, scrollToFirstError)}",
@@ -5498,7 +5457,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1347,
+          "line": 1372,
           "tag": "ServicePickerTrigger",
           "label": "{t(\"searchProfession\")}",
           "handler": "{() => setPrimaryServicePickerOpen(true)}",
@@ -5506,7 +5465,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1378,
+          "line": 1403,
           "tag": "button",
           "label": "{t(\"remove\")}",
           "handler": "{() => setExtraCategories((prev) => prev.filter((x) => x !== c))}",
@@ -5514,7 +5473,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1387,
+          "line": 1412,
           "tag": "ServicePickerTrigger",
           "label": "{t(\"searchAnotherProfession\")}",
           "handler": "{() => setExtraServicePickerOpen(true)}",
@@ -5522,7 +5481,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1411,
+          "line": 1436,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n                        setShowExtraProf(true);\n                        setExtraServicePickerOpen(true);\n                      }}",
@@ -5530,7 +5489,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1438,
+          "line": 1463,
           "tag": "PriceInput",
           "label": "{t(\"ratePlaceholder\")}",
           "handler": "{(v) => form3.setValue(\"hourlyRate\", v)}",
@@ -5538,7 +5497,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1445,
+          "line": 1470,
           "tag": "SelectMenu",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(value) => { setUnidadTocada(true); form3.setValue(\"rateUnit\", value as Exclude<PricingType, \"a_convenir\">); }}",
@@ -5546,7 +5505,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1461,
+          "line": 1486,
           "tag": "AttentionModalities",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(n) => { setWorkplaces(n); setLocationError(null); }}",
@@ -5554,7 +5513,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1476,
+          "line": 1501,
           "tag": "PhoneInput",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(digits) => { setWhatsappValue(digits); form2.setValue(\"whatsapp\", digits, { shouldValidate: true }); }}",
@@ -5562,7 +5521,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1496,
+          "line": 1521,
           "tag": "FilaInterruptor",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{setAceptaLlamadas}",
@@ -5570,7 +5529,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1509,
+          "line": 1534,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n                      if (!currentUser) { form1.setValue(\"password\", \"\"); form1.setValue(\"confirmPassword\", \"\"); }\n                      setStep(0);\n                    }}",
@@ -5578,7 +5537,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1522,
+          "line": 1547,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5586,7 +5545,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1531,
+          "line": 1556,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{form3.handleSubmit(onStep3, scrollToFirstError)}",
@@ -5594,7 +5553,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1538,
+          "line": 1563,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setStep(1)}",
@@ -5602,7 +5561,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1542,
+          "line": 1567,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -5610,7 +5569,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1561,
+          "line": 1586,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -22140,6 +22099,54 @@
       "priority": "P0"
     },
     {
+      "file": "src/components/auth/business-name-search.tsx",
+      "kind": "Componente",
+      "group": "Autenticación y registro",
+      "route": null,
+      "exports": [],
+      "methods": [],
+      "controls": [
+        {
+          "line": 94,
+          "tag": "Input",
+          "label": "{placeholder}",
+          "handler": "{(e) => { if (picked) onPick(null); onChange(limitText(e.target.value, NAME_MAX_LENGTH)); }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 122,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => onPick(null)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 135,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => elegir(p)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/auth-screens.spec.ts",
+        "tests/e2e/auth-support.spec.ts",
+        "tests/e2e/native-social-access.spec.ts",
+        "tests/e2e/apple-existing-account.spec.ts",
+        "tests/e2e/multiple-sign-in-methods.spec.ts",
+        "tests/e2e/last-used-sign-in.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
       "file": "src/components/auth/cabecera-de-entrada.tsx",
       "kind": "Componente",
       "group": "Autenticación y registro",
@@ -29237,10 +29244,8 @@
       ],
       "testIds": [],
       "relatedSpecs": [],
-      "directReferences": [
-        "tests/e2e/business-signup-scroll.spec.ts"
-      ],
-      "evidence": "Referencia estática detectada; verificar assertions",
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -39954,15 +39959,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 20,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>setProStep(false)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 24,
+          "line": 21,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>onChoose?.(role)}",
@@ -39970,15 +39967,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 38,
-          "tag": "button",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{()=>{if(role===\"professional\"&&businessOption&&onChoose)setProStep(true);else onChoose?.(role);}}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 45,
+          "line": 27,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onLogin}",
@@ -88055,11 +88044,11 @@
       "methods": [],
       "controls": [
         {
-          "line": 24,
+          "line": 25,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "\"/registro?paso=profesional\"",
+          "destination": "{kind==='business'?'/registro/profesional?negocio=1':'/registro/profesional'}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
@@ -93734,19 +93723,19 @@
           "title": "\"registration chooser offers the two roles and leads to their forms\""
         },
         {
-          "line": 42,
+          "line": 35,
           "title": "\"recovery page without a valid link explains that the link expired\""
         },
         {
-          "line": 51,
+          "line": 44,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 63,
+          "line": 56,
           "title": "\"an existing account never sees the onboarding role cards again\""
         },
         {
-          "line": 75,
+          "line": 68,
           "title": "\"profile completion validates and saves name, phone and identification\""
         }
       ]
@@ -93956,19 +93945,6 @@
         {
           "line": 102,
           "title": "`marketplace retains homonyms and shows each scope in ${locale}`"
-        }
-      ]
-    },
-    {
-      "file": "tests/e2e/business-signup-scroll.spec.ts",
-      "cases": [
-        {
-          "line": 8,
-          "title": "\"add-my-business root does not use a dynamic viewport height\""
-        },
-        {
-          "line": 12,
-          "title": "\"add-my-business page scrolls natively and the document length does not follow the browser toolbar\""
         }
       ]
     },
@@ -97272,63 +97248,63 @@
       "file": "tests/e2e/pro-child-screen-headers.spec.ts",
       "cases": [
         {
-          "line": 54,
+          "line": 53,
           "title": "'opened directly: own title, arrow to the parent address'"
         },
         {
-          "line": 65,
+          "line": 64,
           "title": "'from the parent: the arrow goes back to it'"
         },
         {
-          "line": 93,
+          "line": 92,
           "title": "'X returns to the screen before the gated one, no loop'"
         },
         {
-          "line": 105,
+          "line": 104,
           "title": "'opened from outside: X goes home'"
         },
         {
-          "line": 112,
+          "line": 111,
           "title": "'Crear cuenta and Recuperar contraseña are steps: ← goes back to sign-in, X there still leaves'"
         },
         {
-          "line": 140,
+          "line": 139,
           "title": "'a public page whose action asks to sign in: X returns to that same page'"
         },
         {
-          "line": 142,
+          "line": 141,
           "title": "!brand"
         },
         {
-          "line": 155,
+          "line": 154,
           "title": "'signing in lands on the target and Back does not return to sign-in'"
         },
         {
-          "line": 170,
+          "line": 169,
           "title": "'opened directly from the menu: site bar; with a screen behind, «← Iniciar sesión»'"
         },
         {
-          "line": 195,
+          "line": 194,
           "title": "'Soporte: signed out → home; signed in → the panel support section; no «Volver al panel» on phones'"
         },
         {
-          "line": 209,
+          "line": 208,
           "title": "'Mis empleos / Mis promociones (professional): bar title, no in-page arrow or title'"
         },
         {
-          "line": 224,
+          "line": 223,
           "title": "'own profile preview: «← Vista previa», back to the panel; the button only on desktop'"
         },
         {
-          "line": 236,
+          "line": 235,
           "title": "'closed job: «← Empleo» bar, no «Volver» link in the page'"
         },
         {
-          "line": 238,
+          "line": 237,
           "title": "!closed"
         },
         {
-          "line": 248,
+          "line": 247,
           "title": "'signed-out sign-up forms are steps: «← Cuenta de cliente» / «← Cuenta profesional» back to the choice'"
         }
       ]
@@ -98023,8 +97999,8 @@
       "file": "tests/e2e/pro-dir-business-signup.spec.ts",
       "cases": [
         {
-          "line": 15,
-          "title": "'sign-up: Profesional asks independiente or empresa; empresa finds and claims, or requests a new place'"
+          "line": 14,
+          "title": "'sign-up: «Ofrezco servicios» finds a directory business by name and links its claim page'"
         }
       ]
     },
@@ -98315,12 +98291,12 @@
       "file": "tests/e2e/pro-dir-offer-services-step.spec.ts",
       "cases": [
         {
-          "line": 101,
-          "title": "'«Ofrezco servicios» on /registro: the kind question is a history step; «Profesional» signs up and publishes'"
+          "line": 98,
+          "title": "'«Ofrezco servicios» on /registro goes straight to the professional form, which signs up and publishes'"
         },
         {
-          "line": 162,
-          "title": "'«Ofrezco servicios» in /onboarding (Google/Apple account): same history step; «Profesional» keeps the intent and publishes'"
+          "line": 153,
+          "title": "'«Ofrezco servicios» in /onboarding (Google/Apple account): straight to the form, keeps the intent and publishes'"
         }
       ]
     },
@@ -98481,12 +98457,12 @@
       "file": "tests/e2e/pro-dir-role-card-touch.spec.ts",
       "cases": [
         {
-          "line": 8,
+          "line": 7,
           "title": "!info.project.name.includes('mobile')"
         },
         {
-          "line": 15,
-          "title": "'kind step on touch: no card looks hovered or raised, focus is on the heading'"
+          "line": 14,
+          "title": "'choice on touch: no card looks hovered or raised, and the cards use the person’s words'"
         }
       ]
     },
@@ -103615,6 +103591,27 @@
         {
           "line": 128,
           "title": "!canRunSeededRegression()"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/registro-negocio-busqueda.spec.ts",
+      "cases": [
+        {
+          "line": 32,
+          "title": "!on"
+        },
+        {
+          "line": 36,
+          "title": "'business-name search: 3+ characters, up to 5 places with name, address and photo; picking one links the claim'"
+        },
+        {
+          "line": 78,
+          "title": "'business-name search: no match keeps the typed name and nothing to claim'"
+        },
+        {
+          "line": 89,
+          "title": "'old /registro/empresa links land on «Ofrezco servicios» with the business-name field focused'"
         }
       ]
     },
