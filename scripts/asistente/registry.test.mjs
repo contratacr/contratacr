@@ -56,6 +56,9 @@ test('routing: rules pick the group; search uses the fast model, actions the act
  assert.equal(classifyIntent('quiero publicar una solicitud para pintar mi casa',{user:visitor}),'crear');
  assert.equal(classifyIntent('hágame una cotización para pintar 3 cuartos a Juan',{user:admin}),'negocio');
  assert.notEqual(classifyIntent('hágame una cotización para pintar 3 cuartos a Juan',{user:pro}),'negocio');
+ assert.equal(classifyIntent('¿quién arregla aires para un cliente en Liberia?',{user:admin}),'buscar','explicit search wins for admins');
+ assert.equal(classifyIntent('quiero pedir cotizaciones para techar un rancho',{user:admin}),'crear','asking quotes for oneself = client');
+ assert.equal(classifyIntent('mándele un mensaje a Luis que ya voy',{user:admin}),'negocio');
  assert.equal(chooseModel('buscar').deterministicFirst,true);
  assert.equal(chooseModel('negocio',{ASISTENTE_MODELO_ACCION:'@cf/mistralai/mistral-small-3.1-24b-instruct'}).model,'@cf/mistralai/mistral-small-3.1-24b-instruct');
  assert.equal(chooseModel('negocio',{ASISTENTE_MODELO_ACCION:'gpt-4; drop'}).model.startsWith('@cf/'),true);
@@ -76,6 +79,8 @@ test('dates said with words are computed on the server, not by the model',async(
  assert.equal(fechaDelTexto('pasado mañana','2026-12-16'),'2026-12-18');
  assert.equal(fechaDelTexto('voy en la mañana','2026-12-16'),null,'«en la mañana» is the morning');
  assert.equal(fechaDelTexto('el 20 de diciembre, viernes','2026-12-16'),null,'numeric date: keep the model value');
+ assert.equal(fechaDelTexto('cita el jueves con Carlos y cobrarle a Jorge el viernes','2026-12-16'),null,'two dates: keep the model values');
+ assert.equal(fechaDelTexto('hoy domingo','2026-12-20'),'2026-12-20');
  const out=await routeAndExtract('cita el lunes 9 am con Roberto',{user:admin,today},async()=>({tool_calls:[{name:'redactar_whatsapp',arguments:{cliente:'Roberto',mensaje:'Nos vemos el lunes.'}}]}));
  assert.equal(out.ok,true);
 });

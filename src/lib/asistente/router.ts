@@ -26,11 +26,17 @@ export function chooseModel(group:ToolGroup,env:{ASISTENTE_MODELO_BUSCAR?:string
 }
 
 const fold=(t:string)=>t.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
-const NEGOCIO=/\b(cotizaci|cotice|cotizar|factur|cobr|cita\b|agend|visita|cliente|whats|wasap|escribale|avisele|redacte(me)? un mensaje|bitacora|proyecto de|terminamos|instalamos|chorrea|recuerdeme)/;
+const NEGOCIO=/\b(mandele|enviele|digale|mensaje a|(trabajo|proyecto|obra) de [a-z]+ (ya )?(esta|quedo) (terminad|list)|cotizaci|cotice|coticele|cotice|cotizar|factur|cobr|cita\b|agend|visita|cliente|whats|wasap|escribale|avisele|redacte(me)? un mensaje|bitacora|proyecto de|terminamos|instalamos|chorrea|recuerdeme)/;
 const CREAR=/\b(quiero pedir|pedir (un|una|cotizaci)|precio de mis|mis servicios|publicar?|publique|publico|solicitud|propuestas|coticen|cotizaciones|presupuesto|registrar(me)?|crear (una )?cuenta|mi perfil|perfil|agrego|agregar (el )?servicio|horario de atencion|verific|curriculum|\bcv\b|hoja de vida|carta de presentacion|resena|calificar|oferta de (empleo|trabajo)|vacante)/;
 /** Grupo por reglas. negocio solo si la cuenta pasa la puerta de Pro; si no, esas frases caen en crear/buscar. */
+/** Quien pide cotizaciones para sí («que me coticen», «pedir cotizaciones», «publicar») es cliente aunque sea admin. */
+const CLIENTE_PIDE=/\b(me coticen|me cotice[ns]? |pedir cotizaci|pedir presupuesto|publicar?l?o?\b|publique|solicitud|propuestas)/;
+/** Pedidos de búsqueda explícitos («busco quien…», «¿quién arregla…?») ganan aunque mencionen «cliente» o «visita». */
+const BUSCAR=/^\W*(busco|buscamos|ocupo (un|una|alguien)|quien(es)? (arregla|repara|hace|instala|da|vende|limpia)|donde (hay|venden|arreglan|queda)|hay (algun|alguien|quien))/;
 export function classifyIntent(text:string,ctx:Pick<ToolContext,'user'>):ToolGroup{
  const t=fold(text);
+ if(BUSCAR.test(t)&&!CREAR.test(t))return 'buscar';
+ if(CLIENTE_PIDE.test(t))return 'crear';
  if(ctx.user?.isAdminPro&&NEGOCIO.test(t))return 'negocio';
  if(CREAR.test(t))return 'crear';
  return 'buscar';
@@ -47,10 +53,13 @@ const MESES=/\b\d{1,2}\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto
  *  (en la evaluación GLM equivocó 2 de 3 días de la semana). null si no hay o si dijo una fecha con número. */
 export function fechaDelTexto(text:string,today:string):string|null{
  const t=fold(text);if(MESES.test(t))return null;
+ // Con dos o más fechas en la frase («el jueves… y el viernes») no se adivina cuál va con cada llamada.
+ const dichas=(t.match(/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo|hoy|pasado manana)\b/g)??[]).length+(/(?<!\b(?:la|en la|por la|de la|esta|cada|pasado)\s)\bmanana\b/.test(t)?1:0);
+ if(dichas>1&&!/\bhoy\s+(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.test(t))return null;
  if(/\bpasado manana\b/.test(t))return addDays(today,2);
  const w=/\b(lunes|martes|miercoles|jueves|viernes|sabado|domingo)\b/.exec(t);
  if(w){const target=['domingo','lunes','martes','miercoles','jueves','viernes','sabado'].indexOf(w[1]!),current=new Date(today+'T00:00:00Z').getUTCDay();let diff=(target-current+7)%7;if(diff===0&&!/\bhoy\b/.test(t))diff=7;return addDays(today,diff);}
- if(/(?<!\b(?:la|en la|por la|de la|esta|cada)\s)\bmanana\b/.test(t))return addDays(today,1);
+ if(/(?<!\b(?:la|en la|por la|de la|esta|cada|pasado)\s)\bmanana\b/.test(t))return addDays(today,1);
  if(/\bhoy\b/.test(t))return today;
  return null;
 }
@@ -83,7 +92,7 @@ export async function routeAndExtract(text:string,ctx:Pick<ToolContext,'user'|'t
  const choice=chooseModel(group,opts.env);
  const offered=opts.tools??toolsFor(ctx,[group]);
  if(!offered.length)return {ok:false,group,model:choice.model,reason:'no_tools',durationMs:0};
- const first=await once(choice.model,choice.extra,text,group,ctx,offered,run,opts.timeoutMs??(choice.fallback?15000:30000));
+ const first=await once(choice.model,choice.extra,text,group,ctx,offered,run,opts.timeoutMs??(choice.fallback?10000:30000));
  if(first.ok||!choice.fallback)return first;
  const second=await once(choice.fallback,EXTRA_POR_MODELO[choice.fallback]??{},text,group,ctx,offered,run,opts.timeoutMs??30000);
  return second.ok?{...second,durationMs:second.durationMs+first.durationMs}:first;

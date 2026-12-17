@@ -61,8 +61,8 @@ scripts/asistente/registry.test.mjs   (node --test, sin red)
 
 1. `classifyIntent()` decide por reglas, sin modelo (0 neuronas). `negocio` solo se elige si la cuenta pasa la puerta de Pro.
 2. `buscar`: primero el camino determinístico que ya existe en `/api/ai-assistant` (catálogo y zonas). Si no entiende, el modelo rápido.
-3. `crear` y `negocio`: el modelo con mejor puntaje en la evaluación, Gemma 4 26B. Si tarda más de 15 s o falla, se reintenta una vez con GLM.
-4. Las fechas dichas con palabras («mañana», «el jueves») se calculan en el servidor (`fechaDelTexto`) y reemplazan la que propuso el modelo.
+3. `crear` y `negocio`: el modelo con mejor puntaje en la evaluación, Gemma 4 26B. Si tarda más de 10 s o falla, se reintenta una vez con GLM.
+4. Las fechas dichas con palabras («mañana», «el jueves») se calculan en el servidor (`fechaDelTexto`) y reemplazan el campo `fecha` que propuso el modelo. Solo pasa cuando la frase trae una sola fecha; con dos o más se deja lo del modelo. Esto vale para `crear_cita`, `crear_tarea` y `crear_solicitud`.
 5. Al modelo solo se le ofrecen las herramientas del grupo: el prompt es más corto y cuesta menos.
 6. Variables: `ASISTENTE_MODELO_BUSCAR` y `ASISTENTE_MODELO_ACCION`.
 
@@ -75,10 +75,20 @@ Corrida del 2026-12-16. Fueron 60 frases en español de Costa Rica: 25 de búsqu
 | GLM-4.7-Flash | 54/60 | 25/25 | 17/20 | 12/15 (equivoca días de la semana) | 60/60 | ~10 | 0,7 s |
 | Gemma 4 26B | 56/60 | 23/25 (2 timeouts de 30 s) | 18/20 | 15/15 | 60/60 | ~12 | 1,0 s |
 | Mistral Small 3.1 | 54/60 | 24/25 | 17/20 | 13/15 (6 sin llamada) | 60/60 | ~53 | 1,2 s |
-| **Enrutado (GLM busca, Gemma crea y Mi negocio, fechas del servidor)** | **58/60** | 25/25 | 18/20 | 15/15 | 60/60 | ~12 | 0,9 s |
+| GLM-4.7-Flash + fechas del servidor | 57/60 | 25/25 | 17/20 | 15/15 | 60/60 | ~10 | 0,6 s (p90 4,6 s) |
+| **Enrutado (GLM busca, Gemma crea y Mi negocio, fechas del servidor)** | **58/60** | 25/25 | 18/20 | 15/15 | 60/60 | ~12 | 0,9 s (p90 1,5 s) |
 | Camino actual sin modelo (`/api/ai-assistant` en test, solo búsqueda) | — | 21/25 | — | — | — | 0 | 1,2 s |
 
-El reglamento de grupos (`classifyIntent`) acertó 60/60 después de los ajustes.
+Límites de estas cifras:
+- Son resultados dentro de la muestra: las frases se ajustaron mirando estos mismos resultados.
+- La evaluación ofreció también las herramientas planeadas; en producción solo se ofrecen las activas.
+- La revisión de «usted» solo cubre los textos largos que escribe el modelo (borradores de WhatsApp y preguntas).
+
+Gemma sin la corrección de fechas ya hacía 15/15 en Mi negocio; GLM llega a 15/15 solo con la corrección. La diferencia total es de 1 frase, así que `ASISTENTE_MODELO_ACCION=@cf/zai-org/glm-4.7-flash` (todo con GLM) es una alternativa válida y más barata.
+
+Reglamento de grupos (`classifyIntent`):
+- 60/60 en las frases de la evaluación, también con una cuenta de administrador.
+- En 16 frases nuevas acertó 12/16 al principio. Fallaba en búsquedas de un admin que decían «cliente» o «visita», en «mándele un mensaje» y en «ya está terminado». Después de ajustarlo, 16/16.
 
 Fallos del camino actual sin modelo:
 - «aires en Liberia» → *Papelerías y librerías* (confunde Liberia con «librería»).
@@ -98,9 +108,17 @@ Las 2 frases que fallan son ambiguas:
 - Lo gratis (10.000 neuronas por día, compartidas con el CV y Pro) alcanza para unos 800 a 1.000 mensajes con modelo por día.
 - En el plan pagado: US$0,011 por cada 1.000 neuronas, o sea unos US$0,13 por cada 1.000 mensajes. Ese precio hay que confirmarlo en la página de precios de Cloudflare.
 - Mistral costaría unas 5 veces más sin ser mejor.
-- La evaluación gastó unas 6.000 neuronas.
+- La evaluación gastó unas 6.600 neuronas de la asignación gratis del día, que se comparte con producción.
 
 ## 4. Pendiente
+
+- Arreglar la búsqueda sin modelo de `/api/ai-assistant`:
+  - «Liberia» se repara a «librería».
+  - «San Carlos» no se reconoce como zona.
+  - «Pérez Zeledón» se pierde en veterinarias.
+  - «supermercados en Nicoya» muestra Cartago.
+- Si el camino sin modelo no reconoce la zona o el servicio, pasar a GLM en vez de adivinar (necesita el OK de privacidad, vea abajo).
+- Herramienta `ayuda_producto` para preguntas como «cómo cambio el precio de mis servicios» (hoy salen sin llamada).
 
 - Ruta `/api/asistente` (proponer / confirmar) que use `routeAndExtract` + `proposeCall` + `applyConfirmed`, y que el concierge y `/asistente` la llamen.
 - Arreglar el 404 de `/asistente` en la web (aceptar `platform:"web"` cuando `DIR_ENABLED`).
