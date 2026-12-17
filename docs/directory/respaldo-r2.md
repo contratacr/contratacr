@@ -6,8 +6,8 @@ bucket R2 `contratacr-place-photos`, que se mantiene al día mientras sigue la r
 - Qué se respalda: `collector/{img,data,review}` y `collector-web/{img,data,review}` de `/Users/contratacr/contratacr-archivo`.
 - Dónde: `<host supabase>/respaldo/originales/<collector|collector-web>/<img|data|review>/<ruta relativa>`.
 - Cómo: `scripts/directory/respaldo-r2.mjs` sube por `/api/internal/place-photo-put` de test (llave de servicio, binding
-  `PLACE_PHOTOS`). Solo nombres seguros, sin `..`, extensiones jpg, jpeg, png, webp, avif, gif, json, html, txt, gz y
-  máximo 8 MB (los 21 PDF de menús web quedan fuera por la lista de extensiones).
+  `PLACE_PHOTOS`). Solo nombres seguros, sin `..`, extensiones jpg, jpeg, png, webp, avif, gif, json, html, txt, gz, pdf y
+  máximo 25 MB solo bajo `respaldo/` (las fotos y el archivo del directorio siguen en 8 MB).
 - Privado: el bucket no tiene URL r2.dev ni dominio propio; la ruta pública `/api/fotos-lugar` rechaza `respaldo/` y
   `dir-archive/`. Leer el respaldo solo se puede con la llave de servicio (GET de la ruta interna, devuelve tamaño + sha256).
 - Manifiesto local: `/Users/contratacr/contratacr-archivo/respaldo-r2-manifest.json` (ruta → tamaño, mtime, sha256).

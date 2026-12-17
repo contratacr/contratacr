@@ -11,15 +11,15 @@ export const dynamic = "force-dynamic";
 // exportes del recorte de test, comprimidos, en partes de máximo 8 MB); nunca borra ni sobrescribe. El bucket no es público.
 // 2026-12-16 (dueño): respaldo privado de TODOS los originales recolectados (scripts/directory/respaldo-r2.mjs,
 // docs/directory/respaldo-r2.md) bajo respaldo/originales/<collector|collector-web>/<img|data|review>/<ruta relativa>.
-// Solo caracteres seguros, sin «..», extensiones de la lista, máximo 8 MB. Ninguna ruta pública sirve respaldo/: la de
+// Solo caracteres seguros, sin «..», extensiones de la lista (pdf desde el 2026-12-16), máximo 25 MB. Ninguna ruta pública sirve respaldo/: la de
 // fotos (/api/fotos-lugar) lo bloquea explícitamente y el bucket no tiene r2.dev ni dominio propio. Solo aquí, con la
 // llave de servicio, se lee (verificación). A diferencia de las fotos, ?replace=1 sobrescribe (un archivo de decisiones
 // o de datos cambia y el respaldo debe seguirlo).
 const BACKUP_PATH_RE =
-  /^(?!.*\.\.)respaldo\/originales\/(collector|collector-web)\/(img|data|review)(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,150}){1,6}\.(jpg|jpeg|png|webp|avif|gif|json|html|txt|gz)$/i;
+  /^(?!.*\.\.)respaldo\/originales\/(collector|collector-web)\/(img|data|review)(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,150}){1,6}\.(jpg|jpeg|png|webp|avif|gif|json|html|txt|gz|pdf)$/i;
 const BACKUP_TYPES: Record<string, string> = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp", avif: "image/avif", gif: "image/gif",
-  json: "application/json", html: "text/plain; charset=utf-8", txt: "text/plain; charset=utf-8", gz: "application/gzip",
+  json: "application/json", html: "text/plain; charset=utf-8", txt: "text/plain; charset=utf-8", gz: "application/gzip", pdf: "application/pdf",
 };
 const PATH_RE = /^(dir-places\/[0-9a-f-]{36}\/[0-9a-z_-]+\.(webp|jpg)|dir-archive(\/[0-9a-z_-][0-9a-z_.-]*){1,4}\.jsonl\.gz)$/i;
 
@@ -51,8 +51,11 @@ export async function PUT(request: Request) {
   if (!s) return NextResponse.json({ ok: false, error: "no_r2_binding" }, { status: 503 });
   const path = pathOf(request);
   if (!path) return NextResponse.json({ ok: false, error: "bad_path" }, { status: 400 });
+  // respaldo/ admite hasta 25 MB (un PDF de menú pasa de 8 MB; el Worker acepta cuerpos de hasta 100 MB); lo demás, 8 MB.
+  const max = (BACKUP_PATH_RE.test(path) ? 25 : 8) * 1024 * 1024;
+  if (Number(request.headers.get("content-length") ?? 0) > max) return NextResponse.json({ ok: false, error: "bad_size" }, { status: 413 });
   const bytes = new Uint8Array(await request.arrayBuffer());
-  if (!bytes.length || bytes.length > 8 * 1024 * 1024) return NextResponse.json({ ok: false, error: "bad_size" }, { status: 400 });
+  if (!bytes.length || bytes.length > max) return NextResponse.json({ ok: false, error: "bad_size" }, { status: 400 });
   const backup = BACKUP_PATH_RE.test(path);
   const contentType = backup
     ? BACKUP_TYPES[path.slice(path.lastIndexOf(".") + 1).toLowerCase()]

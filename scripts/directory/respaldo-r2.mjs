@@ -28,9 +28,9 @@ const KEY=process.env.SUPABASE_SERVICE_ROLE_KEY;
 if(APPLY&&!KEY)throw new Error('Falta SUPABASE_SERVICE_ROLE_KEY en el entorno');
 
 const SOURCES=['collector','collector-web'],KINDS=['img','data','review'];
-const MAX_BYTES=8*1024*1024;
+const MAX_BYTES=25*1024*1024;
 // Igual que BACKUP_PATH_RE de src/app/api/internal/place-photo-put/route.ts.
-const PATH_RE=/^(?!.*\.\.)respaldo\/originales\/(collector|collector-web)\/(img|data|review)(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,150}){1,6}\.(jpg|jpeg|png|webp|avif|gif|json|html|txt|gz)$/i;
+const PATH_RE=/^(?!.*\.\.)respaldo\/originales\/(collector|collector-web)\/(img|data|review)(\/[A-Za-z0-9_][A-Za-z0-9_.-]{0,150}){1,6}\.(jpg|jpeg|png|webp|avif|gif|json|html|txt|gz|pdf)$/i;
 
 function walk(dir,out=[]){
  if(!existsSync(dir))return out;
@@ -92,7 +92,7 @@ const pendingBytes=pending.reduce((a,f)=>a+f.size,0);
 const gb=b=>(b/1024**3).toFixed(2)+' GB';
 console.log(`[respaldo-r2] ${APPLY?'SUBIDA':'SIMULACIÓN'} ${new Date().toISOString()} vía ${BASE}, concurrencia ${CONCURRENCY}`);
 console.log(`[respaldo-r2] ${files.length} archivos (${gb(files.reduce((a,f)=>a+f.size,0))}); pendientes ${pending.length} (${gb(pendingBytes)}); `+
- `omitidos: ${skipped.type.length} por tipo/nombre, ${skipped.size.length} por tamaño (0 o > 8 MB)`);
+ `omitidos: ${skipped.type.length} por tipo/nombre, ${skipped.size.length} por tamaño (0 o > 25 MB)`);
 for(const k of [...skipped.type,...skipped.size].slice(0,20))console.log(`  omitido: ${k}`);
 
 if(!APPLY){console.log('[respaldo-r2] Simulación: nada se subió. Use --apply para subir.');process.exit(0);}
