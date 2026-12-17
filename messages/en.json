@@ -4425,5 +4425,12 @@
   },
   "aiAssistantApi": {
     "openDirectory": "Open the directory"
+  },
+  "asistenteApi": {
+    "vacio": "Tell me what you need and I will help.",
+    "noDisponible": "The assistant is not available right now. Please try again later.",
+    "noEntendi": "I did not quite understand. Could you say it another way?",
+    "error": "I could not answer right now. Please try again.",
+    "integraciones": "Open Integrations"
   }
 }

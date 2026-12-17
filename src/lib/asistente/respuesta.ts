@@ -41,12 +41,13 @@ export function contextoDeApertura(raw:unknown):{surface:Superficie;path:string}
  return {surface,path};
 }
 
+const SERVICIOS_EJEMPLO={es:['Plomería','Electricidad','Limpieza','Reparaciones'],en:['Plumbing','Electrical','Cleaning','Repairs']};
 const PROVINCIAS=['San José','Alajuela','Cartago','Heredia','Guanacaste','Puntarenas','Limón'];
 /** Chips para contestar de un toque cuando el asistente pregunta la zona o el servicio. */
 export function chipsParaPregunta(text:string,locale:'es'|'en'='es'):string[]{
  const t=text.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
  if(/\b(zona|provincia|canton|distrito|donde|area|where|province)\b/.test(t))return PROVINCIAS;
- if(/\b(servicio|tipo de trabajo|service)\b/.test(t))return locale==='en'?['Plumbing','Electrical','Cleaning','Repairs']:['Plomería','Electricidad','Limpieza','Reparaciones'];
+ if(/\b(servicio|tipo de trabajo|service)\b/.test(t))return SERVICIOS_EJEMPLO[locale];
  return [];
 }
 

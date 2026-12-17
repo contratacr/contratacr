@@ -1,4 +1,7 @@
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {prefijoDeIdioma} from '@/lib/prefijo-de-idioma';
+import {getTranslations} from 'next-intl/server';
+import {routing} from '@/i18n/routing';
 import {PRO_ENABLED} from '@/lib/pro/enabled';
 import {enforceRateLimit,enforceRateLimitKey} from '@/lib/rate-limit';
 import {createClient} from '@/lib/supabase/server';
@@ -55,8 +58,7 @@ async function permisoDeIaPro(owner:string,locale:'es'|'en'):Promise<AsistenteRe
  try{const settings=await readSettings(createAdminClient(),owner);reason=!settings.consent?'consent_required':!consentCoversWorkersAi(settings.consentVersion)?'consent_outdated':null;}
  catch{reason='consent_required';}
  if(!reason)return null;
- const prefix=locale==='en'?'/en':'';
- return {kind:'answer',text:aiErrorCopy[reason]?.[locale]??aiErrorCopy[reason]!.es,href:`${prefix}/dashboard/profesional?tab=pro_company&empresa=integraciones`,ctaLabel:locale==='en'?'Open Integrations':'Abrir Integraciones'};
+ return {kind:'answer',text:aiErrorCopy[reason]?.[locale]??aiErrorCopy[reason]!.es,href:`${prefijoDeIdioma(locale)}/dashboard/profesional?tab=pro_company&empresa=integraciones`,ctaLabel:(await getTranslations({locale,namespace:'asistenteApi'}))('integraciones')};
 }
 
 /** Los tableros (empleos, solicitudes, promociones) pueden leer la tabla entera hasta tres veces por pregunta. */
@@ -98,7 +100,8 @@ export async function POST(req:Request){
  const platform=raw.platform==='native'?'native':'web';
  // En producción (sin directorio) el asistente sigue siendo solo de la app, igual que /api/ai-assistant.
  if(!DIR_ENABLED&&platform!=='native')return falla(404,'No disponible');
- const locale=raw.locale==='en'?'en':'es';
+ const locale:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
+ const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
   const user=await usuarioDeSesion();
   const ctx:ToolContext={locale,user,today:hoyCR(),req};
@@ -120,7 +123,7 @@ export async function POST(req:Request){
    ??(user?await enforceRateLimitKey('asistente-dia:'+user.id,PROPONER_POR_DIA_CUENTA,86400000):null);
   if(limited)return limited;
   const {text,history}=presupuestoDeTexto(String(raw.text??''),limpiarHistorial(raw.history));
-  if(text.length<2)return Response.json({replies:[{kind:'question',text:locale==='en'?'Tell me what you need and I will help.':'Indíqueme qué necesita y le ayudo.'}]},{headers});
+  if(text.length<2)return Response.json({replies:[{kind:'question',text:copia('vacio')}]},{headers});
   const apertura=contextoDeApertura(raw.context);
 
   const group=classifyIntent(text,ctx);
@@ -164,7 +167,7 @@ export async function POST(req:Request){
   const binding=await workersAi();
   if(!binding||await topeDiarioAlcanzado()){
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
-   return falla(503,locale==='en'?'The assistant is not available right now. Please try again later.':'El asistente no está disponible en este momento. Intente de nuevo más tarde.','unavailable');
+   return falla(503,copia('noDisponible'),'unavailable');
   }
   // Presupuesto por petición: el texto ya viene recortado; aquí se fija el tope de salida pase lo que pase.
   const run:AiRunner=(model,inputs)=>binding.run(model,{...inputs,max_tokens:Math.min(Number(inputs.max_tokens)||MAX_TOKENS_SALIDA,MAX_TOKENS_SALIDA)});
@@ -176,7 +179,7 @@ export async function POST(req:Request){
   if(!outcome.ok||!outcome.calls.length){
    fallback??=await guiada(req,legacyBody,locale);
    if(fallback)return Response.json({replies:fallback.replies,group},{headers});
-   return Response.json({replies:[{kind:'question',text:locale==='en'?'I did not quite understand. Could you say it another way?':'No le entendí bien. ¿Me lo puede decir de otra forma?'}]},{headers});
+   return Response.json({replies:[{kind:'question',text:copia('noEntendi')}]},{headers});
   }
   const tablero=await limiteDeTableros(req,outcome.calls.map(call=>call.tool.name));if(tablero)return tablero;
   const replies:AsistenteReply[]=[];
@@ -187,6 +190,6 @@ export async function POST(req:Request){
   return Response.json({replies,group},{headers});
  }catch(error){
   console.error('[asistente]',error instanceof Error?error.name:'error');
-  return falla(500,locale==='en'?'I could not answer right now. Please try again.':'No pude responder en este momento. Intente de nuevo.');
+  return falla(500,copia('error'));
  }
 }
