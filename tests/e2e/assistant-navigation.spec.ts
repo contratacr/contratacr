@@ -26,7 +26,9 @@ for (const locale of ["es", "en"] as const) test(`native assistant ${locale} kee
   // Asistente único: la ventana habla con /api/asistente (respuestas en `replies`).
   await page.route("**/api/asistente", route => route.fulfill({ json: { replies: [{
     kind: "answer", text: "Encontré 18 profesionales de Electricidad en Atenas.", action: "search_professionals",
-    href: `${prefix}/profesionales?categoria=electricidad`, ctaLabel: "Ver 18 profesionales",
+    // La dirección canónica (la que dan las herramientas de búsqueda): ?categoria= se redirigía a /profesionales/electricidad
+    // y en WebKit esa redirección dejaba una entrada de más, así que «atrás» volvía al mismo listado.
+    href: `${prefix}/profesionales/electricidad`, ctaLabel: "Ver 18 profesionales",
     professionals: [{ id: "00000000-0000-4000-8000-000000000001", name: "Profesional de prueba", avatarUrl: null, service: "Electricidad", location: "Atenas", verified: true, rating: null, reviewCount: 0, price: null, profileHref, actionHref: profileHref, requestHref: profileHref, actionLabel: "WhatsApp" }],
   }] } }));
   await page.goto(origin);

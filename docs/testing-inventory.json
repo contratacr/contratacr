@@ -25706,6 +25706,7 @@
         "tests/e2e/abrir-seccion-arriba.spec.ts",
         "tests/e2e/admin-moderation-live.spec.ts",
         "tests/e2e/asistente-unico.spec.ts",
+        "tests/e2e/assistant-navigation.spec.ts",
         "tests/e2e/herramientas-faciles.spec.ts",
         "tests/e2e/pro-access-bootstrap-recovery.spec.ts",
         "tests/e2e/pro-access-loading.spec.ts",
@@ -94071,15 +94072,15 @@
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 97,
+          "line": 99,
           "title": "`signed-in assistant Message opens ${existing ? \"an existing conversation\" : \"a new draft\"} and back restores the assistant`"
         },
         {
-          "line": 98,
+          "line": 100,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 142,
+          "line": 144,
           "title": "\"assistant return routes preserve root queries and hash in both languages\""
         }
       ]
