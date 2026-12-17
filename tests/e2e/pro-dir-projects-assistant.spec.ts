@@ -4,8 +4,9 @@ import {test,expect,type Page} from 'playwright/test';
 // directory flag (DIR_ENABLED: on in development / the test preview). The assistant backend is mocked: no model, no data.
 // Runs in Pro Local Regression (playwright.pro-local.config.ts, directory on). It was directory-app-projects-assistant.spec.ts
 // until 2026-11-30: Regression Tests builds with the directory off, where /asistente answers 404 and there is no hub.
-const mock=async(page:Page,body:Record<string,unknown>={answer:'Puedo ayudarle a encontrar un profesional.'})=>{
- await page.route('**/api/ai-assistant',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify(body)}));
+// 2026-12-16: one assistant for the whole site (POST /api/asistente → {replies:[{kind,text,…}]}).
+const mock=async(page:Page,text='Puedo ayudarle a encontrar un profesional.')=>{
+ await page.route('**/api/asistente',r=>r.fulfill({status:200,contentType:'application/json',body:JSON.stringify({replies:[{kind:'answer',text}]})}));
 };
 const accept=async(page:Page)=>{await page.getByRole('button',{name:/^(De acuerdo|Agree|Accept)/i}).first().click({timeout:1500}).catch(()=>{});};
 

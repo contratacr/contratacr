@@ -9,6 +9,7 @@ import {workInviteTokenSchema,type WorkInvitePreview} from '@/lib/pro/work-clien
 import {forgetProjectInviteJoined,readProjectInviteJoined,rememberProjectInviteJoined,takeProjectInviteCode} from '@/lib/pro/project-invite-handoff';
 import {endSentence} from '@/lib/text/sentence';
 import {clientProjectPagePath} from '@/lib/pro/client-project-route';
+import {forgetClientProjectLinks} from '@/components/pro/project-link-consent';
 
 const api='/api/pro/project-invitation';
 function copy(en:boolean){
@@ -52,7 +53,7 @@ export function ProjectInvitationAccept(){
   try{const {response,body}=await post({action:'accept',actionId:action.current,token:code.trim()});
    if(response.status>=500||response.status===429){setError(c.failed);return;}
    if(!response.ok){action.current=null;setError(typeof body?.error==='string'?body.error:c.failed);setPreview(null);return;}
-   const requestId=String(body?.requestId??'');rememberProjectInviteJoined(requestId);setJoined(requestId);
+   const requestId=String(body?.requestId??'');rememberProjectInviteJoined(requestId);setJoined(requestId);if(user)forgetClientProjectLinks(user.id);
   }catch{setError(c.failed);}finally{setBusy(false);}
  }
  const home=(en?'/en':'')+'/dashboard/profesional?tab=sent_projects&mode=use';

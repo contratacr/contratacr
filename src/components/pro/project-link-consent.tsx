@@ -5,6 +5,7 @@ import {Button} from '@/components/ui/button';
 import {Skeleton} from '@/components/ui/content-loading';
 import {useAuth} from '@/hooks/use-auth';
 import {useDatoDeSesion} from '@/lib/use-dato-de-sesion';
+import {expireDashboardCache,SESSION_KEY_PREFIX} from '@/lib/dashboard-prefetch-cache';
 import {clientProjectPath,type ClientProjectLink,type ProjectLinkConsent} from '@/lib/pro/work-client-invitations';
 
 const api='/api/pro/project-invitation';
@@ -21,7 +22,7 @@ export function ProjectLinkConsentPanel({publicationId}:{publicationId:string}){
  async function join(){if(!user||busy||!checked)return;action.current??=crypto.randomUUID();setBusy(true);setError('');
   try{const response=await fetch(api,{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json','X-Pro-Expected-Actor':user.id},body:JSON.stringify({action:'consent',actionId:action.current,publicationId})});
    if(response.status>=500||response.status===429){setError(en?'Could not confirm. Retry.':'No se pudo confirmar. Reintente.');return;}
-   action.current=null;if(!response.ok){setError(en?'Could not join the job.':'No se pudo unir al proyecto.');return;}await load();
+   action.current=null;if(!response.ok){setError(en?'Could not join the job.':'No se pudo unir al proyecto.');return;}forgetClientProjectLinks(user.id);await load();
   }catch{setError(en?'Could not confirm. Retry.':'No se pudo confirmar. Reintente.');}finally{setBusy(false);}}
  return <section data-project-link-consent className="space-y-2 rounded-xl bg-[#f3f8fb] p-3">
   <h4 className="font-semibold">{en?'Follow the job':'Seguir el proyecto'}</h4>
@@ -33,6 +34,9 @@ export function ProjectLinkConsentPanel({publicationId}:{publicationId:string}){
   {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
  </section>;
 }
+/** After joining a job, «Proyectos con profesionales» (session data, fresh for 2 min) is due again: the next visit
+ * asks the server instead of showing the list from before the join (2026-12-17). */
+export function forgetClientProjectLinks(userId:string){expireDashboardCache(`${SESSION_KEY_PREFIX}proyectos-con-profesionales:${userId}`);}
 /** Customer panel ("Mis proyectos"): jobs this account follows with a professional. */
 export function ClientProjectLinks({onCount}:{onCount?:(count:number)=>void}={}){
  const en=useLocale()==='en',locale=en?'en':'es',{user}=useAuth();
