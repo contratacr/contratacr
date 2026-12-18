@@ -257,6 +257,9 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
           <Kpi compare={!allTime} label="Proyectos publicados" data={week.requests} help="Proyectos que publicaron los clientes en el tablero" />
           <Kpi compare={!allTime} label="Respuestas al tablero" data={week.projectLeads} help="Profesionales que le escribieron a un proyecto publicado" />
           <Kpi compare={!allTime} label="Cotizaciones" data={week.quotes} help="Cotizaciones que enviaron los profesionales" />
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Visitantes totales</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#162543]">{fmt((data.runtimeUsage?.rows ?? []).reduce((sum, row) => sum + Number(row.visitors || 0), 0))}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Cuenta dispositivos o navegadores, no personas.</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Sesiones totales</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#162543]">{fmt((data.runtimeUsage?.rows ?? []).reduce((sum, row) => sum + Number(row.sessions || 0), 0))}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Una sesión termina tras 30 minutos sin actividad.</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#162543]">{fmt(data.insights.followups.hired)}</p><p className="mt-1 text-xs text-[#64748b]">De {fmt(data.insights.followups.asked)} contactos con seguimiento · {fmt(data.insights.followups.notHired)} no contrataron · {fmt(data.insights.followups.pending)} sin respuesta.</p></div>
         </div>
       </Section>
 

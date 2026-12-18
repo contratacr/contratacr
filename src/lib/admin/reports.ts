@@ -66,6 +66,7 @@ type SearchQuality = {
 type AdminInsights = {
   week: { pros: WeekCompare; clients: WeekCompare; searches: WeekCompare; requests: WeekCompare; contacts: WeekCompare; quotes: WeekCompare; projectLeads: WeekCompare };
   funnel: { searches: number; profileViews: number; contactAttempts: number; contacts: number; requests: number; projectLeads: number };
+  followups: { asked: number; hired: number; notHired: number; pending: number };
   /** When contact_gate_shown started being recorded — before it, attempts are undercounted. */
   gateSince: string | null;
   demand: DemandRow[];
@@ -208,6 +209,7 @@ export async function getAdminReports(locale = "es", period: "week" | "all" = "w
     insights: {
       week: { pros: { now: 0, prev: 0 }, clients: { now: 0, prev: 0 }, searches: { now: 0, prev: 0 }, requests: { now: 0, prev: 0 }, contacts: { now: 0, prev: 0 }, quotes: { now: 0, prev: 0 }, projectLeads: { now: 0, prev: 0 } },
       funnel: { searches: 0, profileViews: 0, contactAttempts: 0, contacts: 0, requests: 0, projectLeads: 0 },
+      followups: { asked: 0, hired: 0, notHired: 0, pending: 0 },
       gateSince: null,
       demand: [],
       searchQuality: { total: 0, empty: 0, topEmpty: [] },
@@ -465,6 +467,17 @@ export async function getAdminReports(locale = "es", period: "week" | "all" = "w
       requests: projectCreated.filter(inPeriod).length,
       projectLeads: eventTimes(["project_lead_whatsapp"]).filter(inPeriod).length,
     };
+    try {
+      const { data: followupData } = await readAllAdminRows((from, to) => admin.from("whatsapp_contact_followups").select("status, created_at").order("id").range(from, to));
+      const followupRows = (followupData ?? []) as { status: string | null; created_at: string }[];
+      const inRange = followupRows.filter(r => inPeriod(r.created_at));
+      empty.insights.followups = {
+        asked: inRange.length,
+        hired: inRange.filter(r => r.status === "hired").length,
+        notHired: inRange.filter(r => r.status === "not_hired").length,
+        pending: inRange.filter(r => r.status === "contacted" || r.status === "hire_intent").length,
+      };
+    } catch { /* la tabla de seguimiento es opcional para el resumen */ }
     empty.insights.gateSince = gateEvents.length > 0
       ? gateEvents.map((e) => e.created_at).sort()[0]
       : null;
