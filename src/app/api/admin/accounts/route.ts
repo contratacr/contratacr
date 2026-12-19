@@ -22,6 +22,29 @@ export async function GET() {
   if (profilesError || deletionsError) return NextResponse.json({ error: "No se pudo cargar la lista completa." }, { status: 500 });
   const deletionByUser = new Map((deletions ?? []).map((item) => [item.user_id, item]));
   const accounts = (profiles ?? []).map((profile) => ({ ...profile, deletion: deletionByUser.get(profile.id) ?? null }));
+  // Solicitudes de eliminación cuya cuenta no está marcada como deshabilitada
+  // (o ya no tiene perfil): antes no aparecían en ninguna lista aunque el aviso
+  // del panel las contaba.
+  const listed = new Set(accounts.map((account) => account.id));
+  const orphanDeletions = (deletions ?? []).filter((item) => !listed.has(item.user_id));
+  if (orphanDeletions.length > 0) {
+    const { data: orphanProfiles } = await db.from("profiles")
+      .select("id, full_name, email, role, disabled_reason, disabled_at")
+      .in("id", orphanDeletions.map((item) => item.user_id));
+    const profileById = new Map((orphanProfiles ?? []).map((profile) => [profile.id, profile]));
+    for (const item of orphanDeletions) {
+      const profile = profileById.get(item.user_id);
+      accounts.push({
+        id: item.user_id,
+        full_name: profile?.full_name ?? "Cuenta sin perfil",
+        email: profile?.email ?? null,
+        role: profile?.role ?? null,
+        disabled_reason: profile?.disabled_reason ?? item.last_error ?? "Solicitud de eliminación sin cuenta deshabilitada",
+        disabled_at: profile?.disabled_at ?? item.requested_at,
+        deletion: item,
+      });
+    }
+  }
   return NextResponse.json({ accounts });
 }
 
