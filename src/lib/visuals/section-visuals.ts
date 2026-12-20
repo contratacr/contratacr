@@ -48,7 +48,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   supermercados: { photo: "1542838132-92c53300491e", icon: ShoppingCart },
   pulperias: { photo: "1698466632388-77a7495b89b5", icon: Store },
   ferreterias: { photo: "1581783898377-1c85bf937427", icon: Hammer },
-  farmacias: { photo: "1739289696449-cba3a5ef085d", icon: Pill },
+  farmacias: { photo: "1648599980211-f8d72aef85ab", icon: Pill },
   gasolineras: { photo: "1678903434882-d8bc7782b953", icon: Fuel },
   talleres: { photo: "1771340012319-0b4fca008b54", icon: Wrench }, // = service Mecánica (production)
   bancos: { photo: "1758691737278-3af15b37af48", icon: Landmark },
@@ -60,7 +60,7 @@ const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }
   // Ópticas (group tree, owner 2026-12-09): opticians shown under Compras, served while Salud is off (?kind=optician).
   "salud:opticas": { photo: null, icon: Glasses },
   gimnasios: { photo: "1758875569256-f37c438cac65", icon: Dumbbell },
-  veterinarias: { photo: "1795591642774-5a4083819866", icon: PawPrint },
+  veterinarias: { photo: "1681771768436-f5b67b83e194", icon: PawPrint },
   belleza: { photo: "1562322140-8baeececf3df", icon: Scissors }, // own photo (owner 2026-12-17: not the Peluquería photo next to it); also the service group Belleza
   parqueos: { photo: "1506521781263-d8422e82f27a", icon: SquareParking },
   lavacar: { photo: "1704796141009-5ed5cc8ca5f3", icon: Droplets },

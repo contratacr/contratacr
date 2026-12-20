@@ -18,15 +18,15 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
   // shows readable text), so three of each; services ordered by prod professionals (counted 2026-12-17 on contratacr.com:
   // electricidad 66, construccion 48, plomeria 25). Businesses: the brightest vetted photos (pharmacy left out: its photo
   // shows a readable shop sign).
-  // Owner 2026-12-20: eight slides, veterinarias and farmacias added. Strict alternation with eight slides means four services
-  // and four businesses: the fourth service is remodelación (next by prod professionals, 42 on the 2026-12-11 count; its vetted
-  // photo has a blue sky and no text), and supermercados left the rotation to keep it at eight.
+  // Owner 2026-12-20: eight slides with veterinarias, alternating, so a fourth service: remodelación (next by prod professionals,
+  // 42 on the 2026-12-11 count; its vetted photo has a blue sky and no text). Farmacias is not in: no clean Unsplash photo
+  // (no readable labels or signs) kept the hero text AA under prod's box; every bright pharmacy shelf failed on the live check.
   { key: "electricidad", categoria: "electricidad", es: "electricistas", en: "electricians" },
   { key: "restaurantes", section: "restaurantes", es: "restaurantes", en: "restaurants" },
   { key: "construccion", categoria: "construccion", es: "constructores", en: "builders" },
   { key: "veterinarias", section: "veterinarias", es: "veterinarias", en: "vets" },
   { key: "plomeria", categoria: "plomeria", es: "fontaneros", en: "plumbers" },
-  { key: "farmacias", section: "farmacias", es: "farmacias", en: "pharmacies" },
+  { key: "supermercados", section: "supermercados", es: "supermercados", en: "supermarkets" },
   { key: "remodelacion", categoria: "remodelacion", es: "remodelaciones", en: "remodelers" },
   { key: "cafes", section: "cafes", es: "cafeterías", en: "coffee shops" }, // owner 2026-12-16: «cafeterías», not «cafés»
 ];
@@ -36,13 +36,13 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
  * stale-while-revalidate, so a new photo gets a new file name instead of overwriting the old one: a returning visitor would
  * otherwise see the new inline blur and then the old cached photo. Bump it whenever the photos are cut again.
  */
-export const HERO_SLIDES_REV = "c6";
+export const HERO_SLIDES_REV = "c7";
 /** File stem of a slide photo: public/hero/slides/<stem>-<p|l>-<width>.<avif|webp>. */
 export const heroSlideStem = (key: string) => `${key}-${HERO_SLIDES_REV}`;
 
 /** Every photo cut in public/hero/slides (the eight of the rotation). */
 export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [
-  "electricidad", "restaurantes", "construccion", "veterinarias", "plomeria", "farmacias", "remodelacion", "cafes",
+  "electricidad", "restaurantes", "construccion", "veterinarias", "plomeria", "supermercados", "remodelacion", "cafes",
 ];
 
 /**
@@ -51,5 +51,5 @@ export const HOME_HERO_SLIDE_PHOTOS: readonly string[] = [
  */
 export const HERO_SLIDE_FOCUS: Readonly<Record<string, string>> = {
   electricidad: "50% 22%", restaurantes: "50% 55%", construccion: "50% 6%", supermercados: "50% 45%", plomeria: "50% 30%", cafes: "50% 25%",
-  veterinarias: "50% 30%", farmacias: "50% 30%", remodelacion: "50% 45%",
+  veterinarias: "50% 25%", remodelacion: "50% 60%",
 };

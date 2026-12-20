@@ -120,12 +120,11 @@ Decisión del dueño: las diapositivas de servicio usan las fotos del hero de pr
 
 Negocios: restaurantes, supermercados y cafeterías siguen con sus fotos ya acreditadas arriba. Farmacias sale porque su foto muestra un rótulo legible.
 
-## 2026-12-20 · Portada: ocho diapositivas (veterinarias y farmacias)
+## 2026-12-20 · Portada: ocho diapositivas (veterinarias y remodelación)
 
-Se agregan Veterinarias y Farmacias. Para alternar servicio y negocio con ocho diapositivas entra Remodelación como cuarto servicio (siguiente por profesionales en producción) y Supermercados sale de la rotación. Las tres fotos se revisaron en su página de Unsplash el 2026-12-20: «Free to use under the Unsplash License», sin Unsplash+, original de 3000 px o más, sin texto, rótulos ni marcas legibles. Las fichas de las secciones Veterinarias y Farmacias usan la misma foto (la anterior de Veterinarias mostraba una marca legible). Cortes `<clave>-c6-…`.
+Entra Veterinarias. Para alternar servicio y negocio con ocho diapositivas entra Remodelación como cuarto servicio (siguiente por profesionales en producción, conteo del 2026-12-11). Farmacias NO entra: ninguna foto limpia (sin etiquetas ni rótulos legibles) dejó el titular en AA sobre la caja de producción; todas las farmacias claras fallaron la medición en vivo (por ejemplo `1739289696449-cba3a5ef085d`: titular 1,8:1 en computadora). Las fotos se revisaron en su página de Unsplash el 2026-12-20: «Free to use under the Unsplash License», sin Unsplash+, original de 3000 px o más, sin texto, rótulos ni marcas legibles. La ficha de la sección Veterinarias usa la misma foto (la anterior mostraba una marca legible). Cortes `<clave>-c7-…`.
 
 | clave | uso | autor | página | id | original |
 |---|---|---|---|---|---|
-| `veterinarias` | sección Veterinarias; diapositiva 4 | mao xinxiao | https://unsplash.com/photos/blue-merle-border-collie-being-petted-bjZ6RnBJRpI | `1795591642774-5a4083819866` | 7728×5152 |
-| `farmacias` | sección Farmacias; diapositiva 6 | Ninthgrid | https://unsplash.com/photos/a-man-and-a-woman-looking-at-items-in-a-store-uNawp6qgpcE | `1739289696449-cba3a5ef085d` | 3080×2053 |
+| `veterinarias` | sección Veterinarias; diapositiva 4 | Ben Moreland | https://unsplash.com/photos/a-white-dog-standing-next-to-a-person-L9hh1qjeg44 | `1681771768436-f5b67b83e194` | 6960×4640 |
 | `remodelacion` | servicio Remodelación; diapositiva 7 | Mugabi Owen | https://unsplash.com/photos/a-person-in-orange-overalls-working-on-a-brick-wall-emialIN6Tyw | `1781876633309-cbc3edd4c4e1` | 6024×4024 |

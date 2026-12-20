@@ -2781,11 +2781,12 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - Revisar: que cada foto dure lo mismo, que la palabra «Busque ___» cambie junto con la foto y que no haya saltos.
 
 ## 2026-12-20 · Portada: ocho fotos en el hero
-- Orden: electricistas, restaurantes, constructores, veterinarias, fontaneros, farmacias, remodelaciones, cafeterías (servicio y negocio alternados). Supermercados ya no sale en la rotación.
-- [ ] En 390×844, 360×800, 768×1024, 1366×768 y 1920×1080 el perro, la pareja de la farmacia y el trabajador de la pared se ven centrados y enteros, sin zoom exagerado.
-- [ ] El titular, la palabra celeste y la línea pequeña se leen bien sobre las tres fotos nuevas (caja de siempre: 32 % teléfono, 22 % computadora).
-- [ ] Cada foto dura 6,5 s, también las nuevas; «Busque ___» cambia junto con la foto.
-- [ ] Las fichas de Veterinarias y Farmacias muestran la misma foto que el hero.
+- Orden: electricistas, restaurantes, constructores, veterinarias, fontaneros, supermercados, remodelaciones, cafeterías (servicio y negocio alternados). Farmacias no entra: ninguna foto limpia cumplía el contraste del titular.
+- [ ] En 390×844, 360×800, 768×1024, 1366×768 y 1920×1080 el perro blanco y el trabajador de la pared se ven centrados y enteros, sin zoom exagerado.
+- [ ] El titular, la palabra celeste y la línea pequeña se leen bien sobre las fotos nuevas (caja de siempre: 32 % teléfono, 22 % computadora).
+- [ ] Cada foto dura 6,5 s, también las nuevas; «Busque ___» cambia junto con la foto. La primera puede tardar un poco más mientras carga.
+- [ ] La ficha de Veterinarias muestra la misma foto que el hero y su nombre blanco se lee bien.
+
 ## 2026-12-20 · Pro: «Atrás» después de recargar una cotización nueva
 - Causa: al abrir «Crear cotización» desde un cliente, el editor cargaba los datos del cliente pero no los tomaba como punto de partida, así que una cotización sin tocar quedaba «con cambios». Tras recargar, el botón Atrás del navegador no salía (el editor lo detenía) y la recarga pedía «¿salir de la página?».
 - Cambio: los datos del cliente al abrir son el punto de partida limpio, igual que los datos del emisor. Si la persona escribe algo, el aviso de cambios sin guardar sigue igual.
