@@ -2779,3 +2779,10 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - Nitidez: AVIF calidad 55 (46–48 en las dos fotos con más textura) y WebP 75, anchos 640/960/1280 (teléfono) y 960/1280/1920/2560 (PC). La primera foto en un teléfono 3× pesa unos 74 KB.
 - Ritmo: una foto cada 6,5 s como producción, con reloj fijo; la siguiente foto se carga y se decodifica antes del cambio; fundido de 700 ms solo de opacidad. Se pausa con la pestaña oculta, el hero fuera de pantalla, el puntero sobre el buscador o el foco en él, y al volver continúa con el tiempo que le quedaba.
 - Revisar: que cada foto dure lo mismo, que la palabra «Busque ___» cambie junto con la foto y que no haya saltos.
+
+## 2026-12-20 · Portada: ocho fotos en el hero
+- Orden: electricistas, restaurantes, constructores, veterinarias, fontaneros, farmacias, remodelaciones, cafeterías (servicio y negocio alternados). Supermercados ya no sale en la rotación.
+- [ ] En 390×844, 360×800, 768×1024, 1366×768 y 1920×1080 el perro, la pareja de la farmacia y el trabajador de la pared se ven centrados y enteros, sin zoom exagerado.
+- [ ] El titular, la palabra celeste y la línea pequeña se leen bien sobre las tres fotos nuevas (caja de siempre: 32 % teléfono, 22 % computadora).
+- [ ] Cada foto dura 6,5 s, también las nuevas; «Busque ___» cambia junto con la foto.
+- [ ] Las fichas de Veterinarias y Farmacias muestran la misma foto que el hero.

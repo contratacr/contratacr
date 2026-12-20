@@ -24,6 +24,10 @@ const PHOTOS = {
   restaurantes: { id: "1621343607959-5d11ff0f1e39", p: [0.5, 0.5], l: [0.5, 0.5], q: 48 },
   supermercados: { id: "1542838132-92c53300491e", p: [0.5, 0.25], l: [0.5, 0.25], q: 46 },
   cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [0.85, 0.8], l: [0.5, 0.8] },
+  // Owner 2026-12-20: eight slides (docs/fotos-creditos.md, 2026-12-20).
+  veterinarias: { id: "1795591642774-5a4083819866", p: [0.38, 0.3], l: [0.5, 0.3] }, // border collie on a white floor
+  farmacias: { id: "1739289696449-cba3a5ef085d", p: [0.7, 0.3], l: [0.5, 0.3] }, // white pharmacy shelves
+  remodelacion: { id: "1781876633309-cbc3edd4c4e1", p: [0.8, 0.5], l: [0.5, 0.45] }, // worker on a block wall, blue sky
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];
 // Owner 2026-12-17 (zoom, crop, sharpness): p = portrait 9:10 (the phone box is ~390x440); l = the WHOLE photo, uncropped, so
