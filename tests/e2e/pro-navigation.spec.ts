@@ -37,7 +37,7 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
  // 2026-12-11: in the Pro space, back is Mi panel's («←» one level on phones, «Inicio de Pro»/«Volver a ContrataCR» on desktop): proSpaceBack.
  const headerBack=async()=>{await settled();const button=page.locator('[data-ccr-section-back]').filter({visible:true});if(await button.count()){await button.click();return;}const independent=page.locator('[data-independent-pro]');if(await independent.count()){await proSpaceBack(page);return;}await page.locator('[data-native-back="dashboard-section"]').dispatchEvent('click');};
  // 2026-12-12: back goes ONE level (section -> group -> «Mi negocio» -> Mi panel): repeat until the panel list.
- let home='';const toHome=async()=>{for(let step=0;step<4&&path()!==home;step++)await toHome();};
+ let home='';const toHome=async()=>{for(let step=0;step<4&&path()!==home;step++)await headerBack();};
  // 2026-12-11: Pro Inicio lists only groups; a section opens through its group (proOpenFromHome).
  async function section(name:string){await proOpenFromHome(page,name);try{await expect(page.locator('[data-pro-workspace]')).toBeVisible();}catch(error){await testInfo.attach('navigation-debug.json',{body:JSON.stringify(await page.evaluate(()=>({url:location.href,push:history.pushState.toString(),replace:history.replaceState.toString(),keys:Object.keys(history.state||{}),title:document.querySelector('[data-ccr-section-title]')?.textContent}))),contentType:'application/json'});throw error;}}
  try{
@@ -63,8 +63,8 @@ test('Pro back paths: agenda to customer to quote, reload, browser back/forward 
   await expect(page.getByRole('dialog',{name:'Nueva cotización privada'})).toBeVisible({timeout:60000});await expect(estimateCustomer).toHaveValue(client.id,{timeout:60000});const editor=path();
   {const accept=(dialog:import('playwright/test').Dialog)=>{if(dialog.type()==='beforeunload')void dialog.accept();};page.on('dialog',accept);try{await page.reload();}finally{page.off('dialog',accept);}}
   await expect.poll(path).toBe(editor);await expect(estimateCustomer).toHaveValue(client.id,{timeout:60000});
-  // After the reload the editor is its own document: Back to the customer crosses documents, so the browser asks
-  // «leave this page?» for the restored draft (beforeunload). The person confirms.
+  // 2026-12-20: an untouched new quote is clean (the opening customer fill is its baseline), so Back after the reload
+  // returns to the customer like before it. A «leave this page?» prompt, if any, is accepted.
   await settled();{const accept=(dialog:import('playwright/test').Dialog)=>{if(dialog.type()==='beforeunload')void dialog.accept();};page.on('dialog',accept);try{await page.goBack();await expect.poll(path).toBe(customer);}finally{page.off('dialog',accept);}}await expect(page.getByRole('dialog')).toContainText('Conservar notas');
   await close();await expect.poll(path).toBe(appointment);await expect(page.getByRole('dialog')).toContainText('Visita de rutas');await close();await expect.poll(path).toBe(agendaList);await expect(page).toHaveURL(/estadoCitas=confirmed/);await expect(page.locator('[data-reservation-calendar]')).not.toBeVisible();await toHome();
   // Customers live under the Pro tools hub (pro-simplified-navigation pins home without catalog/customer rows).

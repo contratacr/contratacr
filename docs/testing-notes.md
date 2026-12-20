@@ -2786,3 +2786,7 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - [ ] El titular, la palabra celeste y la línea pequeña se leen bien sobre las tres fotos nuevas (caja de siempre: 32 % teléfono, 22 % computadora).
 - [ ] Cada foto dura 6,5 s, también las nuevas; «Busque ___» cambia junto con la foto.
 - [ ] Las fichas de Veterinarias y Farmacias muestran la misma foto que el hero.
+## 2026-12-20 · Pro: «Atrás» después de recargar una cotización nueva
+- Causa: al abrir «Crear cotización» desde un cliente, el editor cargaba los datos del cliente pero no los tomaba como punto de partida, así que una cotización sin tocar quedaba «con cambios». Tras recargar, el botón Atrás del navegador no salía (el editor lo detenía) y la recarga pedía «¿salir de la página?».
+- Cambio: los datos del cliente al abrir son el punto de partida limpio, igual que los datos del emisor. Si la persona escribe algo, el aviso de cambios sin guardar sigue igual.
+- Revisar: Cliente > Crear cotización > recargar > Atrás vuelve al cliente sin avisos; escribir un título y probar Atrás debe seguir avisando.
