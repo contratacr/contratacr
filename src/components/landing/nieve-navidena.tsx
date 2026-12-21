@@ -6,8 +6,8 @@ import { useEffect } from "react";
  * Copos redondos y suaves (radial-gradient, sin filter ni canvas) de 2 a 7 px, opacidad 0.5–0.95, caída lenta de 8 a 16 s
  * con un vaivén suave dentro del mismo keyframe: cada copo es un solo elemento y una sola capa. Los copos grandes («cerca»)
  * tienen el borde más difuso y caen un poco más rápido. Retrasos negativos repartidos: el hero ya arranca con nieve, sin ráfaga.
- * Teléfonos (≤ 640 px): 12 copos; computadora: 24. Vive DENTRO de .ccr-hero-foto (z 5): encima de la foto (z 0) y detrás
- * del buscador y los textos (z 10); no recibe clics y no sale del hero. Fuera de temporada (sin html[data-navidad]) no existe.
+ * Teléfonos (≤ 640 px): 12 copos; computadora: 24. Cae por encima del hero y de «Los mejor calificados» (ver abajo); no
+ * recibe clics. Fuera de temporada (sin html[data-navidad]) no existe.
  * Con «reducir movimiento» no sale.
  *
  * Por qué no se veía en la app (2026-12-21): antes duraba 10 s una vez por sesión y el reloj corría desde el montaje. En la
@@ -52,19 +52,33 @@ export function NieveNavidena() {
     cont.setAttribute("aria-hidden", "true");
     crearCopos(cont, movil ? 12 : 24);
 
+    // Desde 2026-12-21 (dueño): la capa va en <main> (no dentro del hero, que recorta), POR ENCIMA del hero y de la
+    // sección siguiente («Los mejor calificados»), desde arriba del hero hasta el final de esa sección. La cabecera
+    // (z 50) y la barra de abajo (z 90) siguen por encima. Los copos se desvanecen en el último 15 % de su caída.
     let hero: HTMLElement | null = null;
-    let heroVisible = true;
+    let tramo: HTMLElement | null = null; // la sección que sigue al hero
+    const vistos = new Set<Element>();
     let io: IntersectionObserver | null = null;
-    const ro = typeof ResizeObserver === "function"
-      ? new ResizeObserver(() => { if (hero) cont.style.setProperty("--alto", `${hero.clientHeight}px`); })
-      : null;
+    const medir = () => {
+      const padre = hero?.parentElement;
+      if (!hero || !padre) return;
+      const p = padre.getBoundingClientRect();
+      const h = hero.getBoundingClientRect();
+      const fin = (tramo ?? hero).getBoundingClientRect().bottom;
+      const alto = Math.max(1, fin - h.top);
+      cont.style.top = `${(h.top - p.top).toFixed(1)}px`;
+      cont.style.height = `${alto.toFixed(1)}px`;
+      cont.style.setProperty("--alto", `${alto.toFixed(1)}px`);
+    };
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(medir) : null;
 
     const decidir = () => {
-      const ver = !!hero && hero.isConnected && heroVisible && !document.hidden && !calma.matches
+      const ver = !!hero && hero.isConnected && (io ? vistos.size > 0 : true) && !document.hidden && !calma.matches
         && !html.classList.contains("ccr-native-first-run-pending");
-      if (ver && hero && cont.parentElement !== hero) {
-        cont.style.setProperty("--alto", `${hero.clientHeight}px`);
-        hero.appendChild(cont); // al volver a entrar, las animaciones siguen desde sus retrasos negativos (sin ráfaga)
+      const padre = hero?.parentElement;
+      if (ver && padre && cont.parentElement !== padre) {
+        medir();
+        padre.appendChild(cont); // al volver a entrar, las animaciones siguen desde sus retrasos negativos (sin ráfaga)
       } else if (!ver && cont.isConnected) {
         cont.remove();
       }
@@ -73,21 +87,21 @@ export function NieveNavidena() {
     // El hero puede llegar después (hidratación) o cambiarse: se busca hasta encontrarlo y se vuelve a buscar si se va.
     const enlazar = () => {
       const actual = document.querySelector<HTMLElement>(".ccr-hero-foto");
-      if (actual === hero) return;
-      io?.disconnect(); ro?.disconnect();
-      hero = actual;
-      heroVisible = true;
+      const siguiente = (actual?.nextElementSibling as HTMLElement | null) ?? null;
+      if (actual === hero && siguiente === tramo) return;
+      io?.disconnect(); ro?.disconnect(); vistos.clear();
+      hero = actual; tramo = siguiente;
       if (hero) {
         io = typeof IntersectionObserver === "function"
-          ? new IntersectionObserver(([e]) => { heroVisible = !!e?.isIntersecting; decidir(); })
+          ? new IntersectionObserver((es) => { for (const e of es) { if (e.isIntersecting) vistos.add(e.target); else vistos.delete(e.target); } decidir(); })
           : null;
-        io?.observe(hero);
-        ro?.observe(hero);
+        for (const el of [hero, tramo]) if (el) { io?.observe(el); ro?.observe(el); }
       }
+      medir();
       decidir();
     };
     enlazar();
-    const mo = new MutationObserver(() => { if (!hero || !hero.isConnected) enlazar(); else decidir(); });
+    const mo = new MutationObserver(() => { if (!hero || !hero.isConnected || hero.nextElementSibling !== tramo) enlazar(); else decidir(); });
     mo.observe(document.body, { childList: true, subtree: true });
     // La clase de la bienvenida de la app vive en <html>.
     const moHtml = new MutationObserver(decidir);

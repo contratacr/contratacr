@@ -2864,7 +2864,10 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
    opacidad 0.5–0.95, caída de 8 a 16 s con vaivén senoidal dentro del mismo keyframe: un elemento y una capa por copo.
    Solo dentro de la foto del hero, entre la foto (z 0) y el buscador y los textos (z 10). --alto = alto del hero
    (lo pone nieve-navidena.tsx). Cada copo usa left:var(--x) en % del hero; la animación solo mueve transform y opacity. */
-.nieve-navidena{position:absolute;inset:0;z-index:5;pointer-events:none;overflow:hidden;contain:strict;animation:nieve-entra .8s var(--ease-ccr)}
+.ccr-portada{position:relative}
+/* 2026-12-21: la capa va en <main>, encima del hero y de «Los mejor calificados» (top y alto los pone nieve-navidena.tsx);
+   bajo la cabecera (z 50) y la barra de abajo (z 90). */
+.nieve-navidena{position:absolute;left:0;right:0;top:0;height:0;z-index:30;pointer-events:none;overflow:hidden;contain:strict;animation:nieve-entra .8s var(--ease-ccr)}
 @keyframes nieve-entra{from{opacity:0}}
 .nieve-copo{position:absolute;left:var(--x);top:0;width:var(--t);height:var(--t);margin-left:calc(var(--t)/-2);border-radius:50%;background:radial-gradient(circle closest-side,#fff 0 55%,rgba(255,255,255,.75) 72%,rgba(255,255,255,0) 100%);box-shadow:0 0 1.5px rgba(30,60,100,.28);opacity:0;animation:nieve-caer linear infinite both;animation-duration:var(--dur);animation-delay:var(--ret)}
 /* Copos «cerca»: borde más difuso (desenfoque falso con el degradado, sin filter). */
@@ -2887,7 +2890,7 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
   87.5%{transform:translate3d(calc(var(--dd) * -1.000),calc((var(--alto,100dvh) + 20px) * 0.875 - 10px),0)}
   93.75%{transform:translate3d(calc(var(--dd) * -0.707),calc((var(--alto,100dvh) + 20px) * 0.9375 - 10px),0)}
   100%{transform:translate3d(calc(var(--dd) * -0.000),calc(var(--alto,100dvh) + 10px),0);opacity:0}
-  5%,90%{opacity:var(--a)}
+  5%,85%{opacity:var(--a)}
 }
 /* Con «reducir movimiento» la nieve no se muestra (ver el final del archivo). */
 
