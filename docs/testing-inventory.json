@@ -8,7 +8,7 @@
     "handlers": 479,
     "components": 860,
     "hooks": 30,
-    "specs": 704
+    "specs": 707
   },
   "dashboardTabs": [
     "pro_tools",
@@ -39216,7 +39216,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 656,
+          "line": 664,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{searchThisArea}",
@@ -39276,7 +39276,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 604,
+          "line": 609,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -39284,7 +39284,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 771,
+          "line": 776,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{searchThisArea}",
@@ -41777,7 +41777,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 120,
+          "line": 119,
           "tag": "button",
           "label": "{en ? \"Close\" : \"Cerrar\"}",
           "handler": "{closeNotice}",
@@ -41785,7 +41785,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 122,
+          "line": 121,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -41793,7 +41793,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 123,
+          "line": 122,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{continueToSite}",
@@ -41801,7 +41801,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 136,
+          "line": 135,
           "tag": "input",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{event => item.change?.(event.target.checked)}",
@@ -41809,7 +41809,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 152,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => save(true, true)}",
@@ -41817,7 +41817,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 154,
+          "line": 153,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => save(analytics, advertising)}",
@@ -41825,7 +41825,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 157,
+          "line": 156,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setSettings(false)}",
@@ -41833,7 +41833,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 157,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setSettings(false)}",
@@ -86705,7 +86705,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 107,
+          "line": 110,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>go(tab.id)}",
@@ -89272,7 +89272,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 764,
+          "line": 770,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89280,7 +89280,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 806,
+          "line": 812,
           "tag": "Link",
           "label": "{limpiar.label}",
           "handler": "",
@@ -89288,7 +89288,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 831,
+          "line": 837,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => {\n              setAreaSearching(true);\n              window.dispatchEvent(new CustomEvent(\"ccr:search-this-area\"));\n            }}",
@@ -89296,7 +89296,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 848,
+          "line": 854,
           "tag": "button",
           "label": "{t(\"centerOnMe\")}",
           "handler": "{() => window.dispatchEvent(new Event(LOCATE_ME_EVENT))}",
@@ -89304,7 +89304,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 911,
+          "line": 917,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -89312,7 +89312,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 915,
+          "line": 921,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89320,7 +89320,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 920,
+          "line": 926,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -89328,7 +89328,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 922,
+          "line": 928,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{cerrar}",
@@ -94523,6 +94523,23 @@
       ]
     },
     {
+      "file": "tests/e2e/busqueda-servicio-cargando.spec.ts",
+      "cases": [
+        {
+          "line": 11,
+          "title": "\"service search loading frame on a phone: the sheet rests mid-screen with its skeleton cards visible\""
+        },
+        {
+          "line": 12,
+          "title": "test.info().project.name !== \"chromium-mobile\""
+        },
+        {
+          "line": 15,
+          "title": "!(await marco.count())"
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/cabeceras.spec.ts",
       "cases": [
         {
@@ -94575,63 +94592,63 @@
           "title": "\"las cabeceras de protección van en cada respuesta\""
         },
         {
-          "line": 135,
+          "line": 137,
           "title": "\"sin sesión: administración, datos privados y tareas internas responden «no»\""
         },
         {
-          "line": 154,
+          "line": 156,
           "title": "\"una cuenta normal no entra a la administración\""
         },
         {
-          "line": 155,
+          "line": 157,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 171,
+          "line": 173,
           "title": "\"ningún enlace de regreso saca a la persona del sitio\""
         },
         {
-          "line": 186,
+          "line": 188,
           "title": "\"lo que se escribe en la búsqueda nunca se ejecuta como código\""
         },
         {
-          "line": 203,
+          "line": 205,
           "title": "\"las páginas públicas responden dentro del presupuesto, en teléfono y computadora\""
         },
         {
-          "line": 204,
+          "line": 206,
           "title": "!medirTiempos()"
         },
         {
-          "line": 228,
+          "line": 230,
           "title": "\"la portada no carga más código del necesario\""
         },
         {
-          "line": 229,
+          "line": 231,
           "title": "!medirTiempos()"
         },
         {
-          "line": 260,
+          "line": 262,
           "title": "\"las páginas que llegan pintadas del servidor nunca muestran esqueleto\""
         },
         {
-          "line": 282,
+          "line": 284,
           "title": "\"una cuenta sin nada no se queda «cargando»: ve el vacío, no un esqueleto\""
         },
         {
-          "line": 283,
+          "line": 285,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 302,
+          "line": 304,
           "title": "\"volver a una sección del panel ya visitada no muestra esqueleto\""
         },
         {
-          "line": 303,
+          "line": 305,
           "title": "!canRunSeededRegression()"
         },
         {
-          "line": 329,
+          "line": 331,
           "title": "\"cada página pública declara una imagen para compartir que de verdad es una imagen\""
         }
       ]
@@ -94950,27 +94967,27 @@
           "title": "`consent UI ${locale} ${width}: one Continuar button, close, no refusal button, independent purposes and reopening`"
         },
         {
-          "line": 106,
-          "title": "'closing the notice with the X accepts, recorded as \"close\"'"
-        },
-        {
-          "line": 115,
-          "title": "'a refusal saved earlier survives the X and Continuar (even if expired)'"
+          "line": 108,
+          "title": "`closing the notice with the X keeps only essential cookies${native?' (native app)':''}`"
         },
         {
           "line": 123,
-          "title": "'Continuar keeps a refusal that is still valid'"
+          "title": "'the X never turns an earlier refusal into an acceptance'"
         },
         {
           "line": 130,
+          "title": "'Continuar keeps a refusal that is still valid'"
+        },
+        {
+          "line": 137,
           "title": "'withdrawing from the footer settings stops measurement and the notice does not come back'"
         },
         {
-          "line": 142,
+          "line": 149,
           "title": "'cookie notice stays compact on a phone: about 30 % of the screen at most, with a 44px close target'"
         },
         {
-          "line": 171,
+          "line": 178,
           "title": "'cookie notice title keeps one line on a 320 px phone'"
         }
       ]
@@ -96464,6 +96481,22 @@
         {
           "line": 21,
           "title": "test.info().project.name !== 'chromium-mobile'"
+        },
+        {
+          "line": 60,
+          "title": "`phone map framing ${ruta}${app ? ' (app)' : ''}: the first view puts the pins between the search card and the sheet`"
+        },
+        {
+          "line": 61,
+          "title": "test.info().project.name !== 'chromium-mobile'"
+        },
+        {
+          "line": 74,
+          "title": "'phone map framing after back from a profile: the pins stay in the visible band'"
+        },
+        {
+          "line": 75,
+          "title": "test.info().project.name !== 'chromium-mobile'"
         }
       ]
     },
@@ -97327,27 +97360,31 @@
           "title": "true"
         },
         {
-          "line": 189,
+          "line": 190,
+          "title": "`${width} px: las pestañas del perfil caben en una fila, ninguna cortada`"
+        },
+        {
+          "line": 206,
           "title": "'portada: con fotos, la foto del trabajo con el avatar encima; sin fotos, color de marca con la foto grande al centro'"
         },
         {
-          "line": 220,
+          "line": 237,
           "title": "!conFotos && !sinFotos"
         },
         {
-          "line": 224,
+          "line": 241,
           "title": "'computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título'"
         },
         {
-          "line": 225,
+          "line": 242,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 229,
+          "line": 246,
           "title": "!href"
         },
         {
-          "line": 233,
+          "line": 250,
           "title": "!(await barra.count())"
         }
       ]
@@ -104430,6 +104467,19 @@
       ]
     },
     {
+      "file": "tests/e2e/reintento-transitorio-unit.spec.ts",
+      "cases": [
+        {
+          "line": 5,
+          "title": "\"transient failures are recognised; faults in the request are not\""
+        },
+        {
+          "line": 12,
+          "title": "\"retries once after a transient failure, never after a fault\""
+        }
+      ]
+    },
+    {
       "file": "tests/e2e/resena-destino.spec.ts",
       "cases": [
         {
@@ -105339,30 +105389,34 @@
         },
         {
           "line": 48,
+          "title": "\"only consecutive failures open it: any answer in between clears the count (2026-12-21, cold prod database)\""
+        },
+        {
+          "line": 55,
           "title": "\"failures more than 30 s apart do not add up\""
         },
         {
-          "line": 56,
+          "line": 63,
           "title": "\"half-open: exactly one probe goes through while the others fail fast; any answer under 500 closes it\""
         },
         {
-          "line": 74,
+          "line": 81,
           "title": "\"a probe answered with a 500 closes it too; a probe ending in a network error lets the next call probe\""
         },
         {
-          "line": 85,
+          "line": 92,
           "title": "\"a fresh isolate starts closed and is never stuck: after any open period one call always reaches the database\""
         },
         {
-          "line": 96,
+          "line": 103,
           "title": "\"a probe that never settles (not even on its abort) does not lock the isolate: after its deadline the next call probes\""
         },
         {
-          "line": 108,
+          "line": 115,
           "title": "\"storage and Edge Functions are never bounded or blocked\""
         },
         {
-          "line": 114,
+          "line": 121,
           "title": "\"directory readers get a bound longer than a cold dir_search (5-8 s on test)\""
         }
       ]
@@ -105472,6 +105526,15 @@
         {
           "line": 108,
           "title": "\"Sin desplazamiento lateral con la hoja abierta\""
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/titulo-solicitud-unit.spec.ts",
+      "cases": [
+        {
+          "line": 5,
+          "title": "\"a request title keeps the whole first sentence and never ends in an ellipsis\""
         }
       ]
     },
