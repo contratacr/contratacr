@@ -2964,3 +2964,8 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Teléfono (Safari, Chrome y la app): `/restaurantes`, `/bancos`, `?q=electricista`, `?q=pizza`: el mapa abre con los pines entre la tarjeta de arriba y la hoja; ninguno escondido bajo la tarjeta.
 - [ ] Abrir un perfil desde los resultados y volver: el mismo encuadre (o la vista que usted dejó si movió el mapa).
 - [ ] Subir y bajar la hoja: el mapa acompaña sin saltar; tocar un grupo de pines en `/restaurantes` los encuadra en la parte visible.
+
+## 2026-12-21 · QA de producción: búsqueda de servicio sin pantalla blanca al cargar
+- En el teléfono, el marco de carga de `/profesionales?q=…` (`src/app/[locale]/buscar/loading.tsx`) tenía la hoja sin alto: crecía hasta sus cinco tarjetas, su borde quedaba sobre la pantalla y bajo la cabecera solo se veía blanco 0,5–1,3 s. Ahora la hoja reposa donde la real (borde al 44 % de la pantalla) con las tarjetas esqueleto adentro y el mapa gris arriba, como en la búsqueda de negocios.
+- Prueba: `tests/e2e/busqueda-servicio-cargando.spec.ts` (sin JavaScript el marco de carga se queda en pantalla y se mide).
+- [ ] Teléfono (Safari y la app): buscar «electricista», «plomero», «abogado»: mientras carga se ven el mapa gris y la hoja a media pantalla con las filas esqueleto, una sola vez; luego las tarjetas en el mismo lugar, sin pantalla blanca.
