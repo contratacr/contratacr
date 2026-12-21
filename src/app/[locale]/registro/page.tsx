@@ -10,6 +10,7 @@ import { CabeceraDeEntrada } from "@/components/auth/cabecera-de-entrada";
 import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { useRedirectIfRegistered } from "@/hooks/use-redirect-if-registered";
 import { useSiteFeatures } from "@/components/site-features";
+import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 
 export default function RegisterPage() {
   const t = useTranslations("registerChoice");
@@ -28,11 +29,17 @@ export default function RegisterPage() {
   const proHref = `/registro/profesional${redirectSuffix}`;
   const businessHref = `/registro/profesional?negocio=1${redirect ? `&redirect=${encodeURIComponent(redirect)}` : ""}`;
   useEffect(() => { if (oldProStep && !checking) router.replace(businessHref); }, [oldProStep, checking, router, businessHref]);
+  // Came from «Reclamar negocio» (owner test 2026-12-21): the account is only the way into the claim, and the business
+  // is verified IN the claim (cédula jurídica or documents, reviewed by the team). So no «Ofrezco / Busco» question and
+  // no personal ID: the short account form (name, phone, e-mail), which ends complete and returns to that claim.
+  // Offering services stays one tap away later («Ofrecer mis servicios»), with its own identity step.
+  const claimSignup = !!slugDeRutaDeReclamo(redirect);
+  useEffect(() => { if (claimSignup && !checking) router.replace(`/registro/cliente${redirectSuffix}`); }, [claimSignup, checking, router, redirectSuffix]);
   const directoryOn = useSiteFeatures().directorySections.length > 0;
   const en = useLocale() === "en";
   const createTitle = en ? "Create account" : "Crear cuenta";
 
-  if (checking || oldProStep) {
+  if (checking || oldProStep || claimSignup) {
     return (
       <div className="min-h-dvh flex items-center justify-center bg-white">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />

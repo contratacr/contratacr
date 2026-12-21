@@ -8,6 +8,8 @@ import fs from "node:fs";
 // source of truth. The exact occurrence count makes additions fail CI even inside
 // a previously reviewed file.
 const reviewed = new Map([
+  ["src/lib/directory/reclamo-pendiente.ts", { count: 4, reason: "device-local reminder of a business claim opened and not sent yet (place slug, public place name, time; 30 days), cleared when the claim is sent; it grants nothing: claims and ownership live in Supabase (dir_place_claims, dir_place_managers)" }],
+  ["src/components/directory/reclamo-pendiente-aviso.tsx", { count: 1, reason: "reads that same claim reminder (useSyncExternalStore subscribe stub) to show «Reclamo pendiente de completar»; no account data" }],
   ["src/lib/edge-cache/unavailable-page.ts", { count: 2, reason: "per-tab reload counter of the light 503 page (key = the path only, no personal or account data): at most 3 automatic reloads, then it clears itself; no reload when storage is blocked or does not keep the write" }],
   ["src/components/pro/po-vendor-portal.tsx", { count: 2, reason: "random per-device token for the vendor secure link (no account, no identity); only used to tell this browser apart when answering a purchase order" }],
   ["src/components/pro/field-flow.tsx", { count: 4, reason: "render cache of the business «Modo sencillo» boolean so the job sections paint at once; the setting itself lives in pro_business_prefs and the server value always replaces the cached one" }],

@@ -149,3 +149,19 @@ test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ow
   expect(errors()).toEqual([]);
  }finally{await cleanupDisposableAccount(user);}
 });
+
+// Owner test 2026-12-21: creating the account from a claim never asks the personal ID nor «Ofrezco / Busco»: the chooser
+// and the professional form (signed out) both hand over to the short account form, which returns to that same claim.
+test('claim sign-up: the short account form, with the claim kept as the return path',async({page},info)=>{
+ test.setTimeout(120000);local(info.project.use.baseURL);
+ const {slug}=await seedClaimable(page),back=`/negocios/${slug}/reclamar`;
+ for(const start of ['/registro','/registro/profesional']){
+  await page.goto(`${origin}${start}?redirect=${encodeURIComponent(back)}`);
+  await page.waitForURL(/\/registro\/cliente\?redirect=/,{timeout:45000});
+  expect(new URL(page.url()).searchParams.get('redirect')).toBe(back);
+  await expect(page.locator('[data-register-pro]')).toHaveCount(0);
+ }
+ // Without a claim the chooser is unchanged.
+ await page.goto(`${origin}/registro`);await waitForInteractivePage(page);
+ await expect(page.locator('[data-register-pro]')).toBeVisible();
+});

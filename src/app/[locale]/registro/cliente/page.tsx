@@ -6,6 +6,7 @@ import { signupLegalAcceptance } from "@/lib/privacy/legal-version";
 import { useRegistrationIntent } from "@/hooks/use-registration-intent";
 
 import { rutaInternaSegura } from "@/lib/navigation/ruta-interna";
+import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 
 import { Link } from "@/i18n/navigation";
 
@@ -82,6 +83,9 @@ export default function RegisterClientPage() {
     // Venía de llenar algo sin cuenta (?redirect=…borrador=1): vuelve directo a
     // terminarlo, sin pasar por la pantalla de «cuenta creada».
     if (/[?&]borrador=1/.test(searchParams.get("redirect") ?? "")) { router.push(withBar(panelHref)); return; }
+    // Y si venía de «Reclamar negocio» (2026-12-21), vuelve directo a ESE reclamo, reemplazando el registro en el
+    // historial para que «atrás» no caiga otra vez en un formulario ya terminado.
+    if (slugDeRutaDeReclamo(searchParams.get("redirect"))) { router.replace(withBar(panelHref)); return; }
     setSuccess(true);
   }
 

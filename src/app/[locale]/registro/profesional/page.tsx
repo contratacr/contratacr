@@ -389,9 +389,9 @@ function NoCrIdToggle({ checked, onChange }: { checked: boolean; onChange: (v: b
 }
 
 function NoCrIdFields({
-  fullName, onFullName, nameError, note,
+  fullName, onFullName, nameError,
 }: {
-  fullName: string; onFullName: (v: string) => void; nameError?: string; note?: string;
+  fullName: string; onFullName: (v: string) => void; nameError?: string;
 }) {
   const t = useTranslations("registration.pro");
   return (
@@ -406,7 +406,7 @@ function NoCrIdFields({
       />
       <p className="flex items-start gap-2 text-xs text-[#6b7280]">
         <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#68778d]" />
-        <span>{note ?? t("skipCedulaNote")}</span>
+        <span>{t("skipCedulaNote")}</span>
       </p>
     </div>
   );
@@ -527,22 +527,16 @@ export default function RegisterProfessionalPage() {
   const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
   // One registration (owner 2026-12-16): the chooser has no second question any more, so Back goes to /registro itself.
   const choiceHref = `/registro${redirectDelFlujo ? `?redirect=${encodeURIComponent(redirectDelFlujo)}` : ""}`;
-  // Came from «Reclamar negocio» (owner test 2026-12-21): the account is only the way into the claim. The business is
-  // verified IN the claim (cédula jurídica or documents, reviewed by the team), so the personal ID is not asked here by
-  // default («Registrarme sin identificación por ahora», which he can undo), and once the account exists the person goes
-  // straight back to that claim instead of the service, zone and photo steps. Nothing about the claim changes.
+  // Came from «Reclamar negocio» (owner test 2026-12-21): signed out, the claim sign-up is the short account form
+  // (/registro/cliente, no personal ID, ends complete and returns to the claim); the business is verified IN the claim.
+  // Signed in with this form half done, its first back arrow returns to that claim instead of the home page.
   const claimSlug = slugDeRutaDeReclamo(redirectDelFlujo);
-  const claimHref = claimSlug ? rutaConIdioma(locale, `/negocios/${claimSlug}/reclamar`) : null;
-  function alCrearLaCuenta() {
-    if (claimHref) { setRedirecting(true); window.location.replace(claimHref); return; }
-    setStep(1);
-  }
+  const claimHref = claimSlug ? `/negocios/${claimSlug}/reclamar` : null;
 
   useEffect(() => {
-    if (!claimSlug || claimDefaultApplied.current) return;
-    claimDefaultApplied.current = true;
-    setNoCrId(true);
-  }, [claimSlug]);
+    if (!claimSlug || authLoading || currentUser) return;
+    router.replace(`/registro/cliente?redirect=${encodeURIComponent(redirectDelFlujo ?? "")}`);
+  }, [claimSlug, authLoading, currentUser, router, redirectDelFlujo]);
 
   useEffect(() => () => {
     if (photoPreviewObjectUrlRef.current) URL.revokeObjectURL(photoPreviewObjectUrlRef.current);
@@ -559,7 +553,6 @@ export default function RegisterProfessionalPage() {
   // "¿No es tu información?" — the padrón matched but the user says it's not theirs.
   // Routed to the SAME manual-review path as no_cr_id (never auto-verified).
   const [identityMismatch, setIdentityMismatch] = useState(false);
-  const claimDefaultApplied = useRef(false);
   const [oauthFullName, setOauthFullName] = useState("");
   const [oauthNameError, setOauthNameError] = useState<string | null>(null);
   // A converting client may already have a verified cédula on file — never re-ask
@@ -831,7 +824,7 @@ export default function RegisterProfessionalPage() {
       }
 
       if (signUpData.session) {
-        alCrearLaCuenta();
+        setStep(1);
       } else {
         setOtpEmail(data.email);
       }
@@ -871,7 +864,7 @@ export default function RegisterProfessionalPage() {
       setOauthCedulaError(null);
       setOauthNameError(null);
       persistOauthIdentity();
-      alCrearLaCuenta();
+      setStep(1);
       return;
     }
     if (!noCrId && !identityMismatch && !validateCedulaFormat(oauthCedula)) {
@@ -892,7 +885,7 @@ export default function RegisterProfessionalPage() {
       ...(noCrId || identityMismatch ? {} : { cedula: oauthCedula.replace(/\D/g, "") }),
       ...(oauthFullName.trim() ? { full_name: oauthFullName.trim() } : {}),
     });
-    alCrearLaCuenta();
+    setStep(1);
   }
 
   function onStep2(data: Step2Data) {
@@ -1137,7 +1130,7 @@ export default function RegisterProfessionalPage() {
           <div className="w-full max-w-sm">
             <div className="bg-white rounded-3xl shadow-sm border border-[#e5e7eb] p-6 sm:p-8">
               {quoteReturn&&<Button type="button" variant="ghost" className="mb-3 hidden lg:inline-flex" onClick={()=>{if(step>0)setStep(step-1);else backToQuoteLead();}}><ArrowLeft aria-hidden="true" className="h-4 w-4"/>{step>0?t("back"):rc("backToLead")}</Button>}
-              <OtpVerification email={otpEmail} onVerified={() => { setOtpEmail(null); alCrearLaCuenta(); }} />
+              <OtpVerification email={otpEmail} onVerified={() => { setOtpEmail(null); setStep(1); }} />
             </div>
           </div>
         </main>
@@ -1170,16 +1163,6 @@ export default function RegisterProfessionalPage() {
   const hasBusinessName = businessName.trim().length > 0;
   const businessNameOnlyLabel = rc("businessNameOnly");
   const businessArea = primaryArea(activeWorkplacesOf(workplaces));
-  const en = locale === "en";
-  const claimNote = claimSlug
-    ? (en ? "You do not need your personal ID to claim the business: the business is verified in the next step (corporate ID or documents), reviewed by the ContrataCR team."
-      : "Para reclamar el negocio no necesita su cédula personal: el negocio se verifica en el siguiente paso (cédula jurídica o documentos), y lo revisa el equipo de ContrataCR.")
-    : undefined;
-  const claimReturnNote = (
-    <p data-registro-vuelve-al-reclamo className="rounded-xl border border-[#cfe3ee] bg-[#F7FAFC] px-3 py-2 text-sm text-[#162543]">
-      {en ? "After creating your account you go straight back to claiming your business." : "Después de crear su cuenta vuelve directo al reclamo de su negocio."}
-    </p>
-  );
   const businessNameField = (
     <div className="space-y-2.5">
       <BusinessNameSearch
@@ -1297,7 +1280,6 @@ export default function RegisterProfessionalPage() {
                   fullName={form1.watch("fullName") ?? ""}
                   onFullName={(n) => form1.setValue("fullName", limitText(n, NAME_MAX_LENGTH), { shouldValidate: true })}
                   nameError={form1.formState.errors.fullName?.message}
-                  note={claimNote}
                 />
               )}
 
@@ -1305,7 +1287,7 @@ export default function RegisterProfessionalPage() {
                   under it, not a floating checkbox at the end of the form. */}
               <NoCrIdToggle checked={noCrId} onChange={setNoCrId} />
 
-              {claimSlug ? claimReturnNote : businessNameField}
+              {businessNameField}
 
               <div className="pt-4">
                 <Input
@@ -1377,7 +1359,6 @@ export default function RegisterProfessionalPage() {
                 />
               ) : (
                 <NoCrIdFields
-                  note={claimNote}
                   fullName={oauthFullName}
                   onFullName={(n) => { setOauthFullName(limitText(n, NAME_MAX_LENGTH)); setOauthNameError(null); }}
                   nameError={oauthNameError ?? undefined}
@@ -1388,7 +1369,7 @@ export default function RegisterProfessionalPage() {
                 <NoCrIdToggle checked={noCrId} onChange={setNoCrId} />
               )}
 
-              {accountCedula !== null && (claimSlug ? claimReturnNote : businessNameField)}
+              {accountCedula !== null && businessNameField}
 
               <BarraDeAcciones activa>
                 <Button
