@@ -952,7 +952,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 768,
+          "line": 769,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -960,7 +960,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 828,
+          "line": 829,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -968,7 +968,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 859,
+          "line": 860,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -976,7 +976,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 924,
+          "line": 925,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -984,7 +984,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 938,
+          "line": 939,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -992,7 +992,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 954,
+          "line": 955,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -1000,7 +1000,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 966,
+          "line": 967,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -1008,7 +1008,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 972,
+          "line": 973,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -1016,7 +1016,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 982,
+          "line": 983,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -97036,79 +97036,79 @@
       "file": "tests/e2e/perfil-volver-a-resultados.spec.ts",
       "cases": [
         {
-          "line": 75,
+          "line": 86,
           "title": "'app: el gesto vuelve a los mismos resultados, a la misma altura, sin crecer el historial'"
         },
         {
-          "line": 79,
+          "line": 90,
           "title": "await page.locator(TARJETA).count() < 4 || !(await lista.count())"
         },
         {
-          "line": 84,
+          "line": 95,
           "title": "!tarjeta"
         },
         {
-          "line": 96,
+          "line": 107,
           "title": "'app: de un perfil a otro y atrás dos veces vuelve al primero y luego a los resultados'"
         },
         {
-          "line": 99,
+          "line": 110,
           "title": "await page.locator(TARJETA).count() < 2"
         },
         {
-          "line": 106,
+          "line": 117,
           "title": "!hrefs.length"
         },
         {
-          "line": 122,
+          "line": 136,
           "title": "'app: después de volver una vez con el historial, la flecha del perfil no abre otra lista'"
         },
         {
-          "line": 125,
+          "line": 139,
           "title": "await page.locator(TARJETA).count() < 1"
         },
         {
-          "line": 136,
+          "line": 150,
           "title": "'computadora: la flecha del navegador vuelve a los resultados con su dirección'"
         },
         {
-          "line": 137,
+          "line": 151,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 140,
+          "line": 154,
           "title": "await page.locator(TARJETA).count() < 1"
         },
         {
-          "line": 156,
+          "line": 170,
           "title": "'360 px: «Información» y «Currículum» completas, ninguna pestaña cortada'"
         },
         {
-          "line": 172,
+          "line": 186,
           "title": "true"
         },
         {
-          "line": 175,
+          "line": 189,
           "title": "'portada: con fotos, la foto del trabajo con el avatar encima; sin fotos, color de marca con la foto grande al centro'"
         },
         {
-          "line": 206,
+          "line": 220,
           "title": "!conFotos && !sinFotos"
         },
         {
-          "line": 210,
+          "line": 224,
           "title": "'computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título'"
         },
         {
-          "line": 211,
+          "line": 225,
           "title": "testInfo.project.name !== 'chromium-desktop'"
         },
         {
-          "line": 215,
+          "line": 229,
           "title": "!href"
         },
         {
-          "line": 219,
+          "line": 233,
           "title": "!(await barra.count())"
         }
       ]
