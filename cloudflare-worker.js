@@ -32,6 +32,8 @@ const worker = {
     const { pathname } = new URL(request.url);
     if (env?.PRO_WORKER && PRO_PATH.test(pathname)) return env.PRO_WORKER.fetch(request);
     if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
+    // Maintenance mode (src/lib/maintenance.ts): no stored anonymous page may answer for the middleware's 503 page.
+    if (env?.MAINTENANCE === "1") return handler.fetch(request, env, ctx);
     // Test Worker only (CCR_SERVER_TIMING, set by the test deploy; docs/qa/carga-inmediata-2026-11-29.md): how long the
     // Worker itself takes until the response headers, so a slow first byte can be split into "inside the Worker" and
     // "before it". Production never sets the variable and gets no header.

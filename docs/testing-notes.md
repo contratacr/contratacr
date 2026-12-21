@@ -2791,3 +2791,12 @@ Revisión independiente de las 90 fotos de portada, secciones, grupos y servicio
 - Causa: al abrir «Crear cotización» desde un cliente, el editor cargaba los datos del cliente pero no los tomaba como punto de partida, así que una cotización sin tocar quedaba «con cambios». Tras recargar, el botón Atrás del navegador no salía (el editor lo detenía) y la recarga pedía «¿salir de la página?».
 - Cambio: los datos del cliente al abrir son el punto de partida limpio, igual que los datos del emisor. Si la persona escribe algo, el aviso de cambios sin guardar sigue igual.
 - Revisar: Cliente > Crear cotización > recargar > Atrás vuelve al cliente sin avisos; escribir un título y probar Atrás debe seguir avisando.
+
+## 2026-12-20 · Modo mantenimiento (promoción a producción)
+
+Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «Estamos mejorando ContrataCR / Volvemos en unos minutos.» (`src/lib/maintenance.ts`). Sin la variable no cambia nada.
+- [ ] Sin `MAINTENANCE`: portada, búsqueda, perfiles y `/api/health` iguales que antes (200).
+- [ ] Con `MAINTENANCE=1`: cualquier página o API responde 503, `Retry-After`, `noindex`, sin caché; la página no carga nada externo.
+- [ ] `/api/health`, `/_next/...`, `/_pro/...` e imágenes siguen respondiendo.
+- [ ] `?ccr_bypass=<MAINTENANCE_BYPASS>` deja la cookie `ccr_bypass` y redirige a la misma URL sin el parámetro; con la cookie se navega normal. Un valor incorrecto sigue en 503.
+- [ ] Las rutas de Pro y del Worker aux también muestran 503 (el secreto va en los tres Workers).

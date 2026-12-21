@@ -541,15 +541,20 @@ jobs:
       # Production has no Server-Timing header, so this checks what each Worker serves instead of its name. Read-only.
       - name: "Split Workers (production): live check of the three Workers"
         if: ${{ env.EFFECTIVE_MODE == 'deploy-preview' && env.EFFECTIVE_SPLIT == 'true' && env.EFFECTIVE_TARGET_ENVIRONMENT == 'production' }}
+        env:
+          # Maintenance mode (src/lib/maintenance.ts): with MAINTENANCE=1 on the Workers the check passes with the bypass
+          # cookie, so a deploy made during maintenance is still verified. Unset secret = empty cookie, no change.
+          MAINTENANCE_BYPASS: ${{ secrets.MAINTENANCE_BYPASS }}
         run: |
           sleep 15
           fail=0
-          home=$(curl -s -o /dev/null -w "%{http_code}" "https://contratacr.com/")
+          printf 'Cookie: ccr_bypass=%s\n' "$MAINTENANCE_BYPASS" > "$RUNNER_TEMP/bypass-header"
+          home=$(curl -s -o /dev/null -w "%{http_code}" -H @"$RUNNER_TEMP/bypass-header" "https://contratacr.com/")
           echo "/ -> $home"; [ "$home" = "200" ] || { echo "::error::home did not answer 200"; fail=1; }
           asset=$(cd "$RUNNER_TEMP/pro-build/.open-next/assets" && find _next/static -name '*.js' | head -1)
           code=$(curl -s -o /dev/null -w "%{http_code}" "https://contratacr.com/_pro/$asset")
           echo "/_pro/$asset -> $code"; [ "$code" = "200" ] || { echo "::error::Pro build file not served under /_pro"; fail=1; }
-          og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" "https://contratacr.com/opengraph-image")
+          og=$(curl -s -o /dev/null -w "%{http_code} %{content_type}" -H @"$RUNNER_TEMP/bypass-header" "https://contratacr.com/opengraph-image")
           echo "/opengraph-image -> $og"; printf '%s' "$og" | grep -q '^200 image/png' || { echo "::error::social image not drawn by the aux Worker"; fail=1; }
           if [ "$fail" = 1 ]; then echo "::error::Rollback: docs/infra/prod-worker-split.md, section Rollback."; fi
           exit $fail

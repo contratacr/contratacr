@@ -1,4 +1,5 @@
 import { iosAppStoreFallback } from "@/lib/mobile/ios-app-entry";
+import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance } from "@/lib/maintenance";
 import { enforceApiMfa } from "@/lib/auth/api-mfa";
 import { proWorkspaceGate, PRO_WS_HEADERS } from "@/lib/pro/workspace-gate";
 import { PRO_ADMINS_ONLY, PRO_ENABLED, isProAdminGateExempt, isProOnlyPath } from "@/lib/pro/enabled";
@@ -131,6 +132,11 @@ function idiomaExplicitoEs(request: NextRequest, response: NextResponse) {
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  // Modo mantenimiento (src/lib/maintenance.ts): solo con MAINTENANCE=1; sin la variable no cambia nada.
+  if (process.env.MAINTENANCE === "1") {
+    const mantenimiento = maintenanceResponse(request);
+    if (mantenimiento) return mantenimiento;
+  }
   // Overwrite any client-supplied value before locale/profile rewrites.
   request.headers.set("x-ccr-app-path", pathname + request.nextUrl.search);
   request.headers.set("x-ccr-app-host", request.nextUrl.hostname);
@@ -757,6 +763,31 @@ const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
     "media-src 'self' blob:",
   ].join("; "),
 };
+
+// 503 de mantenimiento, o el paso con ?ccr_bypass=<secreto>: deja la cookie y redirige a la misma URL sin el
+// parámetro (el secreto no queda en el historial ni en el Referer). null = seguir con el middleware normal.
+function maintenanceResponse(request: NextRequest): NextResponse | null {
+  const decision = decideMaintenance({
+    flag: process.env.MAINTENANCE,
+    secret: process.env.MAINTENANCE_BYPASS,
+    pathname: request.nextUrl.pathname,
+    cookie: request.cookies.get(MAINTENANCE_BYPASS_COOKIE)?.value,
+    query: request.nextUrl.searchParams.get(MAINTENANCE_BYPASS_COOKIE),
+  });
+  if (decision === "pass") return null;
+  if (decision === "set-cookie") {
+    const destino = request.nextUrl.clone();
+    destino.searchParams.delete(MAINTENANCE_BYPASS_COOKIE);
+    const response = NextResponse.redirect(destino, 307);
+    response.cookies.set(MAINTENANCE_BYPASS_COOKIE, process.env.MAINTENANCE_BYPASS ?? "", {
+      path: "/", httpOnly: true, secure: true, sameSite: "lax", maxAge: MAINTENANCE_BYPASS_MAX_AGE,
+    });
+    response.headers.set("Cache-Control", "private, no-store, max-age=0");
+    response.headers.set("X-Robots-Tag", "noindex");
+    return response;
+  }
+  return new NextResponse(MAINTENANCE_HTML, { status: 503, headers: MAINTENANCE_HEADERS });
+}
 
 function conCabecerasDeSeguridad<T extends NextResponse>(response: T, routeOwnsContentPolicy = false): T {
   for (const [nombre, valor] of Object.entries(CABECERAS_DE_SEGURIDAD)) {
