@@ -2824,6 +2824,10 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] «Yo»: cada sección (Contribuciones, Comunidad, Más en ContrataCR, Mi cuenta) empieza en cielo y alterna; con Empleos apagado o sin «Mi negocio» sigue alternando.
 - [ ] Las cuadrículas de categorías y secciones (portada, /servicios) no cambian.
 - [ ] Barra de abajo de la app: la pestaña activa (Buscar, Mensajes, Notificaciones, Mi perfil) tiene detrás una pastilla con el degradado hielo y el ícono en azul marino; el «+» sigue en su círculo azul. Al tocar, el ícono se encoge apenas (.95) y vuelve. Los globos de mensajes y avisos no se mueven y nada salta de lugar.
+- [ ] App iPhone, menú abierto: el logo y la X quedan bajo el reloj y la batería, también abriéndolo con la cabecera retirada o desde una pantalla sin cabecera. En la web el menú queda igual que antes.
+- [ ] App, hoja «Filtros» de Empleos/Promociones/Solicitudes y «Guardar en una lista»: la hoja llega al borde de abajo, sin hueco donde se vea la página; «Ver N resultados» queda sobre el indicador de inicio.
+- [ ] App iPhone, perfil de negocio y de profesional: al desplazar, las pestañas (Información / Fotos / Reseñas…) quedan pegadas justo bajo «Volver a resultados», sin franja por donde asome el contenido. En el teléfono los títulos de sección no se pegan (B5 solo desde 640 px).
+
 ## 2026-12-21 · Nieve del hero más realista y visible en la app (reemplaza a las notas de nieve del 2026-12-16)
 
 - [ ] App de iPhone (cuando llegue a producción, la app carga contratacr.com): al abrir la app y llegar al inicio, nieva sobre la foto del hero; también después del splash, de la bienvenida y al volver al inicio desde otra pestaña.

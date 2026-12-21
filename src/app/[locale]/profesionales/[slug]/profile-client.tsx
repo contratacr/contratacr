@@ -1373,8 +1373,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div data-profile-tabs="" className={directoryOn
-                  ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-0"
-                  : "group/carril relative sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-0 lg:static lg:rounded-t-2xl"}>
+                  ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]"
+                  : "group/carril relative sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)] lg:static lg:rounded-t-2xl"}>
                   <FlechasDeCarril carril={carrilPestanasRef} />
                   <div
                     role="tablist"
