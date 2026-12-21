@@ -14,6 +14,7 @@ import {
   type ReportCase,
 } from "@/lib/moderation/report-cases";
 import { AdminReportDetail } from "@/components/admin/admin-report-detail";
+import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
 import { BTN_DANGER, BTN_PRIMARY, BTN_SECONDARY, FIELD, FOCUS, KindTag, PriorityChip, Segmented, StatusChip } from "@/components/admin/admin-report-ui";
 
 const PAGE = 50;
@@ -94,7 +95,8 @@ export function AdminReports() {
   function open(c: ReportCase) {
     setSelectedId(c.id);
     setSnapshot(c);
-    if (!isDesktop) window.scrollTo({ top: 0 });
+    // Phone: the case replaces the queue, a drill-down that opens from its top (window and <main>, against iOS inertia).
+    if (!isDesktop) iniciarSeccionArriba();
   }
   function back() {
     const id = selectedId;

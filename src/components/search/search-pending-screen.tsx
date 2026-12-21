@@ -1,0 +1,91 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
+import { NAVIGATING } from "@/components/layout/tap-feedback";
+import { esRutaDeBusqueda } from "@/lib/buscar-url";
+import { esServicioDelCatalogo } from "@/lib/data/categories";
+import { SearchLoadingFrame } from "@/components/search/search-loading-frame";
+
+/** If the new screen never arrives (offline, an aborted navigation), the old one comes back after this. */
+const LIMITE_MS = 10_000;
+
+/**
+ * NEVER THE OLD RESULTS AFTER CHOOSING NEW ONES (owner 2026-12-21, app and web). Tapping a category in Categorías, in
+ * «Más categorías» or in the computer's mega menu showed the previous screen (the earlier search results, or the list
+ * that was tapped) for a moment and only then the new results. Two causes:
+ *
+ * 1. Every search is the SAME page for the router (/profesionales/x and /profesionales/y are both rewritten to /buscar).
+ *    Next keeps a page's boundary when only its data changes, so buscar/loading.tsx never shows between two searches:
+ *    React keeps the old results on screen until the new ones have arrived whole.
+ * 2. Links do not prefetch (src/i18n/navigation.ts), so from any other screen the loading frame only arrives with the
+ *    server's first answer; until then the tapped list stays.
+ *
+ * So the destination's loading frame (the same SearchLoadingFrame as buscar/loading.tsx) goes up FROM THE TAP, over
+ * everything, and comes down in the very render in which the router shows the new address (the new results or Next's
+ * loading frame, which looks the same). Back and forward never show it: they come from the router's cache at once.
+ *
+ * Triggers: a tap on a link to a search, and `withBar(href)` for a search started by code (search forms, the native
+ * search sheet). The tap listener is on `window` in the bubble phase, after the app's own handlers: one that takes the tap
+ * over (the tab bar opening the search sheet) stops it there. Filters and chips change the list in place and are left out,
+ * as in TapFeedback.
+ */
+export function SearchPendingScreen() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const actual = `${pathname}?${searchParams.toString()}`;
+  const actualRef = useRef(actual);
+  useEffect(() => { actualRef.current = actual; }, [actual]);
+  // The router address when the trip started: the frame stays only while the router is still there.
+  const [desde, setDesde] = useState<string | null>(null);
+
+  useEffect(() => {
+    const empezar = (href: string) => {
+      let destino: URL;
+      try { destino = new URL(href, window.location.href); } catch { return; }
+      if (destino.origin !== window.location.origin) return;
+      if (destino.pathname + destino.search === window.location.pathname + window.location.search) return;
+      if (!esRutaDeBusqueda(destino.pathname, esServicioDelCatalogo)) return;
+      setDesde(actualRef.current);
+    };
+    const alTocar = (evento: MouseEvent) => {
+      if (evento.button !== 0 || evento.metaKey || evento.ctrlKey || evento.shiftKey || evento.altKey) return;
+      const enlace = (evento.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
+      if (!enlace || enlace.target === "_blank" || enlace.hasAttribute("download")) return;
+      if (enlace.hasAttribute("data-chip") || enlace.closest("[data-filter-group]")) return;
+      empezar(enlace.href);
+    };
+    const alNavegar = (evento: Event) => {
+      const href = (evento as CustomEvent<{ href?: string } | null>).detail?.href;
+      if (href) empezar(href);
+    };
+    const soltar = () => setDesde(null);
+    window.addEventListener("click", alTocar);
+    window.addEventListener(NAVIGATING, alNavegar);
+    window.addEventListener("popstate", soltar);
+    window.addEventListener("pageshow", soltar);
+    return () => {
+      window.removeEventListener("click", alTocar);
+      window.removeEventListener(NAVIGATING, alNavegar);
+      window.removeEventListener("popstate", soltar);
+      window.removeEventListener("pageshow", soltar);
+    };
+  }, []);
+
+  const visible = desde !== null && desde === actual;
+  useEffect(() => {
+    if (desde === null) return;
+    // Once the router moved on the frame is already gone (render above) and the trip is forgotten at once.
+    const id = window.setTimeout(() => setDesde(null), desde === actual ? LIMITE_MS : 0);
+    return () => window.clearTimeout(id);
+  }, [desde, actual]);
+
+  if (!visible) return null;
+  // Over the old screen and its header (z 220) and under the search sheet (10050), which waits for the new address
+  // itself. The tab bar is raised over it in globals.css: it is the same on the results.
+  return (
+    <div data-search-pending="" className="fixed inset-0 z-[10040] overflow-hidden bg-white">
+      <SearchLoadingFrame />
+    </div>
+  );
+}

@@ -647,6 +647,7 @@ export default function DashboardPage() {
     // Se quita el parámetro para que la sección no abra un segundo formulario.
     const params = new URLSearchParams(searchParams.toString());
     params.delete("openPublish");
+    // scroll: false on purpose: only a parameter of this same section is dropped (no new screen).
     router.replace(`?${params.toString()}`, { scroll: false });
   }, [publicarDirecto, router, searchParams]);
   const formularioPublicar = publicarDirecto ? (
@@ -853,6 +854,7 @@ export default function DashboardPage() {
     params.delete("share");
     setShareKitInitialView("reviews");
     queueMicrotask(() => setShareKitTab(activeTab));
+    // scroll: false on purpose: closing the share sheet only drops its parameter; the section stays where it was.
     router.replace(`/dashboard/profesional?${params.toString()}`, { scroll: false });
   }, [activeTab, mode, pro?.slug, router, searchParams]);
 
@@ -895,6 +897,7 @@ export default function DashboardPage() {
     params.set("tab", "sent_projects");
     params.delete("focus");
     params.delete("flow");
+    // scroll: false on purpose: an address clean-up (replace); the section opened by this flow goes up by itself.
     router.replace('/dashboard/profesional?' + params.toString(), { scroll: false });
   }, [authLoading, isProvider, loading, providerRecordPending, requestedOfferOnlyTab, router, searchParams, user]);
 
@@ -1012,6 +1015,7 @@ export default function DashboardPage() {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("tab");
     const qs = params.toString();
+    // scroll: false on purpose: an old address redirected; a new path still starts at the top (RouteScrollReset).
     router.replace(`/mensajes${qs ? `?${qs}` : ""}`, { scroll: false });
   }, [requestedTab, searchParams, router]);
 
@@ -1025,6 +1029,7 @@ export default function DashboardPage() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
+    // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
   }, [defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled]);
 
@@ -1035,6 +1040,7 @@ export default function DashboardPage() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("tab", defaultTab);
     const qs = params.toString();
+    // scroll: false on purpose: the default tab written into the address (replace), not a new screen.
     if(proEnabled)replaceProPath(`${window.location.pathname}?${qs}`);else router.replace(`/dashboard/profesional?${qs}`, { scroll: false });
   }, [activeTab, defaultTab, requestedTab, router, searchParams, proAccessReady, proEnabled]);
 

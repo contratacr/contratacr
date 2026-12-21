@@ -51,6 +51,7 @@ import { GlobalActionLoading } from "@/components/global-action-loading";
 import { OptionalChoiceRecorder } from "@/components/privacy/optional-choice-recorder";
 import { GlobalDataRefresh } from "@/components/util/global-data-refresh";
 import { RouteScrollReset } from "@/components/util/route-scroll-reset";
+import { SearchPendingScreen } from "@/components/search/search-pending-screen";
 import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { AiConcierge } from "@/components/landing/ai-concierge";
 import { FreezeMonitor } from "@/components/perf/freeze-monitor";
@@ -259,6 +260,8 @@ export default async function LocaleLayout({
           <MobileAppDownloadBanner initialNativeIosBanner={prefersNativeIosAppBanner((await headers()).get("user-agent") ?? "")} initialPlatform={initialDownloadPlatform} initialDismissed={initialDownloadDismissed} initialHostname={(await headers()).get("x-ccr-app-host") ?? "contratacr.com"} initialPath={(await headers()).get("x-ccr-app-path") ?? undefined} />
           {initialMfa.required ? null : children}
           <NativeBottomNav />
+          {/* A search's loading frame from the tap itself, never the old results meanwhile (owner 2026-12-21). */}
+          <Suspense fallback={null}><SearchPendingScreen /></Suspense>
           <WhatsAppReviewFollowUp />
           <AiConcierge />
           <FreezeMonitor />

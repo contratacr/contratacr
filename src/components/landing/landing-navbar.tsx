@@ -127,6 +127,7 @@ export function useSwitchLang() {
       window.setTimeout(() => document.documentElement.removeAttribute("data-locale-switch"), 2500);
     }
     startTransition(() => {
+      // scroll: false on purpose: the same screen in the other language stays where it was read.
       router.replace(`${rutaConIdioma(lang, pathname)}${currentState}`, { scroll: false });
     });
   };

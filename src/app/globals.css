@@ -2755,6 +2755,9 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 
 /* Tap feedback (tap-feedback.tsx): the link answers at once while the next screen loads. */
 [data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms var(--ease-ccr), opacity 80ms var(--ease-ccr); }
+/* A search's loading frame from the tap (SearchPendingScreen, z 10040) covers the old screen; the tab bar is the same on
+   the results, so it stays on top instead of blinking out and back. */
+:root:has([data-search-pending]) .ccr-native-bottom-nav { z-index: 10045; }
 .ccr-tap-bar { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; height: 3px; z-index: 10090; pointer-events: none;
   background: linear-gradient(90deg, transparent, #009FD9, transparent) 0 0 / 45% 100% no-repeat;
   /* Only when the change takes a while (owner 2026-12-11: «hace creer que el app es lenta»): a screen that arrives within

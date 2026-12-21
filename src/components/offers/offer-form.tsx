@@ -40,6 +40,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useSiteFeatures } from "@/components/site-features";
 import { OptionRows } from "@/components/projects/guided-request-fields";
 import { GrupoDePaso, ProgresoDePasos, ResumenDePasos, TITULO_PASO, type FilaDeResumen } from "@/components/ui/formulario-por-pasos";
+import { iniciarSeccionArriba } from "@/lib/ir-al-inicio";
 
 type OfferFormProps = {
   /** Sin perfil (sin sesión): al publicar se guarda el borrador y se pide entrar. */
@@ -477,7 +478,8 @@ export function OfferForm({ professionalId, serviceOptions, backHref = "/promoci
     // Cada paso empieza arriba, con «Paso N de M» a la vista (la cabecera fija del teléfono no lo tapa). En una
     // ventana, el cuerpo de la ventana se desplaza solo hasta el formulario.
     requestAnimationFrame(() => {
-      if (presentation === "page") { window.scrollTo({ top: 0 }); return; }
+      // A page: the same top as any new screen (window and the app's <main>, against iOS inertia).
+      if (presentation === "page") { iniciarSeccionArriba(); return; }
       const caja = formRef.current?.getBoundingClientRect();
       if (caja && caja.top < 0) formRef.current?.scrollIntoView({ block: "start" });
     });

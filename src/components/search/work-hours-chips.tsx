@@ -27,6 +27,7 @@ export function WorkHoursChips({ panel = false }: { /** In the filters panel: a 
     else next.set("atiende", value);
     next.delete("page");
     const qs = next.toString();
+    // scroll: false on purpose: a filter chip changes the list in place (replace), not a new screen.
     router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
   };
   const options = [

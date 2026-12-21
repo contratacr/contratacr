@@ -72,17 +72,24 @@ function arriba() {
   const a: ScrollToOptions = { top: 0, left: 0, behavior: "instant" };
   window.scrollTo(a);
   document.scrollingElement?.scrollTo(a);
-  // El panel también desplaza su propio cuerpo en algunos anchos: moviendo solo
-  // la ventana, la sección abría a media altura.
-  document.querySelector("main.ccr-dashboard-main")?.scrollTo(a);
-  document.querySelector("main")?.scrollTo(a);
+  // El panel también desplaza su propio cuerpo en algunos anchos, y la app
+  // desplaza <main>: moviendo solo la ventana, la sección abría a media altura.
+  // TODOS los <main> (una pantalla puede tener el suyo dentro de otro) y los
+  // contenedores que se declaran desplazador de la pantalla con
+  // `data-scroll-root` (hojas a pantalla completa, cuerpos de asistentes).
+  desplazadores().forEach((el) => el.scrollTo(a));
+}
+
+/** Lo que desplaza la pantalla además de la ventana. */
+export const SELECTOR_DESPLAZADORES = "main, [data-scroll-root]";
+function desplazadores(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>(SELECTOR_DESPLAZADORES)];
 }
 
 function estaArriba() {
   if (window.scrollY > 0) return false;
   if ((document.scrollingElement?.scrollTop ?? 0) > 0) return false;
-  if ((document.querySelector("main")?.scrollTop ?? 0) > 0) return false;
-  return true;
+  return desplazadores().every((el) => el.scrollTop <= 0);
 }
 
 export function irAlInicio() {

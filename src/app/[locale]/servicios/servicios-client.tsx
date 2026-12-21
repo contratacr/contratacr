@@ -6,6 +6,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import { Carril } from "@/components/ui/carril";
 import { useDesvanecidoVertical } from "@/hooks/use-desvanecido-vertical";
 import { useHairlineOnScroll } from "@/components/util/use-hairline-on-scroll";
+import { useScrollTopOnViewChange } from "@/hooks/use-scroll-top-on-view-change";
 import { PanelEmptyState } from "@/components/ui/content-loading";
 import { cn } from "@/lib/utils";
 import { useLocale } from "next-intl";
@@ -79,6 +80,9 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   const [query, setQuery] = useState("");
   const [activeGroupKey, setActiveGroupKey] = useState("hogar");
   const [mobileGroupKey, setMobileGroupKey] = useState<string | null>(null);
+  // Entering a group (and coming back to the groups) is a new view: it opens from the top, never at the height the
+  // previous list had been scrolled to (owner 2026-12-21). The app scrolls <main>, not the window.
+  useScrollTopOnViewChange(mobileGroupKey);
   // La línea bajo el buscador solo cuando hay contenido pasando por debajo:
   // en reposo el encabezado y la página son un mismo blanco y la raya era un
   // corte sin trabajo que hacer.
@@ -252,7 +256,8 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
       const m = marco.getBoundingClientRect();
       setIris((prev) => ({ x: r.left + r.width / 2 - m.left, y: r.top + r.height / 2 - m.top, n: (prev?.n ?? 0) + 1 }));
     }
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    // Phone: the group's list starts at the top through useScrollTopOnViewChange (window and the app's <main>).
+    if (!mobile) window.scrollTo({ top: 0, left: 0, behavior: "instant" });
     startTransition(() => {
       if (mobile) setMobileGroupKey(groupKey);
       else setActiveGroupKey(groupKey);

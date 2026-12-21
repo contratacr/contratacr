@@ -13,12 +13,13 @@ export const NAVIGATING = "ccr:navigating";
 /**
  * Turns the bar on for a screen change made by code instead of a tap on a link. It returns the destination, so it wraps
  * the call: `router.push(withBar(href))`, `window.location.assign(withBar(href))`. Nothing shows when the destination is
- * this same screen or another site (the bar would run with nothing arriving).
+ * this same screen or another site (the bar would run with nothing arriving). The event carries the destination: a search
+ * also gets its loading frame at once (SearchPendingScreen).
  */
 export function withBar(href: string): string {
   if (typeof window !== "undefined") {
     const to = new URL(href, window.location.href);
-    if (to.origin === window.location.origin && to.pathname + to.search !== window.location.pathname + window.location.search) window.dispatchEvent(new Event(NAVIGATING));
+    if (to.origin === window.location.origin && to.pathname + to.search !== window.location.pathname + window.location.search) window.dispatchEvent(new CustomEvent(NAVIGATING, { detail: { href: to.href } }));
   }
   return href;
 }

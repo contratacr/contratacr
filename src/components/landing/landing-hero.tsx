@@ -4,6 +4,7 @@ import { useState, useEffect, useLayoutEffect, useRef, useTransition, type RefOb
 import { createPortal, preload } from "react-dom";
 import { Loader2, Search, MapPin } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
+import { withBar } from "@/components/layout/tap-feedback";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { SearchSuggestion } from "@/app/api/search/suggestions/route";
@@ -715,7 +716,8 @@ export function LandingHero({ soloPc = false, slides }: { soloPc?: boolean; slid
       lat: params.has("lat") ? Number(params.get("lat")) : null,
       lng: params.has("lng") ? Number(params.get("lng")) : null,
     });
-    startBusqueda(() => router.push(lugares ?? rutaDeBusqueda(params)));
+    // withBar: a search gets its loading frame from the tap (SearchPendingScreen), not the home kept until it arrives.
+    startBusqueda(() => router.push(withBar(lugares ?? rutaDeBusqueda(params))));
   }
 
   function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
