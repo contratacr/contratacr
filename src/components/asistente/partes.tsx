@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { Check, ChevronRight, Copy, Loader2, Pencil, ShieldCheck, X } from "lucide-react";
+import { BriefcaseBusiness, Check, ChevronRight, ClipboardList, Copy, HelpCircle, Loader2, Pencil, PlusCircle, Search, ShieldCheck, Tag, X, type LucideIcon } from "lucide-react";
 import type { ConfirmCard } from "@/lib/asistente/types";
+import type { ContextoAsistente } from "@/lib/asistente/conversacion";
+import { IconoMejorado } from "@/components/ui/icono-mejorado";
 import { cn } from "@/lib/utils";
 
 /**
@@ -147,12 +149,17 @@ export function superficieDeRuta(pathname: string, desde?: string | null): Super
   if (/^\/asistente(?:\/|$)/.test(path)) return "asistente";
   return "otro";
 }
-export function startersDe(superficie: Superficie, lang: Lang, adminPro = false): string[] {
+/** Chips para empezar. El asistente público solo los tiene donde aportan algo que las filas de inicio no dicen (el perfil de
+ *  un profesional y la tarjeta de resultados); en /asistente y la ventana manda la lista de filas (FilasDeInicio). El de
+ *  Mi negocio tiene los suyos, y solo ahí (contexto «negocio», detrás de la puerta de Pro). */
+export function startersDe(superficie: Superficie, lang: Lang, contexto: ContextoAsistente = "publico"): string[] {
   const es = lang !== "en";
+  if (contexto === "negocio") return es
+    ? ["Crear una cotización", "Agendar una cita", "Registrar un cliente", "Actualizar un trabajo", "Crear una tarea"]
+    : ["Create a quote", "Schedule an appointment", "Register a client", "Update a job", "Create a task"];
   if (superficie === "perfil") return es ? ["Pedir cotización a este profesional", "¿Qué servicios ofrece?"] : ["Request a quote from this professional", "What services do they offer?"];
-  if (superficie === "negocio" && adminPro) return es ? ["Crear una cotización", "Agendar una visita", "Redactar un mensaje para un cliente"] : ["Create a quote", "Schedule a visit", "Write a message to a client"];
   if (superficie === "resultados") return es ? ["Quiero una cotización", "Es una urgencia", "¿Quién atiende hoy?"] : ["I want a quote", "It is urgent", "Who is available today?"];
-  return es ? ["Busco un electricista en…", "Quiero publicar una solicitud", "¿Cómo funciona ContrataCR?"] : ["I am looking for an electrician in…", "I want to post a request", "How does ContrataCR work?"];
+  return [];
 }
 export const terminaEnPuntos = (text: string) => /…$/.test(text);
 
@@ -166,5 +173,49 @@ export function StarterChips({ starters, disabled, onPick }: { starters: string[
         </button>
       ))}
     </div>
+  );
+}
+
+/** Filas de inicio del asistente público (ventana de la app y /asistente): UNA lista, sin chips que la repitan. Cada fila
+ *  tiene título y una línea corta que dice algo más; el ícono mejorado alterna cielo/hielo por posición visible.
+ *  «…» al final del texto = se pone en la caja para que la persona lo termine. */
+type FilaDeInicio = { id: string; titulo: string; detalle: string; texto: string; icon: LucideIcon; soloProfesional?: boolean };
+const FILAS: Record<Lang, FilaDeInicio[]> = {
+  es: [
+    { id: "buscar", titulo: "Buscar un profesional o negocio", detalle: "Dígame qué necesita y en qué zona", texto: "Busco …", icon: Search },
+    { id: "solicitud", titulo: "Publicar una solicitud", detalle: "Reciba propuestas de profesionales", texto: "Quiero publicar una solicitud", icon: ClipboardList },
+    { id: "empleo", titulo: "Publicar un empleo", detalle: "Gratis, para encontrar personal", texto: "Quiero publicar un empleo", icon: BriefcaseBusiness },
+    { id: "promocion", titulo: "Publicar una promoción", detalle: "Muestre sus ofertas a clientes cercanos", texto: "Quiero publicar una promoción", icon: Tag },
+    { id: "servicio", titulo: "Agregar un servicio", detalle: "Sume a su perfil lo que usted ofrece", texto: "Quiero agregar un servicio", icon: PlusCircle, soloProfesional: true },
+    { id: "como", titulo: "Cómo funciona ContrataCR", detalle: "Respuestas rápidas sobre la app", texto: "¿Cómo funciona ContrataCR?", icon: HelpCircle },
+  ],
+  en: [
+    { id: "buscar", titulo: "Find a professional or business", detalle: "Tell me what you need and where", texto: "I am looking for …", icon: Search },
+    { id: "solicitud", titulo: "Post a request", detalle: "Get proposals from professionals", texto: "I want to post a request", icon: ClipboardList },
+    { id: "empleo", titulo: "Post a job", detalle: "Free, to find staff", texto: "I want to post a job", icon: BriefcaseBusiness },
+    { id: "promocion", titulo: "Post a promotion", detalle: "Show your deals to nearby customers", texto: "I want to publish a promotion", icon: Tag },
+    { id: "servicio", titulo: "Add a service", detalle: "Add what you offer to your profile", texto: "I want to add a service", icon: PlusCircle, soloProfesional: true },
+    { id: "como", titulo: "How ContrataCR works", detalle: "Quick answers about the app", texto: "How does ContrataCR work?", icon: HelpCircle },
+  ],
+};
+
+export function FilasDeInicio({ lang, profesional, disabled, onPick }: { lang: Lang; profesional: boolean; disabled?: boolean; onPick: (text: string) => void }) {
+  const filas = FILAS[lang].filter((fila) => profesional || !fila.soloProfesional);
+  return (
+    <ul data-asistente-filas className="overflow-hidden rounded-2xl border border-[#dce8ef] bg-white">
+      {filas.map((fila, index) => (
+        <li key={fila.id} className={cn(index > 0 && "border-t border-[#eef2f6]")}>
+          <button type="button" data-asistente-fila={fila.id} disabled={disabled} onClick={() => onPick(fila.texto)}
+            className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[#f7fafc] active:bg-[#eef9fd] disabled:opacity-60">
+            <IconoMejorado icon={fila.icon} tono={index % 2 === 0 ? "cielo" : "hielo"} tamano="lg" />
+            <span className="min-w-0 flex-1">
+              <span className="block break-words text-[15px] font-bold leading-snug text-[#162543]">{fila.titulo}</span>
+              <span className="mt-0.5 block break-words text-[13px] font-medium leading-snug text-[#52627a]">{fila.detalle}</span>
+            </span>
+            <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#a8b7c9]" />
+          </button>
+        </li>
+      ))}
+    </ul>
   );
 }

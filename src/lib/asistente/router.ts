@@ -40,7 +40,7 @@ const VER_TABLERO=/^\W*(hay|habra|busco|buscar|buscando|ver|veo|mostrar|muestrem
 const CREAR_TABLERO=/\b(publicar?|publique|publico|crear|cree|hacer|haga|montar|monte|poner|ponga|subir|suba|mis? (vacante|oferta|solicitud|promocion)|me coticen|propuestas)\b/;
 /** Mi negocio, solo admin_pro: bitácora («anote…»), tareas, proyecto nuevo y estados de seguimiento («listo», «en proceso»,
  *  «entregado», «ya terminé»). Sin esto anotar_en_proyecto, crear_tarea, crear_proyecto y actualizar_trabajo no se alcanzaban. */
-const NEGOCIO_REGISTRO=/\b(anote(me)?|anotar|apunte|tarea|tareas|pendiente de|proyecto nuevo|nuevo proyecto|(cree|crear|abra|abrir) (un )?(proyecto|trabajo)|listo|lista|en proceso|entregad[oa]|entregue|ya termine|ya terminamos|termine|terminad[oa])\b/;
+const NEGOCIO_REGISTRO=/\b(actualizar? (un |el )?(trabajo|proyecto)|anote(me)?|anotar|apunte|tarea|tareas|pendiente de|proyecto nuevo|nuevo proyecto|(cree|crear|abra|abrir) (un )?(proyecto|trabajo)|listo|lista|en proceso|entregad[oa]|entregue|ya termine|ya terminamos|termine|terminad[oa])\b/;
 export function classifyIntent(text:string,ctx:Pick<ToolContext,'user'>):ToolGroup{
  const t=fold(text);
  if(TABLERO.test(t)&&VER_TABLERO.test(t)&&!CREAR_TABLERO.test(t))return 'buscar';

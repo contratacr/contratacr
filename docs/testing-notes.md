@@ -2833,3 +2833,13 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] «Reducir movimiento» activado (también en el iPhone: Accesibilidad > Movimiento): la nieve no aparece.
 - [ ] El logo navideño (gorro) no cambia.
 - [ ] Capas: la portada del teléfono queda bajo 40 capas compuestas mientras nieva.
+## 2026-12-21 · Asistente: debajo del reloj en iPhone, una sola lista y separado de Mi negocio
+
+- [ ] iPhone (app): al abrir el Asistente desde el menú, el título «Asistente» queda debajo del reloj y la batería (la cabecera de la ventana lleva `ccr-tope-seguro`, como las demás pantallas nativas). Revisar en un iPhone de verdad: en el navegador solo se puede simular.
+- [ ] Ventana de la app y /asistente (teléfono y PC): robot, «¿En qué le ayudo?» y UNA lista de filas con ícono mejorado (cielo y hielo alternados): Buscar un profesional o negocio, Publicar una solicitud, Publicar un empleo, Publicar una promoción, Agregar un servicio (solo profesionales) y Cómo funciona ContrataCR. Cada fila con una línea corta que no repite el título. Ya no hay chips repetidos ni las tarjetas de colores de /asistente. Nada cortado; la última fila se ve completa sobre la caja de texto y la barra de abajo.
+- [ ] «Buscar un profesional o negocio» pone «Busco » en la caja para terminarlo; las demás filas envían la pregunta al asistente.
+- [ ] Perfil de un profesional y tarjeta de resultados mantienen sus chips propios («Pedir cotización a este profesional», «Quiero una cotización»…).
+- [ ] Mi negocio (solo admins): el botón flotante abre «Asistente de Mi negocio» con Crear una cotización, Agendar una cita, Registrar un cliente, Actualizar un trabajo y Crear una tarea.
+- [ ] Conversaciones separadas: escribir algo en Mi negocio y abrir el asistente público (y al revés): ninguno muestra los mensajes del otro (claves `sesion:asistente:…` y `sesion:asistente-negocio:…`).
+- [ ] Con una cuenta admin en el asistente público, una frase como «agende una cita con Juan» NO propone tarjetas de Mi negocio; la ruta solo ofrece esas herramientas con `contexto: 'negocio'`.
+- Pruebas: `node --test scripts/asistente/registry.test.mjs`; `tests/e2e/pro-dir-projects-assistant.spec.ts`.

@@ -5,11 +5,11 @@ import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { useLocale } from "next-intl";
 import { useRouter as useRouterDeNext, useSearchParams } from "next/navigation";
-import { ArrowRight, ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
+import { ClipboardList, History, Loader2, Menu, SendHorizontal, SquarePen, Trash2, X } from "lucide-react";
 import Image from "next/image";
 import { useAuth } from "@/hooks/use-auth";
 import { useNativeApp } from "@/hooks/use-native-app";
-import { cn } from "@/lib/utils";
+import { canOffer } from "@/lib/auth/capabilities";
 import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { escribirHistorial, leerHistorial as leerConversaciones, type ConversacionGuardada } from "@/lib/directory/assistant-history";
 import {
@@ -20,64 +20,21 @@ import {
   type ChatMessage,
 } from "@/components/landing/ai-concierge";
 import { VoiceButton } from "@/components/directory/voice-button";
-import { PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
+import { FilasDeInicio, PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
-// Pantalla "Asistente" del modo directorio: saludo, tarjetas de sugerencias, chips y caja de texto. Comparte el motor
+// Pantalla "Asistente" del modo directorio: saludo, UNA lista de filas de inicio (las mismas de la ventana) y caja de texto. Comparte el motor
 // (useAssistantChat) con la ventana flotante. El asistente público es gratis: sin pantalla de inicio de sesión.
 
 type Lang = "es" | "en";
-type Conjunto = "mejores" | "ahora" | "finde";
-type Sugerencia = { etiqueta: string; texto: string; tono: string };
-
-const SUGERENCIAS: Record<Lang, Record<Conjunto, Sugerencia[]>> = {
-  es: {
-    mejores: [
-      { etiqueta: "FUERA DEL MAPA", texto: "¿Joyas escondidas cerca?", tono: "from-[#0b5f86] to-[#009FD9]" },
-      { etiqueta: "AVENTURERO", texto: "Sorpréndame con algo cercano que no se me ocurriría buscar", tono: "from-[#1d6f5c] to-[#35b58f]" },
-      { etiqueta: "LO MEJOR", texto: "¿Cuál es el mejor restaurante cerca de mí?", tono: "from-[#162543] to-[#3d5a86]" },
-    ],
-    ahora: [
-      { etiqueta: "ABIERTO AHORA", texto: "¿Qué está abierto ahora cerca de mí?", tono: "from-[#0b5f86] to-[#009FD9]" },
-      { etiqueta: "URGENTE", texto: "Necesito un plomero hoy", tono: "from-[#162543] to-[#3d5a86]" },
-      { etiqueta: "HOY", texto: "¿Qué promociones hay hoy?", tono: "from-[#7a4d1d] to-[#d9983f]" },
-    ],
-    finde: [
-      { etiqueta: "EN FAMILIA", texto: "¿Qué plan hay para el sábado con niños?", tono: "from-[#1d6f5c] to-[#35b58f]" },
-      { etiqueta: "AL AIRE LIBRE", texto: "Recomiéndeme un lugar al aire libre para el domingo", tono: "from-[#0b5f86] to-[#009FD9]" },
-      { etiqueta: "EN PAREJA", texto: "¿Dónde puedo cenar algo especial este fin de semana?", tono: "from-[#162543] to-[#3d5a86]" },
-    ],
-  },
-  en: {
-    mejores: [
-      { etiqueta: "OFF THE MAP", texto: "Any hidden gems nearby?", tono: "from-[#0b5f86] to-[#009FD9]" },
-      { etiqueta: "ADVENTUROUS", texto: "Surprise me with something nearby I would not think to search for", tono: "from-[#1d6f5c] to-[#35b58f]" },
-      { etiqueta: "THE BEST", texto: "What is the best restaurant near me?", tono: "from-[#162543] to-[#3d5a86]" },
-    ],
-    ahora: [
-      { etiqueta: "OPEN NOW", texto: "What is open right now near me?", tono: "from-[#0b5f86] to-[#009FD9]" },
-      { etiqueta: "URGENT", texto: "I need a plumber today", tono: "from-[#162543] to-[#3d5a86]" },
-      { etiqueta: "TODAY", texto: "What promotions are there today?", tono: "from-[#7a4d1d] to-[#d9983f]" },
-    ],
-    finde: [
-      { etiqueta: "WITH KIDS", texto: "What is there to do on Saturday with kids?", tono: "from-[#1d6f5c] to-[#35b58f]" },
-      { etiqueta: "OUTDOORS", texto: "Recommend an outdoor spot for Sunday", tono: "from-[#0b5f86] to-[#009FD9]" },
-      { etiqueta: "DATE NIGHT", texto: "Where can I have a special dinner this weekend?", tono: "from-[#162543] to-[#3d5a86]" },
-    ],
-  },
-};
-
 const T = {
   es: {
     titulo: "Asistente",
     historial: "Historial de conversaciones",
     nueva: "Nueva conversación",
     cerrar: "Cerrar",
-    saludo: (n: string) => `¿Qué se le antoja, ${n}?`,
-    saludoAnonimo: "¿En qué le puedo ayudar?",
     placeholder: "Pregunte lo que quiera...",
     voz: "Dictar con el micrófono",
     enviar: "Enviar mensaje",
-    chips: { mejores: "Mejores opciones", ahora: "Ahora mismo", finde: "Planes de fin de semana" } as Record<Conjunto, string>,
     sinHistorial: "Todavía no hay conversaciones guardadas.",
     borrar: "Borrar conversación",
     cotizar: "Solicitar cotización",
@@ -89,12 +46,9 @@ const T = {
     historial: "Conversation history",
     nueva: "New conversation",
     cerrar: "Close",
-    saludo: (n: string) => `What are you in the mood for, ${n}?`,
-    saludoAnonimo: "How can I help?",
     placeholder: "Ask anything...",
     voz: "Dictate with the microphone",
     enviar: "Send message",
-    chips: { mejores: "Best bets", ahora: "Right now", finde: "Weekend plans" } as Record<Conjunto, string>,
     sinHistorial: "No saved conversations yet.",
     borrar: "Delete conversation",
     cotizar: "Request a quote",
@@ -123,7 +77,6 @@ function AssistantScreenContent() {
   const chat = useAssistantChat({ desde });
   const { loading, messages, setMessages, conversationId, setConversationId, suggestingIndex, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters } = chat;
   const inputRef = useRef<HTMLInputElement>(null);
-  const [conjunto, setConjunto] = useState<Conjunto>("mejores");
   const [borrador, setBorrador] = useState("");
   const [historial, setHistorial] = useState<Guardada[]>([]);
   const [panel, setPanel] = useState(false);
@@ -132,8 +85,7 @@ function AssistantScreenContent() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const enviado = useRef(false);
 
-  const meta = (user?.user_metadata ?? {}) as Record<string, unknown>;
-  const nombre = String(meta.full_name ?? meta.name ?? "").trim().split(/\s+/)[0] ?? "";
+  const profesional = canOffer(user);
 
   // Arranque: identificador de conversación, historial local y, si viene de la búsqueda de servicios, envío automático.
   useEffect(() => {
@@ -179,6 +131,10 @@ function AssistantScreenContent() {
     void ask(limpio);
   }, [ask, loading]);
 
+  function elegir(texto: string) {
+    if (terminaEnPuntos(texto)) { setBorrador(texto.replace(/…$/, "")); inputRef.current?.focus(); } else enviar(texto);
+  }
+
   function alEnviar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     enviar(borrador);
@@ -214,7 +170,6 @@ function AssistantScreenContent() {
   const ultimoEsAsistente = messages.length > 0 && messages[messages.length - 1].role === "assistant" && !loading;
   const mostrarCotizar = vieneDeServicios && acceptsRequests(categoriaServicio) && ultimoEsAsistente && !messages.some((m) => m.action?.kind === "publish_request");
   const hrefCotizar = `/publicar-solicitud${categoriaServicio ? `?categoria=${encodeURIComponent(categoriaServicio)}` : ""}`;
-  const sugerencias = SUGERENCIAS[lang][conjunto];
   const vacio = messages.length === 0 && !loading;
 
   return (
@@ -236,35 +191,15 @@ function AssistantScreenContent() {
           <div className="flex min-h-full flex-col justify-center pb-4 pt-6">
             <div className="flex flex-col items-center px-6 text-center">
               <div className="h-20 w-20"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={96} height={96} className="h-full w-full object-contain" /></div>
-              <h2 className="mt-2 text-[26px] font-extrabold leading-8" data-assistant-greeting>{nombre ? t.saludo(nombre) : t.saludoAnonimo}</h2>
+              <h2 className="mt-2 text-[26px] font-extrabold leading-8" data-assistant-greeting>{copy.emptyTitle}</h2>
             </div>
+            {starters.length > 0 && (
+              <div className="mt-5 px-4">
+                <StarterChips starters={starters} disabled={loading} onPick={elegir} />
+              </div>
+            )}
             <div className="mt-5 px-4">
-              <StarterChips starters={starters} disabled={loading} onPick={(texto) => {
-                if (terminaEnPuntos(texto)) { setBorrador(texto.replace(/…$/, "")); inputRef.current?.focus(); } else enviar(texto);
-              }} />
-            </div>
-            <ul className="mt-6 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-assistant-cards>
-              {sugerencias.map((s) => (
-                <li key={s.etiqueta} className="snap-start">
-                  <button type="button" onClick={() => enviar(s.texto)} disabled={loading}
-                    className={cn("relative flex h-[168px] w-[220px] flex-col justify-between rounded-2xl bg-gradient-to-br p-4 text-left text-white transition active:scale-[0.98]", s.tono)}>
-                    <span>
-                      <span className="block text-[12px] font-extrabold tracking-wider opacity-90">{s.etiqueta}</span>
-                      <span className="mt-1.5 block text-[16px] font-bold leading-snug">{s.texto}</span>
-                    </span>
-                    <span className="grid h-9 w-9 place-items-center self-end rounded-full bg-white/95 text-[#162543]"><ArrowRight className="h-5 w-5" /></span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex flex-wrap justify-center gap-2 px-4" role="tablist" data-assistant-chips>
-              {(Object.keys(t.chips) as Conjunto[]).map((k) => (
-                <button key={k} type="button" role="tab" aria-selected={conjunto === k} onClick={() => setConjunto(k)}
-                  className={cn("min-h-10 shrink-0 rounded-full border px-4 text-[14px] font-bold transition",
-                    conjunto === k ? "border-[#162543] bg-[#162543] text-white" : "border-[#d5dfe7] bg-white text-[#162543] hover:bg-[#f3f8fb]")}>
-                  {t.chips[k]}
-                </button>
-              ))}
+              <FilasDeInicio lang={lang} profesional={profesional} disabled={loading} onPick={elegir} />
             </div>
           </div>
         ) : (

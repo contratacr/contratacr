@@ -36,7 +36,7 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
    <AgarreDeHoja className="sm:hidden"/>
    <header className="flex shrink-0 items-center gap-3 border-b border-[#e5e7eb] px-4 py-3 max-sm:touch-none max-sm:pt-5">
     <span aria-hidden className={ROW_ICON}><AssistantMark/></span>
-    <div className="min-w-0 flex-1"><h2 id={titleId} className="break-words text-lg font-extrabold">{t('Asistente','Assistant')}</h2>
+    <div className="min-w-0 flex-1"><h2 id={titleId} className="break-words text-lg font-extrabold">{t('Asistente de Mi negocio','My business assistant')}</h2>
      <p data-pro-assistant-context={context.key} className="break-words text-sm text-[#52627a]">{t('Usted está en: ','You are in: ')}{context.title}</p></div>
     <button type="button" data-pro-assistant-close onClick={onClose} aria-label={t('Cerrar el asistente','Close the assistant')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-[#162543] hover:bg-[#f1f5f9]"><X aria-hidden className="h-5 w-5"/></button>
    </header>
@@ -47,9 +47,9 @@ export default function ProAssistantSheet({tab,onClose}:{tab:string;onClose:()=>
       <span className="min-w-0 flex-1 break-words">{action.label}</span><ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-[#b6c4d4]"/></button>)}
     </nav>
     <section aria-label={t('Pídale al asistente','Ask the assistant')} className="min-w-0 border-t border-[#eef2f6] pt-4">
-     {/* El asistente único (/api/asistente): misma conversación y tarjetas «Confirmar» que en el resto del sitio. */}
-     <ComingSoonGate feature="pro-assistant" title={{es:'Asistente',en:'Assistant'}} text={{es:'Muy pronto podrá escribir o dictar sus avances y el asistente le propondrá los cambios en su panel. Mientras tanto, anote en cada proyecto como siempre.',en:'Soon you will be able to write or dictate your updates and the assistant will propose the changes in your panel. Meanwhile, add notes to each project as usual.'}}>
-      <ChatCompacto presets={context.prompts} onNavigate={onClose}/>
+     {/* El asistente de Mi negocio: mismo motor (/api/asistente) que el público, con contexto «negocio» y su propia conversación. */}
+     <ComingSoonGate feature="pro-assistant" title={{es:'Asistente de Mi negocio',en:'My business assistant'}} text={{es:'Muy pronto podrá escribir o dictar sus avances y el asistente le propondrá los cambios en su panel. Mientras tanto, anote en cada proyecto como siempre.',en:'Soon you will be able to write or dictate your updates and the assistant will propose the changes in your panel. Meanwhile, add notes to each project as usual.'}}>
+      <ChatCompacto onNavigate={onClose}/>
      </ComingSoonGate>
     </section>
    </div>

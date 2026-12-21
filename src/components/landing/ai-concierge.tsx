@@ -9,23 +9,15 @@ import {
   ArrowLeft,
   ArrowRight,
   BadgeCheck,
-  BriefcaseBusiness,
   CheckCheck,
-  ChevronRight,
   ClipboardList,
-  HelpCircle,
-  LifeBuoy,
   Loader2,
   MapPin,
   Minus,
   SquarePen,
-  Tag,
-  PlusCircle,
-  Search,
   SendHorizontal,
   Sparkles,
   Star,
-  Wrench,
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import Image from "next/image";
@@ -41,8 +33,8 @@ import { cn, getInitials } from "@/lib/utils";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { MessageLauncher } from "@/components/professionals/message-launcher";
 import { VoiceButton } from "@/components/directory/voice-button";
-import { ConfirmCardView, DraftBlock, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
-import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion } from "@/lib/asistente/conversacion";
+import { ConfirmCardView, DraftBlock, FilasDeInicio, PrivacyLine, QuestionChips, ResultItems, StarterChips, startersDe, superficieDeRuta, terminaEnPuntos, type Borrador, type EstadoTarjeta, type ItemDeResultado } from "@/components/asistente/partes";
+import { claveDeConversacion, guardarConversacion, leerConversacion, suscribirConversacion, type ContextoAsistente } from "@/lib/asistente/conversacion";
 import type { ConfirmCard } from "@/lib/asistente/types";
 import { PEDIR_COTIZACION } from "@/lib/asistente/eventos";
 import { AppTooltip } from "@/components/ui/app-tooltip";
@@ -69,19 +61,6 @@ export type ResultCard = {
 };
 
 export type MessageAction = { label: string; href: string; kind?: string | null };
-function topicIcon(icon: GuidedTopic["icon"]) {
-  const className = "h-[18px] w-[18px]";
-  if (icon === "search") return <Search className={className} />;
-  if (icon === "request") return <ClipboardList className={className} />;
-  if (icon === "offer") return <Wrench className={className} />;
-  if (icon === "jobs") return <BriefcaseBusiness className={className} />;
-  if (icon === "deal") return <Tag className={className} />;
-  if (icon === "service") return <PlusCircle className={className} />;
-  if (icon === "how") return <HelpCircle className={className} />;
-  return <LifeBuoy className={className} />;
-}
-
-type GuidedTopic = { label: string; example: string; prompt: string; icon: "search" | "request" | "offer" | "jobs" | "deal" | "service" | "how" | "support" };
 export type ChatMessage = {
   role: "assistant" | "user";
   body: string;
@@ -163,24 +142,6 @@ const COPY = {
     resetHint: "Limpia esta conversacion y empiece de cero.",
     emptyTitle: "¿En qué le ayudo?",
     emptySubtitle: "Le guío dentro de ContrataCR con información de la app: profesionales, solicitudes, empleos, promociones y su cuenta.",
-    // Quien NO es profesional: buscar, mirar, pedir y la puerta para ofrecer.
-    topics: [
-      { label: "Buscar un profesional", example: "Necesito un profesional", prompt: "Quiero buscar un profesional", icon: "search" },
-      { label: "Empleos y promociones", example: "¿Dónde veo empleos y promociones?", prompt: "¿Dónde veo empleos y promociones?", icon: "jobs" },
-      { label: "Solicitudes", example: "Crear o buscar solicitudes", prompt: "¿Cómo creo o busco solicitudes?", icon: "request" },
-      { label: "Ofrecer mis servicios", example: "Quiero ofrecer mis servicios", prompt: "Quiero ofrecer mis servicios", icon: "offer" },
-      { label: "Cómo funciona la app", example: "¿Cómo funciona ContrataCR?", prompt: "¿Cómo funciona ContrataCR?", icon: "how" },
-      { label: "Soporte", example: "Necesito ayuda con mi cuenta", prompt: "Necesito soporte", icon: "support" },
-    ] satisfies GuidedTopic[],
-    // El profesional: todo lo que publica, y ya no «ofrecer mis servicios».
-    topicsPro: [
-      { label: "Publicar una solicitud", example: "Quiero publicar una solicitud", prompt: "Quiero publicar una solicitud", icon: "request" },
-      { label: "Publicar un empleo", example: "Quiero publicar un empleo", prompt: "Quiero publicar un empleo", icon: "jobs" },
-      { label: "Publicar una promoción", example: "Quiero publicar una promoción", prompt: "Quiero publicar una promoción", icon: "deal" },
-      { label: "Agregar un servicio", example: "Quiero agregar un servicio", prompt: "Quiero agregar un servicio", icon: "service" },
-      { label: "Cómo funciona la app", example: "¿Cómo funciona ContrataCR?", prompt: "¿Cómo funciona ContrataCR?", icon: "how" },
-      { label: "Soporte", example: "Necesito ayuda con mi cuenta", prompt: "Necesito soporte", icon: "support" },
-    ] satisfies GuidedTopic[],
   },
   en: {
     closedLabel: "Open ContrataCR assistant",
@@ -200,22 +161,6 @@ const COPY = {
     resetHint: "Clear this conversation and start fresh.",
     emptyTitle: "How can I help?",
     emptySubtitle: "I guide you through ContrataCR with data from the app: professionals, projects, jobs and your account.",
-    topics: [
-      { label: "Find a professional", example: "I need a professional", prompt: "I want to find a professional", icon: "search" },
-      { label: "Jobs and promotions", example: "Where do I see jobs and promotions?", prompt: "Where do I see jobs and promotions?", icon: "jobs" },
-      { label: "Requests", example: "Create or find requests", prompt: "How do I create or find requests?", icon: "request" },
-      { label: "Offer my services", example: "I want to offer my services", prompt: "I want to offer my services", icon: "offer" },
-      { label: "How the app works", example: "How does ContrataCR work?", prompt: "How does ContrataCR work?", icon: "how" },
-      { label: "Support", example: "I need help with my account", prompt: "I need support", icon: "support" },
-    ] satisfies GuidedTopic[],
-    topicsPro: [
-      { label: "Post a request", example: "I want to post a request", prompt: "I want to post a request", icon: "request" },
-      { label: "Post a job", example: "I want to post a job", prompt: "I want to post a job", icon: "jobs" },
-      { label: "Post a promotion", example: "I want to publish a promotion", prompt: "I want to publish a promotion", icon: "deal" },
-      { label: "Add a service", example: "I want to add a service", prompt: "I want to add a service", icon: "service" },
-      { label: "How the app works", example: "How does ContrataCR work?", prompt: "How does ContrataCR work?", icon: "how" },
-      { label: "Support", example: "I need help with my account", prompt: "I need support", icon: "support" },
-    ] satisfies GuidedTopic[],
   },
 } as const;
 
@@ -365,7 +310,7 @@ export function AssistantMessageBubble({ message, index, copy, lang, nativeApp, 
 
 /** Núcleo de la conversación (mensajes, envío, tarjetas, sugerir servicio): lo comparten la ventana flotante y la pantalla /asistente.
  *  Habla con el asistente único (/api/asistente) y le dice desde dónde se abrió. */
-export function useAssistantChat(opciones: { desde?: string | null; adminPro?: boolean } = {}) {
+export function useAssistantChat(opciones: { desde?: string | null; contexto?: ContextoAsistente } = {}) {
   const locale = useLocale();
   const pathname = usePathname();
   const { user } = useAuth();
@@ -374,7 +319,8 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
   const copy = COPY[lang];
   const [loading, setLoading] = useState(false);
   const [suggestingIndex, setSuggestingIndex] = useState<number | null>(null);
-  const clave = claveDeConversacion(user?.id, lang);
+  const contexto: ContextoAsistente = opciones.contexto === "negocio" ? "negocio" : "publico";
+  const clave = claveDeConversacion(user?.id, lang, contexto);
   // Sin useCallback a mano: el compilador de React ya las memoriza por `clave`.
   const suscribir = (avisar: () => void) => suscribirConversacion(clave, avisar);
   const leer = () => leerConversacion<ChatMessage>(clave, SIN_SESION);
@@ -412,7 +358,7 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
           text,
           locale,
           platform: nativeApp ? "native" : "web",
-          context: { surface, path: pathname, ...(surface === "perfil" ? { slug: pathname.replace(/^\/(?:es|en)(?=\/)/, "").split("/")[2] ?? null } : {}) },
+          context: { surface, contexto, path: pathname, ...(surface === "perfil" ? { slug: pathname.replace(/^\/(?:es|en)(?=\/)/, "").split("/")[2] ?? null } : {}) },
           history: previous.slice(-8).map((message) => ({
             role: message.role,
             content: `${message.role === "assistant" ? straightDoubleQuotes(message.body) : message.body}${message.professionals?.length ? `\nResultados mostrados: ${message.professionals.map((result, index) => `${index + 1}. ${result.name}`).join("; ")}` : ""}`,
@@ -471,7 +417,7 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
       const response = await fetch("/api/asistente", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "confirm", card: { tool: card.tool, input: card.input }, locale, platform: nativeApp ? "native" : "web" }),
+        body: JSON.stringify({ action: "confirm", card: { tool: card.tool, input: card.input }, contexto, locale, platform: nativeApp ? "native" : "web" }),
       });
       const result = await response.json().catch(() => null) as { ok?: boolean; text?: string; href?: string | null; ctaLabel?: string | null; error?: string } | null;
       const salida = result?.href ? { href: result.href, label: result.ctaLabel || (lang === "en" ? "Open" : "Abrir"), kind: null } : null;
@@ -529,8 +475,8 @@ export function useAssistantChat(opciones: { desde?: string | null; adminPro?: b
     guardar({ id: crypto.randomUUID(), messages: [] });
   }
 
-  // adminPro solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
-  const starters = startersDe(surface, lang, !!opciones.adminPro);
+  // «negocio» solo lo pide la hoja de Mi negocio, que ya está detrás de la puerta de Pro (admins).
+  const starters = startersDe(surface, lang, contexto);
   return { loading, conversationId, setConversationId, suggestingIndex, messages, setMessages, ask, suggestService, resetConversation, confirmCard, cancelCard, editCard, starters, surface };
 }
 
@@ -791,7 +737,7 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
             (cabecera.ts): fila de 64, menú de 40 a 16 px del borde, marca de 32
             y título de 17. Con medidas propias el logo y el título salían más
             chicos y corridos al pasar de otra sección al Asistente. */}
-        <header className={cn("relative flex shrink-0 items-center border-b border-[#e5e7eb] bg-white", barraDeIndice ? "min-h-16 gap-2 px-4 sm:gap-3 sm:px-5 sm:py-4" : "gap-1.5 px-2.5 py-3 sm:gap-3 sm:px-5 sm:py-4")}>
+        <header className={cn("relative flex shrink-0 items-center border-b border-[#e5e7eb] bg-white", nativeApp && "ccr-tope-seguro", barraDeIndice ? "min-h-16 gap-2 px-4 sm:gap-3 sm:px-5 sm:py-4" : "gap-1.5 px-2.5 py-3 sm:gap-3 sm:px-5 sm:py-4")}>
           {barraDeIndice && (
             <>
               <button
@@ -872,33 +818,12 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
                 <div className="h-24 w-24"><Image unoptimized loading="eager" src="/brand/ai-assistant-robot.webp" alt="" width={128} height={128} className="h-full w-full object-contain drop-shadow-[0_12px_18px_rgba(0,99,189,0.18)]" /></div>
                 <h3 className="mt-1 text-[19px] font-black leading-tight text-[#102746]">{copy.emptyTitle}</h3>
               </div>
-              <StarterChips starters={starters} disabled={loading} onPick={(text) => {
+              {starters.length > 0 && <StarterChips starters={starters} disabled={loading} onPick={(text) => {
+                if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
+              }} />}
+              <FilasDeInicio lang={lang} profesional={esProfesional} disabled={loading} onPick={(text) => {
                 if (terminaEnPuntos(text)) { setDraft(text.replace(/…$/, "")); inputRef.current?.focus(); } else void ask(text);
               }} />
-
-              <div className="overflow-hidden rounded-[22px] border border-[#dbe7f0] bg-white shadow-[0_10px_30px_-24px_rgba(0,91,145,0.5)]">
-                {(esProfesional ? copy.topicsPro : copy.topics).map((topic, index) => (
-                  <button
-                    key={topic.prompt}
-                    type="button"
-                    disabled={loading}
-                    onClick={() => void ask(topic.prompt)}
-                    className={cn(
-                      "flex w-full items-center gap-3 px-3.5 py-3 text-left transition active:bg-[#eef9fd] disabled:opacity-60",
-                      index > 0 && "border-t border-[#eef2f6]",
-                    )}
-                  >
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#eef8fd] text-[#0089bb]">
-                      {topicIcon(topic.icon)}
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block break-words text-[14px] font-extrabold leading-tight text-[#173052]">{topic.label}</span>
-                      <span className="mt-0.5 block break-words text-[12px] font-medium leading-tight text-[#7b8da7]">{topic.example}</span>
-                    </span>
-                    <ChevronRight className="h-4 w-4 shrink-0 text-[#a8b7c9]" />
-                  </button>
-                ))}
-              </div>
             </div>
           )}
 

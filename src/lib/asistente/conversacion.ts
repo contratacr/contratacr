@@ -4,7 +4,8 @@ import { SESSION_KEY_PREFIX, getDashboardCache, setDashboardCache, subscribeDash
 
 /**
  * Dónde vive la conversación del asistente en esta pestaña (useAssistantChat).
- * - Con sesión: el caché de la sesión (dashboard-prefetch-cache, clave `sesion:asistente:<cuenta>:<idioma>`), que se
+ * - Con sesión: el caché de la sesión (dashboard-prefetch-cache, clave `sesion:asistente:<cuenta>:<idioma>`, o
+ *   `sesion:asistente-negocio:…` para el de Mi negocio), que se
  *   borra al cerrar sesión o al cambiar de cuenta.
  * - Visitante: sessionStorage propio. El caché de la sesión se vacía en cada evento de Auth sin cuenta (use-auth), y la
  *   conversación del visitante se perdía al volver de un perfil o de una búsqueda. Se borra también al cerrar sesión.
@@ -15,8 +16,14 @@ const VISITANTE = "contratacr:ai-session:visitante:";
 const enMemoria = new Map<string, unknown>();
 const oyentes = new Map<string, Set<() => void>>();
 
-export const claveDeConversacion = (userId: string | null | undefined, lang: "es" | "en") =>
-  userId ? `${SESSION_KEY_PREFIX}asistente:${userId}:${lang}` : `${VISITANTE}${lang}`;
+/** Cada asistente guarda SU conversación: el público (`publico`: /asistente, la ventana, la tarjeta de resultados) y el de
+ *  Mi negocio (`negocio`: el botón flotante de Mi negocio) nunca comparten clave, así uno no muestra los mensajes del otro. */
+export type ContextoAsistente = "publico" | "negocio";
+export const claveDeConversacion = (userId: string | null | undefined, lang: "es" | "en", contexto: ContextoAsistente = "publico") => {
+  const tramo = contexto === "negocio" ? "asistente-negocio" : "asistente";
+  if (userId) return `${SESSION_KEY_PREFIX}${tramo}:${userId}:${lang}`;
+  return contexto === "negocio" ? `${VISITANTE}negocio:${lang}` : `${VISITANTE}${lang}`;
+};
 
 export function leerConversacion<M>(clave: string, vacia: Conversacion<M>): Conversacion<M> {
   if (!clave.startsWith(VISITANTE)) return getDashboardCache<Conversacion<M>>(clave) ?? vacia;

@@ -9,19 +9,19 @@ import { ASSISTANT_COPY, AssistantMessageBubble, localizedDestination, useAssist
 import { PrivacyLine, StarterChips, terminaEnPuntos } from "@/components/asistente/partes";
 
 /**
- * El asistente único dentro de una hoja (Mi negocio): la misma conversación, ruta (/api/asistente) y tarjetas que la
- * ventana y /asistente, con las frases de la sección donde se abrió. Solo lo ve quien pasa la puerta de Pro (admins).
+ * El asistente de Mi negocio dentro de una hoja: el mismo motor, ruta (/api/asistente) y tarjetas que el público, pero con
+ * contexto «negocio»: su propia conversación (otra clave de caché), sus propias frases y las herramientas de Mi negocio.
+ * Solo lo ve quien pasa la puerta de Pro (admins).
  */
-export function ChatCompacto({ presets, onNavigate }: { presets?: string[]; onNavigate?: () => void }) {
+export function ChatCompacto({ onNavigate }: { onNavigate?: () => void }) {
   const lang = useLocale() === "en" ? "en" : "es";
   const copy = ASSISTANT_COPY[lang];
   const nativeApp = useNativeApp();
   const router = useRouterDeNext();
-  const { loading, messages, suggestingIndex, ask, suggestService, confirmCard, cancelCard, editCard, starters } = useAssistantChat({ adminPro: true });
+  const { loading, messages, suggestingIndex, ask, suggestService, confirmCard, cancelCard, editCard, starters } = useAssistantChat({ contexto: "negocio" });
   const [borrador, setBorrador] = useState("");
   const inputRef = useRef<HTMLInputElement>(null);
   const finRef = useRef<HTMLDivElement>(null);
-  const frases = [...starters, ...(presets ?? [])].filter((frase, i, todas) => todas.indexOf(frase) === i).slice(0, 5);
 
   useEffect(() => { finRef.current?.scrollIntoView({ block: "end" }); }, [messages.length, loading]);
 
@@ -42,7 +42,7 @@ export function ChatCompacto({ presets, onNavigate }: { presets?: string[]; onNa
   return (
     <div data-asistente-compacto className="min-w-0 space-y-4">
       {messages.length === 0 && (
-        <StarterChips starters={frases} disabled={loading} onPick={(texto) => {
+        <StarterChips starters={starters} disabled={loading} onPick={(texto) => {
           if (terminaEnPuntos(texto)) { setBorrador(texto.replace(/…$/, "")); inputRef.current?.focus(); } else enviar(texto);
         }} />
       )}

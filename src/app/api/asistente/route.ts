@@ -103,7 +103,13 @@ export async function POST(req:Request){
  const locale:'es'|'en'=routing.locales.find(l=>l===raw.locale)??'es';
  const copia=await getTranslations({locale,namespace:'asistenteApi'});
  try{
-  const user=await usuarioDeSesion();
+  // Dos asistentes con el mismo motor: el público («publico») y el de Mi negocio («negocio», el botón de Mi negocio). Solo
+  // el contexto exacto 'negocio' ofrece las herramientas de Mi negocio (admin_pro); en el público la cuenta admin se trata
+  // como profesional, así nunca le salen tarjetas de Mi negocio y las que lleguen por «Confirmar» fallan cerradas.
+  const ctxRaw=(raw.context??{}) as {contexto?:unknown};
+  const contexto=ctxRaw.contexto==='negocio'||raw.contexto==='negocio'?'negocio':'publico';
+  const cuenta=await usuarioDeSesion();
+  const user:AssistantUser|null=cuenta&&contexto!=='negocio'?{...cuenta,isProfessional:cuenta.isProfessional||cuenta.isAdminPro,isAdminPro:false}:cuenta;
   const ctx:ToolContext={locale,user,today:hoyCR(),req};
 
   if(raw.action==='confirm'){
@@ -121,7 +127,7 @@ export async function POST(req:Request){
     if(sinPermiso)return Response.json({ok:false,error:sinPermiso.kind==='answer'?sinPermiso.text:'',href:sinPermiso.kind==='answer'?sinPermiso.href:null,ctaLabel:sinPermiso.kind==='answer'?sinPermiso.ctaLabel:null},{status:403,headers});
    }
    const result=await applyConfirmed({tool:card.tool,input:card.input as Record<string,unknown>},ctx);
-   console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user}));
+   console.log('[asistente] confirm',JSON.stringify({tool:card.tool,ok:result.ok,signedIn:!!user,contexto}));
    return Response.json(result,{status:result.ok?200:400,headers});
   }
 

@@ -57,6 +57,7 @@ test('routing: rules pick the group; search uses the fast model, actions the act
  assert.equal(classifyIntent('hágame una cotización para pintar 3 cuartos a Juan',{user:admin}),'negocio');
  assert.notEqual(classifyIntent('hágame una cotización para pintar 3 cuartos a Juan',{user:pro}),'negocio');
  assert.equal(classifyIntent('¿quién arregla aires para un cliente en Liberia?',{user:admin}),'buscar','explicit search wins for admins');
+ for(const frase of ['Crear una cotización','Agendar una cita','Registrar un cliente','Actualizar un trabajo','Crear una tarea'])assert.equal(classifyIntent(frase,{user:admin}),'negocio',`Mi negocio starter: ${frase}`);
  assert.equal(classifyIntent('quiero pedir cotizaciones para techar un rancho',{user:admin}),'crear','asking quotes for oneself = client');
  assert.equal(classifyIntent('mándele un mensaje a Luis que ya voy',{user:admin}),'negocio');
  // Mi negocio (solo admin_pro): bitácora, tareas, proyecto nuevo y estados de seguimiento.

@@ -36,16 +36,19 @@ test.describe('mobile 390',()=>{
   await expect(page.getByRole('heading',{level:1,name:'Solicitudes'})).toBeVisible();
  });
 
- test('Asistente: anonymous, greeting, prompt cards, chips, reply',async({page})=>{
+ test('Asistente: anonymous, greeting, one list of start rows, reply',async({page})=>{
   await mock(page);
   await page.goto('/asistente');await accept(page);
   const s=page.locator('[data-assistant-screen]');
-  await expect(s.locator('[data-assistant-greeting]')).toHaveText('¿En qué le puedo ayudar?');
-  await expect(s.locator('[data-assistant-cards] li')).toHaveCount(3);
-  await expect(s.getByText('FUERA DEL MAPA')).toBeVisible();
-  for(const c of ['Mejores opciones','Ahora mismo','Planes de fin de semana'])await expect(s.getByRole('tab',{name:c})).toBeVisible();
-  await s.getByRole('tab',{name:'Ahora mismo'}).click();
-  await expect(s.getByText('URGENTE')).toBeVisible();
+  await expect(s.locator('[data-assistant-greeting]')).toHaveText('¿En qué le ayudo?');
+  // One list, no duplicate chips: five rows for a visitor («Agregar un servicio» is for professionals only).
+  await expect(s.locator('[data-asistente-fila]')).toHaveCount(5);
+  await expect(s.locator('[data-asistente-starters]')).toHaveCount(0);
+  await expect(s.locator('[data-asistente-fila="servicio"]')).toHaveCount(0);
+  await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(0)).toHaveAttribute('data-icono-tono','cielo');
+  await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(1)).toHaveAttribute('data-icono-tono','hielo');
+  await s.locator('[data-asistente-fila="buscar"]').click();
+  await expect(s.getByPlaceholder('Pregunte lo que quiera...')).toHaveValue('Busco ');
   const input=s.getByPlaceholder('Pregunte lo que quiera...');
   await input.fill('Necesito un electricista');await input.press('Enter');
   await expect(s.getByText('Puedo ayudarle a encontrar un profesional.')).toBeVisible();
@@ -69,7 +72,7 @@ test.describe('mobile 390',()=>{
   await page.goto('/en/asistente');await accept(page);
   const s=page.locator('[data-assistant-screen]');
   await expect(s.getByPlaceholder('Ask anything...')).toBeVisible();
-  await expect(s.getByRole('tab',{name:'Best bets'})).toBeVisible();
+  await expect(s.locator('[data-asistente-fila="buscar"]')).toContainText('Find a professional or business');
  });
 });
 
