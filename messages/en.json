@@ -949,7 +949,8 @@
       "errPhoneFijo": "That looks like a landline. Enter a mobile number with WhatsApp so clients can message you.",
       "termsRequired": "Please accept the terms and privacy policy.",
       "verifyEmailHeader": "Verify e-mail",
-      "accountHeader": "Professional account"
+      "accountHeader": "Professional account",
+      "servicioSugerido": "Suggested from your business name. You can change it."
     },
     "client": {
       "title": "Create client account",
@@ -1867,7 +1868,8 @@
     "certSave": "Save",
     "certAllRequired": "Fill in the name, institution and year (4 digits).",
     "allowCallLabel": "Allow contact by phone call",
-    "whatsappFijo": "That looks like a landline. Enter a mobile number with WhatsApp so clients can message you."
+    "whatsappFijo": "That looks like a landline. Enter a mobile number with WhatsApp so clients can message you.",
+    "baseRequired": "Choose your base province and canton."
   },
   "verificationPanel": {
     "appealMinError": "Tell us what you corrected (at least 10 characters).",
@@ -3112,7 +3114,8 @@
       "titleDirectoryPre": "Explore our",
       "titleDirectoryHighlight": "categories",
       "companiesTab": "Businesses",
-      "viewAllCategories": "See all categories"
+      "viewAllCategories": "See all categories",
+      "placesTab": "Businesses and places"
     },
     "zones": {
       "eyebrow": "Local coverage",

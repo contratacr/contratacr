@@ -949,7 +949,8 @@
       "errPhoneFijo": "Ese número parece de teléfono fijo. Escriba un celular con WhatsApp para que los clientes le puedan escribir.",
       "termsRequired": "Acepte los términos y la política de privacidad.",
       "verifyEmailHeader": "Verificar correo",
-      "accountHeader": "Cuenta profesional"
+      "accountHeader": "Cuenta profesional",
+      "servicioSugerido": "Lo sugerimos por el nombre de su negocio. Puede cambiarlo."
     },
     "client": {
       "title": "Crear cuenta de cliente",
@@ -1867,7 +1868,8 @@
     "certSave": "Guardar",
     "certAllRequired": "Complete el nombre, la institución y el año (4 dígitos).",
     "allowCallLabel": "Permitir contacto por llamada",
-    "whatsappFijo": "Ese número parece de teléfono fijo. Escriba un celular con WhatsApp para que los clientes le puedan escribir."
+    "whatsappFijo": "Ese número parece de teléfono fijo. Escriba un celular con WhatsApp para que los clientes le puedan escribir.",
+    "baseRequired": "Elija su provincia y cantón de base."
   },
   "verificationPanel": {
     "appealMinError": "Cuéntenos qué corrigió (mínimo 10 caracteres).",
@@ -3112,7 +3114,8 @@
       "titleDirectoryPre": "Explore nuestras",
       "titleDirectoryHighlight": "categorías",
       "companiesTab": "Negocios",
-      "viewAllCategories": "Ver todas las categorías"
+      "viewAllCategories": "Ver todas las categorías",
+      "placesTab": "Negocios y lugares"
     },
     "zones": {
       "eyebrow": "Por zona",

@@ -592,7 +592,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
     }
     // Con «Todo Costa Rica» hace falta la base (provincia y cantón): se dice dentro de su campo, solo al guardar.
     if (activeDirtySection === "location" && needsBaseField(workplaces)) {
-      setBaseError(locale === "en" ? "Choose your base province and canton." : "Elija su provincia y cantón de base.");
+      setBaseError(t("baseRequired"));
       focusBaseField();
       return false;
     }

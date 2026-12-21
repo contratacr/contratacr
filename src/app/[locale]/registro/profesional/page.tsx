@@ -1418,7 +1418,7 @@ export default function RegisterProfessionalPage() {
                 />
                 {categoriaSugerida && form2.watch("category") && (
                   <p data-servicio-sugerido className="mt-1.5 text-xs text-[#52627a]">
-                    {locale === "en" ? "Suggested from your business name. You can change it." : "Lo sugerimos por el nombre de su negocio. Puede cambiarlo."}
+                    {t("servicioSugerido")}
                   </p>
                 )}
                 {form2.formState.errors.category?.message && (

@@ -66,7 +66,7 @@ export async function ProsSection() {
       return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id, ...(photo && SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
     }));
     const pestanaLugares: SeccionDeServicios[] = lugares.length >= 4
-      ? [{ id: "negocios-y-lugares", label: locale === "en" ? "Businesses and places" : "Negocios y lugares", iconoArbol: "comer", servicios: lugares.slice(0, 8), maxTiles: 8 }]
+      ? [{ id: "negocios-y-lugares", label: t("placesTab"), iconoArbol: "comer", servicios: lugares.slice(0, 8), maxTiles: 8 }]
       : [];
     const oficios = grupos.flatMap((g) => {
       const servicios = cuatro(porGrupo.get(g.id) ?? []).map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) }));
