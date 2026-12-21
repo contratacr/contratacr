@@ -230,10 +230,6 @@ export function SearchResultsLayout(props: SearchResultsLayoutProps) {
 
 function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, countPending = false, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
-  const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
-  const filtersSheet = useSheetExit(showFilters);
-  // Movimiento fase 2: en el teléfono la hoja de filtros también se cierra arrastrándola hacia abajo desde arriba.
-  const arrastrarFiltros = useArrastrarParaCerrar({ cerrar: () => setShowFilters(false), media: "(max-width: 1023px)" });
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
   const headerRef = useRef<HTMLDivElement | null>(null);
@@ -377,36 +373,17 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
     return () => window.cancelAnimationFrame(frame);
   }, [resetKey]);
 
-  // The single-line mobile header (in the navbar) hosts the "Filtros" icon button, which
-  // dispatches `ccr:open-filters`; the drawer's in-card X dispatches `ccr:close-filters`.
+  // «Filtros» (`ccr:open-filters` / `ccr:close-filters`) is handled by HojaDeFiltros below, with its own state.
   useEffect(() => {
-    const open = () => setShowFilters(true);
-    const close = () => setShowFilters(false);
     const setAreaVisible = (event: Event) => {
       setSearchAreaVisible(Boolean((event as CustomEvent<boolean>).detail));
       if (!(event as CustomEvent<boolean>).detail) setAreaSearching(false);
     };
-    window.addEventListener("ccr:open-filters", open);
-    window.addEventListener("ccr:close-filters", close);
     window.addEventListener("ccr:search-area-visible", setAreaVisible as EventListener);
     return () => {
-      window.removeEventListener("ccr:open-filters", open);
-      window.removeEventListener("ccr:close-filters", close);
       window.removeEventListener("ccr:search-area-visible", setAreaVisible as EventListener);
     };
   }, []);
-
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (!showFilters) {
-      document.body.classList.remove("ccr-search-filters-open");
-      return;
-    }
-    document.body.classList.add("ccr-search-filters-open");
-    return () => {
-      document.body.classList.remove("ccr-search-filters-open");
-    };
-  }, [showFilters]);
 
   // Al soltar (y en cada cambio de altura) la lista se mide una sola vez.
   useEffect(() => {
@@ -688,28 +665,7 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
           top — its OWN header now holds the title + the close X (the drawer no longer adds a
           separate X row above it, so there's no wasted gap). X + backdrop both dismiss;
           filters apply INSTANTLY (no apply button). */}
-      {filtersSheet.mounted && (
-        <div className={`fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={filtersSheet.closing || undefined}>{/* above the mobile tab bar */}
-          <div className="ccr-sheet-dim absolute inset-0 bg-black/40" onClick={() => setShowFilters(false)} />
-          {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
-              sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
-              the button closes). */}
-          <div onPointerDown={arrastrarFiltros} className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl lg:inset-y-auto lg:left-1/2 lg:top-1/2 lg:max-h-[80dvh] lg:w-[calc(100%-3rem)] lg:max-w-xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-hidden lg:rounded-3xl lg:pb-1" data-filters-panel>
-            <AgarreDeHoja className="lg:hidden" />
-            <div className="min-h-0 flex-1 overflow-y-auto">{drawerFilters ?? filters}</div>
-            <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:px-5" data-filters-footer>
-              {limpiar
-                ? <Link href={limpiar.href} onClick={() => setShowFilters(false)} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</Link>
-                : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</span>}
-              <button type="button" onClick={() => setShowFilters(false)} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
-                {resultsTotal == null
-                  ? t("showResults")
-                  : t("showCount", { count: String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ({ en: "," } as Record<string, string>)[locale] ?? "."), unit: t(resultsTotal === 1 ? "resultOne" : "resultMany") })}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
+      <HojaDeFiltros contenido={drawerFilters ?? filters} limpiar={limpiar} resultsTotal={resultsTotal} locale={locale} />
 
       {/* Mobile search lives in the navbar; filters float over the map like modern map apps. */}
 
@@ -903,5 +859,73 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
       </div>
     </div>
     </>
+  );
+}
+
+/**
+ * The «Filtros» sheet of /buscar, opened by `ccr:open-filters` (phones' button, computers' pill) and closed by
+ * `ccr:close-filters`. Filtros al instante (2026-12-21): its open state lives HERE, not in SearchResultsLayout, so a tap
+ * no longer re-renders the map and every card (150–230 ms on a 4x-throttled phone). The shell (dimmer, panel, footer)
+ * paints on the tap's frame and starts its slide on the compositor; the groups (the whole SearchFilters tree) mount on
+ * the next frame, while the panel is still below the screen, so the slide never waits for them. The results sheet
+ * behind is hidden through an attribute on that element, not a class on <body> (which restyled the whole page).
+ */
+function HojaDeFiltros({ contenido, limpiar, resultsTotal, locale }: { contenido: React.ReactNode; limpiar?: { href: string; label: string }; resultsTotal?: number; locale: string }) {
+  const t = useTranslations("searchLayout");
+  const [abierta, setAbierta] = useState(false);
+  const [conContenido, setConContenido] = useState(false);
+  const hoja = useSheetExit(abierta);
+  const cerrar = useCallback(() => setAbierta(false), []);
+  // Movimiento fase 2: en el teléfono la hoja de filtros también se cierra arrastrándola hacia abajo desde arriba.
+  const arrastrar = useArrastrarParaCerrar({ cerrar, media: "(max-width: 1023px)" });
+  useEffect(() => {
+    const abrir = () => setAbierta(true);
+    window.addEventListener("ccr:open-filters", abrir);
+    window.addEventListener("ccr:close-filters", cerrar);
+    return () => {
+      window.removeEventListener("ccr:open-filters", abrir);
+      window.removeEventListener("ccr:close-filters", cerrar);
+    };
+  }, [cerrar]);
+  useEffect(() => {
+    if (!abierta) return;
+    // One frame for the shell, then the groups and the hidden results sheet (rAF + a task: after that frame painted).
+    let tarea = 0;
+    const cuadro = window.requestAnimationFrame(() => {
+      tarea = window.setTimeout(() => {
+        setConContenido(true);
+        document.querySelector<HTMLElement>(".ccr-search-bottom-sheet")?.setAttribute("data-filtros-abiertos", "");
+      }, 0);
+    });
+    return () => {
+      window.cancelAnimationFrame(cuadro);
+      window.clearTimeout(tarea);
+      document.querySelector<HTMLElement>(".ccr-search-bottom-sheet")?.removeAttribute("data-filtros-abiertos");
+    };
+  }, [abierta]);
+  // Once mounted, the groups stay mounted while the sheet slides out (and unmount with it).
+  if (!hoja.mounted && conContenido) setConContenido(false);
+  if (!hoja.mounted) return null;
+  return (
+    <div className={`fixed inset-0 ${CAPA_HOJA}`} data-sheet-closing={hoja.closing || undefined}>{/* above the mobile tab bar */}
+      <div className="ccr-sheet-dim absolute inset-0 bg-black/40" onClick={cerrar} />
+      {/* Phones (owner 2026-12-10, Yelp): the sheet the single «Filtros» button opens, nearly full height. «Limpiar»
+          sits at the left of the panel's header and «Ver N resultados» fills the bottom (filters still apply at once;
+          the button closes). */}
+      <div onPointerDown={arrastrar} className="ccr-sheet-panel absolute inset-y-0 left-0 flex w-[88%] max-w-xs flex-col bg-white shadow-xl max-lg:top-[calc(env(safe-area-inset-top)+12px)] max-lg:w-full max-lg:max-w-none max-lg:overflow-hidden max-lg:rounded-t-3xl lg:inset-y-auto lg:left-1/2 lg:top-1/2 lg:max-h-[80dvh] lg:w-[calc(100%-3rem)] lg:max-w-xl lg:-translate-x-1/2 lg:-translate-y-1/2 lg:overflow-hidden lg:rounded-3xl lg:pb-1" data-filters-panel>
+        <AgarreDeHoja className="lg:hidden" />
+        <div className="min-h-0 flex-1 overflow-y-auto">{conContenido ? contenido : null}</div>
+        <div className="flex shrink-0 gap-2 border-t border-[#eef2f6] bg-white px-4 pb-[calc(env(safe-area-inset-bottom)+12px)] pt-3 lg:px-5" data-filters-footer>
+          {limpiar
+            ? <Link href={limpiar.href} onClick={cerrar} data-filters-clear className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</Link>
+            : <span aria-disabled="true" className="inline-flex min-h-12 flex-1 items-center justify-center rounded-full border border-[#d7e1ea] bg-white px-4 text-[15px] font-bold text-[#162543] opacity-40 max-lg:absolute max-lg:left-4 max-lg:top-3 max-lg:z-20 max-lg:min-h-11">{t("clear")}</span>}
+          <button type="button" onClick={cerrar} data-filters-see className="inline-flex min-h-12 flex-[2] items-center justify-center rounded-full bg-[#009FD9] px-4 py-2 text-[15px] font-extrabold text-white max-lg:min-h-[52px] max-lg:text-[16px]">
+            {resultsTotal == null
+              ? t("showResults")
+              : t("showCount", { count: String(resultsTotal).replace(/\B(?=(\d{3})+(?!\d))/g, ({ en: "," } as Record<string, string>)[locale] ?? "."), unit: t(resultsTotal === 1 ? "resultOne" : "resultMany") })}
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }

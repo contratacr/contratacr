@@ -983,10 +983,10 @@ body.ccr-native-search-overlay-open .ccr-app-header {
   display: none !important;
 }
 
-/* Phones only: on computers the filters open as a centred window over the list, which stays visible behind it. */
+/* Phones only: on computers the filters open as a centred window over the list, which stays visible behind it.
+   An attribute on the sheet itself (HojaDeFiltros, 2026-12-21), not a class on <body>: that restyled the whole page. */
 @media (max-width: 1023px) {
-  body.ccr-search-filters-open .ccr-search-bottom-sheet,
-  html body.ccr-search-filters-open .ccr-search-bottom-sheet {
+  html body .ccr-search-bottom-sheet[data-filtros-abiertos] {
     visibility: hidden !important;
     pointer-events: none !important;
   }
@@ -2801,15 +2801,19 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 
 /* Filters sheet (owner 2026-12-10): on phones it rises from the bottom and leaves the same way. The enter animation
    does not keep its transform, so nothing inside is positioned differently once it is open. */
-@keyframes ccr-sheet-dim-in { from { background-color: transparent; } }
-@keyframes ccr-sheet-dim-out { to { background-color: transparent; } }
+/* Filtros al instante (2026-12-21): el velo ya no anima su color de fondo —eso repintaba la pantalla entera en cada
+   cuadro, en el hilo principal— sino la OPACIDAD de una capa propia, que el compositor mueve solo. `.ccr-sheet-dim` es
+   ese velo, hermano del panel (nunca su padre: si no, el panel también se desvanecería). */
+@keyframes ccr-sheet-dim-in { from { opacity: 0; } }
+@keyframes ccr-sheet-dim-out { to { opacity: 0; } }
 @keyframes ccr-sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @keyframes ccr-sheet-down { from { transform: translateY(0); } to { transform: translateY(100%); } }
-.ccr-sheet-dim { animation: ccr-sheet-dim-in .3s var(--ease-ccr) backwards; }
+.ccr-sheet-dim { will-change: opacity; animation: ccr-sheet-dim-in .3s var(--ease-ccr) backwards; }
 .ccr-sheet-dim[data-sheet-closing], [data-sheet-closing] .ccr-sheet-dim { animation: ccr-sheet-dim-out .24s var(--ease-ccr) forwards; }
 [data-sheet-closing] { pointer-events: none; }
 @media (max-width: 1023px) {
-  /* Movimiento fase 2 (2026-12-16): sube en 400 ms con la curva de las hojas de iOS. */
+  /* Movimiento fase 2 (2026-12-16): sube en 400 ms con la curva de las hojas de iOS. Sin `will-change: transform`
+     fijo: volvería al panel el bloque contenedor de lo `fixed` de adentro; la animación ya le da su capa. */
   .ccr-sheet-panel { animation: ccr-sheet-up .4s var(--ease-ccr) backwards; }
   [data-sheet-closing] .ccr-sheet-panel { animation: ccr-sheet-down .24s var(--ease-ccr) forwards; }
 }
