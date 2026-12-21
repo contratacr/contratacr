@@ -90,3 +90,62 @@ test('claim redirect: only this place\'s internal claim path, never an external 
  const bad=await page.request.get(`${origin}/negocios/%2F%2Fevil.example/reclamar`,{maxRedirects:0});
  expect(bad.headers()['location']??'').not.toContain('evil.example');
 });
+
+// Owner test 2026-12-21 (mobile Safari): Hacienda «not registered» shows UNDER the cédula with the next step, the
+// documents path works on its own (choosing a file uploads it; the send button is enabled right away), leaving the claim
+// keeps a «Reclamo pendiente de completar» reminder, and a sent claim grants NOTHING until staff approve it: no manager
+// row, no place in /api/negocio, «Mi negocio» says «aún no administra este negocio».
+test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ownership before approval',async({page},info)=>{
+ test.setTimeout(240000);local(info.project.use.baseURL);
+ const errors=collectPageErrors(page),{db,slug}=await seedClaimable(page);
+ const user=await createDisposableAccount({prefix:'dir-claim-docs-ui'});
+ try{
+  await login(page.context(),user);
+  await page.goto(`${origin}/negocios/${slug}/reclamar`);
+  await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
+  // Left without sending: Mi negocio reminds it and says it grants nothing.
+  await page.goto(`${origin}/dashboard/negocio`);
+  const reminder=page.locator(`[data-claim-pending-reminder="${slug}"]`);
+  await expect(reminder).toContainText('aún no administra este negocio');
+  await reminder.locator('[data-claim-pending-link]').click();
+  await page.waitForURL(new RegExp(`/negocios/${slug}/reclamar$`));
+  await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
+
+  const hz=page.locator('[data-claim-method="hacienda_juridica"]');
+  await hz.locator('summary').click();
+  await hz.getByLabel('Cédula jurídica').fill('3-101-000077');
+  await hz.getByLabel('Nombre legal, como aparece en Hacienda').fill('Soda Inexistente Sociedad Anónima');
+  await hz.getByRole('button',{name:'Consultar y enviar a revisión'}).click();
+  const inline=hz.locator('[data-claim-hacienda-error="hacienda_not_found"]');
+  await expect(inline).toContainText('Hacienda no tiene registrada esa cédula jurídica.');
+  await expect(inline).toContainText('Revise el número o envíe un documento (patente, permiso o recibo) para revisión manual.');
+  await expect(hz.getByLabel('Cédula jurídica')).toHaveAttribute('aria-invalid','true');
+  await inline.locator('[data-claim-use-documents]').click();
+  const docs=page.locator('[data-claim-method="document_review"]');
+  await expect(docs).toHaveAttribute('open','');
+  const send=docs.locator('[data-claim-send-documents]');
+  await expect(send).toBeDisabled();
+  await expect(docs.locator('[data-claim-file-picker]')).toBeVisible();
+  // Choosing the file uploads it: no second «Subir documento» step.
+  await docs.locator('input[name="file"]').setInputFiles({name:'patente.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n')});
+  await expect(docs.locator('[data-claim-doc]').first()).toContainText('patente.pdf');
+  await expect(docs.locator('[data-claim-doc]').first()).toContainText('Listo');
+  await expect(send).toBeEnabled();
+  await send.click();
+  await expect(page.locator('[data-claim-step]')).toHaveText('Paso 3 de 3');
+  await expect(page.locator('[data-place-claim-done="review"]')).toContainText('El equipo de ContrataCR los revisará');
+
+  // Waiting for staff: nothing is granted.
+  const place=(await db.from('dir_places').select('id,claim_status').eq('slug',slug).single()).data!;
+  expect(place.claim_status).toBe('claim_pending');
+  expect((await db.from('dir_place_managers').select('id').eq('place_id',place.id)).data??[]).toEqual([]);
+  expect((await db.from('dir_place_claims').select('status').eq('place_id',place.id).single()).data!.status).toBe('open');
+  const hub=await page.request.get(`${origin}/api/negocio`);
+  expect(hub.ok()).toBe(true);expect(((await hub.json()) as {places?:unknown[]}).places??[]).toEqual([]);
+  await page.goto(`${origin}/dashboard/negocio`);
+  await expect(page.locator(`[data-business-open-claim="${slug}"]`)).toContainText('aún no administra este negocio');
+  await expect(page.locator('[data-business-no-place]')).toBeVisible();
+  await expect(page.locator(`[data-claim-pending-reminder="${slug}"]`)).toHaveCount(0);
+  expect(errors()).toEqual([]);
+ }finally{await cleanupDisposableAccount(user);}
+});

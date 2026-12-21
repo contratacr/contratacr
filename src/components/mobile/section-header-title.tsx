@@ -20,6 +20,7 @@ export function SectionHeaderTitle({
   tambienEnLaWeb = false,
   centrado = false,
   alVolver,
+  volverSiempreA = false,
 }: {
   title: string;
   fallbackHref?: string;
@@ -35,6 +36,9 @@ export function SectionHeaderTitle({
   // Una vista DENTRO de la pantalla (Archivados en Mensajes): la flecha vuelve
   // a la pantalla, no a la anterior del historial.
   alVolver?: () => void;
+  // La flecha va SIEMPRE a `fallbackHref`, sin mirar el historial (Reclamar
+  // negocio: detrás pueden quedar las pantallas del registro, que rebotan).
+  volverSiempreA?: boolean;
 }) {
   const nativeApp = useNativeApp();
   const publica = nativeApp || tambienEnLaWeb;
@@ -75,12 +79,12 @@ export function SectionHeaderTitle({
       // Back to the previous SCREEN of the app (entries inside this screen —#fotos, the big map— are skipped); opened
       // directly (no in-app screen behind), the arrow goes to `fallbackHref` instead of leaving the site or staying.
       if (alVolver) alVolver();
-      else if (hayPantallaAnterior()) volverHastaSalir();
+      else if (!volverSiempreA && hayPantallaAnterior()) volverHastaSalir();
       else router.push(fallbackHref);
     };
     window.addEventListener("ccr:section-back", volver);
     return () => window.removeEventListener("ccr:section-back", volver);
-  }, [alVolver, fallbackHref, publica, router]);
+  }, [alVolver, fallbackHref, publica, router, volverSiempreA]);
 
   return null;
 }

@@ -59,6 +59,9 @@ import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-
 import { irAlInicio } from "@/lib/ir-al-inicio";
 import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/business-name-search";
 import { placeSlugSchema } from "@/lib/directory/schemas";
+import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
+import { servicioParaNegocio } from "@/lib/directory/servicio-de-negocio";
+import { ReclamoPendienteAviso } from "@/components/directory/reclamo-pendiente-aviso";
 
 // Category data lives in src/lib/data/categories.ts (single source of truth).
 // The service catalog picker shares the same taxonomy and grouped UI used in
@@ -386,9 +389,9 @@ function NoCrIdToggle({ checked, onChange }: { checked: boolean; onChange: (v: b
 }
 
 function NoCrIdFields({
-  fullName, onFullName, nameError,
+  fullName, onFullName, nameError, note,
 }: {
-  fullName: string; onFullName: (v: string) => void; nameError?: string;
+  fullName: string; onFullName: (v: string) => void; nameError?: string; note?: string;
 }) {
   const t = useTranslations("registration.pro");
   return (
@@ -403,7 +406,7 @@ function NoCrIdFields({
       />
       <p className="flex items-start gap-2 text-xs text-[#6b7280]">
         <AlertCircle className="h-4 w-4 shrink-0 mt-0.5 text-[#68778d]" />
-        <span>{t("skipCedulaNote")}</span>
+        <span>{note ?? t("skipCedulaNote")}</span>
       </p>
     </div>
   );
@@ -524,6 +527,22 @@ export default function RegisterProfessionalPage() {
   const { directoryOn: directorioEncendido, redirect: redirectDelFlujo } = useFlujoDeEntrada();
   // One registration (owner 2026-12-16): the chooser has no second question any more, so Back goes to /registro itself.
   const choiceHref = `/registro${redirectDelFlujo ? `?redirect=${encodeURIComponent(redirectDelFlujo)}` : ""}`;
+  // Came from «Reclamar negocio» (owner test 2026-12-21): the account is only the way into the claim. The business is
+  // verified IN the claim (cédula jurídica or documents, reviewed by the team), so the personal ID is not asked here by
+  // default («Registrarme sin identificación por ahora», which he can undo), and once the account exists the person goes
+  // straight back to that claim instead of the service, zone and photo steps. Nothing about the claim changes.
+  const claimSlug = slugDeRutaDeReclamo(redirectDelFlujo);
+  const claimHref = claimSlug ? rutaConIdioma(locale, `/negocios/${claimSlug}/reclamar`) : null;
+  function alCrearLaCuenta() {
+    if (claimHref) { setRedirecting(true); window.location.replace(claimHref); return; }
+    setStep(1);
+  }
+
+  useEffect(() => {
+    if (!claimSlug || claimDefaultApplied.current) return;
+    claimDefaultApplied.current = true;
+    setNoCrId(true);
+  }, [claimSlug]);
 
   useEffect(() => () => {
     if (photoPreviewObjectUrlRef.current) URL.revokeObjectURL(photoPreviewObjectUrlRef.current);
@@ -540,6 +559,7 @@ export default function RegisterProfessionalPage() {
   // "¿No es tu información?" — the padrón matched but the user says it's not theirs.
   // Routed to the SAME manual-review path as no_cr_id (never auto-verified).
   const [identityMismatch, setIdentityMismatch] = useState(false);
+  const claimDefaultApplied = useRef(false);
   const [oauthFullName, setOauthFullName] = useState("");
   const [oauthNameError, setOauthNameError] = useState<string | null>(null);
   // A converting client may already have a verified cédula on file — never re-ask
@@ -589,6 +609,18 @@ export default function RegisterProfessionalPage() {
   // una a mano (18-nov-2026: solo "Por trabajo"/"Por consulta" y "Por hora").
   const [unidadTocada, setUnidadTocada] = useState(false);
   const watchedPrimaryCategory = form2.watch("category");
+  // Owner test 2026-12-21: the business picked («¿Es alguno de estos?») or typed in «Nombre comercial» prefills the
+  // main service when it clearly names one (servicio-de-negocio.ts). Once, only while empty; always editable.
+  const [categoriaSugerida, setCategoriaSugerida] = useState(false);
+  const sugerenciaAplicada = useRef(false);
+  useEffect(() => {
+    if (step !== 1 || sugerenciaAplicada.current || form2.getValues("category")) return;
+    const id = servicioParaNegocio(claimPlace?.name ?? businessName, claimPlace?.verticalId ?? null, locale);
+    sugerenciaAplicada.current = true;
+    if (!id) return;
+    form2.setValue("category", id, { shouldValidate: true });
+    setCategoriaSugerida(true);
+  }, [step, claimPlace, businessName, locale, form2]);
   const selectedServiceIds = useMemo(
     () => [watchedPrimaryCategory, ...extraCategories].filter(Boolean),
     [watchedPrimaryCategory, extraCategories],
@@ -799,7 +831,7 @@ export default function RegisterProfessionalPage() {
       }
 
       if (signUpData.session) {
-        setStep(1);
+        alCrearLaCuenta();
       } else {
         setOtpEmail(data.email);
       }
@@ -839,7 +871,7 @@ export default function RegisterProfessionalPage() {
       setOauthCedulaError(null);
       setOauthNameError(null);
       persistOauthIdentity();
-      setStep(1);
+      alCrearLaCuenta();
       return;
     }
     if (!noCrId && !identityMismatch && !validateCedulaFormat(oauthCedula)) {
@@ -860,7 +892,7 @@ export default function RegisterProfessionalPage() {
       ...(noCrId || identityMismatch ? {} : { cedula: oauthCedula.replace(/\D/g, "") }),
       ...(oauthFullName.trim() ? { full_name: oauthFullName.trim() } : {}),
     });
-    setStep(1);
+    alCrearLaCuenta();
   }
 
   function onStep2(data: Step2Data) {
@@ -1100,12 +1132,12 @@ export default function RegisterProfessionalPage() {
     return (
       <div className="ccr-account-page ccr-paso-codigo min-h-dvh flex flex-col bg-white">
         {/* 15-nov-2026: «Atrás» en el paso 0 va al inicio, no al panel: el panel manda una cuenta que puede ofrecer pero aún no tiene fila de profesional de vuelta a /registro/profesional, y se formaba un bucle. */}
-        {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("verifyEmailHeader")} onBack={() => setOtpEmail(null)} />}
+        {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??claimHref??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("verifyEmailHeader")} onBack={() => setOtpEmail(null)} />}
         <main className="flex-1 ccr-centrado-seguro py-12 px-4">
           <div className="w-full max-w-sm">
             <div className="bg-white rounded-3xl shadow-sm border border-[#e5e7eb] p-6 sm:p-8">
               {quoteReturn&&<Button type="button" variant="ghost" className="mb-3 hidden lg:inline-flex" onClick={()=>{if(step>0)setStep(step-1);else backToQuoteLead();}}><ArrowLeft aria-hidden="true" className="h-4 w-4"/>{step>0?t("back"):rc("backToLead")}</Button>}
-              <OtpVerification email={otpEmail} onVerified={() => { setOtpEmail(null); setStep(1); }} />
+              <OtpVerification email={otpEmail} onVerified={() => { setOtpEmail(null); alCrearLaCuenta(); }} />
             </div>
           </div>
         </main>
@@ -1138,6 +1170,16 @@ export default function RegisterProfessionalPage() {
   const hasBusinessName = businessName.trim().length > 0;
   const businessNameOnlyLabel = rc("businessNameOnly");
   const businessArea = primaryArea(activeWorkplacesOf(workplaces));
+  const en = locale === "en";
+  const claimNote = claimSlug
+    ? (en ? "You do not need your personal ID to claim the business: the business is verified in the next step (corporate ID or documents), reviewed by the ContrataCR team."
+      : "Para reclamar el negocio no necesita su cédula personal: el negocio se verifica en el siguiente paso (cédula jurídica o documentos), y lo revisa el equipo de ContrataCR.")
+    : undefined;
+  const claimReturnNote = (
+    <p data-registro-vuelve-al-reclamo className="rounded-xl border border-[#cfe3ee] bg-[#F7FAFC] px-3 py-2 text-sm text-[#162543]">
+      {en ? "After creating your account you go straight back to claiming your business." : "Después de crear su cuenta vuelve directo al reclamo de su negocio."}
+    </p>
+  );
   const businessNameField = (
     <div className="space-y-2.5">
       <BusinessNameSearch
@@ -1169,7 +1211,7 @@ export default function RegisterProfessionalPage() {
   return (
     <div className="ccr-account-page min-h-dvh flex flex-col bg-white">
       {/* 15-nov-2026: «Atrás» en el paso 0 va al inicio, no al panel: el panel manda una cuenta que puede ofrecer pero aún no tiene fila de profesional de vuelta a /registro/profesional, y se formaba un bucle. */}
-      {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("accountHeader")} parentHref={choiceHref} onBack={step > 0 ? () => { form1.setValue("password", ""); form1.setValue("confirmPassword", ""); setStep(step - 1); } : undefined} />}
+      {currentUser ? <CabeceraDeTramite title={t("headerTitle")} backHref={quoteReturn?.path??claimHref??"/"} onBack={step > 0 ? () => setStep(step - 1) : quoteReturn ? backToQuoteLead : undefined} backLabel={step > 0 ? t("back") : quoteReturn ? rc("backToLead") : undefined} /> : <CabeceraDeEntrada siempre title={t("accountHeader")} parentHref={choiceHref} onBack={step > 0 ? () => { form1.setValue("password", ""); form1.setValue("confirmPassword", ""); setStep(step - 1); } : undefined} />}
       {/* Con sesión la tarjeta se pega arriba, debajo del título: `ccr-centrado-seguro`
           la centra a lo alto de la pantalla y en un paso corto eso dejaba un
           hueco enorme entre la cabecera y el formulario. Sin sesión sigue
@@ -1194,6 +1236,8 @@ export default function RegisterProfessionalPage() {
             </h1>
           </div>
           <StepIndicator current={indicatorStep} labels={stepLabels} />
+          {/* An unfinished claim (owner test 2026-12-21): the panel sends an incomplete account here, so the reminder is here too. */}
+          {!claimSlug && currentUser && step === 0 && <ReclamoPendienteAviso locale={locale} className="mb-4" />}
 
           {error && (
             <div className="flex flex-col gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">
@@ -1253,6 +1297,7 @@ export default function RegisterProfessionalPage() {
                   fullName={form1.watch("fullName") ?? ""}
                   onFullName={(n) => form1.setValue("fullName", limitText(n, NAME_MAX_LENGTH), { shouldValidate: true })}
                   nameError={form1.formState.errors.fullName?.message}
+                  note={claimNote}
                 />
               )}
 
@@ -1260,7 +1305,7 @@ export default function RegisterProfessionalPage() {
                   under it, not a floating checkbox at the end of the form. */}
               <NoCrIdToggle checked={noCrId} onChange={setNoCrId} />
 
-              {businessNameField}
+              {claimSlug ? claimReturnNote : businessNameField}
 
               <div className="pt-4">
                 <Input
@@ -1332,6 +1377,7 @@ export default function RegisterProfessionalPage() {
                 />
               ) : (
                 <NoCrIdFields
+                  note={claimNote}
                   fullName={oauthFullName}
                   onFullName={(n) => { setOauthFullName(limitText(n, NAME_MAX_LENGTH)); setOauthNameError(null); }}
                   nameError={oauthNameError ?? undefined}
@@ -1342,7 +1388,7 @@ export default function RegisterProfessionalPage() {
                 <NoCrIdToggle checked={noCrId} onChange={setNoCrId} />
               )}
 
-              {accountCedula !== null && businessNameField}
+              {accountCedula !== null && (claimSlug ? claimReturnNote : businessNameField)}
 
               <BarraDeAcciones activa>
                 <Button
@@ -1388,9 +1434,15 @@ export default function RegisterProfessionalPage() {
                   onClose={() => setPrimaryServicePickerOpen(false)}
                   onSelect={(v) => {
                     form2.setValue("category", v, { shouldValidate: true });
+                    setCategoriaSugerida(false);
                     setExtraCategories((prev) => prev.filter((x) => x !== v));
                   }}
                 />
+                {categoriaSugerida && form2.watch("category") && (
+                  <p data-servicio-sugerido className="mt-1.5 text-xs text-[#52627a]">
+                    {locale === "en" ? "Suggested from your business name. You can change it." : "Lo sugerimos por el nombre de su negocio. Puede cambiarlo."}
+                  </p>
+                )}
                 {form2.formState.errors.category?.message && (
                   <p className="mt-1 text-xs text-red-500">
                     {form2.formState.errors.category.message}

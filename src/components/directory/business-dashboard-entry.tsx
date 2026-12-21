@@ -1,5 +1,6 @@
 'use client';
 import {useMyBusinesses} from '@/hooks/use-manages-business';
+import {ReclamoPendienteAviso} from './reclamo-pendiente-aviso';
 
 /**
  * Launch without Pro (2026-11-18): entry to «Mi negocio» from the account panel (/dashboard/profesional). Shows only
@@ -9,7 +10,9 @@ import {useMyBusinesses} from '@/hooks/use-manages-business';
  */
 export function BusinessDashboardEntry({locale}:{locale:string}){
  const en=locale==='en',hub=useMyBusinesses(true);
- if(!hub||!hub.places.length)return null;
+ // A claim opened in this browser and not sent (owner test 2026-12-21): the reminder says it grants nothing yet.
+ if(!hub)return null;
+ if(!hub.places.length)return <ReclamoPendienteAviso locale={locale}/>;
  const first=hub.places[0]!.name,more=hub.places.length-1;
  return <div data-business-entry className="flex w-full flex-col gap-3 rounded-2xl border border-[#d7e1ea] bg-[#F7FAFC] p-4 text-[#162543] sm:flex-row sm:items-center sm:justify-between">
   <div className="min-w-0">

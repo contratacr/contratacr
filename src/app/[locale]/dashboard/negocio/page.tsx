@@ -7,6 +7,7 @@ import {PendingVerificationBanner} from '@/components/directory/owner-phone-veri
 import {DIR_CLAIM_SMS_ENABLED} from '@/lib/directory/feature-flags';
 import {BadgePercent,CalendarCheck,CalendarDays,ChartNoAxesColumn,Clock,ExternalLink,Images,MessageSquareText,Star,UtensilsCrossed,type LucideIcon} from 'lucide-react';
 import {ROW_ICON_SM} from '@/lib/visuals/row-icon';
+import {ReclamoPendienteAviso} from '@/components/directory/reclamo-pendiente-aviso';
 
 // Launch without Pro (2026-11-18): «Mi negocio» hub — the free owner tools of the claimed places this account manages
 // (owner or manager), outside ContrataCR Pro. 2026-11-28 (Yelp parity): statistics, reviews inbox and messages.
@@ -20,7 +21,10 @@ const row=`flex h-full min-h-14 items-center gap-3 rounded-2xl border border-sla
 const icon=(Icon:LucideIcon)=><span aria-hidden="true" className={ROW_ICON_SM}><Icon/></span>;
 export default async function BusinessHubRoute({params}:{params:Promise<{locale:string}>}){
  const {locale}=await params;
- const {places,sections,prefix,en}=await businessPage(locale,'');
+ const {places,sections,prefix,en,db,user}=await businessPage(locale,'');
+ // Owner test 2026-12-21: claims this account opened and that are still waiting (code or staff review) are listed as
+ // such: they grant nothing until approved. Read-only, fails soft (no list on error).
+ const open=places.length?[]:await openClaims(db,user.id);
  const t=(es:string,english:string)=>en?english:es,base=prefix+'/dashboard/negocio';
  return <main id="contenido" data-business-hub className="mx-auto max-w-4xl space-y-5 px-4 py-6 text-[#162543] sm:py-10">
   <BusinessNav locale={locale} current="hub" sections={sections}/>
@@ -28,6 +32,12 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
    <h1 className="text-2xl font-bold sm:text-3xl">{t('Mi negocio','My business')}</h1>
    <p className="text-slate-700">{t('Herramientas gratuitas para los negocios que usted administra en el directorio. El orden y la visibilidad de su ficha nunca dependen de pagos.','Free tools for the businesses you manage in the directory. The order and visibility of your page never depend on payment.')}</p>
   </div>
+  {!places.length&&open.length>0&&<ul className="space-y-2" data-business-open-claims={open.length}>{open.map(c=><li key={c.slug} data-business-open-claim={c.slug} className="rounded-2xl border border-[#cfe3ee] bg-[#F7FAFC] p-4">
+   <p className="font-bold">{c.waitingCode?t('Reclamo pendiente de completar','Claim not finished'):t('Reclamo en revisión','Claim under review')}</p>
+   <p className="break-words text-sm text-[#52627a]">{c.waitingCode?t(`Su reclamo de "${c.name}" está pendiente del código: aún no administra este negocio.`,`Your claim for "${c.name}" is waiting for the code: you do not manage this business yet.`)
+    :t(`Su reclamo de "${c.name}" está en revisión: aún no administra este negocio. El equipo de ContrataCR le avisará cuando lo revise.`,`Your claim for "${c.name}" is under review: you do not manage this business yet. The ContrataCR team will let you know once it is reviewed.`)}</p>
+  </li>)}</ul>}
+  {!places.length&&!open.length&&<ReclamoPendienteAviso locale={locale}/>}
   {!places.length?<div data-business-no-place><ClaimPlaceNextStep locale={locale} intro={{es:'Todavía no administra ningún negocio. Reclame su ficha gratis y vuelva aquí para editar su contacto, horario, menú, reservas y eventos.',en:'You do not manage any business yet. Claim your page for free and come back here to edit your contact details, hours, menu, reservations and events.'}}/></div>
   :<ul className="space-y-4">{places.map(p=>{const s=placeSectionById(p.vertical),dining=p.vertical==='restaurant'||p.vertical==='cafe_bar';
    return <li key={p.id} data-business-place={p.slug} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -50,4 +60,18 @@ export default async function BusinessHubRoute({params}:{params:Promise<{locale:
     </ul>
    </li>;})}</ul>}
  </main>;
+}
+
+/** Claims of this account still waiting (code sent or staff review), with the place name. Any error → none. */
+async function openClaims(db:Awaited<ReturnType<typeof businessPage>>['db'],userId:string):Promise<{slug:string;name:string;waitingCode:boolean}[]>{
+ try{
+  const c=await db.from('dir_place_claims').select('place_id,status,method').eq('claimant_id',userId).in('status',['open','code_sent']).order('created_at',{ascending:false}).limit(5);
+  const rows=(c.data??[]) as {place_id:string;status:string;method:string}[];if(c.error||!rows.length)return [];
+  const p=await db.from('dir_places').select('id,slug,name').in('id',[...new Set(rows.map(r=>r.place_id))]);
+  const byId=new Map(((p.data??[]) as {id:string;slug:string;name:string}[]).map(x=>[x.id,x]));
+  const seen=new Set<string>(),out:{slug:string;name:string;waitingCode:boolean}[]=[];
+  for(const r of rows){const x=byId.get(r.place_id);if(!x||seen.has(x.slug))continue;seen.add(x.slug);
+   out.push({slug:x.slug,name:x.name,waitingCode:['email_listed','email_domain','phone_listed'].includes(r.method)});}
+  return out;
+ }catch{return [];}
 }

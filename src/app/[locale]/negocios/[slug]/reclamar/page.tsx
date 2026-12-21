@@ -52,13 +52,13 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
  // Phones (owner 2026-11-27): the same «← Reclamar negocio» bar as the place page, painted by the server (no jump on
  // hydrate); the arrow goes back to the listing. The in-page back link stays only from lg, where the bar does not exist.
  const barTitle=t('Reclamar negocio','Claim business');
- return <DirectoryShell section={{title:barTitle,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} tambienEnLaWeb centrado/><main id="contenido" data-place-claim-page={slug} className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-4 text-[#162543] sm:px-6 lg:pt-8">
+ return <DirectoryShell section={{title:barTitle,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref={`/negocios/${slug}`} volverSiempreA tambienEnLaWeb centrado/><main id="contenido" data-place-claim-page={slug} className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-4 text-[#162543] sm:px-6 lg:pt-8">
   <a href={back} data-place-claim-back className={`min-h-11 items-center gap-1 text-sm font-semibold text-[#007fae] hover:underline max-lg:hidden lg:inline-flex ${ring}`}><ChevronLeft aria-hidden="true" className="h-4 w-4"/>{t('Volver a la ficha','Back to the listing')}</a>
   <header className={cn(BIZ.card,'flex items-center gap-3 p-4 sm:gap-5 sm:p-6')}>
    <PlaceSectionAvatar verticalId={place.vertical.id} name={place.name} logo={place.media?.find(m=>m.kind==='logo')?.url}/>
    <div className="min-w-0 flex-1"><ProfileIdentityName name={t(`Reclamar "${place.name}"`,`Claim "${place.name}"`)}/>
     {area&&<p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/>{area}</p>}</div>
   </header>
-  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED}/>
+  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED} name={place.name}/>
  </main></DirectoryShell>;
 }
