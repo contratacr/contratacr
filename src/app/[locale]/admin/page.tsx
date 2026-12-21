@@ -4,6 +4,7 @@ import { AdminOverview } from "@/components/admin/admin-overview";
 import { AdminAccess } from "@/components/admin/admin-access";
 import { getAdminOverview } from "@/lib/admin/overview";
 import { getAdminActivity } from "@/lib/admin/activity";
+import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ export default async function AdminHomePage() {
   const [data, activity] = await Promise.all([getAdminOverview("es"), getAdminActivity(12, "es")]);
   return (
     <AdminShell adminName={admin.fullName} active="resumen">
-      <AdminOverview adminName={admin.fullName} data={data} activity={activity} />
+      <AdminOverview adminName={admin.fullName} data={data} activity={activity} directory={DIR_ENABLED} />
     </AdminShell>
   );
 }

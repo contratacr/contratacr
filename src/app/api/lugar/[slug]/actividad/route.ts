@@ -12,7 +12,8 @@ import {dirDbError,dirDeviceId,dirEnabledOnly,dirFail,dirOk,dirPepper,hmacHex} f
 // Yelp parity Y30 (migration 580): counts one page view or one contact action of this device on a place, once per
 // device, place, metric and Costa Rica day (dir_place_activity_record). Only aggregate counters are stored; the device
 // key is an HMAC of the httpOnly device cookie with DIR_VISITOR_PEPPER. The place's own managers are never counted.
-// The counts are shown only to the owner («Mi negocio › Estadísticas») and never change the order of any list.
+// The counts are shown to the owner («Mi negocio › Estadísticas») and, as totals, to the admin team (Analítica › Negocios,
+// 2026-12-21); they never change the order of any list.
 const bodySchema=z.object({metric:z.enum(PLACE_ACTIVITY_METRICS)}).strict();
 export async function POST(req:Request,{params}:{params:Promise<{slug:string}>}){
  const off=dirEnabledOnly();if(off)return off;

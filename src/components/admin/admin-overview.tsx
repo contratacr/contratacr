@@ -92,7 +92,7 @@ const ATTENTION: { key: string; label: string; href: string; hint: string }[] = 
   { key: "reportes", label: "Reportes abiertos", href: "/admin/reportes", hint: "Perfiles o contenido reportado" },
   { key: "categorias", label: "Servicios sugeridos por revisar", href: "/admin/servicios", hint: "Propuestas de servicios nuevos" },
   { key: "cuentas", label: "Eliminaciones de cuenta pendientes", href: "/admin/cuentas", hint: "Solicitudes de borrado en proceso o fallidas" },
-  // Only listed when the endpoint answers the key (the directory is on and its tables could be read).
+  // Only listed when the directory is on (decided on the server, so the row never appears after the first paint).
   { key: "directorio", label: "Negocios por atender", href: "/admin/directorio", hint: "Reclamos, reportes de negocios, reseñas señaladas y fotos por aprobar" },
 ];
 
@@ -104,7 +104,7 @@ const ACTIVITY_META: Record<ActivityKind, { icon: typeof UserPlus; bg: string; f
   ticket: { icon: Headset, bg: "bg-[#fee2e2]", fg: "text-[#b91c1c]", tag: "Soporte" },
 };
 
-export function AdminOverview({ adminName, data, activity = [] }: { adminName: string; data: Data; activity?: ActivityEvent[] }) {
+export function AdminOverview({ adminName, data, activity = [], directory = false }: { adminName: string; data: Data; activity?: ActivityEvent[]; directory?: boolean }) {
   const firstName = nombreDeSaludo(adminName) || "Admin";
   // What needs a hand today, from the same endpoint that feeds the sidebar badges.
   const [attention, setAttention] = useState<Record<string, number> | null>(null);
@@ -113,7 +113,7 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
     fetch("/api/admin/pending-counts").then((r) => r.json()).then((d) => { if (alive) setAttention(d ?? {}); }).catch(() => { if (alive) setAttention({}); });
     return () => { alive = false; };
   }, []);
-  const attentionItems = ATTENTION.filter((item) => item.key !== "directorio" || (attention != null && item.key in attention)).map((item) => ({ ...item, count: attention?.[item.key] ?? 0 }));
+  const attentionItems = ATTENTION.filter((item) => item.key !== "directorio" || directory).map((item) => ({ ...item, count: attention?.[item.key] ?? 0 }));
   const attentionTotal = attentionItems.reduce((sum, item) => sum + item.count, 0);
   return (
     <div className="flex flex-col gap-5">
