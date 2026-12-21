@@ -2823,3 +2823,12 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] «Yo»: cada sección (Contribuciones, Comunidad, Más en ContrataCR, Mi cuenta) empieza en cielo y alterna; con Empleos apagado o sin «Mi negocio» sigue alternando.
 - [ ] Las cuadrículas de categorías y secciones (portada, /servicios) no cambian.
 - [ ] Barra de abajo de la app: la pestaña activa (Buscar, Mensajes, Notificaciones, Mi perfil) tiene detrás una pastilla con el degradado hielo y el ícono en azul marino; el «+» sigue en su círculo azul. Al tocar, el ícono se encoge apenas (.95) y vuelve. Los globos de mensajes y avisos no se mueven y nada salta de lugar.
+## 2026-12-21 · Nieve del hero más realista y visible en la app (reemplaza a las notas de nieve del 2026-12-16)
+
+- [ ] App de iPhone (cuando llegue a producción, la app carga contratacr.com): al abrir la app y llegar al inicio, nieva sobre la foto del hero; también después del splash, de la bienvenida y al volver al inicio desde otra pestaña.
+- [ ] Web teléfono (390x844) y computadora: copos redondos y suaves de tamaños distintos (los grandes, más cercanos, con el borde difuso), opacidades distintas, caída lenta con un vaivén suave. El hero ya arranca con nieve repartida, sin ráfaga.
+- [ ] Teléfono: unos 12 copos; computadora: unos 24. La nieve cae solo sobre la foto: por detrás del título y del buscador, nunca sobre tarjetas ni textos de más abajo; se puede tocar el buscador y la foto.
+- [ ] Nieva mientras la foto se ve (ya no son 10 s una vez por sesión). Al bajar hasta que la foto no se ve, la nieve sale; al volver arriba vuelve con un fundido, sin parpadeo. Cambiar de pestaña y volver: igual.
+- [ ] «Reducir movimiento» activado (también en el iPhone: Accesibilidad > Movimiento): la nieve no aparece.
+- [ ] El logo navideño (gorro) no cambia.
+- [ ] Capas: la portada del teléfono queda bajo 40 capas compuestas mientras nieva.
