@@ -119,7 +119,7 @@ function AssistantScreenContent() {
 
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      if (scrollRef.current) scrollRef.current.scrollTop = messages.length || loading ? scrollRef.current.scrollHeight : 0;
     });
     return () => cancelAnimationFrame(id);
   }, [messages, loading]);

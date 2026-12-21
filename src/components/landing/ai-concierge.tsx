@@ -625,7 +625,8 @@ function AiConciergeContent({ embedded = false, onBack }: { embedded?: boolean; 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       requestAnimationFrame(() => {
-        if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+        // Sin mensajes, la pantalla de inicio se ve desde arriba (el robot y el saludo, no cortados bajo la cabecera).
+        if (scrollRef.current) scrollRef.current.scrollTop = messages.length || loading ? scrollRef.current.scrollHeight : 0;
       });
     });
     return () => cancelAnimationFrame(frame);
