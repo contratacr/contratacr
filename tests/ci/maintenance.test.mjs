@@ -1,9 +1,11 @@
 // Modo mantenimiento (src/lib/maintenance.ts). Corre en «Select required checks» sin npm ci: el módulo solo usa
 // tipos borrables, así que Node lo carga tal cual (type stripping de Node 22.18+).
 import { test } from "node:test";
+import { createHash } from "node:crypto";
 import assert from "node:assert/strict";
 import {
   decideMaintenance, timingSafeEqualText, isMaintenanceExemptPath, MAINTENANCE_HEADERS, MAINTENANCE_HTML,
+  MAINTENANCE_SCRIPT, MAINTENANCE_SCRIPT_HASH, MAINTENANCE_MARKER_HEADER,
 } from "../../src/lib/maintenance.ts";
 
 const SECRET = "s3cret-for-tests-only";
@@ -62,10 +64,30 @@ test("timing-safe comparison", () => {
 test("the 503 page is self-contained Spanish, noindex, with Retry-After and no cache", () => {
   assert.match(MAINTENANCE_HTML, /<html lang="es">/);
   assert.match(MAINTENANCE_HTML, /Estamos mejorando ContrataCR/);
-  assert.match(MAINTENANCE_HTML, /Volvemos en unos minutos\./);
+  assert.match(MAINTENANCE_HTML, /Volvemos en unos minutos\. Gracias por su paciencia\./);
+  assert.match(MAINTENANCE_HTML, />Reintentar</);
   assert.match(MAINTENANCE_HTML, /<meta name="robots" content="noindex/);
-  assert.doesNotMatch(MAINTENANCE_HTML, /(?:src|href)=["']?(?:https?:)?\/\//, "no external assets");
+  assert.doesNotMatch(MAINTENANCE_HTML, /src=["']?(?:https?:)?\/\//, "no external assets");
+  // The only absolute link is the official Facebook page; no stylesheet, font or image is fetched.
+  const links = [...MAINTENANCE_HTML.matchAll(/href=["']((?:https?:)?\/\/[^"']+)/g)].map(m => m[1]);
+  assert.deepEqual(links, ["https://www.facebook.com/contratacr"]);
+  assert.doesNotMatch(MAINTENANCE_HTML, /<link\b|@import|url\(/);
   assert.ok(Number(MAINTENANCE_HEADERS["Retry-After"]) > 0);
   assert.match(MAINTENANCE_HEADERS["X-Robots-Tag"], /noindex/);
   assert.match(MAINTENANCE_HEADERS["Cache-Control"], /no-store/);
+});
+
+test("the 503 carries the maintenance marker and a CSP that allows only its own script", () => {
+  assert.equal(MAINTENANCE_HEADERS[MAINTENANCE_MARKER_HEADER], "1");
+  const hash = "sha256-" + createHash("sha256").update(MAINTENANCE_SCRIPT).digest("base64");
+  assert.equal(MAINTENANCE_SCRIPT_HASH, hash, "update MAINTENANCE_SCRIPT_HASH after editing the script");
+  const csp = MAINTENANCE_HEADERS["Content-Security-Policy"];
+  assert.ok(csp.includes(`script-src '${hash}'`));
+  assert.match(csp, /connect-src 'self'/);
+  assert.doesNotMatch(csp, /script-src[^;]*unsafe/);
+  assert.ok(MAINTENANCE_HTML.includes(`<script>${MAINTENANCE_SCRIPT}</script>`));
+  assert.match(MAINTENANCE_SCRIPT, /\/api\/health/);
+  assert.match(MAINTENANCE_SCRIPT, /60000/);
+  assert.match(MAINTENANCE_HTML, /prefers-reduced-motion:reduce/);
+  assert.doesNotMatch(MAINTENANCE_HTML, /text-overflow|ellipsis/);
 });

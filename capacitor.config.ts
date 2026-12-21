@@ -6,6 +6,9 @@ const config: CapacitorConfig = {
   webDir: "mobile-web",
   server: {
     url: "https://contratacr.com",
+    // Sin red o con el servidor sin responder, el WebView muestra esta pantalla de la casa («Tenemos un problema
+    // temporal» + Reintentar) en vez de la página de error del sistema. Solo en la próxima versión de tienda.
+    errorPath: "error.html",
     allowNavigation: [
       // localhost/127.0.0.1: al apuntar la app al servidor local, Capacitor solo
       // considera "de la app" las URLs que empiezan por server.url; sin estos

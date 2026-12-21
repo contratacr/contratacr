@@ -87,7 +87,7 @@ for (const [name, handle] of [["a 500", error500], ["a thrown error", () => { th
       stored.clear(); await keep(late, url);
       const after = await ask(handle, url);
       expect(after).toMatchObject({ status: 503, state: "MISS" });
-      expect(after.text).toContain("Servicio temporalmente no disponible");
+      expect(after.text).toContain("Tenemos un problema temporal");
       expect(after.headers.get("retry-after")).toBe("30");
       expect(after.headers.get("cache-control")).toContain("no-store");
     });

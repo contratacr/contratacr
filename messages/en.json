@@ -3896,6 +3896,10 @@
     "cancel": "Cancel"
   },
   "sessionRecovery": {
+    "maintenanceTitle": "We are improving ContrataCR",
+    "maintenanceDescription": "We will be back in a few minutes. Thank you for your patience. Your session is preserved.",
+    "serverTitle": "We have a temporary problem",
+    "serverDescription": "We are working to fix it. Try again in a few minutes; your session is preserved.",
     "connectionTitle": "We couldn’t connect",
     "title": "We couldn’t verify your session",
     "description": "Check your connection and try again. Your session is preserved.",

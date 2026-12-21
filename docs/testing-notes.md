@@ -2800,3 +2800,14 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] `/api/health`, `/_next/...`, `/_pro/...` e imágenes siguen respondiendo.
 - [ ] `?ccr_bypass=<MAINTENANCE_BYPASS>` deja la cookie `ccr_bypass` y redirige a la misma URL sin el parámetro; con la cookie se navega normal. Un valor incorrecto sigue en 503.
 - [ ] Las rutas de Pro (`/dashboard/pro`) y del Worker aux (`/api/pro`, `/opengraph-image`, PDF del CV) también muestran 503: el Worker principal corta antes de reenviarlas, así que basta el secreto en el Worker principal.
+
+## 2026-12-21 · Pantallas de mantenimiento y de sitio caído
+
+- [ ] Con `MAINTENANCE=1`, en teléfono y en PC: fondo blanco, logo y engranes en SVG (sin imágenes externas), «Estamos mejorando ContrataCR», «Volvemos en unos minutos. Gracias por su paciencia.», botón «Reintentar» (recarga) y enlace «Novedades en Facebook» (la única red oficial en el código; no hay WhatsApp oficial). Nada cortado.
+- [ ] Respuesta: 503, `Retry-After: 300`, `Cache-Control: no-store`, `x-ccr-mantenimiento: 1` y un solo CSP que permite solo el script propio (hash) y `fetch` al mismo sitio. `?ccr_bypass=` sigue igual.
+- [ ] Recarga sola: cada 60 s, con la pestaña visible, consulta `/api/health` (sigue en 200 y ahora dice `mantenimiento: true`); al quitar el secreto, la página se recarga sola en menos de un minuto.
+- [ ] Con «Reducir movimiento» activado, los engranes quedan quietos.
+- [ ] App: si la revisión de sesión recibe el 503 de mantenimiento muestra «Estamos mejorando ContrataCR … Su sesión se conserva.» (no «No pudimos verificar la sesión»), sin reintentos rápidos, y vuelve a revisar cada minuto. Un 5xx sin la marca muestra «Tenemos un problema temporal / Estamos trabajando para resolverlo». Sin red sigue «No pudimos conectar».
+- [ ] Sitio caído (web): el 503 del Worker, `/servicio-no-disponible`, `[locale]/error.tsx` (caso servidor) y `global-error.tsx` dicen «Tenemos un problema temporal / Estamos trabajando para resolverlo» con Reintentar. `global-error` usa el logo en SVG en línea. La recarga automática de una vez sigue igual.
+- [ ] App nativa sin red o con el servidor sin responder: pantalla propia `mobile-web/error.html` (Capacitor `server.errorPath`) con Reintentar a contratacr.com. Llega solo con la próxima versión de tienda.
+- Pruebas: `node --test tests/ci/maintenance.test.mjs`; `tests/e2e/session-recovery.spec.ts` (casos mantenimiento y 5xx).

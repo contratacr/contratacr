@@ -3,17 +3,15 @@
 export const SERVICE_UNAVAILABLE_COPY = {
   es: {
     code: "Error temporal",
-    title: "Servicio temporalmente no disponible",
-    message:
-      "No pudimos completar esta carga por un problema temporal de conexión o de proveedor. Intente de nuevo en unos minutos.",
+    title: "Tenemos un problema temporal",
+    message: "Estamos trabajando para resolverlo. Intente de nuevo en unos minutos; sus datos están a salvo.",
     retry: "Reintentar",
     home: "Ir al inicio",
   },
   en: {
     code: "Temporary error",
-    title: "Service temporarily unavailable",
-    message:
-      "We couldn't finish loading this because of a temporary connection or provider issue. Try again in a few minutes.",
+    title: "We have a temporary problem",
+    message: "We are working to fix it. Try again in a few minutes; your data is safe.",
     retry: "Try again",
     home: "Go home",
   },

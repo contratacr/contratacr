@@ -7,16 +7,14 @@ const COPY = {
   es: {
     ...SERVICE_UNAVAILABLE_COPY.es,
     maintenanceCode: "Mantenimiento temporal",
-    maintenanceTitle: "Estamos en mantenimiento",
-    maintenanceMessage:
-      "Estamos haciendo ajustes para que ContrataCR siga funcionando bien. Vuelva en unos minutos; si estaba guardando algo, espere antes de enviarlo otra vez.",
+    maintenanceTitle: "Estamos mejorando ContrataCR",
+    maintenanceMessage: "Volvemos en unos minutos. Gracias por su paciencia.",
   },
   en: {
     ...SERVICE_UNAVAILABLE_COPY.en,
     maintenanceCode: "Temporary maintenance",
-    maintenanceTitle: "We are under maintenance",
-    maintenanceMessage:
-      "We are making updates so ContrataCR keeps running smoothly. Come back in a few minutes; if you were saving something, wait before submitting it again.",
+    maintenanceTitle: "We are improving ContrataCR",
+    maintenanceMessage: "We will be back in a few minutes. Thank you for your patience.",
   },
 } as const;
 

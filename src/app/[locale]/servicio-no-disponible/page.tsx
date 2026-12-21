@@ -6,7 +6,7 @@ import { ServiceUnavailableScreen } from "@/components/error/service-unavailable
 import { errorPrimaryBtn, errorSecondaryBtn } from "@/components/error/error-screen";
 
 export const metadata: Metadata = {
-  title: "Servicio temporalmente no disponible - ContrataCR",
+  title: "Tenemos un problema temporal - ContrataCR",
   robots: { index: false, follow: false },
 };
 

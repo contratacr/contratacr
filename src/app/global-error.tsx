@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { HomeRecoveryLink } from "@/components/error/home-recovery-link";
 import { getRuntimeErrorKind } from "@/lib/errors/runtime-error-kind";
 import { reportClientError } from "@/lib/report-client-error";
+import { CONTRATACR_LOGO_SVG } from "@/lib/maintenance";
 
 // Publishing a new version while a page is loading (seen twice on test, 2026-12-16, each within a minute of a deploy
 // cutover): the open page asks the new Worker for pieces of the old build and the root layout throws ~1 s after load,
@@ -37,18 +38,12 @@ export default function GlobalError({
   const [recargando] = useState(() => !offline && recargarUnaVez());
   const retry = unstable_retry ?? reset ?? (() => window.location.reload());
   const kind = getRuntimeErrorKind(error, offline);
-  const title =
-    kind === "offline"
-      ? "Sin conexión a internet"
-      : kind === "unavailable"
-        ? "Servicio temporalmente no disponible"
-        : "Servicio temporalmente fuera de línea";
+  // Servidor caído o que no responde (no mantenimiento): un mensaje tranquilo y de la casa, el mismo del 503 del Worker.
+  const title = kind === "offline" ? "Sin conexión a internet" : "Tenemos un problema temporal";
   const message =
     kind === "offline"
       ? "Revise su conexión y vuelva a intentarlo; sus datos están a salvo."
-      : kind === "unavailable"
-        ? "Hay un problema temporal de conexión o proveedor. Intente de nuevo en unos minutos; si estaba guardando algo, espere antes de enviarlo otra vez."
-        : "Estamos trabajando para restablecerlo. Intente de nuevo en unos minutos; sus datos están a salvo.";
+      : "Estamos trabajando para resolverlo. Intente de nuevo en unos minutos; sus datos están a salvo.";
 
   useEffect(() => {
     console.error("[global error boundary]", error);
@@ -64,10 +59,8 @@ export default function GlobalError({
         <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", padding: "48px 16px", textAlign: "center", boxSizing: "border-box" }}>
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a href="/" aria-label="ContrataCR" style={{ display: "inline-flex", alignItems: "center", gap: 0, marginBottom: 36, textDecoration: "none" }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-mark-transparent.png" alt="" width={32} height={32} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/brand/wordmark-light.svg" alt="ContrataCR" width={105} height={24} />
+            {/* SVG en línea: si el sitio está caído, las imágenes del logo tampoco cargarían. Texto fijo, sin datos. */}
+            <span aria-hidden style={{ display: "inline-flex", alignItems: "center" }} dangerouslySetInnerHTML={{ __html: CONTRATACR_LOGO_SVG }} />
           </a>
 
           <h1 style={{ fontSize: 26, fontWeight: 800, color: "#1a2744", margin: 0, lineHeight: 1.2 }}>

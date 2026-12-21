@@ -37,9 +37,14 @@ export function GET() {
     tareas: !!process.env.CRON_SECRET || !!process.env.PUSH_WORKER_SECRET,
   };
 
+  // Modo mantenimiento (src/lib/maintenance.ts): la salud sigue en 200 para los monitores, pero dice que está activo.
+  // La página 503 pregunta aquí cada 60 s y solo recarga cuando esto vuelve a false.
+  const mantenimiento = process.env.MAINTENANCE === "1";
+
   return Response.json(
     {
       status: "ok",
+      mantenimiento,
       commitSha,
       supabase,
       integraciones,
@@ -47,6 +52,7 @@ export function GET() {
     {
       headers: {
         "Cache-Control": "no-store, max-age=0",
+        ...(mantenimiento ? { "x-ccr-mantenimiento": "1" } : {}),
       },
     },
   );
