@@ -176,3 +176,12 @@ test("helpers: trustBand, dataScore, nonLetterName", () => {
   assert.equal(nonLetterName({ name: "¡Ñandú!" }), 0);
   assert.equal(nonLetterName({ name: "Éxito" }), 0);
 });
+
+test("778: equal data is not A-Z by name (random slug suffix decides, then the id)", () => {
+  const items = [
+    { ...noData("p:azuleo-c0ffee", "Azulëo"), dataScore: 6 },
+    { ...noData("p:casa-huerta-00a1b2", "Casa Huerta"), dataScore: 6 },
+    { ...noData("p:zeta-0000ff", "Zeta"), dataScore: 6 },
+  ];
+  assert.deepEqual(ids(rankDirectory(items, { sort: "rating", now })), ["p:zeta-0000ff", "p:casa-huerta-00a1b2", "p:azuleo-c0ffee"]);
+});

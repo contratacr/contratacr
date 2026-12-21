@@ -163,8 +163,10 @@ export function nonLetterName(item: Pick<DirectoryItem, "name">): number {
 }
 
 const quality = (a: DirectoryItem, b: DirectoryItem) => dataScore(b) - dataScore(a);
+const cmp = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+/** Last tie break (migration 778): lettered names first, then the last 6 characters of the id (the random suffix of an imported slug), then the id: never A-Z by name. */
 const byId = (a: DirectoryItem, b: DirectoryItem) =>
-  nonLetterName(a) - nonLetterName(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+  nonLetterName(a) - nonLetterName(b) || cmp(a.id.slice(-6), b.id.slice(-6)) || cmp(a.id, b.id);
 const num = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Ascending with nulls last. */
