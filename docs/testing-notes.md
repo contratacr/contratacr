@@ -2895,11 +2895,8 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Portada del perfil del profesional (test): la portada grande sale con cualquier foto real de trabajos (casos o portafolio), también si solo están guardados como casos; con la foto de perfil encima. Solo foto de perfil o ninguna: franja de marca con la foto grande al centro. La misma altura reservada en ambos casos.
 - [ ] Un profesional con casos guardados pero sin la lista de portafolio: se ve la portada grande con su foto de perfil encima, no la franja azul.
 - Nieve de Navidad (portada, test): los copos tienen centro blanco, borde azul grisáceo y un contorno oscuro muy fino, para que se vean también sobre «Los mejor calificados» (tarjeta clara); la capa sigue por encima de esa sección y no bloquea toques. [ ] En teléfono (390 px) se ven los copos sobre la sección clara y sobre el hero azul; en la app igual; con «reducir movimiento» no sale.
-<<<<<<< HEAD
 
 ## 2026-12-21 · «Comodidades» ahora es «Servicios y facilidades»
 - La sección de la ficha del negocio (cajero automático, servicio a domicilio, métodos de pago, sanitarios, etc.), el grupo de filtros de negocios y el editor «Mi negocio › Contacto, horario y descripción» ahora dicen «Servicios y facilidades» (inglés: «Services and amenities»). Inmuebles conserva «Comodidades».
 - [ ] Ficha de un negocio: la sección se llama «Servicios y facilidades»; el panel de filtros de restaurantes tiene el grupo con el mismo nombre; el editor del dueño usa el mismo título y su texto de ayuda lo menciona.
-=======
 - «Otras sucursales» en el perfil del negocio (test): lista limpia en un solo recuadro con líneas divisorias finas; cada fila muestra la zona (y la distancia), el nombre solo si difiere de la marca, sin repetir la categoría, con el logo o la foto real (si no, un ícono pequeño) y «Cómo llegar» como enlace pequeño a la derecha. [ ] En teléfono (390 px) la fila entera abre la sucursal, el texto se ajusta sin cortarse y no hay saltos.
->>>>>>> 5703f58 (Otras sucursales: lista con divisores finos, zona y distancia primero, Como llegar secundario)
