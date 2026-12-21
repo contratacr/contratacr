@@ -18,6 +18,7 @@ import { FooterSoloWeb } from "@/components/landing/footer-solo-web";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
 import { SearchEmptyState } from "@/components/search/search-empty-state";
 import { LoadFailed } from "@/components/error/load-failed";
+import { DIRECTORY_READ_DEADLINE_MS } from "@/lib/directory/read-deadline";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { TarjetaPublicarProyecto } from "@/components/projects/tarjeta-publicar-proyecto";
 import { LandingNavbar } from "@/components/landing/landing-navbar";
@@ -276,11 +277,11 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       : pagina1 && !serviceCategory && !businessSection && !params.q && selectedProvinceId && mixSections.length
         ? loadZoneBusinessMix(mixSections, locale, mixLocation)
         : Promise.resolve(null);
-    // Same 1.8 s race as the business mix: the list never waits for them (desktop ignores this block).
+    // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
       ? Promise.race([
           loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
-          new Promise<null>((resolve) => setTimeout(() => resolve(null), 1800)),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), DIRECTORY_READ_DEADLINE_MS)),
         ])
       : Promise.resolve(null);
     return { businessMixPromise, placeResultsPromise };
@@ -830,7 +831,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
                     </Link>
                   </p>
                 )}
-                {nothingLoaded ? <LoadFailed /> : <>
+                {nothingLoaded ? <LoadFailed className="justify-start py-8" /> : <>
                 <SearchEmptyState
                   title={t("noResults.title")}
                   description={sinSolicitudes ? t("noResults.descSinSolicitud") : t("noResults.desc")}

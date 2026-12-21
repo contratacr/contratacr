@@ -1,4 +1,5 @@
 import "server-only";
+import { DIRECTORY_READ_DEADLINE_MS } from "@/lib/directory/read-deadline";
 import { publicRpc } from "@/lib/edge-cache/public-rpc";
 import { parseSearchParams, type DirectorySearchResult, type SearchVertical } from "@/lib/directory/search-schemas";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -40,7 +41,7 @@ export async function loadTopPlaces(only?: string): Promise<TopPlace[]> {
     }));
   })().catch(() => [] as TopPlace[]);
   // Out of time: the page goes without this band, so it is not a copy to keep (edge-cache/page-cache.ts).
-  return Promise.race([work, outOfTime<TopPlace[]>(work, [], 1800, "home-places")]);
+  return Promise.race([work, outOfTime<TopPlace[]>(work, [], DIRECTORY_READ_DEADLINE_MS, "home-places")]);
 }
 
 /** One business row of the phone home feed. */

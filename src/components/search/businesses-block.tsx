@@ -1,3 +1,4 @@
+import {DIRECTORY_READ_DEADLINE_MS} from '@/lib/directory/read-deadline';
 import {directorySectionHref,directorySectionLabel,suggestDirectorySections,type DirectoryLocation} from '@/lib/search/directory-search';
 import {loadDirectorySearch} from '@/lib/directory/search-server';
 import {placeCardExtras} from '@/lib/directory/card-extras';
@@ -46,7 +47,7 @@ export async function loadCategoryBusinessMix(categoryId:string,groupId:string|u
   }
   return null;
  })().catch(()=>null);
- return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),1800))]);
+ return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),DIRECTORY_READ_DEADLINE_MS))]);
 }
 
 /**
@@ -68,12 +69,12 @@ export async function loadZoneBusinessMix(sections:readonly string[],locale:stri
    const r=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:null,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
     p_radius_km:parsed.radiusKm,p_sort:parsed.sort,p_cursor:null,p_limit:3},{freshSeconds:600});
    return r.error||!r.data?[]:(r.data as DirectorySearchResult).items.filter((i):i is PlaceSearchItem=>i.kind==='place').slice(0,3);
-  }).map(p=>Promise.race([p.catch(()=>[] as PlaceSearchItem[]),new Promise<PlaceSearchItem[]>(r=>setTimeout(()=>r([]),3500))])));
+  }).map(p=>Promise.race([p.catch(()=>[] as PlaceSearchItem[]),new Promise<PlaceSearchItem[]>(r=>setTimeout(()=>r([]),DIRECTORY_READ_DEADLINE_MS))])));
   const items:PlaceSearchItem[]=[];
   for(let r=0;r<3;r++)for(const list of pages){const it=list[r];if(it&&items.length<SHOWN*2)items.push(it);}
   if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
   return {section:'zona',label:(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel'),href:'',total:items.length,items,extras};
  })().catch(()=>null);
- return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),5000))]);
+ return Promise.race([work,new Promise<null>(r=>setTimeout(()=>r(null),DIRECTORY_READ_DEADLINE_MS))]);
 }
