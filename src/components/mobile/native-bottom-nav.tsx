@@ -374,9 +374,10 @@ export function NativeBottomNav() {
     : user && isActive(nativePanelHref) ? 4
     : -1);
 
+  // Activa: la pastilla hielo de atrás y el ícono en azul marino (dueño 2026-12-21); al tocar, scale .95 (globals.css).
   const celda = (activa: boolean) => cn(
-    "relative z-10 grid h-full min-w-0 flex-1 basis-0 place-items-center rounded-full text-[#1A2744] transition-colors duration-200 ccr-toque-barra",
-    activa && "text-[#009FD9]",
+    "relative z-10 grid h-full min-w-0 flex-1 basis-0 place-items-center rounded-full text-[#1A2744] transition-colors duration-200 ccr-toque-barra ccr-barra-celda",
+    activa && "text-[#162543]",
   );
   const trazo = (activa: boolean) => (activa ? 2.4 : 2);
 
@@ -417,7 +418,8 @@ export function NativeBottomNav() {
           // Pastilla FIJA (56×34) centrada bajo el ícono, igual en las cinco
           // opciones: estirada a lo ancho de la celda era un óvalo que en la
           // primera y la última tocaba el borde de la barra.
-          className="absolute top-1/2 h-[34px] w-14 -translate-y-1/2 rounded-full bg-[#009FD9]/12 transition-[left,opacity] duration-[380ms] ease-[cubic-bezier(.23,1,.32,1)]"
+          // Tono hielo, el mismo degradado de IconoMejorado hielo (--ccr-tono-hielo).
+          className="ccr-barra-pildora absolute top-1/2 h-[34px] w-14 -translate-y-1/2 rounded-full transition-[left,opacity] duration-[380ms] ease-[cubic-bezier(.23,1,.32,1)]"
           style={{ left: `calc(0.25rem + (100% - 0.5rem) / 5 * ${Math.max(indice, 0)} + ((100% - 0.5rem) / 5 - 3.5rem) / 2)`, opacity: indice < 0 ? 0 : 1 }}
         />
 
@@ -444,7 +446,7 @@ export function NativeBottomNav() {
           </span>
         </Link>
 
-        <button type="button" aria-label={tNav("create")} aria-haspopup="dialog" onClick={() => { window.dispatchEvent(new Event("ccr:close-native-search")); setCreateFrom(createDestination); }} className="relative z-10 grid h-full min-w-0 flex-1 basis-0 place-items-center ccr-toque-barra">
+        <button type="button" aria-label={tNav("create")} aria-haspopup="dialog" onClick={() => { window.dispatchEvent(new Event("ccr:close-native-search")); setCreateFrom(createDestination); }} className="relative z-10 grid h-full min-w-0 flex-1 basis-0 place-items-center ccr-toque-barra ccr-barra-celda">
           {/* Del MISMO tamaño que los demás íconos (24 px), solo en celeste
               (4-oct-2026, decisión de Isaac). */}
           <span className="grid h-[30px] w-[30px] place-items-center rounded-full bg-[#009FD9] text-white">
@@ -480,7 +482,7 @@ export function NativeBottomNav() {
               <span className="relative block h-7 w-7">
                 {/* eslint-disable-next-line @next/next/no-img-element -- avatar pequeño de tamaño fijo; el optimizador no actúa en Cloudflare */}
                 <img src={avatarUrl} alt="" className="h-7 w-7 max-w-none rounded-full object-cover" />
-                <span aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-full ring-inset", indice === 4 ? "ring-2 ring-[#009FD9]" : "ring-1 ring-[#d5dfe9]")} />
+                <span aria-hidden className={cn("pointer-events-none absolute inset-0 rounded-full ring-inset", indice === 4 ? "ring-2 ring-[#162543]" : "ring-1 ring-[#d5dfe9]")} />
               </span>
             ) : (
               <UserRound className="h-6 w-6" strokeWidth={trazo(indice === 4)} />

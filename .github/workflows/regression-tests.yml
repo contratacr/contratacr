@@ -190,6 +190,8 @@ jobs:
         run: node --test scripts/asistente/*.test.mjs
       - name: Direct chat voice notes unit tests (mime, size, R2 keys, access, Range)
         run: node --test tests/direct-chat/*.test.mjs
+      - name: Menu icon tones unit tests (cielo / hielo alternate over visible rows, admin included)
+        run: node --test tests/iconos/*.test.mjs
       - name: Verify complete source testing inventory
         run: node scripts/testing-inventory.mjs --check
 

@@ -14,7 +14,8 @@ import {SaveToList} from '@/components/directory/save-to-list';
 import {answerExperience,dismissExperience,readDismissed,readViewedPlaces,type ViewedPlace} from '@/components/saved/recently-viewed';
 import {refreshBeenHereCount} from '@/components/saved/lists-client';
 import {rowIcon} from '@/lib/visuals/row-icon';
-import {tonoDe,type TonoIcono} from '@/lib/iconos-tonos';
+import {type TonoIcono} from '@/lib/iconos-tonos';
+import {tonoAlterno,tonosVisibles} from '@/lib/tonos-de-menu';
 
 /**
  * «Yo» (Mi cuenta): the Me tab. Sections in order: icon buttons (bell, share, QR), avatar + counters, quick actions,
@@ -69,6 +70,9 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
  const iconBtn=`relative grid h-11 w-11 place-items-center rounded-full border border-[#d7e1ea] bg-white text-[#162543] ${ring}`;
  const exp=(slug:string,a:'yes'|'no'|'maybe')=>{answerExperience(slug,a);setDismissed(readDismissed().concat(slug));};
  const reviewsN=counts.reviews;
+ // Cielo / hielo alternos sobre las filas visibles, desde cielo en cada sección con título (dueño 2026-12-21).
+ const mas=tonosVisibles([['servicios',true],['empleos',empleos],['misEmpleos',empleos],['promociones',true],['misPromociones',true],['solicitudes',true],['listas',true]] as const);
+ const cuenta=tonosVisibles([['negocio',isPro],['panel',true],['seguridad',true],['privacidad',true],['ayuda',true],['salir',true]] as const);
  return <div data-me-home className="mx-auto max-w-2xl px-4 pb-24 pt-4 text-[#162543]">
   <div className="flex items-center justify-between"><h1 className="text-2xl font-extrabold">{t('Yo','Me')}</h1>
    <div className="flex gap-2">
@@ -115,32 +119,32 @@ export function MeHome({locale,name,counts,isPro,empleos,shareUrl,dashboardHref,
     <SaveToList slug={p.slug} locale={locale} signedIn loginHref={null} name={p.name} area={p.area} image={p.image} variant="icon"/></li>)}</ul></section>}
 
   <section data-me-contrib aria-labelledby="me-contrib"><h2 id="me-contrib" className={h2}>{t('Contribuciones','Contributions')}</h2>
-   <Row href={`${prefix}/buscar?resena=1`} icon={Star} label={t('Reseñas','Reviews')} right={<span className="ml-auto mr-1 text-slate-600">{reviewsN??0}</span>}/>
-   <Row href={`${prefix}/lugares`} icon={MessageSquareText} label={t('Conversaciones de la comunidad','Community conversations')} right={<span className="ml-auto mr-1 flex items-center gap-2"><span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">{t('Nuevo','New')}</span><span className="text-slate-600">0</span></span>}/>
-   <Row href={`${prefix}/registro/profesional`} icon={Building2} label={t('Negocios agregados','Added businesses')} right={<span className="ml-auto mr-1 text-slate-600">{counts.added??0}</span>}/></section>
+   <Row href={`${prefix}/buscar?resena=1`} icon={Star} label={t('Reseñas','Reviews')} tono={tonoAlterno(0)} right={<span className="ml-auto mr-1 text-slate-600">{reviewsN??0}</span>}/>
+   <Row href={`${prefix}/lugares`} icon={MessageSquareText} label={t('Conversaciones de la comunidad','Community conversations')} tono={tonoAlterno(1)} right={<span className="ml-auto mr-1 flex items-center gap-2"><span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">{t('Nuevo','New')}</span><span className="text-slate-600">0</span></span>}/>
+   <Row href={`${prefix}/registro/profesional`} icon={Building2} label={t('Negocios agregados','Added businesses')} tono={tonoAlterno(2)} right={<span className="ml-auto mr-1 text-slate-600">{counts.added??0}</span>}/></section>
 
   <section data-me-community aria-labelledby="me-community"><h2 id="me-community" className={h2}>{t('Comunidad','Community')}</h2>
    {/* One inbox (owner 2026-12-11): professionals and businesses together, so no separate «Mensajes con negocios» row. */}
-   <Row href={`${prefix}/mensajes`} icon={MessageSquareText} label={t('Mensajes','Messages')} right={<Badge n={mensajes}/>}/>
-   <Row href={`${prefix}/eventos`} icon={Calendar} label={t('Eventos','Events')}/>
-   <Row href={`${prefix}/notificaciones`} icon={Activity} label={t('Actividad','Activity')}/></section>
+   <Row href={`${prefix}/mensajes`} icon={MessageSquareText} label={t('Mensajes','Messages')} tono={tonoAlterno(0)} right={<Badge n={mensajes}/>}/>
+   <Row href={`${prefix}/eventos`} icon={Calendar} label={t('Eventos','Events')} tono={tonoAlterno(1)}/>
+   <Row href={`${prefix}/notificaciones`} icon={Activity} label={t('Actividad','Activity')} tono={tonoAlterno(2)}/></section>
 
   <section data-me-more aria-labelledby="me-more"><h2 id="me-more" className={h2}>{t('Más en ContrataCR','More on ContrataCR')}</h2>
-   <Row href={`${prefix}/profesionales`} icon={Users} label={t('Servicios','Services')} tono={tonoDe('accion','categorias')}/>
-   {empleos&&<Row href={`${prefix}/empleos`} icon={Briefcase} label={t('Empleos','Jobs')} tono={tonoDe('accion','empleos')}/>}
-   {empleos&&<Row href={`${prefix}/empleos/mis-empleos`} icon={Briefcase} label={t('Mis empleos','My jobs')}/>}
-   <Row href={`${prefix}/promociones`} icon={Tag} label={t('Promociones','Promotions')} tono={tonoDe('accion','promociones')}/>
-   <Row href={`${prefix}/promociones/mis-promociones`} icon={Tag} label={t('Mis promociones','My promotions')} tono={tonoDe('panel','offers')}/>
-   <Row href={`${prefix}/solicitudes`} icon={FileText} label={t('Mis solicitudes','My requests')} tono={tonoDe('panel','sent_projects')}/>
-   <Row href={listsHref} icon={Bookmark} label={t('Mis listas','My lists')} tono={tonoDe('panel','saved')}/></section>
+   <Row href={`${prefix}/profesionales`} icon={Users} label={t('Servicios','Services')} tono={mas.servicios}/>
+   {empleos&&<Row href={`${prefix}/empleos`} icon={Briefcase} label={t('Empleos','Jobs')} tono={mas.empleos}/>}
+   {empleos&&<Row href={`${prefix}/empleos/mis-empleos`} icon={Briefcase} label={t('Mis empleos','My jobs')} tono={mas.misEmpleos}/>}
+   <Row href={`${prefix}/promociones`} icon={Tag} label={t('Promociones','Promotions')} tono={mas.promociones}/>
+   <Row href={`${prefix}/promociones/mis-promociones`} icon={Tag} label={t('Mis promociones','My promotions')} tono={mas.misPromociones}/>
+   <Row href={`${prefix}/solicitudes`} icon={FileText} label={t('Mis solicitudes','My requests')} tono={mas.solicitudes}/>
+   <Row href={listsHref} icon={Bookmark} label={t('Mis listas','My lists')} tono={mas.listas}/></section>
 
   <section data-me-account aria-labelledby="me-account"><h2 id="me-account" className={h2}>{t('Mi cuenta','My account')}</h2>
-   {isPro&&<Row href={`${prefix}${dashboardHref}`} icon={Store} label={t('Mi negocio','My business')} tono={tonoDe('accion','mi-negocio')}/>}
-   <Row href={`${prefix}${dashboardHref}`} icon={LayoutDashboard} label={t('Panel','Dashboard')} tono={tonoDe('accion','mi-panel')}/>
-   <Row href={`${prefix}${dashboardHref}`} icon={ShieldCheck} label={t('Seguridad','Security')}/>
-   <Row href={`${prefix}/privacidad`} icon={Lock} label={t('Privacidad','Privacy')}/>
-   <Row href={`${prefix}/ayuda`} icon={HelpCircle} label={t('Ayuda','Help')}/>
-   <Row icon={LogOut} label={t('Salir','Sign out')} onClick={()=>void signOutToHome(locale)}/></section>
+   {isPro&&<Row href={`${prefix}${dashboardHref}`} icon={Store} label={t('Mi negocio','My business')} tono={cuenta.negocio}/>}
+   <Row href={`${prefix}${dashboardHref}`} icon={LayoutDashboard} label={t('Panel','Dashboard')} tono={cuenta.panel}/>
+   <Row href={`${prefix}${dashboardHref}`} icon={ShieldCheck} label={t('Seguridad','Security')} tono={cuenta.seguridad}/>
+   <Row href={`${prefix}/privacidad`} icon={Lock} label={t('Privacidad','Privacy')} tono={cuenta.privacidad}/>
+   <Row href={`${prefix}/ayuda`} icon={HelpCircle} label={t('Ayuda','Help')} tono={cuenta.ayuda}/>
+   <Row icon={LogOut} label={t('Salir','Sign out')} tono={cuenta.salir} onClick={()=>void signOutToHome(locale)}/></section>
 
   <MeShareSheet open={shareOpen} onClose={()=>setShareOpen(false)} url={shareUrl} locale={locale}/>
   <MeQrSheet open={qrOpen} onClose={()=>setQrOpen(false)} url={shareUrl} name={name} avatarUrl={shownAvatar} locale={locale} onShareFallback={()=>{setQrOpen(false);setShareOpen(true);}}/>

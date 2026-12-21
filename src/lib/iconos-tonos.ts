@@ -7,8 +7,10 @@
 //  · cielo: acciones principales, crear u ofrecer (nueva cotización, publicar una solicitud, Mi negocio, ofrecer
 //    servicios) y los estados de éxito.
 //  · hielo: explorar, información y ajustes (buscar, ayuda, avisos, cuenta) y lo que no está en el mapa.
-//  · Grupos de pares (categorías, grupos de Herramientas, filas de Mi panel): un mapa fijo por id que alterna en el orden
-//    en que se muestran, para que no queden dos vecinos iguales donde se puede.
+//  · Grupos de pares (categorías, secciones, grupos de Herramientas): un mapa fijo por id que alterna en el orden en que
+//    se muestran, para que no queden dos vecinos iguales donde se puede.
+//  · Menús (teléfono, cuenta, «Explorar», «Yo») y filas de Mi panel NO usan este mapa: alternan por posición visible
+//    (src/lib/tonos-de-menu.ts, dueño 2026-12-21), porque lo que ve cada persona cambia (admin, Mi negocio...).
 // Sin imports: lo usan piezas de servidor y de cliente sin cargar los mapas de íconos.
 
 export type TonoIcono = "cielo" | "hielo";

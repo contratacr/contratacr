@@ -313,7 +313,11 @@ html.ccr-native-app .ccr-cabecera-acciones-web {
   max-height: min(18rem, calc(100svh - var(--ccr-native-header-height, 64px) - 10rem));
 }
 
-.ccr-native-app [role="dialog"] {
+/* The bottom reserve goes on the dialog PANEL. A full-screen dimmer that is itself the dialog and lays its sheet at the
+   bottom (`fixed inset-0 … items-end`: «Filtros» of the boards, «Guardar en una lista», the create sheet) must not take
+   it: the sheet floated ~34 px above the bottom edge with the page showing under it (2026-12-21). Those sheets pad their
+   own footer with env(safe-area-inset-bottom). :where keeps the old 0,2,0 specificity. */
+.ccr-native-app [role="dialog"]:where(:not(.fixed.inset-0.items-end)) {
   padding-bottom: env(safe-area-inset-bottom);
 }
 html.ccr-native-app [role="dialog"].ccr-ventana-sin-pie {
@@ -753,6 +757,20 @@ html.ccr-native-app.ccr-native-bottom-nav-visible:not(.ccr-nav-montada) body::af
 .ccr-toque-barra:active > * {
   transform: scale(0.86);
   transition-duration: 90ms;
+}
+
+/* Barra de abajo de la app (dueño 2026-12-21): la pestaña activa lleva detrás una pastilla con el degradado hielo del
+   icono mejorado y el ícono en azul marino; al tocar, el ícono baja a .95 en ~120 ms. Solo color y transform: ni el
+   tamaño de las celdas (44 px), ni los globos, ni nada del diseño se mueve. El hover, solo con ratón. */
+.ccr-barra-pildora {
+  background: var(--ccr-tono-hielo);
+}
+.ccr-barra-celda:active > * {
+  transform: scale(0.95);
+  transition-duration: 120ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ccr-barra-celda:hover { color: #009fd9; }
 }
 
 .ccr-native-app .ccr-native-bottom-nav::before {

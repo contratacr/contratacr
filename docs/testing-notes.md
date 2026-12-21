@@ -2811,3 +2811,15 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Sitio caído (web): el 503 del Worker, `/servicio-no-disponible`, `[locale]/error.tsx` (caso servidor) y `global-error.tsx` dicen «Tenemos un problema temporal / Estamos trabajando para resolverlo» con Reintentar. `global-error` usa el logo en SVG en línea. La recarga automática de una vez sigue igual.
 - [ ] App nativa sin red o con el servidor sin responder: pantalla propia `mobile-web/error.html` (Capacitor `server.errorPath`) con Reintentar a contratacr.com. Llega solo con la próxima versión de tienda.
 - Pruebas: `node --test tests/ci/maintenance.test.mjs`; `tests/e2e/session-recovery.spec.ts` (casos mantenimiento y 5xx).
+
+## 2026-12-21 · Íconos alternos en menús y Mi panel; pastilla hielo en la barra de abajo
+
+- Regla: en el menú del teléfono (hamburguesa), el menú de la cuenta de la computadora, el menú «Explorar», la pantalla «Yo» y las filas de Mi panel los íconos van cielo / hielo / cielo / hielo contando SOLO las filas visibles para esa persona. Lo calcula `src/lib/tonos-de-menu.ts`.
+- [ ] Sin sesión, menú del teléfono: Buscar (cielo), Categorías (hielo), Empleos, Promociones, Solicitudes, Herramientas, Descargar app, Ayuda y soporte, alternando sin dos iguales seguidos.
+- [ ] Con cuenta de cliente y con cuenta profesional: mismo menú, alternando también con «Ofrecer mis servicios», «Mensajes» y, si la hay, la foto de perfil (la foto no cuenta).
+- [ ] Admin: «Mi negocio» y «Panel admin» aparecen y la alternancia sigue perfecta (no se puede capturar por el doble factor; lo cubre `node --test tests/iconos/tonos-de-menu.test.mjs`).
+- [ ] Menú de la cuenta en la computadora: Mi panel (cielo), Herramientas (hielo), Mensajes, Guardados, Perfil y cuenta, Salir, alternando; con admin empieza en «Panel admin».
+- [ ] Mi panel (teléfono y computadora): las filas alternan de arriba abajo, de un bloque al siguiente, para cliente y profesional. La fila activa de la computadora sigue en azul pleno.
+- [ ] «Yo»: cada sección (Contribuciones, Comunidad, Más en ContrataCR, Mi cuenta) empieza en cielo y alterna; con Empleos apagado o sin «Mi negocio» sigue alternando.
+- [ ] Las cuadrículas de categorías y secciones (portada, /servicios) no cambian.
+- [ ] Barra de abajo de la app: la pestaña activa (Buscar, Mensajes, Notificaciones, Mi perfil) tiene detrás una pastilla con el degradado hielo y el ícono en azul marino; el «+» sigue en su círculo azul. Al tocar, el ícono se encoge apenas (.95) y vuelve. Los globos de mensajes y avisos no se mueven y nada salta de lugar.
