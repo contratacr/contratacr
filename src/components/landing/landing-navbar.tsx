@@ -1153,6 +1153,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const cerrarCajon = useCallback((event?: React.MouseEvent<HTMLElement>) => {
     window.dispatchEvent(new Event("contratacr:close-ai"));
     const destino = event?.currentTarget?.tagName === "A" ? (event.currentTarget as HTMLAnchorElement).pathname : null;
+    // Abrir algo desde el menú es una navegación nueva: el candado del cuerpo
+    // no debe devolver la altura vieja sobre la pantalla que entra.
+    if (destino) olvidarDesplazamientoGuardado();
     if (destino && destino !== window.location.pathname) {
       document.documentElement.classList.add("ccr-menu-sin-cierre");
       if (esperandoPantalla.current) window.clearTimeout(esperandoPantalla.current);
@@ -1169,6 +1172,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
     if (!esperandoPantalla.current) return;
     window.clearTimeout(esperandoPantalla.current);
     esperandoPantalla.current = null;
+    olvidarDesplazamientoGuardado();
     setMobileOpen(false);
     // Not cleared on cleanup: a quick second navigation (or the navbar unmounting) must not leave the class behind.
     window.setTimeout(() => document.documentElement.classList.remove("ccr-menu-sin-cierre"), 600);

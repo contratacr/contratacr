@@ -5,6 +5,8 @@ type BodyScrollLockState = {
   previousTop: string;
   previousWidth: string;
   scrollY: number;
+  /** Dirección (sin consulta) al poner el candado: si cambió al soltarlo, hubo una navegación y no se restaura nada. */
+  ruta: string;
   /** Si al soltar el candado hay que devolver la pantalla a donde estaba. */
   restaurar: boolean;
 };
@@ -22,6 +24,7 @@ function getState(): BodyScrollLockState {
     previousTop: "",
     previousWidth: "",
     scrollY: 0,
+    ruta: "",
     restaurar: true,
   };
   // Older HMR instances may still carry the smaller pre-keyboard state shape.
@@ -29,6 +32,7 @@ function getState(): BodyScrollLockState {
   globalThis.__CONTRATACR_BODY_SCROLL_LOCK__.previousTop ??= "";
   globalThis.__CONTRATACR_BODY_SCROLL_LOCK__.previousWidth ??= "";
   globalThis.__CONTRATACR_BODY_SCROLL_LOCK__.scrollY ??= 0;
+  globalThis.__CONTRATACR_BODY_SCROLL_LOCK__.ruta ??= "";
   globalThis.__CONTRATACR_BODY_SCROLL_LOCK__.restaurar ??= true;
   return globalThis.__CONTRATACR_BODY_SCROLL_LOCK__;
 }
@@ -45,6 +49,7 @@ export function lockBodyScroll(): () => void {
     state.previousTop = document.body.style.top;
     state.previousWidth = document.body.style.width;
     state.scrollY = window.scrollY;
+    state.ruta = window.location.pathname;
     state.restaurar = true;
     document.body.style.overflow = "hidden";
     document.body.style.position = "fixed";
@@ -67,7 +72,9 @@ export function lockBodyScroll(): () => void {
       // está en 0, así que un `scrollTo(0)` de la pantalla nueva no hacía nada
       // y este `scrollTo` la bajaba de vuelta: abrir una sección desde el menú
       // la dejaba a media altura.
-      if (state.restaurar) window.scrollTo({ top: state.scrollY, left: 0, behavior: "instant" });
+      // Una pantalla nueva (menú → sección) se estrena arriba aunque nadie haya llamado a olvidarDesplazamientoGuardado:
+      // el candado se suelta DESPUÉS de que el router puso la sección en 0 y la bajaba de vuelta.
+      if (state.restaurar && window.location.pathname === state.ruta) window.scrollTo({ top: state.scrollY, left: 0, behavior: "instant" });
       state.previousOverflow = "";
       state.previousPosition = "";
       state.previousTop = "";
@@ -122,7 +129,7 @@ export function recoverBodyScrollLock(): void {
   document.body.style.position = state.previousPosition;
   document.body.style.top = state.previousTop;
   document.body.style.width = state.previousWidth;
-  if (state.restaurar && state.scrollY > 0) window.scrollTo({ top: state.scrollY, left: 0, behavior: "instant" });
+  if (state.restaurar && state.scrollY > 0 && window.location.pathname === state.ruta) window.scrollTo({ top: state.scrollY, left: 0, behavior: "instant" });
   state.previousOverflow = "";
   state.previousPosition = "";
   state.previousTop = "";
