@@ -206,3 +206,31 @@ test.describe('perfil: pestañas y portada', () => {
     test.skip(!conFotos && !sinFotos, 'Sin portadas (directorio apagado).');
   });
 });
+
+test('computadora: la franja con el nombre solo sale cuando el nombre pasó bajo la barra, y no tapa el título', async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium-desktop', 'Solo en computadora (la franja no existe en el teléfono).');
+  await page.goto(RESULTADOS);
+  await waitForInteractivePage(page);
+  const href = (await page.locator(TARJETA).first().getAttribute('href'))?.split('?')[0];
+  test.skip(!href, 'Sin resultados.');
+  await page.goto(href!);
+  await waitForInteractivePage(page);
+  const barra = page.locator('[data-spy-tabs]');
+  test.skip(!(await barra.count()), 'Perfil sin barra de secciones.');
+  // Arriba del todo: el nombre se ve y la franja no.
+  await expect(barra).not.toHaveAttribute('data-spy-compacta', /.*/);
+  await expect(page.locator('[data-spy-nombre]')).toHaveCSS('opacity', '0');
+  // Ya pasado el nombre bajo la barra: la franja sale.
+  const nombre = page.getByTestId('professional-profile-name').filter({ visible: true }).first();
+  const fondo = await nombre.evaluate((n) => n.getBoundingClientRect().bottom + window.scrollY);
+  await page.evaluate((y) => window.scrollTo(0, y), fondo + 200);
+  await expect(barra).toHaveAttribute('data-spy-compacta', '');
+  // Tocar una pestaña deja el título de su sección a la vista, debajo de la franja.
+  const segunda = barra.locator('[data-spy-tab]').nth(1);
+  const id = await segunda.getAttribute('data-spy-tab');
+  await segunda.click();
+  await page.waitForTimeout(900);
+  const franja = await page.locator('[data-spy-nombre]').boundingBox();
+  const seccion = await page.locator(`#${id}`).boundingBox();
+  expect(seccion!.y).toBeGreaterThanOrEqual(franja!.y + franja!.height - 1);
+});

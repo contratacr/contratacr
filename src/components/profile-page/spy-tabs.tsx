@@ -71,10 +71,13 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
   const root=document.documentElement;
   let raf=0;
   const check=()=>{raf=0;const box=el.getBoundingClientRect(),top=box.top,stick=parseFloat(getComputedStyle(el).top)||0;
-   if(Math.abs(top-stick)<1.5&&window.scrollY>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');
-   // C25: the visible copy of the name (phone or computer header) has gone under the bar.
+   const pegada=Math.abs(top-stick)<1.5;
+   if(pegada&&window.scrollY>0)root.setAttribute('data-ccr-tabs-pegadas','');else root.removeAttribute('data-ccr-tabs-pegadas');
+   // C25: the visible copy of the name (phone or computer header) has gone under the bar. Only once the bar is stuck
+   // and the h1 has scrolled past its top edge (owner 2026-12-21): with the page at the top the name is still on
+   // screen above the bar, and the strip hung over the first section's title.
    if(nombre&&nombreDe){const name=Array.from(document.querySelectorAll<HTMLElement>(nombreDe)).find(n=>n.offsetParent!==null);
-    el.toggleAttribute('data-spy-compacta',!!name&&name.getBoundingClientRect().bottom<box.bottom);}};
+    el.toggleAttribute('data-spy-compacta',pegada&&!!name&&name.getBoundingClientRect().bottom<=top+1);}};
   // Sticky section titles under this bar (B5, business page) stop at its bottom edge: published as a CSS variable,
   // measured again when the bar's height changes (its tabs wrap).
   const publish=()=>{const stick=parseFloat(getComputedStyle(el).top);root.style.setProperty('--ccr-tope-titulos',`${(Number.isFinite(stick)?stick:64)+el.offsetHeight}px`);};
