@@ -774,7 +774,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const enLocale = locale === "en";
   const fotosDeTrabajo = (professional.portfolioItems?.length ? professional.portfolioItems.flatMap((c) => c.photos?.length ? c.photos : c.url ? [c.url] : []) : professional.portfolioUrls ?? [])
     .filter((u): u is string => typeof u === "string" && u.trim().length > 0);
-  const portada = yelpOn && hasCasos && fotosDeTrabajo.length > 0 ? fotosDeTrabajo[0]! : null;
+  // THE VARIANT (owner 2026-12-21): any real work photo (cases, portfolio) -> the big cover with the profile photo as the
+  // avatar on top; only the profile photo (or none) -> the brand band below. Decided by the photos themselves, not by
+  // portfolio_urls alone: cases saved only in portfolio_items also count.
+  const portada = yelpOn && fotosDeTrabajo.length > 0 ? fotosDeTrabajo[0]! : null;
   // NO WORK PHOTOS (owner 2026-12-21): a clean band in the brand colour with the profile photo large in the centre,
   // never a stretched picture; the name, rating and meta stay below it on white (AA contrast). Decided from the
   // server data, so the first paint already has it.
