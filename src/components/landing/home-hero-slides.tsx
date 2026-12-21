@@ -11,7 +11,8 @@ export type HeroSlide = { key: string; title: string; href: string; icon?: React
 
 // Owner 2026-12-17 («se pega, unas pasan rápido y otras se quedan»): production's rhythm, one photo every 6.5 s (landing-hero.tsx
 // CADA_FOTO_MS on main), on a fixed clock; the fade fits the motion rules (≤ 700 ms) and is opacity only.
-export const HERO_SLIDE_MS = 6500;
+// Owner 2026-12-21 (prod review: «pasan muy lento»): 4 s per slide, same fixed clock, still waiting for the next photo's decode.
+export const HERO_SLIDE_MS = 4000;
 export const HERO_FADE_MS = 700;
 // Two cuts of every photo: portrait 9:10 for phones (< 640 px), the whole landscape photo for tablets and computers, placed
 // by object-position (HERO_SLIDE_FOCUS) so each box only trims what it must. The phone source comes first, so a computer never

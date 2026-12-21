@@ -4,7 +4,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import { getProfessionalBySlug } from "@/lib/queries/professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { proDisplayName } from "@/lib/utils";
+import { nombreVisible } from "@/lib/display-name";
 
 type ProfileLayoutProps = {
   children: React.ReactNode;
@@ -39,7 +39,7 @@ export async function generateMetadata({ params }: ProfileLayoutProps): Promise<
     return { title: t("metaNotFoundTitle"), robots: { index: false, follow: true } };
   }
 
-  const displayName = pro.businessName?.trim() || proDisplayName(pro.fullName);
+  const displayName = nombreVisible(pro.fullName, pro.businessName, "perfil");
   const serviceIds = pro.professions?.length ? pro.professions : pro.categoryId ? [pro.categoryId] : [];
   const services = serviceIds.slice(0, 3).map((id) => getCategoryLabel(id, locale)).filter(Boolean);
   const serviceText = services.join(" · ");

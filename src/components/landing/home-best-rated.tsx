@@ -9,6 +9,7 @@ import { outOfTime } from "@/lib/edge-cache/out-of-time";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
+import { formatBusinessName, nombreVisible } from "@/lib/display-name";
 
 type Item = { key: string; kind: "pro" | "place"; group: string; href: string; name: string; photo: string; avg: number; count: number; category: string; area: string };
 
@@ -47,10 +48,10 @@ const loadBestRated = cleanCache(
       ...SECTIONS.map((s) => loadTopPlaces(s)),
     ]);
     const proItems: Item[] = pros.flatMap((p) => p.avatarUrl && p.reviewCount > 0
-      ? [{ key: `p:${p.id}`, kind: "pro" as const, group: `c:${p.categoryId}`, href: `/profesionales/${p.slug}`, name: p.fullName, photo: p.avatarUrl, avg: p.ratingAvg, count: p.reviewCount, category: getCategoryLabel(p.categoryId, locale), area: p.cantonName || p.provinceName }]
+      ? [{ key: `p:${p.id}`, kind: "pro" as const, group: `c:${p.categoryId}`, href: `/profesionales/${p.slug}`, name: nombreVisible(p.fullName, p.businessName), photo: p.avatarUrl, avg: p.ratingAvg, count: p.reviewCount, category: getCategoryLabel(p.categoryId, locale), area: p.cantonName || p.provinceName }]
       : []);
     const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
-      ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: p.name, photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
+      ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
       : []);
     // Fewest reviews accepted only when needed: with few reviews in the whole app (prod 2026-12-12: 3 accounts with 3+),
     // a section of 1-review accounts beats a hidden one. The score above still ranks more reviews first.
@@ -63,14 +64,13 @@ const loadBestRated = cleanCache(
     if (items.length < 4) throw new Error("home-best-rated: short list");
     return items;
   },
-  ["home-best-rated-v3"],
+  ["home-best-rated-v4"],
   { revalidate: 1800, tags: ["public-professionals"] },
 );
 
 /**
- * Directory on only: replaces the brands strip under the hero. A slowly drifting row (ScrollRow drift) of the best-rated
- * professionals and businesses, real photos only. Pauses on hover/touch/focus; with reduced motion it is a plain
- * scrollable row.
+ * Directory on only: replaces the brands strip under the hero. A static row (ScrollRow, no drift or autoplay since 2026-12-21) of the
+ * best-rated professionals and businesses, real photos only: swipe on phones, arrows on computers.
  */
 const lastGood = new Map<string, Item[]>();
 
@@ -82,14 +82,14 @@ export async function HomeBestRated() {
   const items = await loadBestRated(locale).then((list) => { lastGood.set(locale, list); return list; }).catch(() => lastGood.get(locale) ?? ([] as Item[]));
   if (items.length < 4) return null;
   const tRow = await getTranslations("landing.topRated");
-  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-14 (later): no card-by-card jumps; a slow continuous drift that loops (cards rendered twice, the copy hidden from screen readers and tab order, gone with reduced motion), see ScrollRow drift.
+  // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-21 (prod review: the drift looked laggy): STATIC, no drift and no autoplay; swipe on phones, arrows on computers.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      <ScrollRow center drift title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
-        {[0, 1].flatMap((copy) => items.map((i, n) => (
-          <li key={`${i.key}:${copy}`} {...(copy ? { "aria-hidden": true, "data-drift-copy": "" } : {})} {...(!copy && n < 6 ? { "data-b3": "", style: { ["--b3" as string]: Math.min(n + 1, 5) } } : {})} className={`w-[72%] max-w-[260px] shrink-0 snap-start${copy ? " motion-reduce:hidden" : ""}`}>
+      <ScrollRow center title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{t("title")}</h2>} prevLabel={tRow("prev")} nextLabel={tRow("next")}>
+        {items.map((i, n) => (
+          <li key={i.key} {...(n < 6 ? { "data-b3": "", style: { ["--b3" as string]: Math.min(n + 1, 5) } } : {})} className="w-[72%] max-w-[260px] shrink-0 snap-start">
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}
-            <Link href={i.href} prefetch={false} tabIndex={copy ? -1 : undefined} data-home-best-rated-item={copy ? undefined : ""}
+            <Link href={i.href} prefetch={false} data-home-best-rated-item
               className="ccr-toque group flex h-full flex-col overflow-hidden rounded-2xl border border-[#e5e9ee] bg-white shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
               <span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- remote real photo */}
@@ -105,7 +105,7 @@ export async function HomeBestRated() {
               </span>
             </Link>
           </li>
-        )))}
+        ))}
       </ScrollRow>
     </section>
   );

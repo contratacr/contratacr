@@ -49,7 +49,7 @@ import { Navbar } from "@/components/layout/navbar";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
 import { LandingFooter } from "@/components/landing/landing-footer";
 import { ImagePreviewDialog } from "@/components/ui/image-preview-dialog";
-import { getInitials, proDisplayName, cn } from "@/lib/utils";
+import { getInitials, cn } from "@/lib/utils";
 import { RecordRecentVisit } from "@/components/mobile/record-recent-visit";
 import { WhatsAppLogo } from "@/components/ui/whatsapp-logo";
 import { acceptsRequests } from "@/lib/data/accepts-requests";
@@ -767,7 +767,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     if (!professional) return;
     trackInteraction({ type: "profile_share", professionalId: professional.id, source: "profile", locale });
     const url = enlacePerfil(professional.slug, process.env.NEXT_PUBLIC_APP_URL || window.location.origin);
-    void compartirEnlace(url, professional.businessName?.trim() || proDisplayName(professional.fullName));
+    void compartirEnlace(url, displayName.primaryFull);
   }
   const displayName = getProfessionalDisplayName(professional.fullName, professional.businessName);
   const visitaProfesional = {
@@ -1133,7 +1133,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 en={enLocale}
                 src={r2Large(portada, 1280)}
                 alt={displayName.primaryMobile}
-                name={displayName.primaryDesktop}
+                name={displayName.primaryFull}
                 badge={professional.verificationStatus === "verified" ? <VerifiedSeal /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
@@ -1144,7 +1144,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 en={enLocale}
                 src={r2Large(portada, 1600)}
                 alt={displayName.primaryMobile}
-                name={displayName.primaryDesktop}
+                name={displayName.primaryFull}
                 badge={professional.verificationStatus === "verified" ? <VerifiedSeal /> : null}
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
@@ -1171,7 +1171,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 avatarUrl={professional.avatarUrl}
                 initials={getInitials(displayName.primaryMobile)}
                 altName={displayName.primaryMobile}
-                name={<ProfileIdentityName testId="professional-profile-name" name={displayName.primaryDesktop}
+                name={<ProfileIdentityName testId="professional-profile-name" name={displayName.primaryFull}
                   badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />}
                 subtitle={(() => {
                   // Owner 2026-11-26: with many services or zones the line says how many instead of growing.
@@ -1266,7 +1266,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                         (a la altura del nombre y el sello), al final de la fila. */}
                     <div className="min-w-0 lg:flex lg:items-center lg:justify-between lg:gap-4">
                       <div data-verification-owner className={cn("min-w-0", portada && CARD_HIDDEN_WITH_COVER)}>
-                        <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryDesktop} className={yelpOn ? PROFILE_NAME_PHONE : ""}
+                        <ProfileIdentityName testId="professional-profile-name" name={displayName.primaryFull} className={yelpOn ? PROFILE_NAME_PHONE : ""}
                           badge={professional.verificationStatus === "verified" ? <VerificationInfo /> : null} />
                       </div>
                       <MenuFicha className={cn("hidden shrink-0 lg:block", portada && "lg:!hidden")} opciones={opcionesDeLaFicha} />
@@ -1369,7 +1369,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               <div className={directoryOn || unaPagina ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
                 {unaPagina ? (
-                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label, corta: x.id === "sobre" ? "Info" : x.id === "certificaciones" ? "CV" : undefined }))} label={t("profileSections")} nombre={displayName.primaryDesktop} nombreDe='[data-testid="professional-profile-name"]' />
+                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label, corta: x.id === "sobre" ? "Info" : x.id === "certificaciones" ? "CV" : undefined }))} label={t("profileSections")} nombre={displayName.primaryFull} nombreDe='[data-testid="professional-profile-name"]' />
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div data-profile-tabs="" className={directoryOn
@@ -1950,7 +1950,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       />
 
       {bloqueando && (
-        <BloquearUsuarioModal nombre={professional.businessName?.trim() || proDisplayName(professional.fullName)} profileId={professional.profileId} onClose={() => setBloqueando(false)} onBloqueado={() => setBloqueado(true)} />
+        <BloquearUsuarioModal nombre={displayName.primaryFull} profileId={professional.profileId} onClose={() => setBloqueando(false)} onBloqueado={() => setBloqueado(true)} />
       )}
       {reportOpen && (
         <ReportProfileModal

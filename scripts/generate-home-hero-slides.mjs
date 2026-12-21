@@ -17,16 +17,19 @@ import sharp from "sharp";
 // Owner 2026-12-17: the service slides use PRODUCTION's hero photos (landing-hero.tsx HERO_FOTOS on main), with prod's focus:
 // `p` = phone focus (owner 2026-12-17: the named subject centred in the portrait crop), `l` = desktop focus (prod `focoPc`), both as CSS object-position fractions. The business
 // slides keep the bright, vetted photos of section-visuals.ts (white, blue tiles, light walls; no readable text or brands).
+// Owner 2026-12-21 (prod review: «algunas fotos no están centradas»): phone focus re-measured so the named subject sits in the
+// middle of the 9:10 cut (fx = (subject x - 0.3) / 0.4 on a 3:2 photo, clamped). The liniero goes back to PROD's original framing
+// (landing-hero.tsx on main before the slides, 89813c26c: foco "62% 22%"), with the pole beside him.
 const PHOTOS = {
-  electricidad: { id: "1555963966-b7ae5404b6ed", p: [0.18, 0.22], l: [0.5, 0.22] }, // prod's liniero, blue sky
-  construccion: { id: "1589939705384-5185137a7f0f", p: [0.72, 0.6], l: [0.5, 0.42] }, // prod's builder with a helmet
-  plomeria: { id: "1749532125405-70950966b0e5", p: [0.8, 0.25], l: [0.5, 0.12] }, // prod's plumber in a bathroom
+  electricidad: { id: "1555963966-b7ae5404b6ed", p: [0.62, 0.22], l: [0.5, 0.22] }, // prod's liniero, blue sky
+  construccion: { id: "1589939705384-5185137a7f0f", p: [1, 0.6], l: [0.5, 0.42] }, // prod's builder with a helmet
+  plomeria: { id: "1749532125405-70950966b0e5", p: [0.68, 0.25], l: [0.5, 0.12] }, // prod's plumber in a bathroom
   restaurantes: { id: "1621343607959-5d11ff0f1e39", p: [0.5, 0.5], l: [0.5, 0.5], q: 48 },
   supermercados: { id: "1542838132-92c53300491e", p: [0.5, 0.25], l: [0.5, 0.25], q: 46 },
-  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [0.85, 0.8], l: [0.5, 0.8] },
+  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [1, 0.64], pw: 0.45, l: [0.5, 0.8] }, // portrait photo: a narrower phone cut (pw) brings the baristas toward the middle
   // Owner 2026-12-20: eight slides (docs/fotos-creditos.md, 2026-12-20).
-  veterinarias: { id: "1681771768436-f5b67b83e194", p: [0.45, 0.4], l: [0.5, 0.25] }, // white dog on a lead, green tiles
-  remodelacion: { id: "1781876633309-cbc3edd4c4e1", p: [0.8, 0.5], l: [0.5, 0.6] }, // worker on a block wall, blue sky
+  veterinarias: { id: "1681771768436-f5b67b83e194", p: [0.55, 0.4], l: [0.5, 0.25] }, // white dog on a lead, green tiles
+  remodelacion: { id: "1781876633309-cbc3edd4c4e1", p: [0.7, 0.5], l: [0.5, 0.6] }, // worker on a block wall, blue sky
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];
 // Owner 2026-12-17 (zoom, crop, sharpness): p = portrait 9:10 (the phone box is ~390x440); l = the WHOLE photo, uncropped, so
@@ -39,7 +42,8 @@ fs.mkdirSync(out, { recursive: true });
 const only = process.argv.slice(2);
 // q: AVIF quality for a textured photo (a brick wall) and for the first slide (preloaded with the HTML), so the set
 // and the first paint stay within the old byte budget; wq: the same for the WebP fallback (default 72, or 64 with a lower q).
-for (const [key, { id, p: focusP, l: focusL, q = 55, wq = q < 55 ? 70 : 75 }] of Object.entries(PHOTOS)) {
+// pw: width of the phone cut as a fraction of the largest one (a portrait photo can only move its subject sideways this way).
+for (const [key, { id, p: focusP, l: focusL, pw = 1, q = 55, wq = q < 55 ? 70 : 75 }] of Object.entries(PHOTOS)) {
   if (only.length && !only.includes(key)) continue;
   const res = await fetch(`https://images.unsplash.com/photo-${id}?w=3000&q=90&fm=jpg`, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`${key}: ${res.status}`);
@@ -50,6 +54,7 @@ for (const [key, { id, p: focusP, l: focusL, q = 55, wq = q < 55 ? 70 : 75 }] of
     const r = ratio ?? Math.max(W / H, 3 / 2); // a portrait photo still gets a 3:2 landscape cut
     let cw = W, ch = Math.round(W / r);
     if (ch > H) { ch = H; cw = Math.round(H * r); }
+    if (shape === "p" && pw < 1) { cw = Math.round(cw * pw); ch = Math.round(cw / r); }
     const [fx, fy] = shape === "p" ? focusP : focusL;
     const left = Math.round((W - cw) * fx);
     const top = Math.round((H - ch) * fy);

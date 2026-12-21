@@ -36,7 +36,7 @@ export const HOME_HERO_SLIDES: readonly HomeHeroSlideDef[] = [
  * stale-while-revalidate, so a new photo gets a new file name instead of overwriting the old one: a returning visitor would
  * otherwise see the new inline blur and then the old cached photo. Bump it whenever the photos are cut again.
  */
-export const HERO_SLIDES_REV = "c7";
+export const HERO_SLIDES_REV = "c8";
 /** File stem of a slide photo: public/hero/slides/<stem>-<p|l>-<width>.<avif|webp>. */
 export const heroSlideStem = (key: string) => `${key}-${HERO_SLIDES_REV}`;
 

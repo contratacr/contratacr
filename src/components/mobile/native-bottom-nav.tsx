@@ -241,7 +241,7 @@ export function NativeBottomNav() {
     let ultimaDireccionBaja = false;
     const cancelarSalida = () => { window.clearTimeout(finDelDesplazamiento); finDelDesplazamiento = undefined; };
     const reducirMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const pintar = (valor: number, animar = false, inmediato = false) => {
+    const pintar = (valor: number, animar = false, inmediato = false, duracion?: number) => {
       const limite = nav.getBoundingClientRect().height + 16;
       const destino = Math.max(0, Math.min(limite, valor));
       // Más eventos de subida no reinician ni completan de golpe la entrada.
@@ -259,8 +259,8 @@ export function NativeBottomNav() {
         ], {
           // Una subida fuerte puede pedir todo el recorrido en un solo evento.
           // Mantener una entrada pausada al inicio, independiente de ese delta.
-          duration: animar ? 240 : retirada < desde ? 160 : 60,
-          easing: retirada < desde ? "cubic-bezier(.23,1,.32,1)" : "linear",
+          duration: duracion ?? (animar ? 240 : retirada < desde ? 160 : 60),
+          easing: duracion != null || retirada < desde ? "cubic-bezier(.23,1,.32,1)" : "linear",
         });
       }
       const oculta = retirada >= limite;
@@ -283,9 +283,21 @@ export function NativeBottomNav() {
     type Posicion = { anterior: number; instante: number; desde: number; subida: number; revelando: boolean };
     const posiciones = new WeakMap<Element, Posicion>();
     document.querySelectorAll(selector).forEach(elemento => posiciones.set(elemento, { anterior: elemento.scrollTop, instante: performance.now(), desde: 0, subida: 0, revelando: false }));
+    // Owner 2026-12-21 (Airbnb): on the search and map screens, the bar slides away while the results sheet is collapsed
+    // to its lowest stop (to see the map) and comes back when the sheet is raised. The sheet is anchored at bottom 0 under
+    // the floating bar, so nothing in the layout moves; reduced motion paints it at once (pintar).
+    let ocultaPorHoja = false;
+    const alMoverHoja = (event: Event) => {
+      const abajo = Boolean((event as CustomEvent<{ peek?: boolean }>).detail?.peek);
+      if (abajo === ocultaPorHoja) return;
+      ocultaPorHoja = abajo;
+      cancelarSalida();
+      direccion = 0;
+      pintar(abajo ? nav.getBoundingClientRect().height + 16 : 0, true, false, 200);
+    };
     const alDesplazar = (event: Event) => {
       const objetivo = event.target;
-      if (!permiteRetirarse || !(objetivo instanceof Element) || !objetivo.matches(selector)) return;
+      if (ocultaPorHoja || !permiteRetirarse || !(objetivo instanceof Element) || !objetivo.matches(selector)) return;
       const maximo = Math.max(0, objetivo.scrollHeight - objetivo.clientHeight);
       const actual = Math.max(0, Math.min(maximo, objetivo.scrollTop));
       const ahora = performance.now();
@@ -339,6 +351,7 @@ export function NativeBottomNav() {
     };
     const alEnfocar = () => { cancelarSalida(); ultimaDireccionBaja = false; direccion = 0; pintar(0, true); };
     nav.addEventListener("focusin", alEnfocar);
+    window.addEventListener("ccr:sheet-detent", alMoverHoja);
     window.addEventListener("scroll", alDesplazar, { capture: true, passive: true });
     window.addEventListener("touchstart", alTocar, { passive: true });
     window.addEventListener("touchend", alSoltar, { passive: true });
@@ -350,6 +363,7 @@ export function NativeBottomNav() {
       window.removeEventListener("touchcancel", alSoltar);
       entrada?.cancel();
       nav.removeEventListener("focusin", alEnfocar);
+      window.removeEventListener("ccr:sheet-detent", alMoverHoja);
       window.removeEventListener("scroll", alDesplazar, { capture: true });
       nav.style.removeProperty("transform");
       nav.style.removeProperty("transition");

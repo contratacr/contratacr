@@ -423,6 +423,16 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
     return () => window.removeEventListener(APP_RESUME_EVENT, recoverInteractionState);
   }, []);
 
+  // The app's bottom bar hides while the sheet rests at its lowest stop (map view, Airbnb style) and comes back when it
+  // is raised (native-bottom-nav.tsx, «ccr:sheet-detent»). Sent at once, not after the 200 ms below, so the bar leaves with
+  // the sheet; on leaving the screen the bar comes back.
+  useEffect(() => {
+    if (typeof window === "undefined" || window.matchMedia("(min-width: 1024px)").matches) return;
+    const points = mobileSheetSnapPoints();
+    window.dispatchEvent(new CustomEvent("ccr:sheet-detent", { detail: { peek: !soloMapa && snapIndex(heightFr, points) === 0 } }));
+  }, [heightFr, soloMapa]);
+  useEffect(() => () => { window.dispatchEvent(new CustomEvent("ccr:sheet-detent", { detail: { peek: false } })); }, []);
+
   // The sheet tells the maps and the floating search card where its top edge is (owner 2026-11-26: like Yelp, the map
   // re-frames its pins in the part that stays visible, and the card's icon says «map» or «list»).
   useEffect(() => {

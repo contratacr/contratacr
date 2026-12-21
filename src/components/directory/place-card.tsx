@@ -17,6 +17,7 @@ import {placePhotoSrc} from '@/lib/directory/place-photos';
 import type {CardExtra} from '@/lib/directory/card-extras';
 import {StreetViewThumb} from './place-street-view';
 import {PlaceLink} from './place-link';
+import { formatBusinessName } from "@/lib/display-name";
 
 /**
  * LOCAL PRO ONLY (multivertical F6): result card of a place (restaurant, fuel station, pharmacy, supermarket,
@@ -137,7 +138,7 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
    <div className={showAvatar?'min-w-0 flex-1 space-y-1':'contents'}>
   <H className="min-w-0 pr-9 text-[15px] font-bold leading-[1.2] text-[#111827] lg:text-[18px]">
    {/* No space or break between the name and its check (owner 2026-12-11). */}
-   <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{verified?item.name.trim().replace(/\S+$/,''):item.name}{verified&&<span className="whitespace-nowrap">{item.name.trim().match(/\S+$/)?.[0]}<VerifiedSeal className={`ml-[0.3em] ${SEAL_BESIDE_NAME} relative -top-[0.07em] inline-block align-middle`} label={VERIFICATION_LABELS[level][en?'en':'es']}/></span>}</PlaceLink>
+   <PlaceLink className="relative z-10 break-words transition-colors hover:text-[#009FD9] focus-visible:underline" href={href}>{rank!=null?`${rank}. `:''}{verified?formatBusinessName(item.name).trim().replace(/\S+$/,''):formatBusinessName(item.name)}{verified&&<span className="whitespace-nowrap">{formatBusinessName(item.name).trim().match(/\S+$/)?.[0]}<VerifiedSeal className={`ml-[0.3em] ${SEAL_BESIDE_NAME} relative -top-[0.07em] inline-block align-middle`} label={VERIFICATION_LABELS[level][en?'en':'es']}/></span>}</PlaceLink>
    {priceLevel&&<span className="ml-1.5 text-[13px] font-bold text-[#009FD9]" aria-label={t(`Nivel de precio ${priceLevel.length} de 4`,`Price level ${priceLevel.length} of 4`)}>{priceLevel}</span>}
   </H>
   <p className="break-words text-[12.5px] font-semibold leading-snug text-[#6b7280] lg:hidden" data-place-tags>{tags.map((x,i)=>i===1&&kind?<span key={x} data-place-kind={String(item.attributes.kind)}>{i?' · ':''}{x}</span>:<span key={x}>{i?' · ':''}{x}</span>)}</p>

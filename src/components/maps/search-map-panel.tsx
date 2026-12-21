@@ -20,7 +20,6 @@ import { Loader2, MapPin, RefreshCw } from "lucide-react";
 import type { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, FullscreenControl } from "maplibre-gl";
 import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
 import { areaView } from "@/lib/maps/cr-area-centers";
-import { getProfessionalDisplayName } from "@/lib/display-name";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
@@ -37,6 +36,9 @@ import { getCategoryLabel } from "@/lib/data/categories";
 import { attachUserLocation } from "@/lib/maps/user-location";
 // Type only: the icon renderer (and section-visuals) loads on demand with the map, never in the first paint.
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
+import { formatBusinessName, nombreVisible } from "@/lib/display-name";
+/** Map cards and pins: a business keeps its whole name (only case-normalized); a person shows first name + first surname. */
+const mapCardName = (pro: { kind?: string; fullName: string; businessName?: string | null }) => (pro.kind === "business" ? formatBusinessName(pro.fullName) : nombreVisible(pro.fullName, pro.businessName)) || pro.fullName;
 
 export interface MapProfessional {
   id: string;
@@ -248,8 +250,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     const professionLabels = (pro.professions ?? []).filter(Boolean);
     const primaryProfession = professionLabels[0] || pro.categoryLabel || "";
     const extraProfessions = Math.max(0, professionLabels.length - 1);
-    const displayName = getProfessionalDisplayName(pro.fullName, pro.businessName);
-    const primaryName = displayName.primaryDesktop;
+    const primaryName = mapCardName(pro);
     const verifiedLabel = esc(tv("action"));
     const verifiedMarkup = pro.verified
       ? `<button type="button" class="ccr-ver" aria-haspopup="dialog" aria-label="${verifiedLabel}" title="${verifiedLabel}">${VERIFIED_SEAL_SVG}</button>`
@@ -475,7 +476,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       const num = numbering?.[proId];
       // The list order still decides who is drawn on top and whose label wins; the number itself is not on the pin.
       const zIndex = num ? 1000 - num : 1;
-      const titleName = pro.kind === "business" ? pro.fullName : getProfessionalDisplayName(pro.fullName, pro.businessName).primaryDesktop || pro.fullName;
+      const titleName = mapCardName(pro);
       const sub = pro.categoryLabel || (pro.professions ?? []).find(Boolean) || undefined;
       const label = pro.kind === "business"
         ? (en ? `${titleName}, view page` : `${titleName}, ver ficha`)
@@ -586,7 +587,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       .map(({ pro }) => {
         const proId = pro.proId ?? pro.id;
         const business = pro.kind === "business";
-        const name = business ? pro.fullName : getProfessionalDisplayName(pro.fullName, pro.businessName).primaryDesktop || pro.fullName;
+        const name = mapCardName(pro);
         const href = business ? pro.href ?? "#" : `${prefijoDeIdioma(locale)}/profesionales/${pro.slug}${from ? `?from=${from}` : ""}`;
         const sub = business ? pro.categoryLabel : [pro.professions?.[0] || pro.categoryLabel, pro.priceLabel].filter(Boolean).join(" · ");
         // Businesses: their most useful direct action (tapping the card already opens the page).

@@ -2,24 +2,25 @@ import { test, expect } from "playwright/test";
 import { formatFullPersonName, formatPersonDisplayName, getProfessionalDisplayName } from "../../src/lib/display-name";
 
 for (const [official, displayed] of [
-  ["ISAAC ALBERTO SANCHEZ MONGE", "Isaac Sanchez Monge"],
-  ["ISAAC SANCHEZ MONGE", "Isaac Sanchez Monge"],
+  ["ISAAC ALBERTO SANCHEZ MONGE", "Isaac Sanchez"],
+  ["ISAAC SANCHEZ MONGE", "Isaac Sanchez"],
   ["MARÍA JOSÉ DE LA CRUZ", "María José de la Cruz"],
-  ["JUAN PABLO PÉREZ GÓMEZ", "Juan Pablo Pérez Gómez"],
-  ["ANA DEL CARMEN O'NEILL", "Ana del Carmen O'Neill"],
+  ["JUAN PABLO PÉREZ GÓMEZ", "Juan Pablo Pérez"],
+  ["ANA DEL CARMEN O'NEILL", "Ana O'Neill"],
   ["ELENA PÉREZ-GÓMEZ", "Elena Pérez-Gómez"],
-  ["  ISAAC   SANCHEZ MONGE  ", "Isaac Sanchez Monge"],
-  ["Ian McDonald O'Neill", "Ian McDonald O'Neill"],
+  ["  ISAAC   SANCHEZ MONGE  ", "Isaac Sanchez"],
+  ["Ian McDonald O'Neill", "Ian McDonald"],
   ["João da Silva", "João da Silva"],
 ]) {
   test("personal name presentation: " + official, () => {
     expect(formatPersonDisplayName(official)).toBe(displayed);
   });
 }
-for (const business of ["SG SOLUTIONS", "iPhone CR", "AB Servicios y Soluciones", "TALLER EL BUEN CAMINO"]) {
-  test("commercial name retains its spelling: " + business, () => {
-    expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryDesktop).toBe(business);
-    expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryMobile).toBe(business);
+for (const [business, shown] of [["SG SOLUTIONS", "SG Solutions"], ["iPhone CR", "iPhone CR"], ["AB Servicios y Soluciones", "AB Servicios y Soluciones"], ["TALLER EL BUEN CAMINO", "Taller El Buen Camino"]]) {
+  test("commercial name is never shortened, only case-normalized when all caps: " + business, () => {
+    expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryDesktop).toBe(shown);
+    expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryMobile).toBe(shown);
+    expect(getProfessionalDisplayName("ISAAC ALBERTO SANCHEZ MONGE", business).primaryFull).toBe(shown);
   });
 }
 

@@ -9,11 +9,11 @@ import ProfileClient from "./profile-client";
 import { profileWorkHours } from "@/lib/work-hours-server";
 import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { proDisplayName } from "@/lib/utils";
 import { notFound, permanentRedirect } from "next/navigation";
 import { movedLegacyProfile } from "@/lib/directory/legacy-links-server";
 import { legacyBusinessCategory } from "@/lib/directory/service-business-sections";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { nombreVisible } from "@/lib/display-name";
 
 // La ficha se arma en el SERVIDOR y el navegador la recibe pintada.
 //
@@ -97,7 +97,7 @@ async function profesionalesSimilares(pro: NonNullable<Awaited<ReturnType<typeof
     if (lista.length < 10 && (pro.professions?.length ?? 0) > 1) sumar(await searchProfessionals({ categoryIds: pro.professions, sortBy: "rating" }));
     return lista.slice(0, 10).map((p) => ({
       slug: p.slug,
-      name: p.businessName?.trim() || proDisplayName(p.fullName),
+      name: nombreVisible(p.fullName, p.businessName),
       avatarUrl: p.avatarUrl ?? null,
       trade: getCategoryLabel(p.categoryId, locale),
       categoryId: p.categoryId,
@@ -116,7 +116,7 @@ async function profesionalesSimilares(pro: NonNullable<Awaited<ReturnType<typeof
 // resultado salga con estrellas.
 function fichaComoNegocioLocal(pro: Awaited<ReturnType<typeof getProfessionalBySlug>>, locale: string) {
   if (!pro) return null;
-  const nombre = pro.businessName?.trim() || proDisplayName(pro.fullName);
+  const nombre = nombreVisible(pro.fullName, pro.businessName, "perfil");
   const oficios = (pro.professions?.length ? pro.professions : pro.categoryId ? [pro.categoryId] : [])
     .map((id) => getCategoryLabel(id, locale))
     .filter(Boolean);

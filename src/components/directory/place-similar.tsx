@@ -7,6 +7,7 @@ import {placePhotoSrc} from '@/lib/directory/place-photos';
 import {formatDistance} from './place-card';
 import {ratingNumber,reviewsLabel} from './biz-ui';
 import type {StreetView} from '@/lib/directory/street-view';
+import { formatBusinessName } from "@/lib/display-name";
 
 /**
  * «Lugares similares cerca» (2026-11-26 redesign, Yelp «People also viewed» model): other published places of the same
@@ -46,7 +47,7 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
        <BusinessAvatar name={item.name} verticalId={item.vertical.id} className="h-20 w-20"/>
       </span>}
       <span className="flex flex-col gap-1 p-3.5">
-       <span className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{item.name}</span>
+       <span className="text-[15px] font-bold leading-snug text-[#111827] group-hover:text-[#0083b0]">{formatBusinessName(item.name)}</span>
        {rated&&<span className="flex items-center gap-1 text-[12.5px]" aria-label={en?`${ratingNumber(item.rating.average!)} out of 5, ${reviewsLabel(item.rating.count,en)}`:`${ratingNumber(item.rating.average!)} de 5, ${reviewsLabel(item.rating.count,en)}`}>
         <Star aria-hidden="true" className="h-3.5 w-3.5 fill-[#ff9b32] text-[#ff9b32]"/><span className="font-bold text-[#162543]">{ratingNumber(item.rating.average!)}</span><span className="text-[#68778d]">{reviewsLabel(item.rating.count,en)}</span></span>}
        {kind&&<span className="text-[12.5px] font-semibold text-[#6b7280]">{kind}</span>}

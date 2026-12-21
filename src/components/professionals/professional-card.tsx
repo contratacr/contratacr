@@ -399,7 +399,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
                   verified seal right after it. */}
               <div className="flex min-w-0 flex-1 items-start gap-2 pr-8 lg:items-baseline">
                 <div className="relative z-10 block min-w-0 flex-1">
-                  <h3 title={businessName ? businessName : professional.fullName} className="min-w-0 font-bold text-[#111827] text-[15px] leading-[1.1] hover:text-[#009FD9] transition-colors lg:text-[18px] lg:leading-[1.2]">
+                  <h3 title={displayName.primaryDesktop} className="min-w-0 font-bold text-[#111827] text-[15px] leading-[1.1] hover:text-[#009FD9] transition-colors lg:text-[18px] lg:leading-[1.2]">
                     <ResponsiveVerifiedName
                       name={rankInName ? `${rank}. ${displayName.primaryDesktop}` : displayName.primaryDesktop}
                       href={profileHref}

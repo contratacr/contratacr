@@ -2,8 +2,8 @@ import { ImageResponse } from "next/og";
 import { LOGO_PALABRA } from "@/lib/og-logos";
 import { getProfessionalBySlug } from "@/lib/queries/professionals";
 import { getCategoryLabel } from "@/lib/data/categories";
-import { proDisplayName } from "@/lib/utils";
 import { fotoLiviana } from "@/lib/seo/tarjeta-de-ficha";
+import { nombreVisible } from "@/lib/display-name";
 
 export const size = {
   width: 1200,
@@ -91,7 +91,7 @@ export default async function Image({ params }: { params: Promise<{ locale: stri
   const { locale, slug } = await params;
   const isEn = locale === "en";
   const pro = await getProfessionalBySlug(slug).catch(() => null);
-  const displayName = pro ? pro.businessName?.trim() || proDisplayName(pro.fullName) : "ContrataCR";
+  const displayName = pro ? nombreVisible(pro.fullName, pro.businessName, "perfil") : "ContrataCR";
   const serviceIds = pro?.professions?.length ? pro.professions : pro?.categoryId ? [pro.categoryId] : [];
   const serviceNames = (pro?.services ?? [])
     .filter((service) => service.active !== false && service.name?.trim())

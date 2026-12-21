@@ -2847,3 +2847,17 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Conversaciones separadas: escribir algo en Mi negocio y abrir el asistente público (y al revés): ninguno muestra los mensajes del otro (claves `sesion:asistente:…` y `sesion:asistente-negocio:…`).
 - [ ] Con una cuenta admin en el asistente público, una frase como «agende una cita con Juan» NO propone tarjetas de Mi negocio; la ruta solo ofrece esas herramientas con `contexto: 'negocio'`.
 - Pruebas: `node --test scripts/asistente/registry.test.mjs`; `tests/e2e/pro-dir-projects-assistant.spec.ts`.
+
+## 2026-12-21 · Revisión de producción: hero, «Los mejor calificados», nombres y barra de abajo en el mapa
+- Hero: una foto cada 4 s (antes 6,5 s), mismo reloj fijo; la siguiente foto se carga y se decodifica antes del cambio. Fotos recortadas de nuevo (`c8`) para que el sujeto quede centrado en el teléfono; el liniero vuelve al encuadre original de producción (foco 62 % 22 %, con el poste al lado).
+- [ ] En 390×844, 360×800, 768×1024, 1366×768 y 1920×1080 cada sujeto se ve centrado: liniero, restaurante, constructor, perro, fontanero, góndola, trabajador de la pared y barra de la cafetería.
+- [ ] Cada foto dura 4 s (todas igual) y «Busque ___» cambia junto con la foto. Con «Reducir movimiento» no rota.
+- «Los mejor calificados»: fila quieta, sin deriva ni avance solo. En el teléfono se desliza con el dedo; en la computadora, con las flechas.
+- [ ] La fila no se mueve sola, no hay desplazamiento horizontal de la página y las tarjetas no cambiaron de tamaño.
+- Nombres: un solo ayudante (`src/lib/display-name.ts`: `nombreVisible`, `formatPersonDisplayName`, `formatFullPersonName`, `formatBusinessName`). No cambia la base de datos.
+- [ ] Tarjetas y listas (búsqueda, mapa, «Los mejor calificados», similares, mensajes): nombre y primer apellido con mayúscula inicial («Lorna Rodriguez», no «LORNA TERESA RODRIGUEZ ARLEY»).
+- [ ] Perfil: nombre completo con mayúscula inicial («Lorna Teresa Rodriguez Arley»); partículas en minúscula («María de los Ángeles»); acentos y guiones bien.
+- [ ] Negocios: nunca se recortan; si estaban todo en mayúsculas pasan a mayúscula inicial y conservan siglas («SG Solutions», «Clínica de la CCSS», «Constructora S.A.»).
+- Barra de abajo (app, teléfono) en `/buscar` y los mapas con hoja: al bajar la hoja de resultados hasta abajo para ver el mapa, la barra se va hacia abajo en ~200 ms; al subir la hoja (mitad o completa) vuelve. Con la hoja en su posición inicial la barra queda.
+- [ ] Sin salto: la hoja no cambia de sitio cuando la barra se va o vuelve. Con «Reducir movimiento» la barra aparece y desaparece sin recorrido.
+- Pruebas: `tests/e2e/nombre-visible-unit.spec.ts`, `tests/e2e/display-name-case.spec.ts`.

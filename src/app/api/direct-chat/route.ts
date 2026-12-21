@@ -1,5 +1,5 @@
 import { contactAvailability } from "@/lib/direct-chat/availability";
-import { formatPersonDisplayName } from "@/lib/display-name";
+import { nombreVisible } from "@/lib/display-name";
 import { duracionValida, llaveEsDeLaConversacion, vistaPreviaVoz } from "@/lib/direct-chat/voz";
 import { borrarNotasDeVoz, hostDelProyecto } from "@/lib/direct-chat/voz-r2";
 import { NextResponse } from "next/server";
@@ -607,8 +607,7 @@ export async function POST(req: Request) {
             ? Promise.resolve({ data: null })
             : db.from("professionals").select("business_name").eq("profile_id", user.id).maybeSingle(),
         ]);
-        const senderName = (senderProfessional as { business_name?: string | null } | null)?.business_name
-          || formatPersonDisplayName(senderProfile?.full_name ?? "")
+        const senderName = nombreVisible(senderProfile?.full_name, (senderProfessional as { business_name?: string | null } | null)?.business_name)
           || "Alguien";
         await notifyRecipientOutsideApp({
           db,

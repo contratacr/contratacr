@@ -123,9 +123,9 @@ test.describe("reseñas, panel y administración", () => {
 
   test("una reseña muestra el nombre público en una línea y la fecha junto a las estrellas", async ({ page }) => {
     // La regla del nombre, con los casos que importan.
-    expect(nombreCorto("Isaac Alberto Sanchez Monge")).toBe("Isaac Sanchez Monge");
-    expect(nombreCorto("Ana María Pérez Solano Jiménez")).toBe("Ana María Pérez Solano Jiménez");
-    expect(nombreCorto("Carlos Rojas Mora")).toBe("Carlos Rojas Mora");
+    expect(nombreCorto("Isaac Alberto Sanchez Monge")).toBe("Isaac Sanchez");
+    expect(nombreCorto("Ana María Pérez Solano Jiménez")).toBe("Ana María Pérez");
+    expect(nombreCorto("Carlos Rojas Mora")).toBe("Carlos Rojas");
     expect(nombreCorto("Servicios Electricos del Valle")).toBe("Servicios Electricos del Valle");
     expect(nombreCorto("Andrea Vargas")).toBe("Andrea Vargas");
     expect(nombreCorto("  Cliente ")).toBe("Cliente");
