@@ -7,8 +7,9 @@ import { esRutaDeBusqueda } from "@/lib/buscar-url";
 import { esServicioDelCatalogo } from "@/lib/data/categories";
 import { SearchLoadingFrame } from "@/components/search/search-loading-frame";
 
-/** If the new screen never arrives (offline, an aborted navigation), the old one comes back after this. */
-const LIMITE_MS = 10_000;
+/** If the new screen never arrives (offline, an aborted navigation), the old one comes back after this. Generous: between
+ * two searches the address only changes once the whole new page is ready (a slow directory read takes seconds). */
+const LIMITE_MS = 30_000;
 
 /**
  * NEVER THE OLD RESULTS AFTER CHOOSING NEW ONES (owner 2026-12-21, app and web). Tapping a category in Categorías, in
@@ -73,6 +74,13 @@ export function SearchPendingScreen() {
   }, []);
 
   const visible = desde !== null && desde === actual;
+  // The frame's own copy of the bar wrote the header height and its classes on <html>/<body> and clears them when it
+  // goes. Between two searches the page's bar is the same one (it does not mount again), so it is asked to write them back.
+  const habiaMarco = useRef(false);
+  useEffect(() => {
+    if (habiaMarco.current && !visible) window.dispatchEvent(new Event("resize"));
+    habiaMarco.current = visible;
+  }, [visible]);
   useEffect(() => {
     if (desde === null) return;
     // Once the router moved on the frame is already gone (render above) and the trip is forgotten at once.
@@ -85,7 +93,7 @@ export function SearchPendingScreen() {
   // itself. The tab bar is raised over it in globals.css: it is the same on the results.
   return (
     <div data-search-pending="" className="fixed inset-0 z-[10040] overflow-hidden bg-white">
-      <SearchLoadingFrame />
+      <SearchLoadingFrame sobrePantalla />
     </div>
   );
 }

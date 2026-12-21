@@ -11,12 +11,13 @@ import { Skeleton } from "@/components/ui/content-loading";
 // result cards and map on computers; map and results sheet on phones. The skeleton only shows after the usual
 // 180 ms grace (ccr-delayed-loading), so a fast answer shows no skeleton at all. Same widths as search-results-layout
 // (sidebar 220/250, list column, map) so nothing jumps when the real page arrives.
-export function SearchLoadingFrame() {
+/** `sobrePantalla`: drawn by SearchPendingScreen over a screen that is still mounted (see LandingNavbar). */
+export function SearchLoadingFrame({ sobrePantalla = false }: { sobrePantalla?: boolean } = {}) {
   const cards = [0, 1, 2, 3, 4].map((n) => <ProfessionalCardSkeleton key={n} />);
   return (
     // A <div>, not <main>: both are in the document while the page streams in.
     <div data-search-loading aria-busy="true" className="ccr-buscar-pagina flex min-h-screen flex-col bg-white">
-      <LandingNavbar forceCompactSearch mobileSearch />
+      <LandingNavbar forceCompactSearch mobileSearch sobrePantalla={sobrePantalla} />
       <div className="ccr-navbar-spacer hidden h-16 lg:block" aria-hidden />
       <div className="hidden bg-white lg:block">
         <div className="mx-auto max-w-[1920px] px-4 pb-2.5 pt-3 sm:px-6 lg:px-8">

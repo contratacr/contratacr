@@ -640,7 +640,12 @@ function ajustarTitulosDeBarra() {
 
 export type SeccionInicialDeBarra = { title: string; menu?: boolean; centrado?: boolean; /** Raíz de una sección (Mi panel): sin flecha, como `root` del evento. */ raiz?: boolean };
 
-export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial }: { onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra } = {}) {
+/**
+ * `sobrePantalla`: the search's loading frame drawn over a screen that is still mounted (SearchPendingScreen). That copy
+ * only looks like the search bar: it does not take the old screen's section title (it would show «← Perfil» over a
+ * search) nor tell the tab bar about its (closed) search sheet.
+ */
+export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobileSearch = false, marketplaceDesktop = false, drawerOnly = false, onWelcomeNavigate, seccionInicial, sobrePantalla = false }: { onWelcomeNavigate?: (href: string) => void; mobileInline?: React.ReactNode; forceCompactSearch?: boolean; mobileSearch?: boolean; marketplaceDesktop?: boolean; drawerOnly?: boolean; seccionInicial?: SeccionInicialDeBarra; sobrePantalla?: boolean } = {}) {
   const [compact, setCompact] = useState(false);
   const [openMenu, setOpenMenu] = useState<string | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -676,8 +681,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // buscador va encima de cualquier pantalla y la dirección no cambia, así que
   // sin este aviso la barra no sabía que se estaba buscando.
   useEffect(() => {
+    if (sobrePantalla) return;
     window.dispatchEvent(new CustomEvent("ccr:buscador-nativo", { detail: { abierto: nativeSearchOpen } }));
-  }, [nativeSearchOpen]);
+  }, [nativeSearchOpen, sobrePantalla]);
   const [busquedasRecientes, setBusquedasRecientes] = useState<BusquedaReciente[]>([]);
   const [visitasRecientes, setVisitasRecientes] = useState<RecentVisit[]>([]);
   const [currentLocationSuggestions, setCurrentLocationSuggestions] = useState<LocationSuggestion[] | null>(null);
@@ -1242,6 +1248,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // (Isaac, 26-nov-2026). Solo en la web; la app conserva su barra.
   const [sectionCentrado, setSectionCentrado] = useState(!!seccionInicial?.centrado);
   useEffect(() => {
+    if (sobrePantalla) return;
     // La pantalla puede haber publicado su título antes de que esta barra
     // montara, así que se lee también el valor global.
     const global = window as unknown as {
@@ -1297,7 +1304,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
       window.removeEventListener("ccr:section-menu-visible", onMenuVisible as EventListener);
       window.removeEventListener("ccr:section-header", onHeader as EventListener);
     };
-  }, []);
+  }, [sobrePantalla]);
 
   // El menú pone su fila de arriba EXACTAMENTE donde está la cabecera de la
   // página (logo y botón en el mismo píxel), lea el aparato el margen que lea.

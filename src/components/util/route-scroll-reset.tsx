@@ -47,49 +47,18 @@ if (typeof window !== "undefined") {
 }
 
 /**
- * A NEW ENTRY WITH ONLY A NEW QUERY is a forward navigation too (owner 2026-12-21: every forward navigation starts at the
- * top). The effect below only sees the path, so the router's own pushes are watched here: a push that keeps the path and
- * changes the query (another page of results, a panel section opened by a link) goes to the top. Only PUSHES made by the
- * router: its replaces (filters, the map rectangle, panel tabs, all with `scroll: false`) keep their place on purpose, and
- * the app's own history entries (a dialog that «back» closes, the unsaved-changes guard) are not screens.
- *
- * The wrapper goes OUTSIDE Next's own patch (installed by the app router in an effect, after this component's effects,
- * hence the timeout): there a router push still carries its `__NA` marker, which Next adds to everybody else's states.
- */
-let empujesVigilados = false;
-function vigilarEmpujesDeConsulta() {
-  if (empujesVigilados || typeof window === "undefined") return;
-  empujesVigilados = true;
-  const empujar = window.history.pushState;
-  window.history.pushState = function pushState(this: History, data: unknown, unused: string, url?: string | URL | null) {
-    const delRouter = !!(data as { __NA?: unknown } | null)?.__NA;
-    const antes = new URL(window.location.href);
-    const resultado = empujar.call(this, data, unused, url);
-    if (delRouter && url != null) {
-      const despues = new URL(String(url), antes);
-      if (despues.pathname === antes.pathname && despues.search !== antes.search && !despues.hash) {
-        anotarCambioEnElDocumento();
-        // The router writes the address while it commits the new screen: once it is painted, to the top.
-        window.requestAnimationFrame(() => { recoverBodyScrollLock(); irAlInicio(); });
-      }
-    }
-    return resultado;
-  };
-}
-
-/**
  * Client-side navigation keeps the browser document alive, so an old page's
  * scroll position (or a stale modal body lock) can otherwise leak into the
- * next section. This handles route changes app-wide (and, above, router pushes
- * that only change the query). In-page drill-downs use useScrollTopOnViewChange.
+ * next section. This handles route changes app-wide. A change of the query
+ * alone belongs to the surface that owns it: the search results (resetKey in
+ * search-results-layout), the panel sections (mi-panel and pro-space, with
+ * irAlInicio). It is not done here on purpose: the app's own history entries
+ * (unsaved-changes guards re-pushing their address, dialogs that «back»
+ * closes) carry the router's state too and would jump to the top. In-page
+ * drill-downs use useScrollTopOnViewChange.
  */
 export function RouteScrollReset() {
   const pathname = usePathname();
-
-  useEffect(() => {
-    const id = window.setTimeout(vigilarEmpujesDeConsulta, 0);
-    return () => window.clearTimeout(id);
-  }, []);
 
   useEffect(() => {
     anotarCambioDeRuta(primeraRuta);

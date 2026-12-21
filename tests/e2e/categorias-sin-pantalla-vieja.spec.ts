@@ -117,6 +117,14 @@ for (const native of [false, true]) {
 
     // Otra búsqueda desde la barra (la misma vía que el buscador y las categorías: withBar + router), con red lenta.
     await page.route(/_rsc=/, async (route) => { await new Promise((r) => setTimeout(r, 900)); await route.continue(); });
+    // Lo que la barra de la página escribe en el documento (alto de la cabecera, buscador visible): el marco de carga lleva
+    // su propia copia de la barra y no debe dejarlo cambiado al irse.
+    const cabecera = () => page.evaluate(() => [
+      document.documentElement.style.getPropertyValue('--ccr-native-header-height'),
+      document.documentElement.classList.contains('ccr-mobile-navbar-search-visible'),
+      document.body.classList.contains('ccr-mobile-navbar-search-visible'),
+    ]);
+    const cabeceraAntes = await cabecera();
     const selector = viejas.map((id) => `[data-pro-id="${id}"]`).join(',');
     await grabarCuadros(page, selector);
     await page.evaluate(() => {
@@ -137,6 +145,7 @@ for (const native of [false, true]) {
     expect(mientras.length).toBeGreaterThan(0);
     // Ni un cuadro con las tarjetas anteriores a la vista una vez tocada la otra búsqueda.
     expect(mientras.every((c) => c.carga && c.viejas === 0), JSON.stringify(mientras.slice(0, 5))).toBe(true);
+    await expect.poll(cabecera).toEqual(cabeceraAntes);
 
     // Atrás: vuelve la lista anterior a su altura.
     await page.unrouteAll({ behavior: 'ignoreErrors' });
