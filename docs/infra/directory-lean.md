@@ -48,6 +48,41 @@ dry run hace lo mismo y revierte) → VACUUM FULL → tamaños. Nunca se borra u
 que no sea dato derivado de importación, referencias sueltas por id/slug en otras tablas, slugs usados por e2e y demo Pro).
 Bajar la copia a la Mac: `gh run download <run> -D /Users/contratacr/contratacr-archivo/db-export/<run>`.
 
+## Archivar la bitácora de importación (test y producción, 2026-12-21)
+Workflow «Supabase migrations», input `bookkeeping_archive` (`scripts/ci/bookkeeping-archive.sh`). Toca SOLO la contabilidad;
+nunca `dir_places`, `dir_place_hours`, `dir_place_media` ni tablas de usuarios, y en esa corrida no aplica migraciones.
+| Tabla | Se archiva y se borra | Se queda |
+|---|---|---|
+| dir_import_rows, dir_import_extra_rows | todas las filas (TRUNCATE) | nada (solo las leen los importadores) |
+| dir_place_actions, dir_place_history | filas del actor importador `c0a7f0e5-…-000000000536` | dueños, usuarios y personal (solicitud, place-request, cambio de correo) |
+| dir_field_provenance | filas de negocios que ya no existen (huérfanas) | la de los negocios presentes (la leen las funciones de la app) |
+
+Pasos: `dry_run=true` solo cuenta (sesión de solo lectura, sin exportar). Real: exporta en una sola foto a `*.jsonl.gz` y verifica
+líneas = filas → artefacto `dir-archive-<prod|test>-bookkeeping-<run>` (90 días) → R2 `dir-archive/<prod|test>-<fecha>-run<id>/`
+por la ruta interna del Worker del mismo entorno (`https://contratacr.com` / `https://test.contratacr.com`, con lectura de vuelta)
+→ en UNA transacción bloquea las 5 tablas (y `dir_places` en modo SHARE), vuelve a contar cada conjunto y compara filas y huella
+de llaves con el exporte (si algo cambió no borra nada) → TRUNCATE / DELETE (borradas = exportadas, si no revierte) → VACUUM FULL →
+tamaños antes y después en el resumen de la corrida.
+Candados: se niega si `seed_directory`, `directory_data`, `directory_trim` o `pro_demo` vienen encendidos; en producción solo desde
+`main` y con `confirm_production=ARCHIVAR-BITACORA-PROD` (también en el dry run); la URL de la base y la del API deben ser del
+proyecto del entorno.
+Nota: la procedencia tiene FK a `dir_places` y en producción no se borran negocios, así que lo normal es 0 huérfanas; el ahorro
+sale de acciones, historial y filas de importación.
+
+Producción (requisito: este workflow ya en `main`, y el sitio SIN modo mantenimiento, porque con `MAINTENANCE=1` la ruta interna
+responde 503 y la copia a R2 falla antes de borrar):
+```sh
+# 1) Dry run: solo cuenta
+gh workflow run "Supabase migrations" -R contratacr/contratacr --ref main \
+  -f target=production -f dry_run=true -f bookkeeping_archive=true -f confirm_production=ARCHIVAR-BITACORA-PROD
+# 2) Real: exporta, sube, borra, VACUUM FULL
+gh workflow run "Supabase migrations" -R contratacr/contratacr --ref main \
+  -f target=production -f dry_run=false -f bookkeeping_archive=true -f confirm_production=ARCHIVAR-BITACORA-PROD
+gh run watch -R contratacr/contratacr "$(gh run list -R contratacr/contratacr -w 'Supabase migrations' -L 1 --json databaseId -q '.[0].databaseId')"
+```
+Test: lo mismo con `--ref test -f target=test` y sin `confirm_production`. Copia a la Mac:
+`gh run download <run> -D /Users/contratacr/contratacr-archivo/db-export/bookkeeping-<run>`.
+
 ## Carga diaria a producción (plan)
 1. Base: el exporte del recorte (`dir_places`, horarios, procedencia) en `db-export/<run>/`.
 2. Cada día: `node scripts/directory/load-prod-daily.mjs --env-file <env> --base <db-export/run> --n 200 --dry-run`, revisar,
