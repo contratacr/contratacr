@@ -6,14 +6,14 @@ import {useDatoDeSesion} from '@/lib/use-dato-de-sesion';
 // the account menu and the entry card in Mi panel. Any error, 401 or 404 (directory off) → no places, so both stay
 // hidden. One request per session and account, shared by every mount (docs/diseno/reglas.md §12.1): the header and
 // Mi panel remount per screen, and fetching again each time made the card appear late and push the panel down.
-export type BusinessHub={places:{id:string;slug:string;name:string}[]};
-const sinNegocios:BusinessHub={places:[]};
+export type BusinessHub={places:{id:string;slug:string;name:string}[];claims?:{slug:string;name:string;waitingCode:boolean}[]};
+const sinNegocios:BusinessHub={places:[],claims:[]};
 async function cargarNegocios():Promise<BusinessHub>{
  const r=await fetch('/api/negocio',{cache:'no-store'}).catch(()=>null);
  if(!r)throw new Error('negocio-red');
  if(!r.ok)return sinNegocios;
  const j=await r.json().catch(()=>null) as BusinessHub|null;
- return Array.isArray(j?.places)?{places:j.places.map(p=>({id:p.id,slug:p.slug,name:p.name}))}:sinNegocios;
+ return Array.isArray(j?.places)?{places:j.places.map(p=>({id:p.id,slug:p.slug,name:p.name})),claims:Array.isArray(j.claims)?j.claims.map(c=>({slug:String(c.slug),name:String(c.name),waitingCode:c.waitingCode===true})):[]}:sinNegocios;
 }
 export function useMyBusinesses(signedIn:boolean):BusinessHub|null{
  const userId=useAuth().user?.id??null;

@@ -61,7 +61,6 @@ import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/bu
 import { placeSlugSchema } from "@/lib/directory/schemas";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
 import { servicioParaNegocio } from "@/lib/directory/servicio-de-negocio";
-import { ReclamoPendienteAviso } from "@/components/directory/reclamo-pendiente-aviso";
 
 // Category data lives in src/lib/data/categories.ts (single source of truth).
 // The service catalog picker shares the same taxonomy and grouped UI used in
@@ -1219,8 +1218,6 @@ export default function RegisterProfessionalPage() {
             </h1>
           </div>
           <StepIndicator current={indicatorStep} labels={stepLabels} />
-          {/* An unfinished claim (owner test 2026-12-21): the panel sends an incomplete account here, so the reminder is here too. */}
-          {!claimSlug && currentUser && step === 0 && <ReclamoPendienteAviso locale={locale} className="mb-4" />}
 
           {error && (
             <div className="flex flex-col gap-2 rounded-xl bg-red-50 border border-red-200 px-4 py-3 mb-4">

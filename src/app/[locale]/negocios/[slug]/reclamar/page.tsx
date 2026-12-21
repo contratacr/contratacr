@@ -59,6 +59,6 @@ export default async function PlaceClaimRoute({params}:{params:Promise<{locale:s
    <div className="min-w-0 flex-1"><ProfileIdentityName name={t(`Reclamar "${place.name}"`,`Claim "${place.name}"`)}/>
     {area&&<p className="mt-1.5 flex items-center gap-1 text-[12.5px] text-[#68778d]"><MapPin aria-hidden="true" className="h-3.5 w-3.5 shrink-0"/>{area}</p>}</div>
   </header>
-  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED} name={place.name}/>
+  <PlaceClaim slug={slug} locale={locale} choices={choices} vertical={place.vertical.id} proEnabled={PRO_PUBLIC_ENABLED}/>
  </main></DirectoryShell>;
 }

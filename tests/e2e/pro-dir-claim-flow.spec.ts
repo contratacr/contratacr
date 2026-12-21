@@ -92,9 +92,9 @@ test('claim redirect: only this place\'s internal claim path, never an external 
 });
 
 // Owner test 2026-12-21 (mobile Safari): Hacienda «not registered» shows UNDER the cédula with the next step, the
-// documents path works on its own (choosing a file uploads it; the send button is enabled right away), leaving the claim
-// keeps a «Reclamo pendiente de completar» reminder, and a sent claim grants NOTHING until staff approve it: no manager
-// row, no place in /api/negocio, «Mi negocio» says «aún no administra este negocio».
+// documents path works on its own (choosing a file uploads it; the send button is enabled right away), and a sent claim
+// grants NOTHING until staff approve it: no manager row, no place in /api/negocio (only the waiting claim), «Mi negocio»
+// says «aún no administra este negocio».
 test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ownership before approval',async({page},info)=>{
  test.setTimeout(240000);local(info.project.use.baseURL);
  const errors=collectPageErrors(page),{db,slug}=await seedClaimable(page);
@@ -103,14 +103,6 @@ test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ow
   await login(page.context(),user);
   await page.goto(`${origin}/negocios/${slug}/reclamar`);
   await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
-  // Left without sending: Mi negocio reminds it and says it grants nothing.
-  await page.goto(`${origin}/dashboard/negocio`);
-  const reminder=page.locator(`[data-claim-pending-reminder="${slug}"]`);
-  await expect(reminder).toContainText('aún no administra este negocio');
-  await reminder.locator('[data-claim-pending-link]').click();
-  await page.waitForURL(new RegExp(`/negocios/${slug}/reclamar$`));
-  await expect(page.locator('[data-place-claim][data-ready]')).toBeVisible({timeout:45000});
-
   const hz=page.locator('[data-claim-method="hacienda_juridica"]');
   await hz.locator('summary').click();
   await hz.getByLabel('Cédula jurídica').fill('3-101-000077');
@@ -141,11 +133,13 @@ test('staff-reviewed claim: inline Hacienda error, one-step documents, and no ow
   expect((await db.from('dir_place_managers').select('id').eq('place_id',place.id)).data??[]).toEqual([]);
   expect((await db.from('dir_place_claims').select('status').eq('place_id',place.id).single()).data!.status).toBe('open');
   const hub=await page.request.get(`${origin}/api/negocio`);
-  expect(hub.ok()).toBe(true);expect(((await hub.json()) as {places?:unknown[]}).places??[]).toEqual([]);
+  expect(hub.ok()).toBe(true);
+  const hubBody=(await hub.json()) as {places?:unknown[];claims?:{slug:string;waitingCode:boolean}[]};
+  expect(hubBody.places??[]).toEqual([]);
+  expect(hubBody.claims).toEqual([expect.objectContaining({slug,waitingCode:false})]);
   await page.goto(`${origin}/dashboard/negocio`);
   await expect(page.locator(`[data-business-open-claim="${slug}"]`)).toContainText('aún no administra este negocio');
   await expect(page.locator('[data-business-no-place]')).toBeVisible();
-  await expect(page.locator(`[data-claim-pending-reminder="${slug}"]`)).toHaveCount(0);
   expect(errors()).toEqual([]);
  }finally{await cleanupDisposableAccount(user);}
 });

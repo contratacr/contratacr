@@ -3,7 +3,6 @@ import {rutaConIdioma} from '@/lib/prefijo-de-idioma';
 import {useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {ClaimReviewed} from './place-claim-reviewed';
 import {claimBenefits} from '@/lib/directory/place-verticals';
-import {anotarReclamoPendiente,borrarReclamoPendiente} from '@/lib/directory/reclamo-pendiente';
 
 /**
  * LOCAL PRO ONLY (multivertical F3; e-mail first since the owner decision of 2026-11-17): «¿Es su negocio? Reclámelo
@@ -46,7 +45,7 @@ const secondary=`inline-flex min-h-11 items-center justify-center rounded-full b
 const field='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
 const card='space-y-2 rounded-xl border border-slate-200 bg-white p-3';
 
-export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:null,sms:false},vertical,proEnabled=false,name=''}:{slug:string;locale:string;choices?:ClaimChoices;vertical:string;proEnabled?:boolean;/** For the «Reclamo pendiente de completar» reminder. */name?:string}){
+export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:null,sms:false},vertical,proEnabled=false}:{slug:string;locale:string;choices?:ClaimChoices;vertical:string;proEnabled?:boolean}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es,msg=(r:string)=>(REASONS[r]??REASONS.unavailable)![en?1:0];
  const [step,setStep]=useState<Step>({kind:'idle'}),[error,setError]=useState<string|null>(null),[busy,setBusy]=useState(false);
  // One claim id per method attempt, created on first use in the browser and kept across retries of that method.
@@ -60,9 +59,6 @@ export function PlaceClaim({slug,locale,choices={emailListed:null,websiteHost:nu
  // Each new step moves focus to its title (screen readers hear «Paso N de 3»), never on first paint.
  const heading=useRef<HTMLHeadingElement>(null),firstStep=useRef(true);
  useEffect(()=>{if(firstStep.current){firstStep.current=false;return;}heading.current?.focus({preventScroll:false});},[step.kind]);
- // Owner test 2026-12-21: leaving before sending (back arrow, closing) keeps a reminder in this browser with a link back
- // («Reclamo pendiente de completar» in Mi panel / Mi negocio). Sent or verified → reminder gone. Grants nothing.
- useEffect(()=>{if(step.kind==='done'||step.kind==='review')borrarReclamoPendiente(slug);else if(step.kind==='idle')anotarReclamoPendiente(slug,name);},[step.kind,slug,name]);
  const post=async(url:string,body:unknown)=>{const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json','accept-language':en?'en':'es'},body:JSON.stringify(body)});return {status:r.status,data:await r.json().catch(()=>({})) as Record<string,unknown>};};
  const sendCode=async(claimId:string,method:Method)=>{
   const s=await post(`/api/reclamos/${claimId}/codigo`,{actionId:crypto.randomUUID()});
