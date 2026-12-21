@@ -95,12 +95,11 @@ export function CookiePreferences() {
       setError(false);
     } catch { setError(true); }
   }
-  // "Continuar" is an explicit acceptance. The X also counts as acceptance on the web,
-  // but never overrides an earlier refusal; in the native app the X only dismisses.
-  function closeNotice() {
-    if (isNativeAppRuntime()) return;
-    try { acceptUndecidedOptionalConsent("close"); setError(false); } catch { setError(true); }
-  }
+  // The X keeps only the essential cookies (owner decision 2026-12-21, QA prod item 1): it saves the same
+  // refusal of statistics and marketing as unchecking both in the settings and pressing "Guardar", on the
+  // web and in the native app, and the notice goes away. Before, in the app the X did nothing and the notice
+  // covered half of every screen. The choice can be changed later from the privacy settings.
+  function closeNotice() { save(false, false); }
   const noticeIntro = en
     ? "ContrataCR uses cookies and pixels to improve the experience and analyze performance and traffic. We also use pixels to share information about use of the site with third parties, including social media, advertising and analytics partners. By browsing our site, you agree to that use and to that information being shared with those partners."
     : "ContrataCR usa cookies y píxeles para mejorar la experiencia y analizar el rendimiento y el tráfico. También usa píxeles para compartir información sobre el uso del sitio con terceros, incluidos socios de redes sociales, publicidad y analítica. Al navegar por nuestro sitio, usted acepta ese uso y que se comparta la información con esos socios.";

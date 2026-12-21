@@ -103,22 +103,29 @@ async function openHarness(page:import('playwright/test').Page,locale:string,see
  await page.goto('http://localhost/cookie-harness');
  await page.addStyleTag({content:css}); await page.addScriptTag({content:script});
 }
-test('closing the notice with the X accepts, recorded as "close"',async({page})=>{
- await openHarness(page,'es');
+// QA prod 2026-12-21 (item 1): the X keeps only the essential cookies, saved exactly like refusing both
+// purposes in the settings, on the web and in the native app (where the X used to do nothing).
+for(const native of [false,true]) test(`closing the notice with the X keeps only essential cookies${native?' (native app)':''}`,async({page})=>{
+ await openHarness(page,'es',native?()=>{ document.documentElement.classList.add('ccr-native-app'); }:undefined);
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
  await banner.getByRole('button',{name:'Cerrar',exact:true}).click();
  await expect(banner).toHaveCount(0);
  const saved=await choicesOf(page);
- expect(saved.map(c=>c.choice)).toEqual(['accepted','accepted']);
- expect(saved.map(c=>c.source)).toEqual(['close','close']);
+ expect(saved.map(c=>c.choice)).toEqual(['declined','declined']);
+ expect(saved.map(c=>c.source)).toEqual(['click','click']);
+ expect(await page.evaluate(()=>document.cookie)).toContain('ccr_ads_consent_v2=declined');
+ expect(await page.evaluate(()=>document.cookie)).toContain('ccr_statistics_consent_v1=declined');
+ // The choice is kept: the notice does not come back on the next page load.
+ await page.reload();await page.addStyleTag({content:css});await page.addScriptTag({content:script});
+ await expect(page.locator('main h1')).toBeVisible();
+ await expect(banner).toHaveCount(0);
 });
-test('a refusal saved earlier survives the X and Continuar (even if expired)',async({page})=>{
+test('the X never turns an earlier refusal into an acceptance',async({page})=>{
  await openHarness(page,'es',()=>{ localStorage.setItem('contratacr:consent:analytics:v1',JSON.stringify({version:'1999-01-01',choice:'declined',at:'2020-01-01T00:00:00.000Z'})); });
  const banner=page.locator('[data-cookie-banner]');await expect(banner).toBeVisible();
  await banner.getByRole('button',{name:'Cerrar',exact:true}).click();
- const saved=await choicesOf(page);
- expect(saved[0].choice).toBe('declined');
- expect(saved[1].choice).toBe('accepted');
+ await expect(banner).toHaveCount(0);
+ expect((await choicesOf(page)).map(c=>c.choice)).toEqual(['declined','declined']);
 });
 test('Continuar keeps a refusal that is still valid',async({page})=>{
  await openHarness(page,'es',()=>{ localStorage.setItem('contratacr:consent:advertising:v1',JSON.stringify({version:'2026-10-29',choice:'declined',at:new Date().toISOString()})); });

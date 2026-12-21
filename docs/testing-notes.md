@@ -2950,3 +2950,9 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] App (iPhone y Android): en `/buscar`, Promociones, Empleos, Solicitudes y una sección de negocios, tocar «Filtros» muestra la hoja al instante, sube suave y el fondo se oscurece sin tirones; cerrar con la X, el fondo o arrastrando hacia abajo baja igual de suave.
 - [ ] `/buscar` en el teléfono: con la hoja abierta no se ve la lista de resultados detrás; al cerrarla vuelve. En computadora la lista sigue visible detrás de la ventana centrada.
 - [ ] «Reducir movimiento» encendido: la hoja aparece sin animación.
+
+## 2026-12-21 · QA de producción: la X del aviso de cookies deja solo las necesarias
+- Antes, en la app la X del aviso «Cookies y píxeles de seguimiento» no hacía nada y el aviso tapaba media pantalla en todas las páginas; en la web la X aceptaba. Ahora (decisión del dueño), en la web y en la app, la X guarda lo mismo que desmarcar Estadísticas y Marketing en la configuración y pulsar «Guardar» (negativa de ambos, se anota en la cuenta si hay sesión) y el aviso se va (`src/components/privacy/cookie-preferences.tsx`). La política de privacidad (sección 6) lo dice así en español e inglés.
+- Prueba: `tests/e2e/cookie-preferences.spec.ts` («closing the notice with the X keeps only essential cookies», web y app).
+- [ ] App (iPhone y Android) sin elección guardada: tocar la X → el aviso desaparece y no vuelve al pasar a Promociones ni al reabrir la app; en «Configurar cookies y privacidad» Estadísticas y Marketing salen desmarcadas.
+- [ ] Web: lo mismo con la X; «Continuar» sigue aceptando ambos fines.
