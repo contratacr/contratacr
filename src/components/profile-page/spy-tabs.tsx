@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {cn} from '@/lib/utils';
 import {usePildoraDeslizante} from '@/lib/ui/pildora-deslizante';
+import {usePegadoAlRas} from '@/lib/ui/pegado-al-ras';
 import './movimiento-perfil.css';
 
 /**
@@ -30,6 +31,8 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  const rail=useRef<HTMLDivElement>(null);
  const nav=useRef<HTMLElement>(null);
  const lock=useRef(false);
+ // Flush under the app bar also when the app scrolls `main` instead of the window (lib/ui/pegado-al-ras.ts).
+ usePegadoAlRas(nav);
  // Movimiento fase 2: el subrayado de la pestaña activa se desliza a la nueva.
  usePildoraDeslizante(rail,active,'[data-spy-tab-line]');
  useEffect(()=>{

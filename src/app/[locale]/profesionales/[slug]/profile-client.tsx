@@ -38,6 +38,7 @@ import { SIDE_ROW, SIDE_ROW_REVERSED, SIDE_TITLE, SideCard, SideCards, SideList,
 import { CARD_HIDDEN_WITH_COVER, CoverHero, DesktopCover } from "@/components/profile-page/cover-hero";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
+import { usePegadoAlRas } from "@/lib/ui/pegado-al-ras";
 import { Modal } from "@/components/ui/modal";
 import { VerificationInfo } from "@/components/ui/verification-info";
 import { InstagramIcon, FacebookIcon, TikTokIcon, LinkedInIcon } from "@/components/icons/social-icons";
@@ -263,6 +264,9 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const previousActiveTabRef = useRef<Tab | null>(null);
   // En computadora las pestañas se arrastran con el mouse (ver el hook).
   const carrilPestanasRef = useRef<HTMLDivElement | null>(null);
+  // The tab bar sits flush under the app bar also when the app scrolls `main` (lib/ui/pegado-al-ras.ts).
+  const barraPestanasRef = useRef<HTMLDivElement | null>(null);
+  usePegadoAlRas(barraPestanasRef);
   useArrastreHorizontal(carrilPestanasRef);
   // LAS PESTAÑAS QUE NO CABEN TIENEN QUE DECIRLO. Con siete secciones, en el
   // teléfono «Formación» e «Información» quedaban fuera y la fila se cortaba
@@ -1372,7 +1376,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                   <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label, corta: x.id === "sobre" ? "Info" : x.id === "certificaciones" ? "CV" : undefined }))} label={t("profileSections")} nombre={displayName.primaryFull} nombreDe='[data-testid="professional-profile-name"]' />
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
-                <div data-profile-tabs="" className={directoryOn
+                <div ref={barraPestanasRef} data-profile-tabs="" className={directoryOn
                   ? "group/carril relative sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]"
                   : "group/carril relative sticky top-16 z-20 rounded-t-2xl border-b border-[#e5e7eb] bg-white [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)] lg:static lg:rounded-t-2xl"}>
                   <FlechasDeCarril carril={carrilPestanasRef} />
