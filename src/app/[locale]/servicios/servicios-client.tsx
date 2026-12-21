@@ -38,7 +38,6 @@ import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { subcategoryByKey, subcategoryShown, type SubcategoryCounts } from "@/lib/directory/place-subcategories";
 import { IconBadge } from "@/lib/visuals/icon-badge";
 import { ROW_ICON_SM, rowIconTono } from "@/lib/visuals/row-icon";
-import { tonoDe } from "@/lib/iconos-tonos";
 import "./servicios-movimiento.css";
 
 /**
@@ -430,7 +429,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                       onClick={(event) => selectGroup(group.key, true, event.currentTarget)}
                       className="flex min-h-[62px] w-full items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 text-left last:border-b-0"
                     >
-                      <span className={rowIconTono(tonoDe("grupo", group.key), "sm")}>
+                      <span className={rowIconTono("hielo", "sm")}>
                         <IconoGrupo className="h-[18px] w-[18px]" />
                       </span>
                       <span className="min-w-0 flex-1 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">{group.label}</span>
@@ -556,7 +555,7 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                               active ? "bg-white text-[#162543] shadow-sm" : "text-[#526173] hover:bg-white/80 hover:text-[#162543]"
                             }`}
                           >
-                            <IconBadge icon={Icon} active={active} tono={tonoDe("grupo", group.key)} className="!shadow-none" />
+                            <IconBadge icon={Icon} active={active} tono="hielo" className="!shadow-none" />
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">

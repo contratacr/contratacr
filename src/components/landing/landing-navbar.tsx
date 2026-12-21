@@ -65,7 +65,6 @@ import { getProfessionalDisplayName } from "@/lib/display-name";
 import { PRO_UI_ENABLED } from "@/lib/pro/enabled-client";
 import { rowIconTono, ROW_ICON_SM } from "@/lib/visuals/row-icon";
 import { type TonoIcono } from "@/lib/iconos-tonos";
-import { tonosVisibles, filasMenuCuenta, filasCajon, filasExplorar, FILAS_EXPLORAR_HERRAMIENTAS } from "@/lib/tonos-de-menu";
 
 /* --- La marca (el cuadrito «CR») ---
  *
@@ -359,8 +358,6 @@ function AccountMenu({
   const ref = useRef<HTMLDivElement>(null);
   const managesBusiness = useManagesBusiness(true);
   const menuItemClass = "flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-[#f3f4f6] hover:text-[#009FD9]";
-  // Cielo / hielo alternos sobre las filas que esta cuenta ve (lib/tonos-de-menu.ts).
-  const tono = tonosVisibles(filasMenuCuenta({ admin: isAdmin, herramientas: isPro || PRO_UI_ENABLED, miNegocio: managesBusiness }));
 
   useEffect(() => {
     function onClickOutside(e: Event) {
@@ -397,7 +394,7 @@ function AccountMenu({
           <div className="pt-1">
             {isAdmin && (
               <Link href="/admin" onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono(tono.admin!, "sm")} aria-hidden="true"><Shield /></span>
+                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Shield /></span>
                 {t("adminPanel")}
               </Link>
             )}
@@ -406,7 +403,7 @@ function AccountMenu({
               onClick={() => setOpen(false)}
               className={menuItemClass}
             >
-              <span className={rowIconTono(tono["mi-panel"]!, "sm")} aria-hidden="true"><UserRound /></span>
+              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><UserRound /></span>
               {t(isAdmin && isPro ? "professionalPanel" : "myPanel")}
             </Link>
             {/* Ni «Mis proyectos» ni «Publicar proyecto» viven aquí: las
@@ -417,22 +414,22 @@ function AccountMenu({
                 la barra de abajo y aquí, en la web, en su menú. */}
             {(isPro || PRO_UI_ENABLED) && (
               <Link href={`${professionalPanelHref.split("?")[0]}?${isPro ? "mode=offer&" : ""}tab=tools`} onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono(tono.herramientas!, "sm")} aria-hidden="true"><Wrench /></span>
+                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Wrench /></span>
                 {t("tools")}
               </Link>
             )}
             <Link href="/mensajes" onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={rowIconTono(tono.mensajes!, "sm")} aria-hidden="true"><MessageSquareText /></span>
+              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><MessageSquareText /></span>
               {locale === "en" ? "Messages" : "Mensajes"}
             </Link>
             {managesBusiness && (
               <Link href="/dashboard/negocio" prefetch={false} data-account-business onClick={() => setOpen(false)} className={menuItemClass}>
-                <span className={rowIconTono(tono["mi-negocio"]!, "sm")} aria-hidden="true"><Store /></span>
+                <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Store /></span>
                 {locale === "en" ? "My business" : "Mi negocio"}
               </Link>
             )}
             <Link href={savedHref} onClick={() => setOpen(false)} className={menuItemClass}>
-              <span className={rowIconTono(tono.guardados!, "sm")} aria-hidden="true"><Bookmark /></span>
+              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Bookmark /></span>
               {t("favorites")}
             </Link>
             <Link
@@ -440,7 +437,7 @@ function AccountMenu({
               onClick={() => setOpen(false)}
               className={menuItemClass}
             >
-              <span className={rowIconTono(tono.cuenta!, "sm")} aria-hidden="true"><Settings /></span>
+              <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Settings /></span>
               {locale === "en" ? "Profile and account" : "Perfil y cuenta"}
             </Link>
           </div>
@@ -450,7 +447,7 @@ function AccountMenu({
             className="mt-1 flex w-full items-center gap-2.5 border-t border-gray-100 px-3 py-1.5 text-sm font-semibold text-[#162543] transition-colors hover:bg-gray-50"
           >
             {/* Signing out is not destructive: the same improved icon as the rows above, no red (owner 2026-12-11). */}
-            <span className={rowIconTono(tono.salir!, "sm")} aria-hidden="true"><LogOut /></span>
+            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><LogOut /></span>
             {locale === "en" ? "Sign out" : "Salir"}
           </button>
         </div>
@@ -519,7 +516,7 @@ function GemeloDelBuscador({ pathname }: { pathname: string | null }) {
 }
 
 
-/** Drawer row icon; `tono` alternates over the visible rows (lib/tonos-de-menu.ts). */
+/** Drawer row icon: always hielo (owner 2026-12-21, one tone per role, lib/iconos-tonos.ts). */
 function DrawerIcon({ children, tono }: { children: ReactNode; tono?: TonoIcono }) {
   return (
     <span className={rowIconTono(tono ?? "hielo")}>
@@ -1028,14 +1025,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const primaryPanelHref = isPro ? (mode === "offer" ? professionalPanelHref : clientPanelHref) : clientPanelHref;
   const savedHref = "/dashboard/profesional?tab=saved";
   const drawerManagesBusiness = useManagesBusiness(!!user);
-  // Cielo / hielo alternos sobre las filas con ícono que esta persona ve (dueño 2026-12-21, lib/tonos-de-menu.ts):
-  // «Mi negocio» y «Panel admin» solo salen a quien los tiene y no rompen la alternancia.
-  const tonoCajon = tonosVisibles(filasCajon({
-    sesion: !!user, iconoCuenta: !avatarUrlCuenta, ofrecer: mostrarOfrecerServicios, empleos: EMPLEOS_VISIBLE,
-    asistente: !!nativeHeaderShell, miNegocio: drawerManagesBusiness, admin: isAdminUser, descargar: !nativeApp,
-  }));
-  const tonoExplorar = tonosVisibles(filasExplorar({ empleos: EMPLEOS_VISIBLE, pro: PRO_UI_ENABLED }));
-  const tonoExplorarHerramientas = tonosVisibles(FILAS_EXPLORAR_HERRAMIENTAS);
   const profilePanelHref = `${panelHref}?mode=${isPro && mode === "offer" ? "offer" : "use"}&tab=profile`;
   // El nombre del negocio vive en otra tabla, así que pedirlo desde el navegador
   // hacía pintar el nombre de la persona y cambiarlo medio segundo después. Ahora
@@ -2057,31 +2046,31 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                             que ese campo llevaba a algún lado no llegaba nunca. */}
                         {/* Services first (owner 2026-12-02): the same entries, in the same order, as the phone menu. */}
                         <Link href="/servicios" data-explore-servicios onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <span className={rowIconTono(tonoExplorar.categorias!, "sm")} aria-hidden="true"><LayoutGrid /></span>
+                          <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><LayoutGrid /></span>
                           {/* Same name as the phone's «Más» sheet (mas-sheet.tsx) and the sections row (owner 2026-12-11: no «servicios» labels). */}
                           {locale === "en" ? "Categories" : "Categorías"}
                         </Link>
                         {EMPLEOS_VISIBLE && (
                           <Link href="/empleos" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <span className={rowIconTono(tonoExplorar.empleos!, "sm")} aria-hidden="true"><Briefcase /></span>
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Briefcase /></span>
                             {locale === "en" ? "Jobs" : "Empleos"}
                           </Link>
                         )}
                         <Link href="/promociones" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <span className={rowIconTono(tonoExplorar.promociones!, "sm")} aria-hidden="true"><OfferTagPercentIcon /></span>
+                          <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><OfferTagPercentIcon /></span>
                           {locale === "en" ? "Promotions" : "Promociones"}
                         </Link>
                         {/* Proyectos ya no vive solo adentro del panel: es un
                             tablero público más, como empleos y promociones. */}
                         <Link href="/solicitudes" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                          <span className={rowIconTono(tonoExplorar.solicitudes!, "sm")} aria-hidden="true"><ClipboardList /></span>
+                          <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><ClipboardList /></span>
                           {locale === "en" ? "Requests" : "Solicitudes"}
                         </Link>
                         {/* Herramientas: with Pro on, ONE row to /herramientas, like the phone menu (parity audit 2026-12-11); the page
                             lists the free tools and «Mi negocio». Production keeps the three free tools listed here. */}
                         {PRO_UI_ENABLED ? (
                           <Link href="/herramientas" prefetch={false} onClick={() => setOpenMenu(null)} data-explore-herramientas className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <span className={rowIconTono(tonoExplorar.herramientas!, "sm")} aria-hidden="true"><Wrench /></span>
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Wrench /></span>
                             {t("tools")}
                           </Link>
                         ) : (
@@ -2095,15 +2084,15 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                           {/* Cotizaciones es del profesional: quien no ha iniciado sesión va al
                               login y vuelve aquí; quien no es profesional, a ofrecer servicios. */}
                           <Link href={isPro ? quotesToolHref : !user ? `${loginHref}?redirect=${encodeURIComponent(quotesToolHref)}` : "/registro/profesional"} prefetch={false} onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <span className={rowIconTono(tonoExplorarHerramientas.quotes!, "sm")} aria-hidden="true"><FileText /></span>
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><FileText /></span>
                             {t("quotes")}
                           </Link>
                           <Link href="/dashboard/profesional?tab=cv" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <span className={rowIconTono(tonoExplorarHerramientas.cv!, "sm")} aria-hidden="true"><FileUser /></span>
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><FileUser /></span>
                             {t("createResume")}
                           </Link>
                           <Link href="/dashboard/profesional?tab=carta" onClick={() => setOpenMenu(null)} className="flex items-center gap-3 rounded-xl px-3 py-1.5 text-sm font-semibold text-[#1A2744] transition-colors hover:bg-gray-50 hover:text-[#009FD9]">
-                            <span className={rowIconTono(tonoExplorarHerramientas.letter!, "sm")} aria-hidden="true"><Mail /></span>
+                            <span className={rowIconTono("hielo", "sm")} aria-hidden="true"><Mail /></span>
                             {t("coverLetter")}
                           </Link>
                         </>
@@ -2856,7 +2845,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                       {avatarUrlCuenta
                         // eslint-disable-next-line @next/next/no-img-element -- account thumbnail aligned with a menu row
                         ? <img src={avatarUrlCuenta} alt="" className="h-10 w-10 shrink-0 rounded-full object-cover" />
-                        : <DrawerIcon tono={tonoCajon.cuenta}><UserRound aria-hidden /></DrawerIcon>}
+                        : <DrawerIcon><UserRound aria-hidden /></DrawerIcon>}
                       <span className="min-w-0 flex-1 break-words">{accountDisplayName || t("myPanel")}</span>
                     </Link>
                     {mostrarOfrecerServicios && (
@@ -2865,7 +2854,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                         onClick={cerrarCajon}
                         className={cn(mobileDrawerItemClass, "text-[#009FD9] hover:bg-[#EBF5FB]")}
                       >
-                        <DrawerIcon tono={tonoCajon.ofrecer}><UserRoundPlus /></DrawerIcon>
+                        <DrawerIcon><UserRoundPlus /></DrawerIcon>
                         <span className={mobileDrawerTextClass}>{t("offerServices")}</span>
                       </Link>
                     )}
@@ -2899,11 +2888,11 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                   onClick={() => { if (onWelcomeNavigate) { onWelcomeNavigate("/profesionales"); return; } cerrarCajon(); openNativeSearch(); }}
                   className={mobileDrawerItemClass}
                 >
-                  <DrawerIcon tono={tonoCajon.buscar}><Search /></DrawerIcon>
+                  <DrawerIcon><Search /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Search" : "Buscar"}</span>
                 </button>
                 <Link href="/servicios" prefetch={true} onClick={cerrarCajon} className={claseCajon("/servicios")}>
-                  <DrawerIcon tono={tonoCajon.categorias}><LayoutGrid /></DrawerIcon>
+                  <DrawerIcon><LayoutGrid /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{t("categories")}</span>
                 </Link>
                 {/* Desde el menú flotante (30-sep-2026) Proyectos, Promociones y
@@ -2911,16 +2900,16 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     el asistente, crear, notificaciones y el panel. */}
                 {EMPLEOS_VISIBLE && (
                   <Link href="/empleos" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/empleos"); }} className={claseCajon("/empleos")}>
-                    <DrawerIcon tono={tonoCajon.empleos}><Briefcase /></DrawerIcon>
+                    <DrawerIcon><Briefcase /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Jobs" : "Empleos"}</span>
                   </Link>
                 )}
                 <Link href="/promociones" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/promociones"); }} className={claseCajon("/promociones")}>
-                  <DrawerIcon tono={tonoCajon.promociones}><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
+                  <DrawerIcon><OfferTagPercentIcon className="h-5 w-5" /></DrawerIcon>
                   <span className={mobileDrawerTextClass}>{locale === "en" ? "Promotions" : "Promociones"}</span>
                 </Link>
                 <Link href="/solicitudes" prefetch={true} onClick={(event) => { cerrarCajon(event); navigateNativeMarketplace(event, "/solicitudes"); }} className={claseCajon("/solicitudes")}>
-                    <DrawerIcon tono={tonoCajon.solicitudes}><ClipboardList /></DrawerIcon>
+                    <DrawerIcon><ClipboardList /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Requests" : "Solicitudes"}</span>
                   </Link>
                 {/* Same three free tools as the computer menu; the Pro tool groups are reached from the account menu. */}
@@ -2928,7 +2917,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     tools and «ContrataCR Pro» are shown together with the same rows. Production keeps the unfolding list. */}
                 {PRO_UI_ENABLED ? (
                   <Link href="/herramientas" prefetch={false} onClick={cerrarCajon} className={claseCajon("/herramientas")} data-testid="menu-herramientas">
-                    <DrawerIcon tono={tonoCajon.herramientas}><Wrench /></DrawerIcon>
+                    <DrawerIcon><Wrench /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{t("tools")}</span>
                   </Link>
                 ) : (
@@ -2940,7 +2929,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     aria-expanded={mobileToolsOpen}
                     data-testid="menu-herramientas"
                   >
-                    <DrawerIcon tono={tonoCajon.herramientas}><Wrench /></DrawerIcon>
+                    <DrawerIcon><Wrench /></DrawerIcon>
                     <span className="min-w-0 flex-1 whitespace-nowrap">{t("tools")}</span>
                     <ChevronRight className={cn("ccr-menu-flecha-ayuda ml-auto h-[22px] w-[22px] shrink-0 transition-transform duration-300", mobileToolsOpen && "rotate-90")} strokeWidth={2.2} />
                   </button>
@@ -2968,19 +2957,19 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     onClick={() => { cerrarCajon(); window.dispatchEvent(new Event("contratacr:open-ai")); }}
                     className={mobileDrawerItemClass}
                   >
-                    <DrawerIcon tono={tonoCajon.asistente}><Sparkles /></DrawerIcon>
+                    <DrawerIcon><Sparkles /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{t("assistant")}</span>
                   </button>
                 )}
                 {user && (
                   <Link href="/mensajes" onClick={cerrarCajon} className={claseCajon("/mensajes")}>
-                    <DrawerIcon tono={tonoCajon.mensajes}><Mail /></DrawerIcon>
+                    <DrawerIcon><Mail /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Messages" : "Mensajes"}</span>
                   </Link>
                 )}
                 {user && drawerManagesBusiness && (
                   <Link href="/dashboard/negocio" prefetch={false} data-drawer-business onClick={cerrarCajon} className={claseCajon("/dashboard/negocio")}>
-                    <DrawerIcon tono={tonoCajon["mi-negocio"]}><Store /></DrawerIcon>
+                    <DrawerIcon><Store /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "My business" : "Mi negocio"}</span>
                   </Link>
                 )}
@@ -2989,12 +2978,12 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     Va para todos, con sesión o sin ella. */}
                 {user && isAdminUser && (
                   <Link href="/admin" onClick={cerrarCajon} className={mobileDrawerItemClass}>
-                    <DrawerIcon tono={tonoCajon.admin}><Shield /></DrawerIcon>
+                    <DrawerIcon><Shield /></DrawerIcon>
                     <span className={mobileDrawerTextClass}>{locale === "en" ? "Admin panel" : "Panel admin"}</span>
                   </Link>
                 )}
 
-                <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} tono={tonoCajon.descargar} />
+                <MobileAppStoreMenuLink onClick={cerrarCajon} className={mobileDrawerItemClass} />
 
                 <div className="mt-1">
                   <button
@@ -3003,7 +2992,7 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     className={mobileDrawerItemClass}
                     aria-expanded={mobileHelpOpen}
                   >
-                    <DrawerIcon tono={tonoCajon.ayuda}><HelpCircle /></DrawerIcon>
+                    <DrawerIcon><HelpCircle /></DrawerIcon>
                     <span className="min-w-0 flex-1 whitespace-nowrap">{locale === "en" ? "Help and support" : "Ayuda y soporte"}</span>
                     {/* La misma flecha «›» de las demás filas; abierta, apunta hacia abajo. */}
                     <ChevronRight className={cn("ccr-menu-flecha-ayuda ml-auto h-[22px] w-[22px] shrink-0 transition-transform duration-300", mobileHelpOpen && "rotate-90")} strokeWidth={2.2} />

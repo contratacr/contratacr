@@ -177,7 +177,7 @@ export function StarterChips({ starters, disabled, onPick }: { starters: string[
 }
 
 /** Filas de inicio del asistente público (ventana de la app y /asistente): UNA lista, sin chips que la repitan. Cada fila
- *  tiene título y una línea corta que dice algo más; el ícono mejorado alterna cielo/hielo por posición visible.
+ *  tiene título y una línea corta que dice algo más; el ícono mejorado va siempre en hielo (dueño 2026-12-21).
  *  «…» al final del texto = se pone en la caja para que la persona lo termine. */
 type FilaDeInicio = { id: string; titulo: string; detalle: string; texto: string; icon: LucideIcon; soloProfesional?: boolean };
 const FILAS: Record<Lang, FilaDeInicio[]> = {
@@ -207,7 +207,7 @@ export function FilasDeInicio({ lang, profesional, disabled, onPick }: { lang: L
         <li key={fila.id} className={cn(index > 0 && "border-t border-[#eef2f6]")}>
           <button type="button" data-asistente-fila={fila.id} disabled={disabled} onClick={() => onPick(fila.texto)}
             className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-[#f7fafc] active:bg-[#eef9fd] disabled:opacity-60">
-            <IconoMejorado icon={fila.icon} tono={index % 2 === 0 ? "cielo" : "hielo"} tamano="lg" />
+            <IconoMejorado icon={fila.icon} tono="hielo" tamano="lg" />
             <span className="min-w-0 flex-1">
               <span className="block break-words text-[15px] font-bold leading-snug text-[#162543]">{fila.titulo}</span>
               <span className="mt-0.5 block break-words text-[13px] font-medium leading-snug text-[#52627a]">{fila.detalle}</span>

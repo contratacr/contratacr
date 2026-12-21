@@ -2654,6 +2654,12 @@ Causa: la portada volvía a encender el aviso al hidratar (una marca en el almac
 - [ ] Cerrar la cuenta (Perfil y cuenta) sigue llevando a `/?accountDeletion=…` con su aviso.
 - Prueba automática: `tests/e2e/cerrar-sesion-una-vez.spec.ts` (necesita `E2E_CLIENTE_MANUAL_PASSWORD`; sin ella se salta).
 
+## 2026-12-21 · Un tono por papel: hielo en toda lista, cielo solo en énfasis (reemplaza la alternancia del 2026-12-16)
+- [ ] Menú del teléfono, menú de la cuenta, «Explorar», hoja «Más», «Yo», filas de Mi panel, filas del asistente, Herramientas (`/herramientas`, Mi panel → Herramientas, Mi negocio) y ajustes: TODOS los íconos en hielo, ninguno alterna. Con admin y sin admin igual.
+- [ ] Cuadrículas y listas de categorías y secciones (portada, `/servicios`, selector de servicios): todas en hielo.
+- [ ] En cielo solo: «Ofrezco servicios» del registro, la pantalla de «listo» (éxito) y el ícono de la puerta «Ofrecer servicios» de Mi panel (cuenta sin perfil profesional, modo ofrecer).
+- Quitado: la alternancia cielo/hielo por posición (`src/lib/tonos-de-menu.ts`) y el mapa de tonos por id de `src/lib/iconos-tonos.ts`; las líneas de 2026-12-16 que hablan de alternar quedan reemplazadas por esta.
+
 ## 2026-12-16 · Ícono mejorado en dos tonos (cielo y hielo)
 Una sola pieza de ícono (`IconoMejorado`) con los dos degradados de «¿Cómo quiere empezar?»: cielo (vivo, como «Ofrezco servicios») y hielo (pálido, como «Busco servicios»). Qué tono lleva cada cosa está en `src/lib/iconos-tonos.ts`.
 - [ ] «¿Cómo quiere empezar?» (registro y bienvenida): las dos tarjetas se ven exactamente igual que antes.

@@ -2,7 +2,6 @@
 import { ChevronRight, FileSignature, FileText, Mail, type LucideIcon } from "lucide-react";
 import { useLocale } from "next-intl";
 import { IconoMejorado } from "@/components/ui/icono-mejorado";
-import { tonoDe } from "@/lib/iconos-tonos";
 
 type Destino = "quotes" | "cv" | "carta";
 
@@ -38,7 +37,7 @@ export function Herramientas({ esProfesional, alAbrir }: { esProfesional: boolea
             onClick={() => alAbrir(h.id)}
             className="flex w-full items-center justify-between gap-3 border-[#eef2f6] px-4 py-4 text-left transition-colors hover:bg-[#fafafa] sm:px-5 max-sm:min-h-[60px] max-sm:rounded-2xl max-sm:border max-sm:border-[#e5e7eb] max-sm:bg-white max-sm:py-3.5"
           >
-            <IconoMejorado icon={ICONOS[h.id].icon} tono={tonoDe("herramienta", ICONOS[h.id].clave)} className="h-10 w-10 !shadow-none" glyphClassName="h-5 w-5" />
+            <IconoMejorado icon={ICONOS[h.id].icon} tono="hielo" className="h-10 w-10 !shadow-none" glyphClassName="h-5 w-5" />
             <div className="min-w-0 flex-1">
               <p className="text-[15px] font-semibold leading-tight text-[#162543]">{h.titulo[idioma]}</p>
               <p className="mt-1 text-xs text-[#6b7280] max-sm:hidden">{h.texto[idioma]}</p>

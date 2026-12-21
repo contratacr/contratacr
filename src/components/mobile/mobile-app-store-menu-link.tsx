@@ -7,7 +7,7 @@ import { rowIconTono } from "@/lib/visuals/row-icon";
 import type { TonoIcono } from "@/lib/iconos-tonos";
 
 /** A permanent store entry when Safari remembers dismissing its own banner. */
-/** `tono`: the menu that lists it decides it (alternating rows, lib/tonos-de-menu.ts). */
+/** `tono`: the menu that lists it decides it (hielo by default, lib/iconos-tonos.ts). */
 export function MobileAppStoreMenuLink({ onClick, className, tono = "hielo" }: { onClick: () => void; className: string; tono?: TonoIcono }) {
   const native = useNativeApp();
   const en = useLocale() === "en";

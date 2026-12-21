@@ -2138,7 +2138,7 @@ body.ccr-native-app:has(.ccr-native-search-panel) .ccr-native-bottom-nav {
 @media (hover: hover) and (pointer: fine) { .ccr-tarjeta-rol:hover .ccr-tarjeta-rol-mosaico > svg { transform: scale(1.06); } }
 /* Azul de marca pleno para quien ofrece; el mismo azul, más tenue, para quien busca. */
 /* Los dos tonos del icono mejorado (2026-12-16): se definen UNA vez aquí y los usan estas tarjetas y todas las cajas de
-   icono del app (`.ccr-caja-icono` = hielo; con `.ccr-tono-cielo` = cielo). Qué tono lleva cada cosa: src/lib/iconos-tonos.ts. */
+   icono del app (`.ccr-caja-icono` = hielo; con `.ccr-tono-cielo` = cielo). Hielo en todo; cielo solo en énfasis: src/lib/iconos-tonos.ts. */
 :root {
   --ccr-tono-cielo: linear-gradient(135deg, #c9ecfa 0%, #7fd0f2 48%, #d9f1fb 100%);
   --ccr-tono-hielo: linear-gradient(135deg, #eaf6fc 0%, #cbe8f6 48%, #f0f8fd 100%);

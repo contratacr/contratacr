@@ -5,7 +5,7 @@ import { claseTono, type TonoIcono } from "@/lib/iconos-tonos";
 /**
  * EL icono mejorado del app (dueño 2026-11-27 y 2026-12-16): un glifo a línea azul marino (#162543, trazo 1.8) sobre una
  * caja redondeada con degradado. Dos tonos, los de «¿Cómo quiere empezar?»: `cielo` (vivo, «Ofrezco servicios») y
- * `hielo` (pálido, «Busco servicios»). Qué tono lleva cada cosa lo decide src/lib/iconos-tonos.ts, nunca la pantalla.
+ * `hielo` (pálido, «Busco servicios»). Por defecto hielo; cielo solo en énfasis (src/lib/iconos-tonos.ts).
  * `activo` es la fila seleccionada (azul de marca pleno con glifo blanco). Sin hooks: sirve en servidor y en cliente.
  * IconBadge, IconCircle, rowIcon y BrandIconBadge son envoltorios de esta pieza.
  */
