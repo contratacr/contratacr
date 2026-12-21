@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { MapLibreModule } from "@/lib/maps/maplibre";
-import { createMap, loadMapLibre, puntosParaEncuadrar, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
+import { createMap, loadMapLibre, paddingBox, puntosParaEncuadrar, recortarACostaRica, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
@@ -258,7 +258,9 @@ function addClusteredMarkers(ctx: Ctx) {
             const bounds = new lib.LngLatBounds();
             for (const leaf of leaves) bounds.extend((leaf.geometry as GeoJSON.Point).coordinates as [number, number]);
             const { clientWidth: w, clientHeight: h } = map.getContainer();
-            map.fitBounds(bounds, { padding: { top: h * 0.2, bottom: h * (isPhone() ? 0.4 : 0.2), left: w * 0.12, right: w * 0.12 }, maxZoom: 17 });
+            // Phones: inside the visible band (below the search card, above the sheet), as the map's own padding.
+            if (isPhone()) map.fitBounds(bounds, { padding: sheetAwarePadding(map.getContainer(), 48), absolutePadding: true, maxZoom: 17 });
+            else map.fitBounds(bounds, { padding: { top: h * 0.2, bottom: h * 0.2, left: w * 0.12, right: w * 0.12 }, maxZoom: 17 });
           });
           marker = new lib.Marker({ element: btn, anchor: "center" }).setLngLat([lng, lat]);
         } else {
@@ -439,14 +441,21 @@ export function PlacesMap({
             setCardId(null);
             setCardAway(false);
           });
-          const bounds = new lib.LngLatBounds();
+          let bounds = new lib.LngLatBounds();
           const encuadre = puntosParaEncuadrar(points, (p) => p);
           for (const p of encuadre) bounds.extend([p.lng, p.lat]);
+          if (encuadre.length > 1) {
+            const r = recortarACostaRica({ w: bounds.getWest(), s: bounds.getSouth(), e: bounds.getEast(), n: bounds.getNorth() });
+            bounds = new lib.LngLatBounds([r.w, r.s], [r.e, r.n]);
+          }
           if (!clustered) for (const p of ctx.points.values()) addPoint(ctx, p);
           // The bare map is the results map under the mobile sheet: keep the points above it.
           // A map-area search opens on the area the person chose (the same view), not on its pins.
           if (area) map.fitBounds([[area.w, area.s], [area.e, area.n]], { padding: 0, duration: 0 });
-          else if (encuadre.length > 1) map.fitBounds(bounds, { padding: bare ? sheetAwarePadding(boxRef.current, 48) : 48, maxZoom: 15, duration: 0 });
+          // absolutePadding: the visible band becomes the map's own padding, so the sheet's re-framing (ccr:sheet-change)
+          // keeps this view instead of shifting it a second time (QA prod 2026-12-21, /restaurantes opened on the ocean).
+          else if (encuadre.length > 1) map.fitBounds(bounds, { padding: bare ? sheetAwarePadding(boxRef.current, 48) : 48, absolutePadding: true, maxZoom: 15, duration: 0 });
+          else if (bare && encuadre.length === 1) map.jumpTo({ padding: paddingBox(sheetAwarePadding(boxRef.current, 48)) });
           if (searchArea) {
             // Only a gesture by the person counts (same rule as the professionals map): camera moves made by the page — the
             // fit above, the sheet re-framing, «Ver en el mapa» — carry no originalEvent and never offer the button.
@@ -547,8 +556,7 @@ export function PlacesMap({
       const ctx = ctxRef.current;
       // The pin card lowered the sheet: the map stays on the selected place.
       if (!ctx || !bare || !boxRef.current || isMapCardOpen()) return;
-      const padding = sheetAwarePadding(boxRef.current, 48);
-      ctx.map.easeTo({ padding: typeof padding === "number" ? { top: padding, bottom: padding, left: padding, right: padding } : padding, zoom: zoomForSheet(ctx.map), duration: 300 });
+      ctx.map.easeTo({ padding: paddingBox(sheetAwarePadding(boxRef.current, 48)), zoom: zoomForSheet(ctx.map), duration: 300 });
     };
     window.addEventListener("ccr:sheet-change", onSheet);
     return () => window.removeEventListener("ccr:sheet-change", onSheet);

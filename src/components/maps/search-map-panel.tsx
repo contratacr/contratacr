@@ -18,7 +18,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin, RefreshCw } from "lucide-react";
 import type { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, FullscreenControl } from "maplibre-gl";
-import { createMap, enCostaRica, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
+import { createMap, enCostaRica, loadMapLibre, paddingBox, recortarACostaRica, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
 import { areaView } from "@/lib/maps/cr-area-centers";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
@@ -169,8 +169,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       const map = mapInstanceRef.current;
       // The pin card lowered the sheet: the map stays on the selected pin.
       if (!map || isMapCardOpen()) return;
-      const padding = sheetAwarePadding(map.getContainer(), 48);
-      map.easeTo({ padding: typeof padding === "number" ? { top: padding, bottom: padding, left: padding, right: padding } : padding, zoom: zoomForSheet(map), duration: 300 });
+      map.easeTo({ padding: paddingBox(sheetAwarePadding(map.getContainer(), 48)), zoom: zoomForSheet(map), duration: 300 });
     };
     window.addEventListener("ccr:sheet-change", onSheet);
     return () => window.removeEventListener("ccr:sheet-change", onSheet);
@@ -324,10 +323,12 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   function fitToMarkers(map: MapLibreMap, bounds: LngLatBounds | null, count: number) {
     if (camaraRepuestaRef.current) return;
     moveQuietly(map, () => {
-      if (!bounds || count === 0) { map.jumpTo({ center: GAM_CENTER, zoom: z(11) }); return; }
-      if (count === 1) { map.jumpTo({ center: bounds.getCenter(), zoom: z(13) }); return; }
-      // On the phone the results sheet covers the lower half: fit above it.
-      map.fitBounds(bounds, { padding: sheetAwarePadding(map.getContainer(), 64), maxZoom: z(13), duration: 0 });
+      // The map's own padding is the visible band (below the floating card, above the sheet): absolutePadding, so a
+      // second fit (resize, late results, back from a profile) lands on the same view instead of adding it again.
+      const padding = sheetAwarePadding(map.getContainer(), 64);
+      if (!bounds || count === 0) { map.jumpTo({ center: GAM_CENTER, zoom: z(11), padding: paddingBox(padding) }); return; }
+      if (count === 1) { map.jumpTo({ center: bounds.getCenter(), zoom: z(13), padding: paddingBox(padding) }); return; }
+      map.fitBounds(bounds, { padding, absolutePadding: true, maxZoom: z(13), duration: 0 });
     });
   }
 
@@ -337,7 +338,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     const zoom = z(target.zoom ?? 12);
     if (typeof target.lat === "number" && typeof target.lng === "number") {
       lastFocusKeyRef.current = target.key;
-      moveQuietly(map, () => map.jumpTo({ center: [target.lng!, target.lat!], zoom }));
+      moveQuietly(map, () => map.jumpTo({ center: [target.lng!, target.lat!], zoom, padding: paddingBox(sheetAwarePadding(map.getContainer(), 48)) }));
       setSearchAreaVisible(false);
       return true;
     }
@@ -347,8 +348,9 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     if (!view) return false;
     lastFocusKeyRef.current = target.key;
     moveQuietly(map, () => {
-      if (view.bbox && (target.zoom ?? 12) <= 10) map.fitBounds(view.bbox, { padding: sheetAwarePadding(map.getContainer(), 48), duration: 0 });
-      else map.jumpTo({ center: view.center, zoom });
+      const padding = sheetAwarePadding(map.getContainer(), 48);
+      if (view.bbox && (target.zoom ?? 12) <= 10) map.fitBounds(view.bbox, { padding, absolutePadding: true, duration: 0 });
+      else map.jumpTo({ center: view.center, zoom, padding: paddingBox(padding) });
     });
     setSearchAreaVisible(false);
     return true;
@@ -572,13 +574,16 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       });
     }
     markersRef.current = markers;
-    boundsRef.current = enMarco ? bounds : null;
+    // No pin in Costa Rica: the fallback frame is still clamped to the country box (when they overlap).
+    const recorte = !hayPinEnCostaRica && enMarco > 1 ? recortarACostaRica({ w: bounds.getWest(), s: bounds.getSouth(), e: bounds.getEast(), n: bounds.getNorth() }) : null;
+    boundsRef.current = !enMarco ? null : recorte ? new lib.LngLatBounds([recorte.w, recorte.s], [recorte.e, recorte.n]) : bounds;
     markerCountRef.current = enMarco;
     const firma = professionals.map((pro) => pro.id).join(",");
     if (camaraRepuestaRef.current !== firma) camaraRepuestaRef.current = null;
     const camara = camaraRepuestaRef.current ? null : camaraAlVolver();
     if (camara) {
-      moveQuietly(map, () => map.jumpTo({ center: [camara.lng, camara.lat], zoom: camara.z }));
+      // Saved with the visible-band padding (getCenter is the centre of that band): restored with it.
+      moveQuietly(map, () => map.jumpTo({ center: [camara.lng, camara.lat], zoom: camara.z, padding: paddingBox(sheetAwarePadding(map.getContainer(), 48)) }));
       camaraRepuestaRef.current = firma;
     } else if (!camaraRepuestaRef.current && !focusMapTarget(map, focusTarget)) fitToMarkers(map, boundsRef.current, enMarco);
     labelsRef.current.schedule();

@@ -428,6 +428,12 @@ function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, dr
 
   // The sheet tells the maps and the floating search card where its top edge is (owner 2026-11-26: like Yelp, the map
   // re-frames its pins in the part that stays visible, and the card's icon says «map» or «list»).
+  // The resting top is published AT ONCE (QA prod 2026-12-21): the maps frame their first view with it, and a map that
+  // started inside the 200 ms used a guess or the value another results page left behind (back from a profile).
+  useEffect(() => {
+    (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop = Math.round(window.innerHeight * (1 - heightFr));
+  }, [heightFr]);
+  useEffect(() => () => { delete (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop; }, []);
   useEffect(() => {
     const id = window.setTimeout(() => {
       const top = Math.round(window.innerHeight * (1 - heightFr));

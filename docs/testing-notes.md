@@ -2956,3 +2956,11 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Prueba: `tests/e2e/cookie-preferences.spec.ts` («closing the notice with the X keeps only essential cookies», web y app).
 - [ ] App (iPhone y Android) sin elección guardada: tocar la X → el aviso desaparece y no vuelve al pasar a Promociones ni al reabrir la app; en «Configurar cookies y privacidad» Estadísticas y Marketing salen desmarcadas.
 - [ ] Web: lo mismo con la X; «Continuar» sigue aceptando ambos fines.
+
+## 2026-12-21 · QA de producción: el mapa del teléfono abre sobre los pines (sin océano)
+- Causa: el primer encuadre ya dejaba los pines encima de la hoja, y 200 ms después la hoja aplicaba al mapa el mismo relleno otra vez (maplibre suma el relleno de `fitBounds` al del mapa): los pines quedaban bajo la tarjeta de búsqueda y abajo se veía océano (`/restaurantes` siempre; `?q=electricista` a veces y al volver de un perfil, cuando el relleno se contaba dos veces).
+- Ahora el relleno del mapa ES la franja visible (debajo de la tarjeta flotante medida, encima del borde de la hoja en reposo) y todos los encuadres lo usan con `absolutePadding` (`src/lib/maps/maplibre.ts` `sheetAwarePadding`, `search-map-panel.tsx`, `places-map.tsx`). La hoja publica su borde al instante (`search-results-layout.tsx`) y lo borra al salir, para que otra página no use un valor viejo. El encuadre de respaldo (sin pines en Costa Rica) se recorta a la caja del país.
+- Prueba: `tests/e2e/mapa-app-sin-franja.spec.ts` («phone map framing …», web, app y al volver de un perfil).
+- [ ] Teléfono (Safari, Chrome y la app): `/restaurantes`, `/bancos`, `?q=electricista`, `?q=pizza`: el mapa abre con los pines entre la tarjeta de arriba y la hoja; ninguno escondido bajo la tarjeta.
+- [ ] Abrir un perfil desde los resultados y volver: el mismo encuadre (o la vista que usted dejó si movió el mapa).
+- [ ] Subir y bajar la hoja: el mapa acompaña sin saltar; tocar un grupo de pines en `/restaurantes` los encuadra en la parte visible.

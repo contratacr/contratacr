@@ -238,24 +238,55 @@ export function puntosParaEncuadrar<T>(points: T[], pos: (p: T) => { lng: number
   return dentro.length ? dentro : points;
 }
 
+/** Fallback frame when no result is in Costa Rica: never wider than the country box. */
+export function recortarACostaRica(b: { w: number; s: number; e: number; n: number }) {
+  const w = Math.max(b.w, COSTA_RICA_BOX.w), e = Math.min(b.e, COSTA_RICA_BOX.e);
+  const s = Math.max(b.s, COSTA_RICA_BOX.s), n = Math.min(b.n, COSTA_RICA_BOX.n);
+  return w <= e && s <= n ? { w, s, e, n } : b;
+}
+
+/** Where the results sheet rests (px from the top of the screen), or null without one. The sheet publishes its resting
+ * top (search-results-layout); a value left by another page is ignored when no sheet is on screen. */
+export function sheetRestingTop(): number | null {
+  if (typeof document === "undefined") return null;
+  const sheet = document.querySelector<HTMLElement>(".ccr-search-bottom-sheet");
+  if (!sheet || !sheet.getClientRects().length) return null;
+  const top = (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop;
+  return typeof top === "number" && Number.isFinite(top) ? top : Math.round(window.innerHeight * 0.44);
+}
+
 /**
- * fitBounds padding for a map that sits UNDER the mobile results sheet
- * (SearchResultsLayout: the sheet rests at half the viewport, CARD_PEEK 0.5).
- * Without it the fitted points land behind the sheet and the visible part of
- * the map shows the empty north (Nicaragua) instead of Costa Rica. Desktop and
- * maps that are not under a sheet get the plain padding.
+ * Padding for a results map that sits UNDER the phone results sheet and the floating search card (QA prod 2026-12-21).
+ * It is the visible band of the map (below the card, above the sheet's resting top) plus `base` px of margin. Use it as
+ * the map's OWN padding: every fitBounds that takes it passes `absolutePadding: true` (fitBounds otherwise ADDS its
+ * padding to the map's current one) and the sheet handlers set it with easeTo. Before, a fit offset the pins for the
+ * sheet, then the sheet handler set the same padding again: the pins ended under the card with the ocean below
+ * (/restaurantes), and a later fit (back from a profile, late results) counted it twice. Desktop: plain `base`.
  */
 export function sheetAwarePadding(container: HTMLElement, base: number) {
   if (typeof window === "undefined" || !window.matchMedia("(max-width: 1023px)").matches) return base;
   const rect = container.getBoundingClientRect();
-  // The results sheet publishes where its top edge is (search-results-layout); 50% of the screen is the old default.
-  const sheetTop = (window as unknown as { __ccrSheetTop?: number }).__ccrSheetTop ?? window.innerHeight * 0.5;
-  // A floating search card over the map (phones, owner 2026-11-26) also covers the top of the map.
-  const top = document.querySelector("[data-quick-nav-floating]") ? Math.max(base, 90) : base;
-  const hidden = rect.bottom - sheetTop;
-  if (hidden <= 0 || rect.height <= 0) return top === base ? base : { top, left: base, right: base, bottom: base };
-  const bottom = Math.min(Math.round(hidden + base / 2), Math.round(rect.height * 0.8));
-  return { top, left: base, right: base, bottom: Math.max(base, bottom) };
+  if (rect.height <= 0) return base;
+  // The floating card covers the top of the map: its real bottom edge (a long title wraps to two lines).
+  const card = document.querySelector<HTMLElement>("[data-quick-nav-floating] [data-ccr-menu-row]") ?? document.querySelector<HTMLElement>("[data-quick-nav-floating]");
+  const cardRect = card?.getBoundingClientRect();
+  const cardBottom = cardRect && cardRect.height > 0 && cardRect.top < rect.top + rect.height * 0.4 ? Math.max(0, cardRect.bottom - rect.top) : 0;
+  const sheetTop = sheetRestingTop();
+  const hidden = sheetTop === null ? 0 : Math.max(0, rect.bottom - sheetTop);
+  let top = Math.round(cardBottom + base / 2);
+  let bottom = Math.round(hidden + base / 2);
+  // Never leave less than 100 px to fit into: maplibre does not move a map that cannot fit.
+  const room = 100;
+  if (rect.height - top - bottom < room) {
+    bottom = Math.max(base / 2, rect.height - top - room);
+    top = Math.max(base / 2, Math.min(top, rect.height - bottom - room));
+  }
+  return { top: Math.max(base / 2, top), bottom: Math.max(base / 2, bottom), left: base, right: base };
+}
+
+/** The same padding as an object, for easeTo/jumpTo. */
+export function paddingBox(padding: number | { top: number; bottom: number; left: number; right: number }) {
+  return typeof padding === "number" ? { top: padding, bottom: padding, left: padding, right: padding } : padding;
 }
 
 /** Plain-URL directions (no API, no key): Google Maps and Waze open their own app or site. */
