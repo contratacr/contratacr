@@ -44,7 +44,7 @@ import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/c
 import { anyVideoConsultCategory, getCategoryLabel, getAllCategories, normalizeText, ALL_CATEGORIES } from "@/lib/data/categories";
 import { refreshCustomCategories, useCustomCategories } from "@/lib/data/use-custom-categories";
 import { type Workplace } from "@/components/maps/workplaces-picker";
-import { AttentionModalities } from "@/components/dashboard/pro/attention-modalities";
+import { AttentionModalities, focusBaseField, needsBaseField } from "@/components/dashboard/pro/attention-modalities";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
 import { computeSearchAreas, primaryArea, hasBaseCanton } from "@/lib/location";
 import { useAvailabilityCheck } from "@/hooks/use-availability-check";
@@ -514,6 +514,8 @@ export default function RegisterProfessionalPage() {
   const [workplaces, setWorkplaces] = useState<Workplace[]>([]);
   const [videoCoverageCountry, setVideoCoverageCountry] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
+  // Falta la base con «Todo Costa Rica»: el error vive dentro de su campo, nunca suelto.
+  const [baseError, setBaseError] = useState<string | null>(null);
   // A local place with its pin placed but not yet saved with «Guardar lugar».
   const [localDraftPending, setLocalDraftPending] = useState(false);
   const [otpEmail, setOtpEmail] = useState<string | null>(null);
@@ -888,11 +890,15 @@ export default function RegisterProfessionalPage() {
     if (!hasBaseCanton(activeWorkplacesOf(workplaces))) {
       // El local ya tiene su punto pero falta tocar «Guardar lugar»: decirlo así.
       if (localDraftPending) { setLocationError(t("errWorkplaceGuardar")); return; }
-      // Con «todo el país» encendido, lo que falta es la base: se dice así.
-      setLocationError(t(hasCountryCoverageOf(workplaces) || (canOfferVideoConsult && videoCoverageCountry) ? "errWorkplacePais" : "errWorkplaceSiempre"));
+      // Con «Todo Costa Rica» encendido el campo «¿Desde dónde trabaja?» está a la
+      // vista: el error se dice ahí y se lleva el foco. Sin ese campo en pantalla
+      // (solo videoconsulta), vale el mensaje general.
+      if (needsBaseField(workplaces)) { setBaseError(t("errWorkplacePais")); focusBaseField(); return; }
+      setLocationError(t("errWorkplaceSiempre"));
       return;
     }
     setLocationError(null);
+    setBaseError(null);
     setStep2Data(data);
     setStep(2);
   }
@@ -1485,7 +1491,8 @@ export default function RegisterProfessionalPage() {
                   </label>
                   <AttentionModalities
                     value={workplaces}
-                    onChange={(n) => { setWorkplaces(n); setLocationError(null); }}
+                    onChange={(n) => { setWorkplaces(n); setLocationError(null); setBaseError(null); }}
+                    baseError={baseError}
                     english={locale === "en"}
                     canVideo={canOfferVideoConsult}
                     video={videoCoverageCountry}

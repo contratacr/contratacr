@@ -32,11 +32,11 @@ export const createMap=(_l,el)=>{el.setAttribute('data-mapa-listo','1');const m=
       resolveDir: process.cwd(),
       loader: "tsx",
       contents: `import React,{useState} from 'react';import{createRoot}from'react-dom/client';import{NextIntlClientProvider}from'next-intl';
-import{AttentionModalities}from'./src/components/dashboard/pro/attention-modalities';import{hasBaseCanton}from'./src/lib/location';
+import{AttentionModalities,needsBaseField,focusBaseField}from'./src/components/dashboard/pro/attention-modalities';import{hasBaseCanton}from'./src/lib/location';
 import es from './messages/es.json';import en from './messages/en.json';
-function App(){const english=document.documentElement.lang==='en';const[w,setW]=useState([]);const[pending,setPending]=useState(false);const[msg,setMsg]=useState('');
-return <NextIntlClientProvider locale={english?'en':'es'} messages={english ? en : es}><main className="mx-auto max-w-xl p-4"><AttentionModalities value={w} onChange={n=>{setW(n);setMsg('');}} english={english} canVideo={false} video={false} onVideoChange={()=>{}} onLocalDraftPendingChange={setPending}/>
-<button type="button" className="min-h-11" onClick={()=>setMsg(hasBaseCanton(w)?'CONTINUA':pending?'FALTA_GUARDAR':'FALTA_LUGAR')}>Continuar</button><output data-result>{msg}</output><output hidden data-saved>{JSON.stringify(w)}</output></main></NextIntlClientProvider>;}
+function App(){const english=document.documentElement.lang==='en';const[w,setW]=useState([]);const[pending,setPending]=useState(false);const[msg,setMsg]=useState('');const[be,setBe]=useState(null);
+return <NextIntlClientProvider locale={english?'en':'es'} messages={english ? en : es}><main className="mx-auto max-w-xl p-4"><AttentionModalities value={w} onChange={n=>{setW(n);setMsg('');setBe(null);}} baseError={be} english={english} canVideo={false} video={false} onVideoChange={()=>{}} onLocalDraftPendingChange={setPending}/>
+<button type="button" className="min-h-11" onClick={()=>{if(!hasBaseCanton(w)&&!pending&&needsBaseField(w)){setBe('Elija su provincia y cantón de base.');focusBaseField();setMsg('FALTA_BASE');return;}setMsg(hasBaseCanton(w)?'CONTINUA':pending?'FALTA_GUARDAR':'FALTA_LUGAR')}}>Continuar</button><output data-result>{msg}</output><output hidden data-saved>{JSON.stringify(w)}</output></main></NextIntlClientProvider>;}
 createRoot(document.getElementById('root')).render(<App/>);`,
     },
     bundle: true, write: false, format: "iife", platform: "browser", jsx: "automatic",
@@ -160,4 +160,35 @@ test("@contract los textos nuevos existen en español e inglés y el error de «
     expect(buscar(M) ?? "").toContain(R);
   }
   expect(JSON.stringify(ES.workplacesPicker)).not.toMatch(/Marcá|recibís/);
+});
+
+test("@contract zona: con Todo Costa Rica se pide la base en su campo, y el error solo sale al continuar", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await montar(page, "es", SAN_RAMON);
+  await page.getByRole("switch", { name: "Atiendo a domicilio" }).click();
+  await page.getByRole("button", { name: "Un cantón", exact: true }).click();
+  await page.getByRole("option", { name: "Todo Costa Rica", exact: true }).click();
+  await page.getByRole("button", { name: "Agregar zona", exact: true }).click();
+
+  // El campo aparece solo, con su ayuda, y todavía sin ningún error.
+  const base = page.locator('[data-field="base-location"]');
+  await expect(base.getByText("¿Desde dónde trabaja?")).toBeVisible();
+  await expect(base.getByText("Lo usamos para mostrarle a clientes cercanos. Igual aparece en todo el país.")).toBeVisible();
+  await expect(page.getByText("Elija su provincia y cantón de base.")).toHaveCount(0);
+
+  // Continuar vacío: el error está DENTRO del campo y el foco va ahí.
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await expect(page.locator("[data-result]")).toHaveText("FALTA_BASE");
+  await expect(base.getByText("Elija su provincia y cantón de base.")).toBeVisible();
+  await expect(base.getByRole("button").first()).toBeFocused();
+
+  await base.getByRole("button", { name: "Elija una provincia", exact: true }).click();
+  await page.getByRole("option", { name: /^Alajuela$/ }).first().click();
+  await base.getByRole("button", { name: "Elija un cantón", exact: true }).click();
+  await page.getByRole("option", { name: /^Atenas$/ }).first().click();
+  await page.getByRole("button", { name: "Continuar", exact: true }).click();
+  await expect(page.locator("[data-result]")).toHaveText("CONTINUA");
+  await expect(page.getByText("Elija su provincia y cantón de base.")).toHaveCount(0);
+  // La base no se repite como zona en la lista.
+  await expect(page.getByRole("button", { name: "Quitar Atenas, Alajuela" })).toHaveCount(0);
 });

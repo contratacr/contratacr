@@ -37,7 +37,7 @@ import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import type { Certification } from "@/components/professionals/professional-card";
 import { cn } from "@/lib/utils";
 import { NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitText } from "@/lib/text-limits";
-import { AttentionModalities } from "./attention-modalities";
+import { AttentionModalities, focusBaseField, needsBaseField } from "./attention-modalities";
 import { normalizeWorkplaceId } from "@/lib/workplaces";
 import { isFixedWorkplace } from "@/lib/public-workplaces";
 
@@ -389,6 +389,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
   const callPhoneIsValid = !allowPhoneCall || !callPhone.trim() || isPhoneComplete(callPhone);
   // Un local con su punto puesto pero sin «Guardar lugar»: se perdería al guardar.
   const [localDraftPending, setLocalDraftPending] = useState(false);
+  const [baseError, setBaseError] = useState<string | null>(null);
   const localDraftPendingText = t("localNotSaved");
   const hasWorkplace = workplaces.some(w => (w.homeService !== false && (w.level === "country" || !!w.provinciaId)) || (isFixedWorkplace(w) && w.receivesClients !== false)) || (canOfferVideoConsult && videoConsult);
   const socialIsValid =
@@ -587,6 +588,12 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
   async function handleSave(): Promise<boolean> {
     if (cvValidationError(cvProfile)) {
       setError(locale === "en" ? "Review the titles, dates and skills in Education." : "Revise los títulos, las fechas y las habilidades en Formación.");
+      return false;
+    }
+    // Con «Todo Costa Rica» hace falta la base (provincia y cantón): se dice dentro de su campo, solo al guardar.
+    if (activeDirtySection === "location" && needsBaseField(workplaces)) {
+      setBaseError(locale === "en" ? "Choose your base province and canton." : "Elija su provincia y cantón de base.");
+      focusBaseField();
       return false;
     }
     const validationError = sectionValidationError(activeDirtySection);
@@ -1030,7 +1037,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
       <Section footer={makeSectionFooter("location")} id="location" title={t("secLocation")} desc={t("secLocationDesc")} open={openSections.has("location")} mobileFocused={mobileSectionFocused} onToggle={toggleSection} onActivate={setActiveDirtySection}>
         {/* Work zones — provincia/cantón first (drives /buscar), optional exact pin. */}
         <div data-field="location">
-          <AttentionModalities value={workplaces} onChange={next => { setWorkplaces(next); touch("location"); }} english={locale === "en"} canVideo={canOfferVideoConsult} video={videoConsult && videoCoverageCountry} onVideoChange={next => { setVideoConsult(next); setVideoCoverageCountry(next); touch("location"); }} onLocalDraftPendingChange={setLocalDraftPending}/>
+          <AttentionModalities value={workplaces} onChange={next => { setWorkplaces(next); setBaseError(null); touch("location"); }} baseError={baseError} defaultBase={{ provinciaId: initial.provincia_id, cantonId: initial.canton_id }} english={locale === "en"} canVideo={canOfferVideoConsult} video={videoConsult && videoCoverageCountry} onVideoChange={next => { setVideoConsult(next); setVideoCoverageCountry(next); touch("location"); }} onLocalDraftPendingChange={setLocalDraftPending}/>
           {dirty && activeDirtySection === "location" && !hasWorkplace ? (
             <p className="mt-2 text-xs text-red-500">
               {locale === "en" ? "Add a location or enable video calls." : "Agregue una zona, un lugar o active las videollamadas."}

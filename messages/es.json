@@ -945,7 +945,7 @@
       "ratePlaceholder": "12 000",
       "errWorkplaceSiempre": "Elija al menos una provincia y un cantón de base.",
       "errWorkplaceGuardar": "Falta guardar su local: toque \"Guardar lugar\" antes de continuar.",
-      "errWorkplacePais": "Además de la cobertura nacional, elija su provincia y cantón de base.",
+      "errWorkplacePais": "Elija su provincia y cantón de base.",
       "errPhoneFijo": "Ese número parece de teléfono fijo. Escriba un celular con WhatsApp para que los clientes le puedan escribir.",
       "termsRequired": "Acepte los términos y la política de privacidad.",
       "verifyEmailHeader": "Verificar correo",

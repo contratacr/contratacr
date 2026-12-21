@@ -945,7 +945,7 @@
       "ratePlaceholder": "12 000",
       "errWorkplaceSiempre": "Choose at least one province and base canton.",
       "errWorkplaceGuardar": "Your location is not saved yet: tap \"Save location\" before continuing.",
-      "errWorkplacePais": "Besides nationwide coverage, choose your base province and canton.",
+      "errWorkplacePais": "Choose your base province and canton.",
       "errPhoneFijo": "That looks like a landline. Enter a mobile number with WhatsApp so clients can message you.",
       "termsRequired": "Please accept the terms and privacy policy.",
       "verifyEmailHeader": "Verify e-mail",

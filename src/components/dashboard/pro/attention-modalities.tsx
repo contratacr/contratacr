@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { WorkplacesPicker, type Workplace } from '@/components/maps/workplaces-picker';
 import { FilaInterruptor } from '@/components/ui/fila-interruptor';
@@ -8,10 +8,34 @@ import { SelectMenu } from '@/components/ui/select-menu';
 import { PROVINCES, getCantonsByProvince, getCantonById, getProvinceById } from '@/lib/data/cr-geography';
 import { isFixedWorkplace, coversArea, coverageKey } from '@/lib/public-workplaces';
 
-type Props = { value: Workplace[]; onChange: (value: Workplace[]) => void; english: boolean; video: boolean; onVideoChange: (value: boolean) => void; canVideo: boolean; onLocalDraftPendingChange?: (pending: boolean) => void };
+type Props = {
+  value: Workplace[]; onChange: (value: Workplace[]) => void; english: boolean; video: boolean; onVideoChange: (value: boolean) => void; canVideo: boolean; onLocalDraftPendingChange?: (pending: boolean) => void;
+  /** Provincia y cantón ya conocidos del perfil: precargan «¿Desde dónde trabaja?» cuando solo hay cobertura nacional. */
+  defaultBase?: { provinciaId?: string | null; cantonId?: string | null };
+  /** Error de la base: solo se muestra dentro de su campo, que es el que el padre pide completar. */
+  baseError?: string | null;
+  onBaseChange?: () => void;
+};
 const coverage = (place: Workplace) => coversArea(place);
+/** La base que escribe el campo «¿Desde dónde trabaja?»: un cantón, sin lista de zonas. */
+export const BASE_PLACE_ID = 'wp_base_canton';
+const activePlace = (place: Workplace) => place.level !== 'country' && (place.homeService !== false || (isFixedWorkplace(place) && place.receivesClients !== false));
+/** Con «Todo Costa Rica» encendido hace falta una base aparte; las zonas, el local o el perfil ya pueden darla. */
+export function needsBaseField(places: Workplace[]): boolean {
+  const country = places.some(place => place.level === 'country' && place.homeService !== false);
+  return country && !places.some(place => activePlace(place) && !!place.provinciaId && !!place.cantonId && place.id !== BASE_PLACE_ID);
+}
+/** Lleva la vista y el foco al campo de la base (para el error de «Continuar»/«Guardar»). */
+export function focusBaseField() {
+  setTimeout(() => {
+    const box = document.querySelector<HTMLElement>('[data-field="base-location"]');
+    if (!box) return;
+    box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    box.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
+  }, 50);
+}
 
-export function AttentionModalities({ value, onChange, english, video, onVideoChange, canVideo, onLocalDraftPendingChange }: Props) {
+export function AttentionModalities({ value, onChange, english, video, onVideoChange, canVideo, onLocalDraftPendingChange, defaultBase, baseError, onBaseChange }: Props) {
   const [local, setLocal] = useState(value.some(place => isFixedWorkplace(place) && place.receivesClients !== false));
   const [home, setHome] = useState(value.some(coverage));
   const [province, setProvince] = useState('');
@@ -21,7 +45,28 @@ export function AttentionModalities({ value, onChange, english, video, onVideoCh
   const [error, setError] = useState('');
   // Ids de la zona que se está editando: al guardar, esa zona se reemplaza por la nueva.
   const [editingZone, setEditingZone] = useState<string[] | null>(null);
-  const selected = value.filter(coverage);
+  const ownBase = value.find(place => place.id === BASE_PLACE_ID && activePlace(place));
+  const [baseProvince, setBaseProvince] = useState(ownBase?.provinciaId ?? '');
+  const showBase = home && needsBaseField(value);
+  // Mientras el campo está a la vista, la zona de la base no se repite en la lista.
+  const selected = value.filter(place => coverage(place) && !(showBase && place.id === BASE_PLACE_ID));
+  const baseCanton = ownBase?.cantonId ?? '';
+  const baseProv = ownBase?.provinciaId ?? baseProvince;
+  const prefilled = useRef(false);
+  function setBase(provinciaId: string, cantonId: string) {
+    const rest = value.filter(place => place.id !== BASE_PLACE_ID);
+    onBaseChange?.();
+    if (!provinciaId || !cantonId) { onChange(rest); return; }
+    onChange([...rest, { id: BASE_PLACE_ID, name: [getCantonById(cantonId)?.name, getProvinceById(provinciaId)?.name].filter(Boolean).join(', '), address: '', level: 'canton', provinciaId, cantonId, homeService: true, homeServicePaused: false, receivesClients: false }]);
+  }
+  // Lo que ya sabemos de la persona llena la base una vez; quien la cambia, la cambia.
+  useEffect(() => {
+    if (prefilled.current || !showBase || ownBase || !defaultBase?.provinciaId || !defaultBase.cantonId) return;
+    if (!getCantonsByProvince(defaultBase.provinciaId).some(item => item.id === defaultBase.cantonId)) return;
+    prefilled.current = true;
+    setBase(defaultBase.provinciaId, defaultBase.cantonId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showBase, ownBase, defaultBase?.provinciaId, defaultBase?.cantonId]);
   // UNA FILA POR ZONA, CON SU NOMBRE GEOGRÁFICO. Una sede vieja que también
   // cubría su cantón aparecía aquí con el nombre de la sede («Segunda sede ·
   // Cantón») y, si había dos sedes en el mismo cantón, repetida. La zona se
@@ -62,6 +107,11 @@ export function AttentionModalities({ value, onChange, english, video, onVideoCh
       <FilaInterruptor titulo={english ? 'I work at the client\'s home' : 'Atiendo a domicilio'} ayuda={english ? 'Choose the areas you travel to.' : 'Elija las zonas a las que va.'} columna checked={home} onChange={enabled => { setHome(enabled); onChange(value.map(place => enabled ? (place.homeServicePaused ? { ...place, homeService: true, homeServicePaused: false } : place) : (coverage(place) ? { ...place, homeService: false, homeServicePaused: true } : place))); }}/>
       {home && <div className="space-y-3">
         {zones.length > 0 && <div className="overflow-hidden rounded-xl border border-[#e5e7eb] bg-white">{zones.map((zone, index) => <div key={zone.key} className={`flex items-center justify-between gap-3 py-1 pl-4 pr-1 ${index ? 'border-t border-[#e5e7eb]' : ''}`}><div className="min-w-0 py-1.5"><p className="break-words text-sm font-semibold leading-5 text-[#162543]">{zone.name}</p><p className="text-xs text-[#64748b]">{zone.level === 'country' ? (english ? 'Entire country' : 'Todo el país') : zone.level === 'provincia' ? (english ? 'Entire province' : 'Toda la provincia') : (english ? 'Canton' : 'Cantón')}</p></div><div className="flex shrink-0 items-center"><button type="button" className="grid h-11 w-11 place-items-center rounded-full text-[#0089bb] hover:bg-[#f1f8fb]" aria-label={english ? `Edit ${zone.name}` : `Editar ${zone.name}`} onClick={() => { const first = selected.find(item => zone.ids.includes(item.id)); setAreaKind(zone.level === 'country' ? 'country' : zone.level === 'provincia' ? 'province' : 'canton'); setProvince(first?.provinciaId ?? ''); setCanton(first?.cantonId ?? ''); setError(''); setEditingZone(zone.ids); setAddingArea(true); }}><Pencil className="h-4 w-4"/></button><button type="button" className="grid h-11 w-11 place-items-center rounded-full text-[#a12828] hover:bg-red-50" aria-label={english ? `Remove ${zone.name}` : `Quitar ${zone.name}`} onClick={() => onChange(value.map(item => zone.ids.includes(item.id) ? { ...item, homeService: false, homeServicePaused: false } : item))}><Trash2 className="h-4 w-4"/></button></div></div>)}</div>}
+        {showBase && <div data-field="base-location" className="space-y-3 rounded-xl border border-[#e5e7eb] bg-white p-4">
+          <div><p className="text-sm font-bold text-[#162543]">{english ? 'Where do you work from?' : '¿Desde dónde trabaja?'}</p><p className="mt-0.5 text-xs leading-snug text-[#64748b]">{english ? 'We use it to show you to nearby clients. You still appear nationwide.' : 'Lo usamos para mostrarle a clientes cercanos. Igual aparece en todo el país.'}</p></div>
+          <SelectMenu label={english ? 'Province' : 'Provincia'} value={baseProv} onChange={next => { setBaseProvince(next); setBase('', ''); }} placeholder={english ? 'Choose a province' : 'Elija una provincia'} error={baseError && !baseProv ? baseError : undefined} options={PROVINCES.map(item => ({ value: item.id, label: item.name }))}/>
+          <SelectMenu label={english ? 'Canton' : 'Cantón'} value={baseCanton} onChange={next => setBase(baseProv, next)} disabled={!baseProv} placeholder={english ? 'Choose a canton' : 'Elija un cantón'} error={baseError && baseProv ? baseError : undefined} options={getCantonsByProvince(baseProv).map(item => ({ value: item.id, label: item.name }))}/>
+        </div>}
         {!addingArea && selected.length > 0 && <button type="button" onClick={() => setAddingArea(true)} className="inline-flex min-h-11 items-center gap-2 text-sm font-bold text-[#0089bb]"><Plus className="h-4 w-4"/>{english ? 'Add another area' : 'Agregar otra zona'}</button>}
         {(addingArea || selected.length === 0) && <div className="space-y-3 rounded-xl border border-[#dbe7ef] bg-[#f8fcff] p-4">
         <div className="flex items-center justify-between"><p className="text-sm font-bold text-[#162543]">{editingZone ? (english ? 'Edit service area' : 'Editar zona de atención') : (english ? 'New service area' : 'Nueva zona de atención')}</p>{selected.length > 0 && <button type="button" onClick={() => { setAddingArea(false); setError(''); setEditingZone(null); setProvince(''); setCanton(''); }} className="min-h-11 px-2 text-sm font-semibold text-[#64748b]">{english ? 'Cancel' : 'Cancelar'}</button>}</div>
