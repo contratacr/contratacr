@@ -21,8 +21,19 @@ async function nativa(page: Page, baseURL: string) {
   });
 }
 
-/** El gesto del borde de iOS en la app: el mismo despacho de toques que native-edge-back.spec.ts. */
+/**
+ * El gesto del borde de iOS en la app: el mismo despacho de toques que native-edge-back.spec.ts. Mientras la barra de
+ * arriba cambia su rótulo (un instante tras montar el perfil) el gesto no encuentra la flecha y no hace nada, como en
+ * el teléfono; entonces se repite, solo si la dirección no cambió (nunca dos pasos atrás).
+ */
 async function deslizarAtras(page: Page) {
+  const antes = page.url();
+  for (let intento = 0; intento < 4 && page.url() === antes; intento++) {
+    await unGesto(page);
+    await page.waitForURL((url) => url.href !== antes, { timeout: 700 }).catch(() => undefined);
+  }
+}
+async function unGesto(page: Page) {
   await page.locator('main').first().evaluate((target) => {
     const touch = (x: number, y: number) => ({ identifier: 1, target, clientX: x, clientY: y });
     const emit = (name: string, touches: unknown[], changedTouches: unknown[] = []) => {
@@ -111,9 +122,12 @@ test.describe('volver desde un perfil', () => {
     await expect(page).not.toHaveURL(new RegExp(`${perfilA}$`));
     await expect(page).toHaveURL(PERFIL);
     await sinTransicion(page);
+    // The bar names where back goes once the profile has mounted (its back handler is listening by then).
+    await expect(page.locator('header').getByText('Volver al perfil')).toBeVisible();
     await deslizarAtras(page);
     await expect(page).toHaveURL(new RegExp(`${perfilA}$`));
     await sinTransicion(page);
+    await expect(page.locator('header').getByText('Volver a resultados')).toBeVisible();
     await deslizarAtras(page);
     await expect(page).toHaveURL(new RegExp(`${RESULTADOS}$`));
     expect(await historial(page)).toBe(antes + 1);
