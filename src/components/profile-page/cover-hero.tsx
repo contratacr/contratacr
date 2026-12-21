@@ -18,7 +18,20 @@ const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABA
 /** Identity-card pieces repeated by the cover (name, rating, meta): kept for screen readers, hidden on every width (the
  *  computer cover, DesktopCover, shows them too). */
 export const CARD_HIDDEN_WITH_COVER='sr-only';
-export function CoverHero({src,srcSet,alt,name,badge,rating,meta,photos,en}:{
+/**
+ * The profile photo over the cover (owner 2026-12-21): a round, never stretched picture (fixed square box,
+ * object-cover) with a white ring, above the name. Decorative: the name next to it says who it is.
+ */
+export function CoverAvatar({src,initials,className}:{src?:string|null;initials:string;className?:string}){
+ return <span aria-hidden="true" data-cover-avatar className={`relative grid aspect-square shrink-0 place-items-center overflow-hidden rounded-full bg-white ring-[3px] ring-white ${className??''}`}>
+  {src?
+   // eslint-disable-next-line @next/next/no-img-element
+   <img src={src} alt="" loading="eager" decoding="async" className="absolute inset-0 h-full w-full object-cover"/>
+   :<span className="text-[22px] font-extrabold text-[#009FD9]">{initials}</span>}
+ </span>;
+}
+export function CoverHero({src,srcSet,alt,name,badge,rating,meta,photos,en,avatar}:{
+ /** The profile photo, overlapping the cover above the name (CoverAvatar). */avatar?:ReactNode;
  /** «Electricidad y 5 servicios más · Alajuela», on the photo under the rating (owner 2026-12-10). */
  meta?:ReactNode;
  src:string;srcSet?:string;alt:string;
@@ -39,6 +52,7 @@ export function CoverHero({src,srcSet,alt,name,badge,rating,meta,photos,en}:{
   </picture>
   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/45 via-black/10 to-black/80"/>
   <div className="absolute inset-x-0 bottom-0 space-y-2 px-4 pb-4 text-white sm:px-6">
+   {avatar&&<div className="pb-1">{avatar}</div>}
    <div aria-hidden="true" className="text-[26px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_8px_rgba(0,0,0,0.35)]"><InlineIdentityName name={name} badge={badge}/></div>
    {rating&&<p aria-hidden="true" className="flex flex-wrap items-center gap-x-1.5 text-[14px] font-semibold" data-cover-rating>
     <span aria-hidden="true" className="flex items-center gap-0.5">{[1,2,3,4,5].map(i=><Star key={i} className={`h-4 w-4 ${rating.average>=i-0.25?'fill-[#ff9b32] text-[#ff9b32]':rating.average>=i-0.75?'fill-[#ff9b32]/60 text-[#ff9b32]':'fill-white/30 text-white/60'}`}/>)}</span>
@@ -56,7 +70,8 @@ export function CoverHero({src,srcSet,alt,name,badge,rating,meta,photos,en}:{
  * stars or «Sin reseñas todavía», the meta line and «Ver N fotos»; the whole photo opens the photos large. lg and up only
  * (the phone keeps CoverHero untouched); below lg a 1×1 source stops the hidden image from downloading.
  */
-export function DesktopCover({src,srcSet,alt,name,badge,rating,meta,photos,en}:{
+export function DesktopCover({src,srcSet,alt,name,badge,rating,meta,photos,en,avatar}:{
+ avatar?:ReactNode;
  src:string;srcSet?:string;alt:string;name:string;
  /** Verified seal, glued to the last word of the name: the same mark and size as everywhere else, no ring (owner 2026-12-11). */badge?:ReactNode;
  rating:{average:number;label:string}|null;meta?:ReactNode;photos:string[];en:boolean;
@@ -68,6 +83,7 @@ export function DesktopCover({src,srcSet,alt,name,badge,rating,meta,photos,en}:{
   </picture>
   <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/5 to-black/80"/>
   <div className="absolute inset-x-0 bottom-0 space-y-2.5 px-8 pb-7 text-white">
+   {avatar&&<div className="pb-1">{avatar}</div>}
    <div aria-hidden="true" className="max-w-4xl text-[34px] font-extrabold leading-tight tracking-tight [overflow-wrap:anywhere] [text-shadow:0_1px_10px_rgba(0,0,0,0.35)] xl:text-[40px]">
     <InlineIdentityName name={name} badge={badge}/>
    </div>

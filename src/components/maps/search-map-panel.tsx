@@ -38,6 +38,28 @@ import { attachUserLocation } from "@/lib/maps/user-location";
 import type { PinIconKey } from "@/lib/maps/pin-glyphs";
 import { formatBusinessName, nombreVisible } from "@/lib/display-name";
 /** Map cards and pins: a business keeps its whole name (only case-normalized); a person shows first name + first surname. */
+// BACK TO THE SAME MAP (owner 2026-12-21, iPhone app): the camera the person left by panning or zooming is kept per
+// results address; coming back to that address by the history (back arrow, edge swipe) puts the map there again
+// instead of re-fitting it to the results. A new visit (a link, a new search) still fits the results.
+const CLAVE_CAMARA = "ccr:mapa-camara";
+type CamaraGuardada = { k: string; lng: number; lat: number; z: number };
+let ultimoPopstate = -Infinity;
+if (typeof window !== "undefined") window.addEventListener("popstate", () => { ultimoPopstate = performance.now(); });
+const claveDeCamara = () => window.location.pathname + window.location.search;
+function guardarCamara(map: MapLibreMap) {
+  try {
+    const c = map.getCenter();
+    sessionStorage.setItem(CLAVE_CAMARA, JSON.stringify({ k: claveDeCamara(), lng: c.lng, lat: c.lat, z: map.getZoom() } satisfies CamaraGuardada));
+  } catch { /* sin almacenamiento: el mapa vuelve encuadrado en los resultados */ }
+}
+function camaraAlVolver(): CamaraGuardada | null {
+  if (performance.now() - ultimoPopstate > 4000) return null;
+  try {
+    const d = JSON.parse(sessionStorage.getItem(CLAVE_CAMARA) || "null") as CamaraGuardada | null;
+    return d && d.k === claveDeCamara() && Number.isFinite(d.lng) && Number.isFinite(d.lat) && Number.isFinite(d.z) ? d : null;
+  } catch { return null; }
+}
+
 const mapCardName = (pro: { kind?: string; fullName: string; businessName?: string | null }) => (pro.kind === "business" ? formatBusinessName(pro.fullName) : nombreVisible(pro.fullName, pro.businessName)) || pro.fullName;
 
 export interface MapProfessional {
@@ -186,6 +208,8 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   const [unavailable, setUnavailable] = useState(false);
   // «Buscar en esta zona» appears only after a USER move; programmatic fits set this.
   const suppressMoveRef = useRef(false);
+  // The results (their ids) the map was put back for: while they are the ones shown, nothing re-fits the camera.
+  const camaraRepuestaRef = useRef<string | null>(null);
   const userMoveRef = useRef(false);
 
   function setSearchAreaVisible(visible: boolean) {
@@ -298,6 +322,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
   }
 
   function fitToMarkers(map: MapLibreMap, bounds: LngLatBounds | null, count: number) {
+    if (camaraRepuestaRef.current) return;
     moveQuietly(map, () => {
       if (!bounds || count === 0) { map.jumpTo({ center: GAM_CENTER, zoom: z(11) }); return; }
       if (count === 1) { map.jumpTo({ center: bounds.getCenter(), zoom: z(13) }); return; }
@@ -405,6 +430,7 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       const byUser = userMoveRef.current;
       userMoveRef.current = false;
       if (byUser && !suppressMoveRef.current) setSearchAreaVisible(true);
+      if (byUser) guardarCamara(map);
     });
     return map;
   }
@@ -545,7 +571,13 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     markersRef.current = markers;
     boundsRef.current = markers.length ? bounds : null;
     markerCountRef.current = markers.length;
-    if (!focusMapTarget(map, focusTarget)) fitToMarkers(map, boundsRef.current, markers.length);
+    const firma = professionals.map((pro) => pro.id).join(",");
+    if (camaraRepuestaRef.current !== firma) camaraRepuestaRef.current = null;
+    const camara = camaraRepuestaRef.current ? null : camaraAlVolver();
+    if (camara) {
+      moveQuietly(map, () => map.jumpTo({ center: [camara.lng, camara.lat], zoom: camara.z }));
+      camaraRepuestaRef.current = firma;
+    } else if (!camaraRepuestaRef.current && !focusMapTarget(map, focusTarget)) fitToMarkers(map, boundsRef.current, markers.length);
     labelsRef.current.schedule();
   }
 

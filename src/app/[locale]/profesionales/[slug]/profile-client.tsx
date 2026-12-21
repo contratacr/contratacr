@@ -35,7 +35,7 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { SIDE_ROW, SIDE_ROW_REVERSED, SIDE_TITLE, SideCard, SideCards, SideList, SideRowBody } from "@/components/profile-page/side-cards";
-import { CARD_HIDDEN_WITH_COVER, CoverHero, DesktopCover } from "@/components/profile-page/cover-hero";
+import { CARD_HIDDEN_WITH_COVER, CoverAvatar, CoverHero, DesktopCover } from "@/components/profile-page/cover-hero";
 import { VerifiedSeal } from "@/components/ui/verified-seal";
 import { SpyTabs } from "@/components/profile-page/spy-tabs";
 import { usePegadoAlRas } from "@/lib/ui/pegado-al-ras";
@@ -117,7 +117,8 @@ function safeProfileReturnHref(value: string | null): string {
     || path.startsWith("/dashboard/cliente")
     || path.startsWith("/dashboard/profesional")
     || path === "/mensajes"
-    || path === "/notificaciones";
+    || path === "/notificaciones"
+    || esFichaCorta(path);
   // The i18n <Link> re-adds the locale: hand back a bare path even when the
   // sender included one, so the return never becomes /es/es/... .
   return allowed ? sinPrefijoDeIdioma(href) : "/profesionales";
@@ -139,7 +140,14 @@ function profileReturnLabel(href: string, t: (key: string) => string) {
   }
   if (path.startsWith("/mensajes")) return t("backToMessages");
   if (path === "/") return t("backToHome");
+  if (esFichaCorta(path)) return t("backToProfile");
   return t("backToResults");
+}
+
+// The profile's own short address (contratacr.com/nombre-1a2b3c4d5e, the one the address bar shows after the
+// replace): another profile, so «Volver al perfil» to it, never the /profesionales index (owner 2026-12-21).
+function esFichaCorta(path: string): boolean {
+  return /^\/[a-z0-9]+(?:-[a-z0-9]+)*-[a-z0-9]{8,12}$/u.test(path);
 }
 
 // El regreso calculado se guarda por ficha: al limpiar la dirección (?from= se
@@ -458,6 +466,8 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   }, [previewMode, tituloBarra, hayFicha, appNativa, directorioEncendido]);
 
   const volverRef = useRef<(() => void) | null>(null);
+  const assistantReturnRef = useRef(false);
+  useEffect(() => { assistantReturnRef.current = assistantReturn; }, [assistantReturn]);
   const compartirRef = useRef<(() => void) | null>(null);
   useLayoutEffect(() => {
     // Sin ficha (perfil no encontrado) el «volver» de la ficha no existe:
@@ -465,6 +475,12 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
     const onBack = () => {
       // Vista previa: la flecha la atiende su SectionHeaderTitle (vuelve al panel).
       if (previewMode) return;
+      // THE SCREEN IT CAME FROM, BY THE HISTORY (owner 2026-12-21, iPhone app): with an in-app screen behind, the
+      // arrow and the edge swipe step back exactly like the browser's back — same filters, list height and map.
+      // The computed «Volver a…» address is only for a profile opened directly (no screen behind in this tab):
+      // comparing it with the last screen seen pushed a NEW results page whenever they differed (back from a second
+      // profile, or after going back once), and the next back then landed on an older page or the home page.
+      if (hayPantallaAnterior()) { if (assistantReturnRef.current) window.dispatchEvent(new Event("contratacr:open-ai")); volverHastaSalir(); return; }
       if (volverRef.current) return volverRef.current();
       if (hayPantallaAnterior()) volverHastaSalir();
       else window.location.assign("/");
@@ -759,6 +775,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   const fotosDeTrabajo = (professional.portfolioItems?.length ? professional.portfolioItems.flatMap((c) => c.photos?.length ? c.photos : c.url ? [c.url] : []) : professional.portfolioUrls ?? [])
     .filter((u): u is string => typeof u === "string" && u.trim().length > 0);
   const portada = yelpOn && hasCasos && fotosDeTrabajo.length > 0 ? fotosDeTrabajo[0]! : null;
+  // NO WORK PHOTOS (owner 2026-12-21): a clean band in the brand colour with the profile photo large in the centre,
+  // never a stretched picture; the name, rating and meta stay below it on white (AA contrast). Decided from the
+  // server data, so the first paint already has it.
+  const portadaDeMarca = yelpOn && !portada;
   const serviciosDelPerfil = ((professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : []) as string[])
     .filter((id, i, all) => !!id && all.indexOf(id) === i);
 
@@ -1111,10 +1131,14 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
             )}>
               <Link
                 href={profileReturnHref}
-                onClick={() => {
+                // Handled here (not by the app-wide «volver» click guard): back by the history whenever an in-app
+                // screen is behind, the address only for a profile opened directly (see onBack above).
+                data-volver-directo=""
+                onClick={(e) => {
                   // Cover the destination while the origin route is resolving;
                   // returning to the assistant must not expose the old panel.
                   if (assistantReturn) window.dispatchEvent(new Event("contratacr:open-ai"));
+                  if (hayPantallaAnterior()) { e.preventDefault(); volverHastaSalir(); }
                 }}
                 ref={(node) => { volverRef.current = node ? () => node.click() : null; }}
                 className="inline-flex min-h-10 min-w-0 items-center gap-1.5 text-sm font-semibold text-[#374151] transition-colors hover:text-[#009FD9] lg:rounded-lg lg:px-2 lg:font-extrabold lg:text-[#162543] lg:hover:bg-[#eaf6fc]"
@@ -1142,6 +1166,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1280))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
+                avatar={<CoverAvatar src={professional.avatarUrl ? r2Thumb(professional.avatarUrl, 200) : null} initials={getInitials(displayName.primaryMobile)} className="h-[68px] w-[68px]" />}
               />
               {/* Computers (owner 2026-12-11): the same cover, wide, above both columns. */}
               <DesktopCover
@@ -1153,8 +1178,35 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                 meta={[lineaDeOficios, zonaDeCabecera].filter(Boolean).join(" · ")}
                 photos={fotosDeTrabajo.map((u) => r2Large(u, 1600))}
                 rating={professional.reviewCount > 0 ? { average: professional.ratingAvg, label: t("reviewCountLabel", { count: professional.reviewCount }) } : null}
+                avatar={<CoverAvatar src={professional.avatarUrl ? r2Thumb(professional.avatarUrl, 240) : null} initials={getInitials(displayName.primaryMobile)} className="h-[88px] w-[88px]" />}
               />
             </>
+          )}
+          {portadaDeMarca && (
+            <div data-profile-brand-cover className="relative -mx-4 -mt-4 mb-3 grid h-[216px] place-items-center bg-[#009FD9] sm:-mx-6 lg:mx-0 lg:mt-0 lg:mb-6 lg:h-[260px] lg:rounded-2xl">
+              <ImagePreviewDialog
+                src={professional.avatarUrl}
+                alt={professional.fullName}
+                openLabel={t("openProfilePhoto")}
+                closeLabel={t("close")}
+              >
+                <span data-profile-brand-avatar className="relative grid h-[136px] w-[136px] shrink-0 place-items-center overflow-hidden rounded-full bg-white shadow-lg ring-4 ring-white lg:h-[168px] lg:w-[168px]">
+                  {professional.avatarUrl ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={r2Thumb(professional.avatarUrl, 480)}
+                      alt={displayName.primaryMobile}
+                      loading="eager"
+                      fetchPriority="high"
+                      decoding="async"
+                      className="absolute inset-0 h-full w-full bg-white object-cover"
+                    />
+                  ) : (
+                    <span aria-hidden className="text-[40px] font-extrabold text-[#009FD9]">{getInitials(displayName.primaryMobile)}</span>
+                  )}
+                </span>
+              </ImagePreviewDialog>
+            </div>
           )}
           {/* Sin items-start: la columna derecha tiene que estirarse a lo alto de la
               fila para que su tarjeta pueda quedarse pegada al bajar. */}
@@ -1231,7 +1283,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
                     alt={professional.fullName}
                     openLabel={t("openProfilePhoto")}
                     closeLabel={t("close")}
-                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", portada && "!hidden")}
+                    className={cn("sm:col-start-1 sm:row-start-1 sm:row-span-2 sm:self-center lg:row-span-1", (portada || portadaDeMarca) && "!hidden")}
                   >
                     {/* LA FOTO LA PINTA EL SERVIDOR, Y LAS INICIALES SON LAS DEL
                         NOMBRE QUE SE LEE ARRIBA.
@@ -1373,7 +1425,7 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
               <div className={directoryOn || unaPagina ? "" : "rounded-2xl border border-[#e5e7eb] bg-white shadow-sm"}>
 
                 {unaPagina ? (
-                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label, corta: x.id === "sobre" ? "Info" : x.id === "certificaciones" ? "CV" : undefined }))} label={t("profileSections")} nombre={displayName.primaryFull} nombreDe='[data-testid="professional-profile-name"]' />
+                  <SpyTabs tabs={TABS.map((x) => ({ id: `perfil-${x.id}`, label: x.label }))} label={t("profileSections")} nombre={displayName.primaryFull} nombreDe='[data-testid="professional-profile-name"]' />
                 ) : (<>
                 {/* Tab bar — sticks under the header on the phone so any section is one tap away. */}
                 <div ref={barraPestanasRef} data-profile-tabs="" className={directoryOn

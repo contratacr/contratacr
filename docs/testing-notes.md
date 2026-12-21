@@ -2872,3 +2872,18 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Pruebas: `tests/e2e/nombre-visible-unit.spec.ts`, `tests/e2e/display-name-case.spec.ts`.
 - «Los mejor calificados» (decisión del dueño, 2026-12-21): exactamente el top 10, numerado 1–10 y sin vuelta; después del n.º 10, una tarjeta «Ver todos los mejor calificados» que abre `/buscar?sortBy=rating`.
 - [ ] En computadora la flecha izquierda está desactivada al inicio y la derecha al llegar a la última tarjeta.
+
+
+## 2026-12-21 · Perfil: volver a la pantalla de origen, pestañas completas y portada
+
+- Volver desde un perfil (app de iPhone y teléfono): si hay una pantalla de la app detrás, la flecha y el gesto del borde vuelven por el historial a esa misma pantalla, como la flecha del navegador. Antes, cuando el «Volver a…» calculado no coincidía con la última pantalla vista (un segundo perfil abierto desde «similares», o después de haber vuelto una vez), se abría una lista nueva (/profesionales o los resultados desde arriba) y el siguiente «volver» caía en una página vieja o en el inicio. La dirección calculada solo se usa con un perfil abierto directamente (enlace compartido, notificación).
+- [ ] App: /profesionales/electricidad (mapa con la hoja), bajar la lista, tocar una tarjeta y deslizar desde el borde: vuelve a los resultados con los mismos filtros y a la misma altura de la lista.
+- [ ] App: resultados → perfil A → un profesional similar B → deslizar: vuelve a A (la flecha dice «Volver al perfil»); deslizar otra vez: vuelve a los resultados, no a /profesionales ni al inicio.
+- [ ] App: /buscar?q=electricista → perfil → flecha de arriba: vuelve a esos resultados. El historial no crece al volver.
+- [ ] Mapa: mover o acercar el mapa, abrir un perfil y volver: el mapa queda donde estaba (no se vuelve a encuadrar). Una búsqueda nueva o un filtro sí encuadran los resultados.
+- [ ] Un perfil abierto desde fuera (enlace compartido): la flecha lleva a «Volver a resultados» como antes.
+- Pestañas del perfil del profesional: «Información» y «Currículum» siempre completas, igual que en los negocios (ya no «Info» ni «CV»). La barra se acomoda en dos renglones si no caben y en pantallas de menos de 400 px el relleno es un poco menor.
+- [ ] 360 px y 390 px: ninguna pestaña cortada, sin desplazamiento horizontal, el subrayado de la activa bajo la palabra.
+- Portada del perfil del profesional (test, directorio encendido): con fotos de trabajos, la primera foto es la portada y la foto de perfil va encima, redonda con borde blanco, sobre el nombre. Sin fotos de trabajos, una franja limpia en el azul de la marca con la foto de perfil grande al centro (cuadrada y recortada, nunca estirada; iniciales si no tiene foto); el nombre, la calificación y la línea de oficios quedan debajo sobre blanco, y la foto pequeña de la tarjeta ya no se repite.
+- [ ] Con fotos (p. ej. Electricidad Quesada) y sin fotos (p. ej. DCM Cascante) en 390 px y en computadora: se ve como arriba, sin parpadeo al abrir.
+- Pruebas: `tests/e2e/perfil-volver-a-resultados.spec.ts` (webkit-mobile con la cookie nativa y chromium-desktop).
