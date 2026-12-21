@@ -2969,3 +2969,10 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - En el teléfono, el marco de carga de `/profesionales?q=…` (`src/app/[locale]/buscar/loading.tsx`) tenía la hoja sin alto: crecía hasta sus cinco tarjetas, su borde quedaba sobre la pantalla y bajo la cabecera solo se veía blanco 0,5–1,3 s. Ahora la hoja reposa donde la real (borde al 44 % de la pantalla) con las tarjetas esqueleto adentro y el mapa gris arriba, como en la búsqueda de negocios.
 - Prueba: `tests/e2e/busqueda-servicio-cargando.spec.ts` (sin JavaScript el marco de carga se queda en pantalla y se mide).
 - [ ] Teléfono (Safari y la app): buscar «electricista», «plomero», «abogado»: mientras carga se ven el mapa gris y la hoja a media pantalla con las filas esqueleto, una sola vez; luego las tarjetas en el mismo lugar, sin pantalla blanca.
+
+## 2026-12-21 · QA de producción: /empleos reintenta una vez y un solo esqueleto
+- `src/app/[locale]/empleos/(lista)/page.tsx`: si la lista falla por algo pasajero (tiempo agotado, base no disponible un momento: 503/504/52x, PGRST002, 57014, petición abortada o sin red) el servidor la pide otra vez tras 300 ms antes de mostrar «No pudimos cargar esta información». Un error del pedido (columna o consulta mala) sigue fallando al instante (`src/lib/supabase/reintento-transitorio.ts`).
+- Marco de carga del teléfono (`src/components/marketplace/marketplace-loading.tsx`, también Promociones y Solicitudes): buscador, botón de filtros, botón de publicar y filas aparecen juntos, como un solo esqueleto (antes cada control tenía su propio retardo).
+- No se pudo reproducir el esqueleto que alternaba en la app (5 cargas: WebKit con la cookie de la app y Chromium con CPU y red lentas, un solo esqueleto cada vez).
+- Prueba: `tests/e2e/reintento-transitorio-unit.spec.ts`.
+- [ ] App: abrir Empleos desde el menú varias veces: un solo esqueleto (buscador + filas) y luego la lista; nunca «No pudimos cargar» si la conexión está bien.
