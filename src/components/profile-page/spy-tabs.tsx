@@ -102,12 +102,15 @@ export function SpyTabs({tabs,label,className,nombre,nombreDe}:{tabs:SpyTab[];la
  // Look (owner 2026-12-10, «mejorar la estética»): quieter labels, the active one navy with a short rounded underline
  // under the word only, more air between tabs; the rail fades at the right edge when more tabs are hidden.
  return <nav ref={nav} aria-label={label} data-spy-tabs className={cn('sticky top-16 z-20 -mx-4 border-b border-[#e5e9ee] bg-white sm:-mx-6 lg:mx-0 [.ccr-native-app_&]:top-[calc(var(--ccr-native-header-height,64px)_-_1px)]',className)}>
-  {/* Solid white (movimiento 2026-12-16: no backdrop-filter on phones); the tabs wrap, never scroll sideways. */}
-  <div ref={rail} className="flex flex-wrap gap-x-0.5 px-2 min-[400px]:gap-x-1 min-[400px]:px-3 sm:px-4 lg:px-0">
+  {/* Solid white (movimiento 2026-12-16: no backdrop-filter on phones); the tabs wrap, never scroll sideways.
+      QA prod 2026-12-21: on 390–412 px phones the five tabs (Información · Servicios · Fotos · Currículum · Reseñas) left
+      «Reseñas» alone on a second row. Phones use 14 px labels and tighter padding so they fit one row there; only
+      narrower screens (360 px) still wrap, never cut. */}
+  <div ref={rail} className="flex flex-wrap px-1 min-[400px]:px-2 sm:gap-x-1 sm:px-4 lg:px-0">
    {tabs.map(tab=><button key={tab.id} type="button" data-spy-tab={tab.id} aria-current={active===tab.id?'true':undefined} onClick={()=>go(tab.id)}
-    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-2.5 text-[14.5px] min-[400px]:px-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
+    className={cn('ccr-pestana relative h-12 shrink-0 whitespace-nowrap px-1.5 text-[14px] min-[400px]:px-[7px] sm:px-3 sm:text-[14.5px] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]',
      active===tab.id?'font-extrabold text-[#162543]':'font-semibold text-[#68778d] hover:text-[#162543]',tab.phoneOnly&&'lg:hidden')}>
-    {tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-2.5 bottom-0 min-[400px]:inset-x-3 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
+    {tab.label}<span aria-hidden="true" data-spy-tab-line="" className={cn('absolute inset-x-1.5 bottom-0 min-[400px]:inset-x-[7px] sm:inset-x-3 h-[2.5px] rounded-full bg-[#162543] transition-opacity',active===tab.id?'opacity-100':'opacity-0')}/>
    </button>)}
   </div>
   {nombre&&<p aria-hidden="true" data-spy-nombre="" className="ccr-spy-nombre pointer-events-none absolute max-sm:hidden inset-x-0 top-full border-b border-[#e5e9ee] bg-white px-4 py-2 text-[15px] font-extrabold leading-snug text-[#162543] [overflow-wrap:anywhere] sm:px-6 lg:px-3">{nombre}</p>}

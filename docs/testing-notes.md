@@ -2987,3 +2987,8 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - `src/middleware.ts`: se quitó la cabecera `Content-Security-Policy-Report-Only`. No tenía `report-uri`/`report-to` ni hay en el repo un punto que reciba esos informes (`/api/client-error` espera otro formato), así que no recogía nada y Safari lo marcaba como error en cada página. La `Content-Security-Policy` que sí se aplica (`frame-ancestors 'self'`) y las demás cabeceras no cambian. `docs/maps-maplibre.md` actualizado.
 - Prueba: `tests/e2e/calidad-general.spec.ts` («las cabeceras de protección van en cada respuesta»).
 - [ ] Safari (computadora o iPhone con el inspector): abrir la portada y una búsqueda: la consola ya no muestra «The Content Security Policy … was delivered in report-only mode…».
+
+## 2026-12-21 · QA de producción: pestañas del perfil en una fila en 390–412 px
+- `src/components/profile-page/spy-tabs.tsx`: en el teléfono las pestañas usan 14 px y menos relleno, así «Información · Servicios · Fotos · Currículum · Reseñas» caben en una fila en 390 y 412 px (antes «Reseñas» quedaba sola abajo y la barra fija medía ~96 px). En 360 px siguen partiéndose en dos filas, nunca cortadas; computadora sin cambios.
+- Prueba: `tests/e2e/perfil-volver-a-resultados.spec.ts` («390/412 px: las pestañas del perfil caben en una fila»).
+- [ ] iPhone 13/14 y Pixel 7: un perfil con las cinco pestañas: una sola fila, ninguna cortada; al tocar cada una baja a su sección y el subrayado queda bajo la palabra.

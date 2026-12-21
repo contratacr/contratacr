@@ -186,6 +186,23 @@ test.describe('perfil: pestañas y portada', () => {
     test.skip(true, 'Ningún perfil con la barra de secciones.');
   });
 
+  // QA prod 2026-12-21: on 390 and 412 px «Reseñas» wrapped alone to a second row. The tabs fit one row there.
+  for (const width of [390, 412]) test(`${width} px: las pestañas del perfil caben en una fila, ninguna cortada`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    for (const href of await perfiles(page)) {
+      await page.goto(href);
+      const barra = page.locator('[data-spy-tabs]');
+      if (!(await barra.count())) continue;
+      await waitForInteractivePage(page);
+      const pestanas = barra.locator('[data-spy-tab]:visible');
+      const filas = await pestanas.evaluateAll((bs) => new Set(bs.map((b) => Math.round(b.getBoundingClientRect().top))).size);
+      expect(filas, `${href}: ${(await pestanas.allInnerTexts()).join(' · ')}`).toBe(1);
+      const cortadas = await pestanas.evaluateAll((bs) => bs.filter((b) => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > window.innerWidth + 0.5).map((b) => b.textContent));
+      expect(cortadas).toEqual([]);
+      if ((await pestanas.count()) >= 5) return;
+    }
+  });
+
   test('portada: con fotos, la foto del trabajo con el avatar encima; sin fotos, color de marca con la foto grande al centro', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     let conFotos = false, sinFotos = false;
