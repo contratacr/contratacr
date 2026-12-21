@@ -5,17 +5,7 @@
 // fallar hasta que alguien la revise.
 import { spawnSync } from "node:child_process";
 
-const excepciones = [
-  {
-    id: "GHSA-fc5q-39xc-vjpf",
-    paquete: "picomatch",
-    vence: "2026-12-15",
-    motivo:
-      "ReDoS con extglobs. Desde el 17-nov-2026 el aviso marca todas las versiones y no hay arreglo. " +
-      "Solo llega por next-intl -> @parcel/watcher, el vigilante de archivos del extractor de mensajes " +
-      "en desarrollo; los patrones los fija el proyecto, ninguna entrada de usuarios llega ahí.",
-  },
-];
+const excepciones = [];
 
 const hoy = new Date().toISOString().slice(0, 10);
 const vigentes = new Map(excepciones.filter((e) => e.vence >= hoy).map((e) => [e.id, e]));
