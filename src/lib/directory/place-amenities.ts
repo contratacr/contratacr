@@ -1,5 +1,5 @@
 /**
- * «Comodidades y más» of a place page (2026-11-19, Yelp model). Only facts stored in the place's typed attributes
+ * «Servicios y facilidades» of a place page (2026-11-19, Yelp model). Only facts stored in the place's typed attributes
  * (schemas.ts verticalAttributeSchemas) become rows; nothing is inferred or invented. Each entry: stable key, icon
  * name (lucide) and the label in the page language.
  */

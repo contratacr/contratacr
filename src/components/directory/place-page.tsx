@@ -289,10 +289,10 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
  // Only to a signed-in person (owner 2026-12-10, Google Maps model): answering needs a session (anti-spam), so a visitor
  // who cannot answer is not shown the question at all.
  const attrAsk=published&&viewer&&viewer.signedIn&&!viewer.isManager&&attrQueue.length>0?<PlaceAttributeQuestion slug={place.slug} locale={locale} keys={attrQueue} signedIn={viewer.signedIn} loginHref={viewer.loginHref} where="info"/>:null;
- // «Comodidades» (with the «¿Sabe si este lugar…?» question, which feeds it) is a block of «Información», after the
+ // «Servicios y facilidades» (with the «¿Sabe si este lugar…?» question, which feeds it) is a block of «Información», after the
  // hours (owner 2026-12-10); the menu / price list, promotions and photos have their own sections.
  const amenitiesSection=highlights.length||attrAsk?<section id="comodidades" aria-labelledby="place-amenities-h" data-place-highlights data-place-amenities={amenities.length} className="scroll-mt-32 space-y-5">
-  <h2 id="place-amenities-h" className={H2}>{t('Comodidades','Amenities')}</h2>
+  <h2 id="place-amenities-h" className={H2}>{t('Servicios y facilidades','Services and amenities')}</h2>
   {highlights.length>0&&<HighlightsGrid id="place-amenities" items={highlights}/>}
   {attrAsk}
  </section>:null;

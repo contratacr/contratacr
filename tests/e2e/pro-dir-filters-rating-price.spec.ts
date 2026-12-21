@@ -91,7 +91,7 @@ test('filters ES: rating, price level and promotions keep the state in the URL a
  await expect(await group(page,'sort')).toBeVisible();
  await expect(await group(page,'rating')).toHaveCount(0);
  await expect((await filtersPanel(page)).locator('[data-chip="offers"]')).toHaveCount(0);
- // Promociones on (from a link): shown as a chosen option of «Comodidades», to remove it.
+ // Promociones on (from a link): shown as a chosen option of «Servicios y facilidades», to remove it.
  await open(page,`/restaurantes?q=${tag}&offers=1`);
  const offers=await option(page,'options','offers');
  await expect(offers).toHaveText('Promociones');await expect(offers).toHaveAttribute('aria-pressed','true');

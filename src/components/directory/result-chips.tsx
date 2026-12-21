@@ -241,7 +241,7 @@ export function ResultChips({section,total,bar=false,sidebar=false}:{section?:st
    <SheetGroup id="price" title={t('Nivel de precio','Price level')}>
     <div className={priceRow}>{[1,2,3,4].map(n=><button key={n} type="button" data-price-level={n} aria-pressed={niveles.includes(String(n))} onClick={()=>toggleLevel(n)} className={priceCell(niveles.includes(String(n)))}><PriceCellContent level={n}/></button>)}</div>
    </SheetGroup>
-   {food&&<SheetGroup id="options" title={t('Comodidades','Amenities')}>
+   {food&&<SheetGroup id="options" title={t('Servicios y facilidades','Services and amenities')}>
     <button type="button" data-chip="takeout" aria-pressed={llevar} onClick={()=>toggle('llevar',llevar)} className={sheetOption(llevar)}><OptionContent multi checked={llevar}>{t('Para llevar','Takeout')}</OptionContent></button>
    </SheetGroup>}
 </>;

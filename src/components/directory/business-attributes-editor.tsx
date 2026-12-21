@@ -41,10 +41,10 @@ export function BusinessAttributesEditor({locale,expectedActor,placeId}:{locale:
  const opt=(k:string,v:boolean|null,label:string)=><label className={`inline-flex min-h-11 items-center gap-2 rounded-full border px-3 text-sm ${values[k]===v?'border-[#162543] bg-[#162543] text-white':'border-slate-300 bg-white text-[#162543]'}`}>
   <input type="radio" className="sr-only" name={`attr-${k}`} checked={values[k]===v} onChange={()=>setValues(s=>({...s,[k]:v}))} data-business-attr-option={`${k}:${v===null?'none':v?'yes':'no'}`}/>{label}</label>;
  return <form onSubmit={save} data-business-attributes-form data-ready={data?'':undefined} className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5">
-  <h2 className="text-lg font-bold">{t('Comodidades y servicios','Amenities and services')}</h2>
-  <p className="text-sm text-slate-700">{t('Lo que indique aquí se muestra en "Comodidades y más" de su ficha y tiene prioridad sobre las respuestas de los clientes. "Sin indicar" deja que respondan los clientes.','What you state here shows under "Amenities and more" on your page and takes priority over customer answers. "Not stated" lets customers answer.')}</p>
+  <h2 className="text-lg font-bold">{t('Servicios y facilidades','Services and amenities')}</h2>
+  <p className="text-sm text-slate-700">{t('Lo que indique aquí se muestra en "Servicios y facilidades" de su ficha y tiene prioridad sobre las respuestas de los clientes. "Sin indicar" deja que respondan los clientes.','What you state here shows under "Services and amenities" on your page and takes priority over customer answers. "Not stated" lets customers answer.')}</p>
   {!data?<p className="text-sm text-[#52627a]">{t('Cargando...','Loading...')}</p>
-  :<fieldset className="space-y-3"><legend className="sr-only">{t('Comodidades','Amenities')}</legend>{data.keys.map(k=><div key={k} data-business-attr={k} className="space-y-1.5">
+  :<fieldset className="space-y-3"><legend className="sr-only">{t('Servicios y facilidades','Services and amenities')}</legend>{data.keys.map(k=><div key={k} data-business-attr={k} className="space-y-1.5">
    <p className="text-[15px] font-semibold">{attrValueText(k,true,en)}</p>
    <div className="flex flex-wrap gap-2">{opt(k,true,t('Sí','Yes'))}{opt(k,false,t('No','No'))}{opt(k,null,t('Sin indicar','Not stated'))}</div></div>)}</fieldset>}
   {msg&&<p role={msg.ok?'status':'alert'} data-business-attributes-msg={msg.ok?'ok':'error'} className={`text-sm font-semibold ${msg.ok?'text-emerald-700':'text-red-700'}`}>{msg.text}</p>}

@@ -17,7 +17,7 @@ const hhmm=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
 //  GET ?placeId=<uuid>&parte=descripcion → {about, revision}
 //  POST {actionId, placeId, revision, action:'about', about}   ('' removes it; 1-1500 characters, no links)
 const aboutSchema=z.object({action:z.literal('about'),actionId:uuid,placeId:uuid,revision:z.number().int().min(0),about:z.string().max(1500)}).strict();
-// 2026-11-28 (Yelp parity Y35, migration 582): yes/no facts of the section («Comodidades y más»), the place's own value.
+// 2026-11-28 (Yelp parity Y35, migration 582): yes/no facts of the section («Servicios y facilidades»), the place's own value.
 //  GET ?placeId=<uuid>&parte=atributos → {revision, vertical, keys, values:{key:bool|null}}
 //  POST {actionId, placeId, revision, action:'attributes', attributes:{key:true|false|null}}
 const attributesSchema=z.object({action:z.literal('attributes'),actionId:uuid,placeId:uuid,revision:z.number().int().min(1),

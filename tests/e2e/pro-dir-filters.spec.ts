@@ -120,7 +120,7 @@ test('chips filter the list, keep the state in the URL across reload and Back, a
  await seedPlace(db,{slug:`e2e-flt-other-${tag}`,vertical:'restaurant',name:`Restaurante Chip Otro ${tag}`,attributes:{cuisines:['china']}});
  const item=(s:string)=>page.locator(`[data-search-item="p:e2e-flt-${s}-${tag}"]`).filter({visible:true});
  // 2026-12-11: a chosen option of a one-choice group (Ordenar, Tipo de comida…) carries aria-current="true"; an on/off
- // option (Horario, Comodidades) aria-pressed="true". «Sodas y comida típica» is the first «Tipo de comida» (2026-12-10).
+ // option (Horario, Servicios y facilidades) aria-pressed="true". «Sodas y comida típica» is the first «Tipo de comida» (2026-12-10).
  const chosen=async(group:string,key:string,attr:'aria-current'|'aria-pressed'='aria-current')=>expect(await option(page,group,key)).toHaveAttribute(attr,'true');
 
  await open(page,`/restaurantes?q=${tag}`);

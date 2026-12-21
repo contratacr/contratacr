@@ -211,7 +211,7 @@ test('«¿Sabe si este lugar…?»: one question at a time, never a known key; 3
   await expect(card).toHaveAttribute('data-place-attr-question','takeaway');
   // Third matching answer → confirmed: «Servicio a domicilio» with «Según clientes»; never asked again.
   await gotoOK(p,`/negocios/${slug}`);await openPlaceTab(p,'info');
-  // 2026-12-11: «Comodidades» inside «Información», drawn with the shared highlights grid; the note «Según clientes» under it.
+  // 2026-12-11: «Servicios y facilidades» inside «Información», drawn with the shared highlights grid; the note «Según clientes» under it.
   const row=p.locator('[data-place-info] [data-place-amenities] [data-highlight="community:delivery"]');
   await expect(row).toContainText('Servicio a domicilio');await expect(row).toContainText('Según clientes');
   await expect(p.locator('[data-place-attr-question="delivery"]')).toHaveCount(0);

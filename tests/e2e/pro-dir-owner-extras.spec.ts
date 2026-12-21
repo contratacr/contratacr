@@ -7,7 +7,7 @@ import {openPlaceTab,claimByEmail,dirDb,hideSeededPlaces,label,postJson,seedPlac
 import {randomIp} from './pro-dir-features-fixture';
 
 // Yelp parity Y08/Y11/Y35/Y36/Y40 and «Mis mensajes» entries (migration 582): the owner states the yes/no facts of the
-// section (shown in «Comodidades y más», CAS, only the section's keys); a new table reservation is an in-app notice for
+// section (shown in «Servicios y facilidades», CAS, only the section's keys); a new table reservation is an in-app notice for
 // the business (push suppressed); «Mi negocio › Fotos» uploads a real photo (published at once), removes the business's
 // own photo, and only reports a customer's photo; anyone reports a photo from the lightbox; the public review guidelines
 // page; business conversations inside the single «Mensajes» (2026-12-11). Owner of /dashboard/negocio/fotos and /pautas-de-resenas.
@@ -50,10 +50,10 @@ for(const language of ['es','en'] as const)test(`Mi negocio extras: amenities, r
   await expectNoHorizontalOverflow(page);
   const guest=await browser.newContext({baseURL:origin,extraHTTPHeaders:randomIp()});const g=await guest.newPage();
   await gotoOK(g,`${prefix}/negocios/${slug}`);await openPlaceTab(g,'info');
-  // 2026-12-11 (testing-notes 2026-12-10 «Comodidades dentro de Información»): «Comodidades» is a block of «Información»
+  // 2026-12-11 (testing-notes 2026-12-10 «Comodidades dentro de Información»): «Servicios y facilidades» is a block of «Información»
   // after the hours, drawn with the shared highlights grid (one [data-highlight=<key>] per amenity).
   const amen=g.locator('[data-place-info] [data-place-amenities]');
-  await expect(amen.getByRole('heading',{name:t('Comodidades','Amenities'),exact:true})).toBeVisible();
+  await expect(amen.getByRole('heading',{name:t('Servicios y facilidades','Services and amenities'),exact:true})).toBeVisible();
   await expect(amen.locator('[data-highlight="wifi"]')).toContainText(t('Wifi','Wi-Fi'));
   await expect(amen.locator('[data-highlight="terrace"]')).toContainText(t('Terraza o mesas afuera','Outdoor seating'));
   await expect(amen.locator('[data-highlight="pay:sinpe"]')).toContainText('SINPE');
