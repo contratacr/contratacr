@@ -45,6 +45,13 @@ test("500s, other 5xx and 4xx never open it: the database answered", async () =>
   expect(calls).toBe(8);
 });
 
+test("only consecutive failures open it: any answer in between clears the count (2026-12-21, cold prod database)", async () => {
+  answers = ["hang", 503, 200, 504, "hang", 200, 503];
+  for (let i = 0; i < 7; i++) await go();
+  expect(supabaseBreakerState()).toBe("closed");
+  expect(calls).toBe(7);
+});
+
 test("failures more than 30 s apart do not add up", async () => {
   answers = [503, 503];
   await go(); await go(); later(31_000);

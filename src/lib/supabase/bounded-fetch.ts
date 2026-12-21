@@ -84,6 +84,10 @@ function unavailable(now: number, probe: boolean) {
 
 function answered(probe: boolean) {
   if (probe) { state = "closed"; recentFailures = []; }
+  // 2026-12-21 (prod, cold Nano database): a burst of slow reads opened the breaker for 30 s while other calls were being
+  // answered, and every search showed «No pudimos cargar». Only CONSECUTIVE unavailability opens it now: any answer
+  // clears the count. A real outage (no answers at all) still opens it after BREAKER_FAILURES timeouts.
+  else if (state === "closed") recentFailures = [];
 }
 
 function urlOf(input: RequestInfo | URL): string {
