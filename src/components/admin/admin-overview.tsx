@@ -3,7 +3,7 @@
 import { nombreDeSaludo } from "@/lib/nombres";
 
 import { useEffect, useState } from "react";
-import { UserPlus, Users, MessageCircle, FileText, ShieldCheck, ArrowUpRight, ArrowDownRight, FolderOpen, Headset } from "lucide-react";
+import { UserPlus, Users, MessageCircle, FileText, ShieldCheck, ArrowUpRight, ArrowDownRight, FolderOpen, Headset, Store } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { formatRelativeTime } from "@/lib/utils";
 import type { AdminOverview as Data, Kpi } from "@/lib/admin/overview";
@@ -92,6 +92,8 @@ const ATTENTION: { key: string; label: string; href: string; hint: string }[] = 
   { key: "reportes", label: "Reportes abiertos", href: "/admin/reportes", hint: "Perfiles o contenido reportado" },
   { key: "categorias", label: "Servicios sugeridos por revisar", href: "/admin/servicios", hint: "Propuestas de servicios nuevos" },
   { key: "cuentas", label: "Eliminaciones de cuenta pendientes", href: "/admin/cuentas", hint: "Solicitudes de borrado en proceso o fallidas" },
+  // Only listed when the endpoint answers the key (the directory is on and its tables could be read).
+  { key: "directorio", label: "Negocios por atender", href: "/admin/directorio", hint: "Reclamos, reportes de negocios, reseñas señaladas y fotos por aprobar" },
 ];
 
 const ACTIVITY_META: Record<ActivityKind, { icon: typeof UserPlus; bg: string; fg: string; tag: string }> = {
@@ -111,7 +113,7 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
     fetch("/api/admin/pending-counts").then((r) => r.json()).then((d) => { if (alive) setAttention(d ?? {}); }).catch(() => { if (alive) setAttention({}); });
     return () => { alive = false; };
   }, []);
-  const attentionItems = ATTENTION.map((item) => ({ ...item, count: attention?.[item.key] ?? 0 }));
+  const attentionItems = ATTENTION.filter((item) => item.key !== "directorio" || (attention != null && item.key in attention)).map((item) => ({ ...item, count: attention?.[item.key] ?? 0 }));
   const attentionTotal = attentionItems.reduce((sum, item) => sum + item.count, 0);
   return (
     <div className="flex flex-col gap-5">
@@ -127,8 +129,9 @@ export function AdminOverview({ adminName, data, activity = [] }: { adminName: s
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard icon={UserPlus} label="Nuevos profesionales" value={data.newPros.value} kpi={data.newPros} color="#008ce0" deltaSuffix="esta semana" />
         <KpiCard icon={Users} label="Nuevos clientes" value={data.newClients.value} kpi={data.newClients} color="#16a34a" deltaSuffix="esta semana" />
-        <KpiCard icon={MessageCircle} label="Contactos de servicios" value={data.servicios.value} kpi={data.servicios} color="#7c3aed" deltaSuffix="este mes" />
+        <KpiCard icon={MessageCircle} label="Contactos a profesionales" value={data.servicios.value} kpi={data.servicios} color="#7c3aed" deltaSuffix="este mes" />
         <KpiCard icon={MessageCircle} label="Contactos por empleos" value={data.empleos.value} kpi={data.empleos} color="#0369a1" deltaSuffix="este mes" />
+        {data.negocios && <KpiCard icon={Store} label="Contactos a negocios" value={data.negocios.value} kpi={data.negocios} color="#0f766e" deltaSuffix="este mes" />}
         <KpiCard icon={ShieldCheck} label="Tasa de verificación" value={data.verificationRate.value} suffix="%" kpi={data.verificationRate} color="#f59e0b" deltaSuffix="vs. mes pasado" />
       </div>
 

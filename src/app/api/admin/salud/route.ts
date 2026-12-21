@@ -7,6 +7,14 @@ export const dynamic="force-dynamic";
 export async function GET() {
   if(!(await getApiAdmin())) return NextResponse.json({error:"No autorizado"},{status:403,headers});
   const db=createAdminClient(), since=new Date(Date.now()-86400000).toISOString(), stale=new Date(Date.now()-10*60000).toISOString();
+  const since48=new Date(Date.now()-48*3600000).toISOString(), week=new Date(Date.now()-7*86400000).toISOString();
+  // dir_import_size_usage() (migration 760): database and Storage bytes, read once for both rows.
+  let usage:Promise<{data:unknown;error:unknown}>|null=null;
+  const sizeMb=async(field:"dbBytes"|"storageBytes")=>{
+    usage??=Promise.resolve(db.rpc("dir_import_size_usage")).then(r=>({data:r.data,error:r.error}));
+    const r=await usage;const bytes=Number((r.data as Record<string,unknown>|null)?.[field]);
+    return r.error||!Number.isFinite(bytes)?{count:null,error:true}:{count:Math.round(bytes/1048576),error:null};
+  };
   const definitions = [
     {key:"push_failed",label:"Push fallidos · últimas 24 h",query:()=>db.from("notification_push_outbox").select("id",{count:"exact",head:true}).eq("status","failed").gte("created_at",since)},
     {key:"push_stale",label:"Push pendientes hace más de 10 min",query:()=>db.from("notification_push_outbox").select("id",{count:"exact",head:true}).in("status",["pending","processing"]).lt("created_at",stale)},
@@ -18,6 +26,14 @@ export async function GET() {
     {key:"files",label:"Archivos señalados en cuarentena",query:()=>db.from("moderation_files").select("id",{count:"exact",head:true}).eq("status","quarantined")},
     {key:"retention",label:"Limpieza de auditoría sin programación automática",query:()=>db.from("moderation_retention_state").select("id",{count:"exact",head:true}).eq("scheduled",false)},
     {key:"retention_stale",label:"Limpieza de auditoría sin ejecución en 48 h",query:()=>db.from("moderation_retention_state").select("id",{count:"exact",head:true}).or(`last_run_at.is.null,last_run_at.lt.${new Date(Date.now()-48*3600000).toISOString()}`)},
+    // Business directory (2026-12-21): its queues and data loads live outside the tables above.
+    {key:"dir_claims",label:"Negocios · reclamos por revisar hace más de 48 h",query:()=>db.from("dir_place_claims").select("id",{count:"exact",head:true}).eq("status","open").in("method",["document_review","hacienda_juridica"]).lt("created_at",since48)},
+    {key:"dir_reports",label:"Negocios · reportes abiertos hace más de 24 h",query:()=>db.from("dir_reports").select("id",{count:"exact",head:true}).eq("status","open").lt("created_at",since)},
+    {key:"dir_photos",label:"Negocios · fotos por aprobar",query:()=>db.from("dir_place_media").select("id",{count:"exact",head:true}).eq("status","pending").neq("origin","seed")},
+    {key:"dir_loads_7d",label:"Negocios · cargas de datos confirmadas · últimos 7 días",query:()=>db.from("dir_import_batches").select("id",{count:"exact",head:true}).eq("status","committed").gte("committed_at",week)},
+    {key:"dir_loads_staged",label:"Negocios · cargas de datos sin confirmar",query:()=>db.from("dir_import_batches").select("id",{count:"exact",head:true}).eq("status","staged")},
+    {key:"db_mb",label:"Base de datos · MB usados",query:()=>sizeMb("dbBytes")},
+    {key:"storage_mb",label:"Archivos guardados · MB usados",query:()=>sizeMb("storageBytes")},
   ];
   const results=await Promise.all(definitions.map(async d=>{
     try { const r=await d.query(); return {key:d.key,label:d.label,count:r.error?null:r.count,error:!!r.error}; }

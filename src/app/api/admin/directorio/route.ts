@@ -14,6 +14,7 @@ import {notifyPlaceRequestDecision} from '@/lib/directory/place-request-notice';
 
 // LOCAL PRO ONLY (multivertical M1, development only): staff queue of the public directory. Administrators with a
 // verified MFA session only (getApiAdmin, checked on EVERY request; never trusted from the browser).
+//  GET ?queue=places&q=<name> (2026-12-21) → up to 25 places by normalized name, with their active managers.
 //  GET ?queue=claims|reviews[&filter=flagged|hidden|recent]|prices[&status=pending|published]|reports|pharmacies[&q=&offset=]|log
 //  POST staffDecisionSchema → dir_admin_* (idempotent actionId; expected state/revision CAS → 409 reason reload;
 //       every decision lands in the immutable dir_moderation_log with its reason).
@@ -26,6 +27,8 @@ export async function GET(req:Request){
  const sp=new URL(req.url).searchParams;
  // 2026-11-27: places that people asked to add at sign-up («Empresa o local»), still drafts → place-request.ts.
  if(sp.get('queue')==='place_requests'){const r=await placeRequestQueue(createAdminClient());return 'error' in r&&r.error?dirDbError(r.error):dirOk({items:'items' in r?r.items:[]});}
+ // 2026-12-21: find a business by name (admin search): name, section, status, claim, verification, active managers.
+ if(sp.get('queue')==='places')return placeSearch(sp.get('q')??'');
  // Launch round (2026-11-18): place photos (pending approval / reported / recent) → dir_admin_photo_queue.
  if(sp.get('queue')==='photos'){
   const filter=z.enum(['pending','flagged','recent']).catch('pending').parse(sp.get('filter')??'pending');
@@ -117,4 +120,27 @@ export async function POST(req:Request){
  const {kind,...input}=body.data;
  const result=await createAdminClient().rpc(STAFF_DECISION_RPC[kind],{p_actor:admin.id,p_input:JSON.parse(JSON.stringify(input))});
  return result.error?dirDbError(result.error):dirOk(result.data);
+}
+
+/** Same folding as the SQL dir_normalize(): lower case, no accents, only [a-z0-9] separated by single spaces. */
+function normalizeName(v:string){
+ return v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().slice(0,80);
+}
+async function placeSearch(raw:string){
+ const q=normalizeName(raw);
+ if(q.length<2)return dirOk({items:[]});
+ const db=createAdminClient();
+ const r=await db.from('dir_places').select('id,slug,name,vertical_id,status,claim_status,verification_level,locality,admin_area_1,admin_area_2,rating_avg,rating_count,updated_at')
+  .ilike('name_normalized',`%${q.replace(/ /g,'%')}%`).order('name').order('id').limit(25);
+ if(r.error)return dirDbError(r.error);
+ const places=r.data??[];
+ const ids=places.map(p=>p.id as string);
+ const managers=ids.length?await db.from('dir_place_managers').select('place_id,user_id,role').in('place_id',ids).eq('status','active'):{data:[],error:null};
+ if(managers.error)return dirDbError(managers.error);
+ const userIds=[...new Set((managers.data??[]).map(m=>m.user_id as string))];
+ const people=userIds.length?await db.from('profiles').select('id,full_name,email').in('id',userIds):{data:[],error:null};
+ if(people.error)return dirFail(503,'unavailable');
+ const byId=new Map((people.data??[]).map(p=>[p.id as string,p]));
+ return dirOk({items:places.map(p=>({...p,managers:(managers.data??[]).filter(m=>m.place_id===p.id).map(m=>{const person=byId.get(m.user_id as string);
+  return {userId:m.user_id,role:m.role,name:person?.full_name??null,email:person?.email??null};})}))});
 }

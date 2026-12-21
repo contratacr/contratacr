@@ -5,6 +5,8 @@ import { createContext, useContext, useState } from "react";
 import { AdminContactBreakdown } from "./admin-contact-breakdown";
 import { formatFullPersonName } from "@/lib/display-name";
 import { AdminActivityJourney } from "./admin-activity-journey";
+import { AdminBusinessAnalytics } from "./admin-business-analytics";
+import type { BusinessAnalytics } from "@/lib/admin/business-analytics";
 import { ArrowDownRight, ArrowUpRight, Headset, MapPinned, Megaphone, Minus, Search, Smartphone, UserCheck, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { AdminAcquisition, AdminReports, Count, WeekCompare } from "@/lib/admin/reports";
@@ -20,7 +22,7 @@ function pct(part: number, whole: number) {
   return Math.round((part / whole) * 100);
 }
 
-type AnalyticsView = "overview" | "contacts" | "acquisition" | "platforms" | "activity";
+type AnalyticsView = "overview" | "contacts" | "businesses" | "acquisition" | "platforms" | "activity";
 const AnalyticsViewContext = createContext<AnalyticsView>("overview");
 
 function Section({ icon: Icon, title, sub, children, action, className, group = "overview" }: { group?: AnalyticsView; icon: typeof Users; title: string; sub?: string; children: React.ReactNode; action?: React.ReactNode; className?: string }) {
@@ -214,7 +216,7 @@ function runtimeActionLabel(action: string) {
   return labels[action] ?? action.replaceAll("_", " ");
 }
 
-export function AdminAnalytics({ data, measurement }: { data: AdminReports; measurement?: MeasurementReport }) {
+export function AdminAnalytics({ data, measurement, business }: { data: AdminReports; measurement?: MeasurementReport; business?: BusinessAnalytics }) {
   const [active, setActive] = useState<AnalyticsView>("overview");
   const allTime = data.reportingPeriod === "all";
   const periodLabel = allTime ? "Todo el tiempo" : "Últimos 7 días";
@@ -239,9 +241,10 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
           <div className="flex gap-2">{([['week', '7 días'], ['all', 'Todo el tiempo']] as const).map(([id,label]) => <Link key={id} href={`/admin/analitica?period=${id}`} aria-current={(allTime ? 'all' : 'week') === id ? 'page' : undefined} className={`rounded-full px-4 py-2 text-sm font-semibold ${(allTime ? 'all' : 'week') === id ? 'bg-[#009FD9] text-white' : 'border border-[#c5d9e5] bg-white text-[#162543]'}`}>{label}</Link>)}</div>
         </div>
       </div>
-      <nav aria-label="Secciones de analítica" className="flex flex-wrap gap-2">{([['overview','Resumen'],['contacts','Contactos'],['acquisition','Adquisición'],['platforms','Web y apps'],['activity','Actividad detallada']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-semibold ${active===id ? 'bg-[#162543] text-white' : 'border border-[#e5e7eb] bg-white text-[#475569]'}`}>{label}</button>)}</nav>
+      <nav aria-label="Secciones de analítica" className="flex flex-wrap gap-2">{([['overview','Resumen'],['contacts','Contactos'],['businesses','Negocios'],['acquisition','Adquisición'],['platforms','Web y apps'],['activity','Actividad detallada']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-semibold ${active===id ? 'bg-[#162543] text-white' : 'border border-[#e5e7eb] bg-white text-[#475569]'}`}>{label}</button>)}</nav>
       {data.analyticsAvailable === false && (active === 'overview' || active === 'contacts') && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No se pudo verificar la actividad de este período. Los ceros no deben interpretarse como ausencia de actividad.</p>}
       {(active === "overview" || active === "platforms") && <p className="rounded-xl bg-sky-50 p-4 text-sm text-[#162543]">Desde el 29 de octubre de 2026, la navegación y los eventos de uso requieren aceptar estadísticas. Una caída de estas métricas no demuestra una caída de usuarios. Los registros del servicio se muestran por separado en Contactos.</p>}
+      {active === 'businesses' && (business ? <AdminBusinessAnalytics data={business} /> : <p className="text-sm text-[#64748b]">Sin datos de negocios.</p>)}
       {active === 'activity' && <AdminActivityJourney initialDays={allTime ? "0" : "7"} key={allTime ? 'all' : 'week'} />}
       {measurement && <Section icon={Megaphone} group="contacts" title="Resultados y medición" sub="Actividad real, permisos y señales publicitarias"><AdminMeasurement data={measurement} /></Section>}
       <Section icon={Users} group="contacts" title="Contactos por tipo de publicación" sub="Clics de contacto · WhatsApp, llamadas y correo">
@@ -252,8 +255,8 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
           <Kpi compare={!allTime} label={allTime ? "Profesionales registrados" : "Profesionales nuevos"} data={week.pros} />
           <Kpi compare={!allTime} label={allTime ? "Clientes registrados" : "Clientes nuevos"} data={week.clients} />
-          <Kpi compare={!allTime} label="Búsquedas" data={week.searches} />
-          <Kpi compare={!allTime} label="Aperturas de contacto de servicios" data={week.contacts} help="Clics a WhatsApp, llamadas y correos desde servicios; excluye empleos y contextos sin identificar" />
+          <Kpi compare={!allTime} label="Búsquedas de profesionales" data={week.searches} help="Búsquedas en /buscar. Las búsquedas dentro de las secciones de negocios todavía no se registran" />
+          <Kpi compare={!allTime} label="Contactos a profesionales" data={week.contacts} help="Clics a WhatsApp, llamadas y correos desde servicios de profesionales; excluye empleos, negocios y contextos sin identificar. Los contactos a negocios están en la vista Negocios" />
           <Kpi compare={!allTime} label="Proyectos publicados" data={week.requests} help="Proyectos que publicaron los clientes en el tablero" />
           <Kpi compare={!allTime} label="Respuestas al tablero" data={week.projectLeads} help="Profesionales que le escribieron a un proyecto publicado" />
           <Kpi compare={!allTime} label="Cotizaciones" data={week.quotes} help="Cotizaciones que enviaron los profesionales" />
@@ -285,9 +288,9 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
       </div>}
 
       {active === 'overview' && <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <Section icon={Search} title="Actividad de servicios" sub={`${periodLabel} · conteos independientes`}>
+        <Section icon={Search} title="Actividad de servicios de profesionales" sub={`${periodLabel} · conteos independientes`}>
           <Funnel steps={[
-            { label: "Búsquedas", value: insights.funnel.searches, help: "Buscaron un servicio o profesional" },
+            { label: "Búsquedas", value: insights.funnel.searches, help: "Buscaron un servicio o profesional en /buscar" },
             { label: "Vistas de perfil", value: insights.funnel.profileViews, help: "Abrieron el perfil de un profesional" },
             { label: "Intentaron contactar", value: insights.funnel.contactAttempts, help: "Tocaron WhatsApp, llamar o correo — con cuenta o sin ella" },
             { label: "Abrieron un contacto", value: insights.funnel.contacts, help: "Se abrió WhatsApp, llamada o correo. No demuestra envío de mensaje, respuesta ni contratación" },
@@ -296,13 +299,13 @@ export function AdminAnalytics({ data, measurement }: { data: AdminReports; meas
           ]} />
           {insights.searchQuality.total > 0 && (
             <p className="mt-3 text-xs text-[#64748b]">
-              <strong className={insights.searchQuality.empty > 0 ? "text-red-600" : "text-[#0f172a]"}>{pct(insights.searchQuality.empty, insights.searchQuality.total)}%</strong> de las búsquedas no encontraron a nadie
-              <span className="text-[#64748b]"> ({fmt(insights.searchQuality.empty)} de {fmt(insights.searchQuality.total)})</span>
+              <strong className={insights.searchQuality.empty > 0 ? "text-red-600" : "text-[#0f172a]"}>{pct(insights.searchQuality.empty, insights.searchQuality.total)}%</strong> de las búsquedas no encontraron profesionales
+              <span className="text-[#64748b]"> ({fmt(insights.searchQuality.empty)} de {fmt(insights.searchQuality.total)}). Pudieron mostrar negocios: este conteo solo considera profesionales.</span>
             </p>
           )}
           {insights.searchQuality.topEmpty.length > 0 && (
             <div className="mt-3">
-              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Buscaron y no había nadie</p>
+              <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Buscaron y no había profesionales</p>
               <ul className="divide-y divide-[#eef2f6]">
                 {insights.searchQuality.topEmpty.map((row) => (
                   <li key={row.label} className="flex items-center justify-between gap-3 py-1.5 text-sm">

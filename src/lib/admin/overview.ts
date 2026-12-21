@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getProvinceById } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
 import { formatFullPersonName } from "@/lib/display-name";
+import { BUSINESS_CONTACT_METRICS } from "@/lib/admin/business-analytics";
 
 // ── Server-side aggregation for the admin "Resumen" (overview) dashboard. ──
 // Real counts + daily series derived from professionals / profiles / contacts.
@@ -22,6 +23,8 @@ export type AdminOverview = {
   servicios: Kpi;
   empleos: Kpi;
   verificationRate: Kpi;     // value is a percentage 0–100
+  /** Contacts to businesses of the directory (dir_place_activity_daily), last 30 days; null = could not be read. */
+  negocios: Kpi | null;
   growth: GrowthPoint[];     // last 14 days
   recentSignups: SignupItem[];
   pending: PendingItem[];
@@ -35,7 +38,7 @@ const DAY = 86400000;
 function emptyKpi(): Kpi { return { value: 0, deltaPct: null, prior: null, spark: [] }; }
 function emptyOverview(): AdminOverview {
   return {
-    newPros: emptyKpi(), newClients: emptyKpi(), servicios: emptyKpi(), empleos: emptyKpi(), verificationRate: emptyKpi(),
+    newPros: emptyKpi(), newClients: emptyKpi(), servicios: emptyKpi(), empleos: emptyKpi(), verificationRate: emptyKpi(), negocios: null,
     growth: [], recentSignups: [], pending: [], pendingCount: 0, topCategories: [], byProvince: [],
   };
 }
@@ -76,7 +79,7 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
     const last7 = now - 7 * DAY, prev7 = now - 14 * DAY;
     const last30 = now - 30 * DAY, prev30 = now - 60 * DAY;
 
-    const [prosRes, clientsRes, contactosRes] = await Promise.all([
+    const [prosRes, clientsRes, contactosRes, negocios] = await Promise.all([
       readAllAdminRows((from, to) => admin.from("professionals").select("id, profile_id, slug, created_at, verification_status, category_id, provincia_id, professions, profiles(full_name)").order("created_at", { ascending: false }).order("id").range(from, to)),
       readAllAdminRows((from, to) => admin.from("profiles").select("id, created_at, full_name, role, client_identity_status").order("created_at", { ascending: false }).order("id").range(from, to)),
       // CONTACTOS, NO CITAS. Este KPI contaba `bookings`, y con las citas
@@ -85,6 +88,7 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
       // momento en que alguien decide escribirle a un profesional, y hoy eso
       // pasa por WhatsApp o por teléfono.
       readAllAdminRows((from, to) => admin.from("interaction_events").select("created_at, event_type, source, metadata, professional_id, viewer_user_id").in("event_type", ["whatsapp_click", "phone_click", "email_click"]).gte("created_at", new Date(prev30).toISOString()).order("created_at", { ascending: false }).order("id").range(from, to)),
+      businessContactsKpi(admin, now),
     ]);
 
     if (prosRes.error || clientsRes.error || contactosRes.error) throw new Error("Incomplete overview data");
@@ -195,11 +199,33 @@ export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
       .map(([id, value]) => ({ label: getProvinceById(id)?.name ?? id, value }));
 
     return {
-      newPros, newClients, servicios, empleos, verificationRate,
+      newPros, newClients, servicios, empleos, verificationRate, negocios,
       growth, recentSignups, pending, pendingCount: pendingAccounts.length, topCategories, byProvince,
     };
   } catch (err) {
     console.error("[getAdminOverview]", err);
     return emptyOverview();
+  }
+}
+
+// Business directory (2026-12-21): contact clicks on place pages (call, WhatsApp, website, directions, order, reserve,
+// quote) are aggregate per-day counters in dir_place_activity_daily, not interaction_events, so the professionals'
+// «Contactos» never included them. Own try: a failure here hides only this card, never the rest of the overview.
+async function businessContactsKpi(admin: ReturnType<typeof createAdminClient>, now: number): Promise<Kpi | null> {
+  try {
+    const crDay = (ms: number) => new Date(ms - 6 * 3600000).toISOString().slice(0, 10);
+    const res = await readAllAdminRows<{ place_id: string; day: string; metric: string; count: number }>((from, to) => admin.from("dir_place_activity_daily")
+      .select("place_id, day, metric, count").in("metric", [...BUSINESS_CONTACT_METRICS]).gte("day", crDay(now - 59 * DAY))
+      .order("day").order("place_id").order("metric").range(from, to));
+    if (res.error) return null;
+    const byDay = new Map<string, number>();
+    for (const r of res.data ?? []) byDay.set(r.day, (byDay.get(r.day) ?? 0) + r.count);
+    const total = (fromDay: string, toDay: string) => [...byDay.entries()].reduce((acc, [d, n]) => d >= fromDay && d <= toDay ? acc + n : acc, 0);
+    const today = crDay(now);
+    const value = total(crDay(now - 29 * DAY), today), prior = total(crDay(now - 59 * DAY), crDay(now - 30 * DAY));
+    const spark = Array.from({ length: 7 }, (_, i) => byDay.get(crDay(now - (6 - i) * DAY)) ?? 0);
+    return { value, prior, deltaPct: deltaPct(value, prior), spark };
+  } catch {
+    return null;
   }
 }

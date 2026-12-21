@@ -57,7 +57,7 @@ const GRUPOS_ADMIN: { label: string; ids: AdminTab[] }[] = [
   { label: "Publicaciones", ids: ["publicaciones", "empleos", "promociones", "resenas"] },
   { label: "Personas", ids: ["usuarios", "identificaciones", "contactos"] },
   { label: "Catálogo", ids: ["categorias", "cobertura"] },
-  { label: "Negocio", ids: ["campanas", "costos", "pro"] },
+  { label: "Gestión", ids: ["campanas", "costos", "pro"] },
 ];
 
 // Server wrapper: admin-shell.tsx (passes the server launch flags PRO_ENABLED / DIR_ENABLED as `features`).
@@ -156,7 +156,7 @@ function AdminShellContent({
     { id: "analitica", label: "Analítica", icon: BarChart3, href: "/admin/analitica", badge: 0 },
     { id: "campanas", label: "Campañas", icon: Megaphone, href: "/admin/campanas", badge: 0 },
     // Directory moderation queue (M1): only while the directory launch flag DIR_ENABLED is on.
-    ...(features.directory ? [{ id: "directorio" as const, label: en ? "Directory" : "Directorio", icon: Store, href: "/admin/directorio", badge: 0 }] : []),
+    ...(features.directory ? [{ id: "directorio" as const, label: en ? "Businesses (directory)" : "Negocios (directorio)", icon: Store, href: "/admin/directorio", badge: counts.directorio ?? 0 }] : []),
   ];
 
   // The sidebar footer is narrow — show ONLY first name + first surname so the name

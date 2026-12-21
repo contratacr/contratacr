@@ -5,14 +5,15 @@ import { AdminAnalytics } from "@/components/admin/admin-analytics";
 import { AdminAccess } from "@/components/admin/admin-access";
 import { getAdminMeasurement } from "@/lib/admin/measurement";
 import { getAdminReports } from "@/lib/admin/reports";
+import { getAdminBusinessAnalytics } from "@/lib/admin/business-analytics";
 
 export const dynamic = "force-dynamic";
 
 // Los datos de Analítica son lo más lento del panel (leen el historial). El
 // marco del panel se pinta de inmediato y las cifras llegan por streaming.
 async function AnalyticsData({ period }: { period: "week" | "all" }) {
-  const [data, measurement] = await Promise.all([getAdminReports("es", period), getAdminMeasurement(period)]);
-  return <AdminAnalytics data={data} measurement={measurement} />;
+  const [data, measurement, business] = await Promise.all([getAdminReports("es", period), getAdminMeasurement(period), getAdminBusinessAnalytics(period)]);
+  return <AdminAnalytics data={data} measurement={measurement} business={business} />;
 }
 
 function AnalyticsSkeleton() {

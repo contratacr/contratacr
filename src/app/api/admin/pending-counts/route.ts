@@ -2,6 +2,7 @@ import { readAllAdminRows } from "@/lib/admin/read-all-rows";
 import { NextResponse } from "next/server";
 import { getApiAdmin } from "@/lib/auth/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { DIR_ENABLED } from "@/lib/directory/feature-flags";
 
 // GET /api/admin/pending-counts — ONE call that returns the "needs attention"
 // count for every admin section that has an actionable queue, so the sidebar can
@@ -15,6 +16,10 @@ import { createAdminClient } from "@/lib/supabase/admin";
 //  • categorias    — user-suggested categories awaiting review ("¿No ves tu categoría?").
 //  • soporte       — open tickets + in_progress ones whose last reply was the USER's
 //                    (same "needsAttention" definition the Soporte view uses).
+//  • directorio    — business directory (2026-12-21): claims awaiting document review, open place
+//                    reports, open review flags and uploaded photos awaiting approval (same filters
+//                    as the /admin/directorio queues). Best effort: if the directory tables cannot be
+//                    read the key is left out, so the other badges keep working.
 export async function GET() {
   const admin = await getApiAdmin();
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
@@ -42,11 +47,29 @@ export async function GET() {
   const proProfileIds = new Set((proProfiles.data ?? []).map((row) => row.profile_id).filter(Boolean));
   const clientOnlyPending = (pendingClientProfiles.data ?? []).filter((row) => !proProfileIds.has(row.id)).length;
 
+  const directorio = DIR_ENABLED ? await directoryPending(db) : null;
+
   return NextResponse.json({
+    ...(directorio === null ? {} : { directorio }),
     verificacion: (verificacionPros.count ?? 0) + clientOnlyPending,
     reportes: reportes.count ?? 0,
     categorias: categorias.count ?? 0,
     soporte: (supportOpen.count ?? 0) + (supportAwaiting.count ?? 0),
     cuentas: accountDeletions.count ?? 0,
   });
+}
+
+async function directoryPending(db: ReturnType<typeof createAdminClient>): Promise<number | null> {
+  try {
+    const [claims, reports, reviewFlags, photos] = await Promise.all([
+      db.from("dir_place_claims").select("id", { count: "exact", head: true }).eq("status", "open").in("method", ["document_review", "hacienda_juridica"]),
+      db.from("dir_reports").select("id", { count: "exact", head: true }).eq("status", "open"),
+      db.from("dir_review_flags").select("id", { count: "exact", head: true }).eq("status", "open"),
+      db.from("dir_place_media").select("id", { count: "exact", head: true }).eq("status", "pending").neq("origin", "seed"),
+    ]);
+    if (claims.error || reports.error || reviewFlags.error || photos.error) return null;
+    return (claims.count ?? 0) + (reports.count ?? 0) + (reviewFlags.count ?? 0) + (photos.count ?? 0);
+  } catch {
+    return null;
+  }
 }
