@@ -45,7 +45,7 @@ test.describe('mobile 390',()=>{
   await expect(s.locator('[data-asistente-fila]')).toHaveCount(5);
   await expect(s.locator('[data-asistente-starters]')).toHaveCount(0);
   await expect(s.locator('[data-asistente-fila="servicio"]')).toHaveCount(0);
-  await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(0)).toHaveAttribute('data-icono-tono','cielo');
+  await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(0)).toHaveAttribute('data-icono-tono','hielo');
   await expect(s.locator('[data-asistente-fila] [data-icono-tono]').nth(1)).toHaveAttribute('data-icono-tono','hielo');
   await s.locator('[data-asistente-fila="buscar"]').click();
   await expect(s.getByPlaceholder('Pregunte lo que quiera...')).toHaveValue('Busco ');

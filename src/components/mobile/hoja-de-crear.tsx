@@ -36,19 +36,20 @@ export function HojaDeCrear({ abierta, onCerrar, esProfesional }: { abierta: boo
 
   // LAS MISMAS TARJETAS DE «¿CÓMO QUIERES EMPEZAR?» del registro: mosaico con
   // degradado, ícono a línea, título y una línea celeste debajo. Dos por fila.
+  // Tono (dueño 2026-12-21): todas en hielo; cielo solo en «Ofrecer servicios», la entrada destacada.
   // Cliente o sin sesión: proyecto y ofrecer servicios. Profesional: caso de
   // éxito, proyecto, promoción (y empleo si está visible).
   const icono = "h-10 w-10 text-[#162543]";
   const opciones = esProfesional
     ? [
-        { href: "/dashboard/profesional?tab=photos&nuevo=1", titulo: t("tileCase"), linea: t("tileCaseSub"), mosaico: "ccr-mosaico-pro", Icono: ImagePlus },
+        { href: "/dashboard/profesional?tab=photos&nuevo=1", titulo: t("tileCase"), linea: t("tileCaseSub"), mosaico: "ccr-mosaico-cliente", Icono: ImagePlus },
         { href: "/publicar-solicitud", titulo: t("tileProject"), linea: t("createProjectAsk"), mosaico: "ccr-mosaico-cliente", Icono: ClipboardList },
         { href: "/promociones/publicar", titulo: t("tileDeal"), linea: t("tileDealSub"), mosaico: "ccr-mosaico-cliente", Icono: OfferTagPercentIcon },
-        ...(EMPLEOS_VISIBLE ? [{ href: "/empleos/publicar", titulo: t("tileJob"), linea: t("tileJobSub"), mosaico: "ccr-mosaico-pro", Icono: Briefcase }] : []),
+        ...(EMPLEOS_VISIBLE ? [{ href: "/empleos/publicar", titulo: t("tileJob"), linea: t("tileJobSub"), mosaico: "ccr-mosaico-cliente", Icono: Briefcase }] : []),
       ]
     : [
         { href: "/publicar-solicitud", titulo: t("tileProjectPost"), linea: t("createProjectAsk"), mosaico: "ccr-mosaico-cliente", Icono: ClipboardList },
-        { href: "/cotizar", titulo: t("tileQuote"), linea: t("tileQuoteSub"), mosaico: "ccr-mosaico-pro", Icono: ReceiptText, Loader2 },
+        { href: "/cotizar", titulo: t("tileQuote"), linea: t("tileQuoteSub"), mosaico: "ccr-mosaico-cliente", Icono: ReceiptText, Loader2 },
         { href: "/registro/profesional", titulo: t("tileOffer"), linea: t("tileOfferSub"), mosaico: "ccr-mosaico-pro", Icono: BriefcaseBusiness },
       ];
 

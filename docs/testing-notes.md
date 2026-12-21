@@ -2657,6 +2657,7 @@ Causa: la portada volvía a encender el aviso al hidratar (una marca en el almac
 ## 2026-12-21 · Un tono por papel: hielo en toda lista, cielo solo en énfasis (reemplaza la alternancia del 2026-12-16)
 - [ ] Menú del teléfono, menú de la cuenta, «Explorar», hoja «Más», «Yo», filas de Mi panel, filas del asistente, Herramientas (`/herramientas`, Mi panel → Herramientas, Mi negocio) y ajustes: TODOS los íconos en hielo, ninguno alterna. Con admin y sin admin igual.
 - [ ] Cuadrículas y listas de categorías y secciones (portada, `/servicios`, selector de servicios): todas en hielo.
+- [ ] Hoja «+» (crear) del teléfono: todas las tarjetas en hielo salvo «Ofrecer servicios» (cuenta sin perfil profesional), en cielo.
 - [ ] En cielo solo: «Ofrezco servicios» del registro, la pantalla de «listo» (éxito) y el ícono de la puerta «Ofrecer servicios» de Mi panel (cuenta sin perfil profesional, modo ofrecer).
 - Quitado: la alternancia cielo/hielo por posición (`src/lib/tonos-de-menu.ts`) y el mapa de tonos por id de `src/lib/iconos-tonos.ts`; las líneas de 2026-12-16 que hablan de alternar quedan reemplazadas por esta.
 
