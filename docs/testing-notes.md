@@ -2976,3 +2976,9 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - No se pudo reproducir el esqueleto que alternaba en la app (5 cargas: WebKit con la cookie de la app y Chromium con CPU y red lentas, un solo esqueleto cada vez).
 - Prueba: `tests/e2e/reintento-transitorio-unit.spec.ts`.
 - [ ] App: abrir Empleos desde el menú varias veces: un solo esqueleto (buscador + filas) y luego la lista; nunca «No pudimos cargar» si la conexión está bien.
+
+## 2026-12-21 · QA de producción: títulos de solicitudes sin «…»
+- Al crear una solicitud, el título (primera frase de lo que pidió) ya no se guarda cortado a 57 caracteres + «…»: se guarda entera hasta 160 caracteres; si es más larga termina en la última palabra completa, sin puntos suspensivos (`src/lib/projects/titulo-solicitud.ts`, `src/app/api/projects/route.ts`). En `/solicitudes` el título se parte en líneas (`projects-board.tsx`).
+- Datos viejos: no se migraron. En prod, 2 de las 5 solicitudes públicas abiertas tienen el título cortado («¡Estamos buscando Técnicos de Moldeo para unirse a…», «Quiero una asesoría de cuidado facial para seleccionar…»); en test, 0 de 8. Propuesta pendiente del dueño: rehacer el título desde la primera frase de la descripción solo en las filas cuyo título termina en «…».
+- Prueba: `tests/e2e/titulo-solicitud-unit.spec.ts`.
+- [ ] Publicar una solicitud con una primera frase larga (más de 60 caracteres): en `/solicitudes` y en su ficha el título sale completo, en dos líneas si hace falta, sin «…».

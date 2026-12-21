@@ -28,21 +28,12 @@ import { cleanRequestPhotoUrls } from "@/lib/projects/request-photos";
 import { ensureProjectConversation, postCardMessage } from "@/lib/projects/project-conversation";
 import { enforceRateLimit } from "@/lib/rate-limit";
 import { DIR_ENABLED } from "@/lib/directory/feature-flags";
+import { PROJECT_TITLE_MAX_LENGTH, deriveTitle, limitarSinCortarPalabras } from "@/lib/projects/titulo-solicitud";
 
-const PROJECT_TITLE_MAX_LENGTH = 80;
 const PROJECT_DESCRIPTION_MAX_LENGTH = 300;
 // Una solicitud abierta que nadie tocó en este plazo se cierra sola y se le avisa
 // al cliente; puede volver a publicarla con un toque.
 const AUTO_CLOSE_DAYS = 30;
-
-function deriveTitle(serviceLabel: string, description: string): string {
-  // El título es la primera frase de lo que pidió; el servicio ya va aparte en
-  // la tarjeta, y anteponerlo repetía la categoría y la descripción dos veces.
-  const firstSentence = description.split(/[.\n!?]/)[0]?.trim() ?? "";
-  if (firstSentence.length < 6) return serviceLabel.slice(0, PROJECT_TITLE_MAX_LENGTH);
-  const snippet = firstSentence.length > 60 ? `${firstSentence.slice(0, 57).replace(/\s+\S*$/, "").trimEnd()}…` : firstSentence;
-  return (snippet.charAt(0).toUpperCase() + snippet.slice(1)).slice(0, PROJECT_TITLE_MAX_LENGTH);
-}
 
 type ClientIdentityStatus = "verified" | "pending" | "unverified";
 
@@ -96,7 +87,7 @@ export async function POST(req: NextRequest) {
     const { title, description, categoryId, provinciaId, cantonId, budgetMin, budgetMax, timeline, phone } = body;
     let cedula = cleanId(typeof body.cedula === "string" ? body.cedula : "");
     const requestedFullName = typeof body.fullName === "string" ? body.fullName.trim() : "";
-    const cleanTitle = typeof title === "string" ? title.trim().slice(0, PROJECT_TITLE_MAX_LENGTH) : "";
+    const cleanTitle = typeof title === "string" ? limitarSinCortarPalabras(title, PROJECT_TITLE_MAX_LENGTH) : "";
     const cleanDescription = typeof description === "string" ? description.trim().slice(0, PROJECT_DESCRIPTION_MAX_LENGTH) : "";
     const requestedForSomeoneElse = !!body.forSomeoneElse;
     const requestedBeneficiaryName = limitTrimmedText(body.beneficiaryName, NAME_MAX_LENGTH);
@@ -128,7 +119,7 @@ export async function POST(req: NextRequest) {
     // The form no longer asks for a title: the service name plus the start of the
     // description reads better in every list than what people typed.
     const derivedTitle = guided && !cleanDescription
-      ? titleFromAnswers(getCategoryLabel(categoryId), categoryId, guidedAnswers).slice(0, PROJECT_TITLE_MAX_LENGTH)
+      ? limitarSinCortarPalabras(titleFromAnswers(getCategoryLabel(categoryId), categoryId, guidedAnswers), PROJECT_TITLE_MAX_LENGTH)
       : deriveTitle(getCategoryLabel(categoryId), cleanDescription);
     const finalTitle = cleanTitle || derivedTitle;
     if (cedula && !isValidId(cedula)) {
@@ -489,7 +480,7 @@ async function crearSolicitudDirecta(
   const { data: perfil } = await admin.from("profiles").select("full_name, email, phone, client_identity_status").eq("id", user.id).maybeSingle();
   const p = perfil as { full_name?: string | null; email?: string | null; phone?: string | null; client_identity_status?: string | null } | null;
   const label = getCategoryLabel(categoryId);
-  const title = (description ? deriveTitle(label, description) : titleFromAnswers(label, categoryId, guidedAnswers)).slice(0, PROJECT_TITLE_MAX_LENGTH);
+  const title = limitarSinCortarPalabras(description ? deriveTitle(label, description) : titleFromAnswers(label, categoryId, guidedAnswers), PROJECT_TITLE_MAX_LENGTH);
   const provinciaId = typeof body.provinciaId === "string" && body.provinciaId ? body.provinciaId : null;
   const cantonId = typeof body.cantonId === "string" && body.cantonId ? body.cantonId : null;
   const photos = cleanRequestPhotoUrls(body.photoUrls, user.id);

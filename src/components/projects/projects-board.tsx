@@ -394,7 +394,7 @@ function Tarjeta({ proyecto, en, ahora, elegida = false, onElegir }: { proyecto:
       <div className="flex min-w-0 items-start gap-2.5 sm:gap-3">
         <CategoryIcon id={proyecto.category_id ?? ""} size="lg" className="sm:h-12 sm:w-12" />
         <div className="min-w-0 flex-1">
-          <h2 className="text-[15px] font-extrabold leading-tight text-[#005eaa] lg:text-base"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
+          <h2 className="text-[15px] font-extrabold leading-tight text-[#005eaa] [overflow-wrap:anywhere] lg:text-base"><Link href={rutaProyecto(proyecto)} className="after:absolute after:inset-0">{proyecto.title}</Link></h2>
           <InlineIdentityName className="mt-0.5 text-sm font-semibold text-[#101d35]" name={formatPersonDisplayName(proyecto.client_name || "", "mobile")} badge={proyecto.client_verified ? <VerificationInfo audience="client" /> : null} />
           {/* TELÉFONO: dónde y cuándo, como la línea de un empleo. */}
           <p className="mt-0.5 break-words text-sm text-[#52627a] lg:hidden">
@@ -968,7 +968,7 @@ export function ProjectsBoard({
                                 sección. */}
                             <MenuProyecto grande className="-my-2.5 -mr-2 hidden shrink-0 lg:block" proyectoId={ficha.id} titulo={ficha.title} guardar={misProyectos.includes(ficha.id) ? undefined : { snapshot: retrato(ficha), userId: currentUserId }} clienteNombre={ficha.client_name} esPropio={misProyectos.includes(ficha.id)} />
                           </div>
-                          <h2 className="mt-0.5 text-2xl font-extrabold leading-tight text-[#162543]">{ficha.title}</h2>
+                          <h2 className="mt-0.5 text-2xl font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">{ficha.title}</h2>
                           {/* El rubro se toca y filtra: «ver más de esto» sin
                               escribirlo. Un chip aparte preguntaba lo mismo que
                               el buscador, que ya sugiere los rubros del tablero. */}
