@@ -203,3 +203,9 @@ test("finishing work wording reaches remodeling", () => {
     assert.equal(api.searchCategories(query)[0]?.id, "remodelacion", query);
   }
 });
+
+test("molding technician wording reaches industrial manufacturing", () => {
+  for (const query of ["técnico de moldeo", "operario de moldeo", "moldeo por inyección", "molding technician"]) {
+    assert.equal(api.searchCategories(query)[0]?.id, "manufactura", query);
+  }
+});
