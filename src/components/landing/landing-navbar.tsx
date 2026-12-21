@@ -695,7 +695,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const nativeLocationInputRef = useRef<HTMLInputElement>(null);
   const navLocationInputRef = useRef<HTMLInputElement>(null);
   // The label just picked from a suggestion: for a moment a late keyboard echo cannot glue the typed text to it
-  // (eleccion-de-sugerencia.ts, «ranteRestaurantes y comida» on iOS, 2026-12-21).
+  // (eleccion-de-sugerencia.ts, «ranteRestaurantes y comida» on iOS, 2026-12-21). No blur: the focus still goes straight
+  // to the next field (that move is what makes iOS commit the composition, and the echo it sends is dropped here).
   const eleccionServicio = useRef<Eleccion | null>(null);
   const eleccionLugar = useRef<Eleccion | null>(null);
   // Drives a SHORTER search placeholder on small screens so it never clips.
@@ -1737,8 +1738,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // the new value explicitly so navigation never uses the previous render.
   function selectCompactSuggestion(id: string) {
     const picked = compactSuggestions.find((c) => c.id === id);
-    // Confirm any text the keyboard is still composing BEFORE the label goes in, so it cannot be glued to it later.
-    compactSvcRef.current?.querySelector("input")?.blur();
     eleccionServicio.current = nuevaEleccion(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchQuery(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchCategoryId(id);
@@ -1758,8 +1757,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   function selectNativeCompactSuggestion(id: string) {
     const picked = compactSuggestions.find((c) => c.id === id);
-    // Confirm any text the keyboard is still composing BEFORE the label goes in (iOS glued «rante» to the label).
-    nativeSearchInputRef.current?.blur();
     eleccionServicio.current = nuevaEleccion(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchQuery(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchCategoryId(id);
@@ -1772,7 +1769,6 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   }
 
   function selectNavLocation(s: LocationSuggestion) {
-    (nativeSearchOpen ? nativeLocationInputRef.current : navLocationInputRef.current)?.blur();
     eleccionLugar.current = nuevaEleccion(repairVisibleText(s.label));
     setNavLocation(repairVisibleText(s.label));
     setNavLocationSel(s);

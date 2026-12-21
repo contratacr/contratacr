@@ -3,7 +3,7 @@
  * «rante» y tocar «Restaurantes y comida», el campo quedó en «ranteRestaurantes y comida». En iOS lo escrito seguía como
  * texto en composición (teclado predictivo/autocorrección) cuando el toque puso el rótulo; al pasar el foco al otro
  * campo, el teclado confirmó esa composición y la pegó delante del rótulo, y ese cambio además borraba el servicio
- * elegido. Quien llama suelta el foco antes de poner el rótulo (confirma la composición primero) y, por un momento,
+ * elegido. El foco sigue pasando directo al otro campo (eso confirma la composición) y, por un momento, quien llama
  * descarta con esta función el eco tardío del teclado.
  */
 export type Eleccion = { label: string; at: number };
