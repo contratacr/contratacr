@@ -129,6 +129,8 @@ test.describe("seguridad", () => {
       expect(cabeceras["content-security-policy"], ruta).toContain("frame-ancestors");
       expect(cabeceras["referrer-policy"], ruta).toContain("strict-origin");
       expect(cabeceras["strict-transport-security"], ruta).toContain("max-age=");
+      // QA prod 2026-12-21: a report-only policy without a report endpoint only produced a console error in Safari.
+      expect(cabeceras["content-security-policy-report-only"], ruta).toBeUndefined();
     }
   });
 

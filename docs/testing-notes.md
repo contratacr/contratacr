@@ -2982,3 +2982,8 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Datos viejos: no se migraron. En prod, 2 de las 5 solicitudes públicas abiertas tienen el título cortado («¡Estamos buscando Técnicos de Moldeo para unirse a…», «Quiero una asesoría de cuidado facial para seleccionar…»); en test, 0 de 8. Propuesta pendiente del dueño: rehacer el título desde la primera frase de la descripción solo en las filas cuyo título termina en «…».
 - Prueba: `tests/e2e/titulo-solicitud-unit.spec.ts`.
 - [ ] Publicar una solicitud con una primera frase larga (más de 60 caracteres): en `/solicitudes` y en su ficha el título sale completo, en dos líneas si hace falta, sin «…».
+
+## 2026-12-21 · QA de producción: sin error de CSP en la consola de Safari
+- `src/middleware.ts`: se quitó la cabecera `Content-Security-Policy-Report-Only`. No tenía `report-uri`/`report-to` ni hay en el repo un punto que reciba esos informes (`/api/client-error` espera otro formato), así que no recogía nada y Safari lo marcaba como error en cada página. La `Content-Security-Policy` que sí se aplica (`frame-ancestors 'self'`) y las demás cabeceras no cambian. `docs/maps-maplibre.md` actualizado.
+- Prueba: `tests/e2e/calidad-general.spec.ts` («las cabeceras de protección van en cada respuesta»).
+- [ ] Safari (computadora o iPhone con el inspector): abrir la portada y una búsqueda: la consola ya no muestra «The Content Security Policy … was delivered in report-only mode…».

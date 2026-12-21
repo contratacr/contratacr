@@ -706,20 +706,6 @@ export const config = {
 // producción las estaban mandando (comprobado con curl -I). El middleware
 // sí corre en cada respuesta de página y de API, así que este es el único
 // lugar donde de verdad llegan al navegador.
-// Mapas: MapLibre dibuja con OpenFreeMap (estilo, teselas, fuentes y sprites en
-// un solo host). Si NEXT_PUBLIC_MAP_STYLE_URL apunta a otro proveedor, su origen
-// se agrega aquí; los hosts extra que ese estilo use (teselas en otro dominio)
-// se documentan en docs/maps-maplibre.md. Google queda solo para el
-// autocompletado de direcciones y la geocodificación.
-const ORIGENES_DE_MAPA = (() => {
-  const origenes = new Set(["https://tiles.openfreemap.org"]);
-  try {
-    const estilo = process.env.NEXT_PUBLIC_MAP_STYLE_URL?.trim();
-    if (estilo && /^https:\/\//.test(estilo)) origenes.add(new URL(estilo).origin);
-  } catch { /* URL inválida: el mapa cae al estilo por defecto */ }
-  return Array.from(origenes).join(" ");
-})();
-
 const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
   "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
   "X-Content-Type-Options": "nosniff",
@@ -733,35 +719,10 @@ const CABECERAS_DE_SEGURIDAD: Record<string, string> = {
   // Aísla la ventana de cualquier pestaña que la abra: sin esto, una página que
   // nos abra por `window.open` conserva una referencia a nuestra ventana.
   "Cross-Origin-Opener-Policy": "same-origin-allow-popups",
-  // La política de contenido de verdad va primero en modo AVISO: recoge lo que
-  // rompería sin bloquear nada. Cuando los informes estén limpios se convierte
-  // en `Content-Security-Policy`. Las fuentes son las que el app usa hoy:
-  // Supabase (datos y realtime), Cloudinary y R2 (imágenes), Google Maps e
-  // Identity, y el píxel de Meta.
-  "Content-Security-Policy-Report-Only": [
-    "default-src 'self'",
-    "base-uri 'self'",
-    "object-src 'none'",
-    "form-action 'self'",
-    // Sin frame-ancestors aquí: en una política de solo aviso el navegador lo ignora y lo dice como ERROR en la consola
-    // de cada página (WebKit y Chrome). Ya va, de verdad, en el `Content-Security-Policy` de arriba.
-    `img-src 'self' data: blob: https://res.cloudinary.com https://assets.contratacr.com https://*.supabase.co https://maps.googleapis.com https://maps.gstatic.com https://*.googleusercontent.com https://www.facebook.com https://*.fbcdn.net https://images.unsplash.com https://flagcdn.com ${ORIGENES_DE_MAPA}`, // *.fbcdn.net: Mapillary thumbs behind /api/vista-calle (302); images.unsplash.com: approved section photos (section-visuals.ts, category-images.ts); flagcdn.com: phone-input flags
-    // cdn.jsdelivr.net: el lector de fotos de vacantes (tesseract.js) baja de ahí
-    // su motor y el modelo de idioma; la imagen se lee en el dispositivo.
-    // static.cloudflareinsights.com: the Cloudflare Web Analytics beacon the edge injects (it reports to cloudflareinsights.com).
-    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://maps.googleapis.com https://accounts.google.com https://connect.facebook.net https://cdn.jsdelivr.net https://static.cloudflareinsights.com",
-    // accounts.google.com: the Google Identity button loads its stylesheet from /gsi/style.
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com",
-    "font-src 'self' data: https://fonts.gstatic.com",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://maps.googleapis.com https://places.googleapis.com https://translation.googleapis.com https://api.cloudinary.com https://www.facebook.com https://cdn.jsdelivr.net https://cloudflareinsights.com https://accounts.google.com ${ORIGENES_DE_MAPA}`,
-    "frame-src 'self' https://accounts.google.com https://www.facebook.com",
-    // MapLibre 6 arranca su worker desde un archivo propio del build (mismo
-    // origen, 'self'); `blob:` se queda por tesseract.js (lector de vacantes),
-    // que crea su worker desde un Blob.
-    "worker-src 'self' blob:",
-    // Notas de voz del chat: la vista previa y la burbuja recién enviada suenan desde un Blob; las demás, desde /api/direct-chat/voz.
-    "media-src 'self' blob:",
-  ].join("; "),
+  // QA prod 2026-12-21: there was also a `Content-Security-Policy-Report-Only` (the full policy in warning mode) but
+  // with no report-uri/report-to and no endpoint to receive reports, so it collected nothing and Safari logged it as an
+  // error on every page. Removed; the enforced `Content-Security-Policy` above is unchanged. To bring it back, restore it
+  // from git history together with a report endpoint.
 };
 
 // 503 de mantenimiento, o el paso con ?ccr_bypass=<secreto>: deja la cookie y redirige a la misma URL sin el

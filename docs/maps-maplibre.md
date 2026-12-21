@@ -45,9 +45,10 @@ Sin ella se usa `https://tiles.openfreemap.org/styles/liberty`, retocado por
 `brandMapStyle()` (ver «Colores del mapa»). Otros estilos de OpenFreeMap:
 `positron` (gris, el anterior) y `bright`; esos se usan tal cual.
 
-El middleware agrega a la CSP el origen de esa URL. Si el estilo pide teselas,
-fuentes o sprites de **otro** dominio, ese dominio hay que agregarlo a
-`img-src` y `connect-src` en `src/middleware.ts`.
+Desde 2026-12-21 no hay política de contenido de origen (`img-src`, `connect-src`)
+en `src/middleware.ts`: la versión de solo aviso se quitó porque no tenía dónde
+reportar. Si se vuelve a poner, el origen del estilo y de sus teselas, fuentes y
+sprites tiene que ir en `img-src` y `connect-src`.
 
 ## Colores del mapa (2026-11-19)
 
@@ -74,7 +75,7 @@ extra. Si `NEXT_PUBLIC_MAP_STYLE_URL` apunta a otro estilo, no lo toca.
 Lo que pide `liberty` y ya estaba permitido: estilo, teselas vectoriales
 (`/planet`), relieve en PNG (`/natural_earth/ne2sr/…`), sprites
 (`/sprites/ofm_f384/ofm`, escudos de rutas y patrones) y glyphs, todo en
-`tiles.openfreemap.org` (CSP `img-src` y `connect-src` en `src/middleware.ts`).
+`tiles.openfreemap.org`.
 Las fuentes son las mismas tres de `positron` (Noto Sans Regular, Bold e Italic),
 así que los glyphs locales cubren el estilo completo.
 
