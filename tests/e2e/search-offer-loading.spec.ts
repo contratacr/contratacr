@@ -138,7 +138,7 @@ for (const {scenario,channel} of [
   {scenario:"auth",channel:true},{scenario:"auth",channel:false},
   {scenario:"switch",channel:false},
 ]) {
-  test(`whole card owns contact loading when ${scenario}, ending in ${channel ? "chat" : "WhatsApp"}`,async({page})=>{
+  test(`the card paints at once and only its message button waits when ${scenario}, ending in ${channel ? "chat" : "WhatsApp"}`,async({page})=>{
     let release=()=>{};
     const gate=new Promise<void>(resolve=>{release=resolve;});
     let lookups=0;
@@ -155,22 +155,25 @@ for (const {scenario,channel} of [
         expect(lookups).toBe(0);
         await page.evaluate(()=> (window as unknown as {renderContactCard:(state:unknown)=>void}).renderContactCard({user:{id:"viewer-b"},loading:true}));
       }
-      await expect(page.locator("[data-search-card-loading]")).toBeVisible();
-      await expect(page.locator("[data-ready-card]")).toHaveCount(0);
+      // Owner 2026-12-21: the result itself paints at once; only the message button is a skeleton pill of its size.
+      await expect(page.locator("[data-search-card-contact-loading]")).toBeVisible();
+      await expect(page.locator("[data-ready-card] h2")).toBeVisible();
+      await expect(page.locator("[data-contact-skeleton]")).toBeVisible();
       await expect(page.locator("[data-contact-pending]")).toHaveCount(0);
       if(scenario!=="missing") {
         expect(lookups).toBe(0);
         await page.evaluate(id=>(window as unknown as {renderContactCard:(state:unknown)=>void}).renderContactCard({user:{id},loading:false}),scenario==="switch"?"viewer-b":"viewer-a");
       }
       await expect.poll(()=>lookups).toBe(1);
-      // A slow channel query cannot expose the content or either contact button.
-      await expect(page.locator("[data-search-card-loading]")).toBeVisible();
-      await expect(page.getByRole("button",{name:"Llamar"})).toHaveCount(0);
+      // A slow channel query never shows a guessed channel: the message button stays a skeleton until it answers.
+      await expect(page.locator("[data-contact-skeleton]")).toBeVisible();
+      await expect(page.getByRole("button",{name:channel?"Enviar mensaje":"WhatsApp",exact:true})).toHaveCount(0);
       release();
       await expect(page.locator("[data-ready-card]")).toBeVisible();
       await expect(page.getByRole("button",{name:channel?"Enviar mensaje":"WhatsApp",exact:true})).toBeVisible();
       await expect(page.getByRole("button",{name:"Llamar",exact:true})).toBeVisible();
-      await expect(page.locator("[data-search-card-loading]")).toHaveCount(0);
+      await expect(page.locator("[data-search-card-contact-loading]")).toHaveCount(0);
+      await expect(page.locator("[data-contact-skeleton]")).toHaveCount(0);
       expect(await page.evaluate(()=>(window as unknown as {pendingContactAppeared:boolean}).pendingContactAppeared)).toBe(false);
       expect(lookups).toBe(1);
     }finally{release();await page.unrouteAll({behavior:"wait"});}

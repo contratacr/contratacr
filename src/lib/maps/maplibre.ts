@@ -223,6 +223,21 @@ export function createMap(
   });
 }
 
+/** Costa Rica with its islands near the coast (west, south, east, north). Isla del Coco is left out on purpose. */
+const COSTA_RICA_BOX = { w: -86.0, s: 8.0, e: -82.5, n: 11.25 } as const;
+export function enCostaRica(lng: number, lat: number) {
+  return lng >= COSTA_RICA_BOX.w && lng <= COSTA_RICA_BOX.e && lat >= COSTA_RICA_BOX.s && lat <= COSTA_RICA_BOX.n;
+}
+/**
+ * The points a results map frames when it opens (owner 2026-12-21): those in Costa Rica. One place with coordinates in
+ * Panama or at sea stretched the frame to southern Costa Rica and Panama with a lone pin at the edge. A pin outside is
+ * still drawn; it only does not decide the first view. With no point inside, all of them.
+ */
+export function puntosParaEncuadrar<T>(points: T[], pos: (p: T) => { lng: number; lat: number }): T[] {
+  const dentro = points.filter((p) => { const { lng, lat } = pos(p); return enCostaRica(lng, lat); });
+  return dentro.length ? dentro : points;
+}
+
 /**
  * fitBounds padding for a map that sits UNDER the mobile results sheet
  * (SearchResultsLayout: the sheet rests at half the viewport, CARD_PEEK 0.5).

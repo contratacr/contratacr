@@ -192,6 +192,8 @@ jobs:
         run: node --test tests/direct-chat/*.test.mjs
       - name: Menu icon tones unit tests (cielo / hielo alternate over visible rows, admin included)
         run: node --test tests/iconos/*.test.mjs
+      - name: Search unit tests (paint budget of /buscar, a picked suggestion replaces the typed text)
+        run: node --test tests/search/*.test.mjs
       - name: Verify complete source testing inventory
         run: node scripts/testing-inventory.mjs --check
 

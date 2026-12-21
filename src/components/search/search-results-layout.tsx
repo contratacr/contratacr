@@ -1,6 +1,8 @@
 "use client";
 
 import { useSheetExit } from "@/lib/ui/sheet-exit";
+import { useLateResults } from "@/components/search/late-results";
+import { Skeleton } from "@/components/ui/content-loading";
 import { AgarreDeHoja, useArrastrarParaCerrar } from "@/lib/ui/hoja-arrastrable";
 import { PantallaFija } from "@/components/util/pantalla-fija";
 import { Link } from "@/i18n/navigation";
@@ -44,6 +46,10 @@ interface SearchResultsLayoutProps {
   /** The icon inside every pin of the professionals map (what is being searched). */
   mapPinIcon?: PinIconKey;
   resetKey?: string;
+  /** The count waits for the businesses that stream in after the professionals (late-results.tsx): a skeleton line. */
+  countPending?: boolean;
+  /** Set only while part of the results streams in: what arrives for this search completes the map and the counts. */
+  lateKey?: string;
   /** Sin resultados el mapa no tiene nada que enseñar: el panel abre extendido
    *  para que el aviso y su salida se lean sin arrastrarlo. */
   sinResultados?: boolean;
@@ -212,7 +218,17 @@ function resolveSnapTarget(startH: number, endH: number, speed: number): number 
  *  DESKTOP is unchanged (same `lg:` classes). The bottom-sheet wrapper is `lg:contents`, so on
  *  desktop it dissolves and the card column (`lg:order-2`) drops into the 3-column flex shell.
  */
-export function SearchResultsLayout({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
+export function SearchResultsLayout(props: SearchResultsLayoutProps) {
+  // Businesses that streamed in after the first paint (late-results.tsx) complete the map, the numbers and the counts.
+  const late = useLateResults(props.lateKey);
+  const countPending = !!props.countPending && !late;
+  return <SearchResultsLayoutInner {...props} countPending={countPending}
+    mapData={late?.mapData ?? props.mapData} numbering={late?.numbering ?? props.numbering}
+    countLabel={late ? late.countLabel : props.countLabel} resultsTotal={late ? late.resultsTotal : props.resultsTotal}
+    sinResultados={late?.sinResultados ?? props.sinResultados} />;
+}
+
+function SearchResultsLayoutInner({ children, sidebar, filters, quickFilters, drawerFilters, countLabel, countPending = false, limpiar, resultsTotal, mapData = [], apiKey = "", map, locale, numbering, mapFocusTarget = null, mapPinIcon, resetKey, sinResultados = false, hojaAbiertaAlInicio = false, soloMapa = false, floatingFilters, titleRow, movimiento }: SearchResultsLayoutProps) {
   const t = useTranslations("searchLayout");
   const [showFilters, setShowFilters] = useState(false); // full-filter drawer (mobile + lg-xl)
   const filtersSheet = useSheetExit(showFilters);
@@ -827,11 +843,12 @@ export function SearchResultsLayout({ children, sidebar, filters, quickFilters, 
               </div>
             )}
             {/* One row (owner 2026-12-10): the number of results on the left, «Filtros» on the right. */}
-            {(quickFilters || countLabel) && (
+            {(quickFilters || countLabel || countPending) && (
               <div data-results-count-row className={`flex items-center gap-3 px-4 pb-2 pt-1 ${sheetFullyExpanded ? "ccr-search-filter-arrows-down" : "ccr-search-filter-arrows-up"}`}>
+                {countPending && <div data-results-count-pending className="min-w-0 flex-1"><Skeleton immediate className="h-4 w-44 max-w-full rounded-full" /></div>}
                 {countLabel && <p className="min-w-0 flex-1 text-[13.5px] font-bold leading-snug text-[#162543]">{movimiento === "busqueda" ? <TextoCruzado bloque canal="busqueda-conteo-hoja" texto={countLabel} /> : countLabel}</p>}
                 {countLabel && limpiar && <Link href={limpiar.href} data-count-clear aria-label={limpiar.label} className="inline-flex min-h-9 shrink-0 items-center text-[13.5px] font-bold text-[#007fae] hover:underline">{t("clear")}</Link>}
-                {quickFilters && <div className={countLabel ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
+                {quickFilters && <div className={countLabel || countPending ? "shrink-0" : "min-w-0 flex-1"}>{quickFilters}</div>}
               </div>
             )}
             <div data-sheet-drag-handle aria-hidden="true" className="ccr-search-results-divider" />

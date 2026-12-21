@@ -16,6 +16,16 @@ export function ResolvedContactAvailabilityProvider({ children, ...resolved }: {
   return createElement(ResolvedContactContext.Provider, { value: resolved }, children);
 }
 
+// Inside a search result whose channel is still unknown: the message button draws a skeleton pill of its own size
+// instead of the «Cargando…» spinner, and the rest of the card shows (SearchCardContactBoundary).
+const ContactSkeletonContext = createContext(false);
+export function ContactSkeletonProvider({ children }: { children: ReactNode }) {
+  return createElement(ContactSkeletonContext.Provider, { value: true }, children);
+}
+export function useContactSkeleton() {
+  return useContext(ContactSkeletonContext);
+}
+
 // Viewer-scoped, short-lived reachability. Never persist network failures as
 // WhatsApp for the entire session; a newly registered app must become reachable.
 type Availability = { value: boolean; expiresAt: number; resolvedAt: number };

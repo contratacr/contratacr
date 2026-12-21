@@ -184,3 +184,28 @@ for (const [query, locale] of [["Flete", "es"], ["Freight", "en"]]) {
     if (locale === "es") expect(suggestions.some((item: { id: string }) => item.id === "mudanzas")).toBe(true);
   });
 }
+
+// Owner 2026-12-21 (iPhone app, production): «rante» + «Restaurantes y comida» left «ranteRestaurantes y comida» in the
+// field. The typed word was still being composed by the keyboard when the suggestion was tapped, and the keyboard
+// committed it afterwards, glued to the label (and that change dropped the chosen service). Picking a suggestion
+// replaces the text completely and a late keyboard echo cannot bring the typed word back.
+test("a picked suggestion replaces the typed text even when the keyboard commits it late", async ({ page }) => {
+  await gotoOK(page, "/profesionales");
+  await waitForInteractivePage(page);
+  if ((page.viewportSize()?.width ?? 1280) < 1024) await page.evaluate(() => window.dispatchEvent(new CustomEvent("ccr:open-native-search")));
+  const service = page.getByRole("combobox", { name: /^(Servicio|Servicios, restaurantes y más)$/ }).filter({ visible: true }).first();
+  const location = page.getByRole("combobox", { name: "Ubicación", exact: true }).filter({ visible: true }).first();
+  await service.fill("desarrollo");
+  await service.dispatchEvent("compositionstart", { data: "desarrollo" });
+  await page.getByRole("option").filter({ hasText: /^Desarrollo web/ }).filter({ visible: true }).first().click();
+  await service.evaluate((el: HTMLInputElement) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(el, "desarrolloDesarrollo web");
+    el.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertCompositionText", data: "desarrollo" }));
+    el.dispatchEvent(new CompositionEvent("compositionend", { bubbles: true, data: "desarrollo" }));
+  });
+  await expect(service).toHaveValue("Desarrollo web");
+  await location.fill("Alajuela");
+  await page.getByRole("option").filter({ hasText: /^Alajuela/ }).filter({ visible: true }).first().click();
+  // The chosen service survived the echo: the search goes to the service, not to the glued text.
+  await expect(page).toHaveURL(/\/profesionales\/desarrollo-web\/alajuela/);
+});

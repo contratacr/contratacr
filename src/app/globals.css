@@ -415,6 +415,13 @@ html.ccr-native-bottom-nav-visible body .ccr-search-bottom-sheet {
   body.ccr-native-app.ccr-native-search-route:has([data-quick-nav-floating]) {
     --ccr-native-header-height: 124px;
   }
+  /* The other map screens with the floating card (the directory sections: /bancos, /farmacias…; owner 2026-12-21) are
+     not search routes, so the app shell kept its 64 px header + status bar for them and pinned <main> under it: the map
+     started ~140 px down behind a white band, and the pins were framed for that shifted box. Like on the web, the map
+     runs from the very top under the card. */
+  body.ccr-native-app:not(.ccr-native-search-route):has([data-quick-nav-floating]) {
+    --ccr-native-header-height: 0px;
+  }
 }
 
 /* La línea del último chat se esconde: cuando la lista sigue más allá de la

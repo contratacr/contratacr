@@ -55,6 +55,7 @@ import { useContainedTouchScroll } from "@/hooks/use-contained-touch-scroll";
 import { PersistentScrollIndicator } from "@/components/ui/persistent-scroll-indicator";
 import { createClient } from "@/lib/supabase/client";
 import { repairVisibleText } from "@/lib/text/repair-visible-text";
+import { nuevaEleccion, valorTrasEleccion, type Eleccion } from "@/lib/search/eleccion-de-sugerencia";
 import { OfferTagPercentIcon } from "@/components/icons/offer-tag-percent-icon";
 import { CABECERA_TITULO } from "@/components/layout/cabecera";
 import { esRutaDeBusqueda, rutaDeBusqueda } from "@/lib/buscar-url";
@@ -693,6 +694,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   const puenteTecladoRef = useRef<HTMLInputElement>(null);
   const nativeLocationInputRef = useRef<HTMLInputElement>(null);
   const navLocationInputRef = useRef<HTMLInputElement>(null);
+  // The label just picked from a suggestion: for a moment a late keyboard echo cannot glue the typed text to it
+  // (eleccion-de-sugerencia.ts, «ranteRestaurantes y comida» on iOS, 2026-12-21).
+  const eleccionServicio = useRef<Eleccion | null>(null);
+  const eleccionLugar = useRef<Eleccion | null>(null);
   // Drives a SHORTER search placeholder on small screens so it never clips.
   const searchBlurTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const servicesMenuRef = useRef<HTMLDivElement>(null);
@@ -1732,6 +1737,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   // the new value explicitly so navigation never uses the previous render.
   function selectCompactSuggestion(id: string) {
     const picked = compactSuggestions.find((c) => c.id === id);
+    // Confirm any text the keyboard is still composing BEFORE the label goes in, so it cannot be glued to it later.
+    compactSvcRef.current?.querySelector("input")?.blur();
+    eleccionServicio.current = nuevaEleccion(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchQuery(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchCategoryId(id);
     setSearchActiveIdx(-1);
@@ -1750,6 +1758,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
 
   function selectNativeCompactSuggestion(id: string) {
     const picked = compactSuggestions.find((c) => c.id === id);
+    // Confirm any text the keyboard is still composing BEFORE the label goes in (iOS glued «rante» to the label).
+    nativeSearchInputRef.current?.blur();
+    eleccionServicio.current = nuevaEleccion(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchQuery(repairVisibleText(picked?.label ?? getCategoryLabel(id, locale)));
     setSearchCategoryId(id);
     setSearchActiveIdx(-1);
@@ -1761,6 +1772,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
   }
 
   function selectNavLocation(s: LocationSuggestion) {
+    (nativeSearchOpen ? nativeLocationInputRef.current : navLocationInputRef.current)?.blur();
+    eleccionLugar.current = nuevaEleccion(repairVisibleText(s.label));
     setNavLocation(repairVisibleText(s.label));
     setNavLocationSel(s);
     setNavCurrentCoords(null);
@@ -2149,7 +2162,14 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                               <input
                                 type="text"
                                 value={searchQuery}
-                                onChange={(e) => { setSearchQuery(repairVisibleText(e.target.value)); setSearchCategoryId(null); setSearchActiveIdx(-1); }}
+                                onChange={(e) => {
+                                  const valor = repairVisibleText(e.target.value);
+                                  if (valorTrasEleccion(valor, eleccionServicio.current) !== null) return;
+                                  eleccionServicio.current = null;
+                                  setSearchQuery(valor); setSearchCategoryId(null); setSearchActiveIdx(-1);
+                                }}
+                                autoCorrect="off"
+                                spellCheck={false}
                                 enterKeyHint="search"
                                 onKeyDown={handleCompactSearchKeyDown}
                                 onFocus={() => { if (searchBlurTimer.current) clearTimeout(searchBlurTimer.current); setSearchFocused(true); }}
@@ -2177,6 +2197,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                                 value={navLocation}
                                 onChange={(e) => {
                                   const value = repairVisibleText(e.target.value);
+                                  if (valorTrasEleccion(value, eleccionLugar.current) !== null) return;
+                                  eleccionLugar.current = null;
                                   setNavLocation(value);
                                   setNavLocationSel(null);
                                   setNavCurrentCoords(null);
@@ -2460,7 +2482,10 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     type="text"
                     value={searchQuery}
                     onChange={(event) => {
-                      setSearchQuery(repairVisibleText(event.target.value));
+                      const valor = repairVisibleText(event.target.value);
+                      if (valorTrasEleccion(valor, eleccionServicio.current) !== null) return;
+                      eleccionServicio.current = null;
+                      setSearchQuery(valor);
                       setSearchCategoryId(null);
                       setSearchActiveIdx(-1);
                       setSearchFocused(true);
@@ -2468,6 +2493,9 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     onFocus={() => setSearchFocused(true)}
                     onKeyDown={handleCompactSearchKeyDown}
                     placeholder={locale === "en" ? "Service" : "Servicio"}
+                    autoCorrect="off"
+                    spellCheck={false}
+                    data-native-service-input
                     className={SEARCH_SHEET_INPUT}
                     aria-label={t("searchServiceLabel")}
                     role="combobox"
@@ -2506,6 +2534,8 @@ export function LandingNavbar({ mobileInline, forceCompactSearch = false, mobile
                     value={navLocation}
                     onChange={(event) => {
                       const value = repairVisibleText(event.target.value);
+                      if (valorTrasEleccion(value, eleccionLugar.current) !== null) return;
+                      eleccionLugar.current = null;
                       setNavLocation(value);
                       setNavLocationSel(null);
                       setNavCurrentCoords(null);

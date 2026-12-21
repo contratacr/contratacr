@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RefreshCw } from "lucide-react";
 import type { GeoJSONSource, Map as MapLibreMap, Marker } from "maplibre-gl";
 import type { MapLibreModule } from "@/lib/maps/maplibre";
-import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
+import { createMap, loadMapLibre, puntosParaEncuadrar, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet } from "@/lib/maps/maplibre";
 // Static on purpose (route CSS, not a runtime <link>): see src/lib/maps/maplibre-runtime.ts.
 import "maplibre-gl/dist/maplibre-gl.css";
 import { PIN_CSS, PIN_POPUP_OFFSET, PIN_RADIUS, attachPinLabels, esc, initials, roundPinEl, type LabeledPin } from "@/lib/maps/pins";
@@ -440,12 +440,13 @@ export function PlacesMap({
             setCardAway(false);
           });
           const bounds = new lib.LngLatBounds();
-          for (const p of points) bounds.extend([p.lng, p.lat]);
+          const encuadre = puntosParaEncuadrar(points, (p) => p);
+          for (const p of encuadre) bounds.extend([p.lng, p.lat]);
           if (!clustered) for (const p of ctx.points.values()) addPoint(ctx, p);
           // The bare map is the results map under the mobile sheet: keep the points above it.
           // A map-area search opens on the area the person chose (the same view), not on its pins.
           if (area) map.fitBounds([[area.w, area.s], [area.e, area.n]], { padding: 0, duration: 0 });
-          else if (points.length > 1) map.fitBounds(bounds, { padding: bare ? sheetAwarePadding(boxRef.current, 48) : 48, maxZoom: 15, duration: 0 });
+          else if (encuadre.length > 1) map.fitBounds(bounds, { padding: bare ? sheetAwarePadding(boxRef.current, 48) : 48, maxZoom: 15, duration: 0 });
           if (searchArea) {
             // Only a gesture by the person counts (same rule as the professionals map): camera moves made by the page — the
             // fit above, the sheet re-framing, «Ver en el mapa» — carry no originalEvent and never offer the button.

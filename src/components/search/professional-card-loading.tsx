@@ -3,16 +3,21 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Skeleton } from "@/components/ui/content-loading";
-import { ResolvedContactAvailabilityProvider, useProfesionalConApp } from "@/hooks/use-profesional-con-app";
+import { ContactSkeletonProvider, ResolvedContactAvailabilityProvider, useProfesionalConApp } from "@/hooks/use-profesional-con-app";
 
-/** Loading belongs to the whole result, including saved/contact actions. */
+/**
+ * A result paints at once (name, photo, zone, price); only its message button waits for the channel (chat or WhatsApp),
+ * drawn as a skeleton pill of the button's own size (owner 2026-12-21, as production did: «the first results painted at
+ * once and only the contact buttons showed a skeleton»). Before, the whole card was swapped for a skeleton until the
+ * channel answered, so a slow lookup hid every result.
+ */
 export function SearchCardContactBoundary({ professionalId, children }: { professionalId: string; children: ReactNode }) {
   const channel = useProfesionalConApp(professionalId, true);
   const t = useTranslations("search");
   if (channel === null) {
     return (
-      <div data-search-card-loading role="status" aria-busy="true" aria-label={t("pagination.loadingMore")}>
-        <ProfessionalCardSkeleton />
+      <div data-search-card-contact-loading aria-busy="true" aria-label={t("pagination.loadingMore")}>
+        <ContactSkeletonProvider>{children}</ContactSkeletonProvider>
       </div>
     );
   }

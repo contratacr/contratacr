@@ -18,7 +18,7 @@ import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
 import { useRouter } from "next/navigation";
 import { Loader2, MapPin, RefreshCw } from "lucide-react";
 import type { LngLatBounds, Map as MapLibreMap, Marker, NavigationControl, FullscreenControl } from "maplibre-gl";
-import { createMap, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
+import { createMap, enCostaRica, loadMapLibre, sheetAwarePadding, supportsWebGL, syncStatusStripColor, zoomForSheet, type MapLibreModule } from "@/lib/maps/maplibre";
 import { areaView } from "@/lib/maps/cr-area-centers";
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 import { filtrosDeRuta, rutaDeBusqueda } from "@/lib/buscar-url";
@@ -491,13 +491,16 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
     const canHover = !!window.matchMedia?.("(hover: hover)").matches;
     canHoverRef.current = canHover;
     const bounds = new lib.LngLatBounds();
+    let enMarco = 0;
+    const hayPinEnCostaRica = professionals.some((pro) => { const pos = positionFor(pro); return !!pos && enCostaRica(pos.lng, pos.lat); });
 
     const markers: Marker[] = [];
     const labeled: (LabeledPin & { proId: string; order: number })[] = [];
     for (const pro of professionals) {
       const pos = positionFor(pro);
       if (!pos) continue;
-      bounds.extend([pos.lng, pos.lat]);
+      // The first view frames the pins in Costa Rica (puntosParaEncuadrar): one outlier no longer pulls it to Panama.
+      if (enCostaRica(pos.lng, pos.lat) || !hayPinEnCostaRica) { bounds.extend([pos.lng, pos.lat]); enMarco++; }
       const proId = pro.proId ?? pro.id;
       const num = numbering?.[proId];
       // The list order still decides who is drawn on top and whose label wins; the number itself is not on the pin.
@@ -569,15 +572,15 @@ export function SearchMapPanel({ professionals, locale = "es", numbering, focusT
       });
     }
     markersRef.current = markers;
-    boundsRef.current = markers.length ? bounds : null;
-    markerCountRef.current = markers.length;
+    boundsRef.current = enMarco ? bounds : null;
+    markerCountRef.current = enMarco;
     const firma = professionals.map((pro) => pro.id).join(",");
     if (camaraRepuestaRef.current !== firma) camaraRepuestaRef.current = null;
     const camara = camaraRepuestaRef.current ? null : camaraAlVolver();
     if (camara) {
       moveQuietly(map, () => map.jumpTo({ center: [camara.lng, camara.lat], zoom: camara.z }));
       camaraRepuestaRef.current = firma;
-    } else if (!camaraRepuestaRef.current && !focusMapTarget(map, focusTarget)) fitToMarkers(map, boundsRef.current, markers.length);
+    } else if (!camaraRepuestaRef.current && !focusMapTarget(map, focusTarget)) fitToMarkers(map, boundsRef.current, enMarco);
     labelsRef.current.schedule();
   }
 

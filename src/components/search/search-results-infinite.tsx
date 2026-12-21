@@ -8,6 +8,7 @@ import { ProfessionalCard, type ProfessionalCardData } from "@/components/profes
 import type { WorkStatus } from "@/lib/work-hours";
 import { SaveableCard } from "@/components/professionals/save-button";
 import { ProfessionalCardSkeleton, SearchCardContactBoundary } from "@/components/search/professional-card-loading";
+import { useLateResults } from "@/components/search/late-results";
 
 // The results list keeps growing as the person scrolls, twenty at a time, the
 // way a marketplace should read. The first twenty come rendered from the
@@ -24,7 +25,8 @@ export function SearchResultsInfinite({
   query,
   initialCount,
   initialOffset = 0,
-  rankOffset = 0,
+  rankOffset: rankOffsetInicial = 0,
+  lateKey,
   total,
   activeCategory,
   viewerProfileId,
@@ -40,6 +42,8 @@ export function SearchResultsInfinite({
   initialOffset?: number;
   /** Cards listed before these ones (a business section list): numbers continue after them, like the pins. */
   rankOffset?: number;
+  /** The search (resetKey): businesses that stream in later move the numbers of these cards (late-results.tsx). */
+  lateKey?: string;
   total: number;
   activeCategory?: string;
   viewerProfileId?: string;
@@ -50,6 +54,7 @@ export function SearchResultsInfinite({
   failedLabel: string;
   retryLabel: string;
 }) {
+  const rankOffset = useLateResults(lateKey)?.rankOffset ?? rankOffsetInicial;
   const [items, setItems] = useState<Loaded[]>([]);
   // A batch is revealed a few cards per frame: mounting twenty at once is one
   // long task that freezes the scroll; five at a time keeps it smooth.
