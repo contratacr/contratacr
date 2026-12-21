@@ -2869,9 +2869,9 @@ html[data-navidad] .ccr-native-first-run-prepaint-marca::after { content: ""; po
    bajo la cabecera (z 50) y la barra de abajo (z 90). */
 .nieve-navidena{position:absolute;left:0;right:0;top:0;height:0;z-index:30;pointer-events:none;overflow:hidden;contain:strict;animation:nieve-entra .8s var(--ease-ccr)}
 @keyframes nieve-entra{from{opacity:0}}
-.nieve-copo{position:absolute;left:var(--x);top:0;width:var(--t);height:var(--t);margin-left:calc(var(--t)/-2);border-radius:50%;background:radial-gradient(circle closest-side,#fff 0 55%,rgba(255,255,255,.75) 72%,rgba(255,255,255,0) 100%);box-shadow:0 0 1.5px rgba(30,60,100,.28);opacity:0;animation:nieve-caer linear infinite both;animation-duration:var(--dur);animation-delay:var(--ret)}
+.nieve-copo{position:absolute;left:var(--x);top:0;width:var(--t);height:var(--t);margin-left:calc(var(--t)/-2);border-radius:50%;background:radial-gradient(circle closest-side,#fff 0 50%,#e4f0f9 72%,#cfe3f2 100%);box-shadow:0 0 0 .5px rgba(22,37,67,.38),0 0 2px rgba(22,37,67,.3);opacity:0;animation:nieve-caer linear infinite both;animation-duration:var(--dur);animation-delay:var(--ret)}
 /* Copos «cerca»: borde más difuso (desenfoque falso con el degradado, sin filter). */
-.nieve-copo-cerca{background:radial-gradient(circle closest-side,#fff 0 25%,rgba(255,255,255,.7) 55%,rgba(255,255,255,.25) 80%,rgba(255,255,255,0) 100%);box-shadow:none}
+.nieve-copo-cerca{background:radial-gradient(circle closest-side,#fff 0 30%,#e4f0f9 60%,rgba(207,227,242,.55) 85%,rgba(207,227,242,0) 100%);box-shadow:0 0 3px rgba(22,37,67,.28)}
 @keyframes nieve-caer{
   0%{transform:translate3d(calc(var(--dd) * 0.000),-10px,0);opacity:0}
   6.25%{transform:translate3d(calc(var(--dd) * 0.707),calc((var(--alto,100dvh) + 20px) * 0.0625 - 10px),0)}
