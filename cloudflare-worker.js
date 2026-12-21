@@ -3,6 +3,7 @@ import { runScheduledPushDrain } from "./src/lib/push/scheduled";
 import { runScheduledProDigest } from "./src/lib/pro/scheduled-digest";
 import { runScheduledAppointmentReminders } from "./src/lib/pro/scheduled-reminders";
 import { withAnonymousPageCache } from "./src/lib/edge-cache/page-cache";
+import { MAINTENANCE_BYPASS_COOKIE, MAINTENANCE_BYPASS_MAX_AGE, MAINTENANCE_HEADERS, MAINTENANCE_HTML, decideMaintenance } from "./src/lib/maintenance";
 import { RUTAS_DEL_SITIO } from "./src/lib/site-routes";
 
 // Test-only timing (see fetch below): module-level counters, never a pending promise.
@@ -26,13 +27,48 @@ function isAuxPath(pathname) {
   const short = SHORT_CV.exec(pathname.toLowerCase());
   return !!short && !RUTAS_DEL_SITIO.has(short[2]);
 }
+function cookieValue(header, name) {
+  for (const part of (header ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) {
+      const raw = part.slice(i + 1).trim();
+      try { return decodeURIComponent(raw); } catch { return raw; }
+    }
+  }
+  return undefined;
+}
+// null = carry on (bypass cookie, health check or static file); otherwise the 503 page or the bypass redirect.
+function maintenanceGate(request, env) {
+  const url = new URL(request.url);
+  const decision = decideMaintenance({
+    flag: env.MAINTENANCE,
+    secret: env.MAINTENANCE_BYPASS,
+    pathname: url.pathname,
+    cookie: cookieValue(request.headers.get("cookie"), MAINTENANCE_BYPASS_COOKIE),
+    query: url.searchParams.get(MAINTENANCE_BYPASS_COOKIE),
+  });
+  if (decision === "pass") return null;
+  if (decision === "set-cookie") {
+    url.searchParams.delete(MAINTENANCE_BYPASS_COOKIE);
+    const headers = new Headers({ Location: url.toString(), "Cache-Control": "private, no-store, max-age=0", "X-Robots-Tag": "noindex" });
+    headers.append("Set-Cookie", `${MAINTENANCE_BYPASS_COOKIE}=${encodeURIComponent(env.MAINTENANCE_BYPASS ?? "")}; Path=/; Max-Age=${MAINTENANCE_BYPASS_MAX_AGE}; HttpOnly; Secure; SameSite=Lax`);
+    return new Response(null, { status: 307, headers });
+  }
+  return new Response(MAINTENANCE_HTML, { status: 503, headers: MAINTENANCE_HEADERS });
+}
 const worker = {
   // Supabase IO budget (2026-11-29): anonymous directory pages come from the edge cache (src/lib/edge-cache/page-cache.ts).
   fetch(request, env, ctx) {
     const { pathname } = new URL(request.url);
+    // Maintenance mode (src/lib/maintenance.ts), before the Pro/aux forwarding: those Workers never see this Worker's
+    // middleware, so the gate lives here too and one MAINTENANCE secret on this Worker covers every path.
+    if (env?.MAINTENANCE === "1") {
+      const blocked = maintenanceGate(request, env);
+      if (blocked) return blocked;
+    }
     if (env?.PRO_WORKER && PRO_PATH.test(pathname)) return env.PRO_WORKER.fetch(request);
     if (env?.AUX_WORKER && isAuxPath(pathname)) return env.AUX_WORKER.fetch(request);
-    // Maintenance mode (src/lib/maintenance.ts): no stored anonymous page may answer for the middleware's 503 page.
+    // No stored anonymous page may answer for the 503 page while maintenance is on.
     if (env?.MAINTENANCE === "1") return handler.fetch(request, env, ctx);
     // Test Worker only (CCR_SERVER_TIMING, set by the test deploy; docs/qa/carga-inmediata-2026-11-29.md): how long the
     // Worker itself takes until the response headers, so a slow first byte can be split into "inside the Worker" and

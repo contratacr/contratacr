@@ -2799,4 +2799,4 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Con `MAINTENANCE=1`: cualquier página o API responde 503, `Retry-After`, `noindex`, sin caché; la página no carga nada externo.
 - [ ] `/api/health`, `/_next/...`, `/_pro/...` e imágenes siguen respondiendo.
 - [ ] `?ccr_bypass=<MAINTENANCE_BYPASS>` deja la cookie `ccr_bypass` y redirige a la misma URL sin el parámetro; con la cookie se navega normal. Un valor incorrecto sigue en 503.
-- [ ] Las rutas de Pro y del Worker aux también muestran 503 (el secreto va en los tres Workers).
+- [ ] Las rutas de Pro (`/dashboard/pro`) y del Worker aux (`/api/pro`, `/opengraph-image`, PDF del CV) también muestran 503: el Worker principal corta antes de reenviarlas, así que basta el secreto en el Worker principal.
