@@ -2870,3 +2870,5 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Barra de abajo (app, teléfono) en `/buscar` y los mapas con hoja: al bajar la hoja de resultados hasta abajo para ver el mapa, la barra se va hacia abajo en ~200 ms; al subir la hoja (mitad o completa) vuelve. Con la hoja en su posición inicial la barra queda.
 - [ ] Sin salto: la hoja no cambia de sitio cuando la barra se va o vuelve. Con «Reducir movimiento» la barra aparece y desaparece sin recorrido.
 - Pruebas: `tests/e2e/nombre-visible-unit.spec.ts`, `tests/e2e/display-name-case.spec.ts`.
+- «Los mejor calificados» (decisión del dueño, 2026-12-21): exactamente el top 10, numerado 1–10 y sin vuelta; después del n.º 10, una tarjeta «Ver todos los mejor calificados» que abre `/buscar?sortBy=rating`.
+- [ ] En computadora la flecha izquierda está desactivada al inicio y la derecha al llegar a la última tarjeta.
