@@ -24,18 +24,15 @@ for (const language of ["es", "en"] as const) {
 }
 
 // Phones (owner 2026-12-07): /servicios is production's list of group rows (icon, name, chevron), never photo tiles.
-test("phone /servicios: group rows like production; Comida y bebida opens its places even without listings", async ({ page }, testInfo) => {
+test("phone /servicios: service group rows like production; businesses and places are first level, one tap (owner 2026-12-21)", async ({ page }, testInfo) => {
   test.skip(!isMobileProject(testInfo), "Phone layout only");
   await gotoOK(page, "/servicios");
   await waitForInteractivePage(page);
   await expect(page.locator("[data-services-tiles], [data-group-service-tiles], [data-place-tiles]")).toHaveCount(0);
-  await expect(async () => {
-    await page.getByTestId("services-mobile-group-option").filter({ hasText: /Comida y bebida/ }).first().click({ timeout: 5_000 });
-    await expect(page.locator('[data-group-service-rows] a[href$="/restaurantes"]')).toBeVisible({ timeout: 4_000 });
-  }).toPass({ timeout: 40_000 });
-  for (const s of ["cafes", "supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
-  // Group tree (2026-12-09): Comida y bebida also holds trades (cakes and meals to order), so its professional search exists.
-  await expect(page.getByRole("link", { name: /Ver todo en Comida y bebida/ })).toHaveAttribute("href", /grupo=comer/);
+  // Places are not inside a group: they are rows of their own list, and no group row is named after one.
+  const lugares = page.locator("[data-services-mobile] [data-services-places]");
+  for (const s of ["restaurantes", "supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(lugares.locator(`a[href$="/${s}"]`)).toBeVisible();
+  await expect(page.getByTestId("services-mobile-group-option").filter({ hasText: /^Restaurantes$/ })).toHaveCount(0);
 });
 
 test("desktop navbar: Categorías opens the service categories; the directory sections are categories inside it", async ({ page }, testInfo) => {
@@ -64,16 +61,8 @@ test("desktop navbar: Categorías opens the service categories; the directory se
   await expect(page.getByTestId("services-group-option").first()).toBeVisible();
   await expect(page.locator("[data-categorias-tabs]")).toHaveCount(0);
   await expect(page.locator("[data-place-tiles]")).toHaveCount(0);
-  // Place groups come after the service trades, as categories that open their own pages (/restaurantes, /farmacias...).
-  const grupos = await page.getByTestId("services-group-option").filter({ visible: true }).evaluateAll((els) => els.map((e) => (e.textContent ?? "").trim()));
-  const primerLugar = grupos.findIndex((t) => /Comida y bebida|Food and drink/.test(t));
-  expect(primerLugar, `grupos: ${JSON.stringify(grupos)}`).toBeGreaterThan(0);
-  // The group buttons paint with the server HTML before React attaches their handlers; a click in that window is a no-op,
-  // so the click is repeated until the group's places show (same assertion, no weaker).
-  await expect(async () => {
-    await page.getByTestId("services-group-option").filter({ hasText: /Comida y bebida|Food and drink/ }).filter({ visible: true }).first().click({ timeout: 5_000 });
-    await expect(page.locator('a[href$="/restaurantes"], a[href$="/cafes"], a[href$="/supermercados"], a[href$="/pulperias"], a[href$="/mercados-y-carnicerias"]').filter({ visible: true }).first()).toBeVisible({ timeout: 4_000 });
-  }).toPass({ timeout: 40_000 });
+  // Businesses and places are first level (owner 2026-12-21): a list under the service groups, one tap to /restaurantes, /farmacias...
+  await expect(page.locator("[data-services-places] a[href$=\"/restaurantes\"]").filter({ visible: true }).first()).toBeVisible();
   // No separate directory entries in the Explorar menu.
   await header.getByRole("button", { name: /^Explorar$/ }).click();
   await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);

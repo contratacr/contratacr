@@ -6,7 +6,7 @@ import { ArrowLeft, Briefcase, ChevronRight, FileText, LayoutGrid, Megaphone, ty
 import { Link } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
 import { pick, type Bilingual } from "@/lib/directory/directory-groups";
-import { GROUP_TREE, isTreeView, treeLinkHref, treeLinkSection } from "@/lib/directory/group-tree";
+import { GROUP_TREE, isTreeView, treeLinkHref, treeLinkSection, type TreeCategory } from "@/lib/directory/group-tree";
 import { getAllCategories } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
@@ -20,20 +20,39 @@ import { IconBadge } from "@/lib/visuals/section-icon";
  * view (/cafes?kind=bar,pub, /salud?kind=optician) or the professional search of its first service. A category whose place
  * section is off and that has no visible service is left out; an empty group is hidden.
  */
-export type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string };
+export type Row = { key: string; label: Bilingual; icon: LucideIcon; href: string; id?: string };
 export type Group = { id: string; label: Bilingual; rows: Row[] };
 
+/** FIRST LEVEL (owner 2026-12-21): a category that is a business section or a place view opens its results in ONE tap, so it
+ * is listed here, once, in tree order, outside every division. Only services keep the group > category divisions. This
+ * is the single source of the navbar menus, the Categorías page, «Más categorías» and the home block. */
+export function placeHref(c: TreeCategory, enabled: readonly string[], linkShown?: (link: string) => boolean): string | null {
+  const linkSection = c.link ? treeLinkSection(c.link) : null;
+  if (c.link && linkSection && ((isTreeView(c.link) && enabled.length > 0) || enabled.includes(linkSection)) && (!linkShown || isTreeView(c.link) || linkShown(c.link))) return treeLinkHref(c.link);
+  if (c.section && enabled.includes(c.section)) return `/${c.section}`;
+  return null;
+}
+
+export const PLACES_GROUP_LABEL: Bilingual = { es: "Negocios y lugares", en: "Businesses and places" };
+
+export function firstLevelPlaces(enabled: readonly string[], linkShown?: (link: string) => boolean): Row[] {
+  return GROUP_TREE.flatMap((g) => g.categories.flatMap((c): Row[] => {
+    const href = placeHref(c, enabled, linkShown);
+    if (!href) return [];
+    // `id` is the "lugar:" id the Categorías page already uses for places.
+    return [{ key: c.key, label: { es: c.es, en: c.en }, icon: treeCategoryIcon(c, g.id), href, id: `lugar:${c.link && href !== `/${c.section}` ? c.link : c.section}` }];
+  }));
+}
+
+/** The service divisions: group > category, services only (places are first level, see firstLevelPlaces). */
 export function treeGroups(enabled: readonly string[], visible: ReadonlySet<string>): Group[] {
   return GROUP_TREE.map((g) => ({
     id: g.id,
     label: { es: g.es, en: g.en },
     rows: g.categories.flatMap((c): Row[] => {
-      const linkSection = c.link ? treeLinkSection(c.link) : null;
+      if (placeHref(c, enabled)) return [];
       const service = (c.services ?? []).find((id) => visible.has(id));
-      const href = c.link && linkSection && ((isTreeView(c.link) && enabled.length > 0) || enabled.includes(linkSection)) ? treeLinkHref(c.link)
-        : c.section && enabled.includes(c.section) ? `/${c.section}`
-          : service ? rutaDeBusqueda({ categoria: service }) : null;
-      return href ? [{ key: c.key, label: { es: c.es, en: c.en }, icon: treeCategoryIcon(c, g.id), href }] : [];
+      return service ? [{ key: c.key, label: { es: c.es, en: c.en }, icon: treeCategoryIcon(c, g.id), href: rutaDeBusqueda({ categoria: service }) }] : [];
     }),
   })).filter((g) => g.rows.length > 0);
 }
@@ -63,7 +82,8 @@ export function MoreCategories({ variant, onClose }: { variant: "page" | "sheet"
     return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = previous; };
   }, [variant, onClose]);
 
-  const groups = [...treeGroups(enabled, visible), MORE_IN_APP];
+  const lugares = firstLevelPlaces(enabled);
+  const groups = [...treeGroups(enabled, visible), ...(lugares.length ? [{ id: "lugares", label: PLACES_GROUP_LABEL, rows: lugares }] : []), MORE_IN_APP];
 
   const body = (
     <div data-more-categories className="flex min-h-full flex-col bg-[#f4f7fa] text-[#162543]">

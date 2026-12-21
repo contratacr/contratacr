@@ -56,24 +56,23 @@ export async function ProsSection() {
       const grupo = treeGroupOfService(id, categoryGroupId(id));
       porGrupo.set(grupo, [...(porGrupo.get(grupo) ?? []), id]);
     }
+    // First level (owner 2026-12-21): businesses and places are ONE tab of their own, never inside a group tab; the group
+    // tabs are services only. Places in tree order with «Comida y bebida» first, each with its section photo.
     const grupos = [...GROUP_TREE].sort((a, b) => Number(b.id === "comer") - Number(a.id === "comer"));
-    const todas = grupos.flatMap((g) => {
-      const lugares = g.categories.flatMap((c) => {
-        const place = c.section ? directorio.find((s) => s.section === c.section) : undefined;
-        const photo = place ? sectionPhotoId(place.section) : null;
-        // Blurred preview inline (owner 2026-12-12): the tile shows the photo's colours at once, never an empty box.
-        return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id, ...(photo && SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
-      });
+    const lugares = grupos.flatMap((g) => g.categories.flatMap((c) => {
+      const place = c.section ? directorio.find((s) => s.section === c.section) : undefined;
+      const photo = place ? sectionPhotoId(place.section) : null;
+      // Blurred preview inline (owner 2026-12-12): the tile shows the photo's colours at once, never an empty box.
+      return place ? [{ id: place.section, label: locale === "en" ? place.nameEn : place.nameEs, href: `/${place.section}`, place: place.id, ...(photo && SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
+    }));
+    const pestanaLugares: SeccionDeServicios[] = lugares.length >= 4
+      ? [{ id: "negocios-y-lugares", label: locale === "en" ? "Businesses and places" : "Negocios y lugares", iconoArbol: "comer", servicios: lugares.slice(0, 8), maxTiles: 8 }]
+      : [];
+    const oficios = grupos.flatMap((g) => {
       const servicios = cuatro(porGrupo.get(g.id) ?? []).map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) }));
-      const fichas = [...lugares, ...servicios].slice(0, 4);
-      return fichas.length === 4 ? [{ id: g.id, label: locale === "en" ? g.en : g.es, iconoArbol: g.id, servicios: fichas }] : [];
+      return servicios.length === 4 ? [{ id: g.id, label: locale === "en" ? g.en : g.es, iconoArbol: g.id, servicios }] : [];
     });
-    const negocios = todas.filter((p) => p.servicios.some((f) => "place" in f));
-    const oficios = todas.filter((p) => !p.servicios.some((f) => "place" in f));
-    const pestanas: SeccionDeServicios[] = [
-      ...negocios.flatMap((n, i) => (oficios[i] ? [n, oficios[i]] : [n])),
-      ...oficios.slice(negocios.length),
-    ];
+    const pestanas: SeccionDeServicios[] = [...pestanaLugares, ...oficios];
     return <ServiciosLayout titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]} pestanas={pestanas} verTodos={t("viewAllCategories")} masSecciones={t("moreSections")} />;
   }
 

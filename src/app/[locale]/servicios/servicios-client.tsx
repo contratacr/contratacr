@@ -30,7 +30,8 @@ import {
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { GROUP_TREE, isTreeView, serviceShownBySection, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeLinkLabel, treeServicePlace } from "@/lib/directory/group-tree";
+import { firstLevelPlaces, PLACES_GROUP_LABEL } from "@/components/directory/more-categories";
+import { GROUP_TREE, serviceShownBySection, treeGroup, treeGroupOfService, treeGroupServiceIds, treeLinkHref, treeLinkLabel, treeServicePlace } from "@/lib/directory/group-tree";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
@@ -50,6 +51,8 @@ import "./servicios-movimiento.css";
  */
 const LUGAR = "lugar:";
 const esLugar = (id: string) => id.startsWith(LUGAR);
+/** The first-level list of businesses and places: not a division, it never opens a group step. */
+const LUGARES_KEY = "lugares";
 
 export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: { catalogoInicial: string | null; subcategoryCounts?: SubcategoryCounts | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
@@ -89,20 +92,30 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
   const dirOn = directorySections.length > 0;
   const en = locale === "en";
   // A place row is a section ("lugar:tiendas") or a link of the tree ("lugar:tiendas:moda", "lugar:salud:opticas").
+  const places = useMemo(() => {
+    if (!dirOn) return [];
+    const on = directorySections as readonly string[];
+    return firstLevelPlaces(on, (key) => { const sub = subcategoryByKey(key); return !!sub && on.includes(sub.section) && subcategoryShown(sub, subcategoryCounts); });
+  }, [dirOn, directorySections, subcategoryCounts]);
+  const placeById = useMemo(() => new Map(places.map((p) => [p.id as string, p])), [places]);
   const vinculo = (id: string) => (esLugar(id) && id.includes(":", LUGAR.length) ? id.slice(LUGAR.length) : null);
   const etiqueta = (id: string) => {
+    const place = placeById.get(id);
+    if (place) return place.label[en ? "en" : "es"];
     const link = vinculo(id);
     if (link) return treeLinkLabel(link)?.[en ? "en" : "es"] ?? link;
     if (esLugar(id)) return (DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id;
     return getCategoryLabel(id, locale);
   };
   const enlace = (id: string) => {
+    const place = placeById.get(id);
+    if (place) return place.href;
     const link = vinculo(id);
     if (link) return treeLinkHref(link) ?? `/${link.split(":")[0]}`;
     return esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
   };
   // Directory on: one icon per category of the tree (owner 2026-12-09), the same on every row; production keeps its icons.
-  const icono = (id: string) => esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : dirOn ? treeServiceIcon(id, categoriesGroupOf(id)) : categoryIcon(id);
+  const icono = (id: string) => placeById.get(id)?.icon ?? (esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : dirOn ? treeServiceIcon(id, categoriesGroupOf(id)) : categoryIcon(id));
   const groups = useMemo(() => {
     void categoryCatalogVersion;
     const categories = getAllCategories();
@@ -118,24 +131,19 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
       })).filter((group) => group.ids.length > 0);
     }
     const on = directorySections as readonly string[];
-    const subShown = (key: string) => {
-      const sub = subcategoryByKey(key);
-      return !!sub && on.includes(sub.section) && subcategoryShown(sub, subcategoryCounts);
-    };
     const servicio = (id: string) => !serviceShownBySection(id, on);
     const tree = GROUP_TREE.map((g) => {
       const visibles = new Set(treeGroupServiceIds(g.id, categories));
       const ids: string[] = [];
       for (const c of g.categories) {
-        if (c.section && on.includes(c.section)) ids.push(`${LUGAR}${c.section}`);
-        if (c.link && (isTreeView(c.link) || subShown(c.link))) ids.push(`${LUGAR}${c.link}`);
-        for (const key of c.subcategories ?? []) if (subShown(key)) ids.push(`${LUGAR}${key}`);
         for (const id of c.services ?? []) if (visibles.has(id) && servicio(id)) ids.push(id);
       }
       // Admin categories approved after the tree was written: at the end of the group their catalogue group maps to.
       for (const id of visibles) if (!treeServicePlace(id) && servicio(id)) ids.push(id);
       return { key: g.id, Icon: treeGroupIcon(g.id), label: locale === "en" ? g.en : g.es, ids };
     });
+    // First level (owner 2026-12-21): every business section and place view, one tap to its results, never inside a division.
+    const lugares = { key: LUGARES_KEY, Icon: treeGroupIcon("comer"), label: PLACES_GROUP_LABEL[en ? "en" : "es"], ids: places.map((p) => p.id as string) };
     // A catalogue group that is not in the tree (a new database group): after the tree, as the catalogue names it.
     const otros = new Map<string, string[]>();
     for (const category of categories) {
@@ -143,8 +151,8 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
       if (!treeGroup(groupId) && servicio(category.id)) otros.set(groupId, [...(otros.get(groupId) ?? []), category.id]);
     }
     const sueltos = [...otros].map(([groupId, ids]) => ({ key: groupId, Icon: serviceGroupIcon(groupId), label: getCategoryGroupLabel(groupId, locale), ids }));
-    return [...tree, ...sueltos].filter((group) => group.ids.length > 0);
-  }, [categoryCatalogVersion, dirOn, directorySections, locale, subcategoryCounts]);
+    return [...tree, ...sueltos, lugares].filter((group) => group.ids.length > 0);
+  }, [categoryCatalogVersion, dirOn, directorySections, locale, places, en]);
   const categoriesById = useMemo(
     () => {
       void categoryCatalogVersion;
@@ -194,20 +202,22 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
     () => visibleGroups.reduce((sum, group) => sum + group.visibleIds.length, 0),
     [visibleGroups],
   );
-  const activeGroup = groups.find((group) => group.key === activeGroupKey) ?? groups[0];
-  const mobileGroups = useMemo(() => [...visibleGroups].sort((a, b) => {
+  const divisiones = useMemo(() => groups.filter((group) => group.key !== LUGARES_KEY), [groups]);
+  const lugaresGroup = groups.find((group) => group.key === LUGARES_KEY) ?? null;
+  const activeGroup = divisiones.find((group) => group.key === activeGroupKey) ?? divisiones[0] ?? groups[0];
+  const mobileGroups = useMemo(() => visibleGroups.filter((group) => group.key !== LUGARES_KEY).sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
     if (aOther !== bOther) return aOther ? 1 : -1;
     if (matchedIds && a.bestScore !== b.bestScore) return b.bestScore - a.bestScore;
     return a.label.localeCompare(b.label, locale);
   }), [locale, matchedIds, visibleGroups]);
-  const orderedGroups = useMemo(() => [...groups].sort((a, b) => {
+  const orderedGroups = useMemo(() => [...divisiones].sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
     if (aOther !== bOther) return aOther ? 1 : -1;
     return a.label.localeCompare(b.label, locale);
-  }), [groups, locale]);
+  }), [divisiones, locale]);
   const mobileGroup = mobileGroupKey
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
@@ -438,6 +448,26 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                   );
                 })}
               </section>
+              {/* First level (owner 2026-12-21): businesses and places open their results in one tap, with no group step. */}
+              {lugaresGroup && lugaresGroup.ids.length > 0 && (
+                <>
+                  <h2 className="mx-5 mb-1 mt-5 text-[13px] font-extrabold uppercase tracking-wide text-[#5b6b82]">{lugaresGroup.label}</h2>
+                  <section data-services-places className="mx-4 overflow-hidden rounded border border-[#d7e1ea] bg-white">
+                    {lugaresGroup.ids.map((id) => {
+                      const IconoLugar = icono(id);
+                      return (
+                        <Link key={id} href={enlace(id)} data-group-service-row={id} data-place-row="" className="flex min-h-[62px] items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 last:border-b-0">
+                          <span className={rowIconTono("hielo", "sm")}>
+                            <IconoLugar className="h-[18px] w-[18px]" aria-hidden />
+                          </span>
+                          <span className="min-w-0 flex-1 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">{etiqueta(id)}</span>
+                          <ChevronRight className="h-6 w-6 shrink-0 text-[#c2c7cc]" />
+                        </Link>
+                      );
+                    })}
+                  </section>
+                </>
+              )}
             </>
           )}
         </section>
@@ -566,6 +596,21 @@ export function ServiciosClient({ catalogoInicial, subcategoryCounts = null }: {
                           </button>
                         );
                       })}
+                      {lugaresGroup && lugaresGroup.ids.length > 0 && (
+                        <div data-services-places className="mt-2 border-t border-[#eef2f6] pt-2 lg:block">
+                          <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wide text-[#68778d]">{lugaresGroup.label}</p>
+                          {lugaresGroup.ids.map((id) => {
+                            const IconoLugar = icono(id);
+                            return (
+                              <Link key={id} href={enlace(id)} data-group-service-row={id} data-place-row="" className="group flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[#526173] transition-colors hover:bg-white/80 hover:text-[#162543]">
+                                <IconBadge icon={IconoLugar} tono="hielo" className="!shadow-none" />
+                                <span className="min-w-0 flex-1 text-sm font-bold leading-tight [overflow-wrap:anywhere]">{etiqueta(id)}</span>
+                                <ChevronRight className="h-4 w-4 shrink-0 text-[#cbd5e1]" />
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
                     </Carril>
                   </aside>
 

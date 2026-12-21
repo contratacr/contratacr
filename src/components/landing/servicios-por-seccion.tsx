@@ -16,6 +16,8 @@ export type SeccionDeServicios = {
   /** Directory on: the group of the group tree (lib/directory/group-tree.ts) whose icon the tab shows; tiles that are
    * places carry `place`. */
   iconoArbol?: string;
+  /** Tiles shown (default 4): the first-level businesses and places tab shows two rows. */
+  maxTiles?: number;
 };
 
 // SERVICIOS POR SECCIÓN, como Thumbtack: una fila de pestañas con el ícono de
@@ -118,7 +120,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
               indice === activa ? "relative opacity-100" : "pointer-events-none invisible absolute inset-x-0 top-0 opacity-0",
             )}
           >
-            {s.servicios.slice(0, 4).map((servicio, n) => (
+            {s.servicios.slice(0, s.maxTiles ?? 4).map((servicio, n) => (
               <Link
                 key={servicio.id}
                 href={servicio.href}

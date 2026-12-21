@@ -8,7 +8,7 @@ import { getAllCategories } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import { pick } from "@/lib/directory/directory-groups";
 import { IconBadge } from "@/lib/visuals/icon-badge";
-import { treeGroups } from "@/components/directory/more-categories";
+import { firstLevelPlaces, PLACES_GROUP_LABEL, treeGroups } from "@/components/directory/more-categories";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { cn } from "@/lib/utils";
 
@@ -39,6 +39,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
   useCustomCategories();
   const visible = new Set(getAllCategories().map((c) => c.id));
   const groups = treeGroups(directorySections as readonly string[], visible);
+  const lugares = firstLevelPlaces(directorySections as readonly string[]);
 
   const [active, setActive] = useState<string | null>(null);
   const [box, setBox] = useState<{ left: number; width: number; origin: number } | null>(null);
@@ -54,7 +55,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
   }, []);
   useEffect(() => clearTimers, [clearTimers]);
 
-  const current = groups.find((g) => g.id === active) ?? groups[0];
+  const current = groups.find((g) => g.id === active) ?? groups[0] ?? { id: "", label: PLACES_GROUP_LABEL, rows: [] };
   const close = useCallback((refocus = false) => {
     clearTimers();
     openedByHover.current = false;
@@ -94,7 +95,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
     return () => window.removeEventListener("resize", place);
   }, [open]);
 
-  if (!groups.length) return null;
+  if (!groups.length && !lugares.length) return null;
 
   const hoverIn = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -200,6 +201,22 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
                     </li>
                   );
                 })}
+                {/* First level (owner 2026-12-21): businesses and places open their results directly, no division in between. */}
+                {lugares.length > 0 && (
+                  <li role="presentation" className="mt-2 border-t border-[#e3e9ef] pt-2">
+                    <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wide text-[#5b6b82]">{pick(PLACES_GROUP_LABEL, locale)}</p>
+                    <ul>
+                      {lugares.map((r) => (
+                        <li key={r.key}>
+                          <Link href={r.href} prefetch={false} data-mega-place={r.key} onClick={() => close()} className="flex min-h-8 w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-[13.5px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40">
+                            <IconBadge icon={r.icon} size="sm" className="!shadow-none" />
+                            <span className="min-w-0 flex-1 break-words">{pick(r.label, locale)}</span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </li>
+                )}
               </ul>
               <section className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4" onPointerEnter={stopSwitch} aria-labelledby="ccr-mega-titulo">
                 {/* Title as plain text (like Yelp): the group's icon would repeat the first row's. */}
