@@ -260,7 +260,7 @@ export type RankingReason='text_exact'|'text_prefix'|'text_word'|'text_partial'|
  'rating_credible'|'verified'|'owner_managed'|'team_added'|'profile_complete'|'fresh_listing'|'distance'|'price_asc'|'price_desc'|'price_missing'|'newest'|'sort_rating'|'id_tiebreak';
 /** ownerManaged / teamAdded come from dir_search since migration 670 (absent on a database without it). */
 export type SearchSignals={textScore:number;localityRank:number;ratingAvg:number|null;reviewCount:number;verificationStatus:'verified'|null;
- completeness:number;freshness:number;createdAt:string|null;updatedAt:string|null;priceCrcNorm:number|null;ownerManaged?:boolean;teamAdded?:boolean};
+ completeness:number;freshness:number;createdAt:string|null;updatedAt:string|null;priceCrcNorm:number|null;ownerManaged?:boolean;teamAdded?:boolean;/** Since migration 777: photo 4 + phone/WhatsApp 3 + hours 2 + website 1. */dataScore?:number};
 type Address={adminArea1:string|null;adminArea2:string|null;adminArea3:string|null;locality:string|null;line?:string|null};
 /** Price shown on a place card (dir_search_place_prices): menu median or the searched product's current price. */
 export type PlaceSearchPrice=
@@ -295,5 +295,5 @@ export function toRankingItem(item:DirectorySearchItem):DirectoryItem{
   ratingAvg:s.ratingAvg==null?null:Number(s.ratingAvg),reviewCount:s.reviewCount,verificationStatus:s.verificationStatus,completeness:Number(s.completeness),
   createdAt:s.createdAt,publishedAt:item.kind==='listing'?item.publishedAt:null,updatedAt:s.updatedAt,distanceKm:item.distanceKm==null?null:Number(item.distanceKm),priceCrcNorm:s.priceCrcNorm==null?null:Number(s.priceCrcNorm),
   // Before migration 670 the signal is missing: a claimed (or verified) place is the closest public stand-in.
-  ownerManaged:s.ownerManaged??(item.kind==='place'&&['claimed','verified','license_verified'].includes(item.verificationLevel)),teamAdded:s.teamAdded??false};
+  ownerManaged:s.ownerManaged??(item.kind==='place'&&['claimed','verified','license_verified'].includes(item.verificationLevel)),teamAdded:s.teamAdded??false,dataScore:s.dataScore??null};
 }

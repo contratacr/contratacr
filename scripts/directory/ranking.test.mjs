@@ -87,7 +87,7 @@ test("ignores payment-like fields: input extras do not alter order", () => {
 });
 
 // Owner 2026-12-07: reviewed first (weighted by count), then owner-managed / team-added, then the rest; place first.
-test("default order: reviewed, then owner-managed or team-added, then the rest", () => {
+test("default order (777): owner-managed or team-added first, then reviewed, then the rest", () => {
   const items = [
     { id: "plain", kind: "place" },
     { id: "team", kind: "place", teamAdded: true },
@@ -96,8 +96,8 @@ test("default order: reviewed, then owner-managed or team-added, then the rest",
   ];
   assert.deepEqual(items.map(listingBand), [2, 1, 1, 0]);
   const r = rankDirectory(items, { now });
-  assert.deepEqual(ids(r), ["three", "owner", "team", "plain"]);
-  assert.ok(r[1].ranking_reason.includes("owner_managed") && r[2].ranking_reason.includes("team_added"));
+  assert.deepEqual(ids(r), ["owner", "team", "three", "plain"]);
+  assert.ok(r[0].ranking_reason.includes("owner_managed") && r[1].ranking_reason.includes("team_added"));
 });
 
 test("best rated: a real 3-star review beats the 4.0 prior of a place without reviews", () => {
@@ -113,4 +113,66 @@ test("around a point: distance bands first, then the same order", () => {
     { id: "near-rated", kind: "place", distanceKm: 1.9, ratingAvg: 4, reviewCount: 2 },
   ];
   assert.deepEqual(ids(rankDirectory(items, { now })), ["near-rated", "near-plain", "far-rated"]);
+});
+
+// Owner 2026-12-21 («no alfabético», migration 777): quality before the alphabet; digits never lead.
+const { trustBand, dataScore, nonLetterName } = await import("../../src/lib/directory/ranking.ts");
+const noData = (id, name) => ({ id, kind: "place", name, reviewCount: 0, completeness: 0.3333 });
+
+test("best_rated without reviews: data first, digit names after lettered ones, never A-Z", () => {
+  const items = [
+    noData("p:0-estres", "0 Estrés"),
+    noData("p:2-chingones", "2 Chingones"),
+    { ...noData("p:zeta", "Zeta Soda"), dataScore: 7 },
+    { ...noData("p:mar", "Mar Azul"), dataScore: 4 },
+    noData("p:abuela", "Casa de la Abuela"),
+  ];
+  for (const sort of ["rating", "relevance"]) {
+    assert.deepEqual(ids(rankDirectory(items, { sort, now })), ["p:zeta", "p:mar", "p:abuela", "p:0-estres", "p:2-chingones"], sort);
+  }
+});
+
+test("relevance: verified / owner-managed / team-added first, then data score, then reviews", () => {
+  const items = [
+    { id: "reviewed", kind: "place", name: "Reseñada", ratingAvg: 5, reviewCount: 20 },
+    { id: "photo", kind: "place", name: "Con foto", dataScore: 9 },
+    { id: "owner", kind: "place", name: "Del dueño", ownerManaged: true },
+    { id: "verified", kind: "place", name: "Verificada", verificationStatus: "verified", dataScore: 3 },
+  ];
+  assert.deepEqual(ids(rankDirectory(items, { now })), ["verified", "owner", "photo", "reviewed"]);
+  // «Mejor calificados» keeps its promise: reviewed first, then the managed band, then data.
+  assert.deepEqual(ids(rankDirectory(items, { sort: "rating", now })), ["reviewed", "verified", "owner", "photo"]);
+});
+
+test("relevance: the chosen place and distance bands still come before quality", () => {
+  const items = [
+    { id: "far-rich", kind: "place", name: "Lejos", adminArea2: "Cartago", dataScore: 10, ownerManaged: true },
+    { id: "here-bare", kind: "place", name: "Aquí", adminArea2: "Oreamuno" },
+  ];
+  assert.deepEqual(ids(rankDirectory(items, { adminArea2: "Oreamuno", now })), ["here-bare", "far-rich"]);
+  const near = [
+    { id: "near", kind: "place", name: "Cerca", distanceKm: 1 },
+    { id: "far", kind: "place", name: "Lejos", distanceKm: 30, dataScore: 10 },
+  ];
+  assert.deepEqual(ids(rankDirectory(near, { now })), ["near", "far"]);
+});
+
+test("distance, price and newest: equal keys fall to data, then lettered names", () => {
+  const items = [
+    { id: "a1", kind: "place", name: "1 Sabor", distanceKm: 2, priceCrcNorm: 100, createdAt: "2026-12-01", dataScore: 3 },
+    { id: "b2", kind: "place", name: "Bueno", distanceKm: 2, priceCrcNorm: 100, createdAt: "2026-12-01", dataScore: 3 },
+    { id: "c3", kind: "place", name: "Casa", distanceKm: 2, priceCrcNorm: 100, createdAt: "2026-12-01", dataScore: 7 },
+  ];
+  for (const sort of ["distance", "priceAsc", "priceDesc"]) assert.deepEqual(ids(rankDirectory(items, { sort, now })), ["c3", "b2", "a1"], sort);
+  assert.deepEqual(ids(rankDirectory(items, { sort: "newest", now })), ["b2", "c3", "a1"]);
+});
+
+test("helpers: trustBand, dataScore, nonLetterName", () => {
+  assert.equal(trustBand({ id: "x", kind: "place", teamAdded: true }), 0);
+  assert.equal(trustBand({ id: "x", kind: "place" }), 1);
+  assert.equal(dataScore({ id: "x", kind: "place", dataScore: null }), 0);
+  assert.equal(nonLetterName({ name: "205 Urban Grill" }), 1);
+  assert.equal(nonLetterName({ name: "!!!" }), 1);
+  assert.equal(nonLetterName({ name: "¡Ñandú!" }), 0);
+  assert.equal(nonLetterName({ name: "Éxito" }), 0);
 });

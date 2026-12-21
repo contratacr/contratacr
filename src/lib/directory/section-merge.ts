@@ -58,6 +58,8 @@ export function legacyProRankItem(pro: LegacyProLike, point?: { lat: number; lng
     verificationStatus: pro.verificationStatus === "verified" ? "verified" : null,
     distanceKm: located ? Math.round(haversine(point.lat, point.lng, pro.lat as number, pro.lng as number) * 1000) / 1000 : null,
     createdAt: pro.createdAt ?? null,
+    // Same scale as dir_search's dataScore: the card only knows the phone (WhatsApp or call).
+    dataScore: phoneKey(pro.whatsapp) || phoneKey(pro.callPhone) ? 3 : 0,
     ownerManaged: true,
     teamAdded: false,
   };

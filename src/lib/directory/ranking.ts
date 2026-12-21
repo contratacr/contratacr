@@ -13,6 +13,11 @@
  * reviews come first (rating weighted by the number of reviews), then the ones
  * an owner manages or the team added by hand, then the rest. Mirrored by
  * dir_search in supabase/migrations/670_dir_legacy_businesses.sql.
+ *
+ * Quality order (owner 2026-12-21, «no alfabético»; dir_search in 777_dir_search_quality_order.sql): «Recomendado» puts
+ * verified / owner-managed / team-added places first, then the data a visitor can use (dataScore: photo 4, phone or
+ * WhatsApp 3, hours 2, website 1), then reviews. Every sort ends with: names that do not start with a letter after
+ * the lettered names of their tie, then the id. A place with no data goes last; «0 Estrés» never leads a list.
  */
 import { compareByRating } from "../search/ranking";
 
@@ -43,6 +48,8 @@ export type DirectoryItem = {
   ownerManaged?: boolean | null;
   /** Added by hand by the ContrataCR team (data source `equipo`). */
   teamAdded?: boolean | null;
+  /** 0..10 usable data: photo 4, phone or WhatsApp 3, opening hours 2, website 1 (dir_search signal, places only). */
+  dataScore?: number | null;
 };
 
 export type DirectoryQuery = {
@@ -141,7 +148,23 @@ export function nearBand(distanceKm: number | null | undefined): number {
   return distanceKm <= 2 ? 0 : distanceKm <= 5 ? 1 : distanceKm <= 10 ? 2 : distanceKm <= 25 ? 3 : 4;
 }
 
-const byId = (a: DirectoryItem, b: DirectoryItem) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+/** 0 verified, owner-managed or team-added; 1 the rest (lower comes first). */
+export function trustBand(item: DirectoryItem): number {
+  return item.verificationStatus === "verified" || item.ownerManaged || item.teamAdded ? 0 : 1;
+}
+
+export function dataScore(item: DirectoryItem): number {
+  return typeof item.dataScore === "number" && Number.isFinite(item.dataScore) ? item.dataScore : 0;
+}
+
+/** 1 when the name does not start with a letter (digits, symbols only): never floats to the top of a tie. Same as dir_normalize(name) !~ '^[a-z]'. */
+export function nonLetterName(item: Pick<DirectoryItem, "name">): number {
+  return /^[a-z]/.test(normalizeText(item.name)) ? 0 : 1;
+}
+
+const quality = (a: DirectoryItem, b: DirectoryItem) => dataScore(b) - dataScore(a);
+const byId = (a: DirectoryItem, b: DirectoryItem) =>
+  nonLetterName(a) - nonLetterName(b) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 const num = (v: number | null | undefined) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** Ascending with nulls last. */
@@ -186,13 +209,16 @@ export function compareDirectoryItems(query: DirectoryQuery, a: DirectoryItem, b
   switch (sort) {
     case "rating":
       // Reviewed first: without reviews the prior (4.0) would otherwise beat a real 3-star review.
-      return Number(listingBand(a) > 0) - Number(listingBand(b) > 0) || compareByRating(a, b) || listingBand(a) - listingBand(b) || byId(a, b);
+      return (
+        Number(listingBand(a) > 0) - Number(listingBand(b) > 0) || compareByRating(a, b) || listingBand(a) - listingBand(b) ||
+        quality(a, b) || profileCompleteness(b) - profileCompleteness(a) || byId(a, b)
+      );
     case "distance":
-      return nullsLast(num(a.distanceKm), num(b.distanceKm)) || listingBand(a) - listingBand(b) || compareByRating(a, b) || byId(a, b);
+      return nullsLast(num(a.distanceKm), num(b.distanceKm)) || listingBand(a) - listingBand(b) || compareByRating(a, b) || quality(a, b) || byId(a, b);
     case "priceAsc":
-      return nullsLast(num(a.priceCrcNorm), num(b.priceCrcNorm)) || compareByRating(a, b) || byId(a, b);
+      return nullsLast(num(a.priceCrcNorm), num(b.priceCrcNorm)) || compareByRating(a, b) || quality(a, b) || byId(a, b);
     case "priceDesc":
-      return nullsLast(num(a.priceCrcNorm), num(b.priceCrcNorm), -1) || compareByRating(a, b) || byId(a, b);
+      return nullsLast(num(a.priceCrcNorm), num(b.priceCrcNorm), -1) || compareByRating(a, b) || quality(a, b) || byId(a, b);
     case "newest":
       return (toTime(b.createdAt) ?? 0) - (toTime(a.createdAt) ?? 0) || byId(a, b);
     default:
@@ -200,7 +226,9 @@ export function compareDirectoryItems(query: DirectoryQuery, a: DirectoryItem, b
         textMatchScore(query.text, b) - textMatchScore(query.text, a) ||
         localityRank(query, b) - localityRank(query, a) ||
         nearBand(a.distanceKm) - nearBand(b.distanceKm) ||
-        listingBand(a) - listingBand(b) ||
+        trustBand(a) - trustBand(b) ||
+        quality(a, b) ||
+        Number(listingBand(a) > 0) - Number(listingBand(b) > 0) ||
         compareByRating(a, b) ||
         profileCompleteness(b) - profileCompleteness(a) ||
         freshnessBucket(b, now) - freshnessBucket(a, now) ||

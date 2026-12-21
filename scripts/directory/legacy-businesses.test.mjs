@@ -82,7 +82,7 @@ test("a provider that is already a place is listed once (link, phone, or same na
   assert.deepEqual(withoutDuplicatePros(pros, places, new Set(["d"])).map((p) => p.id), ["c", "e"]);
 });
 
-test("one ranking: reviewed first (weighted), then owner-managed or team-added, then the rest", () => {
+test("one ranking (777): owner-managed or team-added first, then data, then reviewed (weighted), then the rest", () => {
   const places = [
     place("plain", "Plain"),
     place("team", "Team", { team: true }),
@@ -91,13 +91,13 @@ test("one ranking: reviewed first (weighted), then owner-managed or team-added, 
   ];
   const pros = [pro("old", "Old provider"), pro("oldrated", "Old provider rated", { rating: 5, count: 2 })];
   const ranked = keys(mergeSectionEntries(places, pros));
-  // Inside a band the more complete profile goes first (the team place has a fuller listing than the bare provider row).
-  assert.deepEqual(ranked, ["p:rated5", "pro:oldrated", "p:rated3", "p:team", "pro:old", "p:plain"]);
+  // Owner 2026-12-21: managed profiles (an old provider keeps its own account) lead; inside each band reviews still order.
+  assert.deepEqual(ranked, ["pro:oldrated", "p:team", "pro:old", "p:rated5", "p:rated3", "p:plain"]);
 });
 
-test("a chosen canton comes first, then the same order", () => {
+test("a chosen canton comes first, then the same order (managed before reviewed)", () => {
   const places = [place("far", "Far rated", { canton: "Cartago", rating: 5, count: 50 }), place("near", "Near plain", { canton: "Escazú" })];
-  assert.deepEqual(keys(mergeSectionEntries(places, [pro("x", "Near pro", { canton: "Heredia" })], { adminArea2: "Escazú" })), ["p:near", "p:far", "pro:x"]);
+  assert.deepEqual(keys(mergeSectionEntries(places, [pro("x", "Near pro", { canton: "Heredia" })], { adminArea2: "Escazú" })), ["p:near", "pro:x", "p:far"]);
 });
 
 test("a claimed place without the 670 signal still counts as owner-managed", () => {
