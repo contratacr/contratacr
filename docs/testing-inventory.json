@@ -8,7 +8,7 @@
     "handlers": 479,
     "components": 859,
     "hooks": 30,
-    "specs": 701
+    "specs": 702
   },
   "dashboardTabs": [
     "pro_tools",
@@ -104317,6 +104317,27 @@
         {
           "line": 89,
           "title": "'old /registro/empresa links land on «Ofrezco servicios» with the business-name field focused'"
+        }
+      ]
+    },
+    {
+      "file": "tests/e2e/registro-teclado-desplazar.spec.ts",
+      "cases": [
+        {
+          "line": 78,
+          "title": "\"registro profesional: nombre del negocio\""
+        },
+        {
+          "line": 79,
+          "title": "!isMobileProject(testInfo)"
+        },
+        {
+          "line": 91,
+          "title": "\"registro de cliente: primer campo\""
+        },
+        {
+          "line": 92,
+          "title": "!isMobileProject(testInfo)"
         }
       ]
     },

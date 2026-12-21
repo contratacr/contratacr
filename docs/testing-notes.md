@@ -2836,7 +2836,6 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] App, hoja «Filtros» de Empleos/Promociones/Solicitudes y «Guardar en una lista»: la hoja llega al borde de abajo, sin hueco donde se vea la página; «Ver N resultados» queda sobre el indicador de inicio.
 - [ ] App iPhone, perfil de negocio y de profesional: al desplazar, las pestañas (Información / Fotos / Reseñas…) quedan pegadas justo bajo «Volver a resultados», sin franja por donde asome el contenido. En el teléfono los títulos de sección no se pegan (B5 solo desde 640 px).
 
-
 ## 2026-12-21 · Nieve del hero más realista y visible en la app (reemplaza a las notas de nieve del 2026-12-16)
 
 - [ ] App de iPhone (cuando llegue a producción, la app carga contratacr.com): al abrir la app y llegar al inicio, nieva sobre la foto del hero; también después del splash, de la bienvenida y al volver al inicio desde otra pestaña.
@@ -2873,7 +2872,6 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - «Los mejor calificados» (decisión del dueño, 2026-12-21): exactamente el top 10, numerado 1–10 y sin vuelta; después del n.º 10, una tarjeta «Ver todos los mejor calificados» que abre `/buscar?sortBy=rating`.
 - [ ] En computadora la flecha izquierda está desactivada al inicio y la derecha al llegar a la última tarjeta.
 
-
 ## 2026-12-21 · Perfil: volver a la pantalla de origen, pestañas completas y portada
 
 - Volver desde un perfil (app de iPhone y teléfono): si hay una pantalla de la app detrás, la flecha y el gesto del borde vuelven por el historial a esa misma pantalla, como la flecha del navegador. Antes, cuando el «Volver a…» calculado no coincidía con la última pantalla vista (un segundo perfil abierto desde «similares», o después de haber vuelto una vez), se abría una lista nueva (/profesionales o los resultados desde arriba) y el siguiente «volver» caía en una página vieja o en el inicio. La dirección calculada solo se usa con un perfil abierto directamente (enlace compartido, notificación).
@@ -2905,7 +2903,6 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Categorías, primer nivel (test, directorio encendido, 2026-12-21): los negocios y lugares (restaurantes, cafeterías, bancos, farmacias, supermercados, talleres, veterinarias...) ya no están dentro de grupos: van en una lista propia «Negocios y lugares», un toque a sus resultados. Solo los servicios conservan grupo > categoría. La misma lista (`firstLevelPlaces` en `src/components/directory/more-categories.tsx`) alimenta la página Categorías (teléfono y computadora), «Más categorías», el menú grande de computadora y la pestaña «Negocios y lugares» del bloque «Explore nuestras categorías» de la portada (ocho fichas con su foto); las pestañas de grupo de la portada ahora son solo servicios.
 - [ ] Teléfono: /servicios muestra primero los grupos de servicios y debajo «Negocios y lugares» con sus filas (mismo estilo e icono); tocar «Restaurantes» abre /restaurantes en un toque y arriba. Computadora: el menú «Categorías» y la página muestran la misma lista bajo los grupos. Portada: la primera pestaña es «Negocios y lugares».
 
-
 ## 2026-12-21 · Panel de administración: negocios del directorio
 - Menú lateral: la sección «Directorio» se llama «Negocios (directorio)» y muestra un contador de pendientes (reclamos por revisar, reportes de negocios abiertos, reseñas de negocios señaladas y fotos por aprobar). El grupo «Negocio» (Campañas, Costos, Pro) ahora se llama «Gestión».
 - [ ] Con un reclamo por documentos abierto, el contador de «Negocios (directorio)» sube; al aprobarlo o rechazarlo baja en menos de un minuto.
@@ -2914,3 +2911,10 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Analítica › Resumen: «Búsquedas de profesionales», «Contactos a profesionales», «Actividad de servicios de profesionales» y «no encontraron profesionales» (con la nota de que la búsqueda pudo mostrar negocios).
 - [ ] Salud operativa: filas nuevas «Negocios · reclamos por revisar hace más de 48 h», «Negocios · reportes abiertos hace más de 24 h», «Negocios · fotos por aprobar», «Negocios · cargas de datos confirmadas · últimos 7 días», «Negocios · cargas de datos sin confirmar», «Base de datos · MB usados» y «Archivos guardados · MB usados», y el enlace «Atender negocios (directorio)».
 - [ ] `/admin/directorio`: arriba, «Encontrar un negocio» busca por nombre (sin tildes ni mayúsculas) y muestra sección, zona, estado, reclamo, verificación, reseñas y quién lo administra (enlace a la cuenta en Usuarios). Con menos de 2 letras pide escribir más. Los textos largos se ajustan, no se cortan (390 px).
+
+## 2026-12-21 · Desplazar con el teclado abierto (registro y formularios)
+- Causa: `ViewportEnvironment` volvía a centrar el campo enfocado en cada aviso `scroll`/`resize` del visualViewport mientras el teclado estaba abierto. En iPhone, deslizar la página con el teclado arriba mueve justo ese viewport, así que la página «se devolvía» al campo y no dejaba bajar (registro profesional con la lista «¿Es alguno de estos?», registro de cliente y todo formulario con teclado). Ahora el campo se acerca UNA vez: al enfocarlo y cuando el teclado termina de subir; desde que la persona arrastra o usa la rueda, la página es suya hasta que enfoque otro campo. Sin cambios en la app nativa (no hace falta versión de tienda; la app la recibe al promover a producción).
+- Prueba: `tests/e2e/registro-teclado-desplazar.spec.ts` (chromium-mobile y webkit-mobile; teclado simulado con un visualViewport falso).
+- [ ] iPhone (Safari y la app): «Cuenta profesional», tocar «Nombre comercial o de su negocio (opcional)», escribir 3+ letras y, con el teclado abierto, deslizar hacia abajo y hacia arriba: la página se queda donde se deja, la lista «¿Es alguno de estos?» se mueve con la página y el campo no se vuelve a centrar solo.
+- [ ] iPhone: lo mismo en el registro de cliente (cualquier campo), en el login y en un formulario largo de «Mi negocio» o «Publicar solicitud».
+- [ ] iPhone: al tocar un campo que queda tapado por el teclado, sigue subiendo a la vista una vez (no se rompió el acercamiento al enfocar); en chat y soporte el campo de escribir sigue encima del teclado.

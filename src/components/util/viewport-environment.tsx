@@ -13,6 +13,15 @@ export function ViewportEnvironment() {
   useEffect(() => {
     const root = document.documentElement;
     const timers = new Set<number>();
+    // Las revisiones pendientes de «dejar ver el campo» van aparte: un gesto
+    // de desplazamiento las cancela sin tocar las de remedir al soltar.
+    const revisiones = new Set<number>();
+    // SE DESPLAZÓ CON EL TECLADO ABIERTO (21-dic-2026, «se devuelve»): en el
+    // registro profesional, con el teclado arriba, deslizar la página la hacía
+    // volver al campo. El campo se acerca UNA vez al enfocarlo o al subir el
+    // teclado; desde que la persona arrastra, la página es suya hasta que
+    // enfoque otro campo.
+    let desplazoUsuario = false;
 
     const isEditable = (target: EventTarget | null): target is HTMLElement => {
       if (!(target instanceof HTMLElement)) return false;
@@ -24,7 +33,7 @@ export function ViewportEnvironment() {
 
     const keepFocusedFieldVisible = () => {
       const active = document.activeElement;
-      if (!isEditable(active) || window.innerWidth > 768) return;
+      if (desplazoUsuario || !isEditable(active) || window.innerWidth > 768) return;
       const vv = window.visualViewport;
       // Arriba hay una cabecera fija de 64 px en casi todas las pantallas y en
       // las ventanas a pantalla completa: un campo «visible» debajo de ella no
@@ -70,14 +79,30 @@ export function ViewportEnvironment() {
       });
     };
 
+    const cancelarRevisiones = () => {
+      revisiones.forEach((id) => window.clearTimeout(id));
+      revisiones.clear();
+    };
     const scheduleFocusedFieldCheck = () => {
-      for (const delay of [0, 90, 260]) {
+      cancelarRevisiones();
+      for (const delay of [0, 90, 260, 450]) {
         const id = window.setTimeout(() => {
-          timers.delete(id);
+          revisiones.delete(id);
           keepFocusedFieldVisible();
         }, delay);
-        timers.add(id);
+        revisiones.add(id);
       }
+    };
+    const alEnfocar = () => {
+      desplazoUsuario = false;
+      scheduleFocusedFieldCheck();
+    };
+    // Solo los gestos que MUEVEN la página (arrastrar, rueda), no el toque que
+    // enfoca el campo.
+    const alDesplazarConGesto = () => {
+      if (!isEditable(document.activeElement)) return;
+      desplazoUsuario = true;
+      cancelarRevisiones();
     };
 
     // En los chats a pantalla completa el WebView encoge también el viewport de
@@ -133,7 +158,6 @@ export function ViewportEnvironment() {
       // Cualquier cosa que el sistema abra desde abajo (barra de accesorios o
       // teclado completo) tiene que retirar la barra de pestañas.
       root.toggleAttribute("data-keyboard-visible", keyboardInset > 24);
-      if (keyboardInset > 80) scheduleFocusedFieldCheck();
       // AL CERRAR EL TECLADO, la página vuelve a su sitio. Safari en iPhone
       // desplaza el documento para dejar ver el campo y a veces lo deja así:
       // con un hilo a pantalla completa —soporte o chat— eso se veía como una
@@ -141,6 +165,13 @@ export function ViewportEnvironment() {
       // acaba de cerrarse y hay un hilo abierto.
       const habiaTeclado = tecladoAbierto;
       tecladoAbierto = keyboardInset > 80;
+      // EL CAMPO SE ACERCA SOLO CUANDO EL TECLADO ACABA DE SUBIR, no en cada
+      // aviso del viewport. Antes corría en cada `resize`/`scroll` del
+      // visualViewport con el teclado abierto: en iPhone, deslizar la página
+      // mueve el visualViewport, el campo quedaba «fuera» y se volvía a centrar
+      // —la página se devolvía y no dejaba bajar a ver la lista ni los demás
+      // campos—.
+      if (!habiaTeclado && tecladoAbierto) scheduleFocusedFieldCheck();
       // El teclado terminó de subir: la página ya se acomodó y el cursor puede
       // haber quedado donde estaba el campo antes. Se repinta una vez.
       if (!habiaTeclado && tecladoAbierto && isEditable(document.activeElement)) {
@@ -160,7 +191,9 @@ export function ViewportEnvironment() {
     window.addEventListener("orientationchange", update);
     vv?.addEventListener("resize", update);
     vv?.addEventListener("scroll", update);
-    document.addEventListener("focusin", scheduleFocusedFieldCheck);
+    document.addEventListener("focusin", alEnfocar);
+    window.addEventListener("touchmove", alDesplazarConGesto, { passive: true, capture: true });
+    window.addEventListener("wheel", alDesplazarConGesto, { passive: true, capture: true });
     // AL SOLTAR EL CAMPO SE VUELVE A MEDIR, varias veces. Safari en iPhone no
     // siempre avisa del tamaño FINAL del viewport al cerrar el teclado —los
     // avisos llegan durante la animación y el último a veces no llega—, así que
@@ -181,10 +214,13 @@ export function ViewportEnvironment() {
       window.removeEventListener("orientationchange", update);
       vv?.removeEventListener("resize", update);
       vv?.removeEventListener("scroll", update);
-      document.removeEventListener("focusin", scheduleFocusedFieldCheck);
+      document.removeEventListener("focusin", alEnfocar);
+      window.removeEventListener("touchmove", alDesplazarConGesto, { capture: true });
+      window.removeEventListener("wheel", alDesplazarConGesto, { capture: true });
       document.removeEventListener("focusout", remedirAlSoltar);
       window.removeEventListener(APP_RESUME_EVENT, remedirAlSoltar);
       timers.forEach((id) => window.clearTimeout(id));
+      cancelarRevisiones();
     };
   }, []);
 
