@@ -153,3 +153,6 @@ export const FEATURE_REASON_TEXT:Record<string,[string,string]>={
  unavailable:['No disponible en este momento. Intente de nuevo.','Not available right now. Please try again.'],
 };
 export const featureReasonText=(reason:unknown,en:boolean)=>(FEATURE_REASON_TEXT[String(reason)]??FEATURE_REASON_TEXT.unavailable)![en?1:0];
+
+/** «San José, San José, San José» (district, canton and province with the same name) reads once per different name. */
+export const branchArea=(area:string)=>area.split(', ').filter((x,i,all)=>x!==all[i-1]).join(', ');

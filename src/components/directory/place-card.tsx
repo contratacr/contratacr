@@ -167,9 +167,10 @@ export function PlaceCard({item,locale,headingLevel=3,rank,extra}:{item:PlaceSea
   {thumbs.length>0&&<ResultThumbRow photos={thumbs} total={photos.length-1} href={href} moreLabel={t('Ver fotos','See photos')} className="mt-1 hidden lg:flex"/>}
   {/* Same buttons row as the professional cards in production (owner 2026-12-09): the way to contact (WhatsApp in its
       green, else Llamar in ContrataCR blue) and Reservar or Cómo llegar in white, side by side. Computers: the section
-      pills on the left and the buttons on the right at their own width. */}
+      pills on the left and the buttons on the right at their own width. `flex-auto`, not `flex-1`: the pills keep their
+      own width as basis, so buttons that do not fit go to the next line instead of covering them (2026-12-22). */}
   <div className="contents lg:mt-2 lg:flex lg:flex-wrap lg:items-end lg:justify-between lg:gap-x-3 lg:gap-y-2">
-   {tags.length>0&&<ul className="hidden min-w-0 flex-1 flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Categorías','Categories')}>
+   {tags.length>0&&<ul className="hidden min-w-0 flex-auto flex-wrap items-center gap-1.5 lg:flex" aria-label={t('Categorías','Categories')}>
     {tags.map((x,i)=><li key={`${i}-${x}`} className={BIZ.chip} {...(i===1&&kind?{'data-place-kind':String(item.attributes.kind)}:{})}>{x}</li>)}</ul>}
    <PlaceCardButtons item={item} extra={extra} locale={locale} withReserve className="mt-2 lg:ml-auto lg:mt-0 lg:flex lg:[&>a]:w-auto lg:[&>a]:px-5 lg:[&>button]:w-auto lg:[&>button]:px-5"/>
   </div>

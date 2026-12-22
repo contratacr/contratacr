@@ -108,7 +108,21 @@ const CATEGORY_LABEL:Record<string,[string,string]>={
  azucar:['Azúcar','Sugar'],acetaminofen:['Acetaminofén','Acetaminophen'],atun:['Atún','Tuna'],champu:['Champú','Shampoo'],jamon:['Jamón','Ham'],
  jabon_de_bano:['Jabón de baño','Bath soap'],panales:['Pañales','Diapers'],consome:['Consomé','Bouillon'],papel_higienico:['Papel higiénico','Toilet paper'],
  ferreteria:['Ferretería','Hardware'],salsa_lizano:['Salsa Lizano','Lizano sauce'],vitaminas:['Vitaminas','Vitamins'],primeros_auxilios:['Primeros auxilios','First aid'],
+ aceite:['Aceite','Cooking oil'],agua:['Agua','Water'],alcohol:['Alcohol','Rubbing alcohol'],alimento_para_gato:['Alimento para gato','Cat food'],
+ alimento_para_perro:['Alimento para perro','Dog food'],arroz:['Arroz','Rice'],avena:['Avena','Oats'],bolsas_basura:['Bolsas de basura','Trash bags'],
+ cereal:['Cereal','Cereal'],chocolate:['Chocolate','Chocolate'],cloro:['Cloro','Bleach'],crema_dental:['Crema dental','Toothpaste'],
+ desodorante:['Desodorante','Deodorant'],detergente:['Detergente','Laundry detergent'],embutidos:['Embutidos','Deli meats'],farmacia:['Farmacia','Pharmacy'],
+ frijoles:['Frijoles','Beans'],galletas:['Galletas','Cookies and crackers'],gelatina:['Gelatina','Gelatin'],harina:['Harina','Flour'],hogar:['Hogar','Home'],
+ jugo:['Jugo','Juice'],lavaplatos:['Lavaplatos','Dish soap'],leche:['Leche','Milk'],mantequilla:['Mantequilla','Butter'],margarina:['Margarina','Margarine'],
+ mayonesa:['Mayonesa','Mayonnaise'],natilla:['Natilla','Sour cream'],otros:['Otros','Other'],pan_cuadrado:['Pan cuadrado','Sliced bread'],
+ papel_aluminio:['Papel aluminio','Aluminum foil'],pasta:['Pasta','Pasta'],queso:['Queso','Cheese'],refresco:['Refresco','Soft drinks'],
+ repelente:['Repelente','Insect repellent'],sal:['Sal','Salt'],vinagre:['Vinagre','Vinegar'],yogurt:['Yogurt','Yogurt'],
 };
+/** Every product category of the catalogue has its two names here (directory-fichas-unit.spec.ts). */
+export const hasCategoryLabel=(slug:string)=>slug in CATEGORY_LABEL;
+/** The regulated fuels are stored with their Spanish name only (import-aresep-fuel.mjs). */
+const FUEL_EN:Record<string,string>={'fuel-regular':'Regular gasoline (RON 91)','fuel-super':'Super gasoline (RON 95)','fuel-diesel':'Diesel','lpg-bulk':'Bulk liquefied gas (LPG)'};
+export const priceItemName=(item:{slug:string;name:string},en:boolean)=>(en?FUEL_EN[item.slug]:undefined)??item.name;
 export function categoryLabel(slug:string,en:boolean):string{
  const known=CATEGORY_LABEL[slug];if(known)return known[en?1:0];
  const words=slug.replace(/^otc_/,'').replace(/_/g,' ').trim();

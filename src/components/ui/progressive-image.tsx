@@ -59,12 +59,15 @@ export function ProgressiveImage({
 }: Props) {
   const ref = useRef<HTMLImageElement | null>(null);
   const [phase, setPhase] = useState<Fase>(faseInicial);
+  const [failed, setFailed] = useState<string | null>(null);
   const previewUrl = preview ? cldPreview(src) ?? unsplashPreview(src) : null;
 
   useEffect(() => {
     appYaHidratada = true;
     const img = ref.current;
     if (!img) return;
+    // The file can fail before React is alive: no broken-image icon, the neutral tone stays (2026-12-22).
+    if (img.complete && img.currentSrc && img.naturalWidth === 0) setFailed(src);
     // Solo las que nacieron con la app ya viva esperan escondidas. Una que vino
     // del servidor se queda como está: visible, a cargo del navegador.
     setPhase((fase) => (fase === "ssr" ? "ssr" : img.complete && img.naturalWidth > 0 ? "loaded" : "waiting"));
@@ -87,13 +90,14 @@ export function ProgressiveImage({
         fetchPriority={priority ? "high" : undefined}
         decoding="async"
         data-ccr-fundido=""
-        onLoad={(event) => { setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onLoad?.(event); }}
-        onError={(event) => { setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onError?.(event); }}
+        onLoad={(event) => { setFailed(null); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onLoad?.(event); }}
+        onError={(event) => { setFailed(src); setPhase((fase) => (fase === "ssr" ? "ssr" : "loaded")); onError?.(event); }}
         className={cn("h-full w-full", fit === "cover" ? "object-cover" : "object-contain", className)}
         style={{
           opacity: phase === "waiting" ? 0 : 1,
           transition: phase === "ssr" ? undefined : "opacity 250ms cubic-bezier(.23, 1, .32, 1)",
           ...style,
+          ...(failed === src ? { visibility: "hidden" as const } : null),
         }}
         {...rest}
       />

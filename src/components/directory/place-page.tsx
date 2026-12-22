@@ -427,7 +427,9 @@ export function PlacePage({place,locale,hoursSource,orderLink,brand,saveSlot,pho
 
   {/* Phones with a real photo (2026-12-09, Yelp pattern): full-width cover under the app bar, name and rating; tapping it opens
       the photos large; the bar shows the name once the cover is gone. */}
-  {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`}
+  {/* sizes 60vw, not 100vw: a phone at 3x takes the 800 px file (2x sharpness) instead of the 1600 one, which took about 7 s
+      to show on a slow network (2026-12-22). */}
+  {coverPhoto&&<><CoverHero en={en} src={placePhotoSrc(coverPhoto.url,800)} srcSet={`${placePhotoSrc(coverPhoto.url,800)} 800w, ${placePhotoSrc(coverPhoto.url,1600)} 1600w`} sizes="60vw"
    alt={coverPhoto.caption??place.name} name={place.name} badge={trusted?<VerifiedSeal/>:null} photos={[coverPhoto,...photos.filter(p=>p.url!==coverPhoto.url)].map(p=>placePhotoSrc(p.url,1600))}
    rating={rated?{average:place.rating.average!,label:[reviewsLabel(place.rating.count,en),priceLevel].filter(Boolean).join(' · ')}:null}
    meta={[kind||vertical,...kindLine.slice(1),cuisines.slice(0,2).join(', ')].filter(x=>typeof x==='string'&&x).join(' · ')}

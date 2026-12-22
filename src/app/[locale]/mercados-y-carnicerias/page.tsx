@@ -1,4 +1,6 @@
 import type {Metadata} from 'next';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {PlacesSectionHome} from '@/components/directory/places-section-home';
 import type {SearchPageParams} from '@/lib/directory/search-server';
@@ -14,7 +16,7 @@ export async function generateMetadata({params,searchParams}:{params:Promise<{lo
  const title=en?'Markets and butchers in Costa Rica':'Mercados y carnicerías en Costa Rica',description=en?'Butchers, fish markets, municipal markets and farmers markets in Costa Rica, with hours and phone.':'Carnicerías, pescaderías, mercados municipales y ferias del agricultor de Costa Rica, con horario y teléfono.';
  // Search/filter results (any query parameter: province, open now, page…) stay out of the index; the plain section is indexed.
  const filtered=Object.keys(await searchParams).length>0;
- return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title,description,type:'website'}};
+ return {title:`${title} | ContrataCR`,description,...(filtered?{robots:{index:false,follow:true}}:{}),alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description)};
 }
 export default async function SectionRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  if(!DIR_ENABLED)notFound();

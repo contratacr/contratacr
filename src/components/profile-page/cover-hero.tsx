@@ -30,11 +30,12 @@ export function CoverAvatar({src,initials,className}:{src?:string|null;initials:
    :<span className="text-[22px] font-extrabold text-[#009FD9]">{initials}</span>}
  </span>;
 }
-export function CoverHero({src,srcSet,alt,name,badge,rating,meta,photos,en,avatar}:{
+export function CoverHero({src,srcSet,sizes='100vw',alt,name,badge,rating,meta,photos,en,avatar}:{
  /** The profile photo, overlapping the cover above the name (CoverAvatar). */avatar?:ReactNode;
  /** «Electricidad y 5 servicios más · Alajuela», on the photo under the rating (owner 2026-12-10). */
  meta?:ReactNode;
- src:string;srcSet?:string;alt:string;
+ src:string;srcSet?:string;
+ /** Slot width told to the browser; the preload uses the same value. */sizes?:string;alt:string;
  /** Visual title only (aria-hidden): the page's h1 and rating line stay in the identity card, which hides them on
   *  phones with sr-only while the cover shows (CARD_HIDDEN_WITH_COVER), so readers hear them once. */
  name:string;
@@ -43,7 +44,6 @@ export function CoverHero({src,srcSet,alt,name,badge,rating,meta,photos,en,avata
  /** Large versions of the photos the cover opens when tapped. */photos:string[];
  en:boolean;
 }){
- const sizes='100vw';
  preload(src,{as:'image',fetchPriority:'high',media:'(max-width: 1023px)',...(srcSet?{imageSrcSet:srcSet,imageSizes:sizes}:{})});
  return <div data-cover-hero className="relative -mx-4 -mt-4 mb-0 h-[360px] overflow-hidden bg-[#162543] sm:-mx-6 lg:hidden">
   <picture>

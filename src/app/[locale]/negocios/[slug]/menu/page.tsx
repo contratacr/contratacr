@@ -1,4 +1,6 @@
 import type {Metadata} from 'next';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
@@ -29,8 +31,8 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const path=`/negocios/${slug}/menu`,title=`${en?'Menu':'Menú'} · ${menu.name}`;
  const description=en?`Menu and final prices (IVA and service included) of ${menu.name}.`:`Menú y precios finales (con IVA y servicio) de ${menu.name}.`;
  const empty=menu.sections.length===0;
- return {title:`${title} | ContrataCR`,description,alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},
-  openGraph:{title,description,type:'website'},robots:{index:!empty,follow:!empty}};
+ return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
+  ...tarjetaSocial(locale,title,description),robots:{index:!empty,follow:!empty}};
 }
 export default async function PlaceMenuRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();

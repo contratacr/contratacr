@@ -1,6 +1,6 @@
 import {MapPin} from 'lucide-react';
 import { DirectionsIcon } from '@/components/icons/directions-icon';
-import type {BrandBranch,PlaceBrand} from '@/lib/directory/place-features';
+import {branchArea,type BrandBranch,type PlaceBrand} from '@/lib/directory/place-features';
 import {directionsLinks} from '@/lib/maps/maplibre';
 import {BIZ,RatingLine} from './biz-ui';
 import {BusinessAvatar} from './business-avatar';
@@ -31,7 +31,7 @@ export function branchAsSearchItem(branch:BrandBranch):PlaceSearchItem{
  const section=placeSectionById(branch.vertical);
  return {kind:'place',key:branch.slug,slug:branch.slug,name:branch.name,status:'published',phone:null,
   vertical:{id:branch.vertical as PlaceSearchItem['vertical']['id'],nameEs:section?.nameEs??'',nameEn:section?.nameEn??'',pathEs:section?.section??'',pathEn:section?.pathEn??''},
-  address:{adminArea1:branch.province,adminArea2:null,adminArea3:branch.area||null,locality:null},
+  address:{adminArea1:branch.province,adminArea2:null,adminArea3:branchArea(branch.area)||null,locality:null},
   location:branch.lat!=null&&branch.lng!=null?{lat:branch.lat,lng:branch.lng,precision:'exact'}:null,
   rating:{average:branch.rating,count:branch.ratingCount},verificationLevel:'unverified',openNow:null,open24h:false,
   attributes:{brand:branch.name},keywords:[],distanceKm:null,
@@ -50,7 +50,7 @@ function BranchRow({branch,brandName,locale,distanceKm,extra}:{branch:BrandBranc
  const directions=branch.lat!=null&&branch.lng!=null?directionsLinks(branch.lat,branch.lng):null;
  const distance=formatDistance(distanceKm,en);
  const differs=norm(branch.name)!==norm(brandName);
- const primary=branch.area||branch.name;
+ const primary=branchArea(branch.area)||branch.name;
  const showName=differs&&primary!==branch.name;
  return <div data-brand-branch={branch.slug} className="relative flex items-center gap-3 px-4 py-3">
   {extra?.logo

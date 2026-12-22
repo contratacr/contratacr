@@ -1,3 +1,4 @@
+import {SafeImg} from '@/components/ui/safe-img';
 import {MapPin,Star} from 'lucide-react';
 import {BusinessAvatar} from './business-avatar';
 import {ScrollRow} from '@/components/landing/scroll-row';
@@ -34,8 +35,7 @@ export function PlaceSimilar({places,locale,sectionPath,title,moreHref}:{places:
       {/* Without a real photo (owner 2026-12-10, «en grande»): the logo fills a white tile over a soft blur of its own
           colours; without a logo, the business's initials. Never a stock or invented picture. */}
       {photo?<span className="relative block aspect-[16/10] overflow-hidden bg-[#dfe8ef]">
-       {/* eslint-disable-next-line @next/next/no-img-element -- same-origin photo route */}
-       <img src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover"/>
+       <SafeImg src={placePhotoSrc(photo,800)} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover"/>
       </span>:logo?<span className="relative grid aspect-[16/10] place-items-center overflow-hidden bg-[#f4f7fa]" data-similar-logo aria-hidden="true">
        {/* eslint-disable-next-line @next/next/no-img-element -- the same stored logo, blurred as its backdrop */}
        <img src={placePhotoSrc(logo,320)} alt="" loading="lazy" decoding="async" className="absolute inset-0 h-full w-full scale-150 object-cover opacity-35 blur-2xl"/>

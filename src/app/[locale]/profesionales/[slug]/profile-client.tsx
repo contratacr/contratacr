@@ -367,7 +367,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
   // The redesign branches below are kept but off; switch this back to the directory flag to bring them back.
   const directoryOn = false as boolean;
   const directorioEncendido = useSiteFeatures().directorySections.length > 0;
-  const [navbarOwnsHeader, setNavbarOwnsHeader] = useState(() => appNativa && searchParams.get("preview") !== "1");
+  // Con el directorio encendido el servidor ya pinta «← Volver a resultados» en la barra (`seccionInicial`), también en la
+  // web: la fila propia no se dibuja nunca en el teléfono (2026-12-22, salía repetida y la ficha saltaba 85 px).
+  const barraEsDeLaFicha = appNativa || directorioEncendido;
+  const [navbarOwnsHeader, setNavbarOwnsHeader] = useState(() => barraEsDeLaFicha && searchParams.get("preview") !== "1");
   // Deep-link support: /profesionales/[slug]?tab=casos opens that tab.
   // Preview mode (?preview=1): a pro opened "Ver cómo me ven los clientes" from
   // their panel → show a clear "Volver a mi panel" bar so they never get stuck.
@@ -460,10 +463,10 @@ export default function ProfilePage({ fichaInicial, ofertasIniciales = [], emple
       global.__ccrSectionCentrado = false;
       // En la app la barra nunca suelta el «volver»: bajar la bandera aquí
       // pintaba la fila propia un cuadro entre un rótulo y el siguiente.
-      if (!appNativa) setNavbarOwnsHeader(false);
+      if (!barraEsDeLaFicha) setNavbarOwnsHeader(false);
       window.dispatchEvent(new CustomEvent("ccr:section-header", { detail: null }));
     };
-  }, [previewMode, tituloBarra, hayFicha, appNativa, directorioEncendido]);
+  }, [previewMode, tituloBarra, hayFicha, barraEsDeLaFicha, directorioEncendido]);
 
   const volverRef = useRef<(() => void) | null>(null);
   const assistantReturnRef = useRef(false);

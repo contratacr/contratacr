@@ -12,7 +12,7 @@ import {featureReasonText} from '@/lib/directory/place-features';
  * the order of branches or results.
  */
 const ring='focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
-const btn=`inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold disabled:opacity-60 ${ring}`;
+const btn=`inline-flex min-h-11 items-center justify-center rounded-full px-5 py-2 text-center font-semibold leading-tight disabled:opacity-60 ${ring}`;
 const noSubscribe=()=>()=>{};
 const field='min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 text-base text-[#162543]';
 export function BrandClaim({slug,locale,loginHref,pending}:{slug:string;locale:string;loginHref:string|null;pending:boolean}){

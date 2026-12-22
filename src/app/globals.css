@@ -2768,6 +2768,9 @@ html[data-ccr-tabs-pegadas] .ccr-app-header { border-bottom-color: transparent !
 
 /* Tap feedback (tap-feedback.tsx): the link answers at once while the next screen loads. */
 [data-ccr-tapped] { opacity: 0.55; transform: scale(0.97); transition: transform 80ms var(--ease-ccr), opacity 80ms var(--ease-ccr); }
+/* A result card opens its page: the WHOLE card answers, not only the name (2026-12-22). Its other links (Llamar, Cómo
+   llegar) never get the mark: they leave the site or open a menu. */
+.ccr-toque-tarjeta:has([data-ccr-tapped]), [data-place-row]:has([data-ccr-tapped]) { background-color: #eaf6fc; }
 /* A search's loading frame from the tap (SearchPendingScreen, z 10040) covers the old screen; the tab bar is the same on
    the results, so it stays on top instead of blinking out and back. */
 :root:has([data-search-pending]) .ccr-native-bottom-nav { z-index: 10045; }

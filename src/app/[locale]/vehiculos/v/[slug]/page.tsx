@@ -1,5 +1,7 @@
 import type {Metadata} from 'next';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {codeFromSegment,mapDeclaredFinancing,formatMoney,listingPath,mapPublicListing,mapPublicPhotos,type PublicVehicleListing} from '@/lib/directory/listing-public';
@@ -25,7 +27,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  const {locale,slug}=await params,listing=(await load(slug))?.listing,en=locale==='en';
  if(!listing)return {title:en?'Listing not available':'Anuncio no disponible',robots:{index:false,follow:false}};
  const path=listingPath(listing,'es'),description=`${listing.makeName} ${listing.modelName} ${listing.year} · ${formatMoney(listing.priceMinor,listing.currency,locale)}${listing.adminArea1?' · '+listing.adminArea1:''}`;
- return {title:listing.title,description,alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title:listing.title,description,type:'website'},
+ return {title:listing.title,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,listing.title,description),
   robots:{index:listing.status==='published',follow:true}};
 }
 export default async function VehicleListingRoute({params}:{params:Promise<{locale:string;slug:string}>}){

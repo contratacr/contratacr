@@ -1,5 +1,6 @@
 import {BIZ} from './biz-ui';
 import type {PublicPriceCurrent,PublicPriceItem,PublicPriceObservation} from '@/lib/directory/price-schemas';
+import {priceItemName} from '@/lib/directory/price-compare';
 import {proMoney} from '@/lib/pro/money';
 
 /**
@@ -35,7 +36,7 @@ export function PlacePrices({prices,locale}:{prices:PublicPriceCurrent;locale:st
  return <section aria-labelledby="place-prices" className="space-y-3" data-place-prices>
   <h2 id="place-prices" className={BIZ.h2}>{t('Precios','Prices')}</h2>
   <ul className="grid grid-cols-1 divide-y divide-[#eef2f6] lg:max-w-3xl">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug} className="min-h-14 border-0 py-4">
-   <h3 className="font-semibold">{i.item.name}{i.item.presentation?<span className="font-normal text-slate-600"> · {i.item.presentation}</span>:null}</h3>
+   <h3 className="font-semibold">{priceItemName(i.item,en)}{i.item.presentation?<span className="font-normal text-slate-600"> · {i.item.presentation}</span>:null}</h3>
    {i.current?<Observation o={i.current} en={en} stale={false}/>:i.lastKnown?<Observation o={i.lastKnown} en={en} stale/>:null}
   </li>)}</ul>
  </section>;
@@ -51,7 +52,7 @@ export function NationalFuelPrices({prices,locale}:{prices:PublicPriceCurrent;lo
  const ref=items[0]!.current!;
  return <aside aria-labelledby="fuel-national" data-national-fuel className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-[#162543] shadow-[0_1px_2px_rgba(22,37,67,0.04)]">
   <h2 id="fuel-national" className="text-[15px] font-bold">{t('Precio nacional de los combustibles','National fuel prices')}</h2>
-  <ul className="mt-2 space-y-1 text-[15px]">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug} className="flex items-baseline justify-between gap-4"><span>{shortFuelName(i.item.name)}</span><span className="font-semibold tabular-nums">{money(i.current!.price,i.current!.currency,en)} / {i.item.unitBase==='l'?'L':i.item.unitBase}</span></li>)}</ul>
+  <ul className="mt-2 space-y-1 text-[15px]">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug} className="flex items-baseline justify-between gap-4"><span>{shortFuelName(priceItemName(i.item,en))}</span><span className="font-semibold tabular-nums">{money(i.current!.price,i.current!.currency,en)} / {i.item.unitBase==='l'?'L':i.item.unitBase}</span></li>)}</ul>
   <p className="mt-2 text-[12px] text-[#68778d]" data-source-ref={ref.sourceRef} title={ref.sourceRef?`${t('Resolución','Resolution')} ${ref.sourceRef}`:undefined}>{t('Regulado por ARESEP · igual en todo el país','Regulated by ARESEP · same nationwide')}{ref.validFrom?` · ${t('desde el','since')} ${day(ref.validFrom,en)}`:''}</p>
  </aside>;
 }

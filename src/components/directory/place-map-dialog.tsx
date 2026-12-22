@@ -32,7 +32,8 @@ export function PlaceMapDialog({points,locale,label,zoom,apps}:{points:PlacesMap
  },[open,close]);
  const openLabel=en?'See the map full size':'Ver el mapa en grande';
  return <>
-  <div className="relative" data-place-map-preview>
+  {/* `isolate`: its z-20 button stays inside, or WebKit paints it over the fixed bottom bar (2026-12-22). */}
+  <div className="relative isolate" data-place-map-preview>
    <PlacesMap locale={locale} zoom={zoom} className="h-56 overflow-hidden sm:h-72" label={label} points={points}/>
    {/* The whole preview opens the big map (the small one does not pan inside the scrolling page). */}
    <button type="button" onClick={openMap} aria-label={openLabel} className={`absolute inset-0 z-10 cursor-zoom-in ${RING}`} data-place-map-open/>

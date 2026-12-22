@@ -38,3 +38,12 @@ export function imagenDeSeccion(locale: string, seccion: string) {
     twitter: { card: "summary_large_image" as const, images: [url] },
   };
 }
+
+/** openGraph y twitter completos de una pantalla del directorio (secciones, fichas, marcas): título, resumen y la tarjeta de la marca. */
+export function tarjetaSocial(locale: string, title: string, description: string) {
+  const social = imagenSocial(locale);
+  return {
+    openGraph: { title, description, type: "website" as const, siteName: "ContrataCR", ...social.openGraph },
+    twitter: { title, description, ...social.twitter },
+  };
+}

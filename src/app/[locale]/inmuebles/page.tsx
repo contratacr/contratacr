@@ -1,5 +1,7 @@
 import type {Metadata} from 'next';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound} from 'next/navigation';
 import {DirectoryShell} from '@/components/directory/directory-shell';
 import {PropertiesHome} from '@/components/directory/properties-home';
@@ -13,7 +15,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string}>
  const {locale}=await params,en=locale==='en',path='/inmuebles';
  const title=en?'Real estate in Costa Rica':'Inmuebles en Costa Rica';
  const description=en?'Houses, apartments and lots for sale or rent in Costa Rica.':'Casas, apartamentos y lotes en venta o alquiler en Costa Rica.';
- return {title:`${title} | ContrataCR`,description,alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title,description,type:'website'}};
+ return {title:`${title} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,title,description)};
 }
 export default async function PropertiesRoute({params,searchParams}:{params:Promise<{locale:string}>;searchParams:Promise<SearchPageParams>}){
  // Classified listings are OFF by owner decision (feature-flags.ts): 404 while the flag is off.

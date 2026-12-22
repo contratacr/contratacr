@@ -44,6 +44,9 @@ import {menuSectionOf} from '@/lib/directory/place-menu-link';
 import {nextAttrQuestion,type AttrState} from '@/lib/directory/place-questions';
 import {businessPlaces} from '@/lib/directory/business-access';
 import type {OrderLink,PlaceBrand,PlaceEvent,PublicBrand,ReservationConfig} from '@/lib/directory/place-features';
+import {LoadFailed} from '@/components/error/load-failed';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {BIZ} from '@/components/directory/biz-ui';
 import {proMoney} from '@/lib/pro/money';
 import {placeStreetViews} from '@/lib/directory/street-view-server';
@@ -125,8 +128,9 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  // Indexing rule (feature-flags.ts placeIndexable, DIR_INDEX_IMPORTED): claimed/verified places are indexed; imported
  // unclaimed ones only with a phone, opening hours or a website. Permanently closed places stay out of the index.
  const index=place.status==='published'&&placeIndexable({verificationLevel:place.verificationLevel,hasPhone:!!place.phone,hasHours:place.hours.length>0,hasWebsite:!!place.website});
- return {title:`${place.name} | ContrataCR`,description,alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},
-  openGraph:{title:place.name,description,type:'website'},robots:{index,follow:index}};
+ return {title:`${place.name} | ContrataCR`,description,alternates:alternativasDeIdioma(locale,path),
+  // The brand card, not a photo of the place: collected photos need their credit, and a share card cannot show it.
+  ...tarjetaSocial(locale,place.name,description),robots:{index,follow:index}};
 }
 export default async function PlaceRoute({params}:{params:Promise<{locale:string;slug:string}>}){
  if(!DIR_ENABLED)notFound();
@@ -257,7 +261,9 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
    </>:null,
    events:upcoming.length?<PlaceEvents events={upcoming} locale={locale}/>:null,
    // Q&A is not rendered on the place page (6ac114902), so its data is not fetched; the API and component stay.
-   reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution} reactions={reactions}/>:null,
+   reviews:reviewData?<PlaceReviews slug={slug} locale={locale} placeName={place.name} vertical={photoVertical} questions={reviewQuestions} initial={reviewData} signedIn={!!user} manage={manage} note={reviewNote} distribution={distribution} reactions={reactions}/>
+    // A failed read is not «Todavía no hay reseñas» (2026-12-22): it says so and offers to reload.
+    :<section id="resenas" data-place-reviews-failed className="space-y-3"><h2 className={BIZ.h2}>{en?'Reviews':'Reseñas'}</h2><LoadFailed className="py-6"/></section>,
    branches:branches.length&&placeBrand?<PlaceBranches brand={placeBrand} branches={branches} locale={locale} extras={branchExtras}/>:null,
    // Streamed below the fold (its own Suspense): the section search and its card extras never hold the first byte.
    similar:place.status==='published'&&searchVertical?<Suspense fallback={<SimilarPlacesSkeleton/>}><SimilarPlacesBlock slug={slug} locale={locale} searchVertical={searchVertical} loc={loc}

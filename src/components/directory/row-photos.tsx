@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {Camera} from 'lucide-react';
+import {SafeImg} from '@/components/ui/safe-img';
 
 /**
  * Photos of a phone place row (PlaceResultRow): 132 px squares that swipe sideways through every photo, a «Ver todas»
@@ -27,8 +28,7 @@ export function RowPhotos({photos,href,eagerFirst,label,allLabel}:{photos:string
   <ul ref={ref} className="scrollbar-none flex snap-x scroll-pl-4 gap-2 overscroll-x-contain px-4" style={{overflowX:'auto',touchAction:'pan-x pan-y'}} data-row-photos aria-label={label}>
    {photos.map((p,i)=><li key={p} className="shrink-0 snap-start">
     <a href={href} tabIndex={-1} aria-hidden="true" draggable={false} className="block">
-     {/* eslint-disable-next-line @next/next/no-img-element */}
-     <img src={p} alt="" draggable={false} loading={eagerFirst&&i===0?'eager':'lazy'} className="h-[132px] w-[132px] rounded-2xl bg-[#EBF5FB] object-cover"/>
+     <span className="block h-[132px] w-[132px] overflow-hidden rounded-2xl bg-[#EBF5FB]"><SafeImg src={p} alt="" draggable={false} loading={eagerFirst&&i===0?'eager':'lazy'} className="h-full w-full object-cover"/></span>
     </a></li>)}
    <li className="shrink-0 snap-start"><a href={`${href}#fotos`} data-row-all-photos className="flex h-[132px] w-[132px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-[#EBF5FB] text-[13px] font-bold text-[#00688f]"><Camera className="h-5 w-5" aria-hidden="true"/>{allLabel}</a></li>
   </ul>

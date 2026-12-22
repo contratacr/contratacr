@@ -1,5 +1,7 @@
 import type {Metadata} from 'next';
 import {DIRECTORY_LISTINGS_ENABLED,DIR_ENABLED} from '@/lib/directory/feature-flags';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound,permanentRedirect} from 'next/navigation';
 import {createAdminClient} from '@/lib/supabase/admin';
 import {codeFromSegment,formatMoney,listingPath,mapPublicListing,mapPublicPhotos,PROPERTY_TYPE_LABELS,type PublicPropertyListing} from '@/lib/directory/listing-public';
@@ -25,7 +27,7 @@ export async function generateMetadata({params}:{params:Promise<{locale:string;s
  if(!listing)return {title:en?'Listing not available':'Anuncio no disponible',robots:{index:false,follow:false}};
  const path=listingPath(listing,'es'),type=PROPERTY_TYPE_LABELS[listing.propertyType]?.[en?'en':'es']??'';
  const description=`${type} · ${listing.operation==='rent'?(en?'For rent':'Alquiler'):(en?'For sale':'Venta')} · ${formatMoney(listing.priceMinor,listing.currency,locale)}${listing.adminArea2?' · '+listing.adminArea2:''}`;
- return {title:listing.title,description,alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},openGraph:{title:listing.title,description,type:'website'},
+ return {title:listing.title,description,alternates:alternativasDeIdioma(locale,path),...tarjetaSocial(locale,listing.title,description),
   robots:{index:listing.status==='published',follow:true}};
 }
 export default async function PropertyListingRoute({params}:{params:Promise<{locale:string;slug:string}>}){

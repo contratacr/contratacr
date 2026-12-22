@@ -25,15 +25,27 @@ Avatar.displayName = AvatarPrimitive.Root.displayName;
 // El `z-10` vive dentro del avatar gracias al `isolate` de la raíz: sin él la
 // foto le ganaba también a la insignia de la cámara que va ENCIMA del avatar
 // (el panel del profesional), y el aro blanco salía mordido.
+// Un logo con fondo transparente dejaba ver las iniciales a través (2026-12-22): ya cargada, la foto lleva fondo blanco.
+// Antes de cargar, o si falla, no: ahí las iniciales son lo que se ve.
+const taparIniciales = (img: HTMLImageElement) => {
+  if (img.complete && img.naturalWidth > 0) img.style.backgroundColor = "#fff";
+};
+
 const AvatarImage = React.forwardRef<
   HTMLImageElement,
   React.ComponentPropsWithoutRef<typeof AvatarPrimitive.Image>
->(({ className, src, ...props }, ref) => {
+>(({ className, src, onLoad, ...props }, ref) => {
+  const setRef = React.useCallback((node: HTMLImageElement | null) => {
+    if (node) taparIniciales(node);
+    if (typeof ref === "function") ref(node);
+    else if (ref) ref.current = node;
+  }, [ref]);
   if (!src) return null;
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      ref={ref}
+      ref={setRef}
+      onLoad={(event) => { taparIniciales(event.currentTarget); (onLoad as React.ReactEventHandler<HTMLImageElement> | undefined)?.(event); }}
       src={typeof src === "string" ? src : undefined}
       loading="lazy"
       decoding="async"

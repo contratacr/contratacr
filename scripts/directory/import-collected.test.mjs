@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {provenanceRef} from './import-collected.mjs';
-import {parseDaySpec,parseGoogleHours,phoneCandidates,phoneDecision,reviewIndex,keptImages,categoryOf,planPlace,sizeGuard,selectTakedown,websiteOf,estimateDbBytes,IMPORTER,MB} from './import-collected.mjs';
+import {parseDaySpec,parseGoogleHours,phoneCandidates,phoneDecision,reviewIndex,keptImages,categoryOf,planPlace,sizeGuard,selectTakedown,websiteOf,estimateDbBytes,authorIsOtherBusiness,weakAlta,logoBackground,IMPORTER,MB} from './import-collected.mjs';
 
 test('Google hours: inherited a. m./p. m., noon, overnight, split shifts, 24 h, closed',()=>{
  assert.deepEqual(parseDaySpec('De 12 a 10:30 p. m.'),[[720,1350]]);
@@ -119,4 +119,41 @@ test('provenanceRef keeps source_ref within 120 characters',()=>{
  assert.equal(provenanceRef(g),'gmaps:0x8fa0f9cf47dbfef1:0xbbc0a8ab744a1e03');
  assert.equal(provenanceRef('https://x.cr/'+'a'.repeat(300)).length,120);
  assert.equal(provenanceRef(''),null);
+});
+
+test('photos whose author is another business go to the report, unless a person labelled them',()=>{
+ const place={name:'Ferretería y Depósito San Josecito',match:{confidence:'alta',googleName:'Ferreteria y Deposito San Josecito'}};
+ assert.equal(authorIsOtherBusiness('Restaurante las Carnalitas.',place),true);
+ assert.equal(authorIsOtherBusiness('Salón comunal San Gabriel',{name:'Pinturas Vastalux Calle Blancos',match:{googleName:'Calle Blancos'}}),true);
+ assert.equal(authorIsOtherBusiness('Francisco Frias',place),false);assert.equal(authorIsOtherBusiness(null,place),false);
+ assert.equal(authorIsOtherBusiness('Ferretería San Josecito',place),false);
+ assert.equal(authorIsOtherBusiness('ferreteria delsur',{name:'Ferretería Del Sur'}),false);
+ const photo={kind:'photo',origin:'google',sourceUrl:'https://www.google.com/maps/place/alma',author:'Hotel La Paz'};
+ const r={...rec,google:{...rec.google,kept:[{...photo,file:'img/alma/02-google-photo.jpg'},{...photo,file:'img/alma/03-google-photo.jpg',author:'Ana Mora'}]},web:[],social:[]};
+ const auto=reviewIndex({places:{alma:{keep:['img/alma/02-google-photo.jpg','img/alma/03-google-photo.jpg']}}}).get('alma');
+ const p=planPlace(r,live(),auto);
+ assert.deepEqual(p.images.map(i=>i.file),['img/alma/03-google-photo.jpg']);
+ assert.deepEqual(p.report.find(x=>x.type==='foto-de-otro-negocio').images,[{file:'img/alma/02-google-photo.jpg',author:'Hotel La Paz'}]);
+ assert.equal(planPlace(r,live(),reviewIndex({alma:{keep:{'2':'interior','3':'exterior'}}}).get('alma')).images.length,2);
+});
+
+test('a weak «alta» (part of the name, other phone, more than 300 m) fills nothing until a person confirms it',()=>{
+ const match={confidence:'alta',nameScore:0.67,phoneMatch:false,distanceM:1241,googleName:'La Torre Sala de Eventos'};
+ assert.equal(weakAlta(match),true);
+ for(const ok of [{nameScore:1},{phoneMatch:true},{distanceM:300},{distanceM:null}])assert.equal(weakAlta({...match,...ok}),false);
+ const auto=reviewIndex({places:{alma:{keep:['img/alma/02-google-photo.jpg']}}}).get('alma');
+ const p=planPlace({...rec,match},live(),auto);
+ assert.deepEqual(p.fields,{});assert.deepEqual(p.images,[]);
+ assert.equal(p.report[0].type,'coincidencia-no-alta');assert.equal(p.report[0].weak,true);
+ const confirmed=planPlace({...rec,match},live(),{...auto,match:'alta'});
+ assert.equal(confirmed.fields.phone.value,'+50621001743');assert.equal(confirmed.images.length,1);
+});
+
+test('logo tile: white, navy for a white transparent logo, none when nothing shows',async()=>{
+ const {default:sharp}=await import('sharp');
+ const logo=(fill,bg)=>sharp({create:{width:200,height:200,channels:4,background:bg}}).composite([{input:Buffer.from(`<svg width="200" height="200"><rect x="40" y="80" width="120" height="40" fill="${fill}"/></svg>`)}]).png().toBuffer();
+ const clear={r:0,g:0,b:0,alpha:0},white={r:255,g:255,b:255,alpha:1};
+ assert.equal(await logoBackground(await logo('#c00',clear),sharp),'#ffffff');
+ assert.equal(await logoBackground(await logo('#fff',clear),sharp),'#162543');
+ assert.equal(await logoBackground(await sharp(await logo('#fff',white)).removeAlpha().png().toBuffer(),sharp),null);
 });

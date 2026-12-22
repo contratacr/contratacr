@@ -3115,3 +3115,23 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Asistente: "electricista en Cartago" muestra en cada tarjeta Cartago, no otra zona del profesional.
 - [ ] Mapa de negocios en el teléfono: al tocar un pin del borde, el mapa se corre lo justo para ver la ficha entera y no sale "Buscar en esta zona".
 - Prueba: `tests/e2e/busqueda-nombres-y-servicios-unit.spec.ts`.
+
+## 2026-12-22 · Fichas, tarjetas y marcas del directorio (ronda QA)
+- [ ] F2 · `/restaurantes` y `/talleres` a 1280 px: el botón "Llamar" nunca tapa la etiqueta de categoría; si no caben juntos, los botones bajan de línea.
+- [ ] F4 · Ficha de negocio cuando falla la lectura de reseñas: "No pudimos cargar esta información." con "Reintentar"; "Todavía no hay reseñas" solo cuando de verdad no hay.
+- [ ] F5 · Ficha en iPhone, con el mapa detrás de la barra de abajo: el círculo de ampliar queda debajo de la barra, no encima de "Llamar".
+- [ ] F6 · `/marca/maxi-pali` sin sesión, en teléfono: el texto del botón de reclamar va centrado y no toca los bordes.
+- [ ] F7 · Página de marca: si alguna sucursal tiene logo, el encabezado lo muestra (también con una provincia elegida); si ninguna, el ícono de la sección.
+- [ ] F8 · `/zona/san-jose`, Redes Bahía y MNB Salón: las iniciales no se ven a través del logo; si la foto no carga, sí salen las iniciales.
+- [ ] F9 · Importador: un logo blanco con fondo transparente se guarda sobre azul marino; uno que no se distingue no se guarda (queda el monograma). Los ya cargados hay que volver a importarlos.
+- [ ] F17 · Perfil profesional en teléfono, red lenta: "Volver a resultados" sale una sola vez (en la barra) y la ficha no salta. En la vista previa y en computadora, igual que antes.
+- [ ] F19 · Al tocar un resultado (negocio o profesional), toda la tarjeta se pone celeste hasta que abre la ficha.
+- [ ] F24 · Ficha de negocio en teléfono: la portada baja el archivo de 800 px (antes 1600) y se ve nítida; al ampliarla, la grande.
+- [ ] F29 · `/marca/delta` con la base fallando: última copia buena (hasta 1 h) o la pantalla de error con "Reintentar"; nunca "Página no encontrada". Una marca que no existe sigue dando 404.
+- [ ] F38 y F44 · `/en/gasolineras`, `/en/precios` y ficha de gasolinera en inglés: "Regular gasoline", "Super gasoline", "Diesel" y todas las categorías de productos en inglés.
+- [ ] F39 · Página de marca y "Otras sucursales": la zona no repite el mismo nombre ("San José", no "San José, San José, San José").
+- [ ] F65 · Guardar un negocio: "Quiero ir", "He estado" y las listas propias se marcan al instante; se pueden marcar varias seguidas; si falla, la casilla vuelve atrás con el aviso.
+- [ ] F67 · Fotos de negocio que no cargan (503): fondo celeste vacío del mismo tamaño, nunca el ícono roto del navegador.
+- [ ] F76 · Compartir una sección (`/restaurantes`), una ficha o una marca por WhatsApp: sale la tarjeta de ContrataCR.
+- [ ] F97 y F101 · Importador (`import-collected.mjs`, sin `--apply`): el informe lista "foto-de-otro-negocio" y las coincidencias "alta" débiles (nombre parcial, sin teléfono, más de 300 m); no se cargan hasta que una persona las confirme en la revisión.
+- Pruebas: `tests/e2e/directory-fichas-unit.spec.ts`, `scripts/directory/import-collected.test.mjs`.

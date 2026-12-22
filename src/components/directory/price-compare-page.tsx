@@ -3,7 +3,7 @@ import {sectionIcon} from '@/lib/visuals/section-visuals';
 import {ArrowLeft,Barcode,ChevronRight,ListChecks,MapPin,MessageSquarePlus,PackageSearch,Search,Store,TrendingDown} from 'lucide-react';
 import {CR_PROVINCES} from '@/lib/directory/listing-public';
 import {COMPARE_SORTS,CONFIDENCE_LABEL,bilingual,categoryLabel,crDay,money,perUnitLabel,
- type Basket,type CompareSort,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult} from '@/lib/directory/price-compare';
+ type Basket,type CompareSort,type OnlineOffer,type PriceComparison,type PriceHistory,type PriceOffer,type PriceOverview,type PriceOverviewItem,type PriceQuery,type PriceSearchItem,type PriceSearchResult,priceItemName} from '@/lib/directory/price-compare';
 import type {PublicPriceCurrent,PublicPriceObservation} from '@/lib/directory/price-schemas';
 import {hrefWith} from './listing-home-parts';
 import {PlacesFilterChips,PlacesFiltersDrawer,type ChipMenu} from './places-search-controls';
@@ -327,7 +327,7 @@ function FuelCard({fuel,t,en,prefix}:{fuel:PublicPriceCurrent;t:T;en:boolean;pre
     <p className="text-[12px] text-[#6b7280]">{t('Precio oficial de hoy','Official price today')}</p></div>
    <span className="ml-auto rounded-full bg-[#EBF5FB] px-2 py-0.5 text-[11px] font-bold text-[#007fae]">ARESEP</span>
   </div>
-  <ul className="divide-y divide-[#eef2f6] px-4">{items.map(i=>{const [main,sub]=i.item.name.split(' (');return <li key={i.item.slug} data-price-fuel-item={i.item.slug} className="flex items-center justify-between gap-3 py-2.5">
+  <ul className="divide-y divide-[#eef2f6] px-4">{items.map(i=>{const [main,sub]=priceItemName(i.item,en).split(' (');return <li key={i.item.slug} data-price-fuel-item={i.item.slug} className="flex items-center justify-between gap-3 py-2.5">
    <span className="min-w-0 text-[14px] font-semibold leading-tight">{main}{sub&&<span className="ml-1 text-[12px] font-normal text-[#6b7280]">{sub.replace(/\)$/,'')}</span>}</span>
    <span className="shrink-0 whitespace-nowrap text-[15px] font-bold">{money(i.current!.price,i.current!.currency,en)}<span className="text-[12px] font-normal text-[#6b7280]"> / {i.item.unitBase==='l'?t('litro','liter'):i.item.unitBase}</span></span>
   </li>;})}</ul>

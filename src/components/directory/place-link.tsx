@@ -6,7 +6,7 @@ import {TIPOS_NAVEGAR} from '@/lib/motion/tipos-de-transicion';
 
 /**
  * Link to a place page from a result card (owner 2026-12-09, «abrir un negocio tarda demasiado»): an in-app navigation
- * (the page's loading.tsx shape shows at once, and only the page itself travels, not the whole document), with the full
+ * (only the page itself travels, not the whole document; the tapped card is tinted meanwhile, tap-feedback.tsx), with the full
  * page prefetched the moment the finger touches the card (or the pointer rests on it), so the tap usually lands on data
  * already on its way. No prefetch on render: a list of 20 cards must not fire 20 page renders.
  */

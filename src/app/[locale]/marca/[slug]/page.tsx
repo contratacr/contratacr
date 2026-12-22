@@ -1,7 +1,10 @@
 import { verticalName } from "@/lib/directory/section-name";
 import type {Metadata} from 'next';
+import {tarjetaSocial} from '@/lib/seo/imagen-social';
+import {alternativasDeIdioma} from '@/lib/seo/alternates';
 import {notFound,redirect} from 'next/navigation';
-import {createAdminClient} from '@/lib/supabase/admin';
+import {cache} from 'react';
+import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {createClient} from '@/lib/supabase/server';
 import {safeGetUser} from '@/lib/supabase/get-user';
 import {DirectoryShell} from '@/components/directory/directory-shell';
@@ -9,11 +12,12 @@ import {SectionHeaderTitle} from '@/components/mobile/section-header-title';
 import {BrandClaim} from '@/components/directory/brand-claim';
 import {placeSlugSchema} from '@/lib/directory/schemas';
 import {placeSectionById} from '@/lib/directory/place-verticals';
-import type {PublicBrand} from '@/lib/directory/place-features';
+import {branchArea,type PublicBrand} from '@/lib/directory/place-features';
 import {PlacesMap} from '@/components/maps/places-map';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {BIZ,HeroTile,RatingLine,ring} from '@/components/directory/biz-ui';
 import {placeCardExtras} from '@/lib/directory/card-extras';
+import {BusinessAvatar} from '@/components/directory/business-avatar';
 import {branchAsSearchItem} from '@/components/directory/place-branches';
 import {PlaceResultRow} from '@/components/directory/place-result-row';
 import {Carril} from '@/components/ui/carril';
@@ -33,17 +37,21 @@ import {VerifiedSeal} from '@/components/ui/verified-seal';
 // share), province filter (?provincia=, server-side, no JS), numbered branch cards (same family as the result cards)
 // next to a sticky map with the same numbers; the explanation of the grouping is a short footer line.
 export const dynamic='force-dynamic';
-async function load(slug:string){
+// One read per request: generateMetadata and the page share it. A failed read is not «no existe» (2026-12-22): the
+// last good answer (up to 1 h) is used; without one it is read once more, and then it throws to the error page («Reintentar», 5xx).
+const load=cache(async function load(slug:string){
  if(!placeSlugSchema.safeParse(slug).success)return null;
- const r=await createAdminClient().rpc('dir_brand_public',{p_slug:slug});
- return r.error||!r.data?null:r.data as PublicBrand|{mergedInto:string};
-}
+ const read=()=>publicRpc<PublicBrand|{mergedInto:string}>('dir_brand_public',{p_slug:slug},{freshSeconds:0,maxStaleSeconds:0,maxErrorSeconds:3600});
+ let r=await read();if(r.error)r=await read();
+ if(r.error)throw new Error('dir_brand_public failed');
+ return r.data??null;
+});
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}):Promise<Metadata>{
  if(!DIR_ENABLED)return {};
  const {locale,slug}=await params,b=await load(slug),en=locale==='en';
  if(!b||'mergedInto' in b)return {title:en?'Brand not available':'Marca no disponible',robots:{index:false,follow:false}};
  const path='/marca/'+slug,description=en?`${b.branchCount} branches of ${b.name} in Costa Rica: locations, hours and reviews.`:`${b.branchCount} sucursales de ${b.name} en Costa Rica: ubicación, horario y reseñas.`;
- return {title:b.name,description,alternates:{canonical:(en?'/en':'')+path,languages:{es:path,en:'/en'+path}},robots:{index:false,follow:true},openGraph:{title:b.name,description,type:'website'}};
+ return {title:b.name,description,alternates:alternativasDeIdioma(locale,path),robots:{index:false,follow:true},...tarjetaSocial(locale,b.name,description)};
 }
 export default async function BrandRoute({params,searchParams}:{params:Promise<{locale:string;slug:string}>;searchParams:Promise<Record<string,string|string[]|undefined>>}){
  if(!DIR_ENABLED)notFound();
@@ -56,8 +64,10 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
  const provinces=[...new Set(b.branches.map(x=>x.province).filter((p):p is string=>!!p))];
  const province=wanted&&provinces.includes(wanted)?wanted:null;
  const shown=province?b.branches.filter(x=>x.province===province):b.branches;
- const extras=await placeCardExtras(shown.slice(0,40).map(x=>x.slug));
- const pts=shown.flatMap((x,n)=>x.lat!=null&&x.lng!=null?[{id:x.slug,lat:x.lat,lng:x.lng,label:`${n+1}. ${x.name}${x.area?` · ${x.area}`:''}`,href:`${prefix}/negocios/${x.slug}`,rank:n+1,name:x.name,sub:x.area||undefined,rating:x.rating,ratingCount:x.ratingCount}]:[]);
+ const extras=await placeCardExtras([...new Set([...shown,...b.branches].map(x=>x.slug))].slice(0,40));
+ // The brand's own logo is not stored: the first branch that has it (any province) lends it to the header.
+ const logo=b.branches.map(x=>extras[x.slug]?.logo).find(Boolean)??null;
+ const pts=shown.flatMap((x,n)=>x.lat!=null&&x.lng!=null?[{id:x.slug,lat:x.lat,lng:x.lng,label:`${n+1}. ${x.name}${x.area?` · ${branchArea(x.area)}`:''}`,href:`${prefix}/negocios/${x.slug}`,rank:n+1,name:x.name,sub:branchArea(x.area)||undefined,rating:x.rating,ratingCount:x.ratingCount}]:[]);
  const sections=[...new Set(b.branches.map(x=>x.vertical))].map(v=>placeSectionById(v)).filter(Boolean).map(s=>verticalName(s!.id,en));
  const desc=en?b.descriptionEn:b.descriptionEs,base=`${prefix}/marca/${b.slug}`;
  const firstVertical=b.branches[0]?.vertical??'grocery';
@@ -71,7 +81,7 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
   <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_440px]">
    <header className="min-w-0 rounded-2xl border border-[#e5e7eb] bg-white p-4 shadow-sm sm:p-6 lg:col-start-1 lg:row-start-1">
     <div className="flex min-w-0 items-center gap-3 sm:gap-5">
-     <span className={cn(BIZ.avatar,'relative grid shrink-0 place-items-center overflow-hidden rounded-full')}><HeroTile verticalId={firstVertical} className="h-full w-full" iconClass="h-8 w-8 sm:h-10 sm:w-10"/></span>
+     {logo?<BusinessAvatar name={b.name} verticalId={firstVertical} logo={logo} eager className={BIZ.avatar}/>:<span className={cn(BIZ.avatar,'relative grid shrink-0 place-items-center overflow-hidden rounded-full')}><HeroTile verticalId={firstVertical} className="h-full w-full" iconClass="h-8 w-8 sm:h-10 sm:w-10"/></span>}
      <div className="min-w-0 flex-1">
       <ProfileIdentityName testId="brand-name" name={b.name} badge={b.claimed?<VerifiedSeal className="h-4 w-4 text-[#009FD9]" label={t('Información administrada por la marca','Information managed by the brand')}/>:null}/>
       <div className="mt-1.5 sm:mt-2"><RatingLine average={b.rating.average} count={b.rating.count} en={en}/></div>

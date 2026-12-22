@@ -2,6 +2,7 @@
 
 import { useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { SafeImg } from "@/components/ui/safe-img";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
 
 /**
@@ -62,8 +63,7 @@ export function ResultThumbRow({ photos, total, href, moreLabel, className = "" 
     <div data-result-thumb-row={list.length} className={`relative z-10 flex gap-1.5 ${className}`}>
       {list.map((src, k) => (
         <a key={`${k}-${src}`} href={href} tabIndex={-1} aria-hidden="true" className="relative block h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-[#EBF5FB]">
-          {/* eslint-disable-next-line @next/next/no-img-element -- approved photo via the Cloudinary / same-origin helpers */}
-          <img src={src} alt="" width={64} height={64} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+          <SafeImg src={src} alt="" width={64} height={64} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
           {more && k === list.length - 1 && (
             <span data-result-thumb-row-more className="absolute inset-0 flex items-center justify-center bg-[#162543]/65 px-1 text-center text-[11px] font-bold leading-tight text-white">{moreLabel}</span>
           )}
