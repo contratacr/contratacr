@@ -3,7 +3,8 @@
 # input bookkeeping_archive, for test AND production. Touches ONLY import bookkeeping, never dir_places, dir_place_hours,
 # dir_place_media or user tables:
 #   dir_import_rows, dir_import_extra_rows          all rows            → TRUNCATE
-#   dir_place_actions, dir_place_history            system importer actor rows only (owner/user/staff rows stay) → DELETE
+#   dir_place_actions, dir_place_history            → DELETE of (a) system importer actor rows and (b) the rows of the initial
+#                                                   seed run, see «Initial seed» below. Owner/user/staff rows stay.
 #   dir_field_provenance                            rows whose place no longer exists (orphans) → DELETE
 # Phases (the workflow uploads <out_dir> to the artifact and R2 BETWEEN export and apply):
 #   count  <out_dir>  read-only session: rows per set + sizes (dry_run=true runs only this).
@@ -12,7 +13,7 @@
 #   apply  <out_dir>  ONE transaction: lock the 5 tables (+ dir_places SHARE, so no place disappears) → recount each set and
 #                     compare rows AND key fingerprint with the export (any difference = abort, nothing deleted) → disable
 #                     the dir_immutable() triggers by name → TRUNCATE / DELETE (deleted rows must equal exported rows) →
-#                     re-enable → commit. Then VACUUM FULL of the 5 tables and sizes after.
+#                     re-enable → commit. Then VACUUM FULL of the tables that lost rows and sizes after.
 # Hard refusals: TARGET_ENV test|production and the DB URL must name that environment's project.
 set -euo pipefail
 PHASE="${1:?count|export|apply}"
@@ -31,6 +32,28 @@ case "${TARGET_ENV:-}" in
   *) echo "::error::TARGET_ENV must be test or production."; exit 1 ;;
 esac
 
+# Initial seed (2026-12-22): the first load ran with a staff account as actor, so «actor = system importer» misses it. A row
+# belongs to it only if ALL of this holds (never «rows of that account»):
+#   * its action_id is one the import functions DERIVE from a batch: dir_derived_uuid(batch id, 'create:N' | 'publish:N') (271)
+#     or 'hours:N' | 'website:N' | 'email:N' (278), N = 1..row_count, with the matching action (and source osm in the receipt);
+#     or it is the staging receipt of that batch (same action id + batch id). A manual edit has a random action id.
+#   * the batch is committed, from osm, created AND committed by that account inside the seed run's time window;
+#   * the row has that actor and was written inside the same window.
+# The ids come from the batch tables (they stay), not from dir_import_rows (emptied in the same transaction). The account is
+# compared by md5 because this repository is public. Windows = the seed runs 44657486777 (production) and 44554528059 (test).
+case "$TARGET_ENV" in
+  production) SEED_MD5=47644ab88fc78cb7d511bd0474909c57; SEED_FROM='2026-11-20 01:58:52+00'; SEED_TO='2026-11-20 02:07:19+00' ;;
+  *)          SEED_MD5=df5559a66b65a7565651f939b0dfefc0; SEED_FROM='2026-11-19 15:24:59+00'; SEED_TO='2026-11-19 15:28:14+00' ;;
+esac
+SEED_BATCH="b.status='committed' and b.source_id='osm' and md5(b.created_by::text)='$SEED_MD5' and b.committed_by=b.created_by and b.created_at>='$SEED_FROM' and b.committed_at<='$SEED_TO'"
+SEED_IDS="select public.dir_derived_uuid(b.id,k.l||':'||n) id,k.a from public.dir_import_batches b cross join (values('create','create'),('publish','status')) k(l,a) cross join lateral generate_series(1,b.row_count) n where $SEED_BATCH union all select public.dir_derived_uuid(b.id,k.l||':'||n),k.a from public.dir_import_extra_batches b cross join (values('hours','hours'),('website','update'),('email','update')) k(l,a) cross join lateral generate_series(1,b.row_count) n where $SEED_BATCH"
+SEED_STAGES="select b.action_id,b.id::text from public.dir_import_batches b where $SEED_BATCH union all select b.action_id,b.id::text from public.dir_import_extra_batches b where $SEED_BATCH"
+SEED_ROW="md5(t.actor_id::text)='$SEED_MD5' and"
+W_ACTIONS="(t.actor_id='$SYS'::uuid or ($SEED_ROW t.created_at between '$SEED_FROM' and '$SEED_TO' and ((t.action_id,t.input->>'action',t.input->'source'->>'id') in (select x.id,x.a,'osm' from ($SEED_IDS) x) or ((t.action_id,t.input->>'batchId') in ($SEED_STAGES) and jsonb_typeof(t.input->'rows')='array'))))"
+W_HISTORY="(t.actor_id='$SYS'::uuid or ($SEED_ROW t.at between '$SEED_FROM' and '$SEED_TO' and (t.action_id,t.action) in ($SEED_IDS)))"
+# Session settings said again in SQL: a pooler may drop PGOPTIONS. work_mem lets the ~65,000 derived ids hash once.
+SESSION_RO="set default_transaction_read_only=on; set statement_timeout='10min'; set work_mem='32MB';"
+
 mkdir -p "$OUT"
 PSQL=(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1)
 
@@ -38,14 +61,20 @@ PSQL=(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1)
 SETS=(
   "dir_import_rows#true#t.batch_id::text||':'||t.row_no"
   "dir_import_extra_rows#true#t.batch_id::text||':'||t.row_no"
-  "dir_place_actions#t.actor_id='$SYS'::uuid#t.action_id::text"
-  "dir_place_history#t.actor_id='$SYS'::uuid#t.id::text"
+  "dir_place_actions#$W_ACTIONS#t.actor_id::text||':'||t.action_id"
+  "dir_place_history#$W_HISTORY#t.id::text"
   "dir_field_provenance#not exists(select 1 from public.dir_places p where p.id=t.place_id)#t.id::text"
 )
 TABLES="dir_import_rows dir_import_extra_rows dir_place_actions dir_place_history dir_field_provenance"
 fp_sql() { # table where key → "select 'table', count(*), md5(sorted keys)"
   echo "select '$1', count(*), md5(coalesce(string_agg(k, ',' order by k), '')) from (select $3 as k from public.\"$1\" t where $2) z;"
 }
+# What the app reads from these two tables, inside the sets (both must be 0, checked again before the delete):
+#   place-request.ts, place-request-notice.ts, /api/negocio/solicitud: receipts of action create with source `owner`;
+#   dir_email_change_trusted (272): history of a manager of the place whose action wrote provenance of an `owner` source.
+NEEDED_SQL="select (select count(*) from public.dir_place_actions t where $W_ACTIONS and t.input->'source'->>'id'='owner') solicitudes_de_duenos,
+ (select count(*) from public.dir_place_history t where $W_HISTORY and exists(select 1 from public.dir_place_managers m where m.place_id=t.place_id and m.user_id=t.actor_id)
+  and exists(select 1 from public.dir_field_provenance f join public.dir_data_sources s on s.id=f.source_id where f.place_id=t.place_id and f.action_id=t.action_id and s.kind='owner')) cambios_de_duenos"
 SIZES_SQL="select pg_size_pretty(pg_database_size(current_database())) as database, pg_database_size(current_database()) as bytes;
 select c.relname as tabla, pg_size_pretty(pg_total_relation_size(c.oid)) as total, pg_total_relation_size(c.oid) as bytes,
  (select count(*) from public.dir_places) as places_info
@@ -56,13 +85,24 @@ if [ "$PHASE" = "count" ]; then
   export PGOPTIONS="${PGOPTIONS:-} -c default_transaction_read_only=on -c statement_timeout=600000"
   echo "== Sizes now (read only)"; "${PSQL[@]}" -c "$SIZES_SQL" | tee "$OUT/sizes-now.txt"
   echo "== Rows that would be archived and deleted (table, rows)"
-  { for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; echo "select '$t' as tabla, count(*) as archivar, (select count(*) from public.\"$t\") as total from public.\"$t\" t where $w;"; done; } \
+  { echo "$SESSION_RO"; for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; echo "select '$t' as tabla, count(*) as archivar, (select count(*) from public.\"$t\") as total from public.\"$t\" t where $w;"; done; } \
     | "${PSQL[@]}" -q | tee "$OUT/counts-now.txt"
-  echo "== Kept rows by kind (info): actions/history by other actors stay; provenance FK into dir_places"
-  "${PSQL[@]}" -c "select 'dir_place_actions' tabla, count(*) filter(where actor_id<>'$SYS'::uuid) otros_actores from public.dir_place_actions
-    union all select 'dir_place_history', count(*) filter(where actor_id<>'$SYS'::uuid) from public.dir_place_history;
-    select conname, convalidated from pg_constraint where conrelid='public.dir_field_provenance'::regclass and contype='f'
-     and confrelid='public.dir_places'::regclass;" | tee -a "$OUT/counts-now.txt"
+  echo "== Actions and history by origin (seed = initial load; stays = anything the two sets do not cover)"
+  "${PSQL[@]}" -q <<SQL | tee -a "$OUT/counts-now.txt"
+$SESSION_RO
+select 'dir_place_actions' tabla, case when borrar is not true then 'stays' when sistema then 'system importer' else 'seed' end origen,
+ case when a in('create','update','status','hours','verify') then a else 'other receipt' end accion, count(*) filas, pg_size_pretty(sum(b)) datos, min(d)::date desde, max(d)::date hasta
+ from (select $W_ACTIONS borrar, t.actor_id='$SYS'::uuid sistema, t.input->>'action' a, pg_column_size(t.*) b, t.created_at d from public.dir_place_actions t) z group by 1,2,3
+union all
+select 'dir_place_history', case when borrar is not true then 'stays' when sistema then 'system importer' else 'seed' end, a, count(*), pg_size_pretty(sum(b)), min(d)::date, max(d)::date
+ from (select $W_HISTORY borrar, t.actor_id='$SYS'::uuid sistema, t.action a, pg_column_size(t.*) b, t.at d from public.dir_place_history t) z group by 1,2,3 order by 1,2,3;
+\\echo == Rows of the sets that the app reads (both must be 0)
+$NEEDED_SQL;
+select conname, convalidated from pg_constraint where conrelid='public.dir_field_provenance'::regclass and contype='f'
+ and confrelid='public.dir_places'::regclass;
+SQL
+  echo "== Database size audit (read only)"
+  { echo "$SESSION_RO"; cat "$(dirname "$0")/supabase-size-audit.sql"; } | "${PSQL[@]}" -q | tee "$OUT/size-audit.txt"
   echo "DRY RUN: only counted; nothing exported, nothing changed."
   exit 0
 fi
@@ -78,6 +118,7 @@ if [ "$PHASE" = "export" ]; then
     echo '\pset tuples_only on'
     echo "\\pset fieldsep '\\t'"
     echo '\set FETCH_COUNT 20000'
+    echo "set work_mem='32MB';"
     echo 'begin isolation level repeatable read read only;'
     echo "\\o $OUT/counts.tsv"
     for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; fp_sql "$t" "$w" "$k"; done
@@ -124,6 +165,7 @@ done
   echo '\pset footer off'
   echo 'begin;'
   echo "set local lock_timeout='15s';"
+  echo "set local work_mem='32MB';"
   echo 'create temp table bk_export(tbl text primary key, n bigint not null, fp text not null) on commit drop;'
   echo "\\copy bk_export from '$OUT/counts.tsv'"
   echo 'create temp table bk_now(tbl text primary key, n bigint not null, fp text not null) on commit drop;'
@@ -133,6 +175,9 @@ done
   for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; echo "insert into bk_now $(fp_sql "$t" "$w" "$k" | sed 's/;$//');"; done
   echo '\echo == Locked check: exported vs now (rows and key fingerprint)'
   echo 'select e.tbl, e.n exported, n.n now, e.fp=n.fp same_keys from bk_export e left join bk_now n using(tbl) order by 1;'
+  echo "do \$\$declare r record;begin for r in $NEEDED_SQL loop"
+  echo " if r.solicitudes_de_duenos<>0 or r.cambios_de_duenos<>0 then raise exception 'The sets hold rows the app reads (% requests, % owner changes): nothing deleted',r.solicitudes_de_duenos,r.cambios_de_duenos;end if;"
+  echo "end loop;end \$\$;"
   cat <<'SQL'
 do $$declare r record;begin
  if (select count(*) from bk_export)<>5 then raise exception 'Expected 5 exported sets';end if;
@@ -181,13 +226,21 @@ commit;
 \echo APPLIED: committed.
 SQL
 } > "$OUT/apply.psql"
+t0=$(date +%s%N)
 if ! "${PSQL[@]}" -f "$OUT/apply.psql" 2>&1 | tee "$OUT/apply.log"; then
   echo "::error::Apply failed: the transaction rolled back, nothing deleted."; exit 1
 fi
 
-# Actions and history first (they shrink most), provenance last (keeps nearly all rows; briefly needs its size again).
+echo "delete transaction (locks held at most): $(( ($(date +%s%N)-t0)/1000000 )) ms"
+
+# VACUUM FULL blocks READS of one table while it is rewritten. Tables that lost no rows are skipped: nothing to win, and
+# dir_field_provenance is read by every business page.
 echo "== VACUUM FULL"
 for t in dir_import_rows dir_import_extra_rows dir_place_actions dir_place_history dir_field_provenance; do
-  echo "vacuum full $t"; PGOPTIONS="$PGOPTIONS -c lock_timeout=60000" "${PSQL[@]}" -qc "vacuum (full, analyze) public.\"$t\";"
+  n=$(awk -F'\t' -v t="$t" '$1==t{print $2}' "$OUT/manifest.tsv")
+  if [ "$n" = "0" ]; then echo "skip $t (0 rows deleted)"; continue; fi
+  s0=$(date +%s%N)
+  PGOPTIONS="$PGOPTIONS -c lock_timeout=60000" "${PSQL[@]}" -qc "vacuum (full, analyze) public.\"$t\";"
+  echo "vacuum full $t: $(( ($(date +%s%N)-s0)/1000000 )) ms"
 done
 echo "== Sizes after"; "${PSQL[@]}" -c "$SIZES_SQL" | tee "$OUT/sizes-after.txt"

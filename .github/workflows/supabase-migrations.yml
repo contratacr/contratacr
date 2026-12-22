@@ -56,7 +56,7 @@ on:
           - target-remove
           - target-check
       bookkeeping_archive:
-        description: "TEST o PRODUCCIÓN: archiva y borra SOLO la contabilidad de importación (dir_import_rows/extra_rows completas, acciones e historial del actor importador, procedencia huérfana) con scripts/ci/bookkeeping-archive.sh. Exporta y verifica (artefacto + R2 dir-archive/), borra bajo candado, VACUUM FULL. Nunca toca negocios, horarios, fotos ni usuarios. Con dry_run solo cuenta. No aplica migraciones."
+        description: "TEST o PRODUCCIÓN: archiva y borra SOLO la contabilidad de importación (dir_import_rows/extra_rows completas, acciones e historial del actor importador y de la siembra inicial, procedencia huérfana) con scripts/ci/bookkeeping-archive.sh. Exporta y verifica (artefacto + R2 dir-archive/), borra bajo candado, VACUUM FULL. Nunca toca negocios, horarios, fotos ni usuarios. Con dry_run solo cuenta y mide el espacio de toda la base. No aplica migraciones."
         required: false
         type: boolean
         default: false
@@ -504,7 +504,7 @@ jobs:
         run: node scripts/pro/demo/verify-demo-http.mjs https://test.contratacr.com
 
       # Import bookkeeping archive, TEST and PRODUCTION (owner 2026-12-21, docs/infra/directory-lean.md). Only bookkeeping:
-      # dir_import_rows / dir_import_extra_rows (all), dir_place_actions / dir_place_history rows of the system importer actor,
+      # dir_import_rows / dir_import_extra_rows (all), dir_place_actions / dir_place_history rows of the system importer actor and of the initial seed (ids derived from its batches),
       # dir_field_provenance of places that no longer exist. Order: guard → (dry_run: read-only counts, stop) → export +
       # verify (lines = rows, one snapshot) → artifact → R2 via the env's own Worker → apply (locked recount of rows and keys
       # = export, else nothing is deleted) → VACUUM FULL → sizes. bookkeeping-archive.sh checks env, URL and confirmation again.
@@ -547,12 +547,25 @@ jobs:
           bash scripts/ci/bookkeeping-archive.sh export "$RUNNER_TEMP/bk-archive"
           { echo '```'; cat "$RUNNER_TEMP/bk-archive/sizes-before.txt"; echo; cat "$RUNNER_TEMP/bk-archive/manifest.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
+      # The repository is public, so anyone signed in to GitHub can download its artifacts: this copy goes up encrypted
+      # (same key and format as the seed package). The readable copy is the private one in R2.
+      - name: Encrypt bookkeeping export for the artifact
+        if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
+        run: |
+          set -euo pipefail
+          if [ -z "$SEED_PACKAGE_KEY" ]; then echo "::error::Missing SEED_PACKAGE_KEY in the $TARGET_ENV GitHub Environment."; exit 1; fi
+          mkdir -p "$RUNNER_TEMP/bk-artifact"
+          tar -czf "$RUNNER_TEMP/bk.tar.gz" -C "$RUNNER_TEMP" bk-archive
+          node scripts/directory/seed/package-crypt.mjs encrypt "$RUNNER_TEMP/bk.tar.gz" "$RUNNER_TEMP/bk-artifact/bookkeeping.tar.gz.enc"
+          node scripts/directory/seed/package-crypt.mjs decrypt "$RUNNER_TEMP/bk-artifact/bookkeeping.tar.gz.enc" "$RUNNER_TEMP/bk-check.tar.gz"
+          cmp "$RUNNER_TEMP/bk.tar.gz" "$RUNNER_TEMP/bk-check.tar.gz"
+
       - name: Upload bookkeeping export (artifact)
         if: ${{ inputs.bookkeeping_archive == true && inputs.dry_run == false }}
         uses: actions/upload-artifact@v4
         with:
           name: dir-archive-${{ inputs.target == 'production' && 'prod' || 'test' }}-bookkeeping-${{ github.run_id }}
-          path: ${{ runner.temp }}/bk-archive
+          path: ${{ runner.temp }}/bk-artifact
           retention-days: 90
           compression-level: 0
           if-no-files-found: error

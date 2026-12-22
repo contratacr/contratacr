@@ -54,14 +54,14 @@ nunca `dir_places`, `dir_place_hours`, `dir_place_media` ni tablas de usuarios, 
 | Tabla | Se archiva y se borra | Se queda |
 |---|---|---|
 | dir_import_rows, dir_import_extra_rows | todas las filas (TRUNCATE) | nada (solo las leen los importadores) |
-| dir_place_actions, dir_place_history | filas del actor importador `c0a7f0e5-…-000000000536` | dueños, usuarios y personal (solicitud, place-request, cambio de correo) |
+| dir_place_actions, dir_place_history | filas del actor importador `c0a7f0e5-…-000000000536` y las de la siembra inicial (abajo) | dueños, usuarios y personal (solicitud, place-request, cambio de correo, ediciones a mano) |
 | dir_field_provenance | filas de negocios que ya no existen (huérfanas) | la de los negocios presentes (la leen las funciones de la app) |
 
 Pasos: `dry_run=true` solo cuenta (sesión de solo lectura, sin exportar). Real: exporta en una sola foto a `*.jsonl.gz` y verifica
-líneas = filas → artefacto `dir-archive-<prod|test>-bookkeeping-<run>` (90 días) → R2 `dir-archive/<prod|test>-<fecha>-run<id>/`
+líneas = filas → artefacto `dir-archive-<prod|test>-bookkeeping-<run>` (90 días, cifrado porque el repositorio es público) → R2 `dir-archive/<prod|test>-<fecha>-run<id>/`
 por la ruta interna del Worker del mismo entorno (`https://contratacr.com` / `https://test.contratacr.com`, con lectura de vuelta)
 → en UNA transacción bloquea las 5 tablas (y `dir_places` en modo SHARE), vuelve a contar cada conjunto y compara filas y huella
-de llaves con el exporte (si algo cambió no borra nada) → TRUNCATE / DELETE (borradas = exportadas, si no revierte) → VACUUM FULL →
+de llaves con el exporte (si algo cambió no borra nada) → TRUNCATE / DELETE (borradas = exportadas, si no revierte) → VACUUM FULL de las tablas que perdieron filas →
 tamaños antes y después en el resumen de la corrida.
 Candados: se niega si `seed_directory`, `directory_data`, `directory_trim` o `pro_demo` vienen encendidos; en producción solo desde
 `main` y con `confirm_production=ARCHIVAR-BITACORA-PROD` (también en el dry run); la URL de la base y la del API deben ser del
@@ -80,8 +80,48 @@ gh workflow run "Supabase migrations" -R contratacr/contratacr --ref main \
   -f target=production -f dry_run=false -f bookkeeping_archive=true -f confirm_production=ARCHIVAR-BITACORA-PROD
 gh run watch -R contratacr/contratacr "$(gh run list -R contratacr/contratacr -w 'Supabase migrations' -L 1 --json databaseId -q '.[0].databaseId')"
 ```
-Test: lo mismo con `--ref test -f target=test` y sin `confirm_production`. Copia a la Mac:
-`gh run download <run> -D /Users/contratacr/contratacr-archivo/db-export/bookkeeping-<run>`.
+Test: lo mismo con `--ref test -f target=test` y sin `confirm_production`. La copia legible es la de R2. El artefacto
+(`gh run download <run>`) se abre con `SEED_PACKAGE_KEY` (solo en los entornos de GitHub):
+`node scripts/directory/seed/package-crypt.mjs decrypt bookkeeping.tar.gz.enc bk.tar.gz`.
+
+### Siembra inicial (2026-12-22)
+La primera carga (producción: corrida 44657486777, 2026-11-20 01:58:52–02:07:19 UTC) usó como actor una cuenta del personal, por
+eso «solo el actor importador» daba 0 filas. Una fila es de la siembra solo si cumple TODO:
+1. Su `action_id` es uno que las funciones de importación DERIVAN de un lote: `dir_derived_uuid(lote, 'create:N' | 'publish:N')`
+   (271) o `'hours:N' | 'website:N' | 'email:N'` (278), con N de 1 a `row_count`, la acción que corresponde y, en el recibo,
+   fuente `osm`; o es el recibo de carga (`rows`) de ese lote, con su mismo `action_id` y `batchId`.
+2. El lote es de `osm`, está confirmado, y esa cuenta lo creó y lo confirmó dentro de la ventana de la corrida.
+3. La fila tiene ese actor y se escribió dentro de la misma ventana.
+
+Una edición a mano lleva un `action_id` al azar: se queda, aunque sea de la misma cuenta, el mismo minuto y fuente `osm`. También
+se quedan los 8 recibos de confirmación de lote y los 2 de marcas (no se pueden probar con la condición 1; pesan ~64 kB).
+
+Por qué la app no las necesita: `place-request.ts`, `place-request-notice.ts` y `/api/negocio/solicitud` leen solo recibos con
+fuente `owner`; `dir_email_change_trusted` lee historial solo cuando la procedencia del correo es de tipo `owner`;
+`dir_field_independent` lee solo `dir_field_provenance`, que no se toca. Recibos de idempotencia: repetir una carga sin recibo choca con la
+llave del lote o `unique(source_id,file_sha256,part)`; repetir una confirmación da «Batch already decided»; repetir un alta da
+«Place changed». Nada se duplica. El script vuelve a contar las filas que la app leería (deben ser 0) antes de borrar.
+
+Ensayo local con la siembra completa (55 493 acciones, 55 475 historial; mismos tamaños que producción, 43 y 54 MB): 97 MB menos en
+esas dos tablas, transacción y VACUUM FULL en ~3 s. Se quedaron la edición a mano, el arreglo de un reporte, el rechazo de una
+fila, la solicitud y el cambio de correo de un dueño, y una fila de otra cuenta; una fila nueva después del exporte cancela todo.
+
+Bloqueos: durante la transacción se puede leer todo; esperan las escrituras en `dir_places` y en las 5 tablas (editar un negocio,
+reseñar, reservar, reclamar), y si esperan más que el límite de la app ven un error y repiten. VACUUM FULL bloquea también la
+lectura de UNA tabla a la vez; `dir_field_provenance`, que lee cada ficha, se salta si no perdió filas. Hacerlo con poco uso.
+
+### Qué más ocupa espacio
+El dry run agrega una auditoría de solo lectura (`scripts/ci/supabase-size-audit.sql`): tamaño por esquema y tabla, índices con
+pocas lecturas, edad de los registros de actividad, procedencia repetida y si la limpieza está programada. No borra nada.
+| Tabla | Quién la lee | Regla de conservación | Riesgo y recomendación |
+|---|---|---|---|
+| dir_import_rows, dir_import_extra_rows (14 MB en producción) | solo importadores | ninguna | Ya incluidas en este archivo. |
+| dir_field_provenance (36 MB) | fichas (fuentes), horario, reclamos, correo, no duplicar al importar | ninguna | Dejarla. Las filas anteriores del mismo campo son pocas y las de correo de los últimos 30 días sí se leen. |
+| user_action_audit (37 728 filas) | convertir proyecto en trabajo (`convert-to-job`) y datos de usuario del panel | 90 días en `cleanup_operational_retention()` (172) | Ningún cron del repositorio llama esa función: confirmar en el dry run. Antes de activarla, archivar en R2 y excluir las acciones que leen esas dos pantallas. |
+| interaction_events | panel, estadísticas, contactos, correos de seguimiento | 180 días, misma función | Dejarla. «Todo el tiempo» del panel usa el historial. |
+| app_usage_events | analítica del panel | ninguna | Dejarla hasta decidir cuánto historial quiere el panel. |
+| app_journey_events | analítica del panel | 90 días, cron `journey-retention` (249) | Nada que hacer. |
+| Índices con 0 lecturas | — | — | Decidir solo con las lecturas de producción; nunca los únicos ni las llaves. 605 quitó uno que sí hacía falta (607). |
 
 ## Carga diaria a producción (plan)
 1. Base: el exporte del recorte (`dir_places`, horarios, procedencia) en `db-export/<run>/`.
