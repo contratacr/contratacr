@@ -222,7 +222,7 @@ export async function POST(req: Request) {
         await supabase.auth.admin.getUserById(bodyUserId);
       if (adminError || !adminLookup.user) {
         return NextResponse.json(
-          { error: mensajeDeError(req, { es: mensajeDeError(req, { es: "Este correo ya está registrado. Inicie sesión.", en: "That email is already registered. Sign in." }), en: "That email is already registered. Sign in." }), code: "email_taken" },
+          { error: mensajeDeError(req, { es: "Este correo ya está registrado. Inicie sesión.", en: "That email is already registered. Sign in." }), code: "email_taken" },
           { status: 409 }
         );
       }
