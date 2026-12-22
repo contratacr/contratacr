@@ -51,8 +51,9 @@ SEED_STAGES="select b.action_id,b.id::text from public.dir_import_batches b wher
 SEED_ROW="md5(t.actor_id::text)='$SEED_MD5' and"
 W_ACTIONS="(t.actor_id='$SYS'::uuid or ($SEED_ROW t.created_at between '$SEED_FROM' and '$SEED_TO' and ((t.action_id,t.input->>'action',t.input->'source'->>'id') in (select x.id,x.a,'osm' from ($SEED_IDS) x) or ((t.action_id,t.input->>'batchId') in ($SEED_STAGES) and jsonb_typeof(t.input->'rows')='array'))))"
 W_HISTORY="(t.actor_id='$SYS'::uuid or ($SEED_ROW t.at between '$SEED_FROM' and '$SEED_TO' and (t.action_id,t.action) in ($SEED_IDS)))"
-# Session settings said again in SQL: a pooler may drop PGOPTIONS. work_mem lets the ~65,000 derived ids hash once.
-SESSION_RO="set default_transaction_read_only=on; set statement_timeout='10min'; set work_mem='32MB';"
+# Settings said again in SQL, only inside a transaction (a pooler may drop PGOPTIONS, and a plain SET could stay on a shared
+# connection). work_mem lets the ~65,000 derived ids hash once.
+BEGIN_RO="begin transaction read only; set local statement_timeout='10min'; set local work_mem='32MB';"
 
 mkdir -p "$OUT"
 PSQL=(psql "$SUPABASE_DB_URL" -X -v ON_ERROR_STOP=1)
@@ -85,11 +86,11 @@ if [ "$PHASE" = "count" ]; then
   export PGOPTIONS="${PGOPTIONS:-} -c default_transaction_read_only=on -c statement_timeout=600000"
   echo "== Sizes now (read only)"; "${PSQL[@]}" -c "$SIZES_SQL" | tee "$OUT/sizes-now.txt"
   echo "== Rows that would be archived and deleted (table, rows)"
-  { echo "$SESSION_RO"; for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; echo "select '$t' as tabla, count(*) as archivar, (select count(*) from public.\"$t\") as total from public.\"$t\" t where $w;"; done; } \
+  { echo "$BEGIN_RO"; for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; echo "select '$t' as tabla, count(*) as archivar, (select count(*) from public.\"$t\") as total from public.\"$t\" t where $w;"; done; echo 'commit;'; } \
     | "${PSQL[@]}" -q | tee "$OUT/counts-now.txt"
   echo "== Actions and history by origin (seed = initial load; stays = anything the two sets do not cover)"
   "${PSQL[@]}" -q <<SQL | tee -a "$OUT/counts-now.txt"
-$SESSION_RO
+$BEGIN_RO
 select 'dir_place_actions' tabla, case when borrar is not true then 'stays' when sistema then 'system importer' else 'seed' end origen,
  case when a in('create','update','status','hours','verify') then a else 'other receipt' end accion, count(*) filas, pg_size_pretty(sum(b)) datos, min(d)::date desde, max(d)::date hasta
  from (select $W_ACTIONS borrar, t.actor_id='$SYS'::uuid sistema, t.input->>'action' a, pg_column_size(t.*) b, t.created_at d from public.dir_place_actions t) z group by 1,2,3
@@ -100,9 +101,10 @@ select 'dir_place_history', case when borrar is not true then 'stays' when siste
 $NEEDED_SQL;
 select conname, convalidated from pg_constraint where conrelid='public.dir_field_provenance'::regclass and contype='f'
  and confrelid='public.dir_places'::regclass;
+commit;
 SQL
   echo "== Database size audit (read only)"
-  { echo "$SESSION_RO"; cat "$(dirname "$0")/supabase-size-audit.sql"; } | "${PSQL[@]}" -q | tee "$OUT/size-audit.txt"
+  { echo "$BEGIN_RO"; cat "$(dirname "$0")/supabase-size-audit.sql"; echo 'commit;'; } | "${PSQL[@]}" -q | tee "$OUT/size-audit.txt"
   echo "DRY RUN: only counted; nothing exported, nothing changed."
   exit 0
 fi
@@ -118,8 +120,8 @@ if [ "$PHASE" = "export" ]; then
     echo '\pset tuples_only on'
     echo "\\pset fieldsep '\\t'"
     echo '\set FETCH_COUNT 20000'
-    echo "set work_mem='32MB';"
     echo 'begin isolation level repeatable read read only;'
+    echo "set local statement_timeout=0; set local work_mem='32MB';"
     echo "\\o $OUT/counts.tsv"
     for s in "${SETS[@]}"; do IFS='#' read -r t w k <<<"$s"; fp_sql "$t" "$w" "$k"; done
     for s in "${SETS[@]}"; do
@@ -166,6 +168,7 @@ done
   echo 'begin;'
   echo "set local lock_timeout='15s';"
   echo "set local work_mem='32MB';"
+  echo "set local statement_timeout='120s';" # writers never wait longer than this per statement: past it, all rolls back
   echo 'create temp table bk_export(tbl text primary key, n bigint not null, fp text not null) on commit drop;'
   echo "\\copy bk_export from '$OUT/counts.tsv'"
   echo 'create temp table bk_now(tbl text primary key, n bigint not null, fp text not null) on commit drop;'
@@ -233,12 +236,12 @@ fi
 
 echo "delete transaction (locks held at most): $(( ($(date +%s%N)-t0)/1000000 )) ms"
 
-# VACUUM FULL blocks READS of one table while it is rewritten. Tables that lost no rows are skipped: nothing to win, and
-# dir_field_provenance is read by every business page.
+# VACUUM FULL blocks READS of one table while it is rewritten. dir_field_provenance, read by every business page, is skipped
+# when it lost no rows. The others always run (instant when small), so a second run finishes a vacuum that failed.
 echo "== VACUUM FULL"
 for t in dir_import_rows dir_import_extra_rows dir_place_actions dir_place_history dir_field_provenance; do
   n=$(awk -F'\t' -v t="$t" '$1==t{print $2}' "$OUT/manifest.tsv")
-  if [ "$n" = "0" ]; then echo "skip $t (0 rows deleted)"; continue; fi
+  if [ "$n" = "0" ] && [ "$t" = dir_field_provenance ]; then echo "skip $t (0 rows deleted)"; continue; fi
   s0=$(date +%s%N)
   PGOPTIONS="$PGOPTIONS -c lock_timeout=60000" "${PSQL[@]}" -qc "vacuum (full, analyze) public.\"$t\";"
   echo "vacuum full $t: $(( ($(date +%s%N)-s0)/1000000 )) ms"

@@ -61,7 +61,7 @@ Pasos: `dry_run=true` solo cuenta (sesión de solo lectura, sin exportar). Real:
 líneas = filas → artefacto `dir-archive-<prod|test>-bookkeeping-<run>` (90 días, cifrado porque el repositorio es público) → R2 `dir-archive/<prod|test>-<fecha>-run<id>/`
 por la ruta interna del Worker del mismo entorno (`https://contratacr.com` / `https://test.contratacr.com`, con lectura de vuelta)
 → en UNA transacción bloquea las 5 tablas (y `dir_places` en modo SHARE), vuelve a contar cada conjunto y compara filas y huella
-de llaves con el exporte (si algo cambió no borra nada) → TRUNCATE / DELETE (borradas = exportadas, si no revierte) → VACUUM FULL de las tablas que perdieron filas →
+de llaves con el exporte (si algo cambió no borra nada) → TRUNCATE / DELETE (borradas = exportadas, si no revierte) → VACUUM FULL (la procedencia, solo si perdió filas) →
 tamaños antes y después en el resumen de la corrida.
 Candados: se niega si `seed_directory`, `directory_data`, `directory_trim` o `pro_demo` vienen encendidos; en producción solo desde
 `main` y con `confirm_production=ARCHIVAR-BITACORA-PROD` (también en el dry run); la URL de la base y la del API deben ser del
@@ -107,7 +107,8 @@ esas dos tablas, transacción y VACUUM FULL en ~3 s. Se quedaron la edición a m
 fila, la solicitud y el cambio de correo de un dueño, y una fila de otra cuenta; una fila nueva después del exporte cancela todo.
 
 Bloqueos: durante la transacción se puede leer todo; esperan las escrituras en `dir_places` y en las 5 tablas (editar un negocio,
-reseñar, reservar, reclamar), y si esperan más que el límite de la app ven un error y repiten. VACUUM FULL bloquea también la
+reseñar, reservar, reclamar), y si esperan más que el límite de la app ven un error y repiten. Tope: 15 s para tomar los
+bloqueos y 120 s por instrucción; si se pasa, revierte y no borra nada. Si un VACUUM falla después, volver a correr lo termina. VACUUM FULL bloquea también la
 lectura de UNA tabla a la vez; `dir_field_provenance`, que lee cada ficha, se salta si no perdió filas. Hacerlo con poco uso.
 
 ### Qué más ocupa espacio
