@@ -44,7 +44,7 @@ test("server aggregation reads no message bodies or ad payloads and fails closed
  let unavailable = "";
  const db={from(table:string) {
    const query={table,columns:"",filters:[] as unknown[]};queries.push(query);
-   const builder={select(columns:string){query.columns=columns;return builder;},in(...args:unknown[]){query.filters.push(args);return builder;},gte(...args:unknown[]){query.filters.push(args);return builder;},lte(...args:unknown[]){query.filters.push(args);return builder;},eq(...args:unknown[]){query.filters.push(args);return builder;},order(){return builder;},range(from:number,to:number){return Promise.resolve({data:table===unavailable?null:(mockRows[table]??[]).slice(from,to+1),error:table===unavailable?{code:"unavailable"}:null});}};
+   const builder={select(columns:string){query.columns=columns;return builder;},in(...args:unknown[]){query.filters.push(args);return builder;},gte(...args:unknown[]){query.filters.push(args);return builder;},lte(...args:unknown[]){query.filters.push(args);return builder;},eq(...args:unknown[]){query.filters.push(args);return builder;},order(){return builder;},gt(...args:unknown[]){query.filters.push(args);return builder;},limit(n:number){return builder.range(0,n-1);},range(from:number,to:number){return Promise.resolve({data:table===unavailable?null:(mockRows[table]??[]).slice(from,to+1),error:table===unavailable?{code:"unavailable"}:null});}};
    return builder;
  }};
  const source=readFileSync("src/lib/admin/measurement.ts","utf8");

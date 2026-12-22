@@ -1,5 +1,6 @@
 "use client";
 import { AdminMeasurement } from "./admin-measurement";
+import { LoadFailed } from "./load-failed";
 import type { MeasurementReport } from "@/lib/analytics/measurement-report";
 import { createContext, useContext, useState } from "react";
 import { AdminContactBreakdown } from "./admin-contact-breakdown";
@@ -9,7 +10,7 @@ import { AdminBusinessAnalytics } from "./admin-business-analytics";
 import type { BusinessAnalytics } from "@/lib/admin/business-analytics";
 import { ArrowDownRight, ArrowUpRight, Headset, MapPinned, Megaphone, Minus, Search, Smartphone, UserCheck, Users } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import type { AdminAcquisition, AdminReports, Count, WeekCompare } from "@/lib/admin/reports";
+import type { AdminAcquisition, AdminReports, Count, ReportBlock, WeekCompare } from "@/lib/admin/reports";
 
 // Analítica is meant to be scanned, not read: one big number per fact, a short
 // label, and the comparison as a compact chip. Explanations live in `title`
@@ -57,20 +58,23 @@ function Delta({ data }: { data: WeekCompare }) {
   );
 }
 
-function Kpi({ label, data, help, compare = true }: { label: string; data: WeekCompare; help?: string; compare?: boolean }) {
+/** `failed`: the number could not be read. It says so; it is never painted as a zero. */
+function Kpi({ label, data, help, compare = true, failed = false }: { label: string; data: WeekCompare; help?: string; compare?: boolean; failed?: boolean }) {
   return (
     <div className="rounded-xl border border-[#e5e7eb] bg-white p-3" title={help}>
       <p className="min-h-8 text-xs font-medium leading-4 text-[#64748b]">{label}</p>
       <div className="mt-1 flex items-end justify-between gap-2">
-        <p className="text-3xl font-bold leading-none tabular-nums text-[#0f172a]">{fmt(data.now)}</p>
-        {compare && <Delta data={data} />}
+        {failed ? <p className="text-sm font-semibold text-amber-900">No pudimos cargar</p> : <>
+          <p className="text-3xl font-bold leading-none tabular-nums text-[#0f172a]">{fmt(data.now)}</p>
+          {compare && <Delta data={data} />}
+        </>}
       </div>
     </div>
   );
 }
 
-function Funnel({ steps }: { steps: { label: string; value: number; help: string }[] }) {
-  const max = Math.max(1, ...steps.map((s) => s.value));
+function Funnel({ steps }: { steps: { label: string; value: number | null; help: string }[] }) {
+  const max = Math.max(1, ...steps.map((s) => s.value ?? 0));
   return (
     <ol className="space-y-3">
       {steps.map((step) => {
@@ -79,11 +83,11 @@ function Funnel({ steps }: { steps: { label: string; value: number; help: string
             <div className="flex items-center justify-between gap-3 text-sm">
               <span className="font-semibold text-[#0f172a]">{step.label}</span>
               <span className="flex shrink-0 items-center gap-2 tabular-nums">
-                <span className="font-bold text-[#0f172a]">{fmt(step.value)}</span>
+                <span className={step.value === null ? "font-semibold text-amber-900" : "font-bold text-[#0f172a]"}>{step.value === null ? "No pudimos cargar" : fmt(step.value)}</span>
               </span>
             </div>
             <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-[#f1f5f9]">
-              <div className="h-full rounded-full bg-[#009FD9]" style={{ width: `${(step.value / max) * 100}%` }} />
+              <div className="h-full rounded-full bg-[#009FD9]" style={{ width: `${((step.value ?? 0) / max) * 100}%` }} />
             </div>
           </li>
         );
@@ -221,6 +225,10 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
   const allTime = data.reportingPeriod === "all";
   const periodLabel = allTime ? "Todo el tiempo" : "Últimos 7 días";
   const { users, pros, support, insights } = data;
+  const failed = (...blocks: ReportBlock[]) => blocks.some((block) => data.unavailable.includes(block));
+  const measurementParts = measurement ? [measurement.operations, measurement.campaigns, measurement.consent] : [];
+  const visits = (key: "visitors" | "sessions") => data.runtimeUsage ? fmt(data.runtimeUsage.rows.reduce((sum, row) => sum + Number(row[key] || 0), 0)) : null;
+  const totalClass = (known: boolean) => known ? "mt-1 text-2xl font-extrabold tabular-nums text-[#162543]" : "mt-1 text-sm font-semibold text-amber-900";
   const week = insights.week;
   const gateSince = insights.gateSince ? new Date(insights.gateSince).toLocaleDateString("es-CR", { day: "numeric", month: "short" }) : null;
   const pendingTickets = support.byStatus.filter((s) => s.label !== "Resuelto").reduce((sum, s) => sum + s.value, 0);
@@ -231,7 +239,7 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
       <div className="flex flex-wrap items-end justify-between gap-2">
         <h1 className="text-2xl font-bold text-[#0f172a]">Analítica</h1>
         <p className="text-xs text-[#64748b]">
-          {fmt(users.total)} cuentas · {fmt(users.pros)} profesionales ({fmt(users.verifiedPros)} verificados) · {fmt(users.clients)} clientes
+          {failed("accounts") ? "No pudimos cargar el total de cuentas" : `${fmt(users.total)} cuentas · ${fmt(users.pros)} profesionales (${fmt(users.verifiedPros)} verificados) · ${fmt(users.clients)} clientes`}
         </p>
       </div>
 
@@ -242,39 +250,47 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
         </div>
       </div>
       <nav aria-label="Secciones de analítica" className="flex flex-wrap gap-2">{([['overview','Resumen'],['contacts','Contactos'],['businesses','Negocios'],['acquisition','Adquisición'],['platforms','Web y apps'],['activity','Actividad detallada']] as const).map(([id,label]) => <button key={id} type="button" aria-pressed={active===id} onClick={()=>setActive(id)} className={`min-h-11 rounded-xl px-4 py-2 text-sm font-semibold ${active===id ? 'bg-[#162543] text-white' : 'border border-[#e5e7eb] bg-white text-[#475569]'}`}>{label}</button>)}</nav>
-      {data.analyticsAvailable === false && (active === 'overview' || active === 'contacts') && <p role="alert" className="rounded-xl bg-amber-50 p-4 text-sm text-amber-900">No se pudo verificar la actividad de este período. Los ceros no deben interpretarse como ausencia de actividad.</p>}
       {(active === "overview" || active === "platforms") && <p className="rounded-xl bg-sky-50 p-4 text-sm text-[#162543]">Desde el 29 de octubre de 2026, la navegación y los eventos de uso requieren aceptar estadísticas. Una caída de estas métricas no demuestra una caída de usuarios. Los registros del servicio se muestran por separado en Contactos.</p>}
-      {active === 'businesses' && (business ? <AdminBusinessAnalytics data={business} /> : <p className="text-sm text-[#64748b]">Sin datos de negocios.</p>)}
+      {active === 'businesses' && (business?.available ? <AdminBusinessAnalytics data={business} /> : <LoadFailed what="la actividad de los negocios" />)}
       {active === 'activity' && <AdminActivityJourney initialDays={allTime ? "0" : "7"} key={allTime ? 'all' : 'week'} />}
-      {measurement && <Section icon={Megaphone} group="contacts" title="Resultados y medición" sub="Actividad real, permisos y señales publicitarias"><AdminMeasurement data={measurement} /></Section>}
+      {measurement && <Section icon={Megaphone} group="contacts" title="Resultados y medición" sub="Actividad real, permisos y señales publicitarias">
+        {measurementParts.every((part) => part === null) ? <LoadFailed what="los resultados y la medición" /> : <>
+          <AdminMeasurement data={measurement} />
+          {measurementParts.includes(null) && <div className="mt-4"><LoadFailed what="una parte de esta sección" /></div>}
+        </>}
+      </Section>}
       <Section icon={Users} group="contacts" title="Contactos por tipo de publicación" sub="Clics de contacto · WhatsApp, llamadas y correo">
-        <AdminContactBreakdown data={data.contactBreakdown} />
+        {failed("activity") || !data.contactBreakdown ? <LoadFailed what="el desglose de contactos" /> : <>
+          <AdminContactBreakdown data={data.contactBreakdown} />
+          {data.contactBreakdown.declaredHires30 === null && <div className="mt-4"><LoadFailed what="las contrataciones declaradas" /></div>}
+        </>}
       </Section>
 
       <Section icon={Users} title={periodLabel} sub={allTime ? "Histórico disponible · sin comparación semanal" : "Comparado con los 7 días anteriores"}>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
-          <Kpi compare={!allTime} label={allTime ? "Profesionales registrados" : "Profesionales nuevos"} data={week.pros} />
-          <Kpi compare={!allTime} label={allTime ? "Clientes registrados" : "Clientes nuevos"} data={week.clients} />
-          <Kpi compare={!allTime} label="Búsquedas de profesionales" data={week.searches} help="Búsquedas en /buscar. Las búsquedas dentro de las secciones de negocios todavía no se registran" />
-          <Kpi compare={!allTime} label="Contactos a profesionales" data={week.contacts} help="Clics a WhatsApp, llamadas y correos desde servicios de profesionales; excluye empleos, negocios y contextos sin identificar. Los contactos a negocios están en la vista Negocios" />
-          <Kpi compare={!allTime} label="Proyectos publicados" data={week.requests} help="Proyectos que publicaron los clientes en el tablero" />
-          <Kpi compare={!allTime} label="Respuestas al tablero" data={week.projectLeads} help="Profesionales que le escribieron a un proyecto publicado" />
-          <Kpi compare={!allTime} label="Cotizaciones" data={week.quotes} help="Cotizaciones que enviaron los profesionales" />
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Visitantes totales</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#162543]">{fmt((data.runtimeUsage?.rows ?? []).reduce((sum, row) => sum + Number(row.visitors || 0), 0))}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Cuenta dispositivos o navegadores, no personas.</p></div>
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Sesiones totales</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#162543]">{fmt((data.runtimeUsage?.rows ?? []).reduce((sum, row) => sum + Number(row.sessions || 0), 0))}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Una sesión termina tras 30 minutos sin actividad.</p></div>
-          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className="mt-1 text-2xl font-extrabold tabular-nums text-[#162543]">{fmt(data.insights.followups.hired)}</p><p className="mt-1 text-xs text-[#64748b]">De {fmt(data.insights.followups.asked)} contactos con seguimiento · {fmt(data.insights.followups.notHired)} no contrataron · {fmt(data.insights.followups.pending)} sin respuesta.</p></div>
+          <Kpi compare={!allTime} label={allTime ? "Profesionales registrados" : "Profesionales nuevos"} data={week.pros} failed={failed("accounts")} />
+          <Kpi compare={!allTime} label={allTime ? "Clientes registrados" : "Clientes nuevos"} data={week.clients} failed={failed("accounts")} />
+          <Kpi compare={!allTime} label="Búsquedas de profesionales" data={week.searches} failed={failed("activity")} help="Búsquedas en /buscar. Las búsquedas dentro de las secciones de negocios todavía no se registran" />
+          <Kpi compare={!allTime} label="Contactos a profesionales" data={week.contacts} failed={failed("activity")} help="Clics a WhatsApp, llamadas y correos desde servicios de profesionales; excluye empleos, negocios y contextos sin identificar. Los contactos a negocios están en la vista Negocios" />
+          <Kpi compare={!allTime} label="Proyectos publicados" data={week.requests} failed={failed("projects")} help="Proyectos que publicaron los clientes en el tablero" />
+          <Kpi compare={!allTime} label="Respuestas al tablero" data={week.projectLeads} failed={failed("activity")} help="Profesionales que le escribieron a un proyecto publicado" />
+          <Kpi compare={!allTime} label="Cotizaciones" data={week.quotes} failed={failed("activity")} help="Cotizaciones que enviaron los profesionales" />
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Visitantes totales</p><p className={totalClass(visits("visitors") !== null)}>{visits("visitors") ?? "No pudimos cargar"}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Cuenta dispositivos o navegadores, no personas.</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Sesiones totales</p><p className={totalClass(visits("sessions") !== null)}>{visits("sessions") ?? "No pudimos cargar"}</p><p className="mt-1 text-xs text-[#64748b]">{periodLabel}. Una sesión termina tras 30 minutos sin actividad.</p></div>
+          <div className="rounded-2xl border border-[#d8e6ee] bg-white p-4"><p className="text-xs font-semibold text-[#64748b]">Contrataron tras contactar</p><p className={totalClass(!failed("followups"))}>{failed("followups") ? "No pudimos cargar" : fmt(data.insights.followups.hired)}</p><p className="mt-1 text-xs text-[#64748b]">{failed("followups") ? "Contactos con seguimiento." : <>De {fmt(data.insights.followups.asked)} contactos con seguimiento · {fmt(data.insights.followups.notHired)} no contrataron · {fmt(data.insights.followups.pending)} sin respuesta.</>}</p></div>
         </div>
+        {failed("accounts", "activity", "projects", "followups", "runtime") && <div className="mt-4"><LoadFailed what="algunas cifras de este resumen" /></div>}
       </Section>
 
       <Section icon={Megaphone} group="acquisition" title="Origen de las cuentas" sub="Histórico y últimos 30 días · independiente del filtro del resumen">
-        <Acquisition data={data.acquisition} />
+        {failed("accounts") ? <LoadFailed what="el origen de las cuentas" /> : <Acquisition data={data.acquisition} />}
       </Section>
 
       {/* El canal dice «google» o «meta», pero no dice POR DÓNDE entraron. Eso
           es lo que contesta si las páginas por oficio —hay 784, una por oficio
           y provincia— están trayendo gente o si todo llega por la portada. El
           dato ya se guardaba; no se estaba mirando. */}
-      {active === 'acquisition' && <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {active === 'acquisition' && !failed("accounts") && <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section icon={Search} group="acquisition" title="Primera página de entrada" sub="Primera página de cada cuenta registrada">
           {data.acquisition.landings.length
             ? <Ranked items={data.acquisition.landings} color="#009FD9" />
@@ -289,12 +305,13 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
 
       {active === 'overview' && <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <Section icon={Search} title="Actividad de servicios de profesionales" sub={`${periodLabel} · conteos independientes`}>
+          {failed("activity") ? <LoadFailed what="la actividad de servicios" /> : <>
           <Funnel steps={[
             { label: "Búsquedas", value: insights.funnel.searches, help: "Buscaron un servicio o profesional en /buscar" },
             { label: "Vistas de perfil", value: insights.funnel.profileViews, help: "Abrieron el perfil de un profesional" },
             { label: "Intentaron contactar", value: insights.funnel.contactAttempts, help: "Tocaron WhatsApp, llamar o correo — con cuenta o sin ella" },
             { label: "Abrieron un contacto", value: insights.funnel.contacts, help: "Se abrió WhatsApp, llamada o correo. No demuestra envío de mensaje, respuesta ni contratación" },
-            { label: "Proyectos publicados", value: insights.funnel.requests, help: "Publicaron un proyecto en el tablero" },
+            { label: "Proyectos publicados", value: failed("projects") ? null : insights.funnel.requests, help: "Publicaron un proyecto en el tablero" },
             { label: "Respuestas al tablero", value: insights.funnel.projectLeads, help: "Profesionales que le escribieron a alguno de esos proyectos" },
           ]} />
           {insights.searchQuality.total > 0 && (
@@ -321,10 +338,11 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
               Los intentos de contacto se registran desde el <strong className="text-[#0f172a]">{gateSince}</strong>. Los pasos no representan las mismas personas ni una tasa de contratación.
             </p>
           )}
+          </>}
         </Section>
 
         <Section icon={MapPinned} title="Qué buscan vs. qué ofrecemos" sub={allTime ? "Demanda histórica · oferta actual" : "Últimos 30 días · oferta actual"} action={<Link href="/admin/cobertura" className="text-xs font-semibold text-[#008ce0] hover:underline">Cobertura</Link>}>
-          {insights.demand.length === 0 ? (
+          {failed("activity", "projects") ? <LoadFailed what="la demanda y la oferta" /> : insights.demand.length === 0 ? (
             <p className="text-sm text-[#64748b]">Sin datos</p>
           ) : (
             <ul className="divide-y divide-[#eef2f6]">
@@ -347,7 +365,7 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
 
       {(active === 'overview' || active === 'platforms') && <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         <Section icon={Smartphone} group="platforms" title="Uso de web y apps" sub={periodLabel} className="lg:col-span-3">
-          {!data.runtimeUsage ? <p className="text-sm text-[#64748b]">La medición de uso no está disponible. Intente de nuevo más tarde.</p> : <>
+          {!data.runtimeUsage ? <LoadFailed what="el uso de web y apps" /> : <>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
               {data.runtimeUsage.rows.filter(row => ["web_desktop", "web_mobile", "android", "ios"].includes(row.runtime) || row.sessions > 0 || row.visitors > 0 || row.registrations > 0 || Object.keys(row.actions).length > 0).map(row => (
                 <div key={row.runtime} className="rounded-xl border border-[#e5e7eb] p-4" data-testid={`analytics-runtime-${row.runtime}`}>
@@ -368,7 +386,8 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
           </>}
         </Section>
 
-        <Section icon={UserCheck} title="Profesionales" sub={`Estado actual · ${fmt(pros.total)} registrados · ${fmt(pros.withServices)} con servicios publicados`}>
+        <Section icon={UserCheck} title="Profesionales" sub={failed("accounts") ? "Estado actual" : `Estado actual · ${fmt(pros.total)} registrados · ${fmt(pros.withServices)} con servicios publicados`}>
+          {failed("accounts") ? <LoadFailed what="los profesionales" /> : <>
           <Segmented parts={[
             { label: "Verificados", value: pros.verified, color: "#16a34a" },
             { label: "Pendientes", value: pros.pending, color: "#f59e0b" },
@@ -377,10 +396,11 @@ export function AdminAnalytics({ data, measurement, business }: { data: AdminRep
           ]} />
           <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-wide text-[#64748b]">Por provincia</p>
           <Ranked items={pros.byProvince} color="#16a34a" />
+          </>}
         </Section>
 
-        <Section icon={Headset} title="Soporte" sub={`Estado actual · ${fmt(pendingTickets)} sin resolver`} action={<Link href="/admin/soporte" className="text-xs font-semibold text-[#008ce0] hover:underline">Soporte</Link>}>
-          <Ranked items={support.byStatus} color="#7c3aed" />
+        <Section icon={Headset} title="Soporte" sub={failed("support") ? "Estado actual" : `Estado actual · ${fmt(pendingTickets)} sin resolver`} action={<Link href="/admin/soporte" className="text-xs font-semibold text-[#008ce0] hover:underline">Soporte</Link>}>
+          {failed("support") ? <LoadFailed what="los tickets de soporte" /> : <Ranked items={support.byStatus} color="#7c3aed" />}
         </Section>
       </div>}
     </div>

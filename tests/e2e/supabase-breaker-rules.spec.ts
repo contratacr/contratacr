@@ -1,5 +1,6 @@
 import { test, expect } from "playwright/test";
 import { boundedSupabaseFetch, resetSupabaseBreaker, supabaseBreakerState } from "../../src/lib/supabase/bounded-fetch";
+import { reportSupabaseFetch, REPORT_CONCURRENCY, REPORT_TIMEOUT_MS } from "../../src/lib/supabase/report-fetch";
 
 // Circuit breaker of the server Supabase clients (src/lib/supabase/bounded-fetch.ts), without a server: a fake fetch and a
 // fake clock. 2026-11-30: one isolate failed every call in ~100 ms for a while.
@@ -121,4 +122,59 @@ test("storage and Edge Functions are never bounded or blocked", async () => {
 test("directory readers get a bound longer than a cold dir_search (5-8 s on test)", async () => {
   const { DIRECTORY_READER_TIMEOUT_MS } = await import("../../src/lib/supabase/bounded-fetch");
   expect(DIRECTORY_READER_TIMEOUT_MS).toBeGreaterThan(8_000);
+});
+
+// Production, 2026-12-21: /admin/analitica sent dozens of whole-table reads at once; they timed out together and the session
+// check of the same isolate got 503 for 30 s. Admin reports have their own breaker, time limit and queue (report-fetch.ts).
+const burst = async (fetcher: typeof fetch, n: number) => Promise.all(Array.from({ length: n }, () => fetcher(URL_RPC).then((r) => r.status as number | string, (e: Error) => e.message)));
+
+test("the cause: a burst of slow reads through the shared client blocks the session check", async () => {
+  answers = Array<Answer>(10).fill("hang");
+  await burst(call, 10);
+  expect(supabaseBreakerState()).toBe("open");
+  expect(await go()).toBe("supabase-unavailable");
+});
+
+test("slow admin reports never open the shared breaker: sessions and public pages go on", async () => {
+  answers = Array<Answer>(20).fill("hang");
+  const got = await burst(reportSupabaseFetch(20), 20);
+  // Its own breaker still protects a dead database: after three timeouts the rest of that page fails without a request
+  // (up to two more had already left, in the slots freed by the first timeouts).
+  expect(calls).toBeLessThanOrEqual(5);
+  expect(got.filter((r) => r === "supabase-timeout")).toHaveLength(calls);
+  expect(got.filter((r) => r === "supabase-unavailable")).toHaveLength(20 - calls);
+  answers = [];
+  expect(supabaseBreakerState()).toBe("closed");
+  expect(await go()).toBe(200);
+  // A retry is a new page load with a new client: it asks the database again at once.
+  expect(await burst(reportSupabaseFetch(20), 4)).toEqual([200, 200, 200, 200]);
+});
+
+test("admin reports neither count for nor clear the shared breaker, nor take its probe", async () => {
+  const report = reportSupabaseFetch(20);
+  answers = [503, 503]; await go(); await go();
+  answers = [200]; await burst(report, 1); // an answered report is not an answer to the others
+  answers = [503]; await go();
+  expect(supabaseBreakerState()).toBe("open");
+  expect(await burst(report, 1)).toEqual([200]);
+  later(30_001);
+  await burst(report, 1);
+  expect(supabaseBreakerState()).toBe("half-open");
+  expect(await go()).toBe(200);
+  expect(supabaseBreakerState()).toBe("closed");
+});
+
+test("admin reports go a few at a time, and waiting for a turn does not use up the time limit", async () => {
+  let active = 0, peak = 0;
+  globalThis.fetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    peak = Math.max(peak, ++active);
+    await new Promise((resolve, reject) => { setTimeout(resolve, 40); init?.signal?.addEventListener("abort", () => reject(init.signal!.reason)); });
+    active--;
+    return new Response("{}");
+  }) as typeof fetch;
+  // 12 reads of 40 ms, three at a time: the last one starts after 120 ms, over a limit of 100 ms counted from the start.
+  expect(await burst(reportSupabaseFetch(100), 12)).toEqual(Array(12).fill(200));
+  expect(peak).toBe(REPORT_CONCURRENCY);
+  expect(REPORT_CONCURRENCY).toBeLessThanOrEqual(3);
+  expect(REPORT_TIMEOUT_MS).toBeGreaterThan(8_000);
 });

@@ -6,6 +6,7 @@ type PageResult<T> = { data: T[] | null; error: PostgrestError | null };
 // a stable order (including the unique id) and the inclusive PostgREST range.
 export async function readAllAdminRows<T>(
   readPage: (from: number, to: number) => PromiseLike<PageResult<T>>,
+  { wave = 6 }: { wave?: number } = {},
 ): Promise<PageResult<T>> {
   const pageSize = 500;
   // Las páginas siguientes a la primera se piden en tandas simultáneas: leer
@@ -13,7 +14,6 @@ export async function readAllAdminRows<T>(
   // (Analítica, que lee todo el historial, tardaba ~14 s). El resultado es el
   // mismo: mismo orden, se corta en la primera página corta, y cualquier error
   // devuelve error, nunca una lista parcial.
-  const wave = 6;
   const first = await readPage(0, pageSize - 1);
   if (first.error) return { data: null, error: first.error };
   const rows: T[] = [...(first.data ?? [])];
@@ -28,6 +28,25 @@ export async function readAllAdminRows<T>(
       rows.push(...page);
       if (page.length < pageSize) return { data: rows, error: null };
     }
+  }
+}
+
+/** A whole table for a report, in id order, each page starting after the last id of the one before. With `range` the
+ * database walks again over every earlier row on every page, and the reader above also asks for pages past the end.
+ * Same rule on errors: an error, never a partial list. `readPage` orders by the key of `keyOf` and applies `gt(key, after)` when given. */
+export async function readAllRowsAfter<T>(
+  readPage: (after: string | number | null, limit: number) => PromiseLike<PageResult<T>>,
+  keyOf: (row: T) => string | number,
+): Promise<PageResult<T>> {
+  const rows: T[] = [];
+  for (let after: string | number | null = null; ; ) {
+    const page: PageResult<T> = await readPage(after, 1000);
+    if (page.error) return { data: null, error: page.error };
+    const data = page.data ?? [];
+    for (const row of data) rows.push(row);
+    // The API may cap a page below what was asked: only a page under 500 (a cap it never goes below) is surely the last.
+    if (data.length < 500) return { data: rows, error: null };
+    after = keyOf(data[data.length - 1]);
   }
 }
 

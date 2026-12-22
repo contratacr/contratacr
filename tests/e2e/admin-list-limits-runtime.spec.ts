@@ -7,7 +7,7 @@ import ts from "typescript";
 const nativeRequire = createRequire(`${process.cwd()}/tests/e2e/admin-list-limits-runtime.spec.ts`);
 function load(path: string, mocks: Record<string, any> = {}) {
   const box = { exports: {} as Record<string, any> };
-  runInNewContext(ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 } }).outputText,
+  runInNewContext(ts.transpileModule(readFileSync(path, "utf8"), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX } }).outputText,
     { module: box, exports: box.exports, require: (id: string) => mocks[id] ?? (id.startsWith("@/") ? {} : nativeRequire(id)), Request, Response, URL, Date, console });
   return box.exports;
 }
@@ -45,6 +45,7 @@ function setup(size = 1203, options: { authorized?: boolean; failTable?: string;
       eq: (key: string, v: any) => {filters.push(r=>value(r,key)===v);return q;},
       neq: (key: string,v: any) => {filters.push(r=>value(r,key)!==v);return q;},
       in: (key: string, ids: any[]) => {filters.push(r=>ids.includes(value(r,key)));return q;},
+      gt: (key: string,v: any) => {filters.push(r=>value(r,key)>v);return q;},
       gte: (key: string,v: any) => {filters.push(r=>value(r,key)>=v);return q;},
       lte: (key: string,v: any) => {filters.push(r=>value(r,key)<=v);return q;},
       is: () => q, not: () => q, or: () => q,
@@ -325,4 +326,86 @@ test("publication edits are validated, restricted to moderators and refused for 
   const held=setup(1,{heldTable:'job_posts'});held.tables.job_posts=[{...s.tables.job_posts[0]}];
   expect((await held.route('publication-edit').PATCH(editRequest(ok))).status).toBe(409);
   expect(held.tables.user_action_audit).toHaveLength(0);
+});
+
+// ── Analítica: each block fails on its own (2026-12-21) ──
+function analytics(options: Parameters<typeof setup>[1] = {}, size = 3) {
+  const s=setup(size,options);
+  s.tables.whatsapp_contact_followups=s.tables.profiles.map(row=>({id:row.id,status:"hired",created_at:row.created_at}));
+  s.tables.growth_conversion_events=[];
+  s.db.rpc=async()=>options.failTable==="runtime"?{data:null,error:{message:"timeout"}}:{data:{since:null,days:7,rows:[{runtime:"ios",sessions:9,visitors:7,users:1,accesses:1,screens:1,first_uses:0,registrations:0,recent_accounts:[],actions:{},top_screens:[]}]},error:null};
+  return s;
+}
+const reportsOf=(s: ReturnType<typeof setup>, deps?: any)=>load("src/lib/admin/reports.ts",s.mocks).getAdminReports("es","week",deps);
+for (const [table, blocks] of [["profiles",["accounts","projects","activity"]],["professionals",["accounts","projects","activity"]],["projects",["projects"]],["support_tickets",["support"]],["interaction_events",["activity"]],["whatsapp_contact_followups",["followups"]],["runtime",["runtime"]]] as const)
+  test(`analytics: when ${table} cannot be read only its blocks are unavailable`,async()=>{
+    const report=await reportsOf(analytics({failTable:table}));
+    expect([...report.unavailable].sort()).toEqual([...blocks].sort());
+    if(table!=="profiles"&&table!=="professionals")expect(report.users.total).toBe(3);
+    if(table!=="support_tickets")expect(report.support.byStatus).toEqual([{label:"Pendiente",value:3}]);
+  });
+test("analytics: complete blocks are kept five minutes, a failed one is read again",async()=>{
+  const s=analytics({failTable:"support_tickets"});let events=0,tickets=0;const from=s.db.from;
+  s.db.from=((table:string)=>{if(table==="interaction_events")events++;if(table==="support_tickets")tickets++;return from(table);}) as typeof from;
+  let now=Date.now();
+  const mocks={...s.mocks,"server-only":{},"./business-analytics":{getAdminBusinessAnalytics:async()=>{throw new Error("down");}},"./measurement":{getAdminMeasurement:async()=>{throw new Error("down");}},"./reports":load("src/lib/admin/reports.ts",s.mocks)};
+  const box={exports:{} as any};
+  runInNewContext(ts.transpileModule(readFileSync("src/lib/admin/analytics.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,{module:box,exports:box.exports,require:(id:string)=>(mocks as any)[id],console:{error(){}},Date:{now:()=>now}});
+  const first=await box.exports.getAdminAnalytics("week");
+  expect(first.business).toBeNull();expect(first.measurement.operations).toBeNull();expect(first.reports.unavailable).toEqual(["support"]);
+  const read=events;expect(read).toBeGreaterThan(0);
+  await box.exports.getAdminAnalytics("week");
+  expect(events).toBe(read);expect(tickets).toBe(2);
+  now+=5*60_000+1;await box.exports.getAdminAnalytics("week");
+  expect(events).toBe(read*2);
+});
+test("analytics page: a failed block says so with a retry; the others keep their numbers and no zero is invented",async({page})=>{
+  const {createElement}=nativeRequire("react");const {renderToStaticMarkup}=nativeRequire("react-dom/server");
+  const navigation={Link:({href,children,...rest}:any)=>createElement("a",{href,...rest},children),useRouter:()=>({refresh(){}})};
+  const base:any={"@/i18n/navigation":navigation,"@/lib/display-name":load("src/lib/display-name.ts")};
+  const failed=load("src/components/admin/load-failed.tsx",base);
+  const view=load("src/components/admin/admin-analytics.tsx",{...base,"./load-failed":failed,"./admin-measurement":{AdminMeasurement:()=>null},"./admin-contact-breakdown":{AdminContactBreakdown:()=>null},"./admin-activity-journey":{AdminActivityJourney:()=>null},"./admin-business-analytics":{AdminBusinessAnalytics:()=>null}});
+  const show=async(options:any)=>page.setContent(renderToStaticMarkup(createElement(view.AdminAnalytics,{data:await reportsOf(analytics(options))})));
+  const kpi=(label:string)=>page.getByText(label,{exact:true}).first().locator("..");
+  await show({});
+  await expect(page.locator("[data-load-failed]")).toHaveCount(0);
+  await expect(kpi("Contactos a profesionales")).toContainText("3");
+  await expect(kpi("Visitantes totales")).toContainText("7");
+  await show({failTable:"interaction_events"});
+  await expect(kpi("Contactos a profesionales")).toContainText("No pudimos cargar");
+  await expect(kpi("Contactos a profesionales")).not.toContainText("0");
+  await expect(kpi("Profesionales nuevos")).toContainText("3");
+  await expect(kpi("Visitantes totales")).toContainText("7");
+  await expect(page.getByText("3 cuentas",{exact:false}).first()).toBeVisible();
+  await expect(page.getByRole("button",{name:"Reintentar"}).first()).toBeVisible();
+  await show({failTable:"profiles"});
+  await expect(page.getByRole("heading",{name:"Analítica"})).toBeVisible();
+  await expect(kpi("Clientes nuevos")).toContainText("No pudimos cargar");
+  await expect(page.getByText("No pudimos cargar el total de cuentas")).toBeVisible();
+  await expect(page.getByRole("heading",{name:"Soporte"})).toBeVisible();
+  await expect(page.getByText("Pendiente",{exact:true})).toBeVisible();
+  await show({failTable:"runtime"});
+  await expect(kpi("Visitantes totales")).toContainText("No pudimos cargar");
+});
+test("analytics activity: a failed read offers its own retry, and unknown Meta deliveries are not hidden",async({page})=>{
+  const {build}=nativeRequire("esbuild") as typeof import("esbuild");
+  const bundle=(await build({stdin:{contents:`import React from 'react';import{createRoot}from'react-dom/client';import{AdminActivityJourney}from'./src/components/admin/admin-activity-journey';createRoot(document.getElementById('root')).render(React.createElement(AdminActivityJourney));`,resolveDir:process.cwd(),loader:"tsx"},bundle:true,write:false,format:"iife",define:{"process.env.NODE_ENV":'"test"'},
+    plugins:[{name:"nav",setup(b){b.onResolve({filter:/^@\/i18n\/navigation$/},()=>({path:"nav",namespace:"nav"}));b.onLoad({filter:/.*/,namespace:"nav"},()=>({contents:"export const useRouter=()=>({refresh(){}})",loader:"js"}));}}]})).outputFiles[0].text;
+  const event={key:"j:1",created_at:"2026-12-01T12:00:00Z",viewer_user_id:null,visitor_hash:"abcdefgh1",name:null,runtime:"ios",event:"navigation",page:"home",details:{}};
+  const answers=[null,{events:[event],more:false,delivery:null},{events:[event],more:false,delivery:{sent:4}}];
+  await page.route("**/*",async r=>{
+    if(new URL(r.request().url()).pathname==="/__activity")return r.fulfill({contentType:"text/html",body:`<div id="root"></div><script>${bundle.replace(/<\/script/gi,"<\\/script")}</script>`});
+    if(!r.request().url().includes("/api/admin/analytics/activity"))return r.abort();
+    const answer=answers.shift();return answer?r.fulfill({json:answer}):r.fulfill({status:503,json:{}});
+  });
+  await page.goto("http://127.0.0.1:3997/__activity");
+  await expect(page.getByText("No pudimos cargar la actividad.")).toBeVisible();
+  await expect(page.getByRole("table")).toHaveCount(0);
+  await page.getByRole("button",{name:"Reintentar"}).click();
+  await expect(page.getByText("Visitante abcdefgh")).toHaveCount(1);
+  await expect(page.getByText("No pudimos cargar las conversiones para Meta.")).toBeVisible();
+  await page.getByRole("button",{name:"Reintentar"}).click();
+  await expect(page.getByText("Recibidas por Meta (web): 4")).toBeVisible();
+  await expect(page.getByText("Visitante abcdefgh")).toHaveCount(1);
+  await expect(page.locator("[data-load-failed]")).toHaveCount(0);
 });

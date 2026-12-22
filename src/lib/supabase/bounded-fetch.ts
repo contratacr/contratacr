@@ -26,22 +26,25 @@ const BREAKER_WINDOW_MS = 30_000;
 const BREAKER_OPEN_MS = 30_000;
 
 type BreakerState = "closed" | "open" | "half-open";
-let state: BreakerState = "closed";
-let recentFailures: number[] = [];
-let openUntil = 0;
-// Until when the probe owns the half-open state. A deadline, not a flag cleared in `finally`: a probe whose fetch never
-// settles (its request cancelled, the platform dropping it) must not lock the isolate again.
-let probeUntil = 0;
+/** One breaker. `probeUntil`: until when the probe owns the half-open state. A deadline, not a flag cleared in `finally`:
+ * a probe whose fetch never settles (its request cancelled, the platform dropping it) must not lock the isolate again. */
+export type SupabaseBreaker = { state: BreakerState; recentFailures: number[]; openUntil: number; probeUntil: number };
+export function createSupabaseBreaker(): SupabaseBreaker {
+  return { state: "closed", recentFailures: [], openUntil: 0, probeUntil: 0 };
+}
+// The isolate's breaker: sessions, public pages, everything that does not ask for its own. Admin reports bring their own
+// (report-fetch.ts): a slow report says nothing about whether the database answers a session check.
+const shared = createSupabaseBreaker();
 const PROBE_MARGIN_MS = 1_000;
 
 /** Tests only: back to a closed breaker. */
 export function resetSupabaseBreaker() {
-  state = "closed"; recentFailures = []; openUntil = 0; probeUntil = 0;
+  Object.assign(shared, createSupabaseBreaker());
 }
-/** Tests and diagnostics: the breaker's state now. */
+/** Tests and diagnostics: the shared breaker's state now. */
 export function supabaseBreakerState(): BreakerState {
-  if (state === "open" && Date.now() >= openUntil) return "half-open";
-  return state;
+  if (shared.state === "open" && Date.now() >= shared.openUntil) return "half-open";
+  return shared.state;
 }
 
 // IO budget (2026-11-29): the Worker's anonymous page cache (src/lib/edge-cache/page-cache.ts) must never store a page
@@ -69,25 +72,25 @@ function abortError(message: string): Error {
   return error;
 }
 
-function open(now: number) {
-  state = "open";
-  openUntil = now + BREAKER_OPEN_MS;
-  recentFailures = [];
+function open(b: SupabaseBreaker, now: number) {
+  b.state = "open";
+  b.openUntil = now + BREAKER_OPEN_MS;
+  b.recentFailures = [];
 }
 
-function unavailable(now: number, probe: boolean) {
-  if (probe || state !== "closed") return open(now);
-  recentFailures = recentFailures.filter((t) => now - t < BREAKER_WINDOW_MS);
-  recentFailures.push(now);
-  if (recentFailures.length >= BREAKER_FAILURES) open(now);
+function unavailable(b: SupabaseBreaker, now: number, probe: boolean) {
+  if (probe || b.state !== "closed") return open(b, now);
+  b.recentFailures = b.recentFailures.filter((t) => now - t < BREAKER_WINDOW_MS);
+  b.recentFailures.push(now);
+  if (b.recentFailures.length >= BREAKER_FAILURES) open(b, now);
 }
 
-function answered(probe: boolean) {
-  if (probe) { state = "closed"; recentFailures = []; }
+function answered(b: SupabaseBreaker, probe: boolean) {
+  if (probe) { b.state = "closed"; b.recentFailures = []; }
   // 2026-12-21 (prod, cold Nano database): a burst of slow reads opened the breaker for 30 s while other calls were being
   // answered, and every search showed «No pudimos cargar». Only CONSECUTIVE unavailability opens it now: any answer
   // clears the count. A real outage (no answers at all) still opens it after BREAKER_FAILURES timeouts.
-  else if (state === "closed") recentFailures = [];
+  else if (b.state === "closed") b.recentFailures = [];
 }
 
 function urlOf(input: RequestInfo | URL): string {
@@ -104,18 +107,18 @@ function unbounded(url: string): boolean {
   return url.includes("/storage/v1/") || url.includes("/functions/v1/");
 }
 
-export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fetch {
+export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS, breaker: SupabaseBreaker = shared): typeof fetch {
   return async (input, init) => {
     const url = urlOf(input);
     if (unbounded(url)) return fetch(input, init);
     const now = Date.now();
-    if (state === "open" && now >= openUntil) state = "half-open";
+    if (breaker.state === "open" && now >= breaker.openUntil) breaker.state = "half-open";
     let probe = false;
-    if (state === "open" || (state === "half-open" && now < probeUntil)) {
+    if (breaker.state === "open" || (breaker.state === "half-open" && now < breaker.probeUntil)) {
       noteFailure(`breaker:${target(url)}`);
       throw abortError("supabase-unavailable");
     }
-    if (state === "half-open") { probe = true; probeUntil = now + timeoutMs + PROBE_MARGIN_MS; }
+    if (breaker.state === "half-open") { probe = true; breaker.probeUntil = now + timeoutMs + PROBE_MARGIN_MS; }
     const controller = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -133,18 +136,18 @@ export function boundedSupabaseFetch(timeoutMs = REQUEST_TIMEOUT_MS): typeof fet
       // Any 5xx (also a 500 from a statement timeout) marks the render as degraded for the page cache; only
       // unavailability moves the breaker.
       if (response.status >= 500) noteFailure(`${response.status}:${target(url)}`);
-      if (response.status === 503 || response.status === 504 || response.status >= 520) unavailable(Date.now(), probe);
-      else answered(probe);
+      if (response.status === 503 || response.status === 504 || response.status >= 520) unavailable(breaker, Date.now(), probe);
+      else answered(breaker, probe);
       return response;
     } catch (error) {
       noteFailure(`${timedOut ? "timeout" : "error"}:${target(url)}`);
       if (timedOut) {
-        unavailable(Date.now(), probe);
+        unavailable(breaker, Date.now(), probe);
         throw abortError("supabase-timeout");
       }
       throw error;
     } finally {
-      if (probe) probeUntil = 0;
+      if (probe) breaker.probeUntil = 0;
       clearTimeout(timer);
       outer?.removeEventListener("abort", onOuterAbort);
     }

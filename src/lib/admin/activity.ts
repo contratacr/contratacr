@@ -10,7 +10,7 @@ export type ActivityEvent = { id: string; kind: ActivityKind; title: string; sub
 
 export async function getAdminActivity(limit = 40, locale = "es"): Promise<ActivityEvent[]> {
   try {
-    const admin = createAdminClient();
+    const admin = createAdminClient({ reports: true });
     const N = 15;
     const [pros, clients, cotizaciones, projects, tickets] = await Promise.all([
       admin.from("professionals").select("id, created_at, category_id, profiles(full_name)").order("created_at", { ascending: false }).limit(N),

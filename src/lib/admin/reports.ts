@@ -1,14 +1,16 @@
 import { SELF_PROFILE_EVENT_TYPES } from "@/lib/analytics/self-interaction";
-import { contactSegment, isContactClick, summarizeContacts, type ContactEvent, type ContactBreakdown } from "@/lib/analytics/contact-segments";
+import { CONTACT_EVENT_TYPES, contactSegment, isContactClick, summarizeContacts, type ContactEvent, type ContactBreakdown } from "@/lib/analytics/contact-segments";
 import { createHash } from "node:crypto";
-import { readAllAdminRows } from "@/lib/admin/read-all-rows";
+import { readAllAdminRows, readAllRowsAfter } from "@/lib/admin/read-all-rows";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProvinceById } from "@/lib/data/cr-geography";
 import { getCategoryLabel } from "@/lib/data/categories";
 
 // ── Comprehensive admin analytics ("Analítica"). Real aggregation across users,
 // professionals, marketplace activity, interactions and support.
-// Best-effort per section (try/catch) so a missing table/column never 500s.
+// Each block fails on its own and is named in `unavailable`: a number that could not be read is «No pudimos cargar» on
+// the page, never a zero. Only what the page shows is read (2026-12-21: the per-professional RPC over the whole event
+// history, and series nobody painted, were read on every visit).
 
 /**
  * La página de entrada, con la dirección que tiene HOY. Se guardó tal cual
@@ -34,26 +36,6 @@ export type RuntimeAnalyticsRow = {
 };
 export type RuntimeAnalytics = { since: string | null; days: number; rows: RuntimeAnalyticsRow[] };
 export type Count = { label: string; value: number };
-type RegPoint = { date: string; pros: number; clients: number };
-type ActPoint = { date: string; proyectos: number };
-type InteractionPoint = { date: string; total: number };
-type ProfessionalInteraction = {
-  professionalId: string;
-  slug: string;
-  professionalName: string;
-  total: number;
-  profileViews: number;
-  whatsappClicks: number;
-  phoneClicks: number;
-  availabilityActions: number;
-  favorites: number;
-  serviceRequestsCreated: number;
-  proposalsSent: number;
-  proposalsAccepted: number;
-  reviewsReceived: number;
-  uniqueVisitors: number;
-};
-
 export type WeekCompare = { now: number; prev: number };
 type DemandRow = { id: string; label: string; demand: number; searches: number; projects: number; supply: number; gap: boolean };
 type EmptySearch = { label: string; count: number };
@@ -71,8 +53,6 @@ type AdminInsights = {
   gateSince: string | null;
   demand: DemandRow[];
   searchQuality: SearchQuality;
-  platform: { web: number; native: number };
-  tracking: { since: string | null; events14d: number };
 };
 
 type AcquisitionRow = { key: string; label: string; pros: number; clients: number; pros30: number; clients30: number };
@@ -92,34 +72,23 @@ export type AdminAcquisition = {
   /** De qué SITIO venían. Google, Facebook, Instagram, ChatGPT… */
   referrers: Count[];
 };
+/** What could not be read. `accounts` = profiles + professionals: without them staff cannot be excluded, so whatever
+ * depends on that exclusion (projects, activity) is unknown too. */
+export type ReportBlock = "accounts" | "projects" | "support" | "activity" | "followups" | "runtime";
 export type AdminReports = {
   reportingPeriod?: "week" | "all";
+  unavailable: ReportBlock[];
   analyticsAvailable?: boolean;
   insights: AdminInsights;
   runtimeUsage: RuntimeAnalytics | null;
   contactBreakdown: { last7: ContactBreakdown; last30: ContactBreakdown; declaredHires7: number | null; declaredHires30: number | null; allTime?: ContactBreakdown; declaredHiresAll?: number | null } | null;
   acquisition: AdminAcquisition;
-  users: { total: number; clients: number; pros: number; verifiedPros: number; activeClients: number; reg30: RegPoint[] };
-  pros: { total: number; verified: number; pending: number; unverified: number; rejected: number; byCategory: Count[]; byProvince: Count[]; traveling: number; fixed: number; withServices: number; withoutServices: number };
-  activity: { proyectosTotal: number; proyectosByStatus: Count[]; topCategories: Count[]; series30: ActPoint[] };
-  support: { total: number; byStatus: Count[]; series30: { date: string; tickets: number }[] };
-  interactions: { total: number; uniqueVisitors: number; byType: Count[]; series30: InteractionPoint[]; professionals: ProfessionalInteraction[] };
+  users: { total: number; clients: number; pros: number; verifiedPros: number };
+  pros: { total: number; verified: number; pending: number; unverified: number; rejected: number; byProvince: Count[]; withServices: number };
+  support: { byStatus: Count[] };
 };
 
 const DAY = 86400000;
-function dayKey(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function lastNDays(n: number, now: number): string[] {
-  const t0 = new Date(now); t0.setHours(0, 0, 0, 0);
-  return Array.from({ length: n }, (_, i) => dayKey(new Date(t0.getTime() - (n - 1 - i) * DAY)));
-}
-function bucketByDay(times: string[], days: string[]): Record<string, number> {
-  const set = new Set(days);
-  const out: Record<string, number> = Object.fromEntries(days.map((d) => [d, 0]));
-  for (const t of times) { const k = (t || "").slice(0, 10); if (set.has(k)) out[k] += 1; }
-  return out;
-}
 function tally(values: (string | null | undefined)[], labels: Record<string, string>): Count[] {
   const m = new Map<string, number>();
   for (const v of values) { const k = v ?? "—"; m.set(k, (m.get(k) ?? 0) + 1); }
@@ -195,322 +164,238 @@ function nombreDePagina(ruta: string): string {
   return ruta;
 }
 
-export async function getAdminReports(locale = "es", period: "week" | "all" = "week"): Promise<AdminReports> {
-  const admin = createAdminClient();
-  const now = Date.now();
-  const days30 = lastNDays(30, now);
+/** What the insights use. The rest of the history (job and promotion views, assistant, shares…) stays in the database. */
+export const REPORT_EVENT_TYPES = ["search_performed", "profile_view", "contact_gate_shown", "quote_created", ...CONTACT_EVENT_TYPES] as const;
 
-  const allTime = period === "all";
-  const empty: AdminReports = {
-    reportingPeriod: period,
-    analyticsAvailable: false,
-    runtimeUsage: null,
+type Db = ReturnType<typeof createAdminClient>;
+/** `remember` keeps a block for a few minutes; it must keep only what `complete` accepts (analytics.ts). */
+export type Remember = <T>(key: string, load: () => Promise<T>, complete: (value: T) => boolean) => Promise<T>;
+export type ReportDeps = { db?: Db; remember?: Remember };
+type Core = Pick<AdminReports, "insights" | "contactBreakdown" | "acquisition" | "users" | "pros"> & { unavailable: ReportBlock[] };
+
+function emptyCore(): Core {
+  const zero = () => ({ now: 0, prev: 0 });
+  return {
+    unavailable: ["accounts", "projects", "activity", "followups"],
     contactBreakdown: null,
     insights: {
-      week: { pros: { now: 0, prev: 0 }, clients: { now: 0, prev: 0 }, searches: { now: 0, prev: 0 }, requests: { now: 0, prev: 0 }, contacts: { now: 0, prev: 0 }, quotes: { now: 0, prev: 0 }, projectLeads: { now: 0, prev: 0 } },
+      week: { pros: zero(), clients: zero(), searches: zero(), requests: zero(), contacts: zero(), quotes: zero(), projectLeads: zero() },
       funnel: { searches: 0, profileViews: 0, contactAttempts: 0, contacts: 0, requests: 0, projectLeads: 0 },
       followups: { asked: 0, hired: 0, notHired: 0, pending: 0 },
       gateSince: null,
       demand: [],
       searchQuality: { total: 0, empty: 0, topEmpty: [] },
-      platform: { web: 0, native: 0 },
-      tracking: { since: null, events14d: 0 },
     },
     acquisition: { tracked: 0, untracked: 0, tracked30: 0, untracked30: 0, since: null, rows: [], campaigns: [], landings: [], referrers: [] },
-    users: { total: 0, clients: 0, pros: 0, verifiedPros: 0, activeClients: 0, reg30: days30.map((d) => ({ date: d, pros: 0, clients: 0 })) },
-    pros: { total: 0, verified: 0, pending: 0, unverified: 0, rejected: 0, byCategory: [], byProvince: [], traveling: 0, fixed: 0, withServices: 0, withoutServices: 0 },
-    activity: { proyectosTotal: 0, proyectosByStatus: [], topCategories: [], series30: days30.map((d) => ({ date: d, proyectos: 0 })) },
-    support: { total: 0, byStatus: [], series30: days30.map((d) => ({ date: d, tickets: 0 })) },
-    interactions: { total: 0, uniqueVisitors: 0, byType: [], series30: days30.map((d) => ({ date: d, total: 0 })), professionals: [] },
+    users: { total: 0, clients: 0, pros: 0, verifiedPros: 0 },
+    pros: { total: 0, verified: 0, pending: 0, unverified: 0, rejected: 0, byProvince: [], withServices: 0 },
   };
+}
 
-  // Raw timestamps and counts shared with the plain-language insights below.
-  let proCreated: string[] = [];
-  let clientCreated: string[] = [];
-  let supplyByCategory = new Map<string, number>();
-  // Solo proyectos: el KPI y el embudo ya no mezclan citas retiradas.
-  let projectCreated: string[] = [];
-  let adminProfileIds = new Set<string>();
-  let identitiesAvailable = false;
-  let professionalOwners = new Map<string, string>();
-  let projectRowsForDemand: Array<{ created_at: string; category_id: string | null }> = [];
+/** Nothing could be read at all. */
+export function unavailableReports(period: "week" | "all"): AdminReports {
+  return { reportingPeriod: period, analyticsAvailable: false, runtimeUsage: null, support: { byStatus: [] }, ...emptyCore(), unavailable: ["accounts", "projects", "support", "activity", "followups", "runtime"] };
+}
 
-  // Todas las consultas son independientes entre sí: se lanzan juntas aquí
-  // y cada bloque espera la suya. Antes iban en fila (6 viajes seguidos a la
-  // base) y Analítica tardaba ~2 s en abrir. Un fallo de red se convierte en
-  // `{ data: null, error }`, igual que un error de Supabase, para que ningún
-  // rechazo quede sin manejar mientras otro bloque espera.
-  const iniciar = <T,>(consulta: PromiseLike<T>) =>
-    Promise.resolve(consulta).catch((error: unknown) => ({ data: null, error }) as unknown as T);
+/** A network failure becomes `{ data: null, error }`, like an error of Supabase: no rejection is left unhandled while
+ * another block waits. */
+function start<T>(query: () => PromiseLike<T>): Promise<T> {
+  return Promise.resolve().then(query).catch((error: unknown) => ({ data: null, error }) as unknown as T);
+}
+
+export async function getAdminReports(locale = "es", period: "week" | "all" = "week", deps: ReportDeps = {}): Promise<AdminReports> {
+  const db = deps.db ?? createAdminClient({ reports: true });
+  const remember: Remember = deps.remember ?? ((_key, load) => load());
+  const [runtimeUsage, support, core] = await Promise.all([
+    remember(`runtime:${period}`, () => readRuntime(db, period === "all"), (value) => value !== null),
+    remember("support", () => readSupport(db), (value) => value !== null),
+    remember(`core:${period}:${locale}`, () => readCore(db, locale, period === "all"),
+      (value) => value.unavailable.length === 0 && value.contactBreakdown?.declaredHires30 !== null),
+  ]);
+  return {
+    ...core,
+    reportingPeriod: period,
+    analyticsAvailable: !core.unavailable.includes("activity"),
+    runtimeUsage,
+    support: support ?? { byStatus: [] },
+    unavailable: [...core.unavailable, ...(support ? [] : ["support" as const]), ...(runtimeUsage ? [] : ["runtime" as const])],
+  };
+}
+
+async function readRuntime(db: Db, allTime: boolean): Promise<RuntimeAnalytics | null> {
+  const { data, error } = await start(() => db.rpc("get_admin_runtime_analytics", { p_days: allTime ? 0 : 7 }));
+  if (!error && data && Array.isArray(data.rows)) return data as RuntimeAnalytics;
+  console.error("[reports] runtime usage", error);
+  return null;
+}
+
+async function readSupport(db: Db): Promise<AdminReports["support"] | null> {
+  const { data, error } = await start(() => readAllRowsAfter((after, limit) => {
+    const query = db.from("support_tickets").select("id, status");
+    return (after ? query.gt("id", after) : query).order("id").limit(limit);
+  }, (row) => row.id));
+  if (error || !data) { console.error("[reports] support", error); return null; }
+  return { byStatus: tally(data.map((t) => t.status as string), { open: "Pendiente", in_progress: "En proceso", resolved: "Resuelto" }) };
+}
+
+async function readCore(db: Db, locale: string, allTime: boolean): Promise<Core> {
+  const now = Date.now();
   const since30 = new Date(now - 30 * DAY).toISOString();
-  const sinceInteractions = new Date(now - 29 * DAY);
-  sinceInteractions.setHours(0, 0, 0, 0);
-  const baseQ = iniciar(Promise.all([
-    readAllAdminRows((from, to) => admin.from("profiles").select("id, role, created_at").order("id").range(from, to)),
-    readAllAdminRows((from, to) => admin.from("professionals").select("id, profile_id, created_at, verification_status, category_id, provincia_id, professions, service_type, services").order("id").range(from, to)),
-  ]));
-  const acqQ = iniciar(readAllAdminRows((from, to) => admin
-    .from("profiles")
-    .select("id, role, created_at, acquisition_source, acquisition_medium, acquisition_campaign, acquisition_captured_at, acquisition_landing_path, acquisition_referrer_host").neq("role", "admin").order("id").range(from, to)));
-  const projectsQ = iniciar(readAllAdminRows((from, to) => admin.from("projects").select("id, status, created_at, category_id, client_id").order("id").range(from, to)));
-  const ticketsQ = iniciar(readAllAdminRows((from, to) => admin.from("support_tickets").select("status, created_at").order("id").range(from, to)));
-  const insightsQ = iniciar(Promise.all([
-    readAllAdminRows((from, to) => {
-      const query = admin.from("interaction_events").select("event_type, source, created_at, category_id, metadata, professional_id, viewer_user_id, visitor_hash");
-      return (allTime ? query : query.gte("created_at", since30)).order("id").range(from, to);
-    }),
-    admin.from("interaction_events").select("created_at").order("created_at", { ascending: true }).limit(1),
-  ]));
-  const hiresQ = iniciar(readAllAdminRows((from, to) => {
-    const query = admin.from("growth_conversion_events").select("created_at, actor_hash").eq("is_baseline", false).eq("action", "service_hire_confirmed");
-    return (allTime ? query : query.gte("created_at", since30)).order("event_id").range(from, to);
-  }));
-  const runtimeQ = iniciar(admin.rpc("get_admin_runtime_analytics", { p_days: allTime ? 0 : 7 }));
-  const interactionsQ = iniciar(admin.rpc("get_admin_interaction_analytics", { p_since: sinceInteractions.toISOString() }));
+  const out = emptyCore();
+  const ready = (block: ReportBlock) => { out.unavailable = out.unavailable.filter((b) => b !== block); };
 
-  try {
-    const { data, error } = await runtimeQ;
-    if (!error && data && Array.isArray(data.rows)) empty.runtimeUsage = data as RuntimeAnalytics;
-  } catch (error) { console.error("[reports] runtime usage", error); }
+  // Everything is asked for at once; the client lets a few requests through at a time (report-fetch.ts).
+  const profilesQ = start(() => readAllRowsAfter((after, limit) => {
+    const query = db.from("profiles").select("id, role, created_at, acquisition_source, acquisition_medium, acquisition_campaign, acquisition_captured_at, acquisition_landing_path, acquisition_referrer_host");
+    return (after ? query.gt("id", after) : query).order("id").limit(limit);
+  }, (row) => row.id));
+  const prosQ = start(() => readAllRowsAfter((after, limit) => {
+    const query = db.from("professionals").select("id, profile_id, created_at, verification_status, category_id, provincia_id, professions, services");
+    return (after ? query.gt("id", after) : query).order("id").limit(limit);
+  }, (row) => row.id));
+  const projectsQ = start(() => readAllRowsAfter((after, limit) => {
+    const query = db.from("projects").select("id, created_at, category_id, client_id");
+    return (after ? query.gt("id", after) : query).order("id").limit(limit);
+  }, (row) => row.id));
+  const eventsQ = start(() => readAllRowsAfter((after, limit) => {
+    let query = db.from("interaction_events").select("id, event_type, source, created_at, category_id, metadata, professional_id, viewer_user_id, visitor_hash").in("event_type", [...REPORT_EVENT_TYPES]);
+    // The week view shows at most 30 days (contacts, demand); only «Todo el tiempo» needs the whole history.
+    if (!allTime) query = query.gte("created_at", since30);
+    return (after ? query.gt("id", after) : query).order("id").limit(limit);
+  }, (row) => row.id));
+  const hiresQ = start(() => readAllAdminRows((from, to) => {
+    const query = db.from("growth_conversion_events").select("created_at, actor_hash").eq("is_baseline", false).eq("action", "service_hire_confirmed");
+    return (allTime ? query : query.gte("created_at", since30)).order("event_id").range(from, to);
+  }, { wave: 1 }));
+  const followupsQ = start(() => readAllRowsAfter((after, limit) => {
+    let query = db.from("whatsapp_contact_followups").select("id, status, created_at");
+    if (!allTime) query = query.gte("created_at", new Date(now - 7 * DAY).toISOString());
+    return (after ? query.gt("id", after) : query).order("id").limit(limit);
+  }, (row) => row.id));
+  const [profilesR, prosR, projectsR, eventsR, hiresR, followupsR] = await Promise.all([profilesQ, prosQ, projectsQ, eventsQ, hiresQ, followupsQ]);
+
+  const t7 = now - 7 * DAY;
+  const at = (t: string) => new Date(t).getTime();
+  const inLast7 = (t: string) => at(t) >= t7 && at(t) <= now;
+  const inPrev7 = (t: string) => at(t) < t7 && at(t) >= now - 14 * DAY;
+  const inPeriod = (t: string) => allTime ? at(t) <= now : inLast7(t);
+  const countWeek = (times: string[]): WeekCompare => ({ now: times.filter(inPeriod).length, prev: allTime ? 0 : times.filter(inPrev7).length });
+
+  if (followupsR.error || !followupsR.data) console.error("[reports] followups", followupsR.error);
+  else {
+    const inRange = (followupsR.data as { status: string | null; created_at: string }[]).filter((r) => inPeriod(r.created_at));
+    out.insights.followups = {
+      asked: inRange.length,
+      hired: inRange.filter((r) => r.status === "hired").length,
+      notHired: inRange.filter((r) => r.status === "not_hired").length,
+      pending: inRange.filter((r) => r.status === "contacted" || r.status === "hire_intent").length,
+    };
+    ready("followups");
+  }
 
   // ── Users + professionals + clients ──
-  try {
-    const [{ data: profiles, error: profileError }, { data: pros, error: proError }] = await baseQ;
-    if (profileError || proError) throw new Error("No se pudo verificar la exclusión de cuentas");
-    identitiesAvailable = true;
-    const allProfiles = (profiles ?? []).filter((profile) => profile.role !== "admin");
-    adminProfileIds = new Set((profiles ?? []).filter((profile) => profile.role === "admin").map((profile) => profile.id));
-    const proRows = (pros ?? []).filter((professional) => !adminProfileIds.has(professional.profile_id));
-    professionalOwners = new Map((pros ?? []).map(p => [p.id, p.profile_id]));
-    const professionalProfileIds = new Set(proRows.map((professional) => professional.profile_id).filter(Boolean));
-    const clients = allProfiles.filter((profile) => profile.role === "client" && !professionalProfileIds.has(profile.id));
+  if (profilesR.error || prosR.error || !profilesR.data || !prosR.data) {
+    console.error("[reports] users/pros", profilesR.error ?? prosR.error);
+    return out; // staff cannot be excluded: projects and activity are unknown too
+  }
+  const profiles = profilesR.data, pros = prosR.data;
+  const adminProfileIds = new Set<string>(profiles.filter((profile) => profile.role === "admin").map((profile) => profile.id));
+  const allProfiles = profiles.filter((profile) => profile.role !== "admin");
+  const proRows = pros.filter((professional) => !adminProfileIds.has(professional.profile_id));
+  const professionalOwners = new Map<string, string>(pros.map((p) => [p.id, p.profile_id]));
+  const professionalProfileIds = new Set(proRows.map((professional) => professional.profile_id).filter(Boolean));
+  const clients = allProfiles.filter((profile) => profile.role === "client" && !professionalProfileIds.has(profile.id));
+  const verified = proRows.filter((p) => p.verification_status === "verified").length;
+  const pending = proRows.filter((p) => p.verification_status === "pending" || p.verification_status === "under_appeal").length;
+  const rejected = proRows.filter((p) => p.verification_status === "rejected").length;
+  out.users = { total: allProfiles.length, clients: clients.length, pros: proRows.length, verifiedPros: verified };
+  const provCounts = new Map<string, number>();
+  for (const p of proRows) if (p.provincia_id) provCounts.set(p.provincia_id as string, (provCounts.get(p.provincia_id as string) ?? 0) + 1);
+  out.pros = {
+    total: proRows.length, verified, pending, rejected, unverified: proRows.length - verified - pending - rejected,
+    byProvince: [...provCounts.entries()].sort((a, b) => b[1] - a[1]).map(([id, value]) => ({ label: getProvinceById(id)?.name ?? id, value })),
+    withServices: proRows.filter((p) => Array.isArray(p.services) && p.services.length > 0).length,
+  };
+  out.insights.week.pros = countWeek(proRows.map((p) => p.created_at as string));
+  out.insights.week.clients = countWeek(clients.map((c) => c.created_at as string));
+  const supplyByCategory = new Map<string, number>();
+  for (const p of proRows) {
+    const ids = new Set<string>();
+    if (p.category_id) ids.add(p.category_id as string);
+    for (const c of (p.professions as string[] | null) ?? []) if (c) ids.add(c);
+    for (const id of ids) supplyByCategory.set(id, (supplyByCategory.get(id) ?? 0) + 1);
+  }
+  out.acquisition = summarizeAcquisition(profiles, professionalProfileIds, now);
+  ready("accounts");
 
-    empty.users.total = allProfiles.length;
-    empty.users.clients = clients.length;
-    empty.users.pros = proRows.length;
-    empty.users.verifiedPros = proRows.filter((p) => p.verification_status === "verified").length;
+  // ── Projects published by clients ──
+  const projects = projectsR.error || !projectsR.data ? null : projectsR.data.filter((project) => !adminProfileIds.has(project.client_id));
+  if (projects) {
+    const created = projects.map((p) => p.created_at as string);
+    // Proyectos publicados, no «citas y proyectos»: las citas salieron del producto.
+    out.insights.week.requests = countWeek(created);
+    out.insights.funnel.requests = created.filter(inPeriod).length;
+    ready("projects");
+  } else console.error("[reports] projects", projectsR.error);
 
-    proCreated = proRows.map((p) => p.created_at as string);
-    clientCreated = clients.map((c) => c.created_at as string);
-    const proReg = bucketByDay(proRows.map((p) => p.created_at as string), days30);
-    const cliReg = bucketByDay(clients.map((c) => c.created_at as string), days30);
-    empty.users.reg30 = days30.map((d) => ({ date: d, pros: proReg[d], clients: cliReg[d] }));
+  // ── Activity: this week vs the previous one, the funnel, demand vs supply per service. ──
+  if (eventsR.error || !eventsR.data) { console.error("[reports] insights", eventsR.error); return out; }
+  const events = (eventsR.data as Array<ContactEvent & { category_id: string | null }>).filter((e) => !adminProfileIds.has(e.viewer_user_id ?? "") && (!e.viewer_user_id || !SELF_PROFILE_EVENT_TYPES.has(e.event_type) || professionalOwners.get(e.professional_id ?? "") !== e.viewer_user_id));
+  const eventTimes = (type: string) => events.filter((e) => e.event_type === type).map((e) => e.created_at);
+  // CONTACTO es lo que abre una conversación con el profesional: WhatsApp,
+  // llamada o correo. Antes estaban aquí `service_request_started` —un clic
+  // que solo ABRE la página de reservar, de las citas retiradas— y
+  // `external_link_click`, que incluye los clics a Instagram y Facebook del
+  // profesional: el KPI y el embudo contaban como contacto lo que no lo es.
+  // Mensajes enviados se cuentan aparte: cada mensaje no es un contacto nuevo.
+  const serviceEvents = events.filter((e) => contactSegment(e) === "services");
+  const contactTimes = serviceEvents.filter(isContactClick).map((e) => e.created_at);
+  const gateTimes = serviceEvents.filter((e) => e.event_type === "contact_gate_shown").map((e) => e.created_at);
+  const last30 = events.filter((e) => at(e.created_at) >= now - 30 * DAY && at(e.created_at) <= now);
+  const excludedHashes = new Set([...adminProfileIds].map((id) => createHash("sha256").update(id).digest("hex")));
+  const declared = hiresR.error || !hiresR.data ? null : hiresR.data.filter((h) => !excludedHashes.has(h.actor_hash));
+  if (!declared) console.error("[reports] hires", hiresR.error);
+  out.contactBreakdown = {
+    last7: summarizeContacts(events.filter((e) => inLast7(e.created_at))), last30: summarizeContacts(last30),
+    declaredHires7: declared && declared.filter((h) => inLast7(h.created_at)).length,
+    declaredHires30: declared && declared.filter((h) => at(h.created_at) >= now - 30 * DAY).length,
+    ...(allTime ? { allTime: summarizeContacts(events), declaredHiresAll: declared && declared.length } : {}),
+  };
+  const searches = eventTimes("search_performed");
+  // Cuántos profesionales le escribieron a un proyecto del tablero: la única medida de si publicar sirve para algo.
+  const leads = eventTimes("project_lead_whatsapp");
+  Object.assign(out.insights.week, { searches: countWeek(searches), contacts: countWeek(contactTimes), quotes: countWeek(eventTimes("quote_created")), projectLeads: countWeek(leads) });
+  Object.assign(out.insights.funnel, {
+    searches: searches.filter(inPeriod).length,
+    profileViews: serviceEvents.filter((e) => e.event_type === "profile_view" && inPeriod(e.created_at)).length,
+    contactAttempts: [...contactTimes, ...gateTimes].filter(inPeriod).length,
+    contacts: contactTimes.filter(inPeriod).length,
+    projectLeads: leads.filter(inPeriod).length,
+  });
+  out.insights.gateSince = gateTimes.length > 0 ? gateTimes.sort()[0] : null;
 
-    // Professionals breakdowns
-    empty.pros.total = proRows.length;
-    empty.pros.verified = proRows.filter((p) => p.verification_status === "verified").length;
-    empty.pros.pending = proRows.filter((p) => p.verification_status === "pending" || p.verification_status === "under_appeal").length;
-    empty.pros.rejected = proRows.filter((p) => p.verification_status === "rejected").length;
-    empty.pros.unverified = proRows.length - empty.pros.verified - empty.pros.pending - empty.pros.rejected;
-    empty.pros.traveling = proRows.filter((p) => String(p.service_type ?? "").includes("mobile")).length;
-    empty.pros.fixed = proRows.length - empty.pros.traveling;
-    empty.pros.withServices = proRows.filter((p) => Array.isArray(p.services) && p.services.length > 0).length;
-    empty.pros.withoutServices = proRows.length - empty.pros.withServices;
+  const searchRows = events.filter((e) => e.event_type === "search_performed" && inPeriod(e.created_at));
+  const emptyLabels = new Map<string, number>();
+  let emptyCount = 0;
+  for (const row of searchRows) {
+    const meta = (row.metadata ?? {}) as Record<string, unknown>;
+    const results = Number(meta.results);
+    if (!Number.isFinite(results) || results > 0) continue;
+    emptyCount += 1;
+    const typed = typeof meta.q === "string" ? meta.q.trim() : "";
+    const category = row.category_id ? getCategoryLabel(row.category_id, locale) : "";
+    const place = typeof meta.canton === "string" && meta.canton ? meta.canton : typeof meta.provincia === "string" ? meta.provincia : "";
+    const label = [typed || category || "Búsqueda general", place].filter(Boolean).join(" · ");
+    emptyLabels.set(label, (emptyLabels.get(label) ?? 0) + 1);
+  }
+  out.insights.searchQuality = {
+    total: searchRows.length,
+    empty: emptyCount,
+    topEmpty: [...emptyLabels.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([label, count]) => ({ label, count })),
+  };
 
-    const catCounts = new Map<string, number>();
-    for (const p of proRows) {
-      const ids = new Set<string>();
-      if (p.category_id) ids.add(p.category_id as string);
-      for (const c of (p.professions as string[] | null) ?? []) if (c) ids.add(c);
-      for (const id of ids) catCounts.set(id, (catCounts.get(id) ?? 0) + 1);
-    }
-    supplyByCategory = catCounts;
-    empty.pros.byCategory = [...catCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, value]) => ({ label: getCategoryLabel(id, locale), value }));
-    const provCounts = new Map<string, number>();
-    for (const p of proRows) if (p.provincia_id) provCounts.set(p.provincia_id as string, (provCounts.get(p.provincia_id as string) ?? 0) + 1);
-    empty.pros.byProvince = [...provCounts.entries()].sort((a, b) => b[1] - a[1]).map(([id, value]) => ({ label: getProvinceById(id)?.name ?? id, value }));
-
-    // Where registrations come from (migration 177). Separate query so an older
-    // schema only empties this section.
-    try {
-      const { data: acq, error: acqError } = await acqQ;
-      if (acqError) throw acqError;
-      const cut30 = now - 30 * DAY;
-      const rows = new Map<string, AcquisitionRow>();
-      const campaigns = new Map<string, AcquisitionCampaign>();
-      const landings = new Map<string, number>();
-      const referrers = new Map<string, number>();
-      let since: string | null = null;
-      for (const profile of acq ?? []) {
-        const isPro = professionalProfileIds.has(profile.id);
-        const isClient = profile.role === "client" && !isPro;
-        if (!isPro && !isClient) continue;
-        const recent = new Date(profile.created_at as string).getTime() >= cut30;
-        const landing = (profile.acquisition_landing_path as string | null) ?? null;
-        if (landing) {
-          const pagina = nombreDePagina(paginaDeEntradaActual(landing));
-          landings.set(pagina, (landings.get(pagina) ?? 0) + 1);
-        }
-        const referrer = (profile.acquisition_referrer_host as string | null) ?? null;
-        if (referrer) {
-          const sitio = sitioDeOrigen(referrer);
-          referrers.set(sitio, (referrers.get(sitio) ?? 0) + 1);
-        }
-        const source = (profile.acquisition_source as string | null) ?? null;
-        if (!source) {
-          empty.acquisition.untracked += 1;
-          if (recent) empty.acquisition.untracked30 += 1;
-          continue;
-        }
-        empty.acquisition.tracked += 1;
-        if (recent) empty.acquisition.tracked30 += 1;
-        const captured = (profile.acquisition_captured_at as string | null) ?? (profile.created_at as string);
-        if (!since || captured < since) since = captured;
-        const { key, label } = acquisitionLabel(source, (profile.acquisition_medium as string | null) ?? null);
-        const row = rows.get(key) ?? { key, label, pros: 0, clients: 0, pros30: 0, clients30: 0 };
-        if (isPro) { row.pros += 1; if (recent) row.pros30 += 1; } else { row.clients += 1; if (recent) row.clients30 += 1; }
-        rows.set(key, row);
-        const campaign = (profile.acquisition_campaign as string | null) ?? null;
-        if (campaign) {
-          const fuente = fuenteCanonica(source);
-          const ck = `${fuente}|${campaign}`;
-          const c = campaigns.get(ck) ?? { label: campaign, source: SOURCE_NAMES[fuente] ?? fuente, pros: 0, clients: 0 };
-          if (isPro) c.pros += 1; else c.clients += 1;
-          campaigns.set(ck, c);
-        }
-      }
-      empty.acquisition.since = since;
-      empty.acquisition.rows = [...rows.values()].sort((a, b) => (b.pros + b.clients) - (a.pros + a.clients));
-      empty.acquisition.campaigns = [...campaigns.values()].sort((a, b) => (b.pros + b.clients) - (a.pros + a.clients));
-      const aLista = (m: Map<string, number>) => [...m.entries()]
-        .map(([label, value]) => ({ label, value }))
-        .sort((x, y) => y.value - x.value)
-        .slice(0, 12);
-      empty.acquisition.landings = aLista(landings);
-      empty.acquisition.referrers = aLista(referrers);
-    } catch { /* columns missing until migration 177 runs */ }
-  } catch (e) { console.error("[reports] users/pros", e); }
-
-  // ── Clientes activos + actividad del marketplace ──
-  // Ya no se consulta `bookings`: las citas salieron del producto, y este
-  // bloque cargaba la tabla ENTERA en cada visita a Analítica para calcular
-  // unos campos que ningún componente pintaba. «Cliente activo» era «cliente
-  // con al menos una cita», o sea cero; ahora es quien publicó un proyecto.
-  try {
-    const { data: projects } = await projectsQ;
-    const pRows = (projects ?? []).filter((project) => !adminProfileIds.has(project.client_id));
-
-    empty.users.activeClients = new Set(pRows.map((p) => p.client_id).filter(Boolean)).size;
-    projectCreated = pRows.map((p) => p.created_at as string);
-    projectRowsForDemand = pRows.map((p) => ({ created_at: p.created_at as string, category_id: (p.category_id as string | null) ?? null }));
-
-    empty.activity.proyectosTotal = pRows.length;
-    const pStatusLabels: Record<string, string> = { open: "Abierto", in_progress: "En curso", awaiting_confirmation: "Por confirmar", completed: "Completado", cancelled: "Cancelado" };
-    empty.activity.proyectosByStatus = tally(pRows.map((p) => p.status as string), pStatusLabels);
-
-    const catCounts = new Map<string, number>();
-    for (const p of pRows) if (p.category_id) catCounts.set(p.category_id as string, (catCounts.get(p.category_id as string) ?? 0) + 1);
-    empty.activity.topCategories = [...catCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([id, value]) => ({ label: getCategoryLabel(id, locale), value }));
-
-    const pBucket = bucketByDay(pRows.map((p) => p.created_at as string), days30);
-    empty.activity.series30 = days30.map((d) => ({ date: d, proyectos: pBucket[d] }));
-  } catch (e) { console.error("[reports] activity", e); }
-
-  // ── Support tickets ──
-  try {
-    const { data: tickets } = await ticketsQ;
-    const tRows = tickets ?? [];
-    empty.support.total = tRows.length;
-    empty.support.byStatus = tally(tRows.map((t) => t.status as string), { open: "Pendiente", in_progress: "En proceso", resolved: "Resuelto" });
-    const tBucket = bucketByDay(tRows.map((t) => t.created_at as string), days30);
-    empty.support.series30 = days30.map((d) => ({ date: d, tickets: tBucket[d] }));
-  } catch (e) { console.error("[reports] support", e); }
-
-  // ── Plain-language insights: this week vs the previous one, the funnel,
-  // demand vs supply per service and web vs app. Interaction rows of the last
-  // 30 days are read once; weekly comparisons reuse the same rows.
-  try {
-    const [{ data: recent, error: eventError }, { data: oldest }] = await insightsQ;
-    if (eventError) throw eventError;
-    if (!identitiesAvailable) throw new Error("No se pudo verificar la exclusión de cuentas");
-    const events = ((recent ?? []) as Array<ContactEvent & { category_id: string | null }>).filter(e => !adminProfileIds.has(e.viewer_user_id ?? "") && (!e.viewer_user_id || !SELF_PROFILE_EVENT_TYPES.has(e.event_type) || professionalOwners.get(e.professional_id ?? "") !== e.viewer_user_id));
-    const demandEvents = events;
-    const t7 = now - 7 * DAY;
-    const inLast7 = (t: string) => new Date(t).getTime() >= t7 && new Date(t).getTime() <= now;
-    const inPrev7 = (t: string) => { const v = new Date(t).getTime(); return v < t7 && v >= now - 14 * DAY; };
-    const inPeriod = (t: string) => allTime ? new Date(t).getTime() <= now : inLast7(t);
-    const countWeek = (times: string[]): WeekCompare => ({ now: times.filter(inPeriod).length, prev: allTime ? 0 : times.filter(inPrev7).length });
-    const eventTimes = (types: string[]) => events.filter((e) => types.includes(e.event_type)).map((e) => e.created_at);
-    // CONTACTO es lo que abre una conversación con el profesional: WhatsApp,
-    // llamada o correo. Antes estaban aquí `service_request_started` —un clic
-    // que solo ABRE la página de reservar, de las citas retiradas— y
-    // `external_link_click`, que incluye los clics a Instagram y Facebook del
-    // profesional: el KPI y el embudo contaban como contacto lo que no lo es.
-    // Mensajes enviados se cuentan aparte: cada mensaje no es un contacto nuevo.
-    const serviceEvents = events.filter(e => contactSegment(e) === "services");
-    const contactTimes = serviceEvents.filter(isContactClick).map(e => e.created_at);
-    const gateEvents = serviceEvents.filter((e) => e.event_type === "contact_gate_shown");
-    const last30 = events.filter(e => new Date(e.created_at).getTime() >= now - 30 * DAY && new Date(e.created_at).getTime() <= now);
-    const { data: hires, error: hireError } = await hiresQ;
-    const excludedHashes = new Set([...adminProfileIds].map(id => createHash("sha256").update(id).digest("hex")));
-    const declared = (hires ?? []).filter(h => !excludedHashes.has(h.actor_hash));
-    empty.contactBreakdown = { last7: summarizeContacts(events.filter(e => inLast7(e.created_at))), last30: summarizeContacts(last30), declaredHires7: hireError ? null : declared.filter(h => inLast7(h.created_at)).length, declaredHires30: hireError ? null : declared.filter(h => new Date(h.created_at).getTime() >= now - 30 * DAY).length, ...(allTime ? { allTime: summarizeContacts(events), declaredHiresAll: hireError ? null : declared.length } : {}) };
-
-    empty.insights.week = {
-      pros: countWeek(proCreated),
-      clients: countWeek(clientCreated),
-      searches: countWeek(eventTimes(["search_performed"])),
-      // Proyectos publicados, no «citas y proyectos»: las citas salieron del
-      // producto y el KPI mezclaba dos cosas, una de ellas siempre en cero.
-      requests: countWeek(projectCreated),
-      contacts: countWeek(contactTimes),
-      quotes: countWeek(eventTimes(["quote_created"])),
-      // Cuántos profesionales le escribieron a un proyecto del tablero: la
-      // única medida de si publicar sirve para algo.
-      projectLeads: countWeek(eventTimes(["project_lead_whatsapp"])),
-    };
-    empty.insights.funnel = {
-      searches: eventTimes(["search_performed"]).filter(inPeriod).length,
-      profileViews: serviceEvents.filter(e => e.event_type === "profile_view" && inPeriod(e.created_at)).length,
-      contactAttempts: [...contactTimes, ...gateEvents.map(e => e.created_at)].filter(inPeriod).length,
-      contacts: contactTimes.filter(inPeriod).length,
-      requests: projectCreated.filter(inPeriod).length,
-      projectLeads: eventTimes(["project_lead_whatsapp"]).filter(inPeriod).length,
-    };
-    try {
-      const { data: followupData } = await readAllAdminRows((from, to) => admin.from("whatsapp_contact_followups").select("status, created_at").order("id").range(from, to));
-      const followupRows = (followupData ?? []) as { status: string | null; created_at: string }[];
-      const inRange = followupRows.filter(r => inPeriod(r.created_at));
-      empty.insights.followups = {
-        asked: inRange.length,
-        hired: inRange.filter(r => r.status === "hired").length,
-        notHired: inRange.filter(r => r.status === "not_hired").length,
-        pending: inRange.filter(r => r.status === "contacted" || r.status === "hire_intent").length,
-      };
-    } catch { /* la tabla de seguimiento es opcional para el resumen */ }
-    empty.insights.gateSince = gateEvents.length > 0
-      ? gateEvents.map((e) => e.created_at).sort()[0]
-      : null;
-
-    // A search that returns nobody is the clearest reason a visitor leaves: the
-    // event carries `results`, so empty searches and what they asked for are
-    // countable. This is what tells the owner which professionals to recruit.
-    const searchRows = events.filter((e) => e.event_type === "search_performed" && inPeriod(e.created_at));
-    const emptyLabels = new Map<string, number>();
-    let emptyCount = 0;
-    for (const row of searchRows) {
-      const meta = (row.metadata ?? {}) as Record<string, unknown>;
-      const results = Number(meta.results);
-      if (!Number.isFinite(results) || results > 0) continue;
-      emptyCount += 1;
-      const typed = typeof meta.q === "string" ? meta.q.trim() : "";
-      const category = row.category_id ? getCategoryLabel(row.category_id, locale) : "";
-      const place = typeof meta.canton === "string" && meta.canton ? meta.canton : typeof meta.provincia === "string" ? meta.provincia : "";
-      const label = [typed || category || "Búsqueda general", place].filter(Boolean).join(" · ");
-      emptyLabels.set(label, (emptyLabels.get(label) ?? 0) + 1);
-    }
-    empty.insights.searchQuality = {
-      total: searchRows.length,
-      empty: emptyCount,
-      topEmpty: [...emptyLabels.entries()].sort((a, b) => b[1] - a[1]).slice(0, 8).map(([label, count]) => ({ label, count })),
-    };
-    const platform = { web: 0, native: 0 };
-    for (const e of events) {
-      if (!inPeriod(e.created_at)) continue;
-      if (e.metadata && e.metadata.platform === "native") platform.native += 1; else platform.web += 1;
-    }
-    empty.insights.platform = platform;
-
+  // Demand adds searches and projects: without the projects it is unknown, and the page says so.
+  if (projects) {
     const demand = new Map<string, { searches: number; projects: number }>();
     const bump = (id: string | null | undefined, key: "searches" | "projects") => {
       if (!id) return;
@@ -518,10 +403,9 @@ export async function getAdminReports(locale = "es", period: "week" | "all" = "w
       entry[key] += 1;
       demand.set(id, entry);
     };
-    for (const e of (demandEvents ?? []) as Array<{ event_type: string; category_id: string | null }>) if (e.event_type === "search_performed") bump(e.category_id, "searches");
-    for (const p of projectRowsForDemand) if (allTime || new Date(p.created_at).getTime() >= now - 30 * DAY) bump(p.category_id, "projects");
-    empty.analyticsAvailable = true;
-    empty.insights.demand = [...demand.entries()]
+    for (const e of events) if (e.event_type === "search_performed") bump(e.category_id, "searches");
+    for (const p of projects) if (allTime || at(p.created_at as string) >= now - 30 * DAY) bump(p.category_id as string | null, "projects");
+    out.insights.demand = [...demand.entries()]
       .map(([id, d]) => {
         const supply = supplyByCategory.get(id) ?? 0;
         const total = d.searches + d.projects;
@@ -529,71 +413,71 @@ export async function getAdminReports(locale = "es", period: "week" | "all" = "w
       })
       .sort((a, b) => b.demand - a.demand)
       .slice(0, 10);
-    empty.insights.tracking = { since: (oldest?.[0] as { created_at?: string } | undefined)?.created_at ?? null, events14d: events.filter(e => new Date(e.created_at).getTime() >= now - 14 * DAY).length };
-  } catch (e) { console.error("[reports] insights", e); }
+  }
+  ready("activity");
+  return out;
+}
 
-  // First-party interaction analytics. Totals and per-professional values are
-  // all-time; the compact trend remains limited to the last 30 days.
-  try {
-    const { data, error } = await interactionsQ;
-    if (error) throw error;
-    const payload = (data ?? {}) as Record<string, unknown>;
-    const typeLabels: Record<string, string> = {
-      profile_view: "Vistas de perfil",
-      whatsapp_click: "WhatsApp",
-      phone_click: "Llamadas",
-      schedule_slot_selected: "Horarios seleccionados",
-      favorite_add: "Perfiles agregados a favoritos",
-      favorite_remove: "Perfiles eliminados de favoritos",
-      profile_share: "Perfiles compartidos",
-      external_link_click: "Clics a sus redes",
-      email_click: "Correos",
-      internal_message_sent: "Mensajes en la app",
-      quote_created: "Cotizaciones enviadas",
-      project_lead_whatsapp: "Contactos a proyectos por WhatsApp",
-      project_lead_phone: "Clics en llamar de proyectos",
-      project_view: "Visitas a proyectos",
-      identity_verified: "Identidades verificadas",
-      campaign_click: "Llegadas desde un correo o anuncio",
-      project_published: "Proyectos creados",
-      review_created: "Reseñas recibidas",
-      search_performed: "Búsquedas",
-      job_view: "Vistas de empleos",
-      offer_view: "Vistas de ofertas",
-      assistant_question: "Preguntas al asistente",
-    };
-    empty.interactions.total = Number(payload.total) || 0;
-    empty.interactions.uniqueVisitors = Number(payload.uniqueVisitors) || 0;
-    empty.interactions.byType = (Array.isArray(payload.byType) ? payload.byType : []).map((row) => {
-      const item = row as Record<string, unknown>;
-      const type = String(item.type ?? "");
-      return { label: typeLabels[type] ?? type, value: Number(item.total) || 0 };
-    });
-    const seriesMap = new Map((Array.isArray(payload.series) ? payload.series : []).map((row) => {
-      const item = row as Record<string, unknown>;
-      return [String(item.date ?? ""), Number(item.total) || 0] as const;
-    }));
-    empty.interactions.series30 = days30.map((date) => ({ date, total: seriesMap.get(date) ?? 0 }));
-    empty.interactions.professionals = (Array.isArray(payload.professionals) ? payload.professionals : []).map((row) => {
-      const item = row as Record<string, unknown>;
-      return {
-        professionalId: String(item.professional_id ?? ""),
-        slug: String(item.slug ?? ""),
-        professionalName: String(item.professional_name ?? "Profesional"),
-        total: Number(item.total) || 0,
-        profileViews: Number(item.profile_views) || 0,
-        whatsappClicks: Number(item.whatsapp_clicks) || 0,
-        phoneClicks: Number(item.phone_clicks) || 0,
-        availabilityActions: Number(item.availability_actions) || 0,
-        favorites: Number(item.favorites) || 0,
-        serviceRequestsCreated: Number(item.service_requests_created) || 0,
-        proposalsSent: Number(item.proposals_sent) || 0,
-        proposalsAccepted: Number(item.proposals_accepted) || 0,
-        reviewsReceived: Number(item.reviews_received) || 0,
-        uniqueVisitors: Number(item.unique_visitors) || 0,
-      };
-    });
-  } catch (e) { console.error("[reports] interactions", e); }
-
-  return empty;
+type AcquisitionProfile = {
+  id: string; role: string | null; created_at: string; acquisition_source: string | null; acquisition_medium: string | null; acquisition_campaign: string | null;
+  acquisition_captured_at: string | null; acquisition_landing_path: string | null; acquisition_referrer_host: string | null;
+};
+/** Where registrations come from (migration 177). */
+function summarizeAcquisition(profiles: AcquisitionProfile[], professionalProfileIds: Set<string>, now: number): AdminAcquisition {
+  const acquisition = emptyCore().acquisition;
+  const cut30 = now - 30 * DAY;
+  const rows = new Map<string, AcquisitionRow>();
+  const campaigns = new Map<string, AcquisitionCampaign>();
+  const landings = new Map<string, number>();
+  const referrers = new Map<string, number>();
+  let since: string | null = null;
+  for (const profile of profiles) {
+    if (!profile.role || profile.role === "admin") continue;
+    const isPro = professionalProfileIds.has(profile.id);
+    const isClient = profile.role === "client" && !isPro;
+    if (!isPro && !isClient) continue;
+    const recent = new Date(profile.created_at as string).getTime() >= cut30;
+    const landing = (profile.acquisition_landing_path as string | null) ?? null;
+    if (landing) {
+      const pagina = nombreDePagina(paginaDeEntradaActual(landing));
+      landings.set(pagina, (landings.get(pagina) ?? 0) + 1);
+    }
+    const referrer = (profile.acquisition_referrer_host as string | null) ?? null;
+    if (referrer) {
+      const sitio = sitioDeOrigen(referrer);
+      referrers.set(sitio, (referrers.get(sitio) ?? 0) + 1);
+    }
+    const source = (profile.acquisition_source as string | null) ?? null;
+    if (!source) {
+      acquisition.untracked += 1;
+      if (recent) acquisition.untracked30 += 1;
+      continue;
+    }
+    acquisition.tracked += 1;
+    if (recent) acquisition.tracked30 += 1;
+    const captured = (profile.acquisition_captured_at as string | null) ?? (profile.created_at as string);
+    if (!since || captured < since) since = captured;
+    const { key, label } = acquisitionLabel(source, (profile.acquisition_medium as string | null) ?? null);
+    const row = rows.get(key) ?? { key, label, pros: 0, clients: 0, pros30: 0, clients30: 0 };
+    if (isPro) { row.pros += 1; if (recent) row.pros30 += 1; } else { row.clients += 1; if (recent) row.clients30 += 1; }
+    rows.set(key, row);
+    const campaign = (profile.acquisition_campaign as string | null) ?? null;
+    if (campaign) {
+      const fuente = fuenteCanonica(source);
+      const ck = `${fuente}|${campaign}`;
+      const c = campaigns.get(ck) ?? { label: campaign, source: SOURCE_NAMES[fuente] ?? fuente, pros: 0, clients: 0 };
+      if (isPro) c.pros += 1; else c.clients += 1;
+      campaigns.set(ck, c);
+    }
+  }
+  acquisition.since = since;
+  acquisition.rows = [...rows.values()].sort((a, b) => (b.pros + b.clients) - (a.pros + a.clients));
+  acquisition.campaigns = [...campaigns.values()].sort((a, b) => (b.pros + b.clients) - (a.pros + a.clients));
+  const aLista = (m: Map<string, number>) => [...m.entries()]
+    .map(([label, value]) => ({ label, value }))
+    .sort((x, y) => y.value - x.value)
+    .slice(0, 12);
+  acquisition.landings = aLista(landings);
+  acquisition.referrers = aLista(referrers);
+  return acquisition;
 }

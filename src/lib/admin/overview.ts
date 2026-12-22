@@ -74,7 +74,7 @@ type ContactoRow = ContactEvent;
 export async function getAdminOverview(locale = "es"): Promise<AdminOverview> {
   try {
     const tRole = await getTranslations({ locale, namespace: "registerChoice" });
-    const admin = createAdminClient();
+    const admin = createAdminClient({ reports: true });
     const now = Date.now();
     const last7 = now - 7 * DAY, prev7 = now - 14 * DAY;
     const last30 = now - 30 * DAY, prev30 = now - 60 * DAY;

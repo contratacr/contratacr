@@ -24,7 +24,8 @@ export async function GET() {
   const admin = await getApiAdmin();
   if (!admin) return NextResponse.json({ error: "No autorizado" }, { status: 403 });
 
-  const db = createAdminClient();
+  // Whole-table reads on every admin page, next to the page's own: never through the breaker of sessions (report-fetch.ts).
+  const db = createAdminClient({ reports: true });
 
   const [verificacionPros, pendingClientProfiles, proProfiles, reportes, categorias, supportOpen, supportAwaiting, accountDeletions] = await Promise.all([
     db.from("professionals").select("id", { count: "exact", head: true }).in("verification_status", ["pending", "under_appeal"]),

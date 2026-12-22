@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1582,
-    "controls": 7101,
+    "files": 1583,
+    "controls": 7102,
     "pages": 162,
     "handlers": 479,
-    "components": 863,
+    "components": 864,
     "hooks": 31,
     "specs": 709
   },
@@ -952,7 +952,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 810,
+          "line": 801,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{mix.href}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 830,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -960,7 +968,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 841,
+          "line": 865,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -968,7 +976,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 909,
+          "line": 933,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -976,7 +984,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 923,
+          "line": 947,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -984,7 +992,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 939,
+          "line": 963,
           "tag": "Link",
           "label": "{t(\"pagination.prev\")}",
           "handler": "",
@@ -992,7 +1000,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 951,
+          "line": 975,
           "tag": "Link",
           "label": "{t(\"pagination.status\", { page, total: totalPages })}",
           "handler": "",
@@ -1000,7 +1008,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 957,
+          "line": 981,
           "tag": "Link",
           "label": "{t(\"pagination.next\")}",
           "handler": "",
@@ -1008,7 +1016,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 967,
+          "line": 991,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -1016,7 +1024,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 1048,
+          "line": 1070,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6681,15 +6689,15 @@
       "methods": [],
       "controls": [
         {
-          "line": 86,
+          "line": 100,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
-          "destination": "{directorySectionHref(section, \"\", { provinceId: province.id })}",
+          "destination": "{directorySectionHref(section, \"\", { provinceId: province.id, cantonId: canton?.id })}",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 176,
+          "line": 191,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -18696,7 +18704,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 26,
+          "line": 29,
           "tag": "select",
           "label": "\"Plataforma de actividad\"",
           "handler": "{e=>{reset();setRuntime(e.target.value);}}",
@@ -18704,7 +18712,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 27,
+          "line": 30,
           "tag": "select",
           "label": "\"Periodo de actividad\"",
           "handler": "{e=>{reset();setDays(e.target.value);}}",
@@ -18712,7 +18720,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 28,
+          "line": 31,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{reset();setActor(\"\");}}",
@@ -18720,7 +18728,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 38,
+          "line": 42,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>{const next=row.viewer_user_id || row.visitor_hash;if(next===actor)return;reset();setActor(next);}}",
@@ -18728,7 +18736,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 44,
+          "line": 48,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setCursor(rows[rows.length-1])}",
@@ -18760,7 +18768,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 241,
+          "line": 249,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -18768,7 +18776,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 244,
+          "line": 252,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{()=>setActive(id)}",
@@ -18776,7 +18784,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 326,
+          "line": 344,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -18784,7 +18792,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 361,
+          "line": 379,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -18792,7 +18800,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 382,
+          "line": 402,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -18809,8 +18817,10 @@
         "tests/e2e/admin-editar-datos.spec.ts",
         "tests/e2e/admin-campaigns-policy.spec.ts"
       ],
-      "directReferences": [],
-      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "directReferences": [
+        "tests/e2e/admin-list-limits-runtime.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P0"
@@ -20536,6 +20546,7 @@
         "tests/e2e/admin-campaigns-policy.spec.ts"
       ],
       "directReferences": [
+        "tests/e2e/admin-list-limits-runtime.spec.ts",
         "tests/e2e/measurement-report.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
@@ -22132,6 +22143,40 @@
       ],
       "directReferences": [],
       "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P0"
+    },
+    {
+      "file": "src/components/admin/load-failed.tsx",
+      "kind": "Componente",
+      "group": "Administración",
+      "route": null,
+      "exports": [
+        "LoadFailed"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 14,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{onRetry ?? (() => startTransition(() => router.refresh()))}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/admin-smoke.spec.ts",
+        "tests/e2e/admin-bottom-nav.spec.ts",
+        "tests/e2e/admin-editar-datos.spec.ts",
+        "tests/e2e/admin-campaigns-policy.spec.ts"
+      ],
+      "directReferences": [
+        "tests/e2e/admin-list-limits-runtime.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P0"
@@ -37173,7 +37218,7 @@
           "line": 162,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => router.push(withBar(rutaDeBusqueda({ provincia: activeId, canton: c.id })))}",
+          "handler": "{() => router.push(withBar(`/zona/${province.slug}?canton=${c.slug ?? c.id}`))}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
@@ -37288,19 +37333,11 @@
       "methods": [],
       "controls": [
         {
-          "line": 92,
+          "line": 109,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
           "destination": "{i.href}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 111,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "\"/buscar?sortBy=rating\"",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         }
       ],
@@ -39293,7 +39330,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 609,
+          "line": 610,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -39301,7 +39338,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 776,
+          "line": 777,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{searchThisArea}",
@@ -88558,7 +88595,8 @@
       "exports": [
         "matchedBusinessSections",
         "loadCategoryBusinessMix",
-        "loadZoneBusinessMix"
+        "loadZoneBusinessMix",
+        "loadNameBusinessMix"
       ],
       "methods": [],
       "controls": [],
@@ -93494,104 +93532,120 @@
       "file": "tests/e2e/admin-list-limits-runtime.spec.ts",
       "cases": [
         {
-          "line": 93,
+          "line": 94,
           "title": "`${route} list includes every match beyond the default cap and agrees with its counter`"
         },
         {
-          "line": 99,
+          "line": 100,
           "title": "\"report pages and total reach beyond 1000 without truncating the queue\""
         },
         {
-          "line": 106,
+          "line": 107,
           "title": "\"all support messages remain available beyond the database cap\""
         },
         {
-          "line": 113,
+          "line": 114,
           "title": "\"review search can find older reviews after 500 and 1000 records\""
         },
         {
-          "line": 117,
+          "line": 118,
           "title": "`${kind} filters and pages use all records`"
         },
         {
-          "line": 121,
+          "line": 122,
           "title": "\"coverage includes every matching professional beyond its old 300-row cutoff\""
         },
         {
-          "line": 124,
+          "line": 125,
           "title": "\"administrative publication lists distinguish active moderation holds from ordinary pauses\""
         },
         {
-          "line": 137,
+          "line": 138,
           "title": "\"overview contacts and analytics search quality include events after 1000\""
         },
         {
-          "line": 142,
+          "line": 143,
           "title": "\"users and projects no longer stop silently at 10000 rows\""
         },
         {
-          "line": 146,
+          "line": 147,
           "title": "\"a failed later page produces an error instead of a misleading partial list\""
         },
         {
-          "line": 149,
+          "line": 150,
           "title": "\"complete queue reads remain restricted to administrators\""
         },
         {
-          "line": 154,
+          "line": 155,
           "title": "`overview pending count deduplicates reviews and translates client labels (${locale})`"
         },
         {
-          "line": 166,
+          "line": 167,
           "title": "\"project contact counts include every matching event beyond the first page\""
         },
         {
-          "line": 171,
+          "line": 172,
           "title": "\"admin edit history is complete beyond the former 50-row cutoff\""
         },
         {
-          "line": 177,
+          "line": 178,
           "title": "\"overview and reports separate employment from services beyond the default page cap\""
         },
         {
-          "line": 190,
+          "line": 191,
           "title": "\"admin and self interactions are excluded while uncertain history remains visible separately\""
         },
         {
-          "line": 204,
+          "line": 205,
           "title": "\"contact segmentation stays admin-only and missing hire history is not shown as zero\""
         },
         {
-          "line": 213,
+          "line": 214,
           "title": "'admin history includes old events without relabeling 7/30-day contacts'"
         },
         {
-          "line": 238,
+          "line": 239,
           "title": "'@contract admin all-time RPCs preserve permissions and retained history'"
         },
         {
-          "line": 243,
+          "line": 244,
           "title": "'activity history accepts all-time only behind the existing admin gate'"
         },
         {
-          "line": 255,
+          "line": 256,
           "title": "'own profile exclusion preserves legitimate project replies and quotes in all-time reports'"
         },
         {
-          "line": 269,
+          "line": 270,
           "title": "\"job and offer rows show WhatsApp clicks, distinct people and views instead of applications\""
         },
         {
-          "line": 287,
+          "line": 288,
           "title": "\"project rows count WhatsApp and phone contacts and views under both metadata keys\""
         },
         {
-          "line": 301,
+          "line": 302,
           "title": "\"an administrator corrects a job title and the change is audited with the previous text\""
         },
         {
-          "line": 312,
+          "line": 313,
           "title": "\"publication edits are validated, restricted to moderators and refused for held content\""
+        },
+        {
+          "line": 341,
+          "title": "`analytics: when ${table} cannot be read only its blocks are unavailable`"
+        },
+        {
+          "line": 347,
+          "title": "\"analytics: complete blocks are kept five minutes, a failed one is read again\""
+        },
+        {
+          "line": 362,
+          "title": "\"analytics page: a failed block says so with a retry; the others keep their numbers and no zero is invented\""
+        },
+        {
+          "line": 390,
+          "title": "\"analytics activity: a failed read offers its own retry, and unknown Meta deliveries are not hidden\""
         }
       ]
     },
@@ -104822,15 +104876,43 @@
       "cases": [
         {
           "line": 8,
-          "title": "\"la búsqueda mezcla empresas y profesionales en una sola lista\""
+          "title": "\"una búsqueda que nombra una sección de negocios lista solo negocios\""
+        },
+        {
+          "line": 25,
+          "title": "\"una categoría de servicio o una zona lista solo profesionales\""
         },
         {
           "line": 34,
-          "title": "\"una categoría de servicio mezcla profesionales y empresas en una lista numerada\""
+          "title": "\"la zona de un cantón: profesionales y negocios en dos bloques, profesionales primero\""
         },
         {
-          "line": 49,
-          "title": "\"una categoría sin empresas vinculadas no cambia la lista de profesionales\""
+          "line": 47,
+          "title": "\"el nombre de un negocio como texto libre: bloque «Negocios» aparte\""
+        },
+        {
+          "line": 48,
+          "title": "!(await directoryEnabled(page.request))"
+        },
+        {
+          "line": 62,
+          "title": "\"una categoría de servicio con negocios: bloque «Negocios» después de los profesionales\""
+        },
+        {
+          "line": 63,
+          "title": "!(await directoryEnabled(page.request))"
+        },
+        {
+          "line": 90,
+          "title": "\"el nombre de un negocio no se queda corto: los primeros y «Ver …» al resto\""
+        },
+        {
+          "line": 91,
+          "title": "!(await directoryEnabled(page.request))"
+        },
+        {
+          "line": 93,
+          "title": "!api.ok()"
         }
       ]
     },
@@ -105584,44 +105666,60 @@
       "file": "tests/e2e/supabase-breaker-rules.spec.ts",
       "cases": [
         {
-          "line": 33,
+          "line": 34,
           "title": "\"three real failures in 30 s open it; while open nothing leaves the isolate\""
         },
         {
-          "line": 41,
+          "line": 42,
           "title": "\"500s, other 5xx and 4xx never open it: the database answered\""
         },
         {
-          "line": 48,
+          "line": 49,
           "title": "\"only consecutive failures open it: any answer in between clears the count (2026-12-21, cold prod database)\""
         },
         {
-          "line": 55,
+          "line": 56,
           "title": "\"failures more than 30 s apart do not add up\""
         },
         {
-          "line": 63,
+          "line": 64,
           "title": "\"half-open: exactly one probe goes through while the others fail fast; any answer under 500 closes it\""
         },
         {
-          "line": 81,
+          "line": 82,
           "title": "\"a probe answered with a 500 closes it too; a probe ending in a network error lets the next call probe\""
         },
         {
-          "line": 92,
+          "line": 93,
           "title": "\"a fresh isolate starts closed and is never stuck: after any open period one call always reaches the database\""
         },
         {
-          "line": 103,
+          "line": 104,
           "title": "\"a probe that never settles (not even on its abort) does not lock the isolate: after its deadline the next call probes\""
         },
         {
-          "line": 115,
+          "line": 116,
           "title": "\"storage and Edge Functions are never bounded or blocked\""
         },
         {
-          "line": 121,
+          "line": 122,
           "title": "\"directory readers get a bound longer than a cold dir_search (5-8 s on test)\""
+        },
+        {
+          "line": 131,
+          "title": "\"the cause: a burst of slow reads through the shared client blocks the session check\""
+        },
+        {
+          "line": 138,
+          "title": "\"slow admin reports never open the shared breaker: sessions and public pages go on\""
+        },
+        {
+          "line": 153,
+          "title": "\"admin reports neither count for nor clear the shared breaker, nor take its probe\""
+        },
+        {
+          "line": 167,
+          "title": "\"admin reports go a few at a time, and waiting for a turn does not use up the time limit\""
         }
       ]
     },

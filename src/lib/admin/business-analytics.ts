@@ -42,10 +42,10 @@ function empty(days: number): BusinessAnalytics {
 
 /** `week` = last 7 days vs the 7 before; `all` = last 30 days vs the 30 before (the counters are read per day, so the
  * view is capped to keep the read small; the label says so). */
-export async function getAdminBusinessAnalytics(period: "week" | "all"): Promise<BusinessAnalytics> {
+export async function getAdminBusinessAnalytics(period: "week" | "all", client?: ReturnType<typeof createAdminClient>): Promise<BusinessAnalytics> {
   const days = period === "week" ? 7 : 30;
   try {
-    const db = createAdminClient();
+    const db = client ?? createAdminClient({ reports: true });
     const now = Date.now();
     const from = crDay(now - (days - 1) * DAY), prevFrom = crDay(now - (2 * days - 1) * DAY);
     const sinceIso = new Date(now - days * DAY).toISOString();
@@ -53,7 +53,7 @@ export async function getAdminBusinessAnalytics(period: "week" | "all"): Promise
 
     const [activity, published, claimed, pendingClaim, hidden, closed, draft, reviews, claims] = await Promise.all([
       readAllAdminRows<ActivityRow>((a, b) => db.from("dir_place_activity_daily").select("place_id, day, metric, count").gte("day", prevFrom)
-        .order("day").order("place_id").order("metric").range(a, b)),
+        .order("day").order("place_id").order("metric").range(a, b), { wave: 1 }),
       places().eq("status", "published"),
       places().eq("claim_status", "claimed"),
       places().in("claim_status", ["claim_pending", "disputed"]),
