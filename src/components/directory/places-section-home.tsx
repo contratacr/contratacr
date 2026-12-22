@@ -28,7 +28,6 @@ import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisin
 import {freshPlaces} from '@/lib/directory/open-now';
 import type {SectionPageData} from '@/lib/directory/section-page-data';
 import {activeSubcategory,subcategoryParams} from '@/lib/directory/place-subcategories';
-import {SubcategoryPicker} from './subcategory-picker';
 import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
 
 /**
@@ -102,11 +101,20 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const rated=sectionRatingSort(section),defSort:SearchSort=rated?'best_rated':'relevance';
  const sorts=([defSort,'distance',...(priceSorts?['price_asc','price_desc'] as const:[])] as SearchSort[]);
  const sort=(values.sort as SearchSort|undefined)??defSort;
+ // /tiendas (owner 2026-12-22): its types are a group of «Filtros», as «Tipo de comida» in Restaurantes, never chips inside the
+ // list. The rows are the ones of the category tree; a finer kind opened from Categorías (Joyerías) shows as chosen too.
+ const storeTypes=section==='tiendas'?treeSubcategories(section).map(x=>({key:x.key,label:en?x.en:x.es,kind:subcategoryParams(x).kind})):[];
+ const storeType=storeTypes.length&&values.kind?activeSubcategory(section,values):null;
+ if(storeTypes.length&&values.kind&&!storeType){const v=placeViewLabel(section,values);if(v)storeTypes.push({key:`tiendas:${values.kind}`,label:en?v.en:v.es,kind:values.kind});}
+ const isStoreType=(x:{key:string;kind?:string})=>!!values.kind&&(storeType?x.key===storeType.key:x.kind===values.kind);
  const menus:ChipMenu[]=[
   {key:'sort',label:sortLabel(sorts.includes(sort)?sort:defSort,en),active:false,options:sorts.map(s=>({value:`sort-${s}`,label:sortLabel(s,en),href:link({sort:s===defSort?undefined:s,...(s==='distance'?{bbox:undefined}:{})}),current:s===sort,...(s==='distance'&&!values.lat?{needsLocation:true}:{})}))},
   {key:'province',label:values.province??t('Provincia','Province'),active:!!values.province,options:[{value:'province-all',label:t('Todo el país','Whole country'),href:link({province:undefined,canton:undefined,bbox:undefined}),current:!values.province},
    ...CR_PROVINCES.map(p=>({value:p,label:p,href:link({province:p,canton:undefined,bbox:undefined}),current:values.province===p}))]},
-  ...(kinds.length?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
+  ...(storeTypes.length?[{key:'kind',label:storeTypes.find(isStoreType)?.label??t('Tipo de tienda','Type of store'),active:!!values.kind,
+   options:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind},
+    ...storeTypes.map(x=>({value:`kind-${x.key.slice('tiendas:'.length)}`,label:x.label,href:link({kind:x.kind}),current:isStoreType(x)}))]}]
+  :kinds.length?[{key:'kind',label:kinds.find(k=>k.value===values.kind)?.[en?'en':'es']??t('Tipo','Type'),active:!!values.kind,
    options:[...(opticasOnly?[]:[{value:'kind-all',label:t('Todos los tipos','All types'),href:link({kind:undefined}),current:!values.kind}]),...kinds.map(k=>({value:`kind-${k.value}`,label:en?k.en:k.es,href:link({kind:k.value}),current:values.kind===k.value}))]}]:[]),
  ];
  const on=(k:string)=>values[k]==='1'||values[k]==='true';
@@ -225,16 +233,9 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const bothBlocks=accounts.length>0&&services.length>0,onlyPeople=bothBlocks&&total===0;
  const count=onlyPeople&&!widenedKm?dirT('categoryIn',{category:subTitle??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i],place:where??'Costa Rica'}):headline;
  const points=placeMapPoints(places,locale,1,true,sub,extras);
- // /tiendas: its categories at the top of the results, all of them and in the order of the category tree (owner 2026-12-22:
- // the same list everywhere). Restaurantes has no row of types above the list (owner 2026-12-10): they live in
- // Filtros › Tipo de comida and in Categorías.
- const subOptions=section==='tiendas'?treeSubcategories(section):[];
- const picker=subOptions.length?<SubcategoryPicker section={section} label={t('Categorías de tiendas','Store categories')} options={[
-  {key:'all',label:t('Todas las tiendas','All stores'),href:link({kind:undefined}),iconKey:section,active:!values.kind},
-  ...subOptions.map(x=>({key:x.key,label:en?x.en:x.es,href:link(subcategoryParams(x)),iconKey:x.key,active:x.key===sub?.key}))]}/>:null;
  const filtersLabel=t('Filtros','Filters');
  // Group headings of the phone filters sheet (the desktop chips show the current value instead).
- const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
+ const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:section==='tiendas'?t('Tipo de tienda','Type of store'):t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
   rating:t('Calificación','Rating'),'price-level':t('Nivel de precio','Price level'),
   brand:section==='bancos'?t('Banco','Bank'):section==='supermercados'?t('Cadena','Chain'):t('Marca','Brand')};
  // Phones (owner 2026-12-10, Yelp/Airbnb): only the «Filtros» button; its sheet holds every useful group in this order:
@@ -245,7 +246,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
   {key:'open-now',label:t('Abierto ahora','Open now'),href:link({openNow:on('openNow')?undefined:'1'}),active:on('openNow')},
   // Two different needs (owner 2026-12-10): open at this moment, or open any time of day or night.
   {key:'open-24h',label:t('Abierto 24/7','Open 24/7'),href:link({open24h:on('open24h')?undefined:'1'}),active:on('open24h')}]:[];
- const PANEL_ORDER=['sort','hours','distance','kind','price-level','rating','brand','cuisine','province','options'];
+ const PANEL_ORDER=['sort',...(section==='tiendas'?['kind']:[]),'hours','distance','kind','price-level','rating','brand','cuisine','province','options'];
  const panelGroups:PanelGroup[]=[
   ...menus.filter(m=>m.key!=='province'||m.active).map(m=>({key:m.key,title:groupTitles[m.key]??(m.key==='province'?t('Provincia','Province'):m.label),menu:m})),
   ...(hours.length?[{key:'hours',title:t('Horario','Opening hours'),toggles:hours}]:[]),
@@ -291,7 +292,6 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
      sidebar={<PlacesFiltersSidebar panel={phone} title={filtersLabel} count={activeFilters} clear={clear} en={en}/>}
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
-      {picker}
       <SectionAccounts accounts={accounts} locale={locale} label={subTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]} services={services} place={{provincia:values.province,canton:values.canton}}/>
       {/* Two titled blocks, never one mixed list (owner 2026-12-21). */}
       {bothBlocks&&<h2 data-section-businesses className="pb-1 pt-3 text-[16px] font-extrabold leading-snug text-[#162543] lg:pt-1">{dirT('businessesLabel')}</h2>}

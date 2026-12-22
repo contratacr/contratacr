@@ -31,7 +31,7 @@ const CATEGORY_IMAGE: Record<string, string> = {
   pisos: U("1586023492125-27b2c045efd7"),               // v (explore-tabs)
   cerrajeria: U("1558002038-1055907df827"),
   techos: U("1632759145351-1d592919f522"),
-  remodelacion: U("1781876633309-cbc3edd4c4e1"),  // foto clara 16-dic-2026: Mugabi Owen (Unsplash)
+  remodelacion: U("1505798577917-a65157d3320a"),  // 22-dic-2026: carpintero dentro de una casa (Unsplash)
   // ── Jardín y exterior ──
   jardineria: U("1728706613021-e447801e1ea6"),  // foto clara 2 (16-dic-2026): Amie Roussel (Unsplash)
   poda_arboles: U("1611843467160-25afb8df1074"),
@@ -128,6 +128,7 @@ const CATEGORY_IMAGE_POSITION: Record<string, string> = {
   legal: "72% 50%",          // la estatua con la balanza
   bienes_raices: "42% 50%",  // la casita y las llaves
   marketing_digital: "20% 50%", // las manos en el teclado (foto clara 16-dic-2026)
+  remodelacion: "38% 50%",   // el carpintero y la sierra (22-dic-2026)
   pintura: "30% 50%",        // el rodillo
   nutricion: "55% 50%",
   unhas: "50% 100%",         // las uñas, más arriba del título

@@ -31,8 +31,8 @@ const U = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=
 /** Business sections and their fixed variants ("section:variant"). photo = Unsplash id (null = icon only). */
 const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }> = {
   restaurantes: { photo: "1621343607959-5d11ff0f1e39", icon: Utensils },
-  cafes: { photo: "1787559806092-f2fbc1cb4ff5", icon: Coffee },
-  "cafes:cafeterias": { photo: "1787559806092-f2fbc1cb4ff5", icon: Coffee },
+  cafes: { photo: "1595475038705-1af15f928681", icon: Coffee },
+  "cafes:cafeterias": { photo: "1595475038705-1af15f928681", icon: Coffee },
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
   "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres» */,
   // Restaurant types (?cuisine= / ?soda=1). Photos of the home tabs (2026-12-22); the rest are icon only.

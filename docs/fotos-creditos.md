@@ -128,3 +128,10 @@ Entra Veterinarias. Para alternar servicio y negocio con ocho diapositivas entra
 |---|---|---|---|---|---|
 | `veterinarias` | sección Veterinarias; diapositiva 4 | Ben Moreland | https://unsplash.com/photos/a-white-dog-standing-next-to-a-person-L9hh1qjeg44 | `1681771768436-f5b67b83e194` | 6960×4640 |
 | `remodelacion` | servicio Remodelación; diapositiva 7 | Mugabi Owen | https://unsplash.com/photos/a-person-in-orange-overalls-working-on-a-brick-wall-emialIN6Tyw | `1781876633309-cbc3edd4c4e1` | 6024×4024 |
+
+## 2026-12-22: Cafeterías y Remodelación (sustituyen a las anteriores)
+
+| Clave | Dónde sale | Autor | Página | Foto |
+|---|---|---|---|---|
+| `cafes` | sección Cafeterías; ficha Cafeterías; diapositiva 8 | Brooke Cagle | https://unsplash.com/photos/UYaBqDP6JoY | `1595475038705-1af15f928681` |
+| `remodelacion` | servicio Remodelación; diapositiva 7 | Annie Gray | https://unsplash.com/photos/WEWTGkPUVT0 | `1505798577917-a65157d3320a` |

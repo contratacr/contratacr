@@ -3203,7 +3203,10 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Atrás desde los resultados: vuelve al encabezado abierto. Recargar `/servicios?grupo=hogar`: el mismo encabezado.
 - [ ] Computadora, menú "Categorías" y `/servicios`: mismos encabezados, nombres y orden que en el teléfono, categorías en columnas que se leen hacia abajo.
 - [ ] Buscar en Categorías "floristería", "playas" o "pizza": sale la categoría; en el buscador general también.
-- [ ] `/tiendas` en el teléfono: "Todas las tiendas", dos categorías y "Más" en dos líneas como máximo; "Más" abre las 8 en el mismo lugar y "Menos" las recoge; la elegida siempre se ve; nada se desliza hacia los lados. En computadora, las 8 en el orden del árbol. `/atracciones?kind=beach` se titula "Playas".
+- [ ] `/tiendas`: no hay botones de tipo dentro de la lista, ni en teléfono ni en computadora. En Filtros › Tipo de tienda están "Todos los tipos" y las categorías del árbol; al elegir una, el botón Filtros muestra 1 y el título dice la categoría. Limpiar vuelve a todas. Desde Categorías › Joyerías, esa opción sale marcada en el grupo.
+- [ ] Portada, "Explore nuestras categorías": ninguna pestaña muestra "Todas las tiendas" ni "Todos los restaurantes"; en Categorías esas filas se llaman Tiendas y Restaurantes y abren la sección completa.
+- [ ] Portada, foto grande que rota: los servicios dicen su nombre (electricidad, construcción, plomería, remodelación), no el oficio; Remodelación y Cafeterías tienen foto nueva y el texto se lee bien encima. La misma foto sale en su ficha de categoría.
+- [ ] Portada: el nombre de cada foto cabe en una sola línea en teléfonos de 360 y 390 px, en español e inglés (nombres cortos en `src/lib/data/home-tile-names.ts`; el nombre completo sigue en Categorías y en los resultados).
 - [ ] "Ver todo" solo sale en encabezados con servicios. En inglés, lo mismo en `/en/servicios`.
 - [ ] Con directorio apagado: portada y `/servicios` iguales a producción (grupos del catálogo, orden alfabético).
 - Pruebas: `tests/e2e/group-tree-unit.spec.ts`, `pro-dir-hubs.spec.ts`, `menu-abre-arriba.spec.ts`.

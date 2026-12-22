@@ -20,8 +20,8 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | Clave | Nombre | Foto (id de Unsplash) | Ícono (lucide) |
 |---|---|---|---|
 | `restaurantes` | Restaurantes | `1621343607959-5d11ff0f1e39` | Utensils |
-| `cafes` | Cafeterías y bares | `1787559806092-f2fbc1cb4ff5` | Coffee |
-| `cafes:cafeterias` | Cafeterías | `1787559806092-f2fbc1cb4ff5` | Coffee |
+| `cafes` | Cafeterías y bares | `1595475038705-1af15f928681` | Coffee |
+| `cafes:cafeterias` | Cafeterías | `1595475038705-1af15f928681` | Coffee |
 | `cafes:bares` | Bares | `1681412330003-2ce8e52f4aa8` | Beer |
 | `cafes:postres` | Panaderías y postres | — (solo ícono) | Croissant |
 | `supermercados` | Supermercados | `1542838132-92c53300491e` | ShoppingCart |

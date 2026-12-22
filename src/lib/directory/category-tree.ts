@@ -47,7 +47,7 @@ const t = (key: string, es: string, en: string, y: string, children: readonly Tr
 
 export const CATEGORY_TREE: readonly TreeHeading[] = [
   { id: "restaurantes", y: "Restaurants", es: "Restaurantes", en: "Restaurants", children: [
-    p("restaurantes", "Todos los restaurantes", "All restaurants", "Restaurants", { legacy: ["restaurantes_comida"] }),
+    p("restaurantes", "Restaurantes", "Restaurants", "Restaurants", { legacy: ["restaurantes_comida"] }),
     l("restaurantes:sodas", "~Latin American"),
     l("restaurantes:pizza", "Pizza", { legacy: ["pizzeria"] }),
     l("restaurantes:pollo", "Chicken Shop"),
@@ -79,7 +79,7 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     l("cafes:bares", "Bars", { children: [k("cafes", "pub", "Pubs y cervecerías", "Pubs and brewpubs", "Pubs", "beer")] }),
   ] },
   { id: "comercios", y: "Shopping", es: "Compras", en: "Shopping", children: [
-    p("tiendas", "Todas las tiendas", "All stores", "Shopping"),
+    p("tiendas", "Tiendas", "Stores", "Shopping"),
     p("centros-comerciales", "Centros comerciales", "Shopping centers", "Shopping Centers"),
     l("tiendas:moda", "Fashion", { children: [
       k("tiendas", "shoes", "Tiendas de zapatos", "Shoe stores", "Shoe Stores", "zapateria"),

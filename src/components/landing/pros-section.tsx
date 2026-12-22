@@ -5,6 +5,7 @@ import { ServiciosPorSeccion, type SeccionDeServicios } from "@/components/landi
 import { DEMANDA_DE_SERVICIOS } from "@/lib/data/home-categories";
 import { CATEGORY_GROUPS, CATEGORY_GROUP_LABELS_EN, getAllCategories, getCategoryLabel } from "@/lib/data/categories";
 import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
+import { homeTileName } from "@/lib/data/home-tile-names";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -73,6 +74,9 @@ function rowPhoto(r: MenuRow): { id: string; photo: string; place?: string; blur
   return photo ? { id, photo, place: PLACE_SECTIONS.find((p) => p.section === r.section)?.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) } : null;
 }
 
+/** The rows of a whole section (Tiendas, Restaurantes) are a listing of everything, not a category: never a home tile (owner 2026-12-22). */
+const WHOLE_SECTION: readonly string[] = ["p-restaurantes", "p-tiendas"];
+
 /**
  * Directory on: one tab per heading of the category tree (Yelp's names and order) with four photo tiles, as in production
  * (owner 2026-12-22: the photos stay, only names and order follow Yelp). Businesses first, then services by demand and only
@@ -83,14 +87,14 @@ function directoryTabs(locale: string, oferta: (id: string) => number, orden: (i
   return categoryMenu(getAllCategories(), sitemapSections().map((s) => s.section)).flatMap((h) => {
     const vistas = new Set<string>();
     const filas = [
-      ...h.rows.filter((r) => r.type === "place"),
+      ...h.rows.filter((r) => r.type === "place" && !WHOLE_SECTION.includes(r.key)),
       ...h.rows.filter((r) => r.type === "service" && oferta(r.service) >= 1).sort((a, b) => (a.type === "service" && b.type === "service" ? orden(a.service) - orden(b.service) : 0)),
     ];
     const servicios = filas.flatMap((r) => {
       const visual = rowPhoto(r);
       if (!visual || vistas.has(visual.photo) || r.type === "title") return [];
       vistas.add(visual.photo);
-      return [{ id: visual.id, label: r.type === "service" ? getCategoryLabel(r.service, locale) : r.label[l], href: r.type === "service" ? rutaDeBusqueda({ categoria: r.service }) : r.href, place: visual.place, blur: visual.blur }];
+      return [{ id: visual.id, label: homeTileName(visual.id, r.type === "service" ? getCategoryLabel(r.service, locale) : r.label[l], l === "en"), href: r.type === "service" ? rutaDeBusqueda({ categoria: r.service }) : r.href, place: visual.place, blur: visual.blur }];
     }).slice(0, 4);
     return servicios.length === 4 ? [{ id: h.id, label: h.label[l], iconoArbol: h.id, servicios }] : [];
   });

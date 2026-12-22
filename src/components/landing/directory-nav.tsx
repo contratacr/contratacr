@@ -62,8 +62,7 @@ export function CategoriesPlaceRows({ groupId, locale, onNavigate }: { groupId: 
   );
 }
 
-/** The headings of the category tree (menuGroups) as plain rows. The two «Todos los…» rows keep their section's name here:
- * out of their heading, «Todas las tiendas» would not say what it is next to. */
+/** The headings of the category tree (menuGroups) as plain rows. */
 export type ThemeRow = { key: string; label: string; href: string };
 export type Theme = { id: string; label: string; count: number; rows: ThemeRow[] };
 export function useThemes(locale: string): Theme[] {

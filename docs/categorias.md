@@ -12,7 +12,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 6. Una sola fila por intención, como Yelp: el tipo de negocio y el servicio que hace lo mismo son una categoría ("Talleres mecánicos" incluye la mecánica automotriz). Su página muestra a los profesionales y a los negocios en bloques separados, y las direcciones de antes siguen funcionando.
 7. Los servicios conservan el nombre del catálogo. Los id y las direcciones no cambian.
 8. En una página de resultados, profesionales y negocios siguen en bloques separados.
-9. Orden de los encabezados: el de «All Categories» de Yelp (capturas del dueño, 2026-12-22). Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro («Popular» son los tres servicios más buscados en ContrataCR). La portada muestra 11 y "Más" abre el resto.
+9. Orden de los encabezados: el de «All Categories» de Yelp (capturas del dueño, 2026-12-22). Nunca por pago. "Más categorías" abre con cuatro listas cortas, como Yelp: Popular, Bebidas y antojos, Spas y salones, y Servicios para el carro («Popular» son los tres servicios más buscados en ContrataCR). La portada muestra undefined y "Más" abre el resto.
 
 ## Resumen: 21 encabezados, 26 categorías con negocios y profesionales, 235 solo de servicios y 134 solo de negocios
 
@@ -42,7 +42,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 
 ## Restaurantes
 
-- Todos los restaurantes · negocios `/restaurantes` (cuentas de `restaurantes_comida`) · Restaurants
+- Restaurantes · negocios `/restaurantes` (cuentas de `restaurantes_comida`) · Restaurants
 - Sodas y comida típica · negocios `/restaurantes?soda=1` · sin equivalente en Yelp, junto a Latin American
 - Pizza · negocios `/restaurantes?cuisine=pizza` (cuentas de `pizzeria`) · Pizza
 - Pollo · negocios `/restaurantes?cuisine=pollo` · Chicken Shop
@@ -78,7 +78,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 
 ## Compras
 
-- Todas las tiendas · negocios `/tiendas` · Shopping
+- Tiendas · negocios `/tiendas` · Shopping
 - Centros comerciales · negocios `/centros-comerciales` · Shopping Centers
 - Moda · negocios `/tiendas?kind=clothes,shoes,jewelry,bags,second_hand` · Fashion
   - Tiendas de zapatos · negocios `/tiendas?kind=shoes` · Shoe Stores

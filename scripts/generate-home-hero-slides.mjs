@@ -26,10 +26,10 @@ const PHOTOS = {
   plomeria: { id: "1749532125405-70950966b0e5", p: [0.68, 0.25], l: [0.5, 0.12] }, // prod's plumber in a bathroom
   restaurantes: { id: "1621343607959-5d11ff0f1e39", p: [0.5, 0.5], l: [0.5, 0.5], q: 48 },
   supermercados: { id: "1542838132-92c53300491e", p: [0.5, 0.25], l: [0.5, 0.25], q: 46 },
-  cafes: { id: "1787559806092-f2fbc1cb4ff5", p: [1, 0.64], pw: 0.45, l: [0.5, 0.8] }, // portrait photo: a narrower phone cut (pw) brings the baristas toward the middle
+  cafes: { id: "1595475038705-1af15f928681", p: [0.535, 0], pw: 0.7, l: [0.5, 0], shade: 0.5 }, // owner 2026-12-22: barista behind a white tiled bar, no text
   // Owner 2026-12-20: eight slides (docs/fotos-creditos.md, 2026-12-20).
   veterinarias: { id: "1681771768436-f5b67b83e194", p: [0.55, 0.4], l: [0.5, 0.25] }, // white dog on a lead, green tiles
-  remodelacion: { id: "1781876633309-cbc3edd4c4e1", p: [0.7, 0.5], l: [0.5, 0.6] }, // worker on a block wall, blue sky
+  remodelacion: { id: "1505798577917-a65157d3320a", p: [0.35, 0.5], l: [0.5, 0.5], shade: 0.55 }, // owner 2026-12-22: a carpenter working inside a bright house
 };
 const REV = fs.readFileSync(path.join(process.cwd(), "src/components/landing/home-hero-photos.ts"), "utf8").match(/HERO_SLIDES_REV = "([^"]+)"/)[1];
 // Owner 2026-12-17 (zoom, crop, sharpness): p = portrait 9:10 (the phone box is ~390x440); l = the WHOLE photo, uncropped, so
@@ -39,11 +39,15 @@ const SHAPES = { p: { ratio: 9 / 10, widths: [640, 960, 1280] }, l: { ratio: nul
 const out = path.join(process.cwd(), "public/hero/slides");
 fs.mkdirSync(out, { recursive: true });
 
+const shadeSvg = (shape, w, h, a) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs>${shape === "p"
+  ? `<linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="#0d1b33" stop-opacity="0"/><stop offset=".6" stop-color="#0d1b33" stop-opacity="${a}"/></linearGradient>`
+  : `<radialGradient id="g" cx=".32" cy=".72" r=".55"><stop offset=".45" stop-color="#0d1b33" stop-opacity="${a}"/><stop offset="1" stop-color="#0d1b33" stop-opacity="0"/></radialGradient>`}</defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`;
+
 const only = process.argv.slice(2);
 // q: AVIF quality for a textured photo (a brick wall) and for the first slide (preloaded with the HTML), so the set
 // and the first paint stay within the old byte budget; wq: the same for the WebP fallback (default 72, or 64 with a lower q).
 // pw: width of the phone cut as a fraction of the largest one (a portrait photo can only move its subject sideways this way).
-for (const [key, { id, p: focusP, l: focusL, pw = 1, q = 55, wq = q < 55 ? 70 : 75 }] of Object.entries(PHOTOS)) {
+for (const [key, { id, p: focusP, l: focusL, pw = 1, shade = 0, q = 55, wq = q < 55 ? 70 : 75 }] of Object.entries(PHOTOS)) {
   if (only.length && !only.includes(key)) continue;
   const res = await fetch(`https://images.unsplash.com/photo-${id}?w=3000&q=90&fm=jpg`, { signal: AbortSignal.timeout(60_000) });
   if (!res.ok) throw new Error(`${key}: ${res.status}`);
@@ -61,7 +65,9 @@ for (const [key, { id, p: focusP, l: focusL, pw = 1, q = 55, wq = q < 55 ? 70 : 
     const cut = sharp(source).extract({ left, top, width: cw, height: ch });
     for (const w of widths) {
       const h = Math.round(w / r);
-      const resized = cut.clone().resize(w, h, { fit: "fill" });
+      let resized = cut.clone().resize(w, h, { fit: "fill" });
+      // shade: a very bright photo gets a soft navy shadow only behind the text (bottom on phones, bottom left on computers).
+      if (shade) resized = sharp(await resized.composite([{ input: Buffer.from(shadeSvg(shape, w, h, shade)) }]).png().toBuffer());
       await resized.clone().avif({ quality: q, effort: 6 }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.avif`));
       await resized.clone().webp({ quality: wq }).toFile(path.join(out, `${key}-${REV}-${shape}-${w}.webp`));
     }
