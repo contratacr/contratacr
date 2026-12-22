@@ -1,3 +1,4 @@
+import { DatosEstructurados } from "@/components/seo/datos-estructurados";
 import { getProfessionalDisplayName } from "@/lib/display-name";
 import { notFound } from "next/navigation";
 import { LoadFailedScreen } from "@/components/error/load-failed-screen";
@@ -144,7 +145,7 @@ export default async function JobDetailRedirect({ params, searchParams }: Props)
     } : null;
     return (
       <>
-        {jobPosting && <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jobPosting) }} />}
+        <DatosEstructurados datos={jobPosting} />
         <JobsPageContent initialSelectedJobId={id} returnTo={from} detailOnly />
       </>
     );

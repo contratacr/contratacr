@@ -73,6 +73,8 @@ const NO_PROJECTS: Project[] = [];
 
 export async function fetchClientProjects(signal?: AbortSignal): Promise<Project[]> {
   const res = await fetch("/api/projects?role=client", { cache: "no-store", signal });
+  // A failed read is not an empty list: the caller keeps what it had or offers «Reintentar».
+  if (!res.ok) throw new Error(`projects ${res.status}`);
   const { projects } = await res.json();
   return projects ?? [];
 }
@@ -112,7 +114,7 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
   const { data: projects, setData: setProjects } = projectsResource;
   // El conteo sube al cambiador de «Mis publicaciones»: tiene que estar arriba
   // de cualquier retorno temprano, o el orden de los hooks cambia entre pintados.
-  useEffect(() => { onCount?.(projects.length); }, [projects.length, onCount]);
+  useEffect(() => { if (!projectsResource.failed) onCount?.(projects.length); }, [projects.length, projectsResource.failed, onCount]);
   const loading = section === "projects" ? projectsResource.loading : false;
   const [projectFilter, setProjectFilter] = useState(() => (searchParams.get("etapa") === "cerradas" ? "cerradas" : "activas"));
   const pathname = usePathname();
@@ -309,6 +311,17 @@ export function ClientActivity({ section, onCount, alAbrirListas }: { section: C
         )}
         <SavedProfessionalsTab />
       </>
+    );
+  }
+
+  if (section === "projects" && projectsResource.failed) {
+    return (
+      <PanelEmptyState
+        icon={FolderOpen}
+        title={t("pLoadError")}
+        description={t("pLoadErrorSub")}
+        action={<Button size="crear" onClick={() => void refreshProjectRows()}>{t("retry")}</Button>}
+      />
     );
   }
 

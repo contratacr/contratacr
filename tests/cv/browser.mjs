@@ -46,7 +46,7 @@ for(const [name,engine,viewport] of [['chromium-mobile',chromium,{width:390,heig
  await page.evaluate(()=>sessionStorage.setItem('cv-denied','1'));
  await page.getByLabel('Puesto',{exact:true}).fill('Puesto corregido');
  await page.getByTestId('profile-save-certs').click();
- await expect(page.getByRole('alert').filter({hasText:'Error al guardar'})).toBeVisible();
+ await expect(page.getByRole('alert').filter({hasText:'No pudimos guardar los cambios'})).toBeVisible();
  expect(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('cv-saved')).experience[0].title)).toBe('Asistente administrativa');
  await page.evaluate(()=>sessionStorage.removeItem('cv-denied'));
  await page.getByTestId('profile-save-certs').click();

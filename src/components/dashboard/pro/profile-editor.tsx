@@ -35,6 +35,7 @@ import { AseguradorasInput } from "@/components/ui/aseguradoras-input";
 import { anyHealthCategory, anyVideoConsultCategory } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
 import type { Certification } from "@/components/professionals/professional-card";
+import { leerCertificaciones } from "@/lib/professional-certifications";
 import { cn } from "@/lib/utils";
 import { NAME_MAX_LENGTH, PROFILE_BIO_MAX_LENGTH, limitText } from "@/lib/text-limits";
 import { AttentionModalities, focusBaseField, needsBaseField } from "./attention-modalities";
@@ -340,7 +341,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
   const [insurers, setInsurers] = useState<string[]>(Array.isArray(initial.insurance_networks) ? initial.insurance_networks : []);
   // Certifications — text entries: nombre + institución + año (all required).
   const [certifications, setCertifications] = useState<Certification[]>(
-    Array.isArray(initial.certifications) ? initial.certifications : []
+    leerCertificaciones(initial.certifications)
   );
   const [cvProfile, setCvProfile] = useState(() => normalizeCv(initial.cv_profile));
   const savedCvRef = useRef(JSON.stringify(normalizeCv(initial.cv_profile)));
@@ -513,7 +514,7 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
     setWorkplaces(seedZones(initial));
     setLanguages(Array.isArray(initial.languages) && initial.languages.length > 0 ? initial.languages : ["es"]);
     setInsurers(Array.isArray(initial.insurance_networks) ? initial.insurance_networks : []);
-    setCertifications(Array.isArray(initial.certifications) ? initial.certifications : []);
+    setCertifications(leerCertificaciones(initial.certifications));
     setCvProfile(normalizeCv(initial.cv_profile));
     setVideoConsult(!!initial.videoconsulta && canOfferVideoConsult);
     setVideoCoverageCountry(!!initial.videoconsulta && !!initial.coverage_country && canOfferVideoConsult);
@@ -610,6 +611,18 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
       // Price is set per-service in the Servicios tab now (single source of truth).
       // Mi perfil no longer writes `pricing`/`hourly_rate` — existing DB values are
       // left untouched as a display fallback for pros who haven't moved over yet.
+
+      // Prepared before the first write: a malformed row must fail here, not after half of the profile was saved.
+      const cleanCerts = leerCertificaciones(certifications)
+        .filter((c) => c.name.trim())
+        .map((c) => ({
+          id: c.id,
+          name: c.name.trim(),
+          institution: c.institution?.trim() || undefined,
+          year: c.year?.trim() || undefined,
+          // Default an untagged cert to the principal profession so it has a home.
+          profession: c.profession || professions[0] || undefined,
+        }));
 
       // Location = the work zones (provincia/canton) the pro listed. Exact map pins
       // mean fixed workplaces; zones without a pin mean client-location coverage.
@@ -723,16 +736,6 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
       // Persist certifications in their OWN update so an unrelated optional column
       // can never drop them (that was the "not saving" bug). Each keeps its
       // profession tag. Surface errors instead of confirming an incomplete save.
-      const cleanCerts = certifications
-        .filter((c) => c.name?.trim())
-        .map((c) => ({
-          id: c.id,
-          name: c.name.trim(),
-          institution: c.institution?.trim() || undefined,
-          year: c.year?.trim() || undefined,
-          // Default an untagged cert to the principal profession so it has a home.
-          profession: c.profession || professions[0] || undefined,
-        }));
       const { error: certSaveError } = await supabase.from("professionals").update({ certifications: cleanCerts }).eq("id", professionalId);
       if (certSaveError) throw certSaveError;
       const cleanCv = normalizeCv(cvProfile);
@@ -820,7 +823,9 @@ export function ProfileEditor({ professionalId, profileId, initial, onSaved, col
       return true;
     } catch (err: unknown) {
       if (seq === saveSeq.current) {
-        setError(err instanceof Error ? err.message : t("saveError"));
+        // The technical detail goes to the console; the person reads a clear message.
+        console.error("[profile-editor] save failed:", err);
+        setError(t("saveError"));
       }
       return false;
     } finally {

@@ -174,7 +174,7 @@ const proRow={
   {id:'cm-caso-tablero',profession:'electricidad',title:'Cambio de tablero en casa de habitación',description:'Tablero de 12 espacios, rotulado y balance de cargas en una casa en San Pablo de Heredia.',recipient:'Familia en San Pablo',date:'2026',photos:[foto('electricidad-l-1280.webp')],likes:3},
   {id:'cm-caso-local',profession:'electricidad',title:'Iluminación de local comercial',description:'Luminarias LED y circuitos independientes para un local de 80 m² en Barva.',recipient:'Local comercial en Barva',date:'2025',photos:[foto('remodelacion-l-1280.webp')],likes:1},
  ],
- certifications:[{id:'cm-cert-cfia',name:'Técnico en Electricidad',institution:'INA',year:2013,profession:'electricidad'}],
+ certifications:[{id:'cm-cert-cfia',name:'Técnico en Electricidad',institution:'INA',year:'2013',profession:'electricidad'}],
  social_links:{},created_app_environment:'cuentas-manuales',created_source_host:'test.contratacr.com',updated_at:iso(),
 };
 {

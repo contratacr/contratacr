@@ -3,7 +3,7 @@
 import { APP_RESUME_EVENT } from "@/lib/app-events";
 
 import { APP_DATA_INVALIDATED_EVENT, APP_DATA_INVALIDATED_KEY, readLastAppDataInvalidation, type AppDataDomain, type AppDataInvalidation } from "@/lib/app-data-invalidation";
-import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   getDashboardCache,
   loadDashboardCache,
@@ -56,6 +56,10 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
 
   const current = useDashboardCacheSnapshot<T>(key);
   const data = current ?? fallback;
+  // The last read of this key failed. `loading` stays true while there is nothing to show, so a caller that wants to
+  // tell «it failed» from «it is still loading» checks `failed` first.
+  const [failedKey, setFailedKey] = useState<string | null>(null);
+  const failed = Boolean(key) && current === null && failedKey === key;
   const loading = Boolean(key) && current === null;
 
   /**
@@ -72,6 +76,7 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
   const refresh = useCallback(async ({ esperandoNuevo = false } = {}): Promise<T | undefined> => {
     if (!key) return undefined;
     if (esperandoNuevo) olvidarDashboardCache(key);
+    setFailedKey(null);
     // A soft unmount may leave another consumer awaiting this shared promise.
     // Keep it alive until completion; only document departure cancels the read.
     const controller = cancelOnDocumentLeave ? new AbortController() : null;
@@ -88,7 +93,10 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
         return value;
       }, { force: true });
     } catch (error) {
-      if (!controller?.signal.aborted) console.error(`[cached-resource] ${key} failed:`, error);
+      if (!controller?.signal.aborted) {
+        console.error(`[cached-resource] ${key} failed:`, error);
+        setFailedKey(key);
+      }
       return undefined;
     } finally {
       if (controller) {
@@ -151,5 +159,5 @@ export function useCachedResource<T>(key: string | null, loader: (signal?: Abort
     };
   }, [key, refreshOn, refresh]);
 
-  return { data, loading, refresh, setData };
+  return { data, loading, failed, refresh, setData };
 }

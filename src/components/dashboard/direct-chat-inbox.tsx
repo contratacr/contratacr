@@ -305,6 +305,8 @@ export function DirectChatInbox({ alCambiarSubvista }: {
   const cachedConversations = useDashboardCacheSnapshot<Conversation[]>(inboxCacheKey);
   const [conversationState, setConversations] = useState<Conversation[]>([]);
   const [pendingList, setLoading] = useState(true);
+  // The list itself could not be read (not an action inside it): with nothing to show, it is an error, never «no hay conversaciones».
+  const [listaFallida, setListaFallida] = useState(false);
   const conversations = pendingList && cachedConversations !== null ? cachedConversations : conversationState;
   const loading = pendingList && cachedConversations === null;
   useEffect(() => {
@@ -740,6 +742,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       const json = await res.json();
       if (!isCurrent()) return;
       if (!res.ok) throw new Error(json.error || "Error");
+      setListaFallida(false);
       const bandejaPedida = showArchived ? "archived" : "open";
       const rows = ((json.conversations ?? []) as Conversation[]).filter((fila) => {
         const destino = movimientosPendientes.current.get(fila.id);
@@ -796,6 +799,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
       }
     } catch (err) {
       if (!isCurrent()) return;
+      setListaFallida(true);
       setError(err instanceof Error ? err.message : isEn ? "Could not load messages." : "No se pudieron cargar los mensajes.");
     } finally { if (isCurrent()) setLoading(false); }
   }, [inboxCacheKey, isEn, pendingDraft, pendingDraftPayload, showArchived, user?.id]);
@@ -1616,6 +1620,23 @@ export function DirectChatInbox({ alCambiarSubvista }: {
     </div>
   );
 
+  const avisoListaFallida = (
+    <PanelEmptyState
+      plano
+      icon={MessageSquareMore}
+      title={tChat("loadErrorTitle")}
+      description={isEn
+        ? "Check your connection and try again. Your conversations are safe."
+        : "Revise su conexión y vuelva a intentarlo. Sus conversaciones están a salvo."}
+      action={(
+        <button type="button" onClick={() => void loadConversations()} className="inline-flex items-center justify-center gap-1.5 text-sm font-bold text-[#008fc4] hover:underline">
+          {tChat("retry")}
+        </button>
+      )}
+    />
+  );
+  if (listaFallida && !displayedConversations.length && !showArchived && !negociosVisibles.length && !negocioAbierto && !(directorio && query)) return avisoListaFallida;
+
   // Archivados vacío NO reemplaza la pantalla: se queda con su encabezado
   // «← Archivados» y el vacío va dentro de la lista (más abajo).
   if (!displayedConversations.length && !showArchived && !negociosVisibles.length && !negocioAbierto && !(directorio && query)) return (
@@ -1868,7 +1889,7 @@ export function DirectChatInbox({ alCambiarSubvista }: {
             </button>
           )}
           {!vistaBloqueados && mezcla.map((fila) => fila.tipo === "negocio" ? filaDeNegocio(fila.hilo) : filaDeChat(fila.item))}
-          {!vistaBloqueados && showArchived && !displayedConversations.length ? (
+          {!vistaBloqueados && listaFallida && showArchived && !displayedConversations.length ? avisoListaFallida : !vistaBloqueados && showArchived && !displayedConversations.length ? (
             <PanelEmptyState plano icon={Archive} title={tChat("archivedEmptyTitle")} description={tChat("archivedEmptyHint")} />
           ) : !mezcla.length && <p className="p-6 text-center text-sm text-[#6b7a90]">{tChat("noMatches")}</p>}
         </div>
