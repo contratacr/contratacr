@@ -1,5 +1,5 @@
 /**
- * Short names of the home photo tiles, [es, en]: one line on every phone (owner 2026-12-22), about 16 characters. Only the tile
+ * Short names of the home photo tiles, [es, en]: one line on every phone (owner 2026-12-22), at most 18 characters: the tile text shrinks a little on narrow phones. Only the tile
  * uses them; the category keeps its full name everywhere else. A name without an entry already fits. If one is missing it
  * wraps, it is never cut. tests/e2e/home-tile-names-unit.spec.ts lists any long name left without a short one.
  */
@@ -19,7 +19,7 @@ export const HOME_TILE_NAMES: Readonly<Record<string, readonly [string, string]>
   belleza: ["Belleza", "Beauty salons"],
   unhas: ["Uñas", "Nails"],
   electromecanica: ["Electromecánica", "Electromechanics"],
-  aire_acondicionado: ["Climatización", "Air conditioning"],
+  aire_acondicionado: ["Aire acondicionado", "Air conditioning"],
   limpieza: ["Limpieza", "Cleaning"],
   limpieza_piscinas: ["Piscinas", "Pools"],
   fletes: ["Fletes", "Freight"],
@@ -63,5 +63,5 @@ export const HOME_TILE_NAMES: Readonly<Record<string, readonly [string, string]>
   bancos: ["Bancos", "Banks"],
   tramites: ["Trámites", "Public offices"],
 };
-export const HOME_TILE_MAX = 16;
+export const HOME_TILE_MAX = 18;
 export const homeTileName = (id: string, label: string, en: boolean) => HOME_TILE_NAMES[id]?.[en ? 1 : 0] ?? label;

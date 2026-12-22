@@ -43,7 +43,7 @@ export function HomeCategoriesTabs({ title, allLabel, allShort, tabs }: {
               {/* eslint-disable-next-line @next/next/no-img-element -- remote CDN photo, sized by the URL */}
               <img src={i.photo} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
               <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.25) 25%, rgba(0,0,0,0) 45%)" }} />
-              <span className="absolute inset-x-0 bottom-0 p-3.5 text-[15px] font-bold leading-tight text-white drop-shadow sm:p-4 sm:text-base lg:p-6 lg:text-2xl">{i.label}</span>
+              <span className="absolute inset-x-0 bottom-0 px-2.5 py-3.5 text-[clamp(12px,3.85vw,15px)] font-bold leading-tight text-white drop-shadow sm:p-4 sm:text-base lg:p-6 lg:text-2xl">{i.label}</span>
             </Link>
           </li>
         ))}

@@ -145,7 +145,7 @@ export function ServiciosPorSeccion({ secciones, verTodos, masSecciones = "" }: 
                   ? <HeroTile verticalId={servicio.place} className="pointer-events-none absolute inset-0 h-full w-full" iconClass="h-12 w-12 lg:h-16 lg:w-16" />
                   : <ServiceImage categoryId={servicio.id} badge={false} loading="eager" diferida={indice !== activa && !preparadas.has(indice)} className="pointer-events-none absolute inset-0 h-full w-full" />}
                 <span aria-hidden className="absolute inset-0" style={{ background: "linear-gradient(to top, rgba(0,0,0,0.7) 0%, rgba(0,0,0,0.25) 22%, rgba(0,0,0,0) 42%)" }} />
-                <span className={cn("absolute inset-x-0 bottom-0 font-bold leading-tight text-white drop-shadow", "p-3.5 text-[15px] sm:p-4 sm:text-base lg:p-6 lg:text-2xl")}>
+                <span className={cn("absolute inset-x-0 bottom-0 font-bold leading-tight text-white drop-shadow", "px-2.5 py-3.5 text-[clamp(12px,3.85vw,15px)] sm:p-4 sm:text-base lg:p-6 lg:text-2xl")}>
                   {servicio.label}
                 </span>
               </Link>

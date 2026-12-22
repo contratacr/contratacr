@@ -3258,3 +3258,4 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Al cambiar un filtro, el orden, el tipo o «Buscar en esta zona», las fichas pasan a espacios de carga y el título, los filtros y el mapa se quedan. Si responde rápido no sale ningún parpadeo.
 - [ ] Toda lista empieza con 20 fichas y agrega 20 al bajar, sin repetir ni saltar números. Con la señal cortada a media lista, vuelve a intentar sola y luego muestra «Volver a intentar».
 - [ ] Buscar un grupo completo («Todos los servicios de…») conserva el grupo después de la ficha 20.
+- [ ] En la portada, la foto de aire acondicionado dice «Aire acondicionado» (antes «Climatización»), en una línea también en teléfonos de 320 y 360 de ancho; al tocarla abre Aire acondicionado.
