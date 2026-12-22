@@ -37,7 +37,7 @@ test('brands: OSM brand import + name match, brand page, split/merge, claim with
    await expect(page.locator('[data-brand-branches]')).toHaveAttribute('data-brand-branches','4');
    await expect(page.locator('[data-brand-branch]')).toHaveCount(4);
    await expect(page.locator('[data-brand-map]')).toHaveAttribute('data-brand-map','4');
-   const provinces=await page.locator('[data-brand-branch] [data-brand-branch-area]').allTextContents();
+   const provinces=await page.locator('[data-brand-branch] [data-row-area]').allTextContents();
    expect(provinces.map(x=>x.split(', ').pop())).toEqual(['Cartago','Guanacaste','Heredia','San José']);// by province, never by payment
    await expectNoHorizontalOverflow(page);
    await featureShots(page,`brand-page-${language}`,info);

@@ -60,7 +60,7 @@ export function PlaceResultRow({item,extra,rank,locale}:{item:PlaceSearchItem;ex
   {rated&&<div data-row-rating><RatingLine average={Number(item.rating.average)} count={item.rating.count} en={en} compact/></div>}
   <div data-row-meta className="space-y-1">
    {statusText&&<PlaceStatusLine status={statusText} className="text-[12.5px]"/>}
-   {(area||distance)&&<p className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-[#68778d]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
+   {(area||distance)&&<p data-row-area className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-[#68778d]"><MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>
     <span className="min-w-0 break-words">{area}{area&&distance?' · ':''}{distance}</span></p>}
    {!statusText&&!area&&!distance&&<p className="text-[12.5px] font-medium text-[#68778d]">{en?item.vertical.nameEn:item.vertical.nameEs}</p>}
   </div>

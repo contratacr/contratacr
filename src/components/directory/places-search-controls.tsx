@@ -1,4 +1,5 @@
 'use client';
+import {FILTER_CHIP,FILTER_CHIP_IDLE,FILTER_CHIP_ON} from '@/components/search/filter-chip-classes';
 import {useSearchParams} from 'next/navigation';
 import {usePendingQuery} from '@/lib/ui/pending-query';
 import {useEffect,useRef,useState,type ReactNode} from 'react';
@@ -28,9 +29,7 @@ export type ChipToggle={key:string;label:string;href:string;active:boolean;
  /** «Cerca de mí» without a position: ask for it, then open the href with lat/lng (2 decimals). */needsLocation?:boolean;
  /** Short notice when the position cannot be read. */locationFailed?:string};
 
-const pill='ccr-search-filter-chip inline-flex h-9 w-max shrink-0 items-center justify-center gap-1 whitespace-nowrap rounded-full border bg-white px-3 text-[12px] font-bold shadow-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]';
-const idle=`${pill} border-[#d7e1ea] text-[#162543] hover:border-[#009FD9]`;
-const on=`${pill} border-[#009FD9] bg-[#EBF5FB] text-[#007fae]`;
+const pill=FILTER_CHIP,idle=FILTER_CHIP_IDLE,on=FILTER_CHIP_ON;
 
 type Go=(href:string)=>void;
 /** Asks for the position, then opens `href` with lat/lng (2 decimals, like the professionals search); `fail` otherwise. */

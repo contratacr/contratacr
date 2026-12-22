@@ -39,13 +39,14 @@ async function expectChildBar(page:Page,title:string,inPageBack:string){
 type Child={name:string;parent:string;child:string;title:string;inPageBack:string};
 async function children():Promise<Child[]>{
  const db=dirDb();
- const brand=(await db.from('dir_brands').select('slug').limit(1).maybeSingle()).data?.slug as string|undefined;
+ const brandRow=(await db.from('dir_brands').select('slug,name').limit(1).maybeSingle()).data as {slug:string;name:string}|null,brand=brandRow?.slug;
  const item=(await db.from('price_items').select('slug').limit(1).maybeSingle()).data?.slug as string|undefined;
  const list:Child[]=[
   {name:'precios-categoria',parent:'/precios',child:'/precios?categoria=granos',title:'Granos',inPageBack:'[data-price-back]'},
  ];
  if(item)list.push({name:'precios-producto',parent:'/precios',child:`/precios?producto=${item}`,title:'Producto',inPageBack:'[data-price-back]'});
- if(brand)list.push({name:'marca',parent:'/como-ordenamos',child:`/marca/${brand}`,title:'Marca',inPageBack:'[data-brand-breadcrumb]'});
+ if(brand)list.push({name:'marca',parent:'/como-ordenamos',child:`/marca/${brand}`,title:brandRow!.name,// the brand's name, not «Marca» (owner 2026-12-21)
+  inPageBack:'[data-brand-breadcrumb]'});
  return list;
 }
 

@@ -13,11 +13,13 @@ import {PlacesMap} from '@/components/maps/places-map';
 import {DIR_ENABLED} from '@/lib/directory/feature-flags';
 import {BIZ,HeroTile,RatingLine,ring} from '@/components/directory/biz-ui';
 import {placeCardExtras} from '@/lib/directory/card-extras';
-import {BranchCard} from '@/components/directory/place-branches';
+import {branchAsSearchItem} from '@/components/directory/place-branches';
+import {PlaceResultRow} from '@/components/directory/place-result-row';
+import {Carril} from '@/components/ui/carril';
+import {FILTER_CHIP_IDLE,FILTER_CHIP_ON} from '@/components/search/filter-chip-classes';
 import {ShareButton} from '@/components/directory/share-button';
 import {BadgeCheck,ChevronRight,ExternalLink} from 'lucide-react';
 import {cn} from '@/lib/utils';
-import {PlaceTabs} from '@/components/directory/place-tabs';
 import {ProfileIdentityName} from '@/components/professionals/profile-identity-name';
 import {VerifiedSeal} from '@/components/ui/verified-seal';
 
@@ -58,10 +60,10 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
  const sections=[...new Set(b.branches.map(x=>x.vertical))].map(v=>placeSectionById(v)).filter(Boolean).map(s=>en?s!.nameEn:s!.nameEs);
  const desc=en?b.descriptionEn:b.descriptionEs,base=`${prefix}/marca/${b.slug}`;
  const firstVertical=b.branches[0]?.vertical??'grocery';
- const pill=(active:boolean)=>`inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-sm font-semibold transition-colors ${ring} ${active?'border-[#162543] bg-[#162543] text-white':'border-[#cfd9e3] bg-white text-[#162543] hover:border-[#162543]'}`;
- // Phones (owner 2026-11-27): a detail screen, so the bar is «← Marca» (server-painted, no jump) instead of the logo, and
- // the breadcrumb (its way back) stays only from lg. No in-app screen behind → the arrow goes home.
- const barTitle=t('Marca','Brand');
+ // Phones (owner 2026-11-27): a detail screen, so the bar is «← <brand>» (server-painted, no jump; owner 2026-12-21: the
+ // brand's name, not «Marca») instead of the logo, and the breadcrumb (its way back) stays only from lg. No in-app screen
+ // behind → the arrow goes home.
+ const barTitle=b.name;
  return <DirectoryShell section={{title:barTitle,centrado:true}}><SectionHeaderTitle title={barTitle} fallbackHref="/" tambienEnLaWeb centrado/><main id="contenido" data-brand-page={b.slug} className="mx-auto max-w-7xl px-4 pb-14 pt-4 text-[#162543] sm:px-6 lg:px-8 lg:pt-8">
   <nav aria-label={t('Ruta de navegación','Breadcrumb')} data-brand-breadcrumb className="mb-5 text-sm text-[#526277] max-lg:hidden"><ol className="flex flex-wrap items-center gap-1">
    <li><a className={`hover:underline ${ring}`} href={en?'/en':'/'}>{t('Inicio','Home')}</a></li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li><li>{t('Marcas','Brands')}</li><li aria-hidden="true"><ChevronRight className="h-3.5 w-3.5"/></li><li aria-current="page" className="text-[#162543]">{b.name}</li></ol></nav>
@@ -95,18 +97,22 @@ export default async function BrandRoute({params,searchParams}:{params:Promise<{
     </div>
    </aside>}
 
-   <div className="min-w-0 lg:col-start-1 lg:row-start-2">
-    <PlaceTabs label={t('Secciones de la marca','Brand sections')} tabs={[{id:'branches',label:`${t('Sucursales','Branches')} (${b.branches.length})`,anchors:['sucursales'],content:<>
-     {provinces.length>1&&<nav aria-label={t('Filtrar por provincia','Filter by province')} data-brand-provinces>
-      <ul className="flex flex-wrap gap-2 pb-1">
-       <li><a href={`${base}#sucursales`} aria-current={!province?'page':undefined} className={pill(!province)}>{t('Todo el país','Whole country')} <span className="ml-1 opacity-70">{b.branches.length}</span></a></li>
-       {provinces.map(p=>{const n=b.branches.filter(x=>x.province===p).length;return <li key={p}><a href={`${base}?provincia=${encodeURIComponent(p)}#sucursales`} aria-current={province===p?'page':undefined} data-brand-province={p} className={pill(province===p)}>{p} <span className="ml-1 opacity-70">{n}</span></a></li>;})}
-      </ul></nav>}
-     <section id="sucursales" aria-labelledby="brand-list" className="scroll-mt-24 space-y-4">
-      <h2 id="brand-list" className={BIZ.h2}>{province?t(`Sucursales en ${province}`,`Branches in ${province}`):t('Sucursales','Branches')} <span className="text-base font-semibold text-[#526277]">({shown.length})</span></h2>
-      <ol className="grid gap-3">{shown.map((x,n)=><li key={x.slug}><BranchCard branch={x} locale={locale} rank={n+1} extra={extras[x.slug]}/></li>)}</ol>
-     </section></>}]}/>
-   </div>
+   {/* One list, no tab bar (owner 2026-12-21): a single «Sucursales» tab only repeated the heading in a sticky strip
+       that the chips and rows scrolled under. Province chips = the search results chip row (one sideways rail);
+       branches = the search result rows (PlaceResultRow), numbered like the map pins. */}
+   <section id="sucursales" aria-labelledby="brand-list" className="min-w-0 scroll-mt-24 space-y-3 lg:col-start-1 lg:row-start-2">
+    <h2 id="brand-list" className={BIZ.h2}>{province?t(`Sucursales en ${province}`,`Branches in ${province}`):t('Sucursales','Branches')} <span className="text-base font-semibold text-[#526277]">({shown.length})</span></h2>
+    {provinces.length>1&&<nav aria-label={t('Filtrar por provincia','Filter by province')} data-brand-provinces className="-mx-4 sm:-mx-6 lg:mx-0">
+     <Carril className="scrollbar-none flex w-full min-w-0 items-center overflow-x-auto overflow-y-visible px-4 pb-0.5 sm:px-6 lg:px-0">
+      <ul className="flex w-max min-w-full items-center justify-start gap-1">
+       <li><a href={`${base}#sucursales`} aria-current={!province?'page':undefined} className={!province?FILTER_CHIP_ON:FILTER_CHIP_IDLE}>{t('Todo el país','Whole country')} <span className="opacity-70">{b.branches.length}</span></a></li>
+       {provinces.map(p=>{const n=b.branches.filter(x=>x.province===p).length;return <li key={p}><a href={`${base}?provincia=${encodeURIComponent(p)}#sucursales`} aria-current={province===p?'page':undefined} data-brand-province={p} className={province===p?FILTER_CHIP_ON:FILTER_CHIP_IDLE}>{p} <span className="opacity-70">{n}</span></a></li>;})}
+      </ul>
+     </Carril></nav>}
+    <ol data-brand-rows className="ccr-search-results-list -mx-4 flex min-w-0 flex-col sm:-mx-6 lg:mx-0 lg:divide-y lg:divide-[#eef2f6] lg:overflow-hidden lg:rounded-2xl lg:border lg:border-[#e5e7eb]">
+     {shown.map((x,n)=><li key={x.slug} data-brand-branch={x.slug} className="ccr-search-card-slot min-w-0"><PlaceResultRow item={branchAsSearchItem(x)} extra={extras[x.slug]??null} rank={n+1} locale={locale}/></li>)}
+    </ol>
+   </section>
   </div>
 
   {!b.claimed&&<div className="mt-10"><BrandClaim slug={b.slug} locale={locale} loginHref={loginHref} pending={b.claimPending}/></div>}
