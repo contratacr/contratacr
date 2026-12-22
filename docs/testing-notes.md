@@ -24,6 +24,13 @@ Dispositivos y anchos:
 Pantalla «No pudimos cargar» (2026-12-22):
 - [ ] En la app y en la web: caja de icono de la app (degradado celeste) con nube, título, «Revise su conexión o inténtelo de nuevo en un momento.» y botón «Reintentar» de 48 px (antes se veía aplastado en la búsqueda de la app). Al tocarlo gira el icono y recarga.
 
+Postularse a un empleo (2026-12-22):
+- [ ] App en iPhone: el encabezado «← Postularme» y «← Empleo» mide 64 px debajo de la hora; el título no toca la línea. Igual en toda pantalla con flecha y título al centro.
+- [ ] Ficha del empleo: «Prepare su postulación a este empleo» va al final, después de los beneficios. «Postularme» es el único botón celeste lleno; «Enviar mensaje» va con borde (WhatsApp sigue verde).
+- [ ] Postularme: cada currículum y carta tiene un ojo que lo muestra ahí mismo. «Subir currículum» / «Subir carta» es un botón aparte (borde punteado) que abre el selector; el archivo entra a la lista ya elegido, con ojo si es PDF y una X para quitarlo. Más de tres documentos: «Ver N más». Archivo de más de 5 MB o de otro tipo: aviso claro.
+- [ ] Arriba del botón se dice quién recibe la postulación y qué recibe.
+- [ ] Categorías en la app: el fondo celeste llega hasta abajo, sin franja blanca detrás de la barra.
+
 Banderas apagadas (producción debe verse idéntica):
 - [ ] Con directorio apagado: portada, navbar, barra inferior, menú, `/servicios`, perfil profesional, `/registro` iguales a producción.
 - [ ] Con directorio apagado `/categorias`, `/negocios/...`, `/registro/empresa`, `/herramientas` no existen (404 o redirección).

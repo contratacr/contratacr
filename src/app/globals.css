@@ -182,6 +182,9 @@ html.ccr-native-app { --ccr-app-safe-top: 0px; }
 html.ccr-native-app.ccr-ios-app { --ccr-app-safe-top: env(safe-area-inset-top, 0px); }
 body.ccr-native-app .ccr-app-header { padding-top: var(--ccr-app-safe-top); }
 html.ccr-native-app .ccr-tope-seguro { border-top: var(--ccr-app-safe-top) solid transparent !important; }
+/* A bar that is itself the 64px row: with border-box the clock area was taken OUT of those 64px and the title sat on
+   the line (owner 2026-12-22, «Postularme»). The row keeps its 64px under the clock. */
+html.ccr-native-app .ccr-tope-seguro.min-h-16 { min-height: calc(4rem + var(--ccr-app-safe-top)); }
 /* The h-16 spacer pages put under the fixed app header grows by the inset with the header (:where keeps it below the
    navbar's own 124px <style>, which also adds the inset). */
 :where(body.ccr-native-app) .ccr-navbar-spacer { height: calc(4rem + var(--ccr-app-safe-top, 0px)); }

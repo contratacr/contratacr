@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { quarantinedPaths } from "@/lib/moderation/files";
 import { CV_BUCKET, CV_FILE_MAX } from "@/lib/cv/file-validation";
+import { normalizarCv } from "@/lib/cv/normalizar";
 import type { Carta, CvDocumento } from "@/lib/cv/documento";
 
 export const runtime = "nodejs";
@@ -17,16 +18,6 @@ export const dynamic = "force-dynamic";
 const base = { "Cache-Control": "private, no-store, max-age=0", "X-Content-Type-Options": "nosniff", "X-Robots-Tag": "noindex, noarchive", "Referrer-Policy": "no-referrer" };
 const fail = (status: number) => Response.json({ error: "Documento no disponible." }, { status, headers: base });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function normalizarCv(cv: Partial<CvDocumento> | undefined): CvDocumento | null {
-  if (!cv || typeof cv !== "object" || typeof cv.nombre !== "string" || !cv.nombre.trim()) return null;
-  const textos = ["titular", "ubicacion", "enlace", "resumen", "correo", "telefono"] as const;
-  const listas = ["experiencia", "educacion", "habilidades", "idiomas", "certificaciones"] as const;
-  const fijo = { ...cv } as Record<string, unknown>;
-  for (const k of textos) if (typeof fijo[k] !== "string") fijo[k] = "";
-  for (const k of listas) if (!Array.isArray(fijo[k])) fijo[k] = [];
-  return { ...(fijo as unknown as CvDocumento), idioma: cv.idioma === "en" ? "en" : "es", sugeridas: [] };
-}
 
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

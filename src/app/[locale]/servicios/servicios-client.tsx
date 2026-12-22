@@ -270,7 +270,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
         <LandingNavbar mobileSearch={false} drawerOnly />
       </div>
 
-      <main className="flex-1 bg-white lg:bg-white">
+      <main className="flex-1 bg-[#f4f7fa] lg:bg-white">
         {/* Gray canvas under the white bar (owner 2026-12-11: «el navbar se siente como una sección más»): with page and bar
             the same white, the bar read as one more block of the page. The bar stays white (it matches the iPhone status bar),
             the rows are white cards on the gray, like «Mi panel». */}

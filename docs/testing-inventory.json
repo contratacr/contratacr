@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1586,
-    "controls": 7098,
+    "files": 1588,
+    "controls": 7099,
     "pages": 161,
     "handlers": 479,
-    "components": 865,
+    "components": 867,
     "hooks": 31,
     "specs": 718
   },
@@ -35470,6 +35470,102 @@
       "priority": "P1"
     },
     {
+      "file": "src/components/jobs/elegir-documento.tsx",
+      "kind": "Componente",
+      "group": "Empleos",
+      "route": null,
+      "exports": [
+        "ElegirDocumento"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 54,
+          "tag": "input",
+          "label": "{tipo}",
+          "handler": "{() => alElegir(\"archivo\")}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 58,
+          "tag": "button",
+          "label": "{en ? `Preview ${archivo.name}` : `Ver ${archivo.name}`}",
+          "handler": "{() => alVer({ titulo: archivo.name, archivo })}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 59,
+          "tag": "button",
+          "label": "{en ? `Remove ${archivo.name}` : `Quitar ${archivo.name}`}",
+          "handler": "{() => alSubir(null)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 65,
+          "tag": "input",
+          "label": "{tipo}",
+          "handler": "{() => alElegir(`doc:${d.id}`)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 69,
+          "tag": "button",
+          "label": "{en ? `Preview ${d.titulo || nombre}` : `Ver ${d.titulo || nombre}`}",
+          "handler": "{() => alVer({ titulo: d.titulo || nombre, id: d.id, tipo })}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 73,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => setTodos(true)}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 80,
+          "tag": "input",
+          "label": "{tipo}",
+          "handler": "{() => alElegir(\"ninguna\")}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 87,
+          "tag": "input",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{(e) => { subir(e.target.files?.[0]); e.target.value = \"\"; }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [
+        "{`${tipo}-opcion-archivo`}",
+        "{`${tipo}-ver-archivo`}",
+        "{`${tipo}-quitar-archivo`}",
+        "{`${tipo}-ver`}",
+        "carta-ninguna",
+        "{`${tipo}-archivo`}"
+      ],
+      "relatedSpecs": [
+        "tests/e2e/marketplace-lifecycle.spec.ts",
+        "tests/e2e/marketplace-editors.spec.ts",
+        "tests/e2e/tableros-filtros.spec.ts"
+      ],
+      "directReferences": [
+        "tests/e2e/pro-job-applications.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
       "file": "src/components/jobs/job-post-form-con-borrador.tsx",
       "kind": "Componente",
       "group": "Empleos",
@@ -35997,7 +36093,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 880,
+          "line": 882,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36252,7 +36348,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 49,
+          "line": 50,
           "tag": "Link",
           "label": "{en ? \"Back to the job\" : \"Volver al empleo\"}",
           "handler": "",
@@ -36260,7 +36356,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 56,
+          "line": 57,
           "tag": "Link",
           "label": "{en ? \"Back to the job\" : \"Volver al empleo\"}",
           "handler": "",
@@ -36268,7 +36364,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 171,
+          "line": 172,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{enviar}",
@@ -36276,31 +36372,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 179,
-          "tag": "input",
-          "label": "\"cv\"",
-          "handler": "{() => setCv(`doc:${d.id}`)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 185,
-          "tag": "input",
-          "label": "\"cv\"",
-          "handler": "{() => setCv(\"archivo\")}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 189,
-          "tag": "input",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{(e) => setArchivoCv(e.target.files?.[0] ?? null)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 195,
+          "line": 180,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void irAlGenerador(\"cv\")}",
@@ -36308,39 +36380,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 208,
-          "tag": "input",
-          "label": "\"carta\"",
-          "handler": "{() => setCarta(`doc:${d.id}`)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 214,
-          "tag": "input",
-          "label": "\"carta\"",
-          "handler": "{() => setCarta(\"archivo\")}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 218,
-          "tag": "input",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{(e) => setArchivoCarta(e.target.files?.[0] ?? null)}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 222,
-          "tag": "input",
-          "label": "\"carta\"",
-          "handler": "{() => setCarta(\"ninguna\")}",
-          "destination": "",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 227,
+          "line": 193,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void irAlGenerador(\"carta\")}",
@@ -36348,7 +36388,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 243,
+          "line": 209,
           "tag": "input",
           "label": "{p.texto}",
           "handler": "{(e) => setRespuestas((r) => ({ ...r, [p.id]: e.target.value }))}",
@@ -36356,7 +36396,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 248,
+          "line": 214,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setRespuestas((r) => ({ ...r, [p.id]: valor }))}",
@@ -36364,7 +36404,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 266,
+          "line": 232,
           "tag": "textarea",
           "label": "{en ? \"Something you want the employer to know\" : \"Algo que quiera que sepa quien publica\"}",
           "handler": "{(e) => setNota(e.target.value)}",
@@ -36372,7 +36412,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 285,
+          "line": 256,
           "tag": "Button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36380,7 +36420,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 313,
+          "line": 284,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36388,7 +36428,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 314,
+          "line": 285,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36396,7 +36436,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 315,
+          "line": 286,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36404,7 +36444,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 338,
+          "line": 309,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => void retirar()}",
@@ -36416,16 +36456,13 @@
         "postular-puesto",
         "postular-form",
         "postular-cv",
-        "cv-opcion-archivo",
-        "cv-archivo",
         "{cvs.length ? \"postular-revisar-cv\" : \"postular-crear-cv\"}",
         "postular-carta",
-        "carta-archivo",
-        "carta-ninguna",
         "postular-escribir-carta",
         "postular-preguntas",
         "postular-nota",
         "postular-whatsapp",
+        "postular-destino",
         "postular-enviar",
         "postulacion-enviada",
         "postulacion-estado",
@@ -36607,6 +36644,32 @@
         "tarjeta-postulacion",
         "tarjeta-cv",
         "tarjeta-carta"
+      ],
+      "relatedSpecs": [
+        "tests/e2e/marketplace-lifecycle.spec.ts",
+        "tests/e2e/marketplace-editors.spec.ts",
+        "tests/e2e/tableros-filtros.spec.ts"
+      ],
+      "directReferences": [
+        "tests/e2e/pro-job-applications.spec.ts"
+      ],
+      "evidence": "Referencia estática detectada; verificar assertions",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/jobs/ver-documento.tsx",
+      "kind": "Componente",
+      "group": "Empleos",
+      "route": null,
+      "exports": [
+        "VerDocumento"
+      ],
+      "methods": [],
+      "controls": [],
+      "testIds": [
+        "ver-documento"
       ],
       "relatedSpecs": [
         "tests/e2e/marketplace-lifecycle.spec.ts",
@@ -100657,11 +100720,11 @@
           "title": "'candidate applies with a ContrataCR CV: panel list, status change, message card, notifications and WhatsApp text'"
         },
         {
-          "line": 201,
+          "line": 206,
           "title": "'candidate applies with an uploaded file; RLS keeps the application private; withdrawing hides the CV'"
         },
         {
-          "line": 253,
+          "line": 258,
           "title": "'candidate without a CV goes to the builder for the CV and the letter and comes back to the same application'"
         }
       ]

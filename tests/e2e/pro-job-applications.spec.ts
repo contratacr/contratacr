@@ -131,6 +131,11 @@ test('candidate applies with a ContrataCR CV: panel list, status change, message
   await expect(page.getByTestId('postular-puesto')).toHaveText(f.title);
   await expect(page.locator(`[data-cv-doc="${cvId}"] input`)).toBeChecked();
   await expect(page.getByTestId('postular-revisar-cv')).toBeVisible();
+  // The resume can be seen before sending it, without leaving the page.
+  await page.getByTestId('cv-ver').first().click();
+  await expect(page.getByTestId('ver-documento').locator('svg').first()).toBeVisible({timeout:20000});
+  await page.getByRole('button',{name:'Cerrar'}).filter({visible:true}).first().click();
+  await expect(page.getByTestId('ver-documento')).toHaveCount(0);
   await answerQuestions(page);
   await expectNoHorizontalOverflow(page);
 
@@ -207,8 +212,8 @@ test('candidate applies with an uploaded file; RLS keeps the application private
   await expectInstantLoad(page,`/es/empleos/${f.jobId}/postular`);
   // No CV yet: the direct path to the builder says «Crear mi CV».
   await expect(page.getByTestId('postular-crear-cv')).toHaveText(/Crear mi CV/);
-  await page.getByTestId('cv-opcion-archivo').check();
   await page.getByTestId('cv-archivo').setInputFiles({name:'mi-cv.pdf',mimeType:'application/pdf',buffer:PDF});
+  await expect(page.getByTestId('cv-opcion-archivo')).toBeChecked();
   await answerQuestions(page);
   await page.getByTestId('postular-enviar').click();
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});

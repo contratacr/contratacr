@@ -63,7 +63,7 @@ export function PrepararCurriculum({ job, className }: { job: Vacante; className
       </div>
       <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2">
         <Link href={rutaGenerador("cv", job.id)} onClick={() => guardar("cv")} data-testid="preparar-cv"
-          className={cn(boton, "bg-[#009FD9] text-white hover:bg-[#0089bb]")}>
+          className={cn(boton, "border border-[#b9d9e8] bg-[#eef8fd] text-[#007fae] hover:bg-[#e0f2fa]")}>
           <Sparkles className="h-4 w-4 shrink-0" /><span className="break-words">{tieneCv ? (en ? "Review or update my resume" : "Revisar/actualizar mi CV") : (en ? "Create my resume" : "Crear mi CV")}</span>
         </Link>
         <Link href={rutaGenerador("carta", job.id)} onClick={() => guardar("carta")} data-testid="preparar-carta"

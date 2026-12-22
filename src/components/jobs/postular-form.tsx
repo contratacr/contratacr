@@ -3,7 +3,7 @@
 import { withBar } from "@/components/layout/tap-feedback";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocale } from "next-intl";
-import { ArrowLeft, CheckCircle2, FileText, FileUp, Mail, MessageSquareText, PenLine } from "lucide-react";
+import { ArrowLeft, CheckCircle2, FileText, Mail, MessageSquareText, PenLine } from "lucide-react";
 import { Link, useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
@@ -15,6 +15,8 @@ import { DirectChatLauncher } from "@/components/professionals/direct-chat-launc
 import { VACANTE_PARA_CURRICULUM } from "@/components/jobs/preparar-curriculum";
 import { textoDeLaVacante, type VacanteParaCurriculum } from "@/lib/cv/vacante-empleo";
 import { rutaEmpleo } from "@/lib/marketplace-url";
+import { ElegirDocumento } from "@/components/jobs/elegir-documento";
+import { VerDocumento, type DocumentoAVer } from "@/components/jobs/ver-documento";
 import { enlaceDocumento } from "@/components/jobs/tarjeta-postulacion";
 import {
   MAX_NOTA, MAX_TEXTO_RESPUESTA, etiquetaDeEstado, rutaGenerador, textoDeRespuesta, textoDeWhatsApp, validarRespuestas,
@@ -26,7 +28,6 @@ export type PostulacionEnviada = { id: string; status: string; created_at: strin
 type Empleo = { id: string; title: string; employerId: string; employerName: string; hasWhatsApp: boolean; cerrado: boolean; description?: string; requirements?: string[]; responsibilities?: string[] };
 
 const TARJETA = "rounded-2xl border border-[#e5e7eb] bg-white p-5 shadow-sm";
-const OPCION = "flex min-h-12 w-full min-w-0 cursor-pointer items-start gap-3 rounded-xl border px-3.5 py-3 text-left transition-colors";
 const ENLACE = "inline-flex min-h-10 items-center gap-2 rounded-full border border-[#b9d9e8] bg-white px-4 text-[13px] font-bold text-[#007fae] transition-colors hover:bg-[#f0f8fc]";
 
 function fecha(iso: string, en: boolean) {
@@ -95,6 +96,7 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   const [archivoCarta, setArchivoCarta] = useState<File | null>(null);
   const [error, setError] = useState<{ texto: string; campo?: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [viendo, setViendo] = useState<DocumentoAVer | null>(null);
 
   // ── El borrador en la cuenta: respuestas, nota y elección. ──
   const datos = useMemo<BorradorPostulacion>(() => ({ respuestas, nota, cv: cv === "archivo" ? "" : cv, carta: carta === "archivo" ? "" : carta, fueA: null }), [respuestas, nota, cv, carta]);
@@ -165,32 +167,15 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
   }
 
   const errorDe = (campo: string) => (error?.campo === campo ? <p role="alert" className="mt-2 text-sm font-semibold text-red-700">{error.texto}</p> : null);
-  const opcion = (activa: boolean) => cn(OPCION, activa ? "border-[#009fd9] bg-[#f2fafd]" : "border-[#d7e1ea] bg-white hover:bg-[#f8fbfd]");
 
   return (
     <form onSubmit={enviar} noValidate className="space-y-4 max-sm:pb-2" data-testid="postular-form">
       {/* ── 1. El CV: obligatorio ── */}
       <section className={TARJETA} data-testid="postular-cv">
         <h2 className="font-bold">{en ? "Your resume" : "Su currículum"} <span className="text-red-500">*</span></h2>
-        <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "Choose your ContrataCR resume or upload a PDF or Word file." : "Elija su CV de ContrataCR o suba un archivo PDF o Word."}</p>
-        <div className="mt-3 grid gap-2" role="radiogroup" aria-label={en ? "Resume" : "Currículum"}>
-          {cvs.map((d) => (
-            <label key={d.id} className={opcion(cv === `doc:${d.id}`)} data-cv-doc={d.id}>
-              <input type="radio" name="cv" className="mt-1 h-4 w-4 shrink-0 accent-[#009fd9]" checked={cv === `doc:${d.id}`} onChange={() => setCv(`doc:${d.id}`)} />
-              <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />
-              <span className="min-w-0"><span className="block break-words text-sm font-bold">{d.titulo || (en ? "Resume" : "Currículum")}</span><span className="block text-xs text-[#68778d]">{en ? "Updated" : "Actualizado"} {fecha(d.actualizado, en)}</span></span>
-            </label>
-          ))}
-          <label className={opcion(cv === "archivo")}>
-            <input type="radio" name="cv" className="mt-1 h-4 w-4 shrink-0 accent-[#009fd9]" checked={cv === "archivo"} onChange={() => setCv("archivo")} data-testid="cv-opcion-archivo" />
-            <FileUp className="mt-0.5 h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold">{en ? "Upload a file (PDF or Word)" : "Subir un archivo (PDF o Word)"}</span>
-              {cv === "archivo" && <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-testid="cv-archivo" onChange={(e) => setArchivoCv(e.target.files?.[0] ?? null)} className="mt-2 block w-full min-w-0 text-xs" />}
-              <span className="mt-1 block text-xs text-[#68778d]">{en ? "Up to 5 MB." : "Hasta 5 MB."}</span>
-            </span>
-          </label>
-        </div>
+        <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "Choose the one you want to send. Tap the eye to see it first." : "Elija el que quiere enviar. Toque el ojo para verlo antes."}</p>
+        <ElegirDocumento tipo="cv" documentos={cvs} valor={cv} alElegir={setCv} archivo={archivoCv} alVer={setViendo} en={en}
+          alSubir={(f) => { setArchivoCv(f); setCv(f ? "archivo" : cv !== "archivo" ? cv : cvs[0] ? `doc:${masReciente(documentos, "cv").id}` : ""); setError(null); }} />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => void irAlGenerador("cv")} disabled={!!saliendo} className={ENLACE} data-testid={cvs.length ? "postular-revisar-cv" : "postular-crear-cv"}>
             <PenLine className="h-4 w-4 shrink-0" aria-hidden />{cvs.length ? (en ? "Review or update my resume" : "Revisar/actualizar mi CV") : (en ? "Create my resume" : "Crear mi CV")}
@@ -202,27 +187,8 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
       {/* ── 2. La carta: opcional y recomendada ── */}
       <section className={TARJETA} data-testid="postular-carta">
         <h2 className="font-bold">{en ? "Cover letter" : "Carta de presentación"} <span className="font-normal text-[#68778d]">({en ? "optional, recommended" : "opcional, recomendada"})</span></h2>
-        <div className="mt-3 grid gap-2" role="radiogroup" aria-label={en ? "Cover letter" : "Carta de presentación"}>
-          {cartas.map((d) => (
-            <label key={d.id} className={opcion(carta === `doc:${d.id}`)} data-carta-doc={d.id}>
-              <input type="radio" name="carta" className="mt-1 h-4 w-4 shrink-0 accent-[#009fd9]" checked={carta === `doc:${d.id}`} onChange={() => setCarta(`doc:${d.id}`)} />
-              <Mail className="mt-0.5 h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />
-              <span className="min-w-0"><span className="block break-words text-sm font-bold">{d.titulo || (en ? "Letter" : "Carta")}</span><span className="block text-xs text-[#68778d]">{en ? "Updated" : "Actualizada"} {fecha(d.actualizado, en)}</span></span>
-            </label>
-          ))}
-          <label className={opcion(carta === "archivo")}>
-            <input type="radio" name="carta" className="mt-1 h-4 w-4 shrink-0 accent-[#009fd9]" checked={carta === "archivo"} onChange={() => setCarta("archivo")} />
-            <FileUp className="mt-0.5 h-4 w-4 shrink-0 text-[#007fae]" aria-hidden />
-            <span className="min-w-0 flex-1">
-              <span className="block text-sm font-bold">{en ? "Upload a file (PDF or Word)" : "Subir un archivo (PDF o Word)"}</span>
-              {carta === "archivo" && <input type="file" accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document" data-testid="carta-archivo" onChange={(e) => setArchivoCarta(e.target.files?.[0] ?? null)} className="mt-2 block w-full min-w-0 text-xs" />}
-            </span>
-          </label>
-          <label className={opcion(carta === "ninguna")}>
-            <input type="radio" name="carta" className="mt-1 h-4 w-4 shrink-0 accent-[#009fd9]" checked={carta === "ninguna"} onChange={() => setCarta("ninguna")} data-testid="carta-ninguna" />
-            <span className="min-w-0 text-sm font-bold">{en ? "No letter" : "Sin carta"}</span>
-          </label>
-        </div>
+        <ElegirDocumento tipo="carta" documentos={cartas} valor={carta} alElegir={setCarta} archivo={archivoCarta} alVer={setViendo} en={en}
+          alSubir={(f) => { setArchivoCarta(f); setCarta(f ? "archivo" : carta !== "archivo" ? carta : "ninguna"); setError(null); }} />
         <div className="mt-3 flex flex-wrap gap-2">
           <button type="button" onClick={() => void irAlGenerador("carta")} disabled={!!saliendo} className={ENLACE} data-testid="postular-escribir-carta">
             <PenLine className="h-4 w-4 shrink-0" aria-hidden />{en ? "Write a cover letter" : "Escribir carta de presentación"}
@@ -272,14 +238,19 @@ function Formulario({ job, preguntas, documentos, borrador, en, enlaceCvPublico,
 
       {job.hasWhatsApp && (
         <section className={TARJETA} data-testid="postular-whatsapp">
-          <p className="text-sm font-bold">{en ? "Prefer WhatsApp?" : "¿Prefiere escribir por WhatsApp?"}</p>
-          <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "We prepare the message with your answers. You review it in WhatsApp and tap send yourself." : "Le preparamos el mensaje con sus respuestas. Usted lo revisa en WhatsApp y lo envía."}</p>
+          <p className="text-sm font-bold">{en ? "Questions before applying?" : "¿Tiene preguntas antes de postularse?"}</p>
+          <p className="mt-1 text-xs leading-5 text-[#68778d]">{en ? "Write to the employer. We prepare the message and you review it before sending. Your resume only goes with the application." : "Escríbale a quien publica. Le preparamos el mensaje y usted lo revisa antes de enviarlo. Su currículum solo se envía con la postulación."}</p>
           <div className="mt-3 max-w-xs">
-            <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} className="h-11 w-full rounded-full text-sm font-bold" />
+            <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id} initialMessage={textoWhatsApp} tone="outline" className="h-11 w-full rounded-full text-sm font-bold" />
           </div>
         </section>
       )}
 
+      {/* A dónde va la postulación (dueño, 22-dic-2026). */}
+      <p className="px-1 text-[13px] leading-5 text-[#52627a]" data-testid="postular-destino">
+        {en ? `When you submit, ${job.employerName || "the employer"} receives your resume, letter, answers and note in ContrataCR. We notify you if the status changes.` : `Al enviarla, ${job.employerName || "quien publica"} recibe en ContrataCR su currículum, su carta, sus respuestas y su nota. Le avisamos si cambia el estado.`}
+      </p>
+      {viendo && <VerDocumento documento={viendo} en={en} alCerrar={() => setViendo(null)} />}
       {error && !error.campo && <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm font-semibold text-red-700">{error.texto}</p>}
       <div className={cn(BARRA_ACCION_FIJA, "z-20 max-sm:fixed max-sm:inset-x-0 max-sm:bottom-0 sm:sticky sm:bottom-0 sm:-mx-6 sm:mt-5 sm:flex sm:justify-end sm:px-6 sm:pb-4")}>
         <Button type="submit" size="lg" loading={enviando} disabled={!!saliendo} className="w-full sm:w-auto sm:px-8" data-testid="postular-enviar">{en ? "Submit application" : "Enviar postulación"}</Button>

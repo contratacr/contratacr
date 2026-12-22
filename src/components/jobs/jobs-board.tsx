@@ -773,11 +773,11 @@ function JobPreview({ job, isOwner, userId, onEdit, mobile = false, hideActions 
             el mensaje de siempre. */}
       </AccionesAlPie>
     ))}
-    {/* Los accesos al CV y a la carta, junto a «Postularme» (30-nov-2026). */}
-    {!isOwner && <PrepararCurriculum job={job} className="mt-5 mb-5" />}
     <dl className={`grid gap-3 border-[#e5e7eb] text-sm sm:grid-cols-2 ${!mobile && !hideActions ? "mt-0 border-b pb-5 pt-5" : "mt-6 border-y py-5"}`}>{detailRows.map(([label, value]) => <div key={label} className="min-w-0"><dt className="text-xs font-bold uppercase tracking-wide text-[#7a899d]">{label}</dt><dd className="mt-0.5 break-words font-bold text-[#162543] [overflow-wrap:anywhere]">{value}</dd></div>)}</dl>
     <section className="mt-7"><h3 className="text-lg font-bold">{copy.about}</h3><p className="mt-3 whitespace-pre-line break-words text-sm leading-7 text-[#43536b] [overflow-wrap:anywhere]">{job.description}</p>{PRO_UI_ENABLED && isOwner && <PromotionHistory key={job.id} contentType="job" contentId={job.id}/>}</section>
     {[ [copy.responsibilities, job.responsibilities], [copy.requirements, job.requirements], [copy.benefits, job.benefits] ].map(([title, items]) => Array.isArray(items) && items.length > 0 ? <section key={String(title)} className="mt-7"><h3 className="text-lg font-bold">{String(title)}</h3><ol className="mt-3 space-y-2.5 text-sm text-[#43536b]">{items.map((item, index) => <li key={`${title}-${item}-${index}`} className="flex min-w-0 gap-3"><span className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-[#eef7fb] text-[11px] font-extrabold leading-none text-[#008fc3]">{index + 1}</span><span className="min-w-0 break-words [overflow-wrap:anywhere]">{item}</span></li>)}</ol></section> : null)}
+    {/* Al final (dueño, 22-dic-2026): primero se lee el empleo; preparar el CV y la carta es lo que sigue. */}
+    {!isOwner && <PrepararCurriculum job={job} className="mt-8 mb-5" />}
   </article>;
 }
 
@@ -816,6 +816,7 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
       analyticsSource="jobs"
       intent="job"
       jobId={job.id}
+      tone="outline"
       className={`${alto} ${letra} w-full rounded-full`}
     />
   );
@@ -842,6 +843,7 @@ function JobContactActions({ job, isOwner, userId, soloContacto = false, escrito
             analyticsSource="jobs"
             intent="job"
             jobId={job.id}
+            tone="outline"
             className="h-12 w-auto min-w-[9.5rem] rounded-full px-6 text-base font-semibold"
           />
         )}
