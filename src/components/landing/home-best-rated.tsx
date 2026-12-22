@@ -21,7 +21,8 @@ const MIN_ROW = 4;
 /** Best rated first: the average pulled toward 4.0 as if it had five more reviews, ties to more reviews. */
 const score = (i: Item) => (i.avg * i.count + 20) / (i.count + 5);
 
-/** The top of ONE kind (owner 2026-12-21: professionals and businesses are never one list); a category shown twice is skipped. */
+/** The top of the whole app, professionals and businesses together (owner 2026-12-22, as Yelp: people choose by category, not
+ * by kind of account); a category shown twice is skipped. */
 function pick(list: Item[], minRating: number, minCount: number): Item[] {
   const sorted = list.filter((i) => i.avg >= minRating && i.count >= minCount).sort((a, b) => score(b) - score(a) || b.count - a.count);
   const used = new Map<string, number>();
@@ -46,7 +47,7 @@ function pickRow(list: Item[]): Item[] {
   return items.length >= MIN_ROW ? items : [];
 }
 
-type Rows = { pros: Item[]; places: Item[]; /** When it was computed (ms). */ at: number };
+type Rows = { items: Item[]; /** One of the two kinds had nothing to offer (none qualify, or its read was late). */ partial: boolean; /** When it was computed (ms). */ at: number };
 
 async function computeRows(locale: string): Promise<Rows> {
   const ranked = searchProfessionals({ sortBy: "rating" } as Parameters<typeof searchProfessionals>[0]);
@@ -60,34 +61,33 @@ async function computeRows(locale: string): Promise<Rows> {
   const placeItems: Item[] = places.flat().flatMap((p) => p.photo && p.average != null && p.count > 0
     ? [{ key: `l:${p.slug}`, kind: "place" as const, group: `s:${p.section}`, href: `/negocios/${p.slug}`, name: formatBusinessName(p.name), photo: p.photo, avg: p.average, count: p.count, category: (DIRECTORY_SECTION_LABELS[p.section] as Record<string, string> | undefined)?.[locale] ?? "", area: p.area }]
     : []);
-  const rows = { pros: pickRow(proItems), places: pickRow(placeItems), at: Date.now() };
-  // Nothing at all is an error, so it is not kept and the next visit tries again. One missing row is kept: it can be real
-  // (a base with fewer than 4 businesses that qualify), and throwing here repeated the search on every render of the home.
-  // A row missing because its read failed or was cut at 2.5 s is not kept either: outOfTime and the reads mark the
+  const rows = { items: pickRow([...proItems, ...placeItems]), partial: !proItems.length || !placeItems.length, at: Date.now() };
+  // Nothing at all is an error, so it is not kept and the next visit tries again. A list with only one kind is kept: it can be
+  // real (no business has reviews yet).
+  // A kind missing because its read failed or was cut at 2.5 s is not kept either: outOfTime and the reads mark the
   // request as degraded and cleanCache does not store it (clean-cache-core.ts).
-  if (!rows.pros.length && !rows.places.length) throw new Error("home-best-rated: empty");
+  if (!rows.items.length) throw new Error("home-best-rated: empty");
   return rows;
 }
 
 const TAGS = ["public-professionals"];
 // Same list for every visitor: kept 30 minutes so the first paint already has its final content.
-const loadBestRated = cleanCache(computeRows, ["home-best-rated-v6"], { revalidate: 1800, tags: TAGS });
+const loadBestRated = cleanCache(computeRows, ["home-best-rated-v7"], { revalidate: 1800, tags: TAGS });
 const PARTIAL_SECONDS = 300;
-const loadPartial = cleanCache(computeRows, ["home-best-rated-v6-partial"], { revalidate: PARTIAL_SECONDS, tags: TAGS });
+const loadPartial = cleanCache(computeRows, ["home-best-rated-v7-partial"], { revalidate: PARTIAL_SECONDS, tags: TAGS });
 
-/** A list with only one of the two rows is good for 5 minutes, not 30: the missing row shows soon after it exists. */
+/** A list with only one of the two kinds is good for 5 minutes, not 30: the other shows soon after it exists. */
 async function loadRows(locale: string): Promise<Rows> {
   const rows = await loadBestRated(locale);
-  if ((rows.pros.length && rows.places.length) || Date.now() - rows.at < PARTIAL_SECONDS * 1000) return rows;
+  if (!rows.partial || Date.now() - rows.at < PARTIAL_SECONDS * 1000) return rows;
   return loadPartial(locale).catch(() => rows);
 }
 
 /**
  * Directory on only: replaces the brands strip under the hero. A static row (ScrollRow, no drift or autoplay since 2026-12-21) of the
- * best-rated professionals and businesses, real photos only: swipe on phones, arrows on computers. Owner 2026-12-21:
- * never one mixed list: the professionals' row first, then the businesses' row.
+ * best-rated professionals and businesses in one row, real photos only: swipe on phones, arrows on computers.
  */
-const lastGood = new Map<string, Pick<Rows, "pros" | "places">>();
+const lastGood = new Map<string, Item[]>();
 
 export async function HomeBestRated() {
   const locale = await getLocale();
@@ -96,25 +96,22 @@ export async function HomeBestRated() {
   // good list of this Worker instance and show it until a fresh one loads.
   const last = lastGood.get(locale);
   const loaded = await loadRows(locale).catch(() => null);
-  const rows = { pros: loaded?.pros.length ? loaded.pros : last?.pros ?? [], places: loaded?.places.length ? loaded.places : last?.places ?? [] };
-  lastGood.set(locale, rows);
-  if (!rows.pros.length && !rows.places.length) return null;
+  const items = loaded?.items.length ? loaded.items : last ?? [];
+  if (!items.length) return null;
+  lastGood.set(locale, items);
   const tRow = await getTranslations("landing.topRated");
   // Owner 2026-12-12: the top 10, a row the person moves (arrows on the title row, swipe on phones), not a moving belt. 2026-12-21 (prod review: the drift looked laggy): STATIC, no drift and no autoplay; swipe on phones, arrows on computers.
-  // Owner 2026-12-21 (later): professionals and businesses never in one list: two rows, professionals first.
   return (
     <section data-home-best-rated className="bg-white pb-3 pt-6" aria-label={t("title")}>
-      {rows.pros.length > 0 && <BestRatedRow kind="pros" heading={t("title")} title={rows.places.length > 0 ? t("prosLabel") : undefined} items={rows.pros} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
-      {rows.places.length > 0 && <BestRatedRow kind="places" heading={rows.pros.length > 0 ? undefined : t("title")} title={rows.pros.length > 0 ? t("placesLabel") : undefined} items={rows.places} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />}
+      <BestRatedRow title={t("title")} items={items} reviewLabel={(n) => t(n === 1 ? "review" : "reviews")} prevLabel={tRow("prev")} nextLabel={tRow("next")} />
     </section>
   );
 }
 
-/** One title for the section, «Los mejor calificados» (owner 2026-12-22); with both rows, each says what it lists. */
-function BestRatedRow({ kind, heading, title, items, reviewLabel, prevLabel, nextLabel }: { kind: "pros" | "places"; heading?: string; title?: string; items: Item[]; reviewLabel: (count: number) => string; prevLabel: string; nextLabel: string }) {
+function BestRatedRow({ title, items, reviewLabel, prevLabel, nextLabel }: { title: string; items: Item[]; reviewLabel: (count: number) => string; prevLabel: string; nextLabel: string }) {
   return (
-    <div data-home-best-rated-row={kind} className={kind === "places" ? "mt-6" : undefined}>
-      <ScrollRow center title={<div className="pr-24 text-left">{heading && <h2 data-b3 className="text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{heading}</h2>}{title && <h3 data-b3 className="mt-0.5 text-[16px] font-bold text-[#526277] sm:text-lg">{title}</h3>}</div>} prevLabel={prevLabel} nextLabel={nextLabel}>
+    <div data-home-best-rated-row="">
+      <ScrollRow center title={<h2 data-b3 className="pr-24 text-left text-[22px] font-extrabold text-[#1a2744] sm:text-3xl">{title}</h2>} prevLabel={prevLabel} nextLabel={nextLabel}>
         {items.slice(0, MAX_ITEMS).map((i, n) => (
           <li key={i.key} {...(n < 6 ? { "data-b3": "", style: { ["--b3" as string]: Math.min(n + 1, 5) } } : {})} className="w-[72%] max-w-[260px] shrink-0 snap-start">
             {/* Owner 2026-12-12: the same card as «Profesionales similares» and «negocios cerca» — photo on top, data below. */}

@@ -3232,8 +3232,6 @@
     },
     "bestRated": {
       "title": "Los mejor calificados",
-      "prosLabel": "Profesionales",
-      "placesLabel": "Negocios",
       "review": "reseña",
       "reviews": "reseñas",
       "seeMore": "Ver más"
