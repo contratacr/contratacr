@@ -3007,3 +3007,5 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Computadora y teléfono, «Profesionales Costa Rica» y una sección de negocios (p. ej. Restaurantes): el pin «1» es el primer resultado de la lista, «2» el segundo, etc.; al pasar el mouse por el pin se resalta la tarjeta con ese número.
 - [ ] Bajar hasta cargar más negocios: los pines nuevos continúan (21, 22…) y los números de 3 cifras caben en el círculo.
 - [ ] Alejar el mapa de negocios hasta que se agrupen: el grupo mantiene el ícono, al tocarlo se separa y cada pin vuelve a mostrar su número. «Buscar en esta zona» renumera desde 1. El carrusel del teléfono sigue igual.
+
+- [ ] /gasolineras: el precio nacional de combustibles es una tarjeta blanca compacta como las de la lista: «Diésel / Gasolina regular / Gasolina súper — ₡… / L», una línea pequeña «Regulado por ARESEP · igual en todo el país · desde el …». Sin «(RON 91)» ni número de resolución visible.

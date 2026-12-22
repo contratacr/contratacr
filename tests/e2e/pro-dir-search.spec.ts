@@ -85,14 +85,14 @@ test('F6: national ARESEP fuel price banner on /gasolineras',async({page},info)=
  try{
   await gotoOK(page,'/gasolineras');
   const banner=page.locator('[data-national-fuel]');
-  await expect(banner).toContainText('ARESEP');await expect(banner).toContainText(ref);
+  await expect(banner).toContainText('ARESEP');await expect(banner.locator(`[data-source-ref="${ref}"]`)).toHaveCount(1);
   await expect(banner.locator('[data-price-item="fuel-regular"]')).toContainText('701,5');
   await gotoOK(page,'/en/gasolineras');
-  await expect(page.locator('[data-national-fuel]')).toContainText('the same at every station');
+  await expect(page.locator('[data-national-fuel]')).toContainText('same nationwide');
  }finally{await restore();}
  await gotoOK(page,'/gasolineras');
  // Without an official set in the local database the banner is gone altogether; with one it must not show the synthetic reference.
- await expect(page.locator('[data-national-fuel]').filter({hasText:ref})).toHaveCount(0);
+ await expect(page.locator(`[data-national-fuel] [data-source-ref="${ref}"]`)).toHaveCount(0);
 });
 
 test('F6: search and facets APIs expose public data only',async({request},info)=>{

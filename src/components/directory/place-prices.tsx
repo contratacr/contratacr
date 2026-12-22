@@ -41,15 +41,17 @@ export function PlacePrices({prices,locale}:{prices:PublicPriceCurrent;locale:st
  </section>;
 }
 
-/** National regulated fuel price (ARESEP) for /gasolineras: one banner, same price at every station. */
+/** National regulated fuel price (ARESEP) for /gasolineras: one compact card, same price at every station.
+ * 2026-12-21 (Isaac): short like a list card — names without the RON grade, «/ L», one small source line. */
+const shortFuelName=(name:string)=>name.replace(/\s*\([^)]*\)\s*/g,' ').trim();
 export function NationalFuelPrices({prices,locale}:{prices:PublicPriceCurrent;locale:string}){
  const en=locale==='en',t=(es:string,english:string)=>en?english:es;
  const items=prices.items.filter(i=>i.current);
  if(!items.length)return null;
  const ref=items[0]!.current!;
- return <aside aria-labelledby="fuel-national" data-national-fuel className="space-y-1.5 rounded-2xl border border-[#e5e7eb] bg-[#F7FAFC] p-4 text-sm text-[#162543]">
+ return <aside aria-labelledby="fuel-national" data-national-fuel className="rounded-2xl border border-[#e5e7eb] bg-white p-4 text-[#162543] shadow-[0_1px_2px_rgba(22,37,67,0.04)]">
   <h2 id="fuel-national" className="text-[15px] font-bold">{t('Precio nacional de los combustibles','National fuel prices')}</h2>
-  <ul className="flex flex-wrap gap-x-6 gap-y-1">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug}><span className="font-semibold">{i.item.name}:</span> {money(i.current!.price,i.current!.currency,en)} / {i.item.unitBase==='l'?t('litro','liter'):i.item.unitBase}</li>)}</ul>
-  <p className="text-[12px] text-[#526277]">{t('Precio regulado por ARESEP, igual en todas las estaciones del país.','Price regulated by ARESEP, the same at every station in the country.')} {ref.sourceRef?`${t('Resolución','Resolution')} ${ref.sourceRef}. `:''}{t('Vigente desde el ','Valid from ')}{day(ref.validFrom,en)}{ref.validTo?`${t(' hasta el ',' to ')}${day(ref.validTo,en)}`:''}.</p>
+  <ul className="mt-2 space-y-1 text-[15px]">{items.map(i=><li key={i.item.slug} data-price-item={i.item.slug} className="flex items-baseline justify-between gap-4"><span>{shortFuelName(i.item.name)}</span><span className="font-semibold tabular-nums">{money(i.current!.price,i.current!.currency,en)} / {i.item.unitBase==='l'?'L':i.item.unitBase}</span></li>)}</ul>
+  <p className="mt-2 text-[12px] text-[#68778d]" data-source-ref={ref.sourceRef} title={ref.sourceRef?`${t('Resolución','Resolution')} ${ref.sourceRef}`:undefined}>{t('Regulado por ARESEP · igual en todo el país','Regulated by ARESEP · same nationwide')}{ref.validFrom?` · ${t('desde el','since')} ${day(ref.validFrom,en)}`:''}</p>
  </aside>;
 }
