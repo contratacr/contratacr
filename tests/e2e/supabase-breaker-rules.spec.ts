@@ -1,5 +1,5 @@
 import { test, expect } from "playwright/test";
-import { boundedSupabaseFetch, directorySupabaseFetch, resetSupabaseBreaker, supabaseBreakerState } from "../../src/lib/supabase/bounded-fetch";
+import { boundedSupabaseFetch, directorySupabaseFetch, placeExtrasSupabaseFetch, resetSupabaseBreaker, supabaseBreakerState } from "../../src/lib/supabase/bounded-fetch";
 import { reportSupabaseFetch, REPORT_CONCURRENCY, REPORT_TIMEOUT_MS } from "../../src/lib/supabase/report-fetch";
 
 // Circuit breaker of the server Supabase clients (src/lib/supabase/bounded-fetch.ts), without a server: a fake fetch and a
@@ -186,4 +186,14 @@ test("a cold section page (several slow directory readers at once) blocks only t
   answers = [];
   expect(supabaseBreakerState()).toBe("closed");
   expect(await go()).toBe(200);
+});
+
+test("slow optional blocks of a place page never block the place's own read", async () => {
+  answers = Array<Answer>(6).fill("hang");
+  await burst(placeExtrasSupabaseFetch(20), 6);
+  expect(await burst(placeExtrasSupabaseFetch(20), 1)).toEqual(["supabase-unavailable"]);
+  answers = [];
+  expect(supabaseBreakerState()).toBe("closed");
+  expect(await go()).toBe(200);
+  expect(await burst(directorySupabaseFetch(20), 1)).toEqual([200]);
 });

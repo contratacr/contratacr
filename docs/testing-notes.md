@@ -3202,3 +3202,9 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] En escuelas, iglesias y clínicas no sale ninguna cara.
 - [ ] Un negocio sin fotos aceptadas igual muestra teléfono, sitio y horario.
 - Pruebas: `node --test scripts/directory/photo-screen.test.mjs`.
+
+## Ficha de negocio con la base lenta (2026-12-22)
+
+- [ ] Con la base lenta, `/negocios/<slug>` abre con nombre, dirección, teléfono y horario aunque no carguen marca, ofertas, precios o reseñas; no sale «Tenemos un problema temporal».
+- [ ] Al normalizarse la base, los bloques que faltaban vuelven al recargar.
+- Pruebas: `tests/e2e/supabase-breaker-rules.spec.ts`.

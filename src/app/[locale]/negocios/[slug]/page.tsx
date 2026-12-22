@@ -136,7 +136,7 @@ export default async function PlaceRoute({params}:{params:Promise<{locale:string
  if(!DIR_ENABLED)notFound();
  const {locale,slug}=await params;
  if(!placeSlugSchema.safeParse(slug).success)notFound();
- const en=locale==='en',prefix=en?'/en':'',db=createAdminClient();
+ const en=locale==='en',prefix=en?'/en':'',db=createAdminClient({placeExtras:true});
  // Speed (owner 2026-12-09, «abrir un negocio tarda demasiado»; measured on test: 0.9–2.0 s of server time per uncached
  // render). The reads went out in four waves (the place, then 13 reads, then 10 more, then the similar cards). Now every
  // read starts as soon as what it needs is known: the reads keyed only by the slug or the person go out TOGETHER with the

@@ -106086,6 +106086,10 @@
         {
           "line": 182,
           "title": "\"a cold section page (several slow directory readers at once) blocks only the directory readers\""
+        },
+        {
+          "line": 191,
+          "title": "\"slow optional blocks of a place page never block the place's own read\""
         }
       ]
     },

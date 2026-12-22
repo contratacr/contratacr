@@ -39,12 +39,17 @@ const shared = createSupabaseBreaker();
 // page could be the «three failures» that block sessions and every search for 30 s. They stop only one another.
 const directory = createSupabaseBreaker();
 export const directorySupabaseFetch = (timeoutMs = DIRECTORY_READER_TIMEOUT_MS) => boundedSupabaseFetch(timeoutMs, directory);
+// What a place page adds to the place itself (brand, offers, prices, reviews...), 2026-12-22: it starts about ten reads together,
+// so three slow ones on a cold database blocked the place's own read and the page answered 503 for 30 s. They stop only one another.
+const placeExtras = createSupabaseBreaker();
+export const placeExtrasSupabaseFetch = (timeoutMs = REQUEST_TIMEOUT_MS) => boundedSupabaseFetch(timeoutMs, placeExtras);
 const PROBE_MARGIN_MS = 1_000;
 
 /** Tests only: back to a closed breaker. */
 export function resetSupabaseBreaker() {
   Object.assign(shared, createSupabaseBreaker());
   Object.assign(directory, createSupabaseBreaker());
+  Object.assign(placeExtras, createSupabaseBreaker());
 }
 /** Tests and diagnostics: the shared breaker's state now. */
 export function supabaseBreakerState(): BreakerState {
