@@ -17,6 +17,7 @@ import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
+import {firstLevelPlaces} from '@/lib/directory/group-tree';
 import {accountsNotListed,loadSectionAccounts} from '@/lib/directory/section-accounts';
 import {SectionAccounts} from './section-accounts';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
@@ -214,7 +215,9 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
  const places=items.flatMap(it=>it.kind==='place'?[it]:[]);
  // Yelp result-card model (2026-11-19): cover photo + newest review snippet for the places of this page.
  const [extras,allAccounts]=await Promise.all([placeCardExtras(places.map(p=>p.slug)),accountsPromise]);
- const accounts=accountsNotListed(allAccounts,places);
+ // The block's title: the first-level category of this view (Panaderías y postres, Bares…).
+ const cafesView=section==='cafes'&&values.kind?firstLevelPlaces([section]).find(p=>p.href.endsWith(`?kind=${values.kind}`))?.label:null;
+ const accounts=await accountsNotListed(allAccounts,places);
  const points=placeMapPoints(places,locale,1,true,sub,extras);
  // /tiendas: the store categories at the top of the results (same SSR answer: kind counts of dir_facets, which do not depend
  // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
@@ -288,7 +291,7 @@ export async function PlacesSectionHome({section,locale,page,basePath,banner}:{s
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
       {picker}
-      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??cafesTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]}/>
+      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??cafesView?.[en?'en':'es']??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]}/>
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}

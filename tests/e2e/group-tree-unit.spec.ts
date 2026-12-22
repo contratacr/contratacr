@@ -3,6 +3,7 @@ import path from "node:path";
 import { expect, test } from "playwright/test";
 import { ALL_CATEGORIES } from "../../src/lib/data/categories";
 import { PLACE_SUBCATEGORIES } from "../../src/lib/directory/place-subcategories";
+import { normalizeCategoryGroupId, sortCategoryGroups } from "../../src/lib/data/categories";
 import { PICKER_BUSINESS_GROUP, pickerGroups } from "../../src/lib/directory/picker-groups";
 import { businessIdsForView, isBusinessServiceId, LEGACY_BUSINESS_CATEGORIES } from "../../src/lib/directory/service-business-sections";
 import { verticalName } from "../../src/lib/directory/section-name";
@@ -124,6 +125,12 @@ test("service pickers: the same divisions, the business types in a group of thei
   const own = serviceDivisions(CATALOGUE);
   expect(groups.filter((g) => g.id !== PICKER_BUSINESS_GROUP).map((g) => [g.id, g.label, g.items.map((i) => i.id)])).toEqual(own.map((d) => [d.id, d.label!.es, d.services]));
   expect(groups.at(-1)!.id).toBe(PICKER_BUSINESS_GROUP);
+  // CategoryGroupPicker merges groups by normalized id and sorts them again: both must leave these as they are.
+  for (const l of ["es", "en"]) {
+    const own = pickerGroups(CATALOGUE, true, l);
+    expect(own.map((g) => normalizeCategoryGroupId(g.id, g.label))).toEqual(own.map((g) => g.id));
+    expect(sortCategoryGroups(own).map((g) => g.id)).toEqual(own.map((g) => g.id));
+  }
   expect(groups.at(-1)!.items.every((i) => isBusinessServiceId(i.id))).toBe(true);
 });
 

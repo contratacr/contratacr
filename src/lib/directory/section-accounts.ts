@@ -2,6 +2,11 @@ import { searchProfessionals } from "@/lib/queries/professionals";
 import type { ProfessionalCardData } from "@/lib/data/mock-professionals";
 import { canonicalServiceId } from "@/lib/data/service-id-aliases";
 import { getProvinceBySlugOrId, PROVINCES } from "@/lib/data/cr-geography";
+import { outOfTime } from "@/lib/edge-cache/out-of-time";
+import { perfilesBloqueadosPor } from "@/lib/queries/bloqueos";
+import { markDegradedRender } from "@/lib/supabase/bounded-fetch";
+import { safeGetUser } from "@/lib/supabase/get-user";
+import { createClient } from "@/lib/supabase/server";
 import { confirmedLegacyLinks } from "./legacy-links-server";
 import { DIRECTORY_READ_DEADLINE_MS } from "./read-deadline";
 import { withoutDuplicatePros } from "./section-merge";
@@ -33,11 +38,23 @@ export async function loadSectionAccounts(section: string, values: Record<string
     const linked = await confirmedLegacyLinks(own.map((p) => p.id));
     return own.filter((p) => !linked.has(p.id));
   })();
+  // Too slow or failed: the page goes on without the block and is marked as degraded, so that copy is never cached.
   return Promise.race([
-    read.catch((error) => { console.error("[section-accounts] could not load", section, error); return [] as ProfessionalCardData[]; }),
-    new Promise<ProfessionalCardData[]>((resolve) => setTimeout(() => resolve([]), DIRECTORY_READ_DEADLINE_MS)),
+    read.catch((error) => {
+      console.error("[section-accounts] could not load", section, error);
+      markDegradedRender("section-accounts");
+      return [] as ProfessionalCardData[];
+    }),
+    outOfTime<ProfessionalCardData[]>(read, [], DIRECTORY_READ_DEADLINE_MS, "section-accounts"),
   ]);
 }
 
-/** Minus the accounts that already are one of the places listed on the page (same phone, or same name and canton). */
-export const accountsNotListed = (accounts: readonly ProfessionalCardData[], places: readonly PlaceSearchItem[]) => withoutDuplicatePros(accounts, places);
+/** Minus the accounts that already are one of the places listed on the page (same phone, or same name and canton) and the
+ * ones this person blocked. The session is read only when there is something to show. */
+export async function accountsNotListed(accounts: readonly ProfessionalCardData[], places: readonly PlaceSearchItem[]): Promise<ProfessionalCardData[]> {
+  const own = withoutDuplicatePros(accounts, places);
+  if (!own.length) return [];
+  const viewer = await createClient().then((supabase) => safeGetUser(supabase)).catch(() => null);
+  const blocked = await perfilesBloqueadosPor(viewer?.id).catch(() => new Set<string>());
+  return own.filter((p) => !p.profileId || !blocked.has(p.profileId));
+}
