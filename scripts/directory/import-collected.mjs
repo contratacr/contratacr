@@ -8,7 +8,7 @@
 //    (photo_store 'supabase'; the existing scripts/storage/copy-place-photos-to-r2.mjs can move them to R2 later).
 //    attribution {source:'google-maps'|'facebook'|'instagram'|'website', sourceUrl, provider, author?, collectedAt}.
 //  - One logo per place → dir_place_media kind 'logo', origin 'seed', sort 100 (an owner logo, sort 0, always wins), 256 px
-//    WebP on white in the public bucket dir-logos. Skipped when the place already has any logo row (even removed).
+//    WebP on white (navy for a white logo) in the public bucket dir-logos. Skipped when the place already has any logo row (even removed).
 //  - Phone, website and hours ONLY when the field is EMPTY, through dir_place_mutate (revision check, history, provenance
 //    with the real source id, ref = source page, observedAt = collectedAt). Only for an «alta» match.
 //  - Never touches a claimed place, a place with an active manager or a place that is not published.
@@ -194,8 +194,29 @@ export function categoryOf(label,kind,vertical){
 }
 const isLogo=(label,kind)=>fold(label??kind)==='logo';
 const LOGO_PRIORITY={website:0,'google-maps':1,facebook:2,instagram:3};
+/**
+ * The photo's author looks like ANOTHER business (2026-12-22): the name carries a business word and shares no word of its own
+ * with the place («Restaurante las Carnalitas.» on «Ferreteria y Deposito San Josecito»). Generic words do not count as shared.
+ */
+const BUSINESS_WORD=/^(restaurantes?|sodas?|bar|cafeteria|cafe|pizzeria|marisqueria|panaderia|reposteria|hotel|hostel|cabinas|lodge|salon|sala|barberia|peluqueria|spa|gimnasio|gym|clinica|consultorio|farmacia|veterinaria|hospital|laboratorio|\w*salud|ferreteria|deposito|pinturas|taller|repuestos|llantas|lavacar|servicentro|gasolinera|supermercado|minisuper|super|abastecedor|pulperia|carniceria|tienda|boutique|zapateria|joyeria|floristeria|libreria|licorera|escuela|colegio|academia|iglesia|inmobiliaria|constructora|transportes|tours|comercial|grupo|empresa|eventos)$/;
+const FILLER=new Set(['san','santa','santo','los','las','del','por','para','con','the','and','costa','rica']);
+const words=t=>fold(t).split(/[^a-z0-9]+/).filter(Boolean);
+export function authorIsOtherBusiness(author,rec){
+ const theirs=words(author);if(!theirs.some(w=>BUSINESS_WORD.test(w)))return false;
+ const own=w=>w.length>=3&&!FILLER.has(w)&&!BUSINESS_WORD.test(w);
+ const mine=new Set([...words(rec.name),...words(rec.match?.googleName)]);
+ const shared=theirs.some(w=>own(w)&&(mine.has(w)||[...mine].some(m=>own(m)&&m.length>=5&&w.length>=5&&(m.includes(w)||w.includes(m)))));
+ // «ferreteria delsur» is «Ferretería Del Sur».
+ if(theirs.some(w=>own(w)&&w.length>=5&&words(rec.name).join('').includes(w)))return false;
+ // Only generic words («Pizzeria Restaurante» on «Restaurante Pizzeria»): not enough to tell, unless none is shared.
+ return !shared&&(theirs.some(own)||!theirs.some(w=>mine.has(w)));
+}
+/** Kept images that nobody confirmed by hand and whose author looks like another business: to the report, not to the DB. A
+ *  label in the review ({keep:{"5":"exterior"}}) is that confirmation. */
+export function otherBusinessImages(rec,review){return reviewedImages(rec,review).filter(i=>!i.confirmed&&authorIsOtherBusiness(i.author,rec));}
 /** Every image entry of a record (google.kept, web[].kept, social[].kept) that the review keeps, normalized. */
-export function keptImages(rec,review){
+export function keptImages(rec,review){return reviewedImages(rec,review).filter(i=>i.confirmed||!authorIsOtherBusiness(i.author,rec)).map(i=>{const img={...i};delete img.confirmed;return img;});}
+function reviewedImages(rec,review){
  if(!review)return [];
  const all=[...(rec.google?.kept??[]),...(rec.web??[]).flatMap(w=>w.kept??[]),...(rec.social??[]).flatMap(s=>s.kept??[])];
  const seen=new Set(),photos=[],logos=[];
@@ -206,7 +227,7 @@ export function keptImages(rec,review){
   const source=SOURCE_OF_ORIGIN[fold(k.origin)];if(!source)continue;
   const sourceUrl=/^https:\/\//.test(k.sourceUrl??'')?k.sourceUrl:null;if(!sourceUrl)continue;// credit needs an https page
   const label=review.keep.get(hit)??k.kind;
-  const img={file:k.file,source,sourceUrl,author:k.author??null,label,no:no===null?null:Number(no)};
+  const img={file:k.file,source,sourceUrl,author:k.author??null,label,no:no===null?null:Number(no),confirmed:review.keep.get(hit)!=null};
   if(isLogo(label,k.kind))logos.push({...img,kind:'logo'});else photos.push({...img,kind:'photo',category:categoryOf(label,k.kind,rec.vertical)});
  }
  logos.sort((a,b)=>(LOGO_PRIORITY[a.source]-LOGO_PRIORITY[b.source])||((a.no??99)-(b.no??99)));
@@ -221,6 +242,12 @@ export function websiteOf(rec){
 }
 const closedStatus=rec=>/cerrado permanentemente/i.test(rec.google?.status??'')||/cerrado permanentemente/i.test(rec.review?.note??'');
 /**
+ * An «alta» of the collector that is not safe (2026-12-22): only part of the name matches, the phone does not and it is more
+ * than 300 m away («Sunset - Sala de Eventos» → «La Torre Sala de Eventos», 1,241 m). Treated as «media» until a person writes
+ * match:"alta" in the review.
+ */
+export const weakAlta=m=>fold(m?.confidence)==='alta'&&typeof m.nameScore==='number'&&m.nameScore<1&&!m.phoneMatch&&m.distanceM>300;
+/**
  * Decides what to do with one record. `live` = current DB state {place, managers, hoursCount, logoRows, mediaIds} or null.
  * Returns {skip?, report:[...], fields:{phone?,website?,hours?}, images:[...]}.
  */
@@ -232,9 +259,14 @@ export function planPlace(rec,live,review){
  if(p.status!=='published'){out.skip='not-published';return out;}
  if(p.claim_status!=='unclaimed'||live.managers>0||!['imported','unverified'].includes(p.verification_level)){out.skip='claimed';return out;}
  if(closedStatus(rec)){out.skip='closed';note('cerrado-permanentemente',{placeUrl:rec.google?.placeUrl??null});return out;}
- const conf=fold(review?.match??rec.match?.confidence);
+ const weak=!review?.match&&weakAlta(rec.match);
+ const conf=fold(review?.match??(weak?'media':rec.match?.confidence));
  const alta=conf==='alta';
- if(!alta)note('coincidencia-no-alta',{confidence:review?.match??rec.match?.confidence??null});
+ if(!alta)note('coincidencia-no-alta',{confidence:review?.match??rec.match?.confidence??null,...(weak?{weak:true,googleName:rec.match.googleName??null,distanceM:rec.match.distanceM,nameScore:rec.match.nameScore}:{})});
+ // The review sheet prechecks the photos of an «alta»: for a weak one only those labelled by hand count as reviewed.
+ if(weak&&review)review={...review,keep:new Map([...review.keep].filter(([,label])=>label!=null))};
+ const others=otherBusinessImages(rec,review);
+ if(others.length)note('foto-de-otro-negocio',{images:others.map(i=>({file:i.file,author:i.author}))});
  if(alta){
   const collectedAt=rec.collectedAt??null;
   const ph=phoneDecision(p.phone,phoneCandidates(rec));
@@ -316,6 +348,19 @@ function loadReviews(paths){
  return reviewIndex(...docs);
 }
 
+/** Tile behind a logo: white; navy for a white or very light logo with a transparent background, which on white looks empty
+ *  (Andiamo Là, UNO; 2026-12-22); null when it does not show on either (the place keeps its monogram). Same «blank» rule as
+ *  logos.mjs: less than 2.5 % of the picture stands out from the tile. */
+export const LOGO_DARK_TILE='#162543';
+export async function logoBackground(raw,sharp){
+ const shows=async(hex,rgb)=>{
+  const {data,info}=await sharp(raw).rotate().resize(256,256,{fit:'inside',withoutEnlargement:true}).flatten({background:hex}).toColourspace('srgb').removeAlpha().raw().toBuffer({resolveWithObject:true});
+  let ink=0;for(let i=0;i<data.length;i+=info.channels)if(Math.max(...rgb.map((v,c)=>Math.abs(v-data[i+c])))>40)ink++;
+  return ink/(info.width*info.height)>=0.025;
+ };
+ if(await shows('#ffffff',[255,255,255]))return '#ffffff';
+ return (await sharp(raw).metadata()).hasAlpha&&await shows(LOGO_DARK_TILE,[22,37,67])?LOGO_DARK_TILE:null;
+}
 export async function encodeImages(plan,root,codec,sharp,derivedUuid,processListingPhoto){
  for(const img of plan.images){
   const path=resolve(root,img.file);
@@ -323,7 +368,9 @@ export async function encodeImages(plan,root,codec,sharp,derivedUuid,processList
   const raw=readFileSync(path);
   try{
    if(img.kind==='logo'){
-    const bytes=await sharp(raw).rotate().resize({width:LOGO_PX,height:LOGO_PX,fit:'contain',background:'#ffffff'}).flatten({background:'#ffffff'}).webp({quality:90}).toBuffer();
+    const background=await logoBackground(raw,sharp);
+    if(!background){img.error='logo que no se distingue (queda el monograma)';continue;}
+    const bytes=await sharp(raw).rotate().resize({width:LOGO_PX,height:LOGO_PX,fit:'contain',background}).flatten({background}).webp({quality:90}).toBuffer();
     const {createHash}=await import('node:crypto');
     img.logo={bytes,sha256:createHash('sha256').update(bytes).digest('hex')};img.bytes=bytes.length;
    }else{
