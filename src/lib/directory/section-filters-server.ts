@@ -1,8 +1,6 @@
 import 'server-only';
-import { cleanCache } from '@/lib/edge-cache/clean-cache';
 import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {SECTION_LAST_GOOD} from './read-deadline';
-import {createAdminClient} from '@/lib/supabase/admin';
 import type {SectionFilterStats} from './section-filters';
 
 // LOCAL PRO ONLY (2026-11-27): chip data of a place section (dir_section_filter_stats, migration 546; + priceLevel in 599), cached 10 minutes
