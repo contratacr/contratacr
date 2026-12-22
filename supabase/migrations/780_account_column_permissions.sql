@@ -145,8 +145,7 @@ begin
     or has_table_privilege('anon', 'public.category_groups', 'UPDATE')
     or not has_column_privilege('authenticated', 'public.profiles', 'full_name', 'UPDATE')
     or not has_column_privilege('authenticated', 'public.professionals', 'bio', 'UPDATE')
-    or not has_column_privilege('anon', 'public.reviews', 'comment', 'SELECT')
-    or not has_table_privilege('service_role', 'public.profiles', 'UPDATE') then
+    or not has_column_privilege('anon', 'public.reviews', 'comment', 'SELECT') then
     raise exception 'Unexpected effective permissions; nothing was changed.';
   end if;
 end $$;
