@@ -7,6 +7,7 @@ import {Check,ChevronDown,SlidersHorizontal,X} from 'lucide-react';
 import {usePathname,useRouter} from '@/i18n/navigation';
 import {TAKEOUT_SECTIONS} from '@/lib/directory/section-filters';
 import {SHEET_EXIT_MS} from '@/lib/ui/sheet-exit';
+import {manageModalFocus} from '@/lib/modal-focus';
 import {usePendingQuery} from '@/lib/ui/pending-query';
 import {AgarreDeHoja,useArrastrarParaCerrar} from '@/lib/ui/hoja-arrastrable';
 import {animar,recordar,valorPrevio} from '@/lib/motion/animar';
@@ -49,6 +50,10 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // Phones (owner 2026-12-10): it rises from the bottom and goes back down; it unmounts once the slide ends.
  const [closing,setClosing]=useState(false);
  const close=(then:()=>void)=>{if(closing)return;setClosing(true);window.setTimeout(then,SHEET_EXIT_MS);};
+ // Keyboard and screen readers (2026-12-22): focus goes in, Tab stays inside, Escape closes, and it returns to the button.
+ const dialogRef=useRef<HTMLDivElement>(null),closeRef=useRef<()=>void>(()=>{});
+ useEffect(()=>{closeRef.current=()=>close(onClose);});
+ useEffect(()=>dialogRef.current?manageModalFocus(dialogRef.current,()=>closeRef.current()):undefined,[]);
  // Movimiento fase 2: se cierra también arrastrándola hacia abajo desde la cabecera (el mismo cierre de la X).
  const arrastrar=useArrastrarParaCerrar({cerrar:()=>close(onClose),media:'(max-width: 1023px)'});
  // Portalled to <body> (2026-11-27): the chips live inside the results sheet, which moves with a CSS transform, and a
@@ -56,7 +61,7 @@ function Sheet({title,onClose,children,footer}:{title:string;onClose:()=>void;ch
  // It only opens from a tap, so `document` always exists here. A footer (2026-12-10: «Limpiar» · «Ver resultados») stays
  // fixed under the scrolling groups. Phones (owner 2026-12-10, Yelp): nearly full height, «Filtros» centred, round X on
  // the right; the footer's «Limpiar» moves up to the left of this header (SheetFooter), hence the `relative`.
- return createPortal(<SheetClose.Provider value={close}><div className="fixed inset-0 z-[100] flex items-end lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}>
+ return createPortal(<SheetClose.Provider value={close}><div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[100] flex items-end outline-none lg:z-[1400] lg:items-center lg:justify-center lg:p-6" data-sheet-closing={closing||undefined} onClick={()=>close(onClose)} role="dialog" aria-modal="true" aria-label={title}>
   {/* The dimmer is its own layer (2026-12-21): it fades by opacity on the compositor, the panel never fades with it. */}
   <div className="ccr-sheet-dim absolute inset-0 bg-black/45" aria-hidden="true"/>
   <div onClick={e=>e.stopPropagation()} onPointerDown={arrastrar} className="ccr-sheet-panel relative flex max-h-[90dvh] w-full flex-col rounded-t-3xl bg-white text-[#162543] max-lg:h-[calc(100dvh-env(safe-area-inset-top)-12px)] max-lg:max-h-none lg:max-h-[80dvh] lg:max-w-xl lg:rounded-3xl lg:pb-1" data-chip-sheet>

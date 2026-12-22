@@ -110,6 +110,7 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   // ¿Se buscó una zona? Con una zona en la búsqueda, todo lo que sale la cubre.
   const zonaBuscada = Boolean(searchedPlace?.cantonName?.trim() || searchedPlace?.provinceName?.trim());
   const t = useTranslations("schedule");
+  const uiLocale = useLocale();
   // Owner 2026-11-26: contact buttons exactly as in production (WhatsApp and Llamar); «Reseñar» only inside Reseñas.
   // The directory-on chip variants below stay but are off.
   const directoryOn = false as boolean;
@@ -125,7 +126,8 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
 
   function locTabLabel(label: string): string {
     return label
-      .replace(/^Toda la provincia de\s+/i, "Provincia de ")
+      // The stored name is always Spanish; in English the card says «Alajuela province».
+      .replace(/^(?:Toda la )?provincia de\s+(.+)$/i, uiLocale === "en" ? "$1 province" : "Provincia de $1")
       .replace(/^All of (.+) province$/i, "$1 province")
       // Sin zona buscada, quien cubre todo el país dice «Atiende en todo el país».
       .replace(/^(Todo Costa Rica|All of Costa Rica)$/i, t("atiendeTodoElPais"));
@@ -518,7 +520,6 @@ export function ProfessionalSchedule({ professional, categoryName, searchedPlace
   const servicioDeCotizacion = servicioCandidato && acceptsRequests(servicioCandidato) ? servicioCandidato : "";
   // The profile's services that take requests: with 2+, the form asks which one first (the profile's
   // «Pida precio y disponibilidad» card, which did that, was removed on 2026-12-10).
-  const uiLocale = useLocale();
   const serviciosDeCotizacion = (professional.professions?.length ? professional.professions : professional.categoryId ? [professional.categoryId] : [])
     .filter((id, i, all): id is string => !!id && all.indexOf(id) === i && acceptsRequests(id))
     .map((id) => ({ id, label: getCategoryLabel(id, uiLocale) || id }));

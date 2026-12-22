@@ -225,6 +225,25 @@ export function stripSearchNoise(text: string, dropPlace = true): string {
   return out || typed;
 }
 
+/** «restaurantes en Heredia», «Delta in Escazú»: the text without the place, and the province (and canton) it names. */
+export type PlaceInText = { text: string; provinceId: string; provinceName: string; cantonId?: string; cantonName?: string };
+export function placeInText(text: string | null | undefined): PlaceInText | null {
+  const raw = String(text ?? "").trim();
+  // The last connector whose rest is exactly a province or a canton (the province wins: «San José», «Heredia»).
+  for (const match of [...raw.matchAll(/\s(?:en|in)\s+/gi)].reverse()) {
+    const before = raw.slice(0, match.index).trim();
+    const place = normalizeIntentText(raw.slice(match.index + match[0].length));
+    if (!before || !place) continue;
+    const province = PROVINCES.find((p) => normalizeIntentText(p.name) === place);
+    if (province) return { text: before, provinceId: province.id, provinceName: province.name };
+    for (const p of PROVINCES) {
+      const canton = p.cantons.find((c) => normalizeIntentText(c.name) === place);
+      if (canton) return { text: before, provinceId: p.id, provinceName: p.name, cantonId: canton.id, cantonName: canton.name };
+    }
+  }
+  return null;
+}
+
 export function normalizeIntentText(value: string): string {
   return String(value ?? "")
     .normalize("NFD")

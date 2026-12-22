@@ -3098,3 +3098,20 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - Pruebas: `tests/e2e/businesses-block-rules.spec.ts` (falla, tarde, cero verdadero) y `tests/e2e/edge-page-cache-rules.spec.ts` (última copia buena; una falla nunca se guarda).
 
 - 2026-12-22 Cargador de negocios: `--concurrency` (máx. 8) sube varios negocios a la vez y `--offset` deja libres los que lleva otra corrida (con su propio `--state`). Al detenerlo termina el lote y guarda su avance. Revisar: sin negocios repetidos, fotos que abren y que una segunda corrida no duplique nada.
+
+## 2026-12-22 · Búsqueda y mapas (ronda de QA del equipo)
+- [ ] `/zona/san-jose` en el teléfono: la página no se mueve hacia los lados y los servicios de cada tarjeta se leen completos (la "g" y la "p" ya no salen cortadas). El "+4" se toca con facilidad.
+- [ ] Lista de negocios en el teléfono, con sesión iniciada: el marcador de una tarjeta abre "Guardar en una lista" visible abajo de la pantalla; se cierra con la X, tocando afuera o con Escape. En computadora sale centrado.
+- [ ] Tarjetas de una lista: los datos de la sesión se piden una sola vez por carga, no repetidos por cada tarjeta (pestaña Red del navegador).
+- [ ] Filtros de negocios y de la búsqueda: al abrir la hoja, el foco entra en ella, Escape la cierra y el foco vuelve al botón. Un lector de pantalla anuncia los filtros que son enlaces como "actual".
+- [ ] En inglés: la tarjeta de un profesional que cubre una provincia dice "Alajuela province"; el título de un empleo de todo el país dice "All Costa Rica".
+- [ ] `/profesionales/<oficio>`: la dirección canónica es la misma página (`/profesionales/...`), con sus versiones en español e inglés; ya no apunta a `/servicios/...`, que redirige.
+- [ ] Buscar "McDonald's", "mcdonalds", "Smart Fit", "Taco Bell" o "Pizza Hut": no abre un servicio sin relación. Con o sin apóstrofo encuentra el mismo negocio.
+- [ ] Buscar en inglés "plumber", "painter", "gardener", "I need a plumber": abre el servicio correcto, también con la app en español.
+- [ ] `/profesionales?q=Pintura`: título y lista son de pintores, no de ferreterías. "Farmacias" y "Veterinarias" siguen mostrando negocios.
+- [ ] Buscar "restaurantes en Heredia": solo los de Heredia y el título lo dice una vez. "Delta en Escazú" busca los negocios Delta de Escazú. Si ya hay una provincia o zona elegida, manda la elegida.
+- [ ] Un negocio de nombre largo (más de cinco palabras) aparece al buscar una de sus últimas palabras.
+- [ ] Panel, búsquedas sin resultados: una búsqueda que sí mostró negocios no aparece como "0 resultados"; si la lectura falló o tardó, no se cuenta como 0.
+- [ ] Asistente: "electricista en Cartago" muestra en cada tarjeta Cartago, no otra zona del profesional.
+- [ ] Mapa de negocios en el teléfono: al tocar un pin del borde, el mapa se corre lo justo para ver la ficha entera y no sale "Buscar en esta zona".
+- Prueba: `tests/e2e/busqueda-nombres-y-servicios-unit.spec.ts`.

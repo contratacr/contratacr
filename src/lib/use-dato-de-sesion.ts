@@ -95,6 +95,8 @@ export function useDatoDeSesion<T>(
   useEffect(() => {
     if (!llave) return;
     const siVencio = () => {
+      // Otra copia ya lo está pidiendo: con esa respuesta basta. Llamar a revalidar() pedía lo mismo una segunda vez.
+      if (enVuelo.has(llave)) return;
       const edad = Date.now() - dashboardCacheUpdatedAt(llave);
       if (getDashboardCache(llave) === null || edad > frescoMs) revalidar();
     };

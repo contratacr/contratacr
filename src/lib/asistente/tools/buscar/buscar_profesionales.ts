@@ -34,7 +34,9 @@ export default defineTool({
   const que=categoria?`profesionales de ${categoria.label.toLocaleLowerCase('es-CR')}`:`profesionales para «${q}»`;
   const items:Item[]=encontrados.slice(0,5).map(p=>{
    const servicio=categoria?.label??(p.categoryId?getCategoryLabel(p.categoryId,ctx.locale):'Servicio profesional');
-   const donde=p.workplaces?.[0]?.name?.trim()||[p.cantonName,p.provinceName].filter(Boolean).join(', ')||(p.videoconsulta?'Videoconsulta':'Costa Rica');
+   // With a place asked for, the card says that place (each result covers it), not the professional's first area elsewhere.
+   const pedida=usado&&!video?[usado.canton,usado.provincia].filter(Boolean).join(', '):'';
+   const donde=pedida||p.workplaces?.[0]?.name?.trim()||[p.cantonName,p.provinceName].filter(Boolean).join(', ')||(p.videoconsulta?'Videoconsulta':'Costa Rica');
    const nota=typeof p.ratingAvg==='number'&&p.reviewCount>0?`${p.ratingAvg.toFixed(1)} ★ (${p.reviewCount} ${p.reviewCount===1?'reseña':'reseñas'})`:'';
    return {title:p.businessName?.trim()||p.fullName,subtitle:[servicio,donde,nota,p.verificationStatus==='verified'?'Identidad verificada':''].filter(Boolean).join(' · '),href:`${prefijo(ctx.locale)}/profesionales/${p.slug}`};
   });

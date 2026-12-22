@@ -120,8 +120,8 @@ test('chips filter the list, keep the state in the URL across reload and Back, a
  await seedPlace(db,{slug:`e2e-flt-other-${tag}`,vertical:'restaurant',name:`Restaurante Chip Otro ${tag}`,attributes:{cuisines:['china']}});
  const item=(s:string)=>page.locator(`[data-search-item="p:e2e-flt-${s}-${tag}"]`).filter({visible:true});
  // 2026-12-11: a chosen option of a one-choice group (Ordenar, Tipo de comida…) carries aria-current="true"; an on/off
- // option (Horario, Servicios y facilidades) aria-pressed="true". «Sodas y comida típica» is the first «Tipo de comida» (2026-12-10).
- const chosen=async(group:string,key:string,attr:'aria-current'|'aria-pressed'='aria-current')=>expect(await option(page,group,key)).toHaveAttribute(attr,'true');
+ // option (Horario, Servicios y facilidades) too: they are links, where aria-pressed is not valid (2026-12-22). «Sodas y comida típica» is the first «Tipo de comida» (2026-12-10).
+ const chosen=async(group:string,key:string)=>expect(await option(page,group,key)).toHaveAttribute('aria-current','true');
 
  await open(page,`/restaurantes?q=${tag}`);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(1);
@@ -154,7 +154,7 @@ test('chips filter the list, keep the state in the URL across reload and Back, a
  // «Abierto ahora» from the URL (combination): the 24 h soda stays; the option shows on (Horario) to remove it.
  await open(page,`/restaurantes?q=${tag}&cuisine=pizza&openNow=1`);
  await expect(item('open')).toHaveCount(1);await expect(item('other')).toHaveCount(0);
- await chosen('hours','open-now','aria-pressed');
+ await chosen('hours','open-now');
  // Empty with «Abierto ahora» + another filter: a button removes only «Abierto ahora».
  // 2026-12-11: label restored to the app's text (places-section-home.tsx); an earlier bulk edit had turned it into «Limpiar».
  await open(page,`/restaurantes?q=${tag}&cuisine=china&soda=1&openNow=1`);

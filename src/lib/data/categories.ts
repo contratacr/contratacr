@@ -1473,6 +1473,21 @@ export function resolveStrongCategoryIntent(
   return containedMatch?.item ?? null;
 }
 
+/** Whether a word (or its stem: «developer» / «development») is in any name, keyword or alias of the catalogue. */
+// Read once per catalogue: the approved services are a new array every time they change (setCustomCategories).
+let catalogueWords: { from: object; words: Set<string> } | null = null;
+function catalogueKnowsWord(pool: (CategoryItem & { groupId: string; groupLabel: string })[], word: string): boolean {
+  if (catalogueWords?.from !== CUSTOM_CATEGORIES) {
+    catalogueWords = { from: CUSTOM_CATEGORIES, words: new Set(pool.flatMap((item) => [...termsForCategory(item, "es"), ...termsForCategory(item, "en")]).flatMap(queryTokens)) };
+  }
+  const { words } = catalogueWords;
+  if (words.has(word)) return true;
+  if (word.length < 5) return false;
+  const stem = word.slice(0, Math.max(5, word.length - 3));
+  for (const known of words) if (known.startsWith(stem)) return true;
+  return false;
+}
+
 export function resolveCategoryIntent(query: string, locale?: string): (CategoryItem & { groupId: string; groupLabel: string }) | null {
   const raw = withoutSearchNoise(query);
   if (raw.length < 2) return null;
@@ -1535,8 +1550,21 @@ export function resolveCategoryIntent(query: string, locale?: string): (Category
     .sort((a, b) => Math.max(...b.labels.map((label) => label.length)) - Math.max(...a.labels.map((label) => label.length)))[0];
   if (containedLabelMatch) return containedLabelMatch.item;
 
+  // The scored fallback only takes evidence that really names a service (2026-12-22: "McDonald's" opened Maestro de
+  // ceremonias through the keyword "MC", "Smart Fit" opened Domótica through "smart home", "Taco Bell" Belleza):
+  // - a term inside the query has to be a whole word of it (its plural counts), never the start of another word;
+  // - half-typed words only count when the query is that single word;
+  // - two or three bare words with one the catalogue does not know («Smart Fit», «Pizza Hut») read as a NAME: one loose
+  //   word of a longer term («smart home», «clases de pizza») is not enough there. A request («que me corten el zacate»)
+  //   carries connecting words and keeps the loose match.
+  const comparableQuery = ` ${q.replace(/[^a-z0-9ñ\s]/g, " ").replace(/\s+/g, " ").trim()} `;
+  const namedInQuery = (term: string) => ["", "s", "es"].some((plural) => comparableQuery.includes(` ${term}${plural} `));
   let best: { item: (CategoryItem & { groupId: string; groupLabel: string }); score: number } | null = null;
   const tokens = queryTokens(raw);
+  const several = tokens.length > 1;
+  const typedWords = comparableQuery.trim().split(" ");
+  const readsAsName = several && typedWords.length <= 3 && !typedWords.some((word) => NATURAL_STOPWORDS.has(word) && word.length > 1)
+    && tokens.some((token) => !catalogueKnowsWord(pool, token));
   for (const item of pool) {
     const terms = termsForCategory(item, locale);
     let score = 0;
@@ -1544,13 +1572,15 @@ export function resolveCategoryIntent(query: string, locale?: string): (Category
       const normalizedTerm = normalizeText(term);
       const directScore = Math.max(
         searchTextScore(term, q, 80, 30, 30),
-        searchTextScore(raw, normalizedTerm, 80, 30, 30),
+        normalizedTerm && namedInQuery(normalizedTerm) ? 30 : 0,
       );
       if (directScore > 0) score += directScore;
       const termTokens = queryTokens(term);
+      const whole = tokens.filter((token) => termTokens.includes(token));
+      if (readsAsName && termTokens.length > 1 && whole.length < 2) continue;
       for (const token of tokens) {
-        if (termTokens.includes(token)) score += 12;
-        else if (termTokens.some((t) => t.startsWith(token))) score += 7;
+        if (whole.includes(token)) score += 12;
+        else if (termTokens.some((t) => t.startsWith(token) && (!several || t.length - token.length <= 2))) score += 7;
       }
     }
     if (score > (best?.score ?? 0)) best = { item, score };

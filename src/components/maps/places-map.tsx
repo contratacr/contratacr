@@ -147,6 +147,21 @@ function openPopup(ctx: Ctx, p: PlacesMapPoint) {
   });
   ctx.popup = new ctx.lib.Marker({ element: wrap, anchor: "bottom", offset: [0, -PIN_POPUP_OFFSET] }).setLngLat([p.lng, p.lat]).addTo(ctx.map);
   ctx.popup.getElement().style.zIndex = "100000";
+  // Phones: a pin near the edge opened its card outside the map's frame (name cut above, text cut at the side). The map
+  // moves just enough for the whole card to show. With a mouse it stays still: the card follows the cursor there.
+  const card = wrap.querySelector<HTMLElement>(".ccr-pop");
+  if (!ctx.canHover && card) {
+    const [x, y] = desbordeDeFicha(ctx.map.getContainer().getBoundingClientRect(), card.getBoundingClientRect());
+    if (x || y) ctx.map.panBy([x, y], { duration: 250 });
+  }
+}
+
+/** How far (px) the map has to pan so that `card` fits inside `frame` with a margin; the top left corner wins if it cannot. */
+type Caja = { left: number; top: number; right: number; bottom: number };
+function desbordeDeFicha(frame: Caja, card: Caja, margin = 10): [number, number] {
+  const axis = (start: number, end: number, from: number, to: number) =>
+    from < start + margin ? from - start - margin : to > end - margin ? Math.min(to - end + margin, from - start - margin) : 0;
+  return [axis(frame.left, frame.right, card.left, card.right), axis(frame.top, frame.bottom, card.top, card.bottom)];
 }
 
 // Desktop: the mini-card closes once the cursor leaves the pin+card region (distance based, never flickers on the pin edge).

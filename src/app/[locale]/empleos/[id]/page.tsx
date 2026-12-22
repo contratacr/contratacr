@@ -93,7 +93,9 @@ export async function generateMetadata({ params }: Props) {
   // los del tablero y Google no tenía nada con qué distinguirlas.
   const { locale } = await params;
   const en = locale === "en";
-  const lugar = (data as { location_label?: string | null }).location_label;
+  const lugarGuardado = (data as { location_label?: string | null }).location_label;
+  // Stored in Spanish; the English title says it like the English list.
+  const lugar = en && lugarGuardado?.trim() === "Todo Costa Rica" ? "All Costa Rica" : lugarGuardado;
   const titulo = `${(data as { title: string }).title}${lugar ? ` · ${lugar}` : ""} | ContrataCR`;
   const cuerpo = String((data as { description?: string | null }).description ?? "").replace(/\s+/g, " ").trim();
   const descripcion = cuerpo ? cuerpo.slice(0, 155) : (en ? "Job opening in Costa Rica. Open the posting and message whoever published it on WhatsApp." : "Vacante en Costa Rica. Abra la publicación y escríbale por WhatsApp a quien la publicó.");

@@ -10,6 +10,7 @@ import {publicRpc} from '@/lib/edge-cache/public-rpc';
 import {businessLinksForCategory} from '@/lib/directory/service-business-sections';
 import {getTranslations} from 'next-intl/server';
 import {createAdminClient} from '@/lib/supabase/admin';
+import {asStoredText,nameHasWords,namePatterns,typedNameWords} from '@/lib/search/business-name';
 import {PLACE_SECTIONS} from '@/lib/directory/place-verticals';
 
 /**
@@ -106,18 +107,18 @@ export async function loadZoneBusinessMix(sections:readonly string[],locale:stri
  * each section's ranked reader (dir_search with the text and the zone) then gives their cards. Null: nothing by that
  * name. `failed`: the read failed or passed DIRECTORY_READ_DEADLINE_MS.
  */
-const nameWords=(v:string)=>v.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(w=>w.length>=2).slice(0,5);
 export async function loadNameBusinessMix(text:string,sections:readonly string[],locale:string,location:DirectoryLocation):Promise<BusinessMix|null>{
- const words=nameWords(text);
+ const words=typedNameWords(text);
  if(!words.length||!sections.length)return null;
  const label=async()=>(await getTranslations({locale,namespace:'directoryRoutes'}))('businessesLabel');
  const failed=async():Promise<BusinessMix>=>({failed:true,section:'nombre',label:await label(),href:'',total:0,items:[],extras:{}});
  const work=(async():Promise<BusinessMix|null>=>{
   const admin=createAdminClient();
-  let query=admin.from('dir_places').select('id,vertical_id',{count:'exact'}).eq('status','published');
-  for(const w of words)query=query.like('name_normalized',`%${w}%`);
+  let query=admin.from('dir_places').select('id,vertical_id,name_normalized',{count:'exact'}).eq('status','published');
+  for(const w of words){const patterns=namePatterns(w);query=patterns.length===1?query.like('name_normalized',patterns[0]!):query.or(patterns.map(p=>`name_normalized.like.${p}`).join(','));}
   const r=await query.limit(40);
   if(r.error)throw r.error;
+  const stored=asStoredText(text,words,((r.data??[]) as {name_normalized:string}[]).map(x=>x.name_normalized));
   // Every business with that name counts (a chain has dozens of branches): the block shows the first few and links to
   // the rest, the chain's /marca page when the name is a brand.
   const matchedTotal=r.count??(r.data?.length??0);
@@ -132,7 +133,7 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
    const b=await admin.from('dir_brands').select('slug,name,status').eq('id',top[0]).maybeSingle();
    const row=b.data as {slug:string;name:string;status:string}|null;
    // Only a brand that IS the typed name («Delta»), not one that merely shares a word with it.
-   return row&&row.status==='active'&&words.every(w=>nameWords(row.name).join(' ').includes(w))?{slug:row.slug,name:row.name}:undefined;
+   return row&&row.status==='active'&&nameHasWords(row.name,words)?{slug:row.slug,name:row.name}:undefined;
   };
   const brandPromise=brandOf().catch(()=>undefined);
   const counts=new Map<string,number>();
@@ -149,19 +150,19 @@ export async function loadNameBusinessMix(text:string,sections:readonly string[]
    params.set('vertical',section);params.set('limit','50');
    const {parsed}=parseSectionParams(params);
    if(!parsed.ok)return [] as PlaceSearchItem[];
-   const res=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:text,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
+   const res=await publicRpc('dir_search',{p_vertical:parsed.vertical,p_q:stored,p_filters:parsed.filters,p_lat:parsed.lat,p_lng:parsed.lng,
     p_radius_km:parsed.radiusKm,p_sort:'relevance',p_cursor:null,p_limit:50},{freshSeconds:600});
    if(res.error)throw res.error;
    return ((res.data as DirectorySearchResult|null)?.items??[]).filter((i):i is PlaceSearchItem=>i.kind==='place');
   }));
   // Only the businesses whose name has every word: the section reader also matches descriptions and kinds.
   const seen=new Set<string>();
-  const named=pages.flat().filter(i=>{const n=nameWords(i.name).join(' ');if(seen.has(i.slug)||!words.every(w=>n.includes(w)))return false;seen.add(i.slug);return true;});
+  const named=pages.flat().filter(i=>{if(seen.has(i.slug)||!nameHasWords(i.name,words))return false;seen.add(i.slug);return true;});
   const items=named.slice(0,SHOWN);
   if(!items.length)return null;
   const extras=await placeCardExtras(items.map(i=>i.slug));
   const brand=await brandPromise;
-  const href=brand?`/marca/${brand.slug}`:picked.length===1?directorySectionHref(picked[0]!,text,location):'';
+  const href=brand?`/marca/${brand.slug}`:picked.length===1?directorySectionHref(picked[0]!,stored,location):'';
   // A chain counts every branch with that name (the name lookup); otherwise what the sections' readers confirmed.
   return {section:'nombre',label:await label(),href,brand,total:brand?Math.max(matchedTotal,named.length):named.length,items,extras};
  })().catch(()=>failed());

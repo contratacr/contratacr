@@ -4,6 +4,7 @@ import { searchProfessionals, type ProService } from "@/lib/queries/professional
 import { getAllCategories, isHealthCategory, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { compareByRating } from "@/lib/search/ranking";
+import { withServiceFromText } from "@/lib/search/service-from-text";
 import { workHoursIndex } from "@/lib/work-hours-server";
 import { matchesWorkFilter, parseWorkFilter, workHoursUseful, workStatus, type WorkFilter, type WorkStatus } from "@/lib/work-hours";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
@@ -302,7 +303,8 @@ function resolvedKey(params: SearchPageParams) {
 }
 
 /** The ordered result set for a URL — the single source of truth for both callers. */
-export async function resolveSearchResults(params: SearchPageParams) {
+export async function resolveSearchResults(searchParams: SearchPageParams) {
+  const params = withServiceFromText(searchParams);
   // Canton polygons for «cerca de mí» (a static asset, loaded once per isolate; see nearby.ts).
   await ensureCantonBoundaries();
   const key = resolvedKey(params);

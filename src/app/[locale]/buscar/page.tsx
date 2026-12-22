@@ -9,7 +9,7 @@ import { ContactAvailabilityProvider } from "@/hooks/use-profesional-con-app";
 import { initialContactAvailability } from "@/lib/direct-chat/availability";
 import { contactosDelMes } from "@/lib/queries/contactos-del-mes";
 import { imagenDeSeccion } from "@/lib/seo/imagen-social";
-import { prefijoDeIdioma } from "@/lib/prefijo-de-idioma";
+import { alternativasDeIdioma } from "@/lib/seo/alternates";
 import type { Metadata } from "next";
 import { Fragment, Suspense, type ReactNode } from "react";
 import { getTranslations, getLocale } from "next-intl/server";
@@ -30,13 +30,14 @@ import { ProfessionalCard } from "@/components/professionals/professional-card";
 import { SaveableCard } from "@/components/professionals/save-button";
 import type { ProService } from "@/lib/queries/professionals";
 import { primaryPricingLabel } from "@/lib/pricing";
-import { categorySlug, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
+import { getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isHealthCategory, normalizeText, supportsVideoConsultCategory } from "@/lib/data/categories";
 import { haversineKm, PROVINCES } from "@/lib/data/cr-geography";
 import { SearchResultsLayout } from "@/components/search/search-results-layout";
 import { TextoCruzado } from "@/components/search/texto-cruzado";
 import { SearchResultsInfinite } from "@/components/search/search-results-infinite";
 import { WorkHoursChips } from "@/components/search/work-hours-chips";
 import { cardData, resolveSearchResults, RESULTS_PER_PAGE } from "@/lib/search/query-core";
+import { withServiceFromText } from "@/lib/search/service-from-text";
 import { createClient } from "@/lib/supabase/server";
 import { redactContactEnListado } from "@/lib/contact/redact";
 import { safeGetUser } from "@/lib/supabase/get-user";
@@ -56,6 +57,8 @@ import { PlaceCard } from "@/components/directory/place-card";
 import type { PlaceSearchItem } from "@/lib/directory/search-schemas";
 import type { CardExtra } from "@/lib/directory/card-extras";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
+import { placeInText } from "@/lib/directory/vertical-vocabulary";
+import { ensureServerCategoryCatalog } from "@/lib/data/server-category-catalog";
 import { treeGroup, treeGroupLabel } from "@/lib/directory/group-tree";
 import { loadPlaceResults, PlaceResultsMobile, type PlaceFilters, type PlaceResults } from "@/components/directory/place-results";
 import { AddListingCard } from "@/components/search/add-listing-card";
@@ -135,8 +138,8 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   // del mapa) es una combinación entre miles: si se deja indexar, el rastreo de
   // Google se gasta ahí en vez de en los perfiles, y ninguna de esas
   // direcciones aporta nada nuevo. Solo oficio y provincia tienen página propia
-  // —/servicios/[oficio]/[provincia]— y ahí apunta la canónica de abajo.
-  // El cantón ya tiene página propia (/servicios/<oficio>/<provincia>/<cantón>),
+  // —/profesionales/[oficio]/[provincia]— y ahí apunta la canónica de abajo.
+  // El cantón ya tiene página propia (/profesionales/<oficio>/<provincia>/<cantón>),
   // así que dejó de ser un filtro sin dirección.
   const filtrosQueNoSeIndexan = ["aseguradora", "idioma", "precio", "unidadPrecio", "modalidad", "lat", "lng", "n", "s", "e", "w", "q", "sortBy"];
   const tieneFiltrosFinos = filtrosQueNoSeIndexan.some((clave) => (params[clave] ?? "").toString().trim().length > 0);
@@ -172,11 +175,10 @@ export async function generateMetadata({ searchParams }: { searchParams: Promise
   const social = imagenDeSeccion(locale, "/profesionales");
   const compartir = { title, description, openGraph: { title, description, ...social.openGraph }, twitter: { title, description, ...social.twitter } };
   if (!indexable) return { ...compartir, robots: { index: false, follow: true } };
-  // El canónico tiene que apuntar a la dirección REAL de la página del oficio:
-  // con el servicio en guiones y la provincia por su nombre. Con la llave de la
-  // base («aire_acondicionado», «sj») apuntaba a una dirección que responde 308,
-  // y un canónico que redirige es un canónico que Google descarta.
-  return { ...compartir, alternates: { canonical: `${prefijoDeIdioma(locale)}/servicios/${categorySlug(categoria)}${provincia ? `/${provincia.slug}` : ""}${provincia && canton?.slug ? `/${canton.slug}` : ""}` } };
+  // El canónico es la dirección REAL de esta búsqueda, la misma que arman los enlaces (rutaDeBusqueda), con sus dos
+  // idiomas. Apuntaba a /servicios/<oficio>, que desde el 3-oct-2026 responde 308 hacia aquí: un canónico que redirige
+  // es un canónico que Google descarta.
+  return { ...compartir, alternates: alternativasDeIdioma(locale, rutaDeBusqueda({ categoria, provincia: provincia?.id, canton: canton?.id })) };
 }
 
 /** A business card in the results list (no kind label: the card never says what kind it is, owner 2026-12-09). */
@@ -212,7 +214,9 @@ function MixBlockSkeleton() {
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const params = await searchParams;
+  // The live catalogue (already being read by the layout, same request) before deciding whether the text is a service.
+  const [asked] = await Promise.all([searchParams, ensureServerCategoryCatalog()]);
+  const params = withServiceFromText(asked);
   // La misma señal que usa el armazón raíz para saber que es la app. Se lee
   // aquí, en el servidor, para que la hoja nazca ya extendida: si lo decidiera
   // el navegador después, se vería el mapa un instante y luego el salto.
@@ -278,6 +282,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const viewerProfileId = viewer?.id;
 
   const businessSection = resolvedSearch.businessSection;
+  // «restaurantes en Heredia», «Delta en Heredia»: the place written in the text is the place of the businesses, unless
+  // the search already carries one (province, canton, coordinates or the map's area).
+  const written = placeInText(params.q);
+  const businessText = written?.text ?? params.q;
+  const writtenPlace = written && !selectedProvinceId && nearLat == null && !mapBounds && !params.ubicacion ? written : null;
+  const businessLocation = { provinceId: selectedProvinceId ?? writtenPlace?.provinceId, cantonId: selectedCantonId ?? writtenPlace?.cantonId, lat: nearLat, lng: nearLng };
   // App results on phones: a search that names a place section ("restaurantes", "farmacias en Heredia") shows the places
   // as the Yelp list (rows, place chips). Desktop keeps the mixed list below; services keep the professional cards.
   const appEnglish = locale === "en";
@@ -297,17 +307,17 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     // separate «Negocios» block after the professionals (businessBlock below), never interleaved and not in their count:
     // a service category's related businesses (2026-12-03), or, for free text that names no service and no section
     // («Delta»), the businesses with that name. A zone has /zona/<provincia>; a business section is one list of places.
-    const mixLocation = { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng };
+    const mixLocation = businessLocation;
     const mixSections = sitemapSections().map((s) => s.section as string);
     const serviceCategory = selectedCategory ? getAllCategories().find((c) => c.id === selectedCategory) : undefined;
-    const freeText = (params.q ?? "").trim();
+    const freeText = (businessText ?? "").trim();
     const businessMixPromise: Promise<BusinessMix | null> = !pagina1 || businessSection || !mixSections.length ? Promise.resolve(null)
       : serviceCategory ? loadCategoryBusinessMix(serviceCategory.id, serviceCategory.groupId, getCategoryLabel(serviceCategory.id, locale), mixSections, locale, mixLocation)
         : !selectedGroupId && freeText.length >= 2 ? loadNameBusinessMix(freeText, mixSections, locale, mixLocation)
           : Promise.resolve(null);
     // Same race (DIRECTORY_READ_DEADLINE_MS) as the business mix: the list never waits for them (desktop ignores this block).
     const placeResultsPromise = directoryOn && businessSection && pagina1
-      ? orLate(loadPlaceResults(params.q, businessSection, locale, { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }, placeFilters).catch(() => null),
+      ? orLate(loadPlaceResults(businessText, businessSection, locale, businessLocation, placeFilters).catch(() => null),
           () => null, DIRECTORY_READ_DEADLINE_MS, (work) => despuesDeResponder(work, "section places"))
       : Promise.resolve(null);
     return { businessMixPromise, placeResultsPromise };
@@ -374,16 +384,6 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   ]);
   const initialContacts = contactsS.done ? contactsS.value : { viewerId: viewerProfileId ?? "", values: {}, resolvedAt: 0 };
   const contactos = contactosS.done ? contactosS.value : {};
-  if (currentPage === 1) {
-    void recordServerInteraction({
-      type: "search_performed",
-      source: "search",
-      locale,
-      categoryId: params.categoria ?? null,
-      metadata: { q: params.q ?? null, provincia: params.provincia ?? null, canton: params.canton ?? null, sortBy: params.sortBy ?? null, results: orderedResults.length },
-    });
-  }
-
   const popupMetricLabelFor = (pro: (typeof allResults)[number]): string | null => {
     if (sortBy === "experience") {
       const years = Math.floor(experienceMonths(pro) / 12);
@@ -452,16 +452,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   // Con ?categoria= viene explícito. Si se buscó escribiendo el servicio, se
   // resuelve desde el texto para que la tarjeta destaque ese y no la lista
   // completa de servicios del profesional.
-  const categoryFromText = (() => {
-    if (params.categoria && params.categoria !== "todas") return undefined;
-    const texto = normalizeText((params.q ?? "").trim());
-    if (texto.length < 3) return undefined;
-    const match = getAllCategories().find((cat) => normalizeText(getCategoryLabel(cat.id, locale)) === texto);
-    return match?.id;
-  })();
-  const activeCategoryId = params.categoria && params.categoria !== "todas"
-    ? params.categoria
-    : categoryFromText;
+  const activeCategoryId = selectedCategory;
   // The icon inside every pin: the business section, else the service's group icon (section-visuals.ts).
   const mapPinIcon = businessSection
     ? { kind: "section" as const, id: businessSection }
@@ -547,7 +538,10 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   // Area-aware count label: exact map bounds -> "esta area"; otherwise canton
   // (most specific) -> province -> generic "en Costa Rica".
-  const areaName = mapBounds ? t("thisArea") : nearReference?.canton.name ?? params.ubicacion ?? activeCanton?.name ?? activeProvince?.name;
+  const areaName = mapBounds ? t("thisArea") : nearReference?.canton.name ?? params.ubicacion ?? activeCanton?.name ?? activeProvince?.name
+    ?? (businessSection ? writtenPlace?.cantonName ?? writtenPlace?.provinceName : undefined);
+  // What was typed, without the place the heading already says.
+  const sectionText = businessSection && written ? written.text : queryText;
   // Everything that depends on the directory's businesses (the section's places, or the businesses mixed into a service):
   // computed once with what is back, and again by the streamed block when they arrive late.
   const derive = (businessMix: BusinessMix | null, placeResults: PlaceResults | null, mixAsBlock: boolean) => {
@@ -559,12 +553,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     // places), ranked together by ranking.ts. No side note and no second list (owner 2026-12-07).
     const sectionPros = businessSection && currentPage === 1 ? withoutDuplicatePros(businessPros, placeResults?.items ?? []) : [];
     const sectionPlaceFilter = (() => {
-      const province = selectedProvinceId ? PROVINCES.find((p) => p.id === selectedProvinceId) : undefined;
-      return { adminArea1: province?.name, adminArea2: selectedCantonId ? province?.cantons.find((c) => c.id === selectedCantonId)?.name : undefined };
+      const province = businessLocation.provinceId ? PROVINCES.find((p) => p.id === businessLocation.provinceId) : undefined;
+      return { adminArea1: province?.name, adminArea2: businessLocation.cantonId ? province?.cantons.find((c) => c.id === businessLocation.cantonId)?.name : undefined };
     })();
     const sectionEntriesRanked = businessSection && currentPage === 1
       ? mergeSectionEntries(placeResults?.items ?? [], sectionPros, {
-          text: selectedCategory ? "" : directorySectionQuery(businessSection, params.q ?? ""),
+          text: selectedCategory ? "" : directorySectionQuery(businessSection, businessText ?? ""),
           ...sectionPlaceFilter,
           sort: placeFilters.orden === "rating" ? "rating" : placeFilters.orden === "distance" && nearLat != null ? "distance" : "relevance",
         }, nearLat != null && nearLng != null ? { lat: nearLat, lng: nearLng } : null)
@@ -578,7 +572,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     // Sin resultados ni empresas cargadas (falló o tardó la consulta) pero la búsqueda nombra una sección: el camino sigue abierto.
     const fallbackMatch = !businessMix && !hasSectionList ? matchedBusinessSections(params.q, sitemapSections().map((s) => s.section), locale)[0] : undefined;
     const sectionFallback = fallbackMatch
-      ? { section: fallbackMatch.section, label: fallbackMatch.label, href: directorySectionHref(fallbackMatch.section, (params.q ?? "").trim(), { provinceId: selectedProvinceId, cantonId: selectedCantonId, lat: nearLat, lng: nearLng }) }
+      ? { section: fallbackMatch.section, label: fallbackMatch.label, href: directorySectionHref(fallbackMatch.section, (businessText ?? "").trim(), businessLocation) }
       : null;
     const mapData: MapProfessional[] = [...mapDataPros];
     const mappedPlaces = [...(businessMix?.items ?? []), ...sectionEntries.flatMap((e) => (e.kind === "place" ? [e.item] : []))];
@@ -648,7 +642,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     const placeWhat: HeadlineWhat | null = placeResults
       ? (activeCategoryId && baseWhat.kind === "noun" ? baseWhat
         // Free text that is not just the section's own name («pizza») keeps the person's words.
-        : queryText && !activeCategoryId && normalizeText(queryText) !== normalizeText(placeResults.label ?? "") ? { kind: "query", q: queryText }
+        : queryText && !activeCategoryId && normalizeText(sectionText) !== normalizeText(placeResults.label ?? "") ? { kind: "query", q: sectionText }
           : sectionWhat(placeResults.section, placeResults.label ?? pageTitle))
       : null;
     const headlineFor = (count: number, what: HeadlineWhat) => resultsHeadline({ count, what, en: enHeadline, area: !!mapBounds, where: mapBounds ? null : areaName });
@@ -814,7 +808,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             {dc.placeResults && (
               <div className="lg:hidden" data-app-place-results>
                 <ContactAvailabilityProvider {...initialContacts}>
-                  <PlaceResultsMobile results={dc.placeResults} locale={locale} query={queryText} nearText={typeof areaName === "string" ? areaName : null}
+                  <PlaceResultsMobile results={dc.placeResults} locale={locale} query={sectionText} nearText={typeof areaName === "string" ? areaName : null}
                     entries={dc.sectionEntries.map((e, i) => e.kind === "place" ? { key: e.key, place: e.item } : { key: e.key, node: proCard(e.pro, i + 1) })} />
                 </ContactAvailabilityProvider>
               </div>
@@ -1013,6 +1007,18 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const d = derive(mixS.done ? mixS.value : null, placesS.done ? placesS.value : null, false);
   const placesPending = !placesS.done;
   const mixPending = !mixS.done;
+  if (currentPage === 1) {
+    // What the person was shown: professionals, the section's places and the businesses by name. The admin panel lists the
+    // searches with 0 as «nobody offers this», so a total not known yet (late or failed read) is left out, never sent as 0.
+    const unknown = placesPending || d.placesFailed || !!d.businessMix?.failed || (mixPending && !selectedCategory);
+    void recordServerInteraction({
+      type: "search_performed",
+      source: "search",
+      locale,
+      categoryId: params.categoria ?? null,
+      metadata: { q: asked.q ?? null, provincia: params.provincia ?? null, canton: params.canton ?? null, sortBy: params.sortBy ?? null, ...(d.listTotal > 0 || !unknown ? { results: d.listTotal } : {}) },
+    });
+  }
   const streamColumn = placesPending || (mixPending && results.length === 0);
   const streamMixBlock = mixPending && !streamColumn;
   const streaming = streamColumn || streamMixBlock;

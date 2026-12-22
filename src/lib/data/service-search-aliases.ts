@@ -228,7 +228,65 @@ const CR_SEARCH_PHRASES: Record<string, string[]> = {
   psicologia: ["sicologo", "sicologa"],
 };
 
+/**
+ * The person who does the work, in English («plumber», «painter», «gardener»): the names were only there as the trade
+ * («plumbing»), so typing the noun found nothing (2026-12-22). The same nouns as the results heading (CATEGORY_NOUNS).
+ */
+const ENGLISH_TRADES: Record<string, string[]> = {
+  plomeria: ["plumber", "plumbers"],
+  electricidad: ["electrician", "electricians"],
+  maestro_obras: ["builder", "builders", "foreman"],
+  construccion: ["construction worker", "bricklayer"],
+  pintura: ["painter", "painters", "house painter", "house painting"],
+  carpinteria: ["carpenter", "carpenters"],
+  ebanisteria: ["cabinetmaker", "cabinetmakers", "cabinet maker"],
+  tapiceria: ["upholsterer", "upholsterers"],
+  fumigacion: ["exterminator", "exterminators"],
+  techos: ["roofer", "roofers"],
+  soldadura: ["welder", "welders"],
+  herreria: ["blacksmith", "blacksmiths"],
+  electromecanica: ["electromechanic", "electromechanics"],
+  ingenieria_civil: ["civil engineer", "civil engineers"],
+  ingenieria_electrica: ["electrical engineer", "electrical engineers"],
+  ingenieria_mecanica: ["mechanical engineer", "mechanical engineers"],
+  arquitectura: ["architect", "architects"],
+  topografia: ["surveyor", "surveyors"],
+  jardineria: ["gardener", "gardeners", "garden maintenance"],
+  paisajismo: ["landscaper", "landscapers", "paisajista", "paisajistas"],
+  limpieza: ["house cleaner", "house cleaners", "cleaning lady", "maid"],
+  mecanica: ["mechanic", "mechanics", "car mechanic", "fix my car"],
+  electricidad_automotriz: ["auto electrician", "auto electricians", "electricista automotriz", "electricistas automotrices"],
+  hojalateria: ["body shop", "body shops"],
+  diseno_grafico: ["graphic designer", "graphic designers"],
+  desarrollo_web: ["web developer", "web developers"],
+  contabilidad: ["accountant", "accountants"],
+  notaria: ["notary", "notaries"],
+  traduccion: ["translator", "translators"],
+  fotografia: ["photographer", "photographers"],
+  fotografia_eventos: ["event photographer", "event photographers", "wedding photographer"],
+  produccion_video: ["videographer", "videographers"],
+  nutricion: ["nutritionist", "nutritionists"],
+  masajes: ["massage therapist", "massage therapists"],
+  psicologia: ["psychologist", "psychologists"],
+  psiquiatria: ["psychiatrist", "psychiatrists"],
+  fisioterapia: ["physiotherapist", "physiotherapists", "physical therapist"],
+  odontologia: ["dentist", "dentists"],
+  ortodoncia: ["orthodontist", "orthodontists"],
+  pediatria: ["pediatrician", "pediatricians"],
+  optometria: ["optometrist", "optometrists"],
+  enfermeria: ["nurse", "nurses"],
+  medicina_domicilio: ["general practitioner", "general practitioners"],
+  podologia: ["podiatrist", "podiatrists"],
+  peluqueria: ["hairdresser", "hairdressers", "barber", "barbers"],
+  chef: ["chef", "chefs"],
+  investigacion_privada: ["private investigator", "private investigators", "investigador privado", "investigadores privados"],
+  guia_turistico: ["tour guide", "tour guides"],
+  operador_turistico: ["tour operator", "tour operators"],
+  agencia_viajes: ["travel agency", "travel agencies", "travel agent"],
+  laboratorio_clinico: ["clinical lab", "clinical labs"],
+};
+
 export const SERVICE_SEARCH_ALIASES: Record<string, string[]> = Object.fromEntries(
-  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES)])]
-    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? [])]]),
+  [...new Set([...Object.keys(BASE_SEARCH_ALIASES), ...Object.keys(CR_SEARCH_PHRASES), ...Object.keys(ENGLISH_TRADES)])]
+    .map((id) => [id, [...(BASE_SEARCH_ALIASES[id] ?? []), ...(CR_SEARCH_PHRASES[id] ?? []), ...(ENGLISH_TRADES[id] ?? [])]]),
 );

@@ -105,7 +105,7 @@ export function PlacesFilterChips({variant,menus,toggles,filtersLabel,activeFilt
   e.preventDefault();
   goWithLocation(x.href,()=>{setFailedKey(x.key);window.setTimeout(()=>setFailedKey(null),3500);},go);
  };
- const toggleChips=toggles.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={x.active} onClick={x.needsLocation&&!x.active?askLocation(x):undefined} className={x.active?`${pill} border-[#009FD9] !bg-[#009FD9] text-white`:idle}>{x.active?<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>:x.needsLocation?<Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:null}{failedKey===x.key&&x.locationFailed?x.locationFailed:x.label}</a>);
+ const toggleChips=toggles.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-current={x.active?'true':undefined} onClick={x.needsLocation&&!x.active?askLocation(x):undefined} className={x.active?`${pill} border-[#009FD9] !bg-[#009FD9] text-white`:idle}>{x.active?<Check className="h-3.5 w-3.5 shrink-0" strokeWidth={3} aria-hidden="true"/>:x.needsLocation?<Navigation className="h-3.5 w-3.5 shrink-0" aria-hidden="true"/>:null}{failedKey===x.key&&x.locationFailed?x.locationFailed:x.label}</a>);
  const nearChip=toggles[0]?.key==='near-me'?toggleChips[0]:null;
  const otherToggles=nearChip?toggleChips.slice(1):toggleChips;
  return <div ref={root} onClick={onClick} className="flex min-w-0 flex-wrap items-center gap-1.5" aria-label={en?'Filters':'Filtros'} role="group">
@@ -183,7 +183,7 @@ function PhoneFilters({panel,title,count,clear,en,go,onClick,bar=false,inline=fa
    :g.menu?.options.map(o=><a key={o.value} href={o.href} data-chip={o.value} aria-current={isOn(o.value,o.current)?'true':undefined}
     onClick={o.needsLocation?e=>{e.preventDefault();goWithLocation(o.href,()=>setFailed(g.key),go);}:tap(o.value,o.current,o.href,g.menu!.options)}
     className={sheetOption(isOn(o.value,o.current))}><OptionContent checked={isOn(o.value,o.current)}>{o.label}</OptionContent></a>)}
-   {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-pressed={isOn(x.key,x.active)}
+   {g.toggles?.map(x=><a key={x.key} href={x.href} data-chip={x.key} aria-current={isOn(x.key,x.active)?'true':undefined}
     onClick={x.needsLocation&&!x.active?e=>{e.preventDefault();goWithLocation(x.href,()=>setFailed(g.key),go);}:tap(x.key,x.active,x.href)}
     className={sheetOption(isOn(x.key,x.active))}><OptionContent multi checked={isOn(x.key,x.active)}>{x.label}</OptionContent></a>)}
    {failed===g.key&&<p role="status" className="w-full text-[13px] font-semibold text-[#b91c1c]">{t('No pudimos leer su ubicación. Revise el permiso del navegador.','We could not read your location. Check the browser permission.')}</p>}

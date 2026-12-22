@@ -172,7 +172,7 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
   const mobileIsPriceOnRequest = Boolean(priceLabel && !priceUnit && !priceTaxSuffix);
   const isVerified = professional.verificationStatus === "verified";
   // «+N servicios» abre el perfil: en azul, para que se lea como enlace.
-  const moreProfessionsClass = "relative z-10 inline-flex shrink-0 items-center self-center align-middle leading-none text-[12px] font-bold text-[#007fae] transition-colors hover:text-[#009FD9] hover:underline";
+  const moreProfessionsClass = "ccr-boton-tactil relative z-10 inline-flex shrink-0 items-center self-center align-middle leading-4 text-[12px] font-bold text-[#007fae] transition-colors hover:text-[#009FD9] hover:underline";
   // A pro viewing their OWN card cannot request a service from themselves. The
   // WhatsApp/Llamar/Solicitar actions now live together in the action zone (see
   // ProfessionalSchedule), so the card no longer renders separate top-row icons.
@@ -417,8 +417,8 @@ export function ProfessionalCard({ professional, className, searchedPlace, highl
                   moreTitle={tCard("moreProfessions")}
                   featuredLabel={professional.isFeatured ? tCard("featured") : undefined}
                   testId="professional-card-service-summary"
-                  className="mt-1.5 flex w-full min-w-0 max-w-full items-center gap-1 overflow-hidden lg:hidden"
-                  itemClassName="inline-flex max-w-full shrink-0 items-baseline whitespace-nowrap text-[12px] font-semibold leading-none text-[#6b7280]"
+                  className="relative mt-1 flex w-full min-w-0 max-w-full items-center gap-1 overflow-x-clip lg:hidden"
+                  itemClassName="inline-flex max-w-full shrink-0 items-baseline whitespace-nowrap text-[12px] font-semibold leading-4 text-[#6b7280]"
                   itemTestId="professional-card-mobile-service"
                   moreTestId="professional-card-more-services"
                   moreClassName={moreProfessionsClass}

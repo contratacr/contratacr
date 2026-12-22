@@ -1,8 +1,10 @@
 "use client";
 import { withBar } from "@/components/layout/tap-feedback";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Bookmark, X } from "lucide-react";
 import { useRouter, usePathname } from "@/i18n/navigation";
+import { manageModalFocus } from "@/lib/modal-focus";
 import { SaveToList } from "./save-to-list";
 
 /**
@@ -16,6 +18,10 @@ export function PlaceSaveBookmark({ slug, name, locale, className = "" }: { slug
   const pathname = usePathname() ?? "/";
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (open && dialogRef.current) return manageModalFocus(dialogRef.current, () => setOpen(false));
+  }, [open]);
   const start = async () => {
     setBusy(true);
     try {
@@ -27,18 +33,20 @@ export function PlaceSaveBookmark({ slug, name, locale, className = "" }: { slug
   return (
     <>
       <button type="button" onClick={start} disabled={busy} aria-label={t(`Guardar ${name}`, `Save ${name}`)} data-place-save={slug}
-        className={`relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#009FD9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${className}`}>
+        className={`ccr-boton-tactil relative z-10 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-[#009FD9] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] ${className}`}>
         <Bookmark className="h-5 w-5" aria-hidden />
       </button>
-      {open && (
-        <div className="fixed inset-0 z-[10070] flex items-end bg-black/40" onClick={() => setOpen(false)} role="dialog" aria-modal="true" aria-label={t("Guardar en una lista", "Save to a list")}>
-          <div className="w-full rounded-t-3xl bg-white p-5 pb-[calc(2rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+      {/* On <body>: the card lives inside the results sheet, which moves with a CSS transform, and there «fixed» is relative
+          to the sheet: the list picker opened below the screen and only its dimmer showed. It only opens from a tap, so
+          `document` exists. React still bubbles its clicks to the card, hence the stopPropagation. */}
+      {open && createPortal(
+        <div ref={dialogRef} tabIndex={-1} className="fixed inset-0 z-[10070] flex items-end bg-black/40 outline-none lg:items-center lg:justify-center lg:p-6" onClick={(e) => { e.stopPropagation(); setOpen(false); }} role="dialog" aria-modal="true" aria-label={t("Guardar en una lista", "Save to a list")}>
+          <div className="max-h-[85dvh] w-full overflow-y-auto rounded-t-3xl bg-white p-5 pb-[calc(2rem+env(safe-area-inset-bottom))] text-left text-[#162543] lg:max-w-md lg:rounded-3xl lg:pb-5" onClick={(e) => e.stopPropagation()}>
             <div className="mb-3 flex items-center justify-between"><p className="text-[16px] font-extrabold">{name}</p>
-              <button type="button" onClick={() => setOpen(false)} aria-label={t("Cerrar", "Close")} className="inline-flex h-9 w-9 items-center justify-center rounded-full"><X className="h-5 w-5" aria-hidden /></button></div>
+              <button type="button" onClick={() => setOpen(false)} aria-label={t("Cerrar", "Close")} className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full"><X className="h-5 w-5" aria-hidden /></button></div>
             <SaveToList slug={slug} locale={locale} signedIn loginHref={null} />
           </div>
-        </div>
-      )}
+        </div>, document.body)}
     </>
   );
 }

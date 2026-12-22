@@ -10,6 +10,7 @@ type ResponsiveServiceSummaryProps = {
   moreTitle: string;
   featuredLabel?: string;
   testId?: string;
+  /** Must be `relative` and clip horizontally: the hidden measuring row hangs from it and is wider than the screen. */
   className?: string;
   itemClassName?: string;
   moreClassName?: string;
@@ -96,7 +97,7 @@ export function ResponsiveServiceSummary({
     >
       {shown.map((label, index) => (
         <span key={label} className="contents">
-          {separator && index > 0 && <span aria-hidden className="-ml-1 shrink-0 text-[11px] leading-none text-[#68778d]">{separator}</span>}
+          {separator && index > 0 && <span aria-hidden className="-ml-1 shrink-0 text-[11px] leading-4 text-[#68778d]">{separator}</span>}
           <span data-testid={itemTestId} className={itemClassName} title={label}>
             {label}
           </span>

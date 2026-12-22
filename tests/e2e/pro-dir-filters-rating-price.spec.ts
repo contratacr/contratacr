@@ -94,7 +94,7 @@ test('filters ES: rating, price level and promotions keep the state in the URL a
  // Promociones on (from a link): shown as a chosen option of «Servicios y facilidades», to remove it.
  await open(page,`/restaurantes?q=${tag}&offers=1`);
  const offers=await option(page,'options','offers');
- await expect(offers).toHaveText('Promociones');await expect(offers).toHaveAttribute('aria-pressed','true');
+ await expect(offers).toHaveText('Promociones');await expect(offers).toHaveAttribute('aria-current','true');
  // Calificación on: the group shows with every minimum; tapping another one replaces it.
  await open(page,`/restaurantes?q=${tag}&ratingMin=4`);
  await expect((await group(page,'rating')).locator('h3')).toHaveText('Calificación');
