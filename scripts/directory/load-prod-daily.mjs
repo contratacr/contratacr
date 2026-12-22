@@ -12,6 +12,7 @@
 //   node scripts/directory/load-prod-daily.mjs --env-file <.env.test> --base <archivo>/db-export/<run> [--n 200] [--dry-run]
 //   node scripts/directory/load-prod-daily.mjs --env-file <.env.test> --base … --n 200 --apply --r2-via https://test.contratacr.com
 //   … --archive /Users/contratacr/contratacr-archivo (collector + collector-web; default) · --slug <slug> · --batch 25
+//   … --concurrency 5 (places at once, max 8) · --offset 300 (skip the first N picks: another run has them; use its own --state)
 //   … --max-photos 6 · --no-images (dry run without encoding) · --db-limit-mb 500 --storage-limit-mb 1024 · --audit-dir <dir> · --state <file>
 // Production (kskueodxaksxvjrysouw) is refused unless --prod-ok-from-isaac is given (ask Isaac first, every time); then
 // --r2-via must be https://contratacr.com. Dry run is the default: it reads the target and the archive and writes nothing.
@@ -119,7 +120,7 @@ function parseArgs(argv){
  const val=n=>{const i=argv.indexOf(n);return i>=0?argv[i+1]:null;},flag=n=>argv.includes(n);
  return {apply:flag('--apply')&&!flag('--dry-run'),prodOk:flag('--prod-ok-from-isaac'),envFile:val('--env-file'),base:val('--base'),
   archive:val('--archive')??'/Users/contratacr/contratacr-archivo',n:Math.max(1,Number(val('--n')??200)||200),slug:val('--slug'),
-  batch:Number(val('--batch')??25)||25,maxPhotos:val('--max-photos')==null?6:Math.max(0,Number(val('--max-photos'))),
+  batch:Number(val('--batch')??25)||25,offset:Math.max(0,Number(val('--offset')??0)||0),concurrency:Math.min(8,Math.max(1,Number(val('--concurrency')??1)||1)),maxPhotos:val('--max-photos')==null?6:Math.max(0,Number(val('--max-photos'))),
   includeUnreviewed:flag('--include-unreviewed'),noImages:flag('--no-images'),r2Via:val('--r2-via')?.replace(/\/+$/,'')??null,auditDir:val('--audit-dir'),state:val('--state'),
   dbMb:Number(val('--db-limit-mb')??500),storageMb:Number(val('--storage-limit-mb')??1024),fullAudit:false,audit:[]};
 }
@@ -142,7 +143,7 @@ async function main(){
  const state=existsSync(stateFile)?JSON.parse(readFileSync(stateFile,'utf8')):{};
  const {records,reviews}=loadArchive(args.archive);
  const {places:base,sources}=await loadBase(resolve(args.base));
- const picks=pickNext({base,records,reviews,state,n:args.n,slug:args.slug,includeUnreviewed:args.includeUnreviewed});
+ const picks=pickNext({base,records,reviews,state,n:args.n+args.offset,slug:args.slug,includeUnreviewed:args.includeUnreviewed}).slice(args.offset);
  console.log(`Archivo: ${base.size} lugares base · ${records.size} registros · ${reviews.size} revisados · estado previo ${Object.keys(state).length}`);
  console.log(`Siguiente lote: ${picks.length} (${picks.filter(p=>p.isNew).length} nuevos, ${picks.filter(p=>!p.isNew).length} actualizados)`);
  if(!picks.length)return;
@@ -160,7 +161,10 @@ async function main(){
  const tally={create:0,exists:0,conflict:0,photos:0,logos:0,fields:0,dbBytes:0,storageBytes:0};
  let usage=usage0.data;
  const logoUrlOf=makeLogoUrlOf(db);
+ // Ctrl-C / kill: finish the current batch, save state, audit and report, then stop.
+ let stop=false;for(const sig of ['SIGINT','SIGTERM'])process.once(sig,()=>{stop=true;console.log('Parada pedida: termino el lote actual.');});
  for(let i=0;i<picks.length;i+=args.batch){
+  if(stop)break;
   const batch=picks.slice(i,i+args.batch);
   const live=await liveState(db,batch.map(p=>p.slug));
   const byId=new Map();
@@ -181,7 +185,9 @@ async function main(){
    report.guard.push(...g.lines);for(const l of g.lines)console.log(' ',l);
    if(g.level==='abort'){console.log('DETENIDO por el control de tamaño (≥90 %).');process.exitCode=4;break;}
   }
-  for(const w of work){
+  // --concurrency: places of a batch are independent (own row, media and provenance); the state is saved per batch.
+  let next=0,done=0;
+  const worker=async()=>{for(let w;(w=work[next++]);){
    const {row,rec,review,entry}=w;
    try{
     if(entry.create&&args.apply){
@@ -218,8 +224,10 @@ async function main(){
     if(entry.create)tally.dbBytes+=CREATE_ROW_BYTES;
     if(args.apply){state[row.slug]={fp:w.p.fp,at:new Date().toISOString(),id:row.id};}
    }catch(e){entry.error=String(e?.message??e);console.log(`  ! ${row.slug}: ${entry.error}`);}
-   report.places.push(entry);
-  }
+   report.places.push(entry);done++;
+  }};
+  await Promise.all(Array.from({length:Math.min(args.concurrency,work.length)},worker));
+  if(args.apply)console.log(`  avance ${Math.min(i+args.batch,picks.length)}/${picks.length} · lote ${done} · ${new Date().toISOString().slice(11,19)}Z`);
   if(args.apply){mkdirSync(dirname(stateFile),{recursive:true});writeFileSync(stateFile,JSON.stringify(state,null,1));}
  }
  await saveAudit(args,join(args.archive,'collector'),host,report,LOADER);

@@ -410,9 +410,11 @@ export async function applyPlan(db,plan,live,{logoUrlOf,args}){
    const created=[];
    try{
     const paths={};
-    for(const [size,v] of Object.entries(img.photo.variants)){
+    if(args.r2Via)await Promise.all(Object.entries(img.photo.variants).map(async([size,v])=>{
+     const path=v.path.replace(/^dir-listings\//,'dir-places/');await putViaWorker(args.r2Via,path,v.bytes,args.serviceKey);paths[size]=path;
+    }));
+    else for(const [size,v] of Object.entries(img.photo.variants)){
      const path=v.path.replace(/^dir-listings\//,'dir-places/');
-     if(args.r2Via){await putViaWorker(args.r2Via,path,v.bytes,args.serviceKey);paths[size]=path;continue;}
      const up=await withRetry(()=>bucket.upload(path,v.bytes,{contentType:v.contentType,upsert:false,cacheControl:'31536000'}));
      if(up.error&&String(up.error.statusCode)!=='409')throw up.error;created.push(path);paths[size]=path;
     }

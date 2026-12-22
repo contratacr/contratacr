@@ -3094,3 +3094,5 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] `/profesionales/peluqueria-canina`: el bloque «Negocios» sale siempre que haya negocios. Si la lectura falla o pasa de 6 s, dice «No pudimos cargar los negocios.» con «Reintentar» (vuelve a cargar la página); nunca desaparece sin aviso. Un servicio sin negocios relacionados: no hay bloque.
 - [ ] Mismo mensaje en `/zona/<provincia>`, en una sección (`/farmacias`) y en la búsqueda de una sección cuando los negocios no cargan pero sí hay profesionales. En inglés: «We couldn't load the businesses.» / «Retry».
 - Pruebas: `tests/e2e/businesses-block-rules.spec.ts` (falla, tarde, cero verdadero) y `tests/e2e/edge-page-cache-rules.spec.ts` (última copia buena; una falla nunca se guarda).
+
+- 2026-12-22 Cargador de negocios: `--concurrency` (máx. 8) sube varios negocios a la vez y `--offset` deja libres los que lleva otra corrida (con su propio `--state`). Al detenerlo termina el lote y guarda su avance. Revisar: sin negocios repetidos, fotos que abren y que una segunda corrida no duplique nada.
