@@ -86,6 +86,7 @@ Fotos e íconos de secciones, grupos y servicios (regla de Isaac 2026-11-27, tab
 - [ ] La foto de perfil o el logo sale en TODAS las tarjetas en el mismo lugar y tamaño (cuadro de 168 px, 208 px en pantallas anchas), con foto, con logo o con iniciales. Las flechas pasan a las fotos de trabajos.
 - [ ] El nombre empieza en la misma línea vertical en todas. Orden fijo: nombre, estrellas, zona, dirección, precio, fotos pequeñas, servicios y, debajo a la derecha, los botones.
 - [ ] En computadora se ven los años de experiencia, dos líneas de la descripción con «más» y, en profesiones con colegio, el número que el profesional registró, sin sello de verificado.
+- [ ] Un logo muy ancho se ve entero dentro del cuadro, sin cortar los lados.
 - [ ] En teléfono no cambia nada.
 
 ## Panel de administración: «Acceso restringido» y lista vacía falsos (2026-12-22)

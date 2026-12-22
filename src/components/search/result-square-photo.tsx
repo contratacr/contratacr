@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { SafeImg } from "@/components/ui/safe-img";
 import { ProgressiveImage } from "@/components/ui/progressive-image";
@@ -25,15 +25,25 @@ export function ResultSquarePhoto({ photos, href, alt = "", rank, priority = fal
 }) {
   const list = photos.filter(Boolean);
   const [i, setI] = useState(0);
+  // A banner-shaped logo («MiPedido», 800×261) lost its ends in the square: anything wider than twice its height is shown whole.
+  const [wide, setWide] = useState<string | null>(null);
+  const box = useRef<HTMLAnchorElement | null>(null);
+  const shown = list[i];
+  const measure = (img: HTMLImageElement | null | undefined) => { if (img && img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setWide(shown); };
+  // Already loaded before React was alive: `onLoad` does not come.
+  useEffect(() => {
+    const img = box.current?.querySelector("img");
+    if (img?.complete && img.naturalHeight > 0 && img.naturalWidth > img.naturalHeight * 2) setWide(shown);
+  }, [shown]);
   if (!list.length) return null;
   const n = list.length;
   const go = (e: MouseEvent, d: number) => { e.preventDefault(); e.stopPropagation(); setI((v) => (v + d + n) % n); };
   const arrow = "ccr-boton-tactil absolute top-1/2 z-20 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-[#162543] shadow-md transition-opacity hover:bg-white focus-visible:opacity-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#009FD9] lg:opacity-0 lg:group-hover/sq:opacity-100";
   return (
     <div data-result-square-photo={n} className={`group/sq relative z-10 aspect-square shrink-0 overflow-hidden rounded-xl bg-[#EBF5FB] ${className}`}>
-      <a href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
+      <a ref={box} href={href} tabIndex={-1} aria-hidden="true" className="absolute inset-0 block">
         {/* The first photo paints with the page; the next ones (arrows) fade in over the tinted box. */}
-        <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} wrapperClassName="absolute inset-0 bg-transparent" />
+        <ProgressiveImage key={list[i]} src={list[i]} alt={alt} width={240} height={240} loading={priority && i === 0 ? "eager" : "lazy"} preview={false} fit={wide === shown ? "contain" : "cover"} onLoad={(e) => measure(e.currentTarget)} wrapperClassName={`absolute inset-0 bg-transparent ${wide === shown ? "p-3" : ""}`} />
       </a>
       {rank != null && <span aria-hidden="true" className="absolute left-2 top-2 z-20 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-[#162543] text-[10px] font-bold text-white ring-2 ring-white">{rank}</span>}
       {n > 1 && (

@@ -89031,7 +89031,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 34,
+          "line": 44,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -89039,7 +89039,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 42,
+          "line": 52,
           "tag": "button",
           "label": "{en ? \"Previous photo\" : \"Foto anterior\"}",
           "handler": "{(e) => go(e, -1)}",
@@ -89047,7 +89047,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 46,
+          "line": 56,
           "tag": "button",
           "label": "{en ? \"Next photo\" : \"Foto siguiente\"}",
           "handler": "{(e) => go(e, 1)}",
@@ -89055,7 +89055,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 68,
+          "line": 78,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
