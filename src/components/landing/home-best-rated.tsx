@@ -1,4 +1,4 @@
-import { ArrowRight, MapPin, Star } from "lucide-react";
+import { MapPin, Star } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import { ScrollRow } from "@/components/landing/scroll-row";
@@ -106,14 +106,7 @@ export async function HomeBestRated() {
             </Link>
           </li>
         ))}
-        {/* Owner 2026-12-21: the row ends at #10 (no loop) with a last card to the whole list, best rated first. */}
-        <li className="w-[72%] max-w-[260px] shrink-0 snap-start">
-          <Link href="/buscar?sortBy=rating" prefetch={false} data-home-best-rated-all
-            className="ccr-toque flex h-full min-h-[220px] flex-col items-center justify-center gap-3 rounded-2xl border border-[#e5e9ee] bg-[#f6fafd] p-5 text-center shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
-            <span aria-hidden className="grid h-12 w-12 place-items-center rounded-full bg-white text-[#009FD9] shadow-sm"><ArrowRight className="h-5 w-5" /></span>
-            <span className="break-words text-[15px] font-bold leading-snug text-[#162543]">{t("seeAll")}</span>
-          </Link>
-        </li>
+        {/* Owner 2026-12-21 (later): only the top 10, no «Ver todos» card (that list mixed professionals and businesses). */}
       </ScrollRow>
     </section>
   );

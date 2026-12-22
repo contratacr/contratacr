@@ -3051,3 +3051,5 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] Abrir directo un enlace de una marca o negocio (WhatsApp, Google): la flecha lleva a la portada (no sale del sitio).
 - [ ] Web en teléfono: las mismas rutas con la flecha de la barra; la flecha del navegador sigue igual.
 - [ ] Inicio de sesión desde una página pública: la X sigue volviendo a esa página.
+
+- [ ] Inicio, «Mejor calificados»: solo el top 10, sin tarjeta final «Ver todos los mejor calificados».
