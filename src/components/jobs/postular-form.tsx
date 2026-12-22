@@ -298,10 +298,10 @@ function Enviada({ job, enviada, en, enlaceCvPublico, alCambiar }: { job: Empleo
       {!retirada && enviada.note && <section className={TARJETA}><h2 className="font-bold">{en ? "Your note" : "Su nota"}</h2><p className="mt-2 whitespace-pre-wrap break-words text-sm text-[#43536b]">{enviada.note}</p></section>}
       {!retirada && job.hasWhatsApp && (
         <section className={TARJETA}>
-          <p className="text-sm font-bold">{en ? "Also write on WhatsApp" : "Escribir también por WhatsApp"}</p>
+          <p className="text-sm font-bold">{en ? "Also write to the employer" : "Escribir también a quien publica"}</p>
           <div className="mt-3 max-w-xs">
             <DirectChatLauncher professionalId={job.employerId} professionalName={job.employerName} contextTitle={job.title} contextKind="empleo" analyticsSource="jobs" intent="job" jobId={job.id}
-              initialMessage={textoDeWhatsApp({ en, saludo: job.employerName, puesto: job.title, respuestas: enviada.answers, nota: enviada.note, enlaceCv: enlaceCvPublico })} className="h-11 w-full rounded-full text-sm font-bold" />
+              initialMessage={textoDeWhatsApp({ en, saludo: job.employerName, puesto: job.title, respuestas: enviada.answers, nota: enviada.note, enlaceCv: enlaceCvPublico })} tone="outline" className="h-11 w-full rounded-full text-sm font-bold" />
           </div>
         </section>
       )}

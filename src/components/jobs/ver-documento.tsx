@@ -61,6 +61,8 @@ function PaginasDelPdf({ archivo, en }: { archivo: File; en: boolean }) {
   useEffect(() => {
     let vivo = true;
     let cerrar: (() => void) | undefined;
+    // Nunca queda cargando sin fin: si en 15 s no hay una página, se dice.
+    const limite = window.setTimeout(() => { if (vivo) setEstado((e) => (e === "cargando" ? "error" : e)); }, 15_000);
     void (async () => {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker-6.5.438.min.mjs";
@@ -69,6 +71,7 @@ function PaginasDelPdf({ archivo, en }: { archivo: File; en: boolean }) {
       // Un PDF con contraseña no se puede mostrar: se dice, sin pedirla.
       tarea.onPassword = () => { if (vivo) setEstado("error"); cerrar?.(); };
       const pdf = await tarea.promise;
+      if (!pdf.numPages) throw new Error("PDF sin páginas");
       for (let n = 1; n <= Math.min(pdf.numPages, MAX_PAGINAS); n++) {
         const pagina = await pdf.getPage(n);
         const base = pagina.getViewport({ scale: 1 });
@@ -86,7 +89,7 @@ function PaginasDelPdf({ archivo, en }: { archivo: File; en: boolean }) {
       }
     })().catch(() => { if (vivo) setEstado("error"); });
     const nodo = caja.current;
-    return () => { vivo = false; cerrar?.(); nodo?.replaceChildren(); };
+    return () => { vivo = false; window.clearTimeout(limite); cerrar?.(); nodo?.replaceChildren(); };
   }, [archivo, en]);
   return (
     <>

@@ -15,7 +15,7 @@ import {normalizarPreguntas,preguntasSugeridas,textoDeWhatsApp,validarRespuestas
 // lados; el texto de WhatsApp; y la privacidad (RLS: otra cuenta no lee la postulación). Cuentas desechables, se limpian.
 const db=regressionAdminClient();
 const PREGUNTAS=normalizarPreguntas([preguntasSugeridas(false)[0],preguntasSugeridas(false)[2],preguntasSugeridas(false)[4]]);
-const PDF=Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[]/Count 0>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
+const PDF=Buffer.from('%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj 2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj 3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n');
 
 test.describe('@contract postulación: preguntas, respuestas y texto de WhatsApp',()=>{
  test('las respuestas se validan contra las preguntas y el texto de WhatsApp no lleva datos de contacto',()=>{
@@ -214,6 +214,9 @@ test('candidate applies with an uploaded file; RLS keeps the application private
   await expect(page.getByTestId('postular-crear-cv')).toHaveText(/Crear mi CV/);
   await page.getByTestId('cv-archivo').setInputFiles({name:'mi-cv.pdf',mimeType:'application/pdf',buffer:PDF});
   await expect(page.getByTestId('cv-opcion-archivo')).toBeChecked();
+  await page.getByTestId('cv-ver-archivo').click();
+  await expect(page.getByTestId('ver-documento').locator('canvas')).toHaveCount(1,{timeout:20000});
+  await page.getByRole('button',{name:'Cerrar'}).filter({visible:true}).first().click();
   await answerQuestions(page);
   await page.getByTestId('postular-enviar').click();
   await expect(page.getByTestId('postulacion-enviada')).toBeVisible({timeout:30000});
