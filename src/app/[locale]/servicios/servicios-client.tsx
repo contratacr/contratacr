@@ -105,10 +105,6 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
   const etiqueta = (id: string) => itemByKey.get(id)?.label ?? getCategoryLabel(id, locale);
   const enlace = (id: string) => itemByKey.get(id)?.href ?? rutaDeBusqueda({ categoria: id });
   const icono = (id: string) => itemByKey.get(id)?.icon ?? categoryIcon(id);
-  const nivel = (id: string) => itemByKey.get(id)?.depth ?? 0;
-  /** A plain title over the categories inside it: never a link. */
-  const esTitulo = (id: string) => itemByKey.get(id)?.href === null;
-  const opciones = (ids: readonly string[]) => ids.filter((id) => !esTitulo(id)).length;
   const tieneServicios = (ids: readonly string[]) => !dirOn || ids.some((id) => itemByKey.get(id)?.services?.length);
   const groups = useMemo(() => {
     void categoryCatalogVersion;
@@ -393,10 +389,9 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
             ) : (
             <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
               {mobileGroup.visibleIds.map((id) => {
-                if (esTitulo(id)) return <h2 key={id} data-group-title={id} className="border-b border-[#d7e1ea] bg-[#f7f9fb] px-4 py-3 text-[14px] font-extrabold leading-tight text-[#5b6b82]">{etiqueta(id)}</h2>;
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
-                <Link key={id} href={enlace(id)} data-group-service-row={id} data-nivel={nivel(id) || undefined} className={cn("flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] py-3 pr-4 last:border-b-0", nivel(id) ? "pl-10" : "pl-4")}>
+                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
                   {IconoFila && (
                     <span className={ROW_ICON_SM}>
                       <IconoFila className="h-[18px] w-[18px]" aria-hidden />
@@ -551,7 +546,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">
-                                {(!dirOn || group.ids.length > 0) && tp("optionsCount", { count: opciones(group.ids) })}
+                                {(!dirOn || group.ids.length > 0) && tp("optionsCount", { count: group.ids.length })}
                               </span>
                             </span>
                             <ChevronRight className={`h-4 w-4 shrink-0 ${active ? "text-[#009FD9]" : "text-[#cbd5e1]"}`} />
@@ -570,7 +565,7 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                           {activeGroup.label}
                         </h2>
                         <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">
-                          {(!dirOn || activeGroup.ids.length > 0) && tp("optionsCount", { count: opciones(activeGroup.ids) })}
+                          {(!dirOn || activeGroup.ids.length > 0) && tp("optionsCount", { count: activeGroup.ids.length })}
                         </p>
                       </div>
                       {/* «Ver todo», as on the phone group bar (parity audit 2026-12-11): only for a group with trades. */}
@@ -590,15 +585,13 @@ export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { cata
                       // The tree reads down each column (a category, then the ones inside it); production keeps its grid.
                       <div className={dirOn ? "columns-2 gap-3" : "grid grid-cols-1 gap-1.5 sm:grid-cols-2"}>
                         {activeGroup.ids.map((id) => {
-                          if (esTitulo(id)) return <h3 key={id} data-group-title={id} className="break-inside-avoid break-after-avoid px-3 pb-1 pt-3 text-[13px] font-extrabold leading-snug text-[#5b6b82]">{etiqueta(id)}</h3>;
                           const IconoFila = dirOn ? icono(id) : null;
                           return (
                           <Link
                             key={id}
                             href={enlace(id)}
                             data-group-service-row={dirOn ? id : undefined}
-                            data-nivel={nivel(id) || undefined}
-                            className={cn("group flex min-h-10 items-center justify-between gap-2 rounded-xl py-2 pr-3 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]", dirOn && "break-inside-avoid", nivel(id) ? "pl-9" : "pl-3")}
+                            className={cn("group flex min-h-10 items-center justify-between gap-2 rounded-xl py-2 pr-3 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]", "pl-3", dirOn && "break-inside-avoid")}
                           >
                             {IconoFila && (
                               <IconBadge icon={IconoFila} className="!shadow-none" />

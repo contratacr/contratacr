@@ -19,18 +19,18 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 | Encabezado | Yelp | Id | Las dos cosas | Solo servicios | Solo negocios |
 | --- | --- | --- | --- | --- | --- |
 | Restaurantes | Restaurants | `restaurantes` | 0 | 0 | 27 |
-| Vida nocturna | Nightlife | `vida-nocturna` | 0 | 0 | 2 |
+| Bares y cervecerías | Nightlife | `vida-nocturna` | 0 | 0 | 2 |
 | Compras | Shopping | `comercios` | 8 | 11 | 35 |
-| Comida | Food | `comer` | 1 | 6 | 15 |
+| Supermercados y comida | Food | `comer` | 1 | 6 | 15 |
 | Salud y medicina | Health & Medical | `salud` | 0 | 34 | 1 |
-| Belleza y spas | Beauty & Spas | `belleza` | 3 | 7 | 2 |
+| Belleza y spa | Beauty & Spas | `belleza` | 3 | 7 | 2 |
 | Servicios para el hogar | Home Services | `hogar` | 0 | 62 | 1 |
-| Servicios locales | Local Services | `servicios-locales` | 1 | 35 | 0 |
+| Reparaciones y otros servicios | Local Services | `servicios-locales` | 1 | 35 | 0 |
 | Eventos | Event Planning & Services | `eventos` | 0 | 15 | 1 |
 | Arte y entretenimiento | Arts & Entertainment | `arte` | 0 | 2 | 2 |
-| Vida activa | Active Life | `vida-activa` | 2 | 2 | 15 |
+| Deporte y paseos | Active Life | `vida-activa` | 2 | 2 | 15 |
 | Servicios profesionales | Professional Services | `profesional` | 0 | 31 | 0 |
-| Automotriz | Automotive | `automotriz` | 5 | 10 | 3 |
+| Carros y motos | Automotive | `automotriz` | 5 | 10 | 3 |
 | Hoteles y viajes | Hotels & Travel | `turismo` | 3 | 3 | 12 |
 | Educación | Education | `educacion` | 2 | 11 | 6 |
 | Mascotas | Pets | `mascotas` | 1 | 3 | 3 |
@@ -71,7 +71,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - **Latinoamericana** (solo título) · Latin American
   - Colombiana · negocios `/restaurantes?cuisine=colombiana` · Colombian
 
-## Vida nocturna
+## Bares y cervecerías
 
 - Bares · negocios `/cafes?kind=bar,pub` · Bars
   - Pubs y cervecerías · negocios `/cafes?kind=pub` · Pubs
@@ -97,7 +97,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Mueblerías · profesionales de `muebles` y negocios `/tiendas?kind=furniture` · Furniture Stores
   - Tiendas de colchones · profesionales de `colchones_y_descanso`, `camas` y negocios `/tiendas?kind=mattress` · Mattresses
   - Tiendas de electrodomésticos · negocios `/tiendas?kind=appliance` · Appliances
-  - Decoración, cocina y blancos · negocios `/tiendas?kind=home_decor` · Home Decor
+  - Decoración, cocina y ropa de cama · negocios `/tiendas?kind=home_decor` · Home Decor
   - Tiendas de pinturas · negocios `/ferreterias?kind=paint` · Paint Stores
   - Pisos y azulejos · negocios `/ferreterias?kind=tiles` · sin equivalente en Yelp, junto a Kitchen & Bath
   - Material eléctrico · negocios `/ferreterias?kind=electrical` · sin equivalente en Yelp, junto a Lighting Stores
@@ -117,15 +117,15 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Videojuegos · negocios `/tiendas?kind=video_games` · Video Game Stores
 - Manualidades, arte y marcos · negocios `/tiendas?kind=crafts` · Arts & Crafts
   - Papelerías · negocios `/tiendas?kind=stationery` · Cards & Stationery
-  - Telas y mercería · negocios `/tiendas?kind=fabric` · Fabric Stores
+  - Telas y pasamanería · negocios `/tiendas?kind=fabric` · Fabric Stores
 - Regalos, juguetes y fiestas · negocios `/tiendas?kind=gift,toys,baby,party,crafts` · sin equivalente en Yelp, junto a Flowers & Gifts
   - Tiendas de regalos · negocios `/tiendas?kind=gift` · Gift Shops
   - Jugueterías · negocios `/tiendas?kind=toys` · Toy Stores
   - Artículos para bebés · negocios `/tiendas?kind=baby` · Baby Gear & Furniture
-- Tiendas de flores · profesionales de `floristeria` y negocios `/tiendas?kind=florist` · Florists
+- Floristerías · profesionales de `floristeria` y negocios `/tiendas?kind=florist` · Florists
 - Tiendas de cosméticos y perfumes · profesionales de `cosmeticos` y negocios `/tiendas?kind=cosmetics` · Cosmetics & Beauty Supply
 - Ópticas · negocios `/salud?kind=optician` (cuentas de `optica_lentes`) · Eyewear & Opticians
-- Suministros médicos · profesionales de `venta_equipo_medico_dental` y negocios `/tiendas?kind=medical_supply` · Medical Supplies
+- Equipo médico · profesionales de `venta_equipo_medico_dental` y negocios `/tiendas?kind=medical_supply` · Medical Supplies
 - Instrumentos musicales · negocios `/tiendas?kind=musical_instrument` · Musical Instruments & Teachers
 - Tiendas de fotografía · negocios `/tiendas?kind=photo` · Photography Stores & Services
 - Sublimación · servicio `sublimaciones` · Customized Merchandise
@@ -133,7 +133,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Agroservicios · negocios `/tiendas?kind=agrarian` · Livestock Feed & Supply
 - Maquinaria agrícola · servicio `maquinaria_agricola` · Farming Equipment
 
-## Comida
+## Supermercados y comida
 
 - Supermercados · negocios `/supermercados` (cuentas de `supermercados_minisuper`) · Grocery
 - Pulperías y minisúper · negocios `/pulperias` · Convenience Stores
@@ -142,7 +142,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Panaderías y postres · negocios `/cafes?kind=bakery,pastry,ice_cream` (cuentas de `panaderia`) · Bakeries
   - Pastelerías · profesionales de `panaderias` y negocios `/cafes?kind=pastry` · Patisserie/Cake Shop
   - Heladerías · negocios `/cafes?kind=ice_cream` · Ice Cream & Frozen Yogurt
-  - Restaurantes de postres · negocios `/restaurantes?cuisine=postres` · Desserts
+  - Postres · negocios `/restaurantes?cuisine=postres` · Desserts
 - Mercados y carnicerías · negocios `/mercados-y-carnicerias` (cuentas de `carnicerias_verdulerias`) · sin equivalente en Yelp, junto a Specialty Food
   - Carnicerías · negocios `/mercados-y-carnicerias?kind=butcher` · Meat Shops
   - Verdulerías y fruterías · negocios `/mercados-y-carnicerias?kind=greengrocer` · Fruits & Veggies
@@ -150,7 +150,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
   - Quesos y lácteos · negocios `/mercados-y-carnicerias?kind=dairy` · Cheese Shops
   - Tiendas naturistas · negocios `/mercados-y-carnicerias?kind=natural` · Health Markets
   - Cacao · servicio `cacao` · sin equivalente en Yelp, junto a Chocolatiers & Shops
-- Delicatessen · negocios `/mercados-y-carnicerias?kind=deli` · Delicatessen
+- Quesos, embutidos y gourmet · negocios `/mercados-y-carnicerias?kind=deli` · Delicatessen
 - Ferias y mercados · negocios `/mercados-y-carnicerias?kind=market` · Farmers Market
 - Productos agrícolas · servicio `productos_agricolas` · sin equivalente en Yelp, junto a Farmers Market
 - Huevos · servicio `huevos` · sin equivalente en Yelp, junto a Farmers Market
@@ -198,7 +198,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Cuidado de personas con discapacidad · servicio `cuidado_discapacidad` · Personal Care Services
 - Ambulancias privadas · servicio `ambulancias_privadas` · Medical Transportation
 
-## Belleza y spas
+## Belleza y spa
 
 - Salones de belleza y barberías · profesionales de `peluqueria`, `belleza` y negocios `/belleza` · Hair Salons
 - Uñas y manicure · servicio `unhas` · Nail Salons
@@ -281,7 +281,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Bienes raíces · servicio `bienes_raices` · Real Estate
   - Topografía · servicio `topografia` · Land Surveying
 
-## Servicios locales
+## Reparaciones y otros servicios
 
 - Reparación de electrodomésticos · servicio `reparacion_electrodomesticos` · Appliances & Repair
 - Servicios de TI · servicio `tecnologia` · IT Services & Computer Repair
@@ -346,7 +346,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Cimarrona · servicio `cimarrona` · Marching Bands
 - Muralismo · servicio `muralismo` · Street Art
 
-## Vida activa
+## Deporte y paseos
 
 - **Ejercicio y clases** (solo título) · Fitness & Instruction
   - Gimnasios · negocios `/gimnasios` (cuentas de `gimnasio`) · Gyms
@@ -403,7 +403,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Investigación privada · servicio `investigacion_privada` · Private Investigation
 - Coaching · servicio `coaching` · Life Coach
 
-## Automotriz
+## Carros y motos
 
 - Gasolineras · negocios `/gasolineras` (cuentas de `gasolineras`) · Gas Stations
 - Talleres mecánicos · profesionales de `mecanica` y negocios `/talleres` · Auto Repair
@@ -434,7 +434,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Casas de huéspedes · negocios `/hospedaje?kind=guest_house` · Guest Houses
 - Hostales · negocios `/hospedaje?kind=hostel` (cuentas de `hostel`) · Hostels
 - Casas y apartamentos por días · negocios `/hospedaje?kind=vacation_rental` (cuentas de `airbnb`) · Vacation Rentals
-- Campamentos · negocios `/hospedaje?kind=camping` · Campgrounds
+- Lugares para acampar · negocios `/hospedaje?kind=camping` · Campgrounds
 - Tours y museos · profesionales de `operador_turistico` y negocios `/tours` · Tours
   - Guía turístico · servicio `guia_turistico` · sin equivalente en Yelp, junto a Tours
 - Transporte y terminales · negocios `/transporte` · Transportation
@@ -520,21 +520,21 @@ Sin contenido por ahora.
 | Tiendas de colchones | Compras | `/tiendas?kind=mattress` | Colchones y descanso (`colchones_y_descanso`), Camas (`camas`) |
 | Viveros y tiendas de plantas | Compras | `/tiendas?kind=garden_centre` | Viveros (`viveros`) |
 | Tiendas de bicicletas | Compras | `/tiendas?kind=bicycle` | Accesorios para bicicletas (`accesorios_para_bicicletas`) |
-| Tiendas de flores | Compras | `/tiendas?kind=florist` | Floristería (`floristeria`) |
+| Floristerías | Compras | `/tiendas?kind=florist` | Floristería (`floristeria`) |
 | Tiendas de cosméticos y perfumes | Compras | `/tiendas?kind=cosmetics` | Cosméticos y cuidado personal (`cosmeticos`) |
-| Suministros médicos | Compras | `/tiendas?kind=medical_supply` | Venta de equipo médico y dental (`venta_equipo_medico_dental`) |
-| Pastelerías | Comida | `/cafes?kind=pastry` | Pastelería y repostería (`panaderias`) |
-| Salones de belleza y barberías | Belleza y spas | `/belleza` | Peluquería y barbería (`peluqueria`), Servicios de belleza (`belleza`) |
-| Centros de estética | Belleza y spas | `/belleza?kind=beauty` | Estética facial (`estetica_facial`) |
-| Masajes | Belleza y spas | `/belleza?kind=massage` | Masajes terapéuticos (`masajes`) |
-| Centros de copiado e impresión | Servicios locales | `/tiendas?kind=copyshop` | Impresión y fotocopias (`imprenta`) |
-| Yoga | Vida activa | `/gimnasios?kind=yoga` | Yoga (`yoga`) |
-| Academias y clases de baile | Vida activa | `/gimnasios?kind=dance` | Clases de baile (`clases_baile`) |
-| Talleres mecánicos | Automotriz | `/talleres` | Mecánica automotriz (`mecanica`) |
-| Tiendas de repuestos | Automotriz | `/talleres?kind=parts` | Repuestos automotrices (`venta_repuestos_automotris`) |
-| Llanteras | Automotriz | `/talleres?kind=tyres` | Llantas y aros (`cambio_llantas`) |
-| Lavacar | Automotriz | `/lavacar` | Lavado de vehículos (`lavado_vehiculos`) |
-| Talleres de motos | Automotriz | `/talleres?kind=motorcycle_repair` | Mecánica de motos (`mecanica_de_motos`) |
+| Equipo médico | Compras | `/tiendas?kind=medical_supply` | Venta de equipo médico y dental (`venta_equipo_medico_dental`) |
+| Pastelerías | Supermercados y comida | `/cafes?kind=pastry` | Pastelería y repostería (`panaderias`) |
+| Salones de belleza y barberías | Belleza y spa | `/belleza` | Peluquería y barbería (`peluqueria`), Servicios de belleza (`belleza`) |
+| Centros de estética | Belleza y spa | `/belleza?kind=beauty` | Estética facial (`estetica_facial`) |
+| Masajes | Belleza y spa | `/belleza?kind=massage` | Masajes terapéuticos (`masajes`) |
+| Centros de copiado e impresión | Reparaciones y otros servicios | `/tiendas?kind=copyshop` | Impresión y fotocopias (`imprenta`) |
+| Yoga | Deporte y paseos | `/gimnasios?kind=yoga` | Yoga (`yoga`) |
+| Academias y clases de baile | Deporte y paseos | `/gimnasios?kind=dance` | Clases de baile (`clases_baile`) |
+| Talleres mecánicos | Carros y motos | `/talleres` | Mecánica automotriz (`mecanica`) |
+| Tiendas de repuestos | Carros y motos | `/talleres?kind=parts` | Repuestos automotrices (`venta_repuestos_automotris`) |
+| Llanteras | Carros y motos | `/talleres?kind=tyres` | Llantas y aros (`cambio_llantas`) |
+| Lavacar | Carros y motos | `/lavacar` | Lavado de vehículos (`lavado_vehiculos`) |
+| Talleres de motos | Carros y motos | `/talleres?kind=motorcycle_repair` | Mecánica de motos (`mecanica_de_motos`) |
 | Tours y museos | Hoteles y viajes | `/tours` | Operador turístico (`operador_turistico`) |
 | Alquiler de carros | Hoteles y viajes | `/transporte?kind=car_rental` | Alquiler de vehículos (`alquiler_vehiculos`) |
 | Agencias de viajes | Hoteles y viajes | `/tours?kind=travel_agency` | Agencia de viajes (`agencia_viajes`) |
@@ -558,11 +558,11 @@ Van junto a la más cercana.
 | Fertilizantes | `fertilizantes` | Compras | Nurseries & Gardening |
 | Productos de limpieza | `productos_de_limpieza` | Compras | Kitchen Supplies |
 | Regalos, juguetes y fiestas | `/tiendas?kind=gift,toys,baby,party,crafts` | Compras | Flowers & Gifts |
-| Mercados y carnicerías | `/mercados-y-carnicerias` | Comida | Specialty Food |
-| Cacao | `cacao` | Comida | Chocolatiers & Shops |
-| Productos agrícolas | `productos_agricolas` | Comida | Farmers Market |
-| Huevos | `huevos` | Comida | Farmers Market |
-| Preparación de comidas | `preparacion_de_comidas` | Comida | Food Delivery Services |
+| Mercados y carnicerías | `/mercados-y-carnicerias` | Supermercados y comida | Specialty Food |
+| Cacao | `cacao` | Supermercados y comida | Chocolatiers & Shops |
+| Productos agrícolas | `productos_agricolas` | Supermercados y comida | Farmers Market |
+| Huevos | `huevos` | Supermercados y comida | Farmers Market |
+| Preparación de comidas | `preparacion_de_comidas` | Supermercados y comida | Food Delivery Services |
 | Cirugía bariátrica | `cirugia_bariatrica` | Salud y medicina | Surgeons |
 | Nutrición pediátrica | `nutricion_pediatrica` | Salud y medicina | Nutritionists |
 | Neuropsicología | `neuropsicologa` | Salud y medicina | Psychologists |
@@ -591,28 +591,28 @@ Van junto a la más cercana.
 | Monitoreo de alarmas | `monitoreo_alarmas` | Servicios para el hogar | Security Systems |
 | Control de acceso | `control_acceso` | Servicios para el hogar | Security Systems |
 | Mantenimiento de extintores | `mantenimiento_de_extintores` | Servicios para el hogar | Fire Protection Services |
-| Reparación de computadoras | `reparacion_computadoras` | Servicios locales | IT Services & Computer Repair |
-| Soporte técnico | `soporte_tecnico` | Servicios locales | IT Services & Computer Repair |
-| Reparación de impresoras | `reparacion_impresoras` | Servicios locales | IT Services & Computer Repair |
-| Consultoría TI | `consultoria_ti` | Servicios locales | IT Services & Computer Repair |
-| Ciberseguridad | `ciberseguridad` | Servicios locales | IT Services & Computer Repair |
-| Mantenimiento de equipo médico | `mantenimiento_equipo_medico` | Servicios locales | Electronics Repair |
-| Lavado de muebles | `lavado_muebles` | Servicios locales | Carpet Cleaning |
-| Logística y distribución | `logistica_y_distribucion` | Servicios locales | Couriers & Delivery Services |
-| Herrería | `herreria` | Servicios locales | Metal Fabricators |
+| Reparación de computadoras | `reparacion_computadoras` | Reparaciones y otros servicios | IT Services & Computer Repair |
+| Soporte técnico | `soporte_tecnico` | Reparaciones y otros servicios | IT Services & Computer Repair |
+| Reparación de impresoras | `reparacion_impresoras` | Reparaciones y otros servicios | IT Services & Computer Repair |
+| Consultoría TI | `consultoria_ti` | Reparaciones y otros servicios | IT Services & Computer Repair |
+| Ciberseguridad | `ciberseguridad` | Reparaciones y otros servicios | IT Services & Computer Repair |
+| Mantenimiento de equipo médico | `mantenimiento_equipo_medico` | Reparaciones y otros servicios | Electronics Repair |
+| Lavado de muebles | `lavado_muebles` | Reparaciones y otros servicios | Carpet Cleaning |
+| Logística y distribución | `logistica_y_distribucion` | Reparaciones y otros servicios | Couriers & Delivery Services |
+| Herrería | `herreria` | Reparaciones y otros servicios | Metal Fabricators |
 | Animación de eventos | `animacion_de_eventos` | Eventos | Party & Event Planning |
 | Decoración | `decoracion` | Eventos | Party & Event Planning |
 | Fotografía y video con drones | `fotografia_y_video_con_drones` | Eventos | Photographers |
 | Maestro de ceremonias | `maestro_ceremonias` | Eventos | Officiants |
 | Invitaciones digitales | `invitaciones_digitales` | Eventos | Cards & Stationery |
-| CrossFit y funcional | `/gimnasios?kind=crossfit` | Vida activa | Gyms |
-| Entrenamiento deportivo | `entrenamiento_deportivo` | Vida activa | Trainers |
-| Atracciones | `/atracciones` | Vida activa | Active Life |
-| Parques nacionales y reservas | `/atracciones?kind=national_park` | Vida activa | Parks |
-| Volcanes | `/atracciones?kind=volcano` | Vida activa | Hiking |
-| Cataratas | `/atracciones?kind=waterfall` | Vida activa | Hiking |
-| Miradores | `/atracciones?kind=viewpoint` | Vida activa | Hiking |
-| Cuevas | `/atracciones?kind=cave` | Vida activa | Hiking |
+| CrossFit y funcional | `/gimnasios?kind=crossfit` | Deporte y paseos | Gyms |
+| Entrenamiento deportivo | `entrenamiento_deportivo` | Deporte y paseos | Trainers |
+| Atracciones | `/atracciones` | Deporte y paseos | Active Life |
+| Parques nacionales y reservas | `/atracciones?kind=national_park` | Deporte y paseos | Parks |
+| Volcanes | `/atracciones?kind=volcano` | Deporte y paseos | Hiking |
+| Cataratas | `/atracciones?kind=waterfall` | Deporte y paseos | Hiking |
+| Miradores | `/atracciones?kind=viewpoint` | Deporte y paseos | Hiking |
+| Cuevas | `/atracciones?kind=cave` | Deporte y paseos | Hiking |
 | Auditoría | `auditoria` | Servicios profesionales | Accountants |
 | Ingeniería eléctrica | `ingenieria_electrica` | Servicios profesionales | Architects |
 | Ingeniería mecánica | `ingenieria_mecanica` | Servicios profesionales | Architects |
@@ -624,8 +624,8 @@ Van junto a la más cercana.
 | Gestión de proyectos | `gestion_de_proyectos` | Servicios profesionales | Business Consulting |
 | Consultoría ambiental | `consultoria_ambiental` | Servicios profesionales | Business Consulting |
 | Consultoría para negocios de alimentos | `consultoria_alimentaria` | Servicios profesionales | Business Consulting |
-| Aire acondicionado automotriz | `aire_acondicionado_automotriz` | Automotriz | Auto Repair |
-| Rastreo gps | `servicio_de_rastreo_por_gps` | Automotriz | Auto Security |
+| Aire acondicionado automotriz | `aire_acondicionado_automotriz` | Carros y motos | Auto Repair |
+| Rastreo gps | `servicio_de_rastreo_por_gps` | Carros y motos | Auto Security |
 | Hospedaje | `/hospedaje` | Hoteles y viajes | Hotels |
 | Cabinas | `/hospedaje?kind=cabins` | Hoteles y viajes | Hotels |
 | Moteles | `/hospedaje?kind=motel` | Hoteles y viajes | Hotels |

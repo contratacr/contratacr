@@ -54,7 +54,7 @@ export const PLACE_SUBCATEGORIES: readonly PlaceSubcategory[] = [
   tienda("deportes", "Deportes y bicicletas", "Sports and bicycles", ["sports", "outdoor", "bicycle"]),
   tienda("libros", "Libros y papelería", "Books and stationery", ["books", "stationery", "copyshop"]),
   tienda("regalos", "Regalos, juguetes y fiestas", "Gifts, toys and parties", ["gift", "toys", "baby", "party", "crafts"]),
-  { ...tienda("floristerias", "Tiendas de flores", "Flower shops", ["florist"]), aliases: ["Floristerías", "Florists"] },
+  { ...tienda("floristerias", "Floristerías", "Flower shops", ["florist"]), aliases: ["Tiendas de flores", "Florists"] },
   tienda("departamentos", "Tiendas por departamentos y bazares", "Department and variety stores", ["department_store", "variety_store"]),
 ];
 

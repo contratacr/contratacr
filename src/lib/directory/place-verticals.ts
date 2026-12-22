@@ -97,7 +97,7 @@ export const PLACE_SECTIONS=[
    k('second_hand','Ropa americana y segunda mano','Second-hand clothing'),k('bags','Bolsos y accesorios','Bags and accessories'),
    k('telecom','Agencias de telefonía e internet','Phone and internet providers'),k('video_games','Videojuegos','Video games'),
    k('photo','Fotografía','Photo store'),k('mattress','Colchones y camas','Mattresses and beds'),
-   k('home_decor','Decoración, cocina y blancos','Home decor, kitchen and linens'),k('outdoor','Pesca, buceo y aire libre','Fishing, diving and outdoors'),
+   k('home_decor','Decoración, cocina y ropa de cama','Home decor, kitchen and linens'),k('outdoor','Pesca, buceo y aire libre','Fishing, diving and outdoors'),
    k('copyshop','Fotocopias e impresión','Copy and print shop'),k('baby','Bebés','Baby store'),k('party','Fiestas y piñatas','Party supplies'),
    k('crafts','Manualidades, arte y marcos','Crafts, art supplies and frames'),k('cosmetics','Cosméticos y perfumería','Cosmetics and perfume'),
    k('musical_instrument','Instrumentos musicales','Musical instruments'),k('fabric','Telas y mercería','Fabric and sewing supplies'),
@@ -107,7 +107,7 @@ export const PLACE_SECTIONS=[
   kinds:[k('mall','Centro comercial','Shopping mall'),k('plaza','Plaza comercial','Strip mall')]},
  {section:'mercados-y-carnicerias',id:'food_shop',nameEs:'Mercados y carnicerías',nameEn:'Markets and butchers',pathEn:'markets-and-butchers',priceMode:null,added:true,policy:{},
   kinds:[k('butcher','Carnicería','Butcher'),k('seafood','Pescadería y marisquería','Fish market'),k('market','Mercado o feria','Market'),
-   k('dairy','Quesos y lácteos','Cheese and dairy'),k('deli','Delicatessen','Deli'),k('natural','Tienda naturista','Health food store'),
+   k('dairy','Quesos y lácteos','Cheese and dairy'),k('deli','Quesos, embutidos y gourmet','Deli'),k('natural','Tienda naturista','Health food store'),
    // 2026-12-09 taxonomy: OSM shop=greengrocer, moved here from Supermercados.
    k('greengrocer','Verdulería y frutería','Greengrocer')]},
  {section:'tramites',id:'government',nameEs:'Trámites y oficinas públicas',nameEn:'Public offices',pathEn:'public-offices',priceMode:null,added:true,policy:{noReviews:true},

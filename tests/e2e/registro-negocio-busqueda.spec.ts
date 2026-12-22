@@ -68,10 +68,18 @@ test('business-name search: 3+ characters, up to 5 places with name, address and
  await expect(field).toHaveValue('Soda Prueba 3');
  await expect(results).toHaveCount(0);
 
- // «No es mi negocio» undoes it: the name stays, the claim link goes away.
+ // «Ver negocio» opens its page over the form and comes back to the same point.
+ await claim.locator('[data-business-claim-preview]').click();
+ await expect(page.locator('[data-business-preview="soda-prueba-3"]')).toHaveAttribute('src',/\/negocios\/soda-prueba-3$/);
+ await page.locator('[data-business-preview-yes]').click();
+ await expect(page.locator('[data-business-preview]')).toHaveCount(0);
+ await expect(field).toHaveValue('Soda Prueba 3');
+ // «No es mi negocio»: the field goes back to what was typed and that place is not offered again (owner 2026-12-22).
  await claim.locator('[data-business-claim-undo]').click();
  await expect(page.locator('[data-business-claim]')).toHaveCount(0);
- await expect(field).toHaveValue('Soda Prueba 3');
+ await expect(field).toHaveValue('Soda');
+ await expect(results).toBeVisible();
+ await expect(results.locator('[data-business-result="soda-prueba-3"]')).toHaveCount(0);
  expect(errors()).toEqual([]);
 });
 

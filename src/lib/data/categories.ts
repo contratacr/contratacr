@@ -1743,8 +1743,17 @@ export const CATEGORY_GROUP_LABELS_EN: Record<string, string> = {
 
 /** Acronyms the admin catalogue stores in lower case («Rastreo gps»). */
 const ACRONYMS = /\b(?:gps|glp|lp(?= gas))\b/gi;
-function repairCategoryLabel(label: string): string {
-  return repairVisibleText(label).replace(ACRONYMS, (x) => x.toUpperCase());
+/** The word people use in Costa Rica for a name of the catalogue (owner 2026-12-22). By text, so a new name set in the admin wins. */
+const COSTA_RICAN_NAMES: Readonly<Record<string, string>> = {
+  Bartending: "Bartenders",
+  "Cilindro de gas": "Cilindros de gas",
+  "Casa de empeños": "Casas de empeño",
+  Muralismo: "Murales",
+  Vendedor: "Vendedores",
+};
+function repairCategoryLabel(label: string, locale?: string): string {
+  const text = repairVisibleText(label).replace(ACRONYMS, (x) => x.toUpperCase());
+  return locale === "en" ? text : COSTA_RICAN_NAMES[text] ?? text;
 }
 
 /* ─── La familia a la que pertenece un servicio ─── */
@@ -1781,16 +1790,16 @@ export function getCategoryLabel(id: string, locale?: string): string {
   if (live !== id && !isVisibleCategoryId(id)) return getCategoryLabel(live, locale);
   const override = CATEGORY_CATALOG_OVERRIDES.get(id);
   if (override) {
-    if (locale === "en" && override.labelEn) return repairCategoryLabel(override.labelEn);
+    if (locale === "en" && override.labelEn) return repairCategoryLabel(override.labelEn, "en");
     if (override.label) return repairCategoryLabel(override.label);
   }
-  if (locale === "en" && CATEGORY_LABELS_EN[id]) return repairCategoryLabel(CATEGORY_LABELS_EN[id]);
+  if (locale === "en" && CATEGORY_LABELS_EN[id]) return repairCategoryLabel(CATEGORY_LABELS_EN[id], "en");
   if (id === "otro") return locale === "en" ? "Other service" : "Otro servicio";
   const found = ALL_CATEGORIES.find((c) => c.id === id);
   if (found) return repairCategoryLabel(found.label);
   // Admin-approved custom category (loaded on the client) — its real label.
   const custom = CUSTOM_CATEGORIES.find((c) => c.id === id);
-  if (custom) return repairCategoryLabel(locale === "en" && custom.labelEn ? custom.labelEn : custom.label);
+  if (custom) return repairCategoryLabel(locale === "en" && custom.labelEn ? custom.labelEn : custom.label, locale);
   // Unknown id → a readable label (never the raw key). New custom-category ids are
   // a clean slug (no prefix), but LEGACY ones were slugged as `sg_<name>`, so strip
   // that prefix before de-slugging (e.g. "sg_vendedor_de_botellas" → "Vendedor de
@@ -1811,7 +1820,7 @@ export { categorySlug } from "@/lib/data/category-slug";
 export function getCategoryGroupLabel(groupId: string, locale?: string): string {
   if (isOtherCategoryGroup(groupId)) return locale === "en" ? "Other categories" : "Otras categorías";
   const custom = CUSTOM_CATEGORY_GROUPS.find((group) => group.id === groupId);
-  if (custom) return repairCategoryLabel(locale === "en" && custom.labelEn ? custom.labelEn : custom.label);
+  if (custom) return repairCategoryLabel(locale === "en" && custom.labelEn ? custom.labelEn : custom.label, locale);
   if (locale === "en" && CATEGORY_GROUP_LABELS_EN[groupId]) return repairCategoryLabel(CATEGORY_GROUP_LABELS_EN[groupId]);
   const g = CATEGORY_GROUPS.find((x) => x.id === groupId);
   return repairCategoryLabel(g?.label ?? groupId);

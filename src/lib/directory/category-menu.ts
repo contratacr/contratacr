@@ -13,12 +13,9 @@ import { subcategoryByKey } from "./place-subcategories";
  */
 export type MenuItem = {
   key: string;
-  /** 0 = category of the heading, 1 = inside the category above it. */
-  depth: number;
   label: string;
-  /** Null for a title over its children. */
-  href: string | null;
-  icon: LucideIcon | null;
+  href: string;
+  icon: LucideIcon;
   /** Service ids of the catalogue this category lists: its own, or the ones merged in a business category. */
   services?: readonly string[];
   /** Section of a place view. */
@@ -38,12 +35,14 @@ export function menuGroups(enabled: readonly string[], locale: string): MenuGrou
     id: h.id,
     label: h.label[l],
     Icon: treeGroupIcon(h.id),
-    items: h.rows.map((r): MenuItem => {
-      const base = { key: r.key, depth: r.depth };
-      if (r.type === "title") return { ...base, label: r.label[l], href: null, icon: null, words: "" };
+    // One flat list, every icon on the same line (owner 2026-12-22). The tree's levels only give the order, so a title without a
+    // page of its own is left out: without the indent it would seem to cover every row below it.
+    items: h.rows.flatMap((r): MenuItem[] => {
+      if (r.type === "title") return [];
+      const base = { key: r.key };
       const icon = treeRowIcon(r.row, h.id);
-      if (r.type === "service") return { ...base, label: getCategoryLabel(r.service, locale), href: rutaDeBusqueda({ categoria: r.service }), icon, services: [r.service], words: "" };
-      return { ...base, label: r.label[l], href: r.href, icon, section: r.section, services: r.services, words: [r.label[l], SECTION_LABELS[r.section]?.[l] ?? "", ...((r.row.link && subcategoryByKey(r.row.link)?.aliases) || []), ...r.services.map((id) => getCategoryLabel(id, locale))].join(" ") };
+      if (r.type === "service") return [{ ...base, label: getCategoryLabel(r.service, locale), href: rutaDeBusqueda({ categoria: r.service }), icon, services: [r.service], words: "" }];
+      return [{ ...base, label: r.label[l], href: r.href, icon, section: r.section, services: r.services, words: [r.label[l], SECTION_LABELS[r.section]?.[l] ?? "", ...((r.row.link && subcategoryByKey(r.row.link)?.aliases) || []), ...r.services.map((id) => getCategoryLabel(id, locale))].join(" ") }];
     }),
   }));
 }

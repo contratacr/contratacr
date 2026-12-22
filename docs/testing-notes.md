@@ -3238,3 +3238,13 @@ Regla: el navegador escribe solo lo que la persona edita en sus formularios y le
 - [ ] Administración: verificar, rechazar, suspender y reactivar a un profesional.
 - [ ] Perfil público: el WhatsApp y el teléfono salen igual que antes (con sesión y sin sesión); `/buscar`, provincias, cantones y secciones de servicios cargan normal.
 - [ ] Publicar un empleo o una promoción: el WhatsApp de la cuenta sigue apareciendo ya escrito.
+
+## 2026-12-22 · Nombres de categorías como se dicen aquí, íconos alineados y registro
+
+- [ ] Categorías: se leen «Bares y cervecerías», «Supermercados y comida», «Belleza y spa», «Reparaciones y otros servicios», «Deporte y paseos» y «Carros y motos» (antes «Vida nocturna», «Comida», «Belleza y spas», «Servicios locales», «Vida activa» y «Automotriz»). Igual en la portada, el menú de computadora y «Más categorías».
+- [ ] Dentro de cualquier categoría, todos los íconos están en la misma línea, sin sangrías ni títulos intermedios. Mirar «Deporte y paseos», «Salud y medicina» y «Bares y cervecerías».
+- [ ] Una cuenta que ya es profesional abre `/registro/profesional`: ve solo la carga y pasa a su panel; nunca ve el paso 1. Repetir con mala señal.
+- [ ] Una cuenta de cliente abre `/registro/profesional`: ve el formulario como siempre.
+- [ ] Registro profesional, «Nombre comercial»: elegir un negocio de la lista y tocar «Ver negocio»: se ve su página encima del formulario; al volver, todo lo escrito sigue ahí. «No es mi negocio» deja el campo como estaba antes de elegir y ese negocio ya no se ofrece.
+- [ ] Registro profesional, «Su servicio principal»: lista en un solo marco, con ícono en cada servicio; dentro de una categoría, el título de arriba es el nombre de esa categoría. Igual al buscar.
+- [ ] Al terminar el registro: primero «¡Listo! Su cuenta ya está creada», con «Ver mi perfil» y «Ahora no», y solo 3 pasos; «Ver otros pasos» muestra el resto. Al volver otro día no sale ese aviso.

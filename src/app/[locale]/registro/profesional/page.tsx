@@ -43,8 +43,8 @@ import { Modal } from "@/components/ui/modal";
 import { CategorySuggestionBox } from "@/components/ui/category-suggestion";
 import { pickerGroups as groupForPicker } from "@/lib/directory/picker-groups";
 import { useSiteFeatures } from "@/components/site-features";
-import { CategoryGroupPicker, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
-import { anyVideoConsultCategory, getCategoryLabel, getAllCategories, normalizeText, ALL_CATEGORIES } from "@/lib/data/categories";
+import { CategoryGroupPicker, PICKER_FRAME, PICKER_ROW, type CategoryPickerGroup } from "@/components/ui/category-group-picker";
+import { anyVideoConsultCategory, getCategoryGroupLabel, getCategoryLabel, getAllCategories, normalizeText, ALL_CATEGORIES } from "@/lib/data/categories";
 import { refreshCustomCategories, useCustomCategories } from "@/lib/data/use-custom-categories";
 import { type Workplace } from "@/components/maps/workplaces-picker";
 import { AttentionModalities, focusBaseField, needsBaseField } from "@/components/dashboard/pro/attention-modalities";
@@ -60,6 +60,11 @@ import { readAttribution } from "@/lib/analytics/attribution";
 import { FilaInterruptor } from "@/components/ui/fila-interruptor";
 import { BARRA_ACCION_FIJA, useBarraAccionFija } from "@/components/ui/acciones-al-pie";
 import { irAlInicio } from "@/lib/ir-al-inicio";
+import { categoryIcon } from "@/lib/visuals/section-visuals";
+import { rowIconTono } from "@/lib/visuals/row-icon";
+import { markNewAccount } from "@/lib/auth/new-account";
+import { canOffer } from "@/lib/auth/capabilities";
+import { withPromiseTimeout } from "@/lib/promise-timeout";
 import { BusinessNameSearch, type NegocioEncontrado } from "@/components/auth/business-name-search";
 import { placeSlugSchema } from "@/lib/directory/schemas";
 import { slugDeRutaDeReclamo } from "@/lib/directory/reclamo-pendiente";
@@ -264,7 +269,7 @@ function ServiceCatalogModal({
       open={open}
       onClose={closePicker}
       onBack={activeGroupId ? () => setActiveGroupId(null) : undefined}
-      title={title}
+      title={activeGroupId ? pickerGroups.find((g) => g.id === activeGroupId)?.label ?? getCategoryGroupLabel(activeGroupId, locale) : title}
       closeLabel={t("cancel")}
       mobilePresentation="fullscreen"
       bodyClassName="px-0 py-0"
@@ -280,20 +285,20 @@ function ServiceCatalogModal({
           />
         </div>
       </div>
-      <div className={cn("px-3 sm:px-4", pickerList.length === 0 && query.trim() ? "pb-2 pt-0" : "py-2")}>
+      <div className={cn("px-5 sm:px-6", pickerList.length === 0 && query.trim() ? "pb-2 pt-0" : "py-2")}>
         {pickerList.length === 0 && query.trim() ? null : query.trim() ? (
-          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
-            {pickerList.map((cat) => (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => select(cat.id)}
-                className="group flex items-center justify-between gap-2 rounded-xl border border-[#e5e7eb] bg-white px-3.5 py-2.5 text-left text-sm font-medium text-[#374151] transition hover:border-[#009FD9] hover:bg-white hover:text-[#0089bb]"
-              >
-                <span className="min-w-0 [overflow-wrap:anywhere]">{getCategoryLabel(cat.id, locale)}</span>
-                <Plus className="h-4 w-4 shrink-0 text-[#009FD9]" />
-              </button>
-            ))}
+          <div className={cn("grid grid-cols-1", PICKER_FRAME)}>
+            {pickerList.map((cat) => {
+              const Icono = categoryIcon(cat.id);
+              return (
+                <button key={cat.id} type="button" onClick={() => select(cat.id)}
+                  className={cn("flex w-full items-center gap-3 py-2.5 text-left text-[15px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-[#f9fafb] hover:text-[#0089bb]", PICKER_ROW)}>
+                  <span className={rowIconTono("hielo", "sm")}><Icono className="h-[18px] w-[18px]" aria-hidden /></span>
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{getCategoryLabel(cat.id, locale)}</span>
+                  <Plus className="h-4 w-4 shrink-0 text-[#009FD9]" />
+                </button>
+              );
+            })}
           </div>
         ) : (
           <CategoryGroupPicker
@@ -304,7 +309,8 @@ function ServiceCatalogModal({
             backLabel={t("pickerBack")}
             countLabel={(count) => t("pickerOptionsCount", { count })}
             optionAction={<Plus className="h-4 w-4 shrink-0 text-[#009FD9]" />}
-            optionClassName="rounded-xl border border-[#e5e7eb] bg-white hover:border-[#009FD9] hover:bg-white"
+            hideBack
+            framed
           />
         )}
 
@@ -690,6 +696,7 @@ export default function RegisterProfessionalPage() {
   // nadie podía revisar su cédula ni su nombre. Lo ya llenado sigue ahí; lo que
   // no se hereda es el punto de entrada.
 
+  const [noProfile, setNoProfile] = useState(false);
   // Registro guard — a user who is ALREADY a professional must never land on the
   // registration/convert flow; bounce them to their professional panel. A client
   // converting to professional has NO `professionals` row yet, so they stay and
@@ -701,11 +708,21 @@ export default function RegisterProfessionalPage() {
     let cancelled = false;
     (async () => {
       const supabase = createClient();
-      const { data } = await supabase
-        .from("professionals")
-        .select("id")
-        .eq("profile_id", currentUser.id)
-        .maybeSingle();
+      // A failed request is not «no profile»: an account that already offers services waits, tries again, and goes to its
+      // panel (which has its own retry) instead of being asked to register a second time.
+      const offers = canOffer(currentUser);
+      let data: { id: string } | null = null;
+      for (const wait of offers ? [0, 600, 1800] : [0]) {
+        if (wait) await new Promise((r) => window.setTimeout(r, wait));
+        if (cancelled) return;
+        const answer = await withPromiseTimeout(
+          supabase.from("professionals").select("id").eq("profile_id", currentUser.id).maybeSingle(),
+          6_000,
+          "registration-professional-timeout",
+        ).catch(() => null);
+        if (answer && !answer.error) { data = answer.data; if (!data) setNoProfile(true); break; }
+        if (offers) data = { id: "" };
+      }
       if (!cancelled && data) {
         setRedirecting(true);
         writeStoredMode("offer");
@@ -1091,6 +1108,8 @@ export default function RegisterProfessionalPage() {
       // foto 249, con descripción del servicio 102, con trabajos publicados 29.
       // Cada paso se puede omitir de a uno.
       const welcomeParams = "&tab=completion";
+      // The steps screen opens by saying that the account is ready and offers to leave them for later.
+      markNewAccount();
       // The pixel sends its beacon asynchronously; a hard navigation on the very
       // next tick could cancel it, and the registration would never reach Meta.
       // The loader is already on screen, so the pause is invisible.
@@ -1139,7 +1158,9 @@ export default function RegisterProfessionalPage() {
   }
 
   // ── Auth loading ─────────────────────────────────────────────────────────────
-  if (step === -1) {
+  // An account that already offers services never sees the form while its profile is being looked up (it used to flash step 1
+  // and jump to the panel).
+  if (step === -1 || (!noProfile && !submitting && !redirecting && canOffer(currentUser))) {
     return (
       <div className="min-h-dvh flex items-center justify-center">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-[#009FD9] border-t-transparent" />

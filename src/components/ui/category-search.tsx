@@ -303,9 +303,7 @@ export function CategorySearch({
                   selectedId={value}
                   backLabel={t("back")}
                   countLabel={(count) => t("optionsCount", { count })}
-                  className="p-2"
-                  groupClassName="rounded-xl border border-[#e5e7eb] bg-white hover:border-[#009FD9] hover:bg-[#f8fbfe]"
-                  optionClassName="rounded-xl border border-[#e5e7eb] bg-white hover:border-[#009FD9] hover:bg-[#f8fbfe]"
+                  framed
                 />
               )
             )}

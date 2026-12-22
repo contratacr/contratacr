@@ -3,6 +3,8 @@
 import { forwardRef, useEffect, useRef, useState } from "react";
 import { MapPin, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { Modal } from "@/components/ui/modal";
+import { rutaConIdioma } from "@/lib/prefijo-de-idioma";
 import { BusinessAvatar } from "@/components/directory/business-avatar";
 import { placePhotoSrc } from "@/lib/directory/place-photos";
 import { deslizarPaso } from "@/lib/motion/campo";
@@ -15,6 +17,8 @@ import { NAME_MAX_LENGTH, limitText } from "@/lib/text-limits";
  *  - Picking a place shows «¿Es su negocio? Reclámelo»: after the account is created the form goes to that place's
  *    EXISTING claim page (/negocios/<slug>/reclamar), where the usual verification decides. Nothing is claimed here.
  *  - No match: the typed text stays the professional's business_name, as always.
+ *  - «Ver negocio» opens its page over the form, to look only, so nothing filled in is lost. «No es mi negocio» gives the field
+ *    back as the person had typed it and stops offering that place (owner 2026-12-22).
  * Directory off (production): the plain field, exactly as before. Rows and names wrap, never truncated.
  * Motion: the claim card enters with C14 (deslizarPaso), static with reduced motion.
  */
@@ -54,6 +58,37 @@ function Direccion({ p }: { p: NegocioEncontrado }) {
   );
 }
 
+/** The business page as people see it, inside the form's window. Sandboxed without scripts: no menus, no visit counted, nothing to press. */
+function Previa({ p, english, onClose, onNotMine }: { p: NegocioEncontrado; english: boolean; onClose: () => void; onNotMine: () => void }) {
+  const [ready, setReady] = useState(false);
+  const boton = "inline-flex min-h-11 flex-1 items-center justify-center rounded-full px-4 text-sm font-bold";
+  return (
+    <Modal open onClose={onClose} title={p.name} manageFocus mobilePresentation="fullscreen" size="lg" bodyClassName="p-0"
+      backLabel={english ? "Back to registration" : "Volver al registro"}
+      footer={(
+        <div className="flex w-full gap-2" data-business-preview-actions>
+          <button type="button" data-business-preview-no onClick={onNotMine} className={`${boton} border border-[#d6dde5] bg-white text-[#162543]`}>{english ? "Not my business" : "No es mi negocio"}</button>
+          <button type="button" data-business-preview-yes onClick={onClose} className={`${boton} bg-[#009FD9] text-white`}>{english ? "It is mine" : "Es mi negocio"}</button>
+        </div>
+      )}>
+      <div className="relative h-[70dvh] max-sm:h-full max-sm:min-h-[60dvh]">
+        {!ready && <div aria-hidden="true" className="absolute inset-0 animate-pulse bg-[#eef2f6] motion-reduce:animate-none" />}
+        <iframe data-business-preview={p.slug} title={p.name} sandbox="allow-same-origin" src={rutaConIdioma(english ? "en" : "es", `/negocios/${p.slug}`)}
+          onLoad={(e) => {
+            const doc = e.currentTarget.contentDocument;
+            if (doc?.head) {
+              const css = doc.createElement("style");
+              css.textContent = "body>*{pointer-events:none}.ccr-app-header,.ccr-navbar-spacer,.ccr-menu-fondo,.ccr-menu-completo,.ccr-aviso-cookies,footer,nav[data-testid],[data-similar-band],[data-place-mobile-bar],[data-place-actions-bar]{display:none!important}";
+              doc.head.append(css);
+            }
+            setReady(true);
+          }}
+          className={`absolute inset-0 h-full w-full border-0 bg-white ${ready ? "" : "opacity-0"}`} />
+      </div>
+    </Modal>
+  );
+}
+
 export const BusinessNameSearch = forwardRef<HTMLInputElement, Props>(function BusinessNameSearch(
   { label, placeholder, value, onChange, picked, onPick, searchEnabled, provincia, canton, english = false }, ref,
 ) {
@@ -62,6 +97,11 @@ export const BusinessNameSearch = forwardRef<HTMLInputElement, Props>(function B
   const [buscando, setBuscando] = useState(false);
   const [buscado, setBuscado] = useState("");
   const tarjeta = useRef<HTMLDivElement>(null);
+  const [previa, setPrevia] = useState(false);
+  /** What the person had typed before picking, and the places they said are not theirs. */
+  const escrito = useRef("");
+  const [descartados, setDescartados] = useState<readonly string[]>([]);
+  const visibles = items.filter((p) => !descartados.includes(p.slug));
   const q = value.trim();
 
   useEffect(() => {
@@ -87,7 +127,14 @@ export const BusinessNameSearch = forwardRef<HTMLInputElement, Props>(function B
 
   useEffect(() => { if (picked) deslizarPaso(tarjeta.current, 1); }, [picked]);
 
-  const elegir = (p: NegocioEncontrado) => { onPick(p); onChange(limitText(p.name, NAME_MAX_LENGTH)); };
+  const elegir = (p: NegocioEncontrado) => { escrito.current = value; onPick(p); onChange(limitText(p.name, NAME_MAX_LENGTH)); };
+
+  const noEsMio = () => {
+    if (picked) setDescartados((d) => [...d, picked.slug]);
+    setPrevia(false);
+    onPick(null);
+    onChange(escrito.current);
+  };
 
   return (
     <div className="space-y-2.5" data-business-name-search={searchEnabled ? "on" : "off"}>
@@ -99,7 +146,7 @@ export const BusinessNameSearch = forwardRef<HTMLInputElement, Props>(function B
         value={value}
         maxLength={NAME_MAX_LENGTH}
         autoComplete="organization"
-        aria-describedby={searchEnabled && items.length ? "registro-negocios-encontrados" : undefined}
+        aria-describedby={searchEnabled && visibles.length ? "registro-negocios-encontrados" : undefined}
         rightIcon={searchEnabled && buscando && !picked && q.length >= MIN ? <Search aria-hidden="true" className="h-4 w-4 animate-pulse motion-reduce:animate-none" /> : undefined}
         onChange={(e) => { if (picked) onPick(null); onChange(limitText(e.target.value, NAME_MAX_LENGTH)); }}
       />
@@ -119,18 +166,25 @@ export const BusinessNameSearch = forwardRef<HTMLInputElement, Props>(function B
             {t("Al crear su cuenta le llevamos a verificar que el negocio es suyo. Hasta que se verifique, no aparece como suyo.",
               "After creating your account we take you to verify that the business is yours. Until it is verified, it does not show as yours.")}
           </p>
-          <button type="button" data-business-claim-undo onClick={() => onPick(null)}
-            className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#007fae] hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
-            {t("No es mi negocio", "Not my business")}
-          </button>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" data-business-claim-preview onClick={() => setPrevia(true)}
+              className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full bg-[#009FD9] px-4 text-sm font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+              {t("Ver negocio", "View business")}
+            </button>
+            <button type="button" data-business-claim-undo onClick={noEsMio}
+              className="inline-flex min-h-11 flex-1 items-center justify-center whitespace-nowrap rounded-full border border-[#d6dde5] bg-white px-4 text-sm font-bold text-[#162543] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#009FD9]">
+              {t("No es mi negocio", "Not my business")}
+            </button>
+          </div>
+          {previa && <Previa p={picked} english={english} onClose={() => setPrevia(false)} onNotMine={noEsMio} />}
         </div>
       )}
 
-      {searchEnabled && !picked && items.length > 0 && buscado === q && (
+      {searchEnabled && !picked && visibles.length > 0 && buscado === q && (
         <div id="registro-negocios-encontrados" data-business-results className="overflow-hidden rounded-2xl border border-[#e5e7eb]">
           <p className="px-4 pt-3 text-[13px] font-semibold text-[#475569]">{t("¿Es alguno de estos?", "Is it one of these?")}</p>
           <ul className="mt-1 divide-y divide-[#eef2f6]">
-            {items.map((p, n) => (
+            {visibles.map((p, n) => (
               <li key={p.slug} className="ccr-entrada" style={{ animationDelay: `${n * 40}ms` }}>
                 <button type="button" data-business-result={p.slug} disabled={!p.claimable} onClick={() => elegir(p)}
                   className="flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left transition-colors active:bg-[#f1f9fc] disabled:cursor-default [@media(hover:hover)_and_(pointer:fine)]:hover:bg-[#f7fbfd] [@media(hover:hover)_and_(pointer:fine)]:disabled:hover:bg-transparent focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#009FD9]">

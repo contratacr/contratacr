@@ -2849,6 +2849,7 @@ export default function DashboardPage() {
                               setTab("home", true);
                               scrollDashboardToPageTop();
                             }}
+                            onLater={() => { clearCompletionFlow(); setTab("home", true); scrollDashboardToPageTop(); }}
                             onGo={(tab, field) => {
                               requestUnsavedAction(() => openCompletionTarget(tab, field));
                             }}

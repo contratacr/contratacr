@@ -209,21 +209,18 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
                 {current.items.length > 0 ? (
                   <ul className="columns-2 gap-x-3 xl:columns-3">
                     {current.items.map((r) => (
-                      <li key={r.key} className={cn("min-w-0 break-inside-avoid", !r.href && "break-after-avoid")}>
-                        {r.href && r.icon ? (
+                      <li key={r.key} className="min-w-0 break-inside-avoid">
                           <Link
                             href={r.href}
                             prefetch={false}
                             data-mega-row={r.key}
-                            data-nivel={r.depth || undefined}
                             onClick={() => close()}
                             onKeyDown={rowKeys}
-                            className={cn("flex min-h-10 items-center gap-3 rounded-xl py-1.5 pr-2 text-[14px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#007fae] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40", r.depth ? "pl-7" : "pl-2")}
+                            className={cn("flex min-h-10 items-center gap-3 rounded-xl py-1.5 pr-2 text-[14px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#007fae] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40 pl-2")}
                           >
                             <IconBadge icon={r.icon} size="sm" className="!shadow-none" />
                             <span className="min-w-0 break-words">{r.label}</span>
                           </Link>
-                        ) : <h3 className="px-2 pb-1 pt-2.5 text-[13px] font-extrabold leading-snug text-[#5b6b82]">{r.label}</h3>}
                       </li>
                     ))}
                   </ul>
