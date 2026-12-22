@@ -2647,6 +2647,7 @@
     "more": "More"
   },
   "categoriesPage": {
+    "emptyHeading": "There are no businesses or services in this category yet.",
     "placesTitle": "Businesses",
     "prosTitle": "Services",
     "placesMatchTitle": "Results",
@@ -3133,7 +3134,8 @@
       "titleDirectoryHighlight": "categories",
       "companiesTab": "Businesses",
       "viewAllCategories": "See all categories",
-      "placesTab": "Businesses and places"
+      "moreCategories": "More",
+      "lessCategories": "Less"
     },
     "zones": {
       "eyebrow": "Local coverage",

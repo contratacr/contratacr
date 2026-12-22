@@ -2,11 +2,11 @@
   "scope": "Todos los archivos TypeScript de src/app, src/components y src/hooks, controles JSX declarados, pestañas del panel y specs permanentes. No enumera cada elemento dinámico renderizado ni componentes dentro de dependencias.",
   "warning": "Inventario estático, no cobertura ejecutada. Los specs relacionados son candidatos por dominio; una referencia textual tampoco demuestra que todas las acciones estén probadas.",
   "totals": {
-    "files": 1588,
+    "files": 1589,
     "controls": 7106,
     "pages": 162,
     "handlers": 479,
-    "components": 866,
+    "components": 867,
     "hooks": 31,
     "specs": 716
   },
@@ -5945,7 +5945,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 265,
+          "line": 237,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submitSearch}",
@@ -5953,7 +5953,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 268,
+          "line": 240,
           "tag": "input",
           "label": "{serviceSearchPlaceholder}",
           "handler": "{(event) => {\n                    setQuery(event.target.value);\n                    setMobileGroupKey(null);\n                  }}",
@@ -5961,7 +5961,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 280,
+          "line": 252,
           "tag": "button",
           "label": "{tp(\"clearSearch\")}",
           "handler": "{clearMobileSearch}",
@@ -5969,15 +5969,15 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 305,
+          "line": 277,
           "tag": "button",
           "label": "{locale === \"en\" ? \"Back to categories\" : \"Volver a categorías\"}",
-          "handler": "{() => setMobileGroupKey(null)}",
+          "handler": "{() => (mobileGroupKey === grupoInicial ? volverAPantallaAnterior(() => setMobileGroupKey(null)) : setMobileGroupKey(null))}",
           "destination": "",
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 318,
+          "line": 291,
           "tag": "Link",
           "label": "{en ? `See all of ${mobileGroup.label}` : `Ver todo en ${mobileGroup.label}`}",
           "handler": "",
@@ -5985,7 +5985,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 330,
+          "line": 303,
           "tag": "button",
           "label": "{locale === \"en\" ? \"Open menu\" : \"Abrir menú\"}",
           "handler": "{() => window.dispatchEvent(new Event(\"ccr:open-mobile-menu\"))}",
@@ -5993,7 +5993,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 398,
+          "line": 371,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6001,7 +6001,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 418,
+          "line": 395,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6009,7 +6009,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 437,
+          "line": 414,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => selectGroup(group.key, true, event.currentTarget)}",
@@ -6017,15 +6017,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 461,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{enlace(id)}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 491,
+          "line": 447,
           "tag": "form",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{submitSearch}",
@@ -6033,7 +6025,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 497,
+          "line": 453,
           "tag": "input",
           "label": "{serviceSearchPlaceholder}",
           "handler": "{(e) => setQuery(e.target.value)}",
@@ -6041,7 +6033,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 506,
+          "line": 462,
           "tag": "button",
           "label": "{tp(\"clearSearch\")}",
           "handler": "{() => setQuery(\"\")}",
@@ -6049,7 +6041,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 547,
+          "line": 503,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -6057,7 +6049,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 581,
+          "line": 537,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => selectGroup(group.key, false, event.currentTarget)}",
@@ -6065,15 +6057,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 607,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "",
-          "destination": "{enlace(id)}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 633,
+          "line": 574,
           "tag": "Link",
           "label": "{en ? `See all of ${activeGroup.label}` : `Ver todo en ${activeGroup.label}`}",
           "handler": "",
@@ -6081,7 +6065,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 649,
+          "line": 592,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -30417,14 +30401,12 @@
       "group": "Búsqueda y profesionales",
       "route": null,
       "exports": [
-        "placeRows",
-        "treeGroups",
         "MoreCategories"
       ],
       "methods": [],
       "controls": [
         {
-          "line": 72,
+          "line": 45,
           "tag": "button",
           "label": "{t(\"Volver\", \"Back\")}",
           "handler": "{onClose}",
@@ -30432,7 +30414,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 76,
+          "line": 49,
           "tag": "Link",
           "label": "{t(\"Volver\", \"Back\")}",
           "handler": "",
@@ -30440,7 +30422,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 90,
+          "line": 63,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onClose}",
@@ -33377,7 +33359,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 300,
+          "line": 292,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -33385,7 +33367,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 309,
+          "line": 301,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -33393,7 +33375,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 310,
+          "line": 302,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -33401,7 +33383,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 311,
+          "line": 303,
           "tag": "a",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36905,7 +36887,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 146,
+          "line": 144,
           "tag": "div",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36913,7 +36895,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 153,
+          "line": 151,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onTriggerClick}",
@@ -36921,7 +36903,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 185,
+          "line": 183,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => showGroup(g.id, false)}",
@@ -36929,15 +36911,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 211,
-          "tag": "Link",
-          "label": "Texto/etiqueta dinámica: revisar en UI",
-          "handler": "{() => close()}",
-          "destination": "{r.href}",
-          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
-        },
-        {
-          "line": 221,
+          "line": 203,
           "tag": "section",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -36945,7 +36919,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 229,
+          "line": 214,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => close()}",
@@ -36953,7 +36927,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 246,
+          "line": 234,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => close()}",
@@ -37040,7 +37014,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 58,
+          "line": 56,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37048,7 +37022,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 90,
+          "line": 83,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37056,7 +37030,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 93,
+          "line": 86,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37064,7 +37038,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 94,
+          "line": 87,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37072,7 +37046,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 108,
+          "line": 101,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setOpen((v) => !v)}",
@@ -37080,7 +37054,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 117,
+          "line": 110,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setOpenGroup(openGroup === g.id ? null : g.id)}",
@@ -37088,7 +37062,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 123,
+          "line": 116,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37096,7 +37070,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 129,
+          "line": 122,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37104,7 +37078,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 130,
+          "line": 123,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37112,7 +37086,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 131,
+          "line": 124,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onNavigate}",
@@ -37120,7 +37094,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 151,
+          "line": 144,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{onToggle}",
@@ -37128,7 +37102,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 159,
+          "line": 152,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37136,7 +37110,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 162,
+          "line": 155,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37144,7 +37118,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 163,
+          "line": 156,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37152,7 +37126,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 188,
+          "line": 181,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37160,7 +37134,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 197,
+          "line": 190,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37168,7 +37142,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 198,
+          "line": 191,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37176,7 +37150,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 246,
+          "line": 239,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -37184,7 +37158,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 266,
+          "line": 259,
           "tag": "button",
           "label": "{floating.back ?? \"Volver\"}",
           "handler": "{() => volverAPantallaAnterior(() => router.push(\"/\"))}",
@@ -37192,7 +37166,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 272,
+          "line": 265,
           "tag": "button",
           "label": "{t(\"menu\")}",
           "handler": "{(e) => toggleBrandMenu(e.currentTarget)}",
@@ -37200,7 +37174,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 275,
+          "line": 268,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => window.dispatchEvent(new Event(\"ccr:open-native-search\"))}",
@@ -37208,7 +37182,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 337,
+          "line": 330,
           "tag": "button",
           "label": "{list ? labels.map : labels.list}",
           "handler": "{() => { const next = !list; setList(next); window.dispatchEvent(new CustomEvent(\"ccr:set-search-view\", { detail: { view: next ? \"list\" : \"mid\" } })); }}",
@@ -37666,6 +37640,45 @@
         "tests/e2e/home-return-performance.spec.ts"
       ],
       "evidence": "Referencia estática detectada; verificar assertions",
+      "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
+      "coverage": "Alcance detallado pendiente de revisión; no certificado",
+      "priority": "P1"
+    },
+    {
+      "file": "src/components/landing/home-headings.tsx",
+      "kind": "Componente",
+      "group": "Marca, portada y footer",
+      "route": null,
+      "exports": [
+        "HomeHeadings"
+      ],
+      "methods": [],
+      "controls": [
+        {
+          "line": 25,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "{headingHref(h.id)}",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        },
+        {
+          "line": 32,
+          "tag": "button",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "{() => {\n            // Closing removes the rows above the button: keep the block in view.\n            if (open) window.requestAnimationFrame(() => toggle.current?.scrollIntoView({ block: \"nearest\" }));\n            setOpen(!open);\n          }}",
+          "destination": "",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
+      "testIds": [],
+      "relatedSpecs": [
+        "tests/e2e/public-smoke.spec.ts",
+        "tests/e2e/navbar-brand-consistency.spec.ts",
+        "tests/e2e/portada-y-menu.spec.ts"
+      ],
+      "directReferences": [],
+      "evidence": "Sin referencia directa detectada; no implica ausencia de cobertura E2E",
       "strategy": "Smoke de carga + regresión de acciones y estados + accesibilidad + visual responsive + ES/EN",
       "coverage": "Alcance detallado pendiente de revisión; no certificado",
       "priority": "P1"
@@ -38832,7 +38845,16 @@
         "ProsSectionSkeleton"
       ],
       "methods": [],
-      "controls": [],
+      "controls": [
+        {
+          "line": 70,
+          "tag": "Link",
+          "label": "Texto/etiqueta dinámica: revisar en UI",
+          "handler": "",
+          "destination": "\"/servicios\"",
+          "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
+        }
+      ],
       "testIds": [],
       "relatedSpecs": [
         "tests/e2e/public-smoke.spec.ts",
@@ -38919,7 +38941,7 @@
       "methods": [],
       "controls": [
         {
-          "line": 64,
+          "line": 57,
           "tag": "FlechaFila",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fila.current?.scrollBy({ left: -fila.current.clientWidth * 0.7, behavior: \"smooth\" })}",
@@ -38927,7 +38949,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 78,
+          "line": 71,
           "tag": "button",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{(event) => elegir(indice, event.currentTarget)}",
@@ -38935,7 +38957,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 104,
+          "line": 97,
           "tag": "FlechaFila",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => fila.current?.scrollBy({ left: fila.current.clientWidth * 0.7, behavior: \"smooth\" })}",
@@ -38943,7 +38965,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 124,
+          "line": 117,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "{() => setTocado(servicio.id)}",
@@ -38951,7 +38973,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 158,
+          "line": 143,
           "tag": "Link",
           "label": "Texto/etiqueta dinámica: revisar en UI",
           "handler": "",
@@ -38959,7 +38981,7 @@
           "states": "habilitado, deshabilitado, foco, carga, éxito, error, doble pulsación; según aplique"
         },
         {
-          "line": 169,
+          "line": 154,
           "tag": "button",
           "label": "{label}",
           "handler": "{onClick}",
@@ -95192,35 +95214,35 @@
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 106,
+          "line": 108,
           "title": "`resultados → otra búsqueda: nunca los resultados anteriores; atrás repone la altura (${donde})`"
         },
         {
-          "line": 107,
+          "line": 109,
           "title": "(page.viewportSize()?.width ?? 1280) >= 1024"
         },
         {
-          "line": 112,
+          "line": 114,
           "title": "!(await tarjetas.count())"
         },
         {
-          "line": 158,
+          "line": 160,
           "title": "'menú de categorías de la computadora: nunca los resultados anteriores'"
         },
         {
-          "line": 159,
+          "line": 161,
           "title": "(page.viewportSize()?.width ?? 0) < 1024"
         },
         {
-          "line": 163,
+          "line": 165,
           "title": "!(await tarjetas.count())"
         },
         {
-          "line": 166,
+          "line": 168,
           "title": "!(await disparador.count())"
         },
         {
-          "line": 171,
+          "line": 173,
           "title": "destino === RESULTADOS"
         }
       ]
@@ -96485,60 +96507,52 @@
       "file": "tests/e2e/group-tree-unit.spec.ts",
       "cases": [
         {
-          "line": 35,
-          "title": "\"21 groups with unique ids, deterministic order (services first, then the place groups)\""
+          "line": 38,
+          "title": "\"the 21 headings of Yelp, each once, all shown even when empty\""
         },
         {
-          "line": 44,
-          "title": "\"every live service id lands exactly once; duplicates resolve to their live id\""
+          "line": 47,
+          "title": "\"every live service id has its place exactly once; duplicates resolve to their live id\""
         },
         {
-          "line": 54,
-          "title": "\"every place section lands exactly once\""
+          "line": 57,
+          "title": "\"every section, place subcategory and kind has its place; every address resolves and is listed once\""
         },
         {
-          "line": 58,
-          "title": "\"every place subcategory lands exactly once and every link resolves\""
+          "line": 72,
+          "title": "\"everything is reachable from the menu: every visible service, every section that is on\""
         },
         {
-          "line": 64,
-          "title": "\"category keys are unique, one icon per service-only category\""
+          "line": 88,
+          "title": "\"a child takes its parent's level when the parent is hidden\""
         },
         {
-          "line": 71,
-          "title": "\"owner decisions 2026-12-09\""
+          "line": 94,
+          "title": "\"Yelp parents: a sample of each kind\""
         },
         {
-          "line": 81,
-          "title": "\"an admin category outside the tree keeps its database group (aliases resolved)\""
+          "line": 99,
+          "title": "\"an admin category outside the tree is never lost: the heading of its database group\""
         },
         {
-          "line": 92,
-          "title": "\"every visible service is in exactly one division of every menu, also when its category has a business section\""
-        },
-        {
-          "line": 103,
-          "title": "\"every business section and view is one first-level category\""
-        },
-        {
-          "line": 112,
-          "title": "\"accounts of a business type are listed by a first-level category: their section page has them (section-accounts.ts)\""
+          "line": 109,
+          "title": "\"service pickers: the same headings, names and order, nothing dropped\""
         },
         {
           "line": 122,
-          "title": "\"service pickers: the same divisions, the business types in a group of their own, nothing dropped\""
+          "title": "\"names: one per section, none repeated, both languages\""
         },
         {
-          "line": 137,
-          "title": "\"one name per category, and no business named like a service or a division\""
+          "line": 133,
+          "title": "\"the drawn menu, the page titles and the suggestions use the same names and addresses\""
         },
         {
-          "line": 153,
-          "title": "\"«Ver todo» of a division searches its services only; an old ?grupo= link never loses its filter\""
+          "line": 144,
+          "title": "\"«Ver todo» of a heading searches its services only\""
         },
         {
-          "line": 158,
-          "title": "\"docs/categorias.md is the current order (node scripts/directory/categorias-doc.mjs)\""
+          "line": 152,
+          "title": "\"docs/categorias.md is the current tree (node scripts/directory/categorias-doc.mjs)\""
         }
       ]
     },
@@ -97255,7 +97269,7 @@
         },
         {
           "line": 45,
-          "title": "'Categorías: negocios y lugares en el primer nivel, un toque a sus resultados'"
+          "title": "'Categorías: un encabezado abre sus categorías y una categoría sus resultados, siempre desde arriba'"
         },
         {
           "line": 46,
@@ -97263,7 +97277,7 @@
         },
         {
           "line": 50,
-          "title": "!(await lugares.count())"
+          "title": "!(await grupo.count())"
         }
       ]
     },
@@ -99537,46 +99551,46 @@
         },
         {
           "line": 27,
-          "title": "\"phone /servicios: service group rows like production; businesses and places are first level, one tap (owner 2026-12-21)\""
+          "title": "\"phone /servicios: rows like production; the 21 headings, businesses inside them, one tap to their results (owner 2026-12-22)\""
         },
         {
           "line": 28,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 38,
+          "line": 50,
           "title": "\"desktop navbar: Categorías opens the service categories; the directory sections are categories inside it\""
         },
         {
-          "line": 39,
+          "line": 51,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 73,
+          "line": 86,
           "title": "\"Categorías ▾ mega-menu (desktop): every group of the tree, categories with icons, hover intent, keyboard, no row under the header\""
         },
         {
-          "line": 74,
+          "line": 87,
           "title": "isMobileProject(testInfo)"
         },
         {
-          "line": 112,
+          "line": 125,
           "title": "\"quick links row on phones: none with the production navbar; with PHONE_DIRECTORY_HEADER Profesionales, Restaurantes, Gasolineras, Farmacias and Más\""
         },
         {
-          "line": 113,
+          "line": 126,
           "title": "!isMobileProject(testInfo)"
         },
         {
-          "line": 128,
+          "line": 141,
           "title": "\"footer: cookie and privacy settings is a discreet link in the legal row\""
         },
         {
-          "line": 140,
+          "line": 153,
           "title": "\"mobile drawer: same entries as the computer Explorar menu, in the same order, with no directory entries\""
         },
         {
-          "line": 141,
+          "line": 154,
           "title": "!isMobileProject(testInfo)"
         }
       ]
@@ -105704,7 +105718,7 @@
         },
         {
           "line": 73,
-          "title": "\"Moda y Turismo use distinct service group icons\""
+          "title": "\"Shopping (Moda with the directory off) and travel use distinct group icons\""
         },
         {
           "line": 91,

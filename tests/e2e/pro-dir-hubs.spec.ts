@@ -24,15 +24,27 @@ for (const language of ["es", "en"] as const) {
 }
 
 // Phones (owner 2026-12-07): /servicios is production's list of group rows (icon, name, chevron), never photo tiles.
-test("phone /servicios: service group rows like production; businesses and places are first level, one tap (owner 2026-12-21)", async ({ page }, testInfo) => {
+test("phone /servicios: rows like production; the 21 headings, businesses inside them, one tap to their results (owner 2026-12-22)", async ({ page }, testInfo) => {
   test.skip(!isMobileProject(testInfo), "Phone layout only");
   await gotoOK(page, "/servicios");
   await waitForInteractivePage(page);
   await expect(page.locator("[data-services-tiles], [data-group-service-tiles], [data-place-tiles]")).toHaveCount(0);
-  // Places are not inside a group: they are rows of their own list, and no group row is named after one.
-  const lugares = page.locator("[data-services-mobile] [data-services-places]");
-  for (const s of ["restaurantes", "supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(lugares.locator(`a[href$="/${s}"]`)).toBeVisible();
-  await expect(page.getByTestId("services-mobile-group-option").filter({ hasText: /^Restaurantes$/ })).toHaveCount(0);
+  const headings = page.getByTestId("services-mobile-group-option");
+  await expect(headings).toHaveCount(21);
+  await expect(headings.first()).toContainText("Restaurantes");
+  await headings.filter({ hasText: /^Comida/ }).click();
+  for (const s of ["supermercados", "pulperias", "mercados-y-carnicerias"]) await expect(page.locator(`[data-group-service-rows] a[href$="/${s}"]`)).toBeVisible();
+  // A heading without content is shown and says so calmly; the home links open a heading directly.
+  await gotoOK(page, "/servicios?grupo=sabor-local");
+  await expect(page.locator("[data-services-mobile]").getByText("Todavía no hay negocios ni servicios en esta categoría.")).toBeVisible();
+  await gotoOK(page, "/");
+  await expect(page.locator("[data-home-heading]").filter({ visible: true })).toHaveCount(11);
+  await waitForInteractivePage(page);
+  await page.locator("[data-home-more]").click();
+  await expect(page.locator("[data-home-heading]").filter({ visible: true })).toHaveCount(21);
+  await page.locator('[data-home-heading="hogar"]').click();
+  await expect(page).toHaveURL(/\/servicios\?grupo=hogar$/);
+  await expect(page.locator('[data-group-service-row="plomeria"]').filter({ visible: true })).toBeVisible();
 });
 
 test("desktop navbar: Categorías opens the service categories; the directory sections are categories inside it", async ({ page }, testInfo) => {
@@ -61,8 +73,9 @@ test("desktop navbar: Categorías opens the service categories; the directory se
   await expect(page.getByTestId("services-group-option").first()).toBeVisible();
   await expect(page.locator("[data-categorias-tabs]")).toHaveCount(0);
   await expect(page.locator("[data-place-tiles]")).toHaveCount(0);
-  // Businesses and places are first level (owner 2026-12-21): a list under the service groups, one tap to /restaurantes, /farmacias...
-  await expect(page.locator("[data-services-places] a[href$=\"/restaurantes\"]").filter({ visible: true }).first()).toBeVisible();
+  // One tree (owner 2026-12-22): the businesses are inside their heading.
+  await page.getByTestId("services-group-option").filter({ hasText: /^Restaurantes/ }).click();
+  await expect(page.locator("a[data-group-service-row][href$=\"/restaurantes\"]").filter({ visible: true }).first()).toBeVisible();
   // No separate directory entries in the Explorar menu.
   await header.getByRole("button", { name: /^Explorar$/ }).click();
   await expect(header.locator("[data-explore-negocios]")).toHaveCount(0);
@@ -89,8 +102,8 @@ test("Categorías ▾ mega-menu (desktop): every group of the tree, categories w
   }).toPass({ timeout: 20_000 });
   const menu = page.locator("[data-mega-menu]");
   await expect(menu.locator("[data-mega-group]").first()).toBeVisible();
-  expect(await menu.locator("[data-mega-group]").count()).toBeGreaterThan(10);
-  await menu.locator('[data-mega-group="comer"]').hover();
+  expect(await menu.locator("[data-mega-group]").count()).toBe(21);
+  await menu.locator('[data-mega-group="restaurantes"]').hover();
   await expect(menu.locator('a[href="/restaurantes"]')).toBeVisible();
   await expect(menu.locator("[data-mega-all]")).toHaveAttribute("href", "/servicios");
   const box = (await menu.boundingBox())!;

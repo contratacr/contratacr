@@ -2,7 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { SECTION_VISUAL_IDS, sectionIcon } from "@/lib/visuals/section-visuals";
 import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
-import { TREE_SECTIONS, treeGroup } from "./group-tree";
+import { headingSections, TREE_SECTIONS } from "./group-tree";
 
 // Place sections of the directory: labels, blurbs and order. The GROUPS of the sections (which theme each one belongs to) are
 // the group tree (lib/directory/group-tree.ts, taxonomy study 2026-12-09), the single tree used by every directory-on
@@ -59,7 +59,7 @@ export const SERVICE_MENU_HIDE: ReadonlySet<string> = new Set(["restaurantes_com
 
 /** The enabled place sections of a tree group, in tree order. */
 export function groupPlaces(groupId: string, enabled: readonly string[]): { section: string; label: Bilingual }[] {
-  return (treeGroup(groupId)?.categories ?? []).flatMap((c) => (c.section && enabled.includes(c.section) && DIRECTORY_SECTION_LABELS[c.section] ? [{ section: c.section, label: DIRECTORY_SECTION_LABELS[c.section] }] : []));
+  return headingSections(groupId).filter((s) => enabled.includes(s) && DIRECTORY_SECTION_LABELS[s]).map((s) => ({ section: s, label: DIRECTORY_SECTION_LABELS[s] }));
 }
 
 export const pick = (value: Bilingual, locale: string): string => value[idiomaDe(locale)];

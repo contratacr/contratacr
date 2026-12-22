@@ -19,8 +19,7 @@ import { avisarCambioDeCatalogo, instalarCatalogoDelServidor, useCustomCategorie
 import { useNativeApp } from "@/hooks/use-native-app";
 import { useAuth } from "@/hooks/use-auth";
 import { categorySearchScore, getAllCategories, getAllCategoryGroups, getCategoryGroupLabel, getCategoryLabel, isOtherCategoryGroup, normalizeText, searchCategories } from "@/lib/data/categories";
-import { categoryIcon, serviceGroupIcon, treeGroupIcon } from "@/lib/visuals/section-visuals";
-import { treeServiceIcon } from "@/lib/visuals/category-tree-icons";
+import { categoryIcon, serviceGroupIcon } from "@/lib/visuals/section-visuals";
 import {
   ArrowLeft,
   ChevronRight,
@@ -31,26 +30,20 @@ import {
 } from "lucide-react";
 import { CABECERA_BOTON, CABECERA_FILA, CABECERA_FILA_CENTRADA, CABECERA_GLIFO, CABECERA_TITULO } from "@/components/layout/cabecera";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
-import { placeRows } from "@/components/directory/more-categories";
-import { PLACES_GROUP_LABEL, serviceDivisions, treeLinkHref, treeLinkLabel } from "@/lib/directory/group-tree";
+import { menuGroups, type MenuItem } from "@/lib/directory/category-menu";
+import { volverAPantallaAnterior } from "@/lib/volver-por-historial";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { useSiteFeatures } from "@/components/site-features";
-import { DIRECTORY_SECTION_LABELS } from "@/lib/search/directory-search";
-import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { IconBadge } from "@/lib/visuals/icon-badge";
 import { ROW_ICON_SM, rowIconTono } from "@/lib/visuals/row-icon";
 import "./servicios-movimiento.css";
 
 /**
- * Services first (owner 2026-12-02). Directory on: the group tree (lib/directory/group-tree.ts): the service divisions
- * with every service (serviceDivisions), then the business types, first level ("lugar:<section>", "lugar:cafes:bares"). Production (directory off) keeps its catalogue groups exactly as they are. Nothing is ordered by payment.
+ * Directory on (owner 2026-12-22): the category tree (lib/directory/category-tree.ts), 21 headings with businesses and
+ * services together; a heading opens its categories and a category opens its results in one tap. Production (directory off)
+ * keeps its catalogue groups exactly as they are. Nothing is ordered by payment.
  */
-const LUGAR = "lugar:";
-const esLugar = (id: string) => id.startsWith(LUGAR);
-/** The first-level list of businesses and places: not a division, it never opens a group step. */
-const LUGARES_KEY = "lugares";
-
-export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string | null }) {
+export function ServiciosClient({ catalogoInicial, grupoInicial = null }: { catalogoInicial: string | null; /** Heading of the address (/servicios?grupo=…): the screen opens on it. */ grupoInicial?: string | null }) {
   // EL CATÁLOGO COMPLETO, DESDE EL PRIMER PINTADO. Esta página es de cliente y se
   // pre-renderiza en una capa de módulos donde el registro de servicios está
   // vacío: pintaba el catálogo fijo y, al hidratar, los diez grupos cambiaban de
@@ -73,8 +66,8 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
   const customCategories = useCustomCategories();
   const { directorySections } = useSiteFeatures();
   const [query, setQuery] = useState("");
-  const [activeGroupKey, setActiveGroupKey] = useState("hogar");
-  const [mobileGroupKey, setMobileGroupKey] = useState<string | null>(null);
+  const [activeGroupKey, setActiveGroupKey] = useState(grupoInicial ?? "hogar");
+  const [mobileGroupKey, setMobileGroupKey] = useState<string | null>(grupoInicial);
   // Entering a group (and coming back to the groups) is a new view: it opens from the top, never at the height the
   // previous list had been scrolled to (owner 2026-12-21). The app scrolls <main>, not the window.
   useScrollTopOnViewChange(mobileGroupKey);
@@ -85,7 +78,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
     const guardado = (window.history.state as { ccrGrupoServicios?: unknown } | null)?.ccrGrupoServicios;
     // Read once from the history entry (not available on the server), before the first paint.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (typeof guardado === "string") setMobileGroupKey(guardado);
+    if (typeof guardado === "string" || guardado === null) setMobileGroupKey(guardado);
     grupoRepuesto.current = true;
   }, []);
   useEffect(() => {
@@ -99,37 +92,24 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
   // corte sin trabajo que hacer.
   const { cabeceraRef, conLinea } = useHairlineOnScroll();
   const categoryCatalogVersion = JSON.stringify(customCategories);
-  // Every directory section that is ON is a category here, with or without places yet (owner 2026-12-07): a section with
-  // no listings still leads to its page, which shows the calm empty state. Built from static data only, so the first paint
-  // is the final list (no counts from the database, nothing appears after hydration). Sections that are OFF (health
-  // while DIR_HEALTH_ENABLED is off, everything in production) are not offered: their pages answer 404. The same
-  // list as the menu: no business type is left out for having few places (owner 2026-12-21).
+  // Every category of the tree is here, with or without places yet (owner 2026-12-07): one with no listings still leads to its
+  // page, which shows the calm empty state. Built from static data only, so the first paint is the final list. Sections
+  // that are OFF (health while DIR_HEALTH_ENABLED is off, everything in production) are not offered.
   const dirOn = directorySections.length > 0;
   const en = locale === "en";
-  // A place row is a section ("lugar:tiendas") or a link of the tree ("lugar:tiendas:moda", "lugar:salud:opticas").
-  const places = useMemo(() => {
-    if (!dirOn) return [];
-    return placeRows(directorySections as readonly string[]);
-  }, [dirOn, directorySections]);
-  const placeById = useMemo(() => new Map(places.map((p) => [p.id as string, p])), [places]);
-  const vinculo = (id: string) => (esLugar(id) && id.includes(":", LUGAR.length) ? id.slice(LUGAR.length) : null);
-  const etiqueta = (id: string) => {
-    const place = placeById.get(id);
-    if (place) return place.label[en ? "en" : "es"];
-    const link = vinculo(id);
-    if (link) return treeLinkLabel(link)?.[en ? "en" : "es"] ?? link;
-    if (esLugar(id)) return (DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)] as Record<string, string> | undefined)?.[locale] ?? DIRECTORY_SECTION_LABELS[id.slice(LUGAR.length)]?.es ?? id;
-    return getCategoryLabel(id, locale);
-  };
-  const enlace = (id: string) => {
-    const place = placeById.get(id);
-    if (place) return place.href;
-    const link = vinculo(id);
-    if (link) return treeLinkHref(link) ?? `/${link.split(":")[0]}`;
-    return esLugar(id) ? `/${id.slice(LUGAR.length)}` : rutaDeBusqueda({ categoria: id });
-  };
-  // Directory on: one icon per category of the tree (owner 2026-12-09), the same on every row; production keeps its icons.
-  const icono = (id: string) => placeById.get(id)?.icon ?? (esLugar(id) ? sectionIcon(id.slice(LUGAR.length)) : dirOn ? treeServiceIcon(id, categoriesGroupOf(id)) : categoryIcon(id));
+  const menu = useMemo(() => {
+    void categoryCatalogVersion;
+    return dirOn ? menuGroups(directorySections as readonly string[], locale) : [];
+  }, [categoryCatalogVersion, dirOn, directorySections, locale]);
+  const itemByKey = useMemo(() => new Map<string, MenuItem>(menu.flatMap((g) => g.items.map((i) => [i.key, i]))), [menu]);
+  const etiqueta = (id: string) => itemByKey.get(id)?.label ?? getCategoryLabel(id, locale);
+  const enlace = (id: string) => itemByKey.get(id)?.href ?? rutaDeBusqueda({ categoria: id });
+  const icono = (id: string) => itemByKey.get(id)?.icon ?? categoryIcon(id);
+  const nivel = (id: string) => itemByKey.get(id)?.depth ?? 0;
+  /** A plain title over the categories inside it: never a link. */
+  const esTitulo = (id: string) => itemByKey.get(id)?.href === null;
+  const opciones = (ids: readonly string[]) => ids.filter((id) => !esTitulo(id)).length;
+  const tieneServicios = (ids: readonly string[]) => !dirOn || ids.some((id) => itemByKey.get(id)?.service);
   const groups = useMemo(() => {
     void categoryCatalogVersion;
     const categories = getAllCategories();
@@ -144,16 +124,9 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
         ids: idsByGroup.get(group.id) ?? [],
       })).filter((group) => group.ids.length > 0);
     }
-    const divisiones = serviceDivisions(categories).map((d) => ({
-      key: d.id,
-      Icon: d.label ? treeGroupIcon(d.id) : serviceGroupIcon(d.id),
-      label: d.label ? d.label[en ? "en" : "es"] : getCategoryGroupLabel(d.id, locale),
-      ids: d.services,
-    }));
-    // First level (owner 2026-12-21): every business section and place view, one tap to its results, never inside a division.
-    const lugares = { key: LUGARES_KEY, Icon: treeGroupIcon("comer"), label: PLACES_GROUP_LABEL[en ? "en" : "es"], ids: places.map((p) => p.id as string) };
-    return [...divisiones, lugares].filter((group) => group.ids.length > 0);
-  }, [categoryCatalogVersion, dirOn, locale, places, en]);
+    // All the headings, also the ones without categories yet.
+    return menu.map((g) => ({ key: g.id, Icon: g.Icon, label: g.label, ids: g.items.map((i) => i.key) }));
+  }, [categoryCatalogVersion, dirOn, locale, menu]);
   const categoriesById = useMemo(
     () => {
       void categoryCatalogVersion;
@@ -161,14 +134,12 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
     },
     [categoryCatalogVersion],
   );
-  const categoriesGroupOf = (id: string) => categoriesById.get(id)?.groupId ?? null;
   const normalizedQuery = normalizeText(query.trim());
   const matchedIds = useMemo(() => {
     if (!normalizedQuery) return null;
-    const lugares = groups.flatMap((group) => group.ids).filter((id) => esLugar(id) && normalizeText(etiqueta(id)).includes(normalizedQuery));
+    const lugares = [...itemByKey.values()].filter((item) => item.section && normalizeText(item.words).includes(normalizedQuery)).map((item) => item.key);
     return new Set([...searchCategories(query, locale).map((category) => category.id), ...lugares]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- etiqueta only depends on the locale
-  }, [locale, normalizedQuery, query, groups]);
+  }, [itemByKey, locale, normalizedQuery, query]);
   const visibleGroups = useMemo(() => groups
     .map((group) => ({
       ...group,
@@ -178,11 +149,13 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
           .filter((id) => matchedIds.has(id))
           .map((id) => {
             const category = categoriesById.get(id);
-            return category ? categorySearchScore(category, query, locale) : 0;
+            if (category) return categorySearchScore(category, query, locale);
+            // A place row that starts with what was typed («Playas») goes before a service found by a looser match.
+            return normalizeText(itemByKey.get(id)?.label ?? "").startsWith(normalizedQuery) ? 110 : 45;
           }))
         : 0,
     }))
-    .filter((group) => group.visibleIds.length > 0)
+    .filter((group) => group.visibleIds.length > 0 || !matchedIds)
     .sort((a, b) => {
       const aOther = isOtherCategoryGroup(a.key, a.label);
       const bOther = isOtherCategoryGroup(b.key, b.label);
@@ -195,7 +168,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
       const bLabelMatch = bLabel.includes(normalizedQuery) ? 1 : 0;
       if (aLabelMatch !== bLabelMatch) return bLabelMatch - aLabelMatch;
       return b.visibleIds.length - a.visibleIds.length;
-    }), [categoriesById, groups, locale, matchedIds, normalizedQuery, query]);
+    }), [categoriesById, groups, itemByKey, locale, matchedIds, normalizedQuery, query]);
   const searchResults = useMemo(() => visibleGroups.flatMap((group) =>
     group.visibleIds.map((id) => ({ id, groupLabel: group.label, Icon: group.Icon }))
   ), [visibleGroups]);
@@ -203,22 +176,21 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
     () => visibleGroups.reduce((sum, group) => sum + group.visibleIds.length, 0),
     [visibleGroups],
   );
-  const divisiones = useMemo(() => groups.filter((group) => group.key !== LUGARES_KEY), [groups]);
-  const lugaresGroup = groups.find((group) => group.key === LUGARES_KEY) ?? null;
-  const activeGroup = divisiones.find((group) => group.key === activeGroupKey) ?? divisiones[0] ?? groups[0];
-  const mobileGroups = useMemo(() => visibleGroups.filter((group) => group.key !== LUGARES_KEY).sort((a, b) => {
+  const activeGroup = groups.find((group) => group.key === activeGroupKey) ?? groups[0];
+  // Directory on: the order of the tree, the same on phones and computers. Production: alphabetical.
+  const mobileGroups = useMemo(() => dirOn ? visibleGroups : [...visibleGroups].sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
     if (aOther !== bOther) return aOther ? 1 : -1;
     if (matchedIds && a.bestScore !== b.bestScore) return b.bestScore - a.bestScore;
     return a.label.localeCompare(b.label, locale);
-  }), [locale, matchedIds, visibleGroups]);
-  const orderedGroups = useMemo(() => [...divisiones].sort((a, b) => {
+  }), [dirOn, locale, matchedIds, visibleGroups]);
+  const orderedGroups = useMemo(() => dirOn ? groups : [...groups].sort((a, b) => {
     const aOther = isOtherCategoryGroup(a.key, a.label);
     const bOther = isOtherCategoryGroup(b.key, b.label);
     if (aOther !== bOther) return aOther ? 1 : -1;
     return a.label.localeCompare(b.label, locale);
-  }), [divisiones, locale]);
+  }), [dirOn, groups, locale]);
   const mobileGroup = mobileGroupKey
     ? mobileGroups.find((group) => group.key === mobileGroupKey) ?? null
     : null;
@@ -304,7 +276,8 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
               <div className={CABECERA_FILA_CENTRADA}>
                 <button
                   type="button"
-                  onClick={() => setMobileGroupKey(null)}
+                  // Opened from another screen (a heading of the home): back is that screen; without one, the list of headings.
+                  onClick={() => (mobileGroupKey === grupoInicial ? volverAPantallaAnterior(() => setMobileGroupKey(null)) : setMobileGroupKey(null))}
                   data-native-back="service-group"
                   className={cn("absolute left-4 top-1/2 -translate-y-1/2", CABECERA_BOTON)}
                   aria-label={locale === "en" ? "Back to categories" : "Volver a categorías"}
@@ -313,8 +286,8 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                 </button>
                 <h1 className={cn(CABECERA_TITULO, "px-10 text-center")}>{mobileGroup.label}</h1>
                 {/* The whole group, as a short link on the bar (owner 2026-12-11): no «Todos los servicios de X» row repeating
-                    the group name. Only for a group with trades: a group made only of places has no professional search. */}
-                {mobileGroup.ids.some((id) => !esLugar(id)) && (
+                    the group name. Only for a group with trades: a heading made only of places has no professional search. */}
+                {tieneServicios(mobileGroup.ids) && (
                   <Link
                     href={`/profesionales?grupo=${mobileGroup.key}`}
                     data-group-see-all=""
@@ -411,11 +384,15 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
           ) : mobileGroup ? (
             // Same rows as production (owner 2026-12-07: no photo tiles). A place category (restaurants,
             // pharmacies...) is one more row and opens its own page.
+            mobileGroup.visibleIds.length === 0 ? (
+              <PanelEmptyState plano tamano="compacto" icon={mobileGroup.Icon} title={tp("emptyHeading")} className="mx-4 mt-3 min-h-[9rem] rounded border border-[#d7e1ea] bg-white" />
+            ) : (
             <section data-group-service-rows data-iris={iris ? "" : undefined} style={iris ? { transformOrigin: `${iris.x}px ${iris.y}px` } : undefined} className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
               {mobileGroup.visibleIds.map((id) => {
+                if (esTitulo(id)) return <h2 key={id} data-group-title={id} className="border-b border-[#d7e1ea] bg-[#f7f9fb] px-4 py-3 text-[14px] font-extrabold leading-tight text-[#5b6b82]">{etiqueta(id)}</h2>;
                 const IconoFila = dirOn ? icono(id) : null;
                 return (
-                <Link key={id} href={enlace(id)} data-group-service-row={id} className="flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] px-4 py-3 last:border-b-0">
+                <Link key={id} href={enlace(id)} data-group-service-row={id} data-nivel={nivel(id) || undefined} className={cn("flex min-h-[62px] items-center gap-3 border-b border-[#d7e1ea] py-3 pr-4 last:border-b-0", nivel(id) ? "pl-10" : "pl-4")}>
                   {IconoFila && (
                     <span className={ROW_ICON_SM}>
                       <IconoFila className="h-[18px] w-[18px]" aria-hidden />
@@ -428,8 +405,8 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                 );
               })}
             </section>
+            )
           ) : (
-            <>
               <section data-services-groups className="mx-4 mt-3 overflow-hidden rounded border border-[#d7e1ea] bg-white">
                 {mobileGroups.map((group) => {
                   const IconoGrupo = group.Icon;
@@ -450,27 +427,6 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                   );
                 })}
               </section>
-              {/* First level (owner 2026-12-21): businesses and places open their results in one tap, with no group step. */}
-              {lugaresGroup && lugaresGroup.ids.length > 0 && (
-                <>
-                  <h2 className="mx-5 mb-1 mt-5 text-[13px] font-extrabold uppercase tracking-wide text-[#5b6b82]">{lugaresGroup.label}</h2>
-                  <section data-services-places className="mx-4 overflow-hidden rounded border border-[#d7e1ea] bg-white">
-                    {lugaresGroup.ids.map((id) => {
-                      const IconoLugar = icono(id);
-                      return (
-                        <Link key={id} href={enlace(id)} data-group-service-row={id} data-place-row="" className="flex min-h-[62px] items-center justify-between gap-3 border-b border-[#d7e1ea] bg-white px-4 py-3 last:border-b-0">
-                          <span className={rowIconTono("hielo", "sm")}>
-                            <IconoLugar className="h-[18px] w-[18px]" aria-hidden />
-                          </span>
-                          <span className="min-w-0 flex-1 text-[16px] font-extrabold leading-tight text-[#162543] [overflow-wrap:anywhere]">{etiqueta(id)}</span>
-                          <ChevronRight className="h-6 w-6 shrink-0 text-[#c2c7cc]" />
-                        </Link>
-                      );
-                    })}
-                  </section>
-                </>
-              )}
-            </>
           )}
         </section>
 
@@ -573,7 +529,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                       cortada, que es lo que dice «hay más». */}
                   <aside ref={listaDeGruposRef} style={{ maskImage: mascaraDeGrupos, WebkitMaskImage: mascaraDeGrupos }} className="min-w-0 overflow-hidden border-b border-[#eef2f6] bg-white p-2 lg:overflow-y-auto lg:border-b-0 lg:border-r">
                     <Carril className="flex w-full min-w-0 gap-2 overflow-x-auto pb-1 lg:block lg:space-y-1 lg:overflow-visible lg:pb-0">
-                      {/* Same order as the phone list (alphabetical, «Otros» last): parity audit 2026-12-11. */}
+                      {/* Same order as the phone list (parity audit 2026-12-11). */}
                       {orderedGroups.map((group) => {
                         const Icon = group.Icon;
                         const active = group.key === activeGroup.key;
@@ -591,28 +547,13 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                             <span className="min-w-[130px] flex-1 lg:min-w-0">
                               <span className="block text-sm font-bold leading-tight [overflow-wrap:anywhere]">{group.label}</span>
                               <span className="mt-0.5 block text-[11px] font-medium text-[#68778d]">
-                                {tp("optionsCount", { count: group.ids.length })}
+                                {tp("optionsCount", { count: opciones(group.ids) })}
                               </span>
                             </span>
                             <ChevronRight className={`h-4 w-4 shrink-0 ${active ? "text-[#009FD9]" : "text-[#cbd5e1]"}`} />
                           </button>
                         );
                       })}
-                      {lugaresGroup && lugaresGroup.ids.length > 0 && (
-                        <div data-services-places className="mt-2 border-t border-[#eef2f6] pt-2 lg:block">
-                          <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wide text-[#68778d]">{lugaresGroup.label}</p>
-                          {lugaresGroup.ids.map((id) => {
-                            const IconoLugar = icono(id);
-                            return (
-                              <Link key={id} href={enlace(id)} data-group-service-row={id} data-place-row="" className="group flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-2 text-left text-[#526173] transition-colors hover:bg-white/80 hover:text-[#162543]">
-                                <IconBadge icon={IconoLugar} tono="hielo" className="!shadow-none" />
-                                <span className="min-w-0 flex-1 text-sm font-bold leading-tight [overflow-wrap:anywhere]">{etiqueta(id)}</span>
-                                <ChevronRight className="h-4 w-4 shrink-0 text-[#cbd5e1]" />
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
                     </Carril>
                   </aside>
 
@@ -625,11 +566,11 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                           {activeGroup.label}
                         </h2>
                         <p className="mt-0.5 text-[11px] font-medium text-[#68778d]">
-                          {tp("optionsCount", { count: activeGroup.ids.length })}
+                          {tp("optionsCount", { count: opciones(activeGroup.ids) })}
                         </p>
                       </div>
                       {/* «Ver todo», as on the phone group bar (parity audit 2026-12-11): only for a group with trades. */}
-                      {activeGroup.ids.some((id) => !esLugar(id)) && (
+                      {tieneServicios(activeGroup.ids) && (
                         <Link
                           href={`/profesionales?grupo=${activeGroup.key}`}
                           data-group-see-all-desktop=""
@@ -642,15 +583,18 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                     </div>
 
                     {activeGroup.ids.length > 0 ? (
-                      <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      // The tree reads down each column (a category, then the ones inside it); production keeps its grid.
+                      <div className={dirOn ? "columns-2 gap-3" : "grid grid-cols-1 gap-1.5 sm:grid-cols-2"}>
                         {activeGroup.ids.map((id) => {
+                          if (esTitulo(id)) return <h3 key={id} data-group-title={id} className="break-inside-avoid break-after-avoid px-3 pb-1 pt-3 text-[13px] font-extrabold leading-snug text-[#5b6b82]">{etiqueta(id)}</h3>;
                           const IconoFila = dirOn ? icono(id) : null;
                           return (
                           <Link
                             key={id}
                             href={enlace(id)}
                             data-group-service-row={dirOn ? id : undefined}
-                            className="group flex min-h-10 items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]"
+                            data-nivel={nivel(id) || undefined}
+                            className={cn("group flex min-h-10 items-center justify-between gap-2 rounded-xl py-2 pr-3 text-sm font-semibold leading-snug text-[#374151] transition-colors hover:bg-[#EBF5FB] hover:text-[#0089bb]", dirOn && "break-inside-avoid", nivel(id) ? "pl-9" : "pl-3")}
                           >
                             {IconoFila && (
                               <IconBadge icon={IconoFila} className="!shadow-none" />
@@ -671,7 +615,7 @@ export function ServiciosClient({ catalogoInicial }: { catalogoInicial: string |
                         plano
                         tamano="compacto"
                         icon={Wrench}
-                        title={locale === "en" ? "This section does not have published services yet." : "Esta sección todavía no tiene servicios publicados."}
+                        title={dirOn ? tp("emptyHeading") : locale === "en" ? "This section does not have published services yet." : "Esta sección todavía no tiene servicios publicados."}
                         className="min-h-[9rem]"
                       />
                     )}

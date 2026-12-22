@@ -3077,16 +3077,12 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] `/admin` (Resumen) y Actividad del panel: mismos números de siempre.
 
 ## 2026-12-21 · Orden de categorías (lista completa en `docs/categorias.md`)
-- [ ] `/servicios` en el teléfono: primero las divisiones de servicios (Hogar y jardín, Vehículos y transporte, Belleza…), después "Negocios y lugares" con cada tipo de negocio; un toque en Restaurantes, Gasolineras o Farmacias abre sus resultados.
-- [ ] Vehículos y transporte → aparece "Mecánica automotriz" y el lavado de vehículos (servicios), y en "Negocios y lugares" también "Talleres mecánicos" y "Lavacar" (negocios). Salud y bienestar → aparece el entrenamiento personal; "Gimnasios" está en negocios.
-- [ ] Computadora, menú "Categorías": mismas divisiones, mismos servicios (uno por fila) y mismos negocios, con los mismos nombres que `/servicios`.
-- [ ] Portada, bloque de categorías: la primera pestaña son negocios; las demás, solo servicios.
 - [ ] `/restaurantes`, `/farmacias`, `/veterinarias`, `/hospedaje`, `/cafes?kind=bakery,pastry,ice_cream` y `/salud?kind=optician`: si hay cuentas de ese tipo con perfil profesional, bloque aparte arriba de la lista ("Restaurantes con perfil en ContrataCR"); con provincia o cantón, solo las de esa zona; con "Abierto ahora" u otro filtro que la cuenta no responde, el bloque no sale; una cuenta que ya es un negocio de la lista no se repite.
 - [ ] `/cafes?kind=bar,pub`: no aparece ninguna panadería en ese bloque.
-- [ ] Registro profesional, "Mis servicios" y publicar solicitud: el selector usa las mismas divisiones y nombres; en registro y "Mis servicios" los tipos de negocio van en su propio grupo "Negocios y lugares".
+- [ ] Registro profesional, "Mis servicios" y publicar solicitud: el selector usa los mismos encabezados, nombres y orden que Categorías; en registro y "Mis servicios" un tipo de negocio (Restaurante, Veterinaria) está dentro de su encabezado (reemplaza al grupo "Negocios y lugares").
 - [ ] Un negocio de belleza dice "Salones de belleza y barberías" en su ficha, en el menú, en el buscador y en el título de su sección (antes "Belleza" en unas pantallas).
 - [ ] Enlaces antiguos `/profesionales?grupo=comercios` y `?grupo=comer`: siguen filtrando, nunca muestran a todos.
-- Prueba: `tests/e2e/group-tree-unit.spec.ts`. Al aprobar una categoría nueva: `node scripts/directory/categorias-doc.mjs --catalogo` y ubicarla en `group-tree.ts`.
+- Prueba: `tests/e2e/group-tree-unit.spec.ts`. Al aprobar una categoría nueva: `node scripts/directory/categorias-doc.mjs --catalogo` y ubicarla en `src/lib/directory/category-tree.ts`.
 
 ## 2026-12-22 · Cargas en frío y bloque «Negocios» que no cargó
 - Causa: la página de una sección hacía sus lecturas una detrás de otra (lista y conteos, precio del combustible, datos de los filtros, cuentas, fotos y horarios) y, sin copia en ese centro de datos, cada espera de una base fría se sumaba a la anterior. Ahora salen juntas y la última lista buena (hasta 24 h, guardada en R2) se muestra de inmediato mientras se actualiza por detrás. En test, el encabezado `X-CCR-Reads` dice cada lectura con su inicio y duración.
@@ -3163,7 +3159,7 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 ## 2026-12-22 · Revisión del equipo QA: portada, textos y piezas compartidas
 - [ ] F87 · `/api/media/canvas` solo entrega fotos (JPG, PNG, WebP, AVIF, GIF) de nuestros sitios y de nuestra cuenta de Cloudinary, hasta 10 MB: un SVG o la cuenta "demo" de Cloudinary responde error. La tarjeta con QR (Compartir mi perfil) y la imagen de una cotización siguen saliendo con la foto. Prueba: `canvas-proxy.spec.ts`.
 - [ ] F16 · Teléfono lento: tocar el menú (☰ o el símbolo con flecha) apenas se ve la página lo abre una sola vez cuando la página responde; si después se tocó otra cosa, no se abre solo. El peso del JavaScript común sigue pendiente. Prueba: `early-menu-tap.spec.ts`.
-- [ ] F18 · Portada sin copia en caché (`/` con sesión y `/en`): "Explore nuestras categorías" reserva su lugar con un esqueleto del mismo alto y "Así funciona" no salta.
+- [ ] F18 · Portada sin copia en caché (`/` con sesión y `/en`): "Explore nuestras categorías" sale completa desde el inicio (con el directorio apagado, reserva su lugar con un esqueleto del mismo alto) y "Así funciona" no salta.
 - [ ] F21 · Segunda visita: los archivos de `/_next/static/` salen de la caché del navegador (`max-age=31536000, immutable`) sin volver a consultarse.
 - [ ] F41 · Portada con una sola fila de "Mejor calificados" (en test falta la de negocios): el resultado se guarda y no se busca otra vez en cada visita; la fila que faltaba aparece en unos 5 minutos cuando ya hay datos.
 - [ ] F48 · En inglés los precios de profesionales dicen "₡120,000 VAT included"; en español siguen "₡120.000 I.V.A.I.". Las cotizaciones no cambian.
@@ -3179,3 +3175,17 @@ Con `MAINTENANCE=1` (secreto del Worker) el sitio responde 503 con la página «
 - [ ] F80 · Buscador de la portada con lector de pantalla: anuncia la sugerencia marcada con las flechas (también las que no caben, que ahora se desplazan a la vista) y el campo Ubicación dice su nombre.
 - [ ] F81 · Categorías (teléfono) y Mensajes tienen un título principal para lectores de pantalla; a la vista no cambia nada.
 - F112 · `admin-moderation.spec.ts` ya corre en WebKit (la página de prueba declara UTF-8): 8 de 8 en Chromium y WebKit. Antes de pasar a producción falta una corrida completa de Regression Tests en verde.
+
+## 2026-12-22 · Categorías con la estructura de Yelp, en español (lista en `docs/categorias.md`)
+- [ ] `/servicios` en el teléfono: 21 encabezados en este orden: Restaurantes, Servicios para el hogar, Automotriz, Compras, Comida, Salud y medicina, Belleza y spas, Servicios locales, Servicios profesionales, Mascotas, Vida nocturna, Hoteles y viajes, Educación, Eventos, Servicios financieros, Vida activa, Arte y entretenimiento, Servicios públicos y gobierno, Medios de comunicación, Organizaciones religiosas, Sabor local (reemplaza a las divisiones y al bloque aparte "Negocios y lugares").
+- [ ] Un encabezado abre sus categorías, negocios y servicios juntos; las que van dentro de otra salen con sangría y un título solo no se toca. Una categoría abre sus resultados con un toque.
+- [ ] Medios de comunicación, Organizaciones religiosas y Sabor local: "Todavía no hay negocios ni servicios en esta categoría.", sin botones que no lleven a nada.
+- [ ] Automotriz → "Mecánica automotriz" (servicio) y "Talleres mecánicos" (negocio), los dos. Comida → Supermercados, Pulperías, Cafeterías. Vida nocturna → Bares.
+- [ ] Portada: 11 encabezados y "Más", que muestra los 21 en el mismo lugar sin que se mueva lo de arriba; "Menos" los recoge. Un encabezado abre `/servicios?grupo=<id>` ya en sus categorías, sin pasar por la lista; la flecha vuelve a la portada.
+- [ ] Atrás desde los resultados: vuelve al encabezado abierto. Recargar `/servicios?grupo=hogar`: el mismo encabezado.
+- [ ] Computadora, menú "Categorías" y `/servicios`: mismos encabezados, nombres y orden que en el teléfono, categorías en columnas que se leen hacia abajo.
+- [ ] Buscar en Categorías "floristería", "playas" o "pizza": sale la categoría; en el buscador general también.
+- [ ] `/tiendas`: arriba, las 8 categorías de tiendas en el orden del árbol, también las que tienen pocas. `/atracciones?kind=beach` se titula "Playas".
+- [ ] "Ver todo" solo sale en encabezados con servicios. En inglés, lo mismo en `/en/servicios`.
+- [ ] Con directorio apagado: portada y `/servicios` iguales a producción (grupos del catálogo, orden alfabético).
+- Pruebas: `tests/e2e/group-tree-unit.spec.ts`, `pro-dir-hubs.spec.ts`, `menu-abre-arriba.spec.ts`.

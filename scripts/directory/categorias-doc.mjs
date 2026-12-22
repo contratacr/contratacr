@@ -1,4 +1,4 @@
-// Writes docs/categorias.md from the source (src/lib/directory/group-tree.ts) and the catalogue snapshot
+// Writes docs/categorias.md from the source (src/lib/directory/category-tree.ts) and the catalogue snapshot
 // tests/fixtures/catalogo-servicios.json. With --catalogo it first refreshes the snapshot: ONE public GET.
 //   node scripts/directory/categorias-doc.mjs [--catalogo]
 import fs from "node:fs";
@@ -17,28 +17,43 @@ if (process.argv.includes("--catalogo")) {
 const jiti = createJiti(import.meta.url, { alias: { "@": path.join(root, "src") } });
 const tree = await jiti.import(path.join(root, "src/lib/directory/group-tree.ts"));
 const { PLACE_SECTIONS } = await jiti.import(path.join(root, "src/lib/directory/place-verticals.ts"));
-const { businessIdsForView } = await jiti.import(path.join(root, "src/lib/directory/service-business-sections.ts"));
+const { CATEGORY_TREE, HOME_FIRST_HEADINGS } = await jiti.import(path.join(root, "src/lib/directory/category-tree.ts"));
 const catalogue = JSON.parse(fs.readFileSync(fixture, "utf8"));
 const label = new Map(catalogue.map((c) => [c.id, c.label]));
-const divisions = tree.serviceDivisions(catalogue);
-const places = tree.firstLevelPlaces(PLACE_SECTIONS.map((s) => s.section).filter((s) => s !== "salud"));
-const accounts = (href) => { const [p, q = ""] = href.split("?"); return businessIdsForView(p.slice(1), Object.fromEntries(new URLSearchParams(q))).filter((id) => label.has(id)); };
+// Every row of the tree, as served today (Salud off: only the opticians).
+const enabled = PLACE_SECTIONS.map((s) => s.section).filter((s) => s !== "salud");
+const menu = tree.categoryMenu(catalogue, enabled);
+const line = (r) => {
+  const pad = "  ".repeat(r.depth), yelp = r.row.y.startsWith("~") ? `sin equivalente en Yelp, junto a ${r.row.y.slice(1)}` : r.row.y;
+  if (r.type === "title") return `${pad}- **${r.label.es}** (solo título) · ${yelp}`;
+  if (r.type === "service") return `${pad}- ${label.get(r.service)} · servicio \`${r.service}\` · ${yelp}`;
+  const accounts = (r.row.legacy ?? []).filter((id) => label.has(id));
+  return `${pad}- ${r.label.es} · negocios \`${r.href}\`${accounts.length ? ` (cuentas de ${accounts.map((id) => `\`${id}\``).join(", ")})` : ""} · ${yelp}`;
+};
+const count = (h, type) => h.rows.filter((r) => r.type === type).length;
+const exceptions = menu.flatMap((h) => h.rows.filter((r) => r.row.y.startsWith("~")).map((r) => `| ${r.type === "service" ? label.get(r.service) : r.label.es} | ${r.type === "service" ? `\`${r.service}\`` : `\`${r.href}\``} | ${h.label.es} | ${r.row.y.slice(1)} |`));
+const rows = (type) => menu.reduce((n, h) => n + count(h, type), 0);
 const out = [
   "# Categorías de ContrataCR", "",
-  "Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `src/lib/directory/group-tree.ts`. No se edita a mano.", "",
+  "Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `src/lib/directory/category-tree.ts`. No se edita a mano.", "",
   "## Reglas", "",
-  "1. Cada tipo de **negocio** (restaurantes, gasolineras, farmacias) es una sola categoría de primer nivel: un toque y se ven los resultados.",
-  "2. Los **servicios** van en divisiones y, dentro de cada una, sus servicios.",
-  "3. Profesionales y negocios nunca van en la misma lista, solo en bloques separados.",
-  "4. Un servicio nunca se oculta porque exista un negocio parecido: \"Mecánica automotriz\" (servicio) y \"Talleres mecánicos\" (negocio) aparecen los dos.",
-  "5. Un solo nombre por categoría en todas las pantallas. Los id y las direcciones no cambian.",
-  "6. Las cuentas que son un negocio pero se registraron con perfil profesional salen en la página de su sección, en el bloque \"... con perfil en ContrataCR\".", "",
-  `## Servicios: ${divisions.length} divisiones, ${divisions.reduce((n, d) => n + d.services.length, 0)} servicios`, "",
-  ...divisions.flatMap((d) => [`### ${d.label.es} (${d.services.length})`, "", `Id de la división: \`${d.id}\``, "", ...d.services.map((id) => `- ${label.get(id)} (\`${id}\`)`), ""]),
-  `## Negocios y lugares: ${places.length} categorías de primer nivel`, "",
-  "| Categoría | Dirección | Servicios antiguos cuyas cuentas salen aquí |", "| --- | --- | --- |",
-  ...places.map((p) => `| ${p.label.es} | \`${p.href}\` | ${accounts(p.href).map((id) => `\`${id}\``).join(", ")} |`), "",
-  "\"Clínicas y consultorios\" (`/salud`) existe, pero está apagada (`DIR_HEALTH_ENABLED`); mientras tanto solo se ven las ópticas.", "",
+  "1. Un solo árbol para negocios y servicios, con los mismos 21 encabezados de Yelp y, dentro de cada uno, la categoría madre que usa Yelp (decisión del dueño, 2026-12-22). Solo se comparte la estructura: los textos, los íconos y el diseño son nuestros.",
+  "2. Fuentes: https://docs.developer.yelp.com/docs/resources-categories y https://business.yelp.com/resources/articles/yelp_category_list/.",
+  "3. Un encabezado abre sus categorías; una categoría abre sus resultados con un toque.",
+  "4. Mismo árbol, nombres y orden en la portada, Categorías (`/servicios`), el menú de computadora, \"Más categorías\", las sugerencias y los selectores de servicios.",
+  "5. Los 21 encabezados siempre se muestran; uno vacío abre un aviso tranquilo. Una categoría sin contenido no se lista.",
+  "6. Un servicio nunca se oculta porque exista un negocio parecido: \"Mecánica automotriz\" (servicio) y \"Talleres mecánicos\" (negocio) aparecen los dos.",
+  "7. Los servicios conservan el nombre del catálogo. Los id y las direcciones no cambian.",
+  "8. En una página de resultados, profesionales y negocios siguen en bloques separados.",
+  `9. Orden de los encabezados: uso diario en Costa Rica, a criterio nuestro (el orden de la portada de Yelp no se pudo comprobar), con apoyo de dos datos: 42 328 negocios publicados al 2026-12-14 y los servicios más buscados del 2 de agosto al 1 de octubre de 2026 (\`DEMANDA_DE_SERVICIOS\`). Nunca por pago. La portada muestra ${HOME_FIRST_HEADINGS} y "Más" abre el resto.`, "",
+  `## Resumen: ${menu.length} encabezados, ${rows("service")} servicios y ${rows("place")} categorías de negocios`, "",
+  "| Encabezado | Yelp | Id | Servicios | Negocios |", "| --- | --- | --- | --- | --- |",
+  ...menu.map((h, i) => `| ${h.label.es} | ${CATEGORY_TREE[i].y} | \`${h.id}\` | ${count(h, "service")} | ${count(h, "place")} |`), "",
+  ...menu.flatMap((h) => [`## ${h.label.es}`, "", ...(h.rows.length ? h.rows.map(line) : ["Sin contenido por ahora."]), ""]),
+  `## Excepciones: ${exceptions.length} categorías nuestras sin una igual en Yelp`, "",
+  "Van junto a la más cercana.", "",
+  "| Categoría | Id o dirección | Encabezado | Junto a (Yelp) |", "| --- | --- | --- | --- |", ...exceptions, "",
+  "\"Clínicas y consultorios\" (`/salud`) y sus tipos están en el árbol, pero la sección está apagada (`DIR_HEALTH_ENABLED`); mientras tanto solo se ven las ópticas, en Compras.", "",
 ];
 fs.writeFileSync(path.join(root, "docs/categorias.md"), out.join("\n"));
-console.log(`docs/categorias.md: ${divisions.length} divisions, ${places.length} businesses`);
+console.log(`docs/categorias.md: ${menu.map((h) => `${h.label.es} ${count(h, "service")}+${count(h, "place")}`).join(" | ")}; ${exceptions.length} exceptions`);

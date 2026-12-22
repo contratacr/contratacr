@@ -1,20 +1,18 @@
 "use client";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight, Compass } from "lucide-react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { useSiteFeatures } from "@/components/site-features";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
-import { pick } from "@/lib/directory/directory-groups";
 import { IconBadge } from "@/lib/visuals/icon-badge";
-import { placeRows, treeGroups } from "@/components/directory/more-categories";
-import { PLACES_GROUP_LABEL } from "@/lib/directory/group-tree";
+import { menuGroups } from "@/lib/directory/category-menu";
 import { useParametrosDeBusqueda } from "@/hooks/use-parametros-de-busqueda";
 import { cn } from "@/lib/utils";
 
 /**
- * Computers (owner 2026-12-11): the header's «Categorías ▾» opens ONE mega-menu with every division and its services,
- * then every business type (treeGroups and placeRows: the same names, order, icons and links as the Categorías page). Two panes: the groups on the
+ * Computers (owner 2026-12-11): the header's «Categorías ▾» opens ONE mega-menu with the category tree (menuGroups: the
+ * same headings, categories, names, order and links as the Categorías page). Two panes: the headings on the
  * left, the categories of the group under the pointer (or keyboard focus) on the right, «Ver todas las categorías» at the
  * bottom. Replaces the row of group menus that sat under the header.
  *
@@ -33,13 +31,13 @@ const MAX_WIDTH = 960;
 export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { open: boolean; onOpenChange: (open: boolean) => void; label: string; className?: string }) {
   const locale = useLocale();
   const en = locale === "en";
+  const tp = useTranslations("categoriesPage");
   const pathname = usePathname();
   const search = useParametrosDeBusqueda();
   const { directorySections } = useSiteFeatures();
   useCustomCategories();
-  // No division menu while the directory is off (production catalogue).
-  const groups = directorySections.length ? treeGroups() : [];
-  const lugares = placeRows(directorySections as readonly string[]);
+  // No category menu while the directory is off (production catalogue).
+  const groups = directorySections.length ? menuGroups(directorySections as readonly string[], locale) : [];
 
   const [active, setActive] = useState<string | null>(null);
   const [box, setBox] = useState<{ left: number; width: number; origin: number } | null>(null);
@@ -55,7 +53,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
   }, []);
   useEffect(() => clearTimers, [clearTimers]);
 
-  const current = groups.find((g) => g.id === active) ?? groups[0] ?? { id: "", label: PLACES_GROUP_LABEL, rows: [] };
+  const current = groups.find((g) => g.id === active) ?? groups[0] ?? { id: "", label: "", items: [] };
   const close = useCallback((refocus = false) => {
     clearTimers();
     openedByHover.current = false;
@@ -95,7 +93,7 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
     return () => window.removeEventListener("resize", place);
   }, [open]);
 
-  if (!groups.length && !lugares.length) return null;
+  if (!groups.length) return null;
 
   const hoverIn = (e: React.PointerEvent) => {
     if (e.pointerType !== "mouse") return;
@@ -195,51 +193,41 @@ export function CategoriesMegaMenu({ open, onOpenChange, label, className }: { o
                           on ? "bg-white text-[#007fae] shadow-sm" : "text-[#162543] hover:bg-white/70",
                         )}
                       >
-                        <span className="min-w-0 flex-1 break-words">{pick(g.label, locale)}</span>
+                        <span className="min-w-0 flex-1 break-words">{g.label}</span>
                         <ChevronRight className={cn("h-4 w-4 shrink-0", on ? "text-[#009FD9]" : "text-[#b6c2d1]")} aria-hidden />
                       </button>
                     </li>
                   );
                 })}
-                {/* First level (owner 2026-12-21): businesses and places open their results directly, no division in between. */}
-                {lugares.length > 0 && (
-                  <li role="presentation" className="mt-2 border-t border-[#e3e9ef] pt-2">
-                    <p className="px-3 pb-1 text-[11px] font-extrabold uppercase tracking-wide text-[#5b6b82]">{pick(PLACES_GROUP_LABEL, locale)}</p>
-                    <ul>
-                      {lugares.map((r) => (
-                        <li key={r.key}>
-                          <Link href={r.href} prefetch={false} data-mega-place={r.key} onClick={() => close()} className="flex min-h-8 w-full items-center gap-2 rounded-lg px-3 py-1 text-left text-[13.5px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-white/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40">
-                            <IconBadge icon={r.icon} size="sm" className="!shadow-none" />
-                            <span className="min-w-0 flex-1 break-words">{pick(r.label, locale)}</span>
-                          </Link>
-                        </li>
-                      ))}
-                    </ul>
-                  </li>
-                )}
               </ul>
               <section className="min-w-0 flex-1 overflow-y-auto overscroll-contain p-4" onPointerEnter={stopSwitch} aria-labelledby="ccr-mega-titulo">
                 {/* Title as plain text (like Yelp): the group's icon would repeat the first row's. */}
                 <div className="mb-3 px-3 pt-1">
-                  <h2 id="ccr-mega-titulo" className="min-w-0 break-words text-[16px] font-extrabold leading-snug text-[#162543]">{pick(current.label, locale)}</h2>
+                  <h2 id="ccr-mega-titulo" className="min-w-0 break-words text-[16px] font-extrabold leading-snug text-[#162543]">{current.label}</h2>
                 </div>
-                <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 xl:grid-cols-3">
-                  {current.rows.map((r) => (
-                    <li key={r.key} className="min-w-0">
-                      <Link
-                        href={r.href}
-                        prefetch={false}
-                        data-mega-row={r.key}
-                        onClick={() => close()}
-                        onKeyDown={rowKeys}
-                        className="flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-[14px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#007fae] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40"
-                      >
-                        <IconBadge icon={r.icon} size="sm" className="!shadow-none" />
-                        <span className="min-w-0 break-words">{pick(r.label, locale)}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+                {/* The tree reads down each column: a category, then the ones inside it. */}
+                {current.items.length > 0 ? (
+                  <ul className="columns-2 gap-x-3 xl:columns-3">
+                    {current.items.map((r) => (
+                      <li key={r.key} className={cn("min-w-0 break-inside-avoid", !r.href && "break-after-avoid")}>
+                        {r.href && r.icon ? (
+                          <Link
+                            href={r.href}
+                            prefetch={false}
+                            data-mega-row={r.key}
+                            data-nivel={r.depth || undefined}
+                            onClick={() => close()}
+                            onKeyDown={rowKeys}
+                            className={cn("flex min-h-10 items-center gap-3 rounded-xl py-1.5 pr-2 text-[14px] font-semibold leading-snug text-[#162543] transition-colors hover:bg-[#EBF5FB] hover:text-[#007fae] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#009FD9]/40", r.depth ? "pl-7" : "pl-2")}
+                          >
+                            <IconBadge icon={r.icon} size="sm" className="!shadow-none" />
+                            <span className="min-w-0 break-words">{r.label}</span>
+                          </Link>
+                        ) : <h3 className="px-2 pb-1 pt-2.5 text-[13px] font-extrabold leading-snug text-[#5b6b82]">{r.label}</h3>}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="px-3 py-2 text-[14px] text-[#5b6b82]">{tp("emptyHeading")}</p>}
               </section>
             </div>
             <div className="flex shrink-0 items-center border-t border-[#eef2f6] px-4 py-2.5">

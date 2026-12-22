@@ -70,19 +70,19 @@ test.describe("@smoke services catalog", () => {
     await expectHealthyPage(page);
   });
 
-  test("Moda y Turismo use distinct service group icons", async ({ page }, testInfo) => {
+  test("Shopping (Moda with the directory off) and travel use distinct group icons", async ({ page }, testInfo) => {
     await gotoOK(page, "/servicios");
     await waitForInteractivePage(page);
 
     const groups = page.getByTestId(isMobileProject(testInfo) ? "services-mobile-group-option" : "services-group-option");
     if (isMobileProject(testInfo)) {
-      await expect(groups.filter({ hasText: /Moda/i }).first()).toBeVisible();
-      await expect(groups.filter({ hasText: /Turismo/i }).first()).toBeVisible();
+      await expect(groups.filter({ hasText: /Moda|Compras/i }).first()).toBeVisible();
+      await expect(groups.filter({ hasText: /Turismo|Hoteles y viajes/i }).first()).toBeVisible();
       await expectHealthyPage(page);
       return;
     }
-    const fashionIcon = await groups.filter({ hasText: /Moda/i }).locator("svg").first().evaluate((svg) => svg.innerHTML);
-    const tourismIcon = await groups.filter({ hasText: /Turismo/i }).locator("svg").first().evaluate((svg) => svg.innerHTML);
+    const fashionIcon = await groups.filter({ hasText: /Moda|Compras/i }).locator("svg").first().evaluate((svg) => svg.innerHTML);
+    const tourismIcon = await groups.filter({ hasText: /Turismo|Hoteles y viajes/i }).locator("svg").first().evaluate((svg) => svg.innerHTML);
 
     expect(fashionIcon).not.toBe(tourismIcon);
     await expectHealthyPage(page);

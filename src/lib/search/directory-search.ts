@@ -1,8 +1,8 @@
 import { VERTICAL_VOCABULARY, matchVerticals, normalizeIntentText, stripSearchNoise, type DirectoryVertical } from "@/lib/directory/vertical-vocabulary";
 import { idiomaDe } from "@/lib/prefijo-de-idioma";
 import { PROVINCES } from "@/lib/data/cr-geography";
-import { PLACE_SUBCATEGORIES } from "@/lib/directory/place-subcategories";
-import { SECTION_LABELS, TREE_VIEWS, treeLinkHref } from "@/lib/directory/group-tree";
+import { subcategoryByKey } from "@/lib/directory/place-subcategories";
+import { placeRowsOn, SECTION_LABELS } from "@/lib/directory/group-tree";
 
 // ONE SEARCH FOR EVERYTHING (owner, 2026-11-19, Yelp style): the header/home
 // search finds professional services AND the place directory. Client-safe (no
@@ -151,8 +151,8 @@ function linkScore(typedWords: string[], typed: string, labels: string[]): numbe
 
 /**
  * Directory rows of the unified search suggestions (home hero, directory on, 2026-12-09): the sections («Restaurantes»,
- * «Farmacias»), the place subcategories of the sections that are on («Pizza», «Deportes y bicicletas») and the filtered
- * views of the group tree («Ópticas», reachable while Salud is off). Each one links to its own page. Local, no request.
+ * «Farmacias») and every other place row of the category tree that is on («Pizza», «Deportes y bicicletas», «Playas»,
+ * «Ópticas», reachable while Salud is off). Each one links to its own page. Local, no request.
  */
 export function suggestDirectoryPlaces(text: string, enabled: readonly string[], locale: string, limit = 4): DirectoryPlaceSuggestion[] {
   const typed = normalizeIntentText(text);
@@ -161,16 +161,11 @@ export function suggestDirectoryPlaces(text: string, enabled: readonly string[],
   const typedWords = typed.split(" ").filter((w) => w && !LINK_WORDS_IGNORED.has(w));
   const sections = suggestDirectorySections(text, enabled, locale, limit).map((x) => ({ key: `section:${x.section}`, label: x.label, href: `/${x.section}`, score: 5 }));
   const links: (DirectoryPlaceSuggestion & { score: number })[] = [];
-  for (const sub of PLACE_SUBCATEGORIES) {
-    if (!enabled.includes(sub.section)) continue;
-    const score = linkScore(typedWords, typed, [sub.es, sub.en, ...(sub.aliases ?? [])]);
-    const href = treeLinkHref(sub.key);
-    if (score > 0 && href) links.push({ key: sub.key, label: sub[l], href, score });
-  }
-  for (const [key, view] of Object.entries(TREE_VIEWS)) {
-    const score = linkScore(typedWords, typed, [view.es, view.en]);
-    const href = treeLinkHref(key);
-    if (score > 0 && href) links.push({ key, label: view[l], href, score });
+  // Every place row of the category tree that is on; the whole sections are already above.
+  for (const { key, label, href, row } of placeRowsOn(enabled)) {
+    if (!row.link && !row.kind && !row.cuisine) continue;
+    const score = linkScore(typedWords, typed, [label.es, label.en, ...((row.link && subcategoryByKey(row.link)?.aliases) || [])]);
+    if (score > 0) links.push({ key: row.link ?? key, label: label[l], href, score });
   }
   links.sort((a, b) => b.score - a.score);
   return [...sections, ...links].slice(0, limit).map(({ key, label, href }) => ({ key, label, href }));

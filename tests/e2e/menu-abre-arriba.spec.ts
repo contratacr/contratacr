@@ -42,22 +42,20 @@ for (const native of [false, true]) {
   }
 }
 
-test('Categorías: negocios y lugares en el primer nivel, un toque a sus resultados', async ({ page }) => {
+test('Categorías: un encabezado abre sus categorías y una categoría sus resultados, siempre desde arriba', async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 1280) >= 1024, 'Lista del teléfono.');
   await page.goto('/servicios');
   await waitForInteractivePage(page);
-  const lugares = page.locator('[data-services-mobile] [data-services-places]');
-  test.skip(!(await lugares.count()), 'El directorio está apagado en este entorno.');
-  // Ningún negocio queda dentro de una división de servicios.
-  const grupos = page.getByTestId('services-mobile-group-option');
-  await expect(grupos.filter({ hasText: /^Restaurantes$/ })).toHaveCount(0);
-  const fila = lugares.locator('[data-place-row][href="/restaurantes"]');
+  const grupo = page.getByTestId('services-mobile-group-option').filter({ hasText: /^Restaurantes/ });
+  test.skip(!(await grupo.count()), 'El directorio está apagado en este entorno.');
+  await grupo.click();
+  const fila = page.locator('[data-services-mobile] [data-group-service-row][href="/restaurantes"]');
   await expect(fila).toBeVisible();
   // Con la lista bajada, la sección que se abre también empieza arriba.
   await fila.scrollIntoViewIfNeeded();
   await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
-  await page.locator('[data-services-mobile] [data-place-row][href="/restaurantes"]').click();
+  await fila.evaluate((el) => (el as HTMLElement).click());
   await page.waitForURL(/\/restaurantes(\?|$)/);
   await page.waitForTimeout(900);
   expect(await page.evaluate(() => window.scrollY)).toBe(0);

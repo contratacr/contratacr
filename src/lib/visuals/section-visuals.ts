@@ -1,7 +1,9 @@
 import {
   Beef, Beer, BedDouble, BookOpen, Building2, Bus, Coffee, Compass, Droplets, Dumbbell, FileText, Fuel, Hammer,
-  Hotel, House, IceCream, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
+  Hotel, House, Landmark, Mountain, PawPrint, Pill, ShoppingBag, ShoppingCart, SquareParking,
   Store, Utensils, Wrench, Scissors, Glasses, ScrollText,
+  // Headings of the category tree without a production service group (lib/directory/category-tree.ts).
+  Church, Handshake, MapPinned, Martini, Palette, Radio, Trophy,
   // Subcategories of Tiendas and Restaurantes (taxonomy study 2026-12-09, rollout step 1; lib/directory/place-subcategories.ts).
   ChefHat, CookingPot, Croissant, Drumstick, Fish, FishSymbol, Flame, Flower, Gift, Ham, Hamburger, Lamp, Library, Pizza, Shirt,
   ShoppingBasket, Smartphone, Sandwich, Soup, Stethoscope, Volleyball, Wine, type LucideIcon,
@@ -30,9 +32,9 @@ const U = (id: string, w: number) => `https://images.unsplash.com/photo-${id}?w=
 const SECTION_VISUALS: Record<string, { photo: string | null; icon: LucideIcon }> = {
   restaurantes: { photo: "1621343607959-5d11ff0f1e39", icon: Utensils },
   cafes: { photo: "1787559806092-f2fbc1cb4ff5", icon: Coffee },
-  "cafes:cafeterias": { photo: "1787559806092-f2fbc1cb4ff5", icon: Croissant },
+  "cafes:cafeterias": { photo: "1787559806092-f2fbc1cb4ff5", icon: Coffee },
   "cafes:bares": { photo: "1681412330003-2ce8e52f4aa8", icon: Beer }, // the Bartending photo
-  "cafes:postres": { photo: null, icon: IceCream },
+  "cafes:postres": { photo: null, icon: Croissant } /* «Panaderías y postres» */,
   // Restaurant types (?cuisine= / ?soda=1). Icon only: no photo until a real one exists for each.
   "restaurantes:sodas": { photo: null, icon: ChefHat },
   "restaurantes:pizza": { photo: null, icon: Pizza },
@@ -119,8 +121,11 @@ export function sectionPhotoForVertical(verticalId: string, width = 700): string
 }
 
 /** Icon of a group of the group tree (lib/directory/group-tree.ts, directory on): the production icon of the service group,
- * and its own icon for the three groups that exist only in the tree. */
-const TREE_ONLY_GROUP_ICONS: Record<string, LucideIcon> = { comer: Utensils, dinero: Landmark, "servicios-publicos": ScrollText, lugares: Store };
+ * and its own icon for the headings that exist only in the tree. */
+const TREE_ONLY_GROUP_ICONS: Record<string, LucideIcon> = {
+  comer: ShoppingCart, dinero: Landmark, "servicios-publicos": ScrollText, "servicios-locales": Handshake, "vida-nocturna": Martini,
+  "vida-activa": Trophy, arte: Palette, medios: Radio, "organizaciones-religiosas": Church, "sabor-local": MapPinned,
+};
 export function treeGroupIcon(groupId: string): LucideIcon {
   return TREE_ONLY_GROUP_ICONS[groupId] ?? getCategoryGroupIcon(groupId);
 }

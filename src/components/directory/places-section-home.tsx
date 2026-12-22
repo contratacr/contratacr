@@ -17,7 +17,7 @@ import {InfiniteMore} from '@/components/search/infinite-more';
 import {morePlaces} from '@/app/actions/more-places';
 import {placeCardExtras} from '@/lib/directory/card-extras';
 import {sortLabel} from './search-filters';
-import {firstLevelPlaces} from '@/lib/directory/group-tree';
+import {placeViewLabel,treeSubcategories} from '@/lib/directory/group-tree';
 import {accountsNotListed} from '@/lib/directory/section-accounts';
 import {SectionAccounts} from './section-accounts';
 import {DIRECTORY_SECTION_LABELS} from '@/lib/search/directory-search';
@@ -26,7 +26,7 @@ import {PlacesFilterChips,PlacesFiltersSidebar,type ChipMenu,type ChipToggle,typ
 import {CUISINE_LABELS,MIN_VALUE_PLACES,openNowUseful,sectionExtraFilters,cuisineLabel} from '@/lib/directory/section-filters';
 import {freshPlaces} from '@/lib/directory/open-now';
 import type {SectionPageData} from '@/lib/directory/section-page-data';
-import {activeSubcategory,subcategoriesOf,subcategoryCounts,subcategoryParams,subcategoryShown} from '@/lib/directory/place-subcategories';
+import {activeSubcategory,subcategoryParams} from '@/lib/directory/place-subcategories';
 import {SubcategoryPicker} from './subcategory-picker';
 import {DIR_HEALTH_ENABLED,HEALTH_PUBLIC_KINDS} from '@/lib/directory/feature-flags';
 
@@ -192,8 +192,8 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  ];
  // «Cafés y bares» is shown as two tiles (owner 2026-11-26): with the kind filter the title says which one.
  const kindsOn=String(values.kind??'').split(',');
- // Taxonomy step 1 (2026-12-09): a page filtered to exactly one subcategory (Moda, Pizza, Bares...) carries its name.
- const sub=activeSubcategory(section,values),subTitle=sub?(en?sub.en:sub.es):null;
+ // Taxonomy step 1 (2026-12-09): a page filtered to exactly one row of the category tree (Moda, Pizza, Playas...) carries its name.
+ const sub=activeSubcategory(section,values),view=sub??(opticasOnly?null:placeViewLabel(section,values)),subTitle=view?(en?view.en:view.es):null;
  const cafesTitle=section==='cafes'?(kindsOn.some(k=>k==='bar'||k==='pub')&&!kindsOn.includes('cafe')?t('Bares','Bars'):kindsOn.includes('cafe')?t('Cafeterías','Coffee shops'):null):null;
  const clear=activeFilters>0?{href:hrefWith(basePath,{q:values.q,...(opticasOnly?{kind:values.kind}:{})}),label:t('Limpiar filtros','Clear filters')}:undefined;
  const total=facets?.total??null,where=values.canton??values.province;
@@ -217,22 +217,14 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
  const gone=new Set<string>();
  const [extras,allAccounts]=await Promise.all([placeCardExtras(listed.map(p=>p.slug),gone),data.accounts]);
  const places=freshPlaces(listed,page.ok?page.stale:false,extras,gone);
- // The block's title: the first-level category of this view (Panaderías y postres, Bares…).
- const cafesView=section==='cafes'&&values.kind?firstLevelPlaces([section]).find(p=>p.href.endsWith(`?kind=${values.kind}`))?.label:null;
  const accounts=await accountsNotListed(allAccounts,places);
  const points=placeMapPoints(places,locale,1,true,sub,extras);
- // /tiendas: the store categories at the top of the results (same SSR answer: kind counts of dir_facets, which do not depend
- // on the kind picked). Fewer than 5 places → hidden, unless it is the one picked.
- // /restaurantes (owner 2026-12-10): the same row with the restaurant types, «Sodas y comida típica» first; hidden types are
- // those with fewer than MIN_VALUE_PLACES places in the section stats (soda / cuisine counts); without stats all show.
- // Restaurantes has no row of types above the list (owner 2026-12-10): «Sodas» and the rest live in Filtros › Tipo de comida.
- const subOptions=section==='tiendas'?subcategoriesOf(section):[];
- const subCounts=section==='restaurantes'?(stats?subcategoryCounts({cuisines:stats.cuisines,soda:stats.soda}):null)
-  :facets?.facets?.kind?subcategoryCounts({kinds:{tiendas:facets.facets.kind}}):null;
- const [pickerLabel,pickerAll]=section==='restaurantes'?[t('Tipos de restaurante','Restaurant types'),t('Todos los restaurantes','All restaurants')]:[t('Categorías de tiendas','Store categories'),t('Todas las tiendas','All stores')];
- const picker=subOptions.length?<SubcategoryPicker section={section} en={en} label={pickerLabel} allLabel={pickerAll}
-  allActive={section==='restaurantes'?!values.cuisine&&!on('soda'):!values.kind} allHref={link(section==='restaurantes'?{cuisine:undefined,soda:undefined}:{kind:undefined})} activeKey={sub?.key??null}
-  items={subOptions.filter(x=>subcategoryShown(x,subCounts,sub?.key))} hrefOf={x=>link(subcategoryParams(x))}/>:null;
+ // /tiendas: its categories at the top of the results, all of them and in the order of the category tree (owner 2026-12-22:
+ // the same list everywhere). Restaurantes has no row of types above the list (owner 2026-12-10): they live in
+ // Filtros › Tipo de comida and in Categorías.
+ const subOptions=section==='tiendas'?treeSubcategories(section):[];
+ const picker=subOptions.length?<SubcategoryPicker section={section} en={en} label={t('Categorías de tiendas','Store categories')} allLabel={t('Todas las tiendas','All stores')}
+  allActive={!values.kind} allHref={link({kind:undefined})} activeKey={sub?.key??null} items={subOptions} hrefOf={x=>link(subcategoryParams(x))}/>:null;
  const filtersLabel=t('Filtros','Filters');
  // Group headings of the phone filters sheet (the desktop chips show the current value instead).
  const groupTitles:Record<string,string>={sort:t('Ordenar','Sort'),kind:t('Tipo','Type'),cuisine:t('Tipo de comida','Cuisine'),distance:t('Distancia','Distance'),
@@ -293,7 +285,7 @@ export async function PlacesSectionHome({section,locale,data,basePath,banner}:{s
      quickFilters={<><h1 className="sr-only">{c.title[i]}</h1>{chips('sheet')}</>}>
      <div className="min-w-0 space-y-0 lg:space-y-3 lg:pb-6" data-search-results={section}>
       {picker}
-      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??cafesView?.[en?'en':'es']??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]}/>
+      <SectionAccounts accounts={accounts} locale={locale} label={subTitle??(opticasOnly?t('Ópticas','Opticians'):null)??DIRECTORY_SECTION_LABELS[section]?.[en?'en':'es']??c.title[i]}/>
       {banner&&<div className="-mx-4 border-b border-[#eef2f6] px-4 py-3 lg:mx-0 lg:border-0 lg:p-0">{banner}</div>}
       {page.ok&&page.result.priceProduct&&<p className="py-2 text-[13px] text-[#526277] lg:py-0" data-price-product={page.result.priceProduct.slug}>{t('Precios de: ','Prices for: ')}
        <strong className="text-[#162543]">{page.result.priceProduct.name}{page.result.priceProduct.presentation?` (${page.result.priceProduct.presentation})`:''}</strong>{' · '}

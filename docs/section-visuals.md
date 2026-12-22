@@ -23,7 +23,7 @@ Regla de Isaac (2026-11-27): una sección de negocios, una variante, un grupo de
 | `cafes` | Cafeterías y bares | `1787559806092-f2fbc1cb4ff5` | Coffee |
 | `cafes:cafeterias` | Cafeterías | `1787559806092-f2fbc1cb4ff5` | Coffee |
 | `cafes:bares` | Bares | `1681412330003-2ce8e52f4aa8` | Beer |
-| `cafes:postres` | Postres | — (solo ícono) | IceCreamCone |
+| `cafes:postres` | Panaderías y postres | — (solo ícono) | Croissant |
 | `supermercados` | Supermercados | `1542838132-92c53300491e` | ShoppingCart |
 | `pulperias` | Pulperías | `1698466632388-77a7495b89b5` | Store |
 | `ferreterias` | Ferreterías | `1581783898377-1c85bf937427` | Hammer |

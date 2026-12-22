@@ -8,12 +8,10 @@ import { cn } from "@/lib/utils";
 import { useSiteFeatures } from "@/components/site-features";
 import { DIRECTORY_SECTION_LABELS, unifiedSearchPlaceholder } from "@/lib/search/directory-search";
 import { DIRECTORY_SECTION_ICONS, groupPlaces, pick } from "@/lib/directory/directory-groups";
-import { firstLevelPlaces, PLACES_GROUP_LABEL, serviceDivisions } from "@/lib/directory/group-tree";
+import { menuGroups } from "@/lib/directory/category-menu";
 import { sectionIcon } from "@/lib/visuals/section-visuals";
 import { SectionIcon } from "@/lib/visuals/section-icon";
-import { getAllCategories, getCategoryGroupLabel, getCategoryLabel } from "@/lib/data/categories";
 import { useCustomCategories } from "@/lib/data/use-custom-categories";
-import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { BrandMenuMark, toggleBrandMenu } from "@/components/layout/brand-menu-mark";
 import { PHONE_DIRECTORY_HEADER } from "@/lib/directory/phone-header";
 import { MAP_LAND_COLOR } from "@/lib/maps/maplibre";
@@ -64,22 +62,17 @@ export function CategoriesPlaceRows({ groupId, locale, onNavigate }: { groupId: 
   );
 }
 
-/** The themes of the menus: the service divisions (at most THEME_SERVICE_ROWS rows each, the rest in «Ver todas las
- * categorías»), then every business type as one theme of its own. Professionals and businesses never share a list. */
+/** The headings of the category tree (menuGroups) as plain rows. The two «Todos los…» rows keep their section's name here:
+ * out of their heading, «Todas las tiendas» would not say what it is next to. */
 export type ThemeRow = { key: string; label: string; href: string };
 export type Theme = { id: string; label: string; count: number; rows: ThemeRow[] };
-const THEME_SERVICE_ROWS = 10;
 export function useThemes(locale: string): Theme[] {
   const { directorySections } = useSiteFeatures();
   useCustomCategories();
-  const divisions = serviceDivisions(getAllCategories()).map((d) => ({
-    id: d.id,
-    label: d.label ? pick(d.label, locale) : getCategoryGroupLabel(d.id, locale),
-    count: d.services.length,
-    rows: d.services.slice(0, THEME_SERVICE_ROWS).map((id) => ({ key: id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) })),
-  }));
-  const places = firstLevelPlaces(directorySections as readonly string[]);
-  return [...divisions, ...(places.length ? [{ id: "lugares", label: pick(PLACES_GROUP_LABEL, locale), count: places.length, rows: places.map((p) => ({ key: `p-${p.key}`, label: pick(p.label, locale), href: p.href })) }] : [])];
+  return menuGroups(directorySections as readonly string[], locale).map((g) => {
+    const rows = g.items.flatMap((i): ThemeRow[] => (i.href ? [{ key: i.key, label: i.section && i.key === `p-${i.section}` ? pick(DIRECTORY_SECTION_LABELS[i.section], locale) : i.label, href: i.href }] : []));
+    return { id: g.id, label: g.label, count: rows.length, rows };
+  }).filter((g) => g.count > 0);
 }
 
 /** Footer row of the Categorías menu with the directory on. */
@@ -135,9 +128,9 @@ export function CategoriesDrawerGroup({ locale, itemClass, textClass, icon, onNa
   );
 }
 
-/** Footer column "Categorías": a few business types and the first service of two divisions, then all categories and price comparison. Same accordion on phones as the other footer columns.
+/** Footer column "Categorías": a few business types and two services, then all categories and price comparison. Same accordion on phones as the other footer columns.
  * Renders nothing while the directory is off (the flag-off footer has no such column). */
-export const FOOTER_ROWS: readonly string[] = ["p-restaurantes", "p-tiendas", "plomeria", "p-farmacias", "p-talleres", "p-peluquerias", "p-hospedaje", "p-veterinarias", "legal"];
+export const FOOTER_ROWS: readonly string[] = ["p-restaurantes", "p-tiendas", "plomeria", "p-farmacias", "p-talleres", "p-belleza", "p-hospedaje", "p-veterinarias", "legal"];
 export function FooterPlacesColumn({ locale, heading, open, onToggle, interactive }: { locale: string; heading: string; open: boolean; onToggle: () => void; interactive: boolean }) {
   const themes = useThemes(locale);
   const { directorySections, prices } = useSiteFeatures();

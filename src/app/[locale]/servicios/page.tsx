@@ -1,4 +1,6 @@
 import { catalogoParaElCliente } from "@/lib/data/server-category-catalog";
+import { treeGroup } from "@/lib/directory/group-tree";
+import { sitemapSections } from "@/lib/directory/sitemap-sections";
 import { ServiciosClient } from "./servicios-client";
 
 /**
@@ -11,6 +13,9 @@ import { ServiciosClient } from "./servicios-client";
  * trae en el servidor y se le entrega como dato: el primer pintado ya es el
  * completo, no cambia después, y es lo que lee Google.
  */
-export default async function ServiciosPage() {
-  return <ServiciosClient catalogoInicial={await catalogoParaElCliente()} />;
+export default async function ServiciosPage({ searchParams }: { searchParams: Promise<{ grupo?: string | string[] }> }) {
+  // A heading of the category tree has its own address (home tiles): the page is drawn opened on it from the first paint.
+  const [{ grupo }, catalogo] = await Promise.all([searchParams, catalogoParaElCliente()]);
+  const grupoInicial = sitemapSections().length > 0 && typeof grupo === "string" ? treeGroup(grupo)?.id ?? null : null;
+  return <ServiciosClient key={grupoInicial ?? ""} catalogoInicial={catalogo} grupoInicial={grupoInicial} />;
 }

@@ -8,10 +8,9 @@ import { categoryGroupId, categoryImageUrl } from "@/lib/data/category-images";
 import { getSupplyCounts } from "@/lib/queries/supply";
 import { rutaDeBusqueda } from "@/lib/buscar-url";
 import { sitemapSections } from "@/lib/directory/sitemap-sections";
-import { isBusinessServiceId } from "@/lib/directory/service-business-sections";
-import { sectionPhotoId } from "@/lib/visuals/section-visuals";
-import { SECTION_PHOTO_BLUR } from "@/lib/visuals/section-photo-blur";
-import { firstLevelPlaces, GROUP_TREE, isDuplicateServiceId, treeGroupOfService } from "@/lib/directory/group-tree";
+import { CATEGORY_TREE } from "@/lib/directory/category-tree";
+import { HomeHeadings } from "@/components/landing/home-headings";
+import { Link } from "@/i18n/navigation";
 
 /* «Profesionales para cada proyecto, cerca de ti»: pestañas por sección y, en
    cada una, sus servicios MÁS BUSCADOS (DEMANDA_DE_SERVICIOS). Solo servicios con
@@ -19,6 +18,7 @@ import { firstLevelPlaces, GROUP_TREE, isDuplicateServiceId, treeGroupOfService 
    solo secciones con al menos 2 de esos servicios. Las secciones van en orden de
    demanda: la de su servicio más buscado primero. */
 export async function ProsSection() {
+  if (sitemapSections().length > 0) return <HomeCategories />;
   const t = await getTranslations("landing.carousel");
   const locale = await getLocale();
   const supply = await getSupplyCounts();
@@ -45,41 +45,6 @@ export async function ProsSection() {
     return [...fuertes, ...resto].slice(0, 4);
   };
 
-  const directorio = sitemapSections();
-  const conDirectorio = directorio.length > 0;
-  // Directory on: one tab per group of the group tree (lib/directory/group-tree.ts): the group's place sections first
-  // (their section photo), then its most searched services, four tiles per tab; a tab that cannot fill four tiles is left
-  // out, as in production. Order (33c519174): business, service, business, service…, each kind in tree order, with
-  // the businesses as the first tab.
-  if (conDirectorio) {
-    const secciones = directorio.map((s) => s.section);
-    const porGrupo = new Map<string, string[]>();
-    for (const id of todos) {
-      if (oferta(id) < 1 || !categoryImageUrl(id) || isDuplicateServiceId(id) || isBusinessServiceId(id)) continue;
-      const grupo = treeGroupOfService(id, categoryGroupId(id));
-      porGrupo.set(grupo, [...(porGrupo.get(grupo) ?? []), id]);
-    }
-    // First level (owner 2026-12-21): businesses and places are ONE tab of their own, never inside a group tab; the group
-    // tabs are services only. Places in tree order with the food ones first, each with its section photo.
-    const grupos = [...GROUP_TREE].sort((a, b) => Number(b.id === "comer") - Number(a.id === "comer"));
-    const lugares = grupos.flatMap((g) => firstLevelPlaces(secciones).filter((p) => p.groupId === g.id)).flatMap((p) => {
-      const place = directorio.find((s) => s.section === p.section);
-      const photo = sectionPhotoId(p.visual);
-      // Blurred preview inline (owner 2026-12-12): the tile shows the photo's colours at once, never an empty box.
-      // A type without its own photo (Panaderías) is not one of the eight tiles; it is in «Ver todas las categorías».
-      return place && photo ? [{ id: p.visual, label: p.label[locale === "en" ? "en" : "es"], href: p.href, place: place.id, ...(SECTION_PHOTO_BLUR[photo] ? { blur: SECTION_PHOTO_BLUR[photo] } : {}) }] : [];
-    });
-    const pestanaLugares: SeccionDeServicios[] = lugares.length >= 4
-      ? [{ id: "negocios-y-lugares", label: t("placesTab"), iconoArbol: "comer", servicios: lugares.slice(0, 8), maxTiles: 8 }]
-      : [];
-    const oficios = grupos.flatMap((g) => {
-      const servicios = cuatro(porGrupo.get(g.id) ?? []).map((id) => ({ id, label: getCategoryLabel(id, locale), href: rutaDeBusqueda({ categoria: id }) }));
-      return servicios.length === 4 ? [{ id: g.id, label: locale === "en" ? g.en : g.es, iconoArbol: g.id, servicios }] : [];
-    });
-    const pestanas: SeccionDeServicios[] = [...pestanaLugares, ...oficios];
-    return <ServiciosLayout titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]} pestanas={pestanas} verTodos={t("viewAllCategories")} masSecciones={t("moreSections")} />;
-  }
-
   // Production: each section tab is four services with professionals (nine tabs).
   const pestanas: SeccionDeServicios[] = CATEGORY_GROUPS
     .map((g) => ({ g, ids: cuatro(porSeccion.get(g.id) ?? []) }))
@@ -94,16 +59,30 @@ export async function ProsSection() {
   return <ServiciosLayout titulo={[t("titlePre"), t("titleHighlight")]} pestanas={pestanas} verTodos={t("viewAll")} masSecciones={t("moreSections")} />;
 }
 
+/** Directory on (owner 2026-12-22): the headings of the category tree, the same as everywhere; no data to wait for. */
+async function HomeCategories() {
+  const t = await getTranslations("landing.carousel");
+  const locale = await getLocale();
+  return (
+    <ServiciosMarco titulo={[t("titleDirectoryPre"), t("titleDirectoryHighlight")]}>
+      <HomeHeadings headings={CATEGORY_TREE.map((h) => ({ id: h.id, label: locale === "en" ? h.en : h.es }))} more={t("moreCategories")} less={t("lessCategories")} />
+      <div data-b3 style={{ ["--b3" as string]: 5 }} className="mt-4 text-center">
+        <Link href="/servicios" className="text-[14px] font-bold text-[#009FD9] hover:underline">{t("viewAllCategories")}</Link>
+      </div>
+    </ServiciosMarco>
+  );
+}
+
 /**
  * What holds the place of ProsSection while its data arrives, with the same measures: without it «Así funciona» was painted
- * here first and then pushed out of the screen (QA 2026-12-22, CLS 0.479). Title, tab row, the tiles of the first tab
- * (eight with the directory on, four without) and the «Ver todas» line.
+ * here first and then pushed out of the screen (QA 2026-12-22, CLS 0.479). Title, tab row, the four tiles of the
+ * first tab and the «Ver todas» line. The categories of the directory have no data: they are their own first paint.
  */
 export async function ProsSectionSkeleton() {
+  if (sitemapSections().length > 0) return <HomeCategories />;
   const t = await getTranslations("landing.carousel");
-  const directory = sitemapSections().length > 0;
   return (
-    <ServiciosMarco titulo={directory ? [t("titleDirectoryPre"), t("titleDirectoryHighlight")] : [t("titlePre"), t("titleHighlight")]}>
+    <ServiciosMarco titulo={[t("titlePre"), t("titleHighlight")]}>
       <div data-home-services-skeleton="" aria-hidden>
         <div className="flex gap-1 overflow-hidden border-b border-[#e3e9ef] lg:gap-2">
           {[0, 1, 2, 3, 4, 5].map((n) => (
@@ -114,7 +93,7 @@ export async function ProsSectionSkeleton() {
           ))}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-4 lg:grid-cols-4">
-          {Array.from({ length: directory ? 8 : 4 }, (_, n) => <Skeleton key={n} className="aspect-[4/5] rounded-2xl lg:aspect-[4/5.2]" />)}
+          {Array.from({ length: 4 }, (_, n) => <Skeleton key={n} className="aspect-[4/5] rounded-2xl lg:aspect-[4/5.2]" />)}
         </div>
         <div className="mt-5 text-[14px] leading-6">&nbsp;</div>
       </div>
