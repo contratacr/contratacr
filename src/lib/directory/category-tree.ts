@@ -94,7 +94,7 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     s("cesped_sintetico", "Artificial Turf"),
     s("riego_automatizado", "Irrigation"),
     s("pergolas", "Patio Coverings"),
-    s("techos", "Roofing", [s("hojalateria", "~Roofing")]),
+    s("techos", "Roofing"),
     s("instalacion_de_canoas", "Gutter Services"),
     s("impermeabilizacion", "Waterproofing"),
     s("gypsum", "Drywall Installation & Repair"),
@@ -134,6 +134,8 @@ export const CATEGORY_TREE: readonly TreeHeading[] = [
     s("electricidad_automotriz", "Auto Electric Services"),
     s("transmisiones_automaticas", "Transmission Repair"),
     s("alarmas_para_vehiculos", "Auto Security", [s("servicio_de_rastreo_por_gps", "~Auto Security")]),
+    // Body work and car painting: its group, search words and photo; the production label («para techos») is the odd one out.
+    s("hojalateria", "Body Shops"),
     t("vidrios", "Vidrios para vehículos", "Auto glass", "Auto Glass Services", [s("polarizado", "Car Window Tinting")]),
     s("tapiceria_automotriz", "Auto Upholstery"),
   ] },

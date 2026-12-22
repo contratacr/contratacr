@@ -93,7 +93,7 @@ test("a child takes its parent's level when the parent is hidden", () => {
 
 test("Yelp parents: a sample of each kind", () => {
   const headingOf = (key: string) => CATEGORY_TREE.find((h) => headingRows(h).some((r) => r.key === key))?.id;
-  for (const [key, heading] of Object.entries({ "p-gasolineras": "automotriz", "p-farmacias": "salud", plomeria: "hogar", "p-restaurantes:mexicana": "restaurantes", "p-supermercados": "comer", "p-cafes:bares": "vida-nocturna", "p-ferreterias": "comercios", reparacion_electrodomesticos: "servicios-locales", legal: "profesional", "p-bancos": "dinero", "p-hospedaje": "turismo", "p-gimnasios": "vida-activa", "p-tours-museum": "arte", "p-tramites": "servicios-publicos" })) expect(headingOf(key), key).toBe(heading);
+  for (const [key, heading] of Object.entries({ "p-gasolineras": "automotriz", "p-farmacias": "salud", plomeria: "hogar", hojalateria: "automotriz", "p-restaurantes:mexicana": "restaurantes", "p-supermercados": "comer", "p-cafes:bares": "vida-nocturna", "p-ferreterias": "comercios", reparacion_electrodomesticos: "servicios-locales", legal: "profesional", "p-bancos": "dinero", "p-hospedaje": "turismo", "p-gimnasios": "vida-activa", "p-tours-museum": "arte", "p-tramites": "servicios-publicos" })) expect(headingOf(key), key).toBe(heading);
 });
 
 test("an admin category outside the tree is never lost: the heading of its database group", () => {

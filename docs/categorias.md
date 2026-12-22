@@ -19,8 +19,8 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 | Encabezado | Yelp | Id | Servicios | Negocios |
 | --- | --- | --- | --- | --- |
 | Restaurantes | Restaurants | `restaurantes` | 0 | 27 |
-| Servicios para el hogar | Home Services | `hogar` | 63 | 1 |
-| Automotriz | Automotive | `automotriz` | 14 | 8 |
+| Servicios para el hogar | Home Services | `hogar` | 62 | 1 |
+| Automotriz | Automotive | `automotriz` | 15 | 8 |
 | Compras | Shopping | `comercios` | 18 | 43 |
 | Comida | Food | `comer` | 7 | 16 |
 | Salud y medicina | Health & Medical | `salud` | 34 | 1 |
@@ -108,7 +108,6 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Riego automatizado · servicio `riego_automatizado` · Irrigation
 - Pérgolas y ranchos · servicio `pergolas` · Patio Coverings
 - Techos y cubiertas · servicio `techos` · Roofing
-  - Hojalatería para techos · servicio `hojalateria` · sin equivalente en Yelp, junto a Roofing
 - Instalación y reparación de canoas · servicio `instalacion_de_canoas` · Gutter Services
 - Impermeabilización · servicio `impermeabilizacion` · Waterproofing
 - Gypsum y drywall · servicio `gypsum` · Drywall Installation & Repair
@@ -162,6 +161,7 @@ Archivo generado con `node scripts/directory/categorias-doc.mjs` a partir de `sr
 - Transmisiones automáticas · servicio `transmisiones_automaticas` · Transmission Repair
 - Alarmas para vehículos · servicio `alarmas_para_vehiculos` · Auto Security
   - Rastreo gps · servicio `servicio_de_rastreo_por_gps` · sin equivalente en Yelp, junto a Auto Security
+- Hojalatería para techos · servicio `hojalateria` · Body Shops
 - **Vidrios para vehículos** (solo título) · Auto Glass Services
   - Polarizado · servicio `polarizado` · Car Window Tinting
 - Tapicería automotriz · servicio `tapiceria_automotriz` · Auto Upholstery
@@ -540,7 +540,7 @@ Sin contenido por ahora.
 
 Sin contenido por ahora.
 
-## Excepciones: 92 categorías nuestras sin una igual en Yelp
+## Excepciones: 91 categorías nuestras sin una igual en Yelp
 
 Van junto a la más cercana.
 
@@ -561,7 +561,6 @@ Van junto a la más cercana.
 | Fletes y carga | `fletes` | Servicios para el hogar | Movers |
 | Closets | `closets` | Servicios para el hogar | Cabinetry |
 | Asesoría en huertas | `asesoria_en_huertas` | Servicios para el hogar | Gardeners |
-| Hojalatería para techos | `hojalateria` | Servicios para el hogar | Roofing |
 | Microcemento | `microcemento` | Servicios para el hogar | Flooring |
 | Pulido de concreto | `pulido_de_concreto` | Servicios para el hogar | Flooring |
 | Instalación de adoquines | `instalacion_de_adoquin_y_colocacion_de_a` | Servicios para el hogar | Masonry/Concrete |
